@@ -183,12 +183,16 @@ def _gbm_ps(X: np.ndarray, D: np.ndarray) -> np.ndarray:
     try:
         from sklearn.ensemble import GradientBoostingClassifier
 
-        gbm = GradientBoostingClassifier(
-            n_estimators=200,
-            max_depth=3,
-            learning_rate=0.1,
-            subsample=0.8,
-            random_state=42,
+        from ..core._unit_learners import tree_units
+
+        gbm = tree_units(
+            GradientBoostingClassifier(
+                n_estimators=200,
+                max_depth=3,
+                learning_rate=0.1,
+                subsample=0.8,
+                random_state=42,
+            )
         )
         gbm.fit(X, D)
         return np.asarray(gbm.predict_proba(X)[:, 1], dtype=float)

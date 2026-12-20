@@ -73,9 +73,12 @@ def test_conformal_debiased(cf_data):
         n_folds=3,
     )
     assert res.intervals.shape == (len(cf_data), 2)
-    np.testing.assert_allclose(res.point_estimate.mean(), 2.01983682)
+    # The propensity is a maximum likelihood logit; a statsmodels GLM in its
+    # place gives the same two numbers to 1e-9. With the L2 penalty used before
+    # 1.61 they were 2.01983682 and 3.16888497.
+    np.testing.assert_allclose(res.point_estimate.mean(), 2.01977051)
     np.testing.assert_allclose(
-        np.mean(res.intervals[:, 1] - res.intervals[:, 0]), 3.16888497
+        np.mean(res.intervals[:, 1] - res.intervals[:, 0]), 3.16829687
     )
     assert 1.0 < res.point_estimate.mean() < 3.0
 

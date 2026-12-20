@@ -1550,24 +1550,30 @@ def _dispatch_estimator(
                 GradientBoostingRegressor,
             )
 
+            from ..core._unit_learners import tree_units
+
             kwargs.setdefault(
                 "outcome_model",
-                GradientBoostingRegressor(
-                    n_estimators=200,
-                    max_depth=4,
-                    learning_rate=0.05,
-                    subsample=0.8,
-                    random_state=meta_random_state,
+                tree_units(
+                    GradientBoostingRegressor(
+                        n_estimators=200,
+                        max_depth=4,
+                        learning_rate=0.05,
+                        subsample=0.8,
+                        random_state=meta_random_state,
+                    )
                 ),
             )
             kwargs.setdefault(
                 "propensity_model",
-                GradientBoostingClassifier(
-                    n_estimators=200,
-                    max_depth=4,
-                    learning_rate=0.05,
-                    subsample=0.8,
-                    random_state=meta_random_state,
+                tree_units(
+                    GradientBoostingClassifier(
+                        n_estimators=200,
+                        max_depth=4,
+                        learning_rate=0.05,
+                        subsample=0.8,
+                        random_state=meta_random_state,
+                    )
                 ),
             )
         # learner='dr' is sp.metalearner's default; SE comes from the

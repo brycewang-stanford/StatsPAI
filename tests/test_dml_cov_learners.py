@@ -15,15 +15,12 @@ specific, informative error.
 
 from __future__ import annotations
 
+import importlib.util
+
 import pytest
 
-from statspai.dml._learners import (
-    _build_classifier,
-    _build_regressor,
-    resolve_learner,
-)
-
-import importlib.util
+from statspai.core._learners import learner_class_name
+from statspai.dml._learners import _build_classifier, _build_regressor, resolve_learner
 
 # ``lgbm`` resolves to a LightGBM learner, an *optional* dependency. When
 # lightgbm is not installed, ``resolve_learner('lgbm', ...)`` deliberately
@@ -55,8 +52,8 @@ def test_classifier_aliases(alias):
 
 
 def test_alias_case_insensitive():
-    assert type(_build_regressor("RF")).__name__ == "RandomForestRegressor"
-    assert type(_build_classifier("GBM")).__name__ == "GradientBoostingClassifier"
+    assert learner_class_name(_build_regressor("RF")) == "RandomForestRegressor"
+    assert learner_class_name(_build_classifier("GBM")) == "GradientBoostingClassifier"
 
 
 def test_estimator_passthrough():

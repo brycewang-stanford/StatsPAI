@@ -33,6 +33,12 @@ def cb_ipw_bridge(
     """
     Compare IPW (path A) against entropy-balancing weighted DIM
     (path B). Under correct propensity, both target the same ATE.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The propensity score is a maximum-likelihood logit. It was
+        scikit-learn's penalised logit (``C = 1``) on the raw covariates.
     """
     df = data[[y, treat] + list(covariates)].dropna().reset_index(drop=True)
     if df[treat].nunique() != 2:
@@ -48,10 +54,10 @@ def cb_ipw_bridge(
 
     # ---------- Path A: classic IPW ATE ---------- #
     def _ipw_ate(Yi: np.ndarray, Di: np.ndarray, Xi: np.ndarray) -> float:
-        from sklearn.linear_model import LogisticRegression
+        from ..core._unit_learners import logit_learner
 
         # Add intercept implicitly via sklearn
-        ps = LogisticRegression(max_iter=1000).fit(Xi, Di).predict_proba(Xi)[:, 1]
+        ps = logit_learner().fit(Xi, Di).predict_proba(Xi)[:, 1]
         ps = np.clip(ps, 0.02, 0.98)
         w = np.where(Di == 1, 1.0 / ps, 1.0 / (1.0 - ps))
         # Hájek-normalised IPW (more stable than Horvitz-Thompson)

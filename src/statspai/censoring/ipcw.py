@@ -373,6 +373,10 @@ def _fit_logit(
     y: np.ndarray, X: np.ndarray, max_iter: int = 50, tol: float = 1e-8
 ) -> np.ndarray:
     """Plain Newton-Raphson IRLS logistic regression; no external deps."""
+    from ..core._units import column_sizes
+
+    size = column_sizes(X)  # the stopping rule is absolute
+    X = X / size
     n, p = X.shape
     beta = np.zeros(p)
     for _ in range(max_iter):
@@ -390,7 +394,7 @@ def _fit_logit(
             beta = beta_new
             break
         beta = beta_new
-    return beta
+    return np.asarray(beta / size)
 
 
 def _cox_uncensored_survival(t: np.ndarray, d: np.ndarray, X: np.ndarray) -> np.ndarray:

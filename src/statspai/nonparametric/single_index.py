@@ -12,8 +12,8 @@ from scipy.optimize import minimize
 from scipy.stats import qmc
 
 from .._frame_input import accepts_frames
-from ..core._binary_scale import binary_scale
 from ..core._call_record import records_call
+from ..core._units import binary_scale
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceWarning,

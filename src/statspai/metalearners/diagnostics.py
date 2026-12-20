@@ -430,8 +430,10 @@ def _cddf_inputs(
     if propensity is None:
         from sklearn.ensemble import GradientBoostingClassifier
 
-        prop_model = GradientBoostingClassifier(
-            n_estimators=100, max_depth=3, random_state=42
+        from ..core._unit_learners import tree_units
+
+        prop_model = tree_units(
+            GradientBoostingClassifier(n_estimators=100, max_depth=3, random_state=42)
         )
         kf = KFold(n_splits=n_folds, shuffle=True, random_state=42)
         p: np.ndarray = np.zeros(n, dtype=float)

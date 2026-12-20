@@ -94,14 +94,23 @@ def _fit_scores(
     if isinstance(ps_model, str) and ps_model == "gbm":
         from sklearn.ensemble import GradientBoostingClassifier
 
-        clf: Any = GradientBoostingClassifier(
-            n_estimators=100, max_depth=3, random_state=0
+        from ..core._unit_learners import tree_units
+
+        clf: Any = tree_units(
+            GradientBoostingClassifier(n_estimators=100, max_depth=3, random_state=0)
         )
     elif isinstance(ps_model, str) and ps_model == "dl":
         from sklearn.neural_network import MLPClassifier
 
-        clf = MLPClassifier(
-            hidden_layer_sizes=(64, 32), max_iter=300, solver="lbfgs", random_state=0
+        from ..core._unit_learners import standardized
+
+        clf = standardized(
+            MLPClassifier(
+                hidden_layer_sizes=(64, 32),
+                max_iter=300,
+                solver="lbfgs",
+                random_state=0,
+            )
         )
     else:
         clf = ps_model
@@ -459,8 +468,8 @@ def dl_propensity_score(
     maximum likelihood (lbfgs optimiser, ReLU). The loss does not target
     covariate balance or calibration, so this is not the LBC-Net method of
     Peng, Li, Wu & Li (2024), whose loss does. Check balance after
-    weighting. The covariates are used as given; scale them first if their
-    units differ much.
+    weighting. The covariates are standardised before the fit, so the score
+    does not depend on their units.
 
     Parameters
     ----------
@@ -475,6 +484,12 @@ def dl_propensity_score(
     -------
     ndarray of shape (n,)
         Estimated propensity scores clipped to (0.02, 0.98).
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The covariates are standardised. The network used to be trained on the
+        raw columns.
 
     Examples
     --------
@@ -501,6 +516,8 @@ def dl_propensity_score(
     """
     from sklearn.neural_network import MLPClassifier
 
+    from ..core._unit_learners import standardized
+
     # Validate columns (clear error instead of a bare KeyError). No dropna:
     # the returned score must stay row-aligned with ``data``.
     require_columns(data, [treatment, *covariates], function="dl_propensity_score")
@@ -526,11 +543,13 @@ def dl_propensity_score(
             recovery_hint="Impute or drop missing covariate rows first.",
             diagnostics={"n_nonfinite": int((~np.isfinite(X)).sum())},
         )
-    clf = MLPClassifier(
-        hidden_layer_sizes=tuple(hidden_sizes),
-        max_iter=max_iter,
-        solver="lbfgs",
-        random_state=random_state,
+    clf = standardized(
+        MLPClassifier(
+            hidden_layer_sizes=tuple(hidden_sizes),
+            max_iter=max_iter,
+            solver="lbfgs",
+            random_state=random_state,
+        )
     )
     clf.fit(X, T)
     probs = clf.predict_proba(X)[:, 1]

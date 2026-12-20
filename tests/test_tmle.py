@@ -2,15 +2,15 @@
 Tests for TMLE and Super Learner.
 """
 
-import pytest
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 
-from statspai.tmle import tmle, super_learner, SuperLearner
 from statspai.core.results import CausalResult
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
+from statspai.tmle import SuperLearner, super_learner, tmle
 
 # ======================================================================
 # Fixtures
@@ -102,12 +102,14 @@ class TestSuperLearner:
         np.testing.assert_allclose(
             sl.weights_,
             [
-                9.65315439e-01,
+                # penalised learners and kNN on standardised columns since
+                # 1.61; 0.9653 and 0.0039 (ridge) before
+                9.68297344e-01,
                 0.0,
-                3.94612953e-03,
-                3.07384317e-02,
                 0.0,
-                2.35271871e-16,
+                3.17026562e-02,
+                0.0,
+                0.0,
             ],
             atol=1e-3,
         )

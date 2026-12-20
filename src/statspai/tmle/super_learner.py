@@ -95,6 +95,16 @@ def super_learner(
         ``cv_risks_`` the cross-validated risks and ``fold_ids_`` the
         validation fold of every row.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default library no longer depends on the units of the data: its
+        penalised and nearest-neighbour learners are fitted on standardised
+        columns (the lasso also on a standardised outcome) and its trees on
+        columns of order one. Learners passed in ``library`` are fitted as they
+        are. The default ``'cc_ls'`` weights are the exact optimum for up to 12
+        learners.
+
     Examples
     --------
     >>> import numpy as np
@@ -285,7 +295,7 @@ class SuperLearner:
             if sw is not None:
                 kept = [m for m in library if takes_weights(m)]
                 self.dropped_learners_ = [
-                    type(m).__name__ for m in library if m not in kept
+                    learner_name(m) for m in library if m not in kept
                 ]
                 if self.dropped_learners_:
                     import warnings
@@ -669,35 +679,47 @@ class SuperLearner:
         )
         from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 
+        from ..core._unit_learners import standardized, tree_units
+
         if self.task == "classification":
             return [
-                LogisticRegression(max_iter=1000, random_state=self.random_state),
-                RandomForestClassifier(
-                    n_estimators=100, max_depth=5, random_state=self.random_state
+                standardized(
+                    LogisticRegression(max_iter=1000, random_state=self.random_state)
                 ),
-                GradientBoostingClassifier(
-                    n_estimators=100,
-                    max_depth=3,
-                    learning_rate=0.1,
-                    random_state=self.random_state,
+                tree_units(
+                    RandomForestClassifier(
+                        n_estimators=100, max_depth=5, random_state=self.random_state
+                    )
                 ),
-                KNeighborsClassifier(n_neighbors=10),
+                tree_units(
+                    GradientBoostingClassifier(
+                        n_estimators=100,
+                        max_depth=3,
+                        learning_rate=0.1,
+                        random_state=self.random_state,
+                    )
+                ),
+                standardized(KNeighborsClassifier(n_neighbors=10)),
             ]
         else:
             return [
                 LinearRegression(),
-                Ridge(alpha=1.0),
-                Lasso(alpha=0.1, max_iter=5000),
-                RandomForestRegressor(
-                    n_estimators=100, max_depth=5, random_state=self.random_state
+                standardized(Ridge(alpha=1.0)),
+                standardized(Lasso(alpha=0.1, max_iter=5000)),
+                tree_units(
+                    RandomForestRegressor(
+                        n_estimators=100, max_depth=5, random_state=self.random_state
+                    )
                 ),
-                GradientBoostingRegressor(
-                    n_estimators=100,
-                    max_depth=3,
-                    learning_rate=0.1,
-                    random_state=self.random_state,
+                tree_units(
+                    GradientBoostingRegressor(
+                        n_estimators=100,
+                        max_depth=3,
+                        learning_rate=0.1,
+                        random_state=self.random_state,
+                    )
                 ),
-                KNeighborsRegressor(n_neighbors=10),
+                standardized(KNeighborsRegressor(n_neighbors=10)),
             ]
 
 
@@ -712,8 +734,21 @@ def _cc_ls_weights(Z: np.ndarray, y: np.ndarray, sw: Optional[np.ndarray]) -> An
     min_w ||y - Z w||^2 subject to w >= 0, sum(w) = 1, solved directly by
     SLSQP. Earlier versions solved NNLS and rescaled the solution, which is
     the simplex optimum only when the unconstrained sum is already one.
+
+    Up to 12 learners with independent predictions get the exact optimum
+    (``dml.model_averaging._cls_exact``, as ``sp.dml``'s short stacking);
+    otherwise SLSQP, on an outcome of order one because its stopping rule is
+    absolute.
     """
+    from ..core._units import binary_scale
+    from ..dml.model_averaging import _cls_exact
+
     n_learners = Z.shape[1]
+    size = float(binary_scale(np.std(y)))
+    Z, y = Z / size, y / size
+    exact = _cls_exact(y, Z, np.ones(len(y)) if sw is None else sw)
+    if exact is not None:
+        return exact / exact.sum()
     Zw = Z if sw is None else Z * sw[:, None]
     ZTZ = Zw.T @ Z
     ZTy = Zw.T @ y

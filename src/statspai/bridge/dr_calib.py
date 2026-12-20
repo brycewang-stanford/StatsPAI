@@ -54,6 +54,12 @@ def dr_calib_bridge(
     """
     Compare vanilla AIPW (path A) against calibrated AIPW (path B).
     Both target the ATE; agreement implies miscalibration is not biting.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The propensity score is a maximum-likelihood logit. It was
+        scikit-learn's penalised logit (``C = 1``) on the raw covariates.
     """
     df = data[[y, treat] + list(covariates)].dropna().reset_index(drop=True)
     Y = df[y].to_numpy(float)
@@ -68,7 +74,9 @@ def dr_calib_bridge(
         Xi: np.ndarray,
         calibrate: bool = False,
     ) -> float:
-        from sklearn.linear_model import LinearRegression, LogisticRegression
+        from sklearn.linear_model import LinearRegression
+
+        from ..core._unit_learners import logit_learner
 
         # Outcome models
         m1 = LinearRegression().fit(Xi[Di == 1], Yi[Di == 1])
@@ -76,7 +84,7 @@ def dr_calib_bridge(
         mu1 = m1.predict(Xi)
         mu0 = m0.predict(Xi)
         # Propensity
-        ps = LogisticRegression(max_iter=1000).fit(Xi, Di).predict_proba(Xi)[:, 1]
+        ps = logit_learner().fit(Xi, Di).predict_proba(Xi)[:, 1]
         ps = np.clip(ps, 0.02, 0.98)
         if calibrate:
             # Isotonic regression of Y on the fitted outcome within each

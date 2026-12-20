@@ -265,6 +265,8 @@ def _crossfit_nuisances(
     from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
     from sklearn.model_selection import KFold
 
+    from ..core._unit_learners import tree_units
+
     kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
     n = len(Y)
     m_hat = np.zeros(n)
@@ -276,26 +278,34 @@ def _crossfit_nuisances(
         Ytr = Y[tr]
         Ttr = T[tr]
         # m̂(X) = E[Y|X]
-        m = GradientBoostingRegressor(
-            n_estimators=200, max_depth=3, random_state=random_state
+        m = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=200, max_depth=3, random_state=random_state
+            )
         ).fit(Xtr, Ytr)
         m_hat[te] = m.predict(Xte)
         # ê(X) = P(T=1|X)
-        e = GradientBoostingClassifier(
-            n_estimators=200, max_depth=3, random_state=random_state
+        e = tree_units(
+            GradientBoostingClassifier(
+                n_estimators=200, max_depth=3, random_state=random_state
+            )
         ).fit(Xtr, Ttr)
         e_hat[te] = e.predict_proba(Xte)[:, 1]
         # μ̂_1(X), μ̂_0(X)
         mask1 = Ttr == 1
         mask0 = Ttr == 0
         if mask1.any():
-            m1 = GradientBoostingRegressor(
-                n_estimators=200, max_depth=3, random_state=random_state
+            m1 = tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=200, max_depth=3, random_state=random_state
+                )
             ).fit(Xtr[mask1], Ytr[mask1])
             mu1[te] = m1.predict(Xte)
         if mask0.any():
-            m0 = GradientBoostingRegressor(
-                n_estimators=200, max_depth=3, random_state=random_state
+            m0 = tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=200, max_depth=3, random_state=random_state
+                )
             ).fit(Xtr[mask0], Ytr[mask0])
             mu0[te] = m0.predict(Xte)
     return m_hat, e_hat, mu1, mu0

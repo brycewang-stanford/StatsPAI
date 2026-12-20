@@ -90,6 +90,13 @@ def multi_treatment(
         detail DataFrame has pairwise effects vs reference.
         model_info contains all pairwise contrasts.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     Examples
     --------
     >>> import numpy as np
@@ -209,6 +216,10 @@ class MultiTreatment:
         Y = clean[self.y].values.astype(np.float64)
         D = clean[self.treat].values.astype(int)
         X = clean[self.covariates].values.astype(np.float64)
+        # Order one for the Newton steps: their stopping rule is absolute.
+        from ..core._units import binary_scale
+
+        X = X / binary_scale(X.std(axis=0))
         n = len(Y)
 
         levels = np.sort(np.unique(D))
@@ -277,7 +288,7 @@ class MultiTreatment:
         for j, row in enumerate(detail_rows):
             se = ses[j]
             row["se"] = se
-            z_stat = row["estimate"] / max(se, 1e-10)
+            z_stat = row["estimate"] / se if se > 0 else np.inf
             pv = float(2 * sp_stats.norm.sf(abs(z_stat)))
             row["pvalue"] = pv
             row["ci_lower"] = row["estimate"] - z_crit * se
@@ -347,11 +358,15 @@ class MultiTreatment:
             elif mask_k.sum() > 2:
                 from sklearn.ensemble import GradientBoostingRegressor
 
-                m = GradientBoostingRegressor(
-                    n_estimators=100,
-                    max_depth=3,
-                    learning_rate=0.1,
-                    random_state=self.random_state,
+                from ..core._unit_learners import tree_units
+
+                m = tree_units(
+                    GradientBoostingRegressor(
+                        n_estimators=100,
+                        max_depth=3,
+                        learning_rate=0.1,
+                        random_state=self.random_state,
+                    )
                 )
                 m.fit(X[mask_k], Y[mask_k])
                 mu_hats[k] = m.predict(X)

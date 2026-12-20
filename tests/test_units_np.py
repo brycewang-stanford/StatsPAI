@@ -20,7 +20,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.core._binary_scale import binary_scale
+from statspai.core._units import binary_scale
 from statspai.regression.quantile import _qreg_irls
 
 UP, DOWN = 2.0**10, 2.0**-10
@@ -76,7 +76,7 @@ def _close(got, want, rtol=1e-7):
     np.testing.assert_allclose(got, want, rtol=rtol, atol=rtol * np.abs(want).max())
 
 
-def test_binary_scale_is_exact():
+def test_units_is_exact():
     size = np.array([3.0e-9, 0.7, 1.0, 900.0, 0.0, np.nan])
     unit = binary_scale(size)
     assert unit[2:].tolist() == [1.0, 1024.0, 1.0, 1.0]

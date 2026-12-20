@@ -305,7 +305,10 @@ def _check_overlap(
     covariates: Sequence[str],
     findings: List[DiagnosticFinding],
 ) -> None:
-    """Fit a quick logistic PS and check extreme propensities."""
+    """Fit a quick logistic PS and check extreme propensities.
+
+    The logit has an L2 penalty (``C = 1``) on standardised covariates.
+    """
     if treatment not in data.columns or not covariates:
         return
 
@@ -314,7 +317,7 @@ def _check_overlap(
         return  # only binary-treatment overlap is defined here
 
     try:
-        from sklearn.linear_model import LogisticRegression
+        from ..core._unit_learners import logit_learner
     except ImportError:
         findings.append(
             DiagnosticFinding(
@@ -339,7 +342,7 @@ def _check_overlap(
         return
 
     try:
-        ps = LogisticRegression(max_iter=500).fit(X, y).predict_proba(X)[:, 1]
+        ps = logit_learner(C=1.0).fit(X, y).predict_proba(X)[:, 1]
     except Exception as exc:
         # Logit failure (singular X, degenerate y, …) → can't compute
         # propensity-score overlap. Surface as an info-level diagnostic

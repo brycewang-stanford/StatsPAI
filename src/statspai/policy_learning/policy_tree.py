@@ -598,6 +598,11 @@ def policy_tree(
     so; read such a gain as "no evidence of a better policy", not as an
     interval with nominal coverage.
 
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     Examples
     --------
     >>> import numpy as np
@@ -1213,6 +1218,8 @@ class PolicyTree:
         from sklearn import ensemble
         from sklearn.model_selection import KFold
 
+        from ..core._unit_learners import tree_units
+
         kf = KFold(n_splits=self.n_folds, shuffle=True, random_state=self.random_state)
 
         mu1_hat = np.zeros(n)
@@ -1227,11 +1234,15 @@ class PolicyTree:
             mask1 = D_tr == 1
             mask0 = D_tr == 0
 
-            m1 = ensemble.GradientBoostingRegressor(
-                n_estimators=100, max_depth=3, random_state=self.random_state
+            m1 = tree_units(
+                ensemble.GradientBoostingRegressor(
+                    n_estimators=100, max_depth=3, random_state=self.random_state
+                )
             )
-            m0 = ensemble.GradientBoostingRegressor(
-                n_estimators=100, max_depth=3, random_state=self.random_state
+            m0 = tree_units(
+                ensemble.GradientBoostingRegressor(
+                    n_estimators=100, max_depth=3, random_state=self.random_state
+                )
             )
 
             if mask1.sum() > 0:
@@ -1242,8 +1253,10 @@ class PolicyTree:
                 mu0_hat[test_idx] = m0.predict(W_te)
 
             # Propensity
-            prop = ensemble.GradientBoostingClassifier(
-                n_estimators=100, max_depth=3, random_state=self.random_state
+            prop = tree_units(
+                ensemble.GradientBoostingClassifier(
+                    n_estimators=100, max_depth=3, random_state=self.random_state
+                )
             )
             prop.fit(W_tr, D_tr)
             e_hat[test_idx] = np.clip(prop.predict_proba(W_te)[:, 1], 0.025, 0.975)

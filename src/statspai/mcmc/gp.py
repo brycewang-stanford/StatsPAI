@@ -21,7 +21,7 @@ from scipy import linalg, optimize, stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance

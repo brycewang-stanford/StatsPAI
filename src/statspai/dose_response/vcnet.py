@@ -72,7 +72,8 @@ class VCNetResult(ResultProtocolMixin):
     ci_lo, ci_hi : np.ndarray
         Pointwise lower / upper confidence band.
     coef_matrix : np.ndarray
-        Varying-coefficient matrix of shape ``(n_basis, p + 1)``.
+        Varying-coefficient matrix of shape ``(n_basis, p + 1)``, intercept
+        first, in the units of the covariates.
     n_obs, n_basis : int
     detail : dict
 
@@ -356,7 +357,9 @@ def vcnet(
         Number of B-spline basis functions for the t-axis.
     spline_degree : int, default 3
     ridge : float, default 1e-2
-        Tikhonov regularisation on the coefficient matrix.
+        Tikhonov regularisation on the coefficient matrix, whose covariate
+        columns refer to standardised covariates (``coef_matrix`` in the
+        result is back in their own units).
     n_bootstrap : int, default 200
     alpha : float, default 0.05
     random_state : int, default 42
@@ -364,6 +367,13 @@ def vcnet(
     Returns
     -------
     VCNetResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The ridge penalty falls on the coefficients of standardised covariates,
+        so the curve does not depend on their units. It used to fall on the raw
+        columns.
 
     Examples
     --------
@@ -433,15 +443,19 @@ def _vcnet_core(
     # Full design: [phi(t) tensor (1, X)], i.e. n x (B * (p+1))
     t_range = (float(T.min()), float(T.max()))
     B = _bspline_basis(T, n_basis=n_basis, degree=spline_degree, t_range=t_range)
-    X_aug = np.column_stack([np.ones(n), X])  # n x (p+1)
-    # outer per-row: shape n x (n_basis * (p+1))
-    design = np.einsum("nb,np->nbp", B, X_aug).reshape(n, -1)
-
     w_all = (
         np.ones(n)
         if sample_weight is None
         else np.asarray(sample_weight, dtype=float) * n / float(np.sum(sample_weight))
     )
+    # The ridge penalty falls on the coefficients of standardised covariates,
+    # so that it does not depend on their units.
+    x_center = np.average(X, axis=0, weights=w_all)
+    x_scale = np.sqrt(np.average((X - x_center) ** 2, axis=0, weights=w_all))
+    x_scale = np.where(x_scale > 1e-12 * np.abs(x_center), x_scale, 1.0)
+    X_aug = np.column_stack([np.ones(n), (X - x_center) / x_scale])  # n x (p+1)
+    # outer per-row: shape n x (n_basis * (p+1))
+    design = np.einsum("nb,np->nbp", B, X_aug).reshape(n, -1)
 
     def fit(design: np.ndarray, Y: np.ndarray, w: np.ndarray) -> np.ndarray:
         dw = design * w[:, None]
@@ -519,13 +533,19 @@ def _vcnet_core(
         q_lo = np.nanquantile(boot_curves, alpha / 2, axis=0)
         q_hi = np.nanquantile(boot_curves, 1 - alpha / 2, axis=0)
 
+    # Coefficients in the units of the covariates. The basis sums to one at
+    # every dose, so the centring goes into the intercept column exactly.
+    raw_coef = coef_matrix.copy()
+    raw_coef[:, 1:] = coef_matrix[:, 1:] / x_scale
+    raw_coef[:, 0] = coef_matrix[:, 0] - raw_coef[:, 1:] @ x_center
+
     _result = VCNetResult(
         t_grid=t_grid_arr,
         mu_hat=mu_hat,
         se=se,
         ci_lo=q_lo,
         ci_hi=q_hi,
-        coef_matrix=coef_matrix,
+        coef_matrix=raw_coef,
         n_obs=n,
         n_basis=n_basis,
         detail={"ridge": ridge, "degree": spline_degree},
@@ -584,6 +604,12 @@ def scigan(
     training loop, plug in
     your own GAN-generated counterfactual samples and pass the
     re-weighting through ``propensity_weights``.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The ridge penalty falls on the coefficients of standardised covariates,
+        as in :func:`vcnet`.
 
     Examples
     --------

@@ -193,7 +193,9 @@ def _double_selection(
     covariates that predict treatment but not the outcome -- exactly the
     omitted-variable channel double selection exists to close.
 
-    ``X`` is standardised first, so ``lasso_alpha`` is scale-free.
+    ``X`` is standardised first. The plug-in penalty of each equation is
+    proportional to the standard deviation of its own left-hand side; a
+    ``lasso_alpha`` given by the user is in the units of that side.
     """
     from sklearn.linear_model import Lasso
 
@@ -201,17 +203,21 @@ def _double_selection(
     sd[sd == 0] = 1.0
     Xs = (X - X.mean(axis=0)) / sd
 
+    lam = 0.0
     if lasso_alpha is None:
         n, p = Xs.shape
         c, gamma = 1.1, 0.1 / max(np.log(max(n, 2)), 1.0)
         lam = c * stats.norm.ppf(1.0 - gamma / (2.0 * max(p, 1))) / np.sqrt(max(n, 1))
-        lasso_alpha = float(max(lam * np.std(Y), 1e-6))
 
     keep = np.zeros(X.shape[1], dtype=bool)
     for target in (Y, D):
-        if np.std(target) == 0:
+        spread = float(np.std(target))
+        if spread == 0:
             continue
-        fit = Lasso(alpha=lasso_alpha, max_iter=5000).fit(Xs, target)
+        # In units of the target's own standard deviation: the plug-in
+        # penalty of an equation is proportional to its noise level.
+        penalty = lam if lasso_alpha is None else lasso_alpha / spread
+        fit = Lasso(alpha=float(penalty), max_iter=5000).fit(Xs, target / spread)
         keep |= np.abs(fit.coef_) > 1e-10
 
     if not keep.any():
@@ -350,6 +356,11 @@ def qte_hd_panel(
         only, and fabricated ``se = 0.1`` on two fallback paths.
         See MIGRATION.md.
 
+    .. versionchanged:: 1.61.0
+        The plug-in penalty of the treatment equation is proportional to the
+        standard deviation of the treatment. It used that of the outcome, so the
+        selected controls changed with the units of the outcome.
+
     Examples
     --------
     >>> import numpy as np
@@ -410,6 +421,13 @@ def qte_hd_panel(
     time_dummies = td[:, 1:]
 
     Xs, sel_names = _double_selection(Y, D, X, cov, lasso_alpha)
+    # Order one for the linear programme, whose tolerances are absolute. The
+    # quantile effects come back in the units of y at the end.
+    from ..core._units import binary_scale
+
+    Xs = Xs / binary_scale(Xs.std(axis=0))
+    y_size = float(binary_scale(np.std(Y)))
+    Y = Y / y_size
 
     diag_warnings: List[str] = []
     if method == "canay":
@@ -433,7 +451,9 @@ def qte_hd_panel(
             "dummy_fe with short T suffers the incidental-parameter problem."
         )
 
-    qte_arr = _fit_once(Y, D, Xs, unit_codes, time_dummies, n_units, taus, method)
+    qte_arr = y_size * _fit_once(
+        Y, D, Xs, unit_codes, time_dummies, n_units, taus, method
+    )
 
     if se == "none":
         se_arr: np.ndarray = np.full(len(taus), np.nan)
@@ -453,7 +473,7 @@ def qte_hd_panel(
                 [np.full(len(rows_by_unit[u]), k) for k, u in enumerate(pick)]
             )
             try:
-                boot[b] = _fit_once(
+                boot[b] = y_size * _fit_once(
                     Y[idx],
                     D[idx],
                     Xs[idx],

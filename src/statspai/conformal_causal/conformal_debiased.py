@@ -108,6 +108,11 @@ def conformal_debiased_ml(
     Use :func:`conformal_ite_interval` for an interval with a guarantee, and
     ``sp.aipw`` or ``sp.dml`` for the average effect.
 
+    .. versionchanged:: 1.61.0
+        The propensity score is a maximum-likelihood logit. It was
+        scikit-learn's penalised logit (``C = 1``) on the raw covariates, so it
+        changed with their units.
+
     Examples
     --------
     >>> import statspai as sp
@@ -133,8 +138,10 @@ def conformal_debiased_ml(
     True
     >>> print(res.summary())  # doctest: +SKIP
     """
-    from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.linear_model import LinearRegression
     from sklearn.model_selection import KFold
+
+    from ..core._unit_learners import logit_learner
 
     df = data[[y, treat] + list(covariates)].dropna().reset_index(drop=True)
     if df[treat].nunique() != 2:
@@ -158,7 +165,7 @@ def conformal_debiased_ml(
         mu0[te] = m0.predict(X[te])
         # Propensity
         try:
-            lr = LogisticRegression(max_iter=1000).fit(X[tr], D[tr])
+            lr = logit_learner().fit(X[tr], D[tr])
             ps[te] = np.clip(lr.predict_proba(X[te])[:, 1], 0.02, 0.98)
         except Exception as exc:
             from ..core._fallback import warn_fallback

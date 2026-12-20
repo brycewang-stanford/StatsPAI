@@ -28,7 +28,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
-from ..core._learners import positive_class_proba
+from ..core._learners import learner_class_name, positive_class_proba
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._learners import resolve_learner
@@ -41,16 +41,24 @@ _SCORES = ("observational", "experimental")
 def _default_regressor() -> Any:
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=100, max_depth=3, learning_rate=0.1, random_state=42
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=100, max_depth=3, learning_rate=0.1, random_state=42
+        )
     )
 
 
 def _default_classifier() -> Any:
     from sklearn.ensemble import GradientBoostingClassifier
 
-    return GradientBoostingClassifier(
-        n_estimators=100, max_depth=3, learning_rate=0.1, random_state=42
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingClassifier(
+            n_estimators=100, max_depth=3, learning_rate=0.1, random_state=42
+        )
     )
 
 
@@ -357,6 +365,10 @@ def dml_did(
     20,000 units), while a learner with quadratic terms is centred on it
     (``tests/reference_parity/test_dml_did_doubleml_parity.py``).
 
+    .. versionchanged:: 1.61.0
+        The learners built from ``None`` or a string do not depend on the units
+        of the covariates (see :func:`dml`).
+
     Examples
     --------
     >>> import numpy as np, pandas as pd, statspai as sp
@@ -621,8 +633,8 @@ def dml_did(
         "in_sample_normalization": bool(in_sample_normalization),
         "n_folds": int(n_folds),
         "n_rep": int(n_rep),
-        "ml_g": type(reg).__name__,
-        "ml_m": None if clf is None else type(clf).__name__,
+        "ml_g": learner_class_name(reg),
+        "ml_m": None if clf is None else learner_class_name(clf),
         "default_learners": ml_g is None and ml_m is None,
         "trimming_threshold": c,
         "n_treated": n1,

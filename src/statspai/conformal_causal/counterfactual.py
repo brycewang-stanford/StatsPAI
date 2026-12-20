@@ -43,7 +43,7 @@ from sklearn.ensemble import RandomForestRegressor
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
-from ..core._sklearn_compat import logistic_regression
+from ..core._unit_learners import logit_learner, tree_units
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Result containers
@@ -277,10 +277,12 @@ def weighted_conformal_prediction(
     10
     """
     if model is None:
-        model = RandomForestRegressor(
-            n_estimators=200,
-            min_samples_leaf=5,
-            random_state=0,
+        model = tree_units(
+            RandomForestRegressor(
+                n_estimators=200,
+                min_samples_leaf=5,
+                random_state=0,
+            )
         )
     model = clone(model)
     model.fit(X_train, y_train)
@@ -422,11 +424,11 @@ def _split_calib(
 def _fit_propensity(
     X: np.ndarray, T: np.ndarray, X_pred: Optional[np.ndarray] = None
 ) -> tuple:
-    """Logistic propensity score, clipped to [1e-3, 1-1e-3].
+    """Maximum-likelihood logit propensity score, clipped to [1e-3, 1-1e-3].
 
     Returns the fitted scores at ``X`` and at ``X_pred`` (``X`` if None).
     """
-    lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
+    lr = logit_learner()
     lr.fit(X, T)
     p = np.asarray(np.clip(lr.predict_proba(X)[:, 1], 1e-3, 1 - 1e-3))
     if X_pred is None:
@@ -484,6 +486,15 @@ def conformal_counterfactual(
         the total weight: the calibration arm has too little overlap there
         for a finite interval with the coverage guarantee.
         ``point_Y1`` / ``point_Y0`` hold the interval centres.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default propensity score is the exact maximum-likelihood logit,
+        whatever the units of the covariates (it had a weak penalty on the raw
+        columns). The default tree ensembles are grown on covariates (and
+        outcomes) of order one; scikit-learn's absolute tie rule used to ignore
+        differences below 1e-7 in a covariate.
 
     Examples
     --------

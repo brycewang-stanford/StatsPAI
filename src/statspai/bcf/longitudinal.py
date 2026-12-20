@@ -125,10 +125,14 @@ def _estimate_propensity(
     from sklearn.ensemble import GradientBoostingClassifier
     from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
-    clf = GradientBoostingClassifier(
-        n_estimators=100,
-        max_depth=3,
-        random_state=random_state,
+    from ..core._unit_learners import tree_units
+
+    clf = tree_units(
+        GradientBoostingClassifier(
+            n_estimators=100,
+            max_depth=3,
+            random_state=random_state,
+        )
     )
     n_folds = int(min(5, np.bincount(D.astype(int)).min()))
     if n_folds < 2:
@@ -160,6 +164,8 @@ def _fit_mu_tau_at_time(
     """
     from sklearn.ensemble import RandomForestRegressor
 
+    from ..core._unit_learners import tree_units
+
     X_full = np.column_stack([X, e])
     Y_resid = Y - unit_effect
     treated = D == 1
@@ -169,11 +175,13 @@ def _fit_mu_tau_at_time(
     def _fit(mask: np.ndarray) -> Any:
         if mask.sum() < 5:
             return None
-        rf = RandomForestRegressor(
-            n_estimators=n_trees_mu,
-            max_depth=None,
-            min_samples_leaf=5,
-            random_state=rs,
+        rf = tree_units(
+            RandomForestRegressor(
+                n_estimators=n_trees_mu,
+                max_depth=None,
+                min_samples_leaf=5,
+                random_state=rs,
+            )
         )
         rf.fit(X_full[mask], Y_resid[mask])
         return rf
@@ -191,11 +199,13 @@ def _fit_mu_tau_at_time(
     mu_hat = (1.0 - e) * mu0 + e * mu1
     # Shrinkage forest for tau on the per-unit CATE.
     diff = mu1 - mu0
-    rf_tau = RandomForestRegressor(
-        n_estimators=n_trees_tau,
-        max_depth=None,
-        min_samples_leaf=5,
-        random_state=rs,
+    rf_tau = tree_units(
+        RandomForestRegressor(
+            n_estimators=n_trees_tau,
+            max_depth=None,
+            min_samples_leaf=5,
+            random_state=rs,
+        )
     )
     rf_tau.fit(X, diff)
     tau_hat = rf_tau.predict(X)

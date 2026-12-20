@@ -19,8 +19,8 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns, require_finite
-from ..core._binary_scale import binary_scale
 from ..core._call_record import records_call
+from ..core._units import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_inference import (
     average_influence,

@@ -11,7 +11,7 @@ from scipy.stats import norm
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_locfit import LocalPolynomial
 from ._np_mixed import spread

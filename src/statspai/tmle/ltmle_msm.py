@@ -178,7 +178,11 @@ def _weighted_logit(
     X: np.ndarray, y: np.ndarray, w: np.ndarray, off: Optional[np.ndarray] = None
 ) -> np.ndarray:
     """Quasi-binomial weighted logistic fit (Newton), optional offset."""
+    from ..core._units import column_sizes
+
     off = np.zeros(len(y)) if off is None else off
+    size = column_sizes(X)  # the stopping rule is absolute
+    X = X / size
     b = np.zeros(X.shape[1])
     for _ in range(100):
         mu = expit(off + X @ b)
@@ -187,7 +191,7 @@ def _weighted_logit(
         step = np.linalg.lstsq(H, g, rcond=None)[0]
         b = b + step
         if np.max(np.abs(step)) < 1e-13:
-            b_out: np.ndarray = b
+            b_out: np.ndarray = b / size
             return b_out
     raise NumericalInstability(
         "ltmle_msm: a logistic fit did not converge in 100 Newton steps.",

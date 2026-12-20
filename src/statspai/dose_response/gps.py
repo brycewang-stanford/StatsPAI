@@ -208,6 +208,13 @@ def dose_response(
            to 95th percentile range for ``k = 20`` and moved with ``k``.
            The curve in ``detail`` is unchanged.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     Examples
     --------
     >>> import statspai as sp, numpy as np, pandas as pd
@@ -409,6 +416,8 @@ class DoseResponse:
     ) -> None:
         from sklearn.ensemble import GradientBoostingRegressor
 
+        from ..core._unit_learners import tree_units
+
         self.data = data
         self.y = y
         self.treat = treat
@@ -421,23 +430,27 @@ class DoseResponse:
         self.treatment_model = (
             treatment_model
             if treatment_model is not None
-            else GradientBoostingRegressor(
-                n_estimators=200,
-                max_depth=4,
-                learning_rate=0.05,
-                subsample=0.8,
-                random_state=random_state,
+            else tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=200,
+                    max_depth=4,
+                    learning_rate=0.05,
+                    subsample=0.8,
+                    random_state=random_state,
+                )
             )
         )
         self.outcome_model = (
             outcome_model
             if outcome_model is not None
-            else GradientBoostingRegressor(
-                n_estimators=200,
-                max_depth=4,
-                learning_rate=0.05,
-                subsample=0.8,
-                random_state=random_state,
+            else tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=200,
+                    max_depth=4,
+                    learning_rate=0.05,
+                    subsample=0.8,
+                    random_state=random_state,
+                )
             )
         )
         self.n_bootstrap = n_bootstrap

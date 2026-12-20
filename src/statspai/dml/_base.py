@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..core._learners import positive_class_proba
+from ..core._learners import learner_class_name, positive_class_proba
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -528,22 +528,30 @@ class _DoubleMLBase:
     def _default_ml_g(self) -> Any:
         from sklearn.ensemble import GradientBoostingRegressor
 
-        return GradientBoostingRegressor(
-            n_estimators=100,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=42,
+        from ..core._unit_learners import tree_units
+
+        return tree_units(
+            GradientBoostingRegressor(
+                n_estimators=100,
+                max_depth=3,
+                learning_rate=0.1,
+                random_state=42,
+            )
         )
 
     def _default_ml_m(self) -> Any:
         if self._ML_M_TARGET_BINARY:
             from sklearn.ensemble import GradientBoostingClassifier
 
-            return GradientBoostingClassifier(
-                n_estimators=100,
-                max_depth=3,
-                learning_rate=0.1,
-                random_state=42,
+            from ..core._unit_learners import tree_units
+
+            return tree_units(
+                GradientBoostingClassifier(
+                    n_estimators=100,
+                    max_depth=3,
+                    learning_rate=0.1,
+                    random_state=42,
+                )
             )
         return self._default_ml_g()
 
@@ -551,11 +559,15 @@ class _DoubleMLBase:
         if self._ML_R_TARGET_BINARY:
             from sklearn.ensemble import GradientBoostingClassifier
 
-            return GradientBoostingClassifier(
-                n_estimators=100,
-                max_depth=3,
-                learning_rate=0.1,
-                random_state=42,
+            from ..core._unit_learners import tree_units
+
+            return tree_units(
+                GradientBoostingClassifier(
+                    n_estimators=100,
+                    max_depth=3,
+                    learning_rate=0.1,
+                    random_state=42,
+                )
             )
         return self._default_ml_g()
 
@@ -1002,7 +1014,7 @@ class _DoubleMLBase:
             import warnings  # pragma: no cover
 
             warnings.warn(  # pragma: no cover
-                f"{type(learner).__name__}.fit does not accept "
+                f"{learner_class_name(learner)}.fit does not accept "
                 f"sample_weight; falling back to unweighted nuisance "
                 f"fit. The weighted moment equation is still applied.",
                 RuntimeWarning,
@@ -1483,8 +1495,8 @@ class _DoubleMLBase:
             "dml_model": self._MODEL_TAG,
             "n_folds": self.n_folds,
             "n_rep": self.n_rep,
-            "ml_g": type(self.ml_g).__name__,
-            "ml_m": type(self.ml_m).__name__,
+            "ml_g": learner_class_name(self.ml_g),
+            "ml_m": learner_class_name(self.ml_m),
             "default_learners": bool(getattr(self, "_default_learners", False)),
             "learner_aliases": list(getattr(self, "_learner_aliases", [None, None])),
             "n_covariates": len(self.covariates),
@@ -1521,7 +1533,7 @@ class _DoubleMLBase:
                 raise MethodIncompatibility(
                     f"dml.{self._MODEL_TAG.lower()}: instrument is required"
                 )
-            model_info["ml_r"] = type(self.ml_r).__name__
+            model_info["ml_r"] = learner_class_name(self.ml_r)
             model_info["instrument"] = self.instrument[0]
         if stack_reps:
             from ._stacking import aggregate_stack_info

@@ -54,7 +54,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._input_validation import check_columns
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._rdhonest import cv_bias, honest_bandwidth, m_rule_of_thumb, sigma_nn

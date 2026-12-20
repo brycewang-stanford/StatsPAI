@@ -233,18 +233,24 @@ def _build_models_from_params(
 ) -> Tuple[Any, Any]:
     from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
 
-    outcome = GradientBoostingRegressor(
-        n_estimators=int(params["outcome_n_estimators"]),
-        max_depth=int(params["outcome_max_depth"]),
-        learning_rate=float(params["outcome_learning_rate"]),
-        subsample=float(params["outcome_subsample"]),
-        random_state=random_state,
+    from ..core._unit_learners import tree_units
+
+    outcome = tree_units(
+        GradientBoostingRegressor(
+            n_estimators=int(params["outcome_n_estimators"]),
+            max_depth=int(params["outcome_max_depth"]),
+            learning_rate=float(params["outcome_learning_rate"]),
+            subsample=float(params["outcome_subsample"]),
+            random_state=random_state,
+        )
     )
-    propensity = GradientBoostingClassifier(
-        n_estimators=int(params["propensity_n_estimators"]),
-        max_depth=int(params["propensity_max_depth"]),
-        learning_rate=float(params["propensity_learning_rate"]),
-        random_state=random_state,
+    propensity = tree_units(
+        GradientBoostingClassifier(
+            n_estimators=int(params["propensity_n_estimators"]),
+            max_depth=int(params["propensity_max_depth"]),
+            learning_rate=float(params["propensity_learning_rate"]),
+            random_state=random_state,
+        )
     )
     return outcome, propensity
 
@@ -327,12 +333,16 @@ def _build_cate_model(params: Dict[str, Any], random_state: int) -> Any:
     """GBM factory for the CATE-stage search space."""
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=int(params["cate_n_estimators"]),
-        max_depth=int(params["cate_max_depth"]),
-        learning_rate=float(params["cate_learning_rate"]),
-        subsample=float(params["cate_subsample"]),
-        random_state=random_state,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=int(params["cate_n_estimators"]),
+            max_depth=int(params["cate_max_depth"]),
+            learning_rate=float(params["cate_learning_rate"]),
+            subsample=float(params["cate_subsample"]),
+            random_state=random_state,
+        )
     )
 
 

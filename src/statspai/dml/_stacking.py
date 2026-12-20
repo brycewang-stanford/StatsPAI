@@ -21,6 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._learners import learner_class_name
 from ..exceptions import MethodIncompatibility
 from ._learners import _is_estimator_like, resolve_learner
 
@@ -98,7 +99,7 @@ def as_short_stack(spec: Any, role: str) -> Optional[ShortStack]:
             label = label or item.lower()
         elif _is_estimator_like(item):
             learner = item
-            label = label or type(item).__name__
+            label = label or learner_class_name(item)
         else:
             raise MethodIncompatibility(
                 f"dml: {role} lists {item!r}, which is neither a "

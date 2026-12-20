@@ -127,7 +127,10 @@ def _logit_propensity(X: np.ndarray, t: np.ndarray) -> np.ndarray:
     """Unpenalised logistic propensity score, matching R's ``glm`` fit."""
     import warnings as _warnings
 
-    Xd = np.column_stack([np.ones(len(X)), X])
+    from ..core._units import column_sizes
+
+    # statsmodels' pseudo-inverse drops a covariate in very small units
+    Xd = np.column_stack([np.ones(len(X)), X / column_sizes(X)])
     try:
         import statsmodels.api as sm  # type: ignore
 
@@ -603,6 +606,13 @@ def cardinality_match(
        were infeasible, by up to 26% of the requested tolerance. Matched
        sets and effect estimates therefore change.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The balance constraints are passed to the solver in standard
+        deviations of each covariate. Its tolerance is absolute, so the
+        matched set used to change with their units.
+
     Examples
     --------
     Simulated observational data with two confounders (true ATT = 2):
@@ -642,7 +652,8 @@ def cardinality_match(
 
     # target: treated means
     mu_t = treated.mean(axis=0)
-    sd_all = X.std(axis=0) + 1e-12
+    sd_all = X.std(axis=0)
+    sd_all = np.where(sd_all > 1e-12 * np.abs(X.mean(axis=0)), sd_all, 1.0)
     tol = smd_tolerance * sd_all
 
     # Integer program: maximise sum(z), z in {0, 1}^n_c, subject to
@@ -661,10 +672,13 @@ def cardinality_match(
     # requested tolerance, and in some cells the relaxation matched the exact
     # optimum's *count* while still breaching balance. See
     # tests/reference_parity/test_cardinality_match_parity.py.
+    # The solver's feasibility tolerance is absolute, and several matched sets
+    # can have the maximum size: on standard deviations it meets the same
+    # numbers, and returns the same set, whatever the units.
     A_ub = np.vstack(
         [
-            (ctrl - (mu_t + tol)).T,
-            -(ctrl - (mu_t - tol)).T,
+            ((ctrl - (mu_t + tol)) / sd_all).T,
+            -((ctrl - (mu_t - tol)) / sd_all).T,
             np.ones((1, n_c)),
         ]
     )  # (2k + 1, n_c)
@@ -715,7 +729,7 @@ def cardinality_match(
     bal_rows = []
     for j, cv in enumerate(covariates):
         mu_c_post = ctrl[kept_z, j].mean() if kept_z.sum() else np.nan
-        smd = (mu_t[j] - mu_c_post) / (sd_all[j] + 1e-12)
+        smd = (mu_t[j] - mu_c_post) / sd_all[j]
         bal_rows.append({"covariate": cv, "SMD": float(smd), "|SMD|": abs(float(smd))})
     balance = pd.DataFrame(bal_rows)
 

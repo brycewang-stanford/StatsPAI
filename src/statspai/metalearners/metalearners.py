@@ -32,7 +32,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
-from ..core._learners import positive_class_proba, proba_or_predict
+from ..core._learners import learner_class_name, positive_class_proba, proba_or_predict
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
@@ -51,36 +51,48 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 def _default_outcome_model() -> Any:
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=200,
-        max_depth=4,
-        learning_rate=0.05,
-        subsample=0.8,
-        random_state=42,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=200,
+            max_depth=4,
+            learning_rate=0.05,
+            subsample=0.8,
+            random_state=42,
+        )
     )
 
 
 def _default_propensity_model() -> Any:
     from sklearn.ensemble import GradientBoostingClassifier
 
-    return GradientBoostingClassifier(
-        n_estimators=200,
-        max_depth=4,
-        learning_rate=0.05,
-        subsample=0.8,
-        random_state=42,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingClassifier(
+            n_estimators=200,
+            max_depth=4,
+            learning_rate=0.05,
+            subsample=0.8,
+            random_state=42,
+        )
     )
 
 
 def _default_cate_model() -> Any:
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=200,
-        max_depth=3,
-        learning_rate=0.05,
-        subsample=0.8,
-        random_state=42,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=200,
+            max_depth=3,
+            learning_rate=0.05,
+            subsample=0.8,
+            random_state=42,
+        )
     )
 
 
@@ -98,13 +110,17 @@ def _default_pseudo_outcome_model() -> Any:
     """
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=200,
-        max_depth=3,
-        learning_rate=0.05,
-        subsample=0.8,
-        min_samples_leaf=20,
-        random_state=42,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=200,
+            max_depth=3,
+            learning_rate=0.05,
+            subsample=0.8,
+            min_samples_leaf=20,
+            random_state=42,
+        )
     )
 
 
@@ -228,7 +244,7 @@ def _cross_fit_predict(
                 )
             except TypeError as exc:
                 raise MethodIncompatibility(
-                    f"metalearner(weights=): {type(model).__name__}.fit does "
+                    f"metalearner(weights=): {learner_class_name(model)}.fit does "
                     "not accept sample_weight.",
                     recovery_hint="Pass a learner whose fit() takes "
                     "sample_weight, or drop weights=.",
@@ -314,7 +330,7 @@ def _cross_fit_aipw_phi(
             from ..exceptions import MethodIncompatibility
 
             raise MethodIncompatibility(
-                f"metalearner(weights=): {type(model).__name__}.fit does not "
+                f"metalearner(weights=): {learner_class_name(model)}.fit does not "
                 "accept sample_weight."
             ) from exc
 
@@ -1116,6 +1132,11 @@ def metalearner(
     with the standard error of its influence function. There are no
     propensity scores to clip, so the overlap diagnostics are empty.
 
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     References
     ----------
     Künzel, S. R., Sekhon, J. S., Bickel, P. J. and Yu, B. (2019).
@@ -1215,7 +1236,7 @@ def metalearner(
                 raise MethodIncompatibility(
                     "metalearner(learner='r'): the treatment is not 0/1, so "
                     "E[D|X] needs a regressor; propensity_model is "
-                    f"{type(propensity_model).__name__}.",
+                    f"{learner_class_name(propensity_model)}.",
                     recovery_hint="Pass a regressor, or leave it unset.",
                 )
 
@@ -1534,11 +1555,13 @@ def metalearner(
             else (
                 "+".join(type(m).__name__ for m in outcome_model)
                 if isinstance(outcome_model, tuple)
-                else type(outcome_model).__name__
+                else learner_class_name(outcome_model)
             )
         )
         propensity_model_name = (
-            type(propensity_model).__name__ if propensity_model is not None else None
+            learner_class_name(propensity_model)
+            if propensity_model is not None
+            else None
         )
         cate_model_name = (
             None
@@ -1546,7 +1569,7 @@ def metalearner(
             else (
                 "+".join(type(m).__name__ for m in cate_model)
                 if isinstance(cate_model, tuple)
-                else type(cate_model).__name__
+                else learner_class_name(cate_model)
             )
         )
         _attach_prov(

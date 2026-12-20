@@ -35,6 +35,7 @@ from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._unit_learners import tree_units
 from ..core.results import CausalResult
 
 
@@ -230,12 +231,14 @@ class ConformalCATE:
         self.model = (
             model
             if model is not None
-            else GradientBoostingRegressor(
-                n_estimators=200,
-                max_depth=4,
-                learning_rate=0.05,
-                subsample=0.8,
-                random_state=random_state,
+            else tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=200,
+                    max_depth=4,
+                    learning_rate=0.05,
+                    subsample=0.8,
+                    random_state=random_state,
+                )
             )
         )
         self.alpha = alpha

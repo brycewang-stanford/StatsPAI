@@ -46,6 +46,20 @@ def clone_learner(learner: Any) -> Any:
         return copy.deepcopy(learner)
 
 
+def bare_learner(model: Any) -> Any:
+    """The scikit-learn estimator inside a unit-free default learner.
+
+    The defaults of :mod:`._unit_learners` rescale the data around an
+    estimator; reports name that estimator. Anything else is returned as is.
+    """
+    return model.estimator if getattr(model, "_unit_free", False) else model
+
+
+def learner_class_name(model: Any) -> str:
+    """Class name of a learner, for reports and error messages."""
+    return type(bare_learner(model)).__name__
+
+
 def positive_class_proba(model: Any, X: Any, *, context: str) -> np.ndarray:
     """P(Y = 1 | X) from a fitted binary classifier.
 

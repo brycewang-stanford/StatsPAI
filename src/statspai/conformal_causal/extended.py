@@ -176,6 +176,13 @@ def conformal_continuous(
     -------
     ContinuousConformalResult
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     Examples
     --------
     >>> import statspai as sp
@@ -205,10 +212,14 @@ def conformal_continuous(
     if estimator is None:
         from sklearn.ensemble import GradientBoostingRegressor
 
-        estimator = GradientBoostingRegressor(
-            n_estimators=100,
-            max_depth=3,
-            random_state=random_state,
+        from ..core._unit_learners import tree_units
+
+        estimator = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=100,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
     if not (0 < calibration_frac < 1):
         raise ValueError("`calibration_frac` must be in (0,1).")
@@ -375,14 +386,23 @@ def conformal_interference(
     This is the cluster-exchangeable variant used in the Memmesheimer,
     Heuveline & Hesser (arXiv:2509.21660, 2025) systematic review as
     the recommended default when SUTVA is violated within clusters.
+
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
     """
     if estimator is None:
         from sklearn.ensemble import GradientBoostingRegressor
 
-        estimator = GradientBoostingRegressor(
-            n_estimators=100,
-            max_depth=3,
-            random_state=random_state,
+        from ..core._unit_learners import tree_units
+
+        estimator = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=100,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
     check_columns(
         data,

@@ -209,6 +209,13 @@ def network_hte(
     -------
     NetworkHTEResult
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     Examples
     --------
     >>> import statspai as sp
@@ -251,6 +258,8 @@ def network_hte(
     from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
     from sklearn.model_selection import KFold
 
+    from ..core._unit_learners import tree_units
+
     kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
     y_resid = np.zeros_like(Y)
     d_resid = np.zeros_like(D)
@@ -258,27 +267,35 @@ def network_hte(
 
     for train_idx, test_idx in kf.split(X):
         # Regressors for the three nuisance models
-        g_y = GradientBoostingRegressor(
-            n_estimators=80,
-            max_depth=3,
-            random_state=random_state,
+        g_y = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=80,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
         g_d = (
-            GradientBoostingClassifier(
-                n_estimators=80, max_depth=3, random_state=random_state
+            tree_units(
+                GradientBoostingClassifier(
+                    n_estimators=80, max_depth=3, random_state=random_state
+                )
             )
             if set(np.unique(D)) <= {0.0, 1.0}
-            else GradientBoostingRegressor(
-                n_estimators=80, max_depth=3, random_state=random_state
+            else tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=80, max_depth=3, random_state=random_state
+                )
             )
         )
-        g_e = GradientBoostingRegressor(
-            n_estimators=80,
-            max_depth=3,
-            random_state=random_state,
+        g_e = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=80,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
         g_y.fit(X[train_idx], Y[train_idx])
-        if isinstance(g_d, GradientBoostingClassifier):
+        if hasattr(g_d, "predict_proba"):
             g_d.fit(X[train_idx], D[train_idx].astype(int))
             d_pred = g_d.predict_proba(X[test_idx])[:, 1]
         else:

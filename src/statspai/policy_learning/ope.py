@@ -135,10 +135,10 @@ def _refuse_swapped_policies(
 
 def _fit_propensity(X: np.ndarray, A: np.ndarray) -> Tuple[np.ndarray, bool]:
     """Fit behaviour-policy propensities; returns (probs, fallback_flag)."""
-    from sklearn.linear_model import LogisticRegression
+    from ..core._unit_learners import logit_learner
 
     try:
-        lr = LogisticRegression(solver="lbfgs", max_iter=500)
+        lr = logit_learner(C=1.0)
         lr.fit(X, A)
         probs = lr.predict_proba(X)
     except Exception as exc:
@@ -253,10 +253,14 @@ def _fit_q(
     """(n_eval, K) Q-hat matrix from one random forest on (X, A one-hot)."""
     from sklearn.ensemble import RandomForestRegressor
 
+    from ..core._unit_learners import tree_units
+
     oh = np.eye(n_actions)[A]
     features = np.column_stack([X, oh])
-    rf = RandomForestRegressor(
-        n_estimators=200, min_samples_leaf=5, n_jobs=-1, random_state=0
+    rf = tree_units(
+        RandomForestRegressor(
+            n_estimators=200, min_samples_leaf=5, n_jobs=-1, random_state=0
+        )
     )
     rf.fit(features, R)
     X_out = X if X_eval is None else X_eval
@@ -307,6 +311,12 @@ def direct_method(
     otherwise a random forest on ``(X, one-hot A)``. A 1-D ``pi_target`` is
     a deterministic action vector. With the same ``Q`` this is ``obp``'s
     ``DirectMethod``.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The internal forest is grown on contexts of order one, so the value does
+        not depend on their units.
 
     Examples
     --------
@@ -375,6 +385,10 @@ def ips(
     regression fails, propensities fall back to uniform ``1/K``; a
     ``ConvergenceWarning`` is emitted and
     ``diagnostics['propensity_fallback']`` is set to True.
+
+    .. versionchanged:: 1.61.0
+        The internal logging-policy logit (L2 penalty, ``C = 1``) is fitted on
+        standardised contexts, so the value does not depend on their units.
 
     Examples
     --------
@@ -445,6 +459,10 @@ def snips(
     regression fails, propensities fall back to uniform ``1/K``; a
     ``ConvergenceWarning`` is emitted and
     ``diagnostics['propensity_fallback']`` is set to True.
+
+    .. versionchanged:: 1.61.0
+        The internal logging-policy logit (L2 penalty, ``C = 1``) is fitted on
+        standardised contexts, so the value does not depend on their units.
 
     Examples
     --------
@@ -525,6 +543,11 @@ def doubly_robust(
     regression fails, propensities fall back to uniform ``1/K``; a
     ``ConvergenceWarning`` is emitted and
     ``diagnostics['propensity_fallback']`` is set to True.
+
+    .. versionchanged:: 1.61.0
+        The internal logging-policy logit (L2 penalty, ``C = 1``) is fitted on
+        standardised contexts and the forest on contexts of order one, so the
+        value does not depend on their units.
 
     Examples
     --------

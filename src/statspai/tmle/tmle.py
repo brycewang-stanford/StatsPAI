@@ -296,6 +296,11 @@ def tmle(
     estimates (a covariance between two fits on the same rows is the
     covariance of their influence functions over ``n``).
 
+    .. versionchanged:: 1.61.0
+        The default Super Learner library is fitted on standardised columns, so
+        the estimate does not depend on the units of the covariates or of the
+        outcome (see :func:`super_learner`).
+
     References
     ----------
     van der Laan, M. J. and Rose, S. (2011). *Targeted Learning: Causal
@@ -840,7 +845,9 @@ class TMLE:
         if not is_binary_outcome:
             y_min, y_max = Y.min(), Y.max()
             y_range = y_max - y_min
-            Y_scaled = (Y - y_min) / (y_range + 1e-10)
+            if not y_range > 0:
+                y_range = 1.0  # constant outcome
+            Y_scaled = (Y - y_min) / y_range
         else:
             Y_scaled = Y
             y_min, y_max, y_range = 0.0, 1.0, 1.0
@@ -871,8 +878,8 @@ class TMLE:
                     f"[Q(0,W), Q(1,W)]; got {Q_in.shape}."
                 )
             if not is_binary_outcome:
-                Q_bar_0 = (Q_in[:, 0] - y_min) / (y_range + 1e-10)
-                Q_bar_1 = (Q_in[:, 1] - y_min) / (y_range + 1e-10)
+                Q_bar_0 = (Q_in[:, 0] - y_min) / y_range
+                Q_bar_1 = (Q_in[:, 1] - y_min) / y_range
             else:
                 Q_bar_0 = Q_in[:, 0].copy()
                 Q_bar_1 = Q_in[:, 1].copy()
@@ -1115,9 +1122,9 @@ class TMLE:
 
         if not is_binary_outcome:
             # Rescale back to original Y scale
-            Q_star_1_orig = Q_star_1 * (y_range + 1e-10) + y_min
-            Q_star_0_orig = Q_star_0 * (y_range + 1e-10) + y_min
-            Q_star_A_orig = Q_star_A * (y_range + 1e-10) + y_min
+            Q_star_1_orig = Q_star_1 * y_range + y_min
+            Q_star_0_orig = Q_star_0 * y_range + y_min
+            Q_star_A_orig = Q_star_A * y_range + y_min
         else:
             Q_star_1_orig = Q_star_1
             Q_star_0_orig = Q_star_0

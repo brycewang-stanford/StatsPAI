@@ -68,7 +68,7 @@ from sklearn.model_selection import KFold
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
-from ..core._sklearn_compat import logistic_regression
+from ..core._unit_learners import logit_learner, tree_units
 
 
 @dataclass
@@ -208,7 +208,7 @@ def _cross_fit_pi(
         if np.unique(T[train_idx]).size < 2:
             pred[test_idx] = float(np.mean(T[train_idx]))
             continue
-        m = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
+        m = logit_learner()
         m.fit(X[train_idx], T[train_idx])
         pred[test_idx] = m.predict_proba(X[test_idx])[:, 1]
     if np.any(np.isnan(pred)):
@@ -278,6 +278,15 @@ def ml_bounds(
     -------
     MLBoundsResult
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The propensity score is the exact maximum-likelihood logit, whatever the
+        units of the covariates (it had a weak penalty on the raw columns). The
+        default tree ensembles are grown on covariates (and outcomes) of order
+        one; scikit-learn's absolute tie rule used to ignore differences below
+        1e-7 in a covariate.
+
     Examples
     --------
     >>> import statspai as sp
@@ -317,17 +326,21 @@ def ml_bounds(
         base = custom_learner
         lname = type(base).__name__
     elif learner == "random_forest":
-        base = RandomForestRegressor(
-            n_estimators=200,
-            min_samples_leaf=5,
-            random_state=random_state,
+        base = tree_units(
+            RandomForestRegressor(
+                n_estimators=200,
+                min_samples_leaf=5,
+                random_state=random_state,
+            )
         )
         lname = "RandomForestRegressor"
     elif learner == "gradient_boosting":
-        base = GradientBoostingRegressor(
-            n_estimators=200,
-            max_depth=3,
-            random_state=random_state,
+        base = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=200,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
         lname = "GradientBoostingRegressor"
     else:

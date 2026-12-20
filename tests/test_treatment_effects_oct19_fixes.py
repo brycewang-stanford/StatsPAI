@@ -66,6 +66,7 @@ def test_non_binary_treatment_is_refused(call, recode):
 def test_tmle_weights_default_library_drops_knn_and_says_so():
     """Identity: the weighted fit with the default library equals the fit
     with that library minus the learners that cannot take weights."""
+    from statspai.core._learners import learner_class_name
     from statspai.tmle.super_learner import SuperLearner
 
     df = _design(n=400, seed=3)
@@ -80,12 +81,12 @@ def test_tmle_weights_default_library_drops_knn_and_says_so():
     reg = [
         m
         for m in SuperLearner(task="regression", random_state=1)._default_library()
-        if "KNeighbors" not in type(m).__name__
+        if "KNeighbors" not in learner_class_name(m)
     ]
     clf = [
         m
         for m in SuperLearner(task="classification", random_state=1)._default_library()
-        if "KNeighbors" not in type(m).__name__
+        if "KNeighbors" not in learner_class_name(m)
     ]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

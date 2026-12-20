@@ -40,7 +40,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..mcmc._core import is_default, note_default_prior
 
 

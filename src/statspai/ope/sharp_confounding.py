@@ -33,6 +33,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
+from ..core._unit_learners import tree_units
 from ..exceptions import (
     AssumptionWarning,
     ColumnNotFound,
@@ -584,6 +585,13 @@ def causal_policy_forest(
     -------
     CausalPolicyForestResult
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default tree ensembles are grown on covariates (and outcomes) of
+        order one; scikit-learn's absolute tie rule used to ignore differences
+        below 1e-7 in a covariate.
+
     Examples
     --------
     Learn a binary treatment-assignment policy from logged bandit data,
@@ -699,19 +707,23 @@ def causal_policy_forest(
         mask = A == a
         if mask.sum() < 5:
             continue
-        reg = GradientBoostingRegressor(
-            n_estimators=80,
-            max_depth=3,
-            random_state=random_state,
+        reg = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=80,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
         reg.fit(X[mask], R[mask])
         m_hat[:, a] = reg.predict(X)
     # One-vs-rest classifier for e_a
     if n_actions <= 10:
-        clf = GradientBoostingClassifier(
-            n_estimators=80,
-            max_depth=3,
-            random_state=random_state,
+        clf = tree_units(
+            GradientBoostingClassifier(
+                n_estimators=80,
+                max_depth=3,
+                random_state=random_state,
+            )
         )
         clf.fit(X, A)
         probs = clf.predict_proba(X)
@@ -738,9 +750,11 @@ def causal_policy_forest(
     policy_values = np.zeros(n_trees)
     for b in range(n_trees):
         sample_idx = rng.choice(n, size=n_sub, replace=False)
-        clf = DecisionTreeClassifier(
-            max_depth=depth,
-            random_state=random_state + b,
+        clf = tree_units(
+            DecisionTreeClassifier(
+                max_depth=depth,
+                random_state=random_state + b,
+            )
         )
         clf.fit(X[sample_idx], labels[sample_idx])
         preds[b] = clf.predict(X)

@@ -50,7 +50,7 @@ from typing import Callable, Dict, Optional, Tuple
 import numpy as np
 from scipy import optimize, stats
 
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 
 __all__ = [
     "nn_deviations",

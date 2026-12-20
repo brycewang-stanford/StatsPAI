@@ -163,21 +163,24 @@ def default_library(task: str, seed: int, n: int) -> List[Any]:
     """
     from sklearn import ensemble
     from sklearn.dummy import DummyClassifier, DummyRegressor
-    from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.linear_model import LinearRegression
+
+    from ..core._unit_learners import logit_learner, tree_units
 
     kind = "Classifier" if task == "classification" else "Regressor"
     trees: Any
     if n < 3000:
-        trees = getattr(ensemble, f"GradientBoosting{kind}")(
-            n_estimators=60, max_depth=3, random_state=seed
+        trees = tree_units(
+            getattr(ensemble, f"GradientBoosting{kind}")(
+                n_estimators=60, max_depth=3, random_state=seed
+            )
         )
     else:
         trees = getattr(ensemble, f"HistGradientBoosting{kind}")(
             max_iter=60, max_leaf_nodes=8, random_state=seed
         )
     if task == "classification":
-        logit_model = LogisticRegression(C=1e6, max_iter=1000)
-        return [logit_model, trees, DummyClassifier(strategy="prior")]
+        return [logit_learner(), trees, DummyClassifier(strategy="prior")]
     return [LinearRegression(), trees, DummyRegressor()]
 
 

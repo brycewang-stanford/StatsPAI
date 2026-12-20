@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from statspai.core._learners import bare_learner, learner_class_name
 from statspai.dml import dml
 from statspai.dml._base import _DoubleMLBase
 from statspai.dml._learners import (
@@ -49,7 +50,7 @@ _HAS_XGB = importlib.util.find_spec("xgboost") is not None
 )
 def test_build_regressor_aliases(alias, cls_name):
     est = _build_regressor(alias)
-    assert type(est).__name__ == cls_name
+    assert learner_class_name(est) == cls_name
     assert hasattr(est, "fit") and hasattr(est, "get_params")
 
 
@@ -69,7 +70,7 @@ def test_build_regressor_aliases(alias, cls_name):
 )
 def test_build_classifier_aliases(alias, cls_name):
     est = _build_classifier(alias)
-    assert type(est).__name__ == cls_name
+    assert learner_class_name(est) == cls_name
 
 
 def _strongest_penalty_coefs(est):
@@ -77,7 +78,7 @@ def _strongest_penalty_coefs(est):
     rng = np.random.default_rng(0)
     X = rng.normal(size=(300, 4))
     y = (X[:, 0] + rng.normal(size=300) > 0).astype(int)
-    path = est.fit(X, y).coefs_paths_
+    path = bare_learner(est).fit(X, y).coefs_paths_
     path = next(iter(path.values())) if isinstance(path, dict) else path
     coefs = np.asarray(path).reshape(-1, 5)[:, :4]
     return coefs[np.argmin(np.abs(coefs).sum(axis=1))]
@@ -112,7 +113,7 @@ def test_unknown_classifier_alias():
 
 @pytest.mark.skipif(not _HAS_XGB, reason="xgboost not installed")
 def test_xgb_regressor_alias():
-    assert type(_build_regressor("xgb")).__name__ == "XGBRegressor"
+    assert learner_class_name(_build_regressor("xgb")) == "XGBRegressor"
 
 
 @pytest.mark.skipif(_HAS_XGB, reason="xgboost IS installed")
@@ -129,12 +130,12 @@ def test_xgb_classifier_missing_raises():
 
 @pytest.mark.skipif(not _HAS_LGBM, reason="lightgbm not installed")
 def test_lgbm_regressor_alias():
-    assert type(_build_regressor("lgbm")).__name__ == "LGBMRegressor"
+    assert learner_class_name(_build_regressor("lgbm")) == "LGBMRegressor"
 
 
 @pytest.mark.skipif(not _HAS_LGBM, reason="lightgbm not installed")
 def test_lgbm_classifier_alias():
-    assert type(_build_classifier("lightgbm")).__name__ == "LGBMClassifier"
+    assert learner_class_name(_build_classifier("lightgbm")) == "LGBMClassifier"
 
 
 def test_alias_error_message_lists_universe():
@@ -160,14 +161,14 @@ def test_resolve_none_raises():
 
 def test_resolve_string_regressor():
     assert (
-        type(resolve_learner("rf", kind="regressor", role="ml_g")).__name__
+        learner_class_name(resolve_learner("rf", kind="regressor", role="ml_g"))
         == "RandomForestRegressor"
     )
 
 
 def test_resolve_string_classifier():
     assert (
-        type(resolve_learner("rf", kind="classifier", role="ml_m")).__name__
+        learner_class_name(resolve_learner("rf", kind="classifier", role="ml_m"))
         == "RandomForestClassifier"
     )
 

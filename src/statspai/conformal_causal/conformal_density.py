@@ -131,6 +131,10 @@ def conformal_density_ite(
     This is not the conditional density method of Wang and Qiao (2025)
     [@wang2025conformal].
 
+    .. versionchanged:: 1.61.0
+        The default bandwidth is no longer raised to 0.001, which widened the
+        intervals of an outcome measured in small units.
+
     Examples
     --------
     >>> import statspai as sp
@@ -186,7 +190,7 @@ def conformal_density_ite(
         # Silverman's rule on combined residuals
         sd = np.std(np.concatenate([resid1, resid0]), ddof=1)
         bandwidth = 1.06 * sd * (max(len(resid1) + len(resid0), 1)) ** (-1 / 5)
-    bandwidth = max(float(bandwidth), 1e-3)
+    bandwidth = max(float(bandwidth), 0.0)
 
     # Step 2: for each test point compute mu1(x), mu0(x) and ITE interval
     Xt = test_df.to_numpy(float)

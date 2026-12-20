@@ -486,6 +486,8 @@ def test_weighted_conformal_per_point_quantile_identity():
 
 
 def test_conformal_counterfactual_passes_test_point_weights(monkeypatch):
+    import statsmodels.api as sm
+
     import statspai.conformal_causal.counterfactual as cc
 
     calls = []
@@ -511,12 +513,13 @@ def test_conformal_counterfactual_passes_test_point_weights(monkeypatch):
         model=LinearRegression(),
         random_state=0,
     )
-    lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500).fit(
-        df[["x1", "x2"]].to_numpy(), t
-    )
-    g = np.clip(lr.predict_proba(X_test)[:, 1], 1e-3, 1 - 1e-3)
-    np.testing.assert_allclose(calls[0]["weights_test"], 1 / g, rtol=1e-12)
-    np.testing.assert_allclose(calls[1]["weights_test"], 1 / (1 - g), rtol=1e-12)
+    # The propensity is a maximum likelihood logit. Two optimisers: 1e-6.
+    glm = sm.GLM(
+        t, sm.add_constant(df[["x1", "x2"]].to_numpy()), family=sm.families.Binomial()
+    ).fit(tol=1e-14)
+    g = np.clip(glm.predict(sm.add_constant(X_test)), 1e-3, 1 - 1e-3)
+    np.testing.assert_allclose(calls[0]["weights_test"], 1 / g, rtol=1e-6)
+    np.testing.assert_allclose(calls[1]["weights_test"], 1 / (1 - g), rtol=1e-6)
 
 
 # ---------------------------------------------------------------------------

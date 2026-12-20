@@ -419,6 +419,8 @@ class BayesianCausalForest:
         )
         from sklearn.model_selection import KFold
 
+        from ..core._unit_learners import tree_units
+
         rng = np.random.RandomState(self.random_state)
 
         # Step 1: Estimate propensity scores via cross-fitting
@@ -430,8 +432,10 @@ class BayesianCausalForest:
         )
 
         for train_idx, test_idx in kf.split(X):
-            prop = GradientBoostingClassifier(
-                n_estimators=100, max_depth=3, random_state=self.random_state
+            prop = tree_units(
+                GradientBoostingClassifier(
+                    n_estimators=100, max_depth=3, random_state=self.random_state
+                )
             )
             prop.fit(X[train_idx], D[train_idx])
             e_hat[test_idx] = np.clip(
@@ -441,11 +445,13 @@ class BayesianCausalForest:
         # Step 2: Fit prognostic model mu(X, e_hat)
         X_aug = np.column_stack([X, e_hat])
 
-        mu_model = RandomForestRegressor(
-            n_estimators=self.n_trees_mu,
-            max_depth=6,
-            min_samples_leaf=5,
-            random_state=self.random_state,
+        mu_model = tree_units(
+            RandomForestRegressor(
+                n_estimators=self.n_trees_mu,
+                max_depth=6,
+                min_samples_leaf=5,
+                random_state=self.random_state,
+            )
         )
         # Fit mu on control observations
         mask0 = D == 0
@@ -457,13 +463,15 @@ class BayesianCausalForest:
         mask1 = D == 1
         residuals_1 = Y[mask1] - mu_hat[mask1]
 
-        tau_model = GradientBoostingRegressor(
-            n_estimators=self.n_trees_tau,
-            max_depth=3,
-            learning_rate=0.05,
-            subsample=0.8,
-            min_samples_leaf=10,
-            random_state=self.random_state,
+        tau_model = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=self.n_trees_tau,
+                max_depth=3,
+                learning_rate=0.05,
+                subsample=0.8,
+                min_samples_leaf=10,
+                random_state=self.random_state,
+            )
         )
         tau_model.fit(X[mask1], residuals_1)
         cate = tau_model.predict(X)

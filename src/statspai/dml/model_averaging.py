@@ -75,6 +75,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._learners import learner_class_name
 from ..core.results import CausalResult
 from ..exceptions import (
     ColumnNotFound,
@@ -92,17 +93,23 @@ def _default_candidates() -> List[Tuple[Any, Any, str]]:
     from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
     from sklearn.linear_model import LassoCV, RidgeCV
 
+    from ..core._unit_learners import standardized, tree_units
+
     return [
-        (LassoCV(cv=5), LassoCV(cv=5), "lasso"),
-        (RidgeCV(), RidgeCV(), "ridge"),
+        (standardized(LassoCV(cv=5)), standardized(LassoCV(cv=5)), "lasso"),
+        (standardized(RidgeCV()), standardized(RidgeCV()), "ridge"),
         (
-            RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=1),
-            RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=1),
+            tree_units(
+                RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=1)
+            ),
+            tree_units(
+                RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=1)
+            ),
             "rf",
         ),
         (
-            GradientBoostingRegressor(n_estimators=200, random_state=0),
-            GradientBoostingRegressor(n_estimators=200, random_state=0),
+            tree_units(GradientBoostingRegressor(n_estimators=200, random_state=0)),
+            tree_units(GradientBoostingRegressor(n_estimators=200, random_state=0)),
             "gbm",
         ),
     ]
@@ -370,7 +377,7 @@ def _fit_candidate_plr(
             import warnings  # pragma: no cover
 
             warnings.warn(  # pragma: no cover
-                f"{type(learner).__name__}.fit does not accept "
+                f"{learner_class_name(learner)}.fit does not accept "
                 f"sample_weight; falling back to unweighted nuisance fit.",
                 RuntimeWarning,
                 stacklevel=4,
@@ -455,6 +462,10 @@ def _solve_cls_weights(
             },
         )
 
+    from ..core._units import binary_scale
+
+    size = float(binary_scale(np.std(target)))  # SLSQP's ftol is absolute
+    target, predictions = target / size, predictions / size
     exact = _cls_exact(target, predictions, sw)
     if exact is not None:
         return exact
@@ -544,7 +555,7 @@ def _cls_exact(
             w = np.zeros(K)
             w[idx] = np.clip(wS, 0.0, None)
             val = float(w @ G @ w)
-            if val < best_val - 1e-15 * max(abs(val), 1.0):
+            if val < best_val - 1e-15 * abs(val):
                 best, best_val = w, val
     return best
 
@@ -737,6 +748,14 @@ def dml_model_averaging(
     DMLAveragingResult
         With the weighted :math:`\\hat\\theta`, SE, CI, and per-candidate
         diagnostics under ``result.model_info``.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default lasso and ridge candidates are fitted on standardised
+        covariates, and the trees on covariates of order one, so the estimate
+        does not depend on their units. Candidates passed in are fitted as they
+        are.
 
     Examples
     --------

@@ -20,7 +20,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.stats import qmc
 
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..exceptions import ConvergenceWarning, MethodIncompatibility, NumericalInstability
 from ._np_mixed import ProductKernel, spread
 

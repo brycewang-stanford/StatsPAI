@@ -80,9 +80,17 @@ def ivdml(
     Returns
     -------
     IVDMLResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The first-stage lasso is fitted on standardised columns, so the estimate
+        does not depend on the units of the instruments and covariates.
     """
     from sklearn.linear_model import LassoCV, LinearRegression
     from sklearn.model_selection import KFold
+
+    from ..core._unit_learners import standardized
 
     cov = list(covariates or [])
     df = data[[y, treat] + list(instruments) + cov].dropna().reset_index(drop=True)
@@ -101,7 +109,7 @@ def ivdml(
         ZX_tr = np.hstack([Z[tr], X[tr]])
         ZX_te = np.hstack([Z[te], X[te]])
         try:
-            lasso_d = LassoCV(cv=3, max_iter=2000).fit(ZX_tr, D[tr])
+            lasso_d = standardized(LassoCV(cv=3, max_iter=2000)).fit(ZX_tr, D[tr])
             D_hat[te] = lasso_d.predict(ZX_te)
         except Exception as exc:  # pragma: no cover
             from ..core._fallback import warn_fallback

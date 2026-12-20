@@ -60,7 +60,9 @@ def _cupac_feature(
     if learner is None:
         from sklearn.ensemble import GradientBoostingRegressor
 
-        learner = GradientBoostingRegressor(random_state=seed)
+        from ..core._unit_learners import tree_units
+
+        learner = tree_units(GradientBoostingRegressor(random_state=seed))
     X = frame[list(covariates)].to_numpy(dtype=float)
     yv = frame[y].to_numpy(dtype=float)
     pred = np.empty(len(frame))

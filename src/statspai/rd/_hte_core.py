@@ -17,7 +17,7 @@ from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 __all__ = [

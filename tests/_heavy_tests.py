@@ -528,6 +528,8 @@ HEAVY_TESTS = frozenset(
         "tests/test_tune_causal_forest.py::test_constant_effect_gets_larger_leaves_and_a_smaller_error",
         "tests/test_tvp_var.py::test_smoothed_path_tracks_a_moving_coefficient",
         "tests/test_unitroot.py::test_dfgls_critical_values_match_a_fresh_simulation",
+        "tests/test_units_ml.py::test_decimal_unit_changes",
+        "tests/test_units_ml.py::test_units_of_outcome_and_covariates",
         "tests/test_v0917_additions.py::TestCausalWorkflow::test_auto_run_triggers_all_stages",
         "tests/test_v0917_additions.py::TestCausalWorkflow::test_cate_runs_when_covariates_present",
         "tests/test_v0917_additions.py::TestCausalWorkflow::test_compare_estimators_records_error_row",

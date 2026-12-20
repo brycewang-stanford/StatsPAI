@@ -36,7 +36,6 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
-from ..core._binary_scale import binary_scale
 from ..core._call_record import records_call
 from ..core.results import CausalResult
 from .rdrobust import rdrobust
@@ -131,10 +130,10 @@ def rd_flex(
     ``η̂(W) → E[Y | X = c, W]`` in mean square.
 
     .. versionchanged:: 1.61.0
-        ``learner='ridge'`` and ``'lasso'`` standardise the covariates
-        first. Before, the penalty applied to the raw covariates, so the
-        estimate moved with their units of measurement. A
-        ``sklearn_estimator`` receives the covariates as they are.
+        The ``'ridge'`` and ``'lasso'`` learners are fitted on standardised
+        covariates and the tree ensembles on covariates of order one, so the
+        estimate does not depend on their units. A ``sklearn_estimator``
+        receives the covariates as they are.
 
     Examples
     --------
@@ -353,40 +352,48 @@ def rd_flex(
 
 def _make_learner(name: str, random_state: Optional[int]) -> Any:
     """Construct a default sklearn learner by name."""
+    from ..core._unit_learners import standardized, tree_units
+
     name = name.lower()
     try:
         if name == "boost":
             from sklearn.ensemble import GradientBoostingRegressor
 
-            return GradientBoostingRegressor(
-                n_estimators=200,
-                max_depth=3,
-                learning_rate=0.05,
-                random_state=random_state,
+            return tree_units(
+                GradientBoostingRegressor(
+                    n_estimators=200,
+                    max_depth=3,
+                    learning_rate=0.05,
+                    random_state=random_state,
+                )
             )
         if name == "forest":
             from sklearn.ensemble import RandomForestRegressor
 
-            return RandomForestRegressor(
-                n_estimators=300,
-                max_depth=None,
-                n_jobs=-1,
-                random_state=random_state,
+            return tree_units(
+                RandomForestRegressor(
+                    n_estimators=300,
+                    max_depth=None,
+                    n_jobs=-1,
+                    random_state=random_state,
+                )
             )
         if name == "ridge":
             from sklearn.linear_model import RidgeCV
 
-            return RidgeCV(alphas=np.logspace(-3, 3, 21))
+            return standardized(RidgeCV(alphas=np.logspace(-3, 3, 21)))
         if name == "lasso":
             from sklearn.linear_model import LassoCV
 
             from ..compat.sklearn import lasso_cv_alphas_kwargs
 
-            return LassoCV(
-                cv=5,
-                random_state=random_state,
-                max_iter=10_000,
-                **lasso_cv_alphas_kwargs(50),
+            return standardized(
+                LassoCV(
+                    cv=5,
+                    random_state=random_state,
+                    max_iter=10_000,
+                    **lasso_cv_alphas_kwargs(50),
+                )
             )
     except ImportError as exc:  # pragma: no cover
         raise ImportError(
@@ -408,24 +415,7 @@ def _crossfit_residualise(
     from sklearn.model_selection import KFold
 
     if sklearn_estimator is None:
-        # Built-in learners get covariates and an outcome of order one (the
-        # penalties, and the tolerances of the trees, are in their units).
-        if learner.lower() in ("ridge", "lasso"):
-            sd = W.std(axis=0)
-            W = (W - W.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
-        else:
-            W = W / binary_scale(W.std(axis=0))
-        level = float(binary_scale(np.std(y)))
-        resid, r2 = _crossfit_residualise(
-            W,
-            y / level,
-            learner,
-            _make_learner(learner, random_state),
-            n_folds,
-            random_state,
-        )
-        return resid * level, r2
-
+        sklearn_estimator = _make_learner(learner, random_state)
     n = len(y)
     if n_folds <= 1:
         est = clone(sklearn_estimator)

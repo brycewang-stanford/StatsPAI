@@ -272,7 +272,9 @@ class TestConformalCounterfactual:
             # Each test point carries its own density-ratio weight since
             # the round-5 scan (it had weight 1): before
             # [-0.33584604, 1.22898655, -0.91242483, 0.79587504].
-            [-0.34089179, 1.2340323, -0.91472605, 0.79817627],
+            # Since 1.61 the propensity is maximum likelihood (it had C=1e6);
+            # a statsmodels GLM in its place gives the same four numbers.
+            [-0.34089179, 1.2340323, -0.9147353, 0.79818552],
         )
         assert np.all(cf.lower_Y1 <= cf.upper_Y1)
         assert np.all(cf.lower_Y0 <= cf.upper_Y0)

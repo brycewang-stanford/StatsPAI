@@ -233,7 +233,11 @@ def _logit_fit(
     handled with a pseudo-inverse step (R drops aliased columns; the
     fitted values agree). ``sw`` are prior (observation) weights.
     """
+    from ..core._units import column_sizes
+
     sw = np.ones(len(y)) if sw is None else sw
+    size = column_sizes(X)  # the stopping rule is absolute
+    X = X / size
     beta = np.zeros(X.shape[1])
     for _ in range(100):
         mu = expit(X @ beta)
@@ -251,7 +255,7 @@ def _logit_fit(
             ConvergenceWarning,
             stacklevel=3,
         )
-    return beta
+    return np.asarray(beta / size)
 
 
 def _logit_fit_predict(

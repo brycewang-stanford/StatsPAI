@@ -18,22 +18,32 @@ from typing import Any
 
 import numpy as np
 
+from ._units import column_sizes
+
 __all__ = ["safe_logit_fit", "safe_logit_predict"]
 
 
 def safe_logit_fit(y: Any, X: Any) -> Any:
     """Fit a logistic regression via statsmodels with an added constant.
 
-    Returns the fitted results object, or ``None`` when the fit fails
-    (singular / separated design, non-convergence). Callers are responsible
+    Returns the fitted results object (its ``params`` refer to the columns
+    divided by its ``column_sizes``; :func:`safe_logit_predict` applies
+    them), or ``None`` when the fit fails (singular / separated design,
+    non-convergence). Callers are responsible
     for surfacing the ``None`` fallback loudly rather than swallowing it
     (CLAUDE.md §7) — see ``front_door`` / ``principal_strat``.
     """
     try:
         import statsmodels.api as sm
 
-        design = sm.add_constant(X, has_constant="add")
-        return sm.Logit(y, design).fit(disp=0, maxiter=200, warn_convergence=False)
+        # statsmodels' pseudo-inverse drops a covariate in very small units,
+        # so the fit is on columns of order one; the sizes travel with it.
+        X = np.asarray(X, dtype=float)
+        size = column_sizes(X)
+        design = sm.add_constant(X / size, has_constant="add")
+        fit = sm.Logit(y, design).fit(disp=0, maxiter=200, warn_convergence=False)
+        fit.column_sizes = size
+        return fit
     except Exception:
         return None
 
@@ -49,5 +59,6 @@ def safe_logit_predict(fit: Any, X: Any, fallback: float) -> np.ndarray:
         return np.full(X.shape[0], fallback)
     import statsmodels.api as sm
 
-    design = sm.add_constant(X, has_constant="add")
+    size = getattr(fit, "column_sizes", 1.0)
+    design = sm.add_constant(np.asarray(X, dtype=float) / size, has_constant="add")
     return np.asarray(np.clip(fit.predict(design), 1e-6, 1 - 1e-6))

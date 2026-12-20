@@ -76,6 +76,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._learners import learner_class_name
 from ..exceptions import (
     ColumnNotFound,
     DataInsufficient,
@@ -211,11 +212,15 @@ def _default_outcome_learner() -> Any:
     """Gradient boosting for g(X) — same convention as sp.dml PLR."""
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=200,
-        max_depth=3,
-        learning_rate=0.05,
-        random_state=0,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=200,
+            max_depth=3,
+            learning_rate=0.05,
+            random_state=0,
+        )
     )
 
 
@@ -232,11 +237,15 @@ def _default_treatment_learner() -> Any:
     """
     from sklearn.ensemble import GradientBoostingRegressor
 
-    return GradientBoostingRegressor(
-        n_estimators=200,
-        max_depth=3,
-        learning_rate=0.05,
-        random_state=0,
+    from ..core._unit_learners import tree_units
+
+    return tree_units(
+        GradientBoostingRegressor(
+            n_estimators=200,
+            max_depth=3,
+            learning_rate=0.05,
+            random_state=0,
+        )
     )
 
 
@@ -430,6 +439,10 @@ def dml_panel(
     only time-invariant unit heterogeneity + high-dim observed X_it.
     Violations of strict exogeneity of D (e.g. dynamic-feedback) are
     not handled here; use :func:`sp.msm` or :func:`sp.gformula_ice`.
+
+    .. versionchanged:: 1.61.0
+        The learners built from ``None`` or a string do not depend on the units
+        of the covariates (see :func:`dml`).
 
     Examples
     --------
@@ -738,7 +751,7 @@ def dml_panel(
             import warnings  # pragma: no cover
 
             warnings.warn(  # pragma: no cover
-                f"{type(learner).__name__}.fit does not accept "
+                f"{learner_class_name(learner)}.fit does not accept "
                 f"sample_weight; falling back to unweighted nuisance "
                 f"fit. The weighted moment + cluster SE still apply.",
                 RuntimeWarning,
@@ -831,7 +844,7 @@ def dml_panel(
         n_obs=n,
         n_folds=n_folds,
         include_time_fe=include_time_fe,
-        ml_g_name=type(ml_g).__name__,
-        ml_m_name=type(ml_m).__name__,
+        ml_g_name=learner_class_name(ml_g),
+        ml_m_name=learner_class_name(ml_m),
         diagnostics=diagnostics,
     )

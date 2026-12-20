@@ -38,7 +38,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._rdhonest import honest_rd

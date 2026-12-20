@@ -348,6 +348,10 @@ def _logit_newton(
     A tiny ridge keeps the Hessian invertible under (quasi-)separation, the
     role R ``mice`` gives to its data augmentation.
     """
+    from ..core._units import column_sizes
+
+    size = column_sizes(X)  # the ridge is absolute
+    X = X / size
     k = X.shape[1]
     beta = np.zeros(k)
     pen = ridge * np.eye(k)
@@ -374,7 +378,7 @@ def _logit_newton(
         return None
     if not np.all(np.isfinite(beta)) or not np.all(np.isfinite(cov)):
         return None
-    return beta, (cov + cov.T) / 2.0
+    return beta / size, (cov + cov.T) / 2.0 / np.outer(size, size)
 
 
 def _impute_logreg(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any) -> Any:
@@ -400,6 +404,10 @@ def _impute_logreg(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any) -> Any:
 
 def _mlogit_fit(codes: np.ndarray, X: np.ndarray, K: int, ridge: float = 1e-6) -> Any:
     """Multinomial logit (baseline category 0) by Newton; ``(theta, cov)``."""
+    from ..core._units import column_sizes
+
+    size = column_sizes(X)  # the ridge is absolute
+    X = X / size
     n, k = X.shape
     Y = np.zeros((n, K))
     Y[np.arange(n), codes] = 1.0
@@ -439,7 +447,8 @@ def _mlogit_fit(codes: np.ndarray, X: np.ndarray, K: int, ridge: float = 1e-6) -
         return None
     if not np.all(np.isfinite(theta)) or not np.all(np.isfinite(cov)):
         return None
-    return theta, (cov + cov.T) / 2.0
+    sizes = np.tile(size, K - 1)
+    return theta / sizes, (cov + cov.T) / 2.0 / np.outer(sizes, sizes)
 
 
 def _impute_polyreg(

@@ -547,8 +547,8 @@ def factorial_design(
     pattern: List[Any] = []
     levels_idx: np.ndarray
     aliases: Dict[str, List[str]] = {}
-    power_of_two = n_runs is not None and n_runs >= 2 and (n_runs & (n_runs - 1)) == 0
-    if fractional and generators is None and not (two_level and power_of_two):
+    binary_scale = n_runs is not None and n_runs >= 2 and (n_runs & (n_runs - 1)) == 0
+    if fractional and generators is None and not (two_level and binary_scale):
         assert n_runs is not None
         if n_runs >= full:
             raise MethodIncompatibility(

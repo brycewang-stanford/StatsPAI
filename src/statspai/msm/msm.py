@@ -763,6 +763,10 @@ def _logit_proba(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     if X.shape[1]:
         keep = np.std(X, axis=0) > 0
         X = X[:, keep] if keep.any() else X[:, :0]
+    from ..core._units import column_sizes
+
+    # statsmodels' pseudo-inverse drops a covariate in very small units
+    X = X / column_sizes(X)
     try:
         import statsmodels.api as sm
 

@@ -310,6 +310,8 @@ def multi_arm_dr_scores(
     from sklearn import ensemble
     from sklearn.model_selection import StratifiedKFold
 
+    from ..core._unit_learners import tree_units
+
     n = len(Y)
     mu = np.zeros((n, K))
     e = np.zeros((n, K))
@@ -322,13 +324,17 @@ def multi_arm_dr_scores(
     for tr, te in skf.split(W, G):
         for a in range(K):
             sel = tr[G[tr] == a]
-            m = ensemble.GradientBoostingRegressor(
-                n_estimators=100, max_depth=3, random_state=random_state
+            m = tree_units(
+                ensemble.GradientBoostingRegressor(
+                    n_estimators=100, max_depth=3, random_state=random_state
+                )
             )
             m.fit(W[sel], Y[sel])
             mu[te, a] = m.predict(W[te])
-        prop = ensemble.GradientBoostingClassifier(
-            n_estimators=100, max_depth=3, random_state=random_state
+        prop = tree_units(
+            ensemble.GradientBoostingClassifier(
+                n_estimators=100, max_depth=3, random_state=random_state
+            )
         )
         prop.fit(W[tr], G[tr])
         e[te] = prop.predict_proba(W[te])

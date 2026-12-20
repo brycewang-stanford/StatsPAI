@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from ..core._learners import bare_learner
 from ..exceptions import MethodIncompatibility
 
 Pair = Tuple[np.ndarray, np.ndarray]
@@ -90,6 +91,7 @@ def _steps(model: Any) -> List[Tuple[str, Any]]:
 
 def takes_weights(model: Any) -> bool:
     """Does ``fit`` (of the last step, in a pipeline) take ``sample_weight``?"""
+    model = bare_learner(model)
     steps = _steps(model)
     if steps:
         return takes_weights(steps[-1][1])
@@ -98,6 +100,7 @@ def takes_weights(model: Any) -> bool:
 
 def learner_name(model: Any) -> str:
     """Class name; the steps joined by ``+`` for a pipeline."""
+    model = bare_learner(model)
     steps = _steps(model)
     return (
         "+".join(learner_name(s) for _, s in steps) if steps else type(model).__name__
@@ -128,7 +131,7 @@ def fit_one(model: Any, X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray]) -
     try:
         model.fit(X, y, sample_weight=w)
     except TypeError as exc:
-        raise _no_weights(type(model).__name__) from exc
+        raise _no_weights(learner_name(model)) from exc
 
 
 def _no_weights(name: str) -> MethodIncompatibility:
@@ -255,13 +258,19 @@ class LearnerScreener:
         elif self.method == "coefs":
             from sklearn.linear_model import LassoCV
 
-            model = LassoCV(cv=5, random_state=0)
+            from ..core._unit_learners import standardized
+
+            model = standardized(LassoCV(cv=5, random_state=0))
         else:
             from sklearn.ensemble import RandomForestRegressor
 
-            model = RandomForestRegressor(n_estimators=100, random_state=0)
+            from ..core._unit_learners import tree_units
+
+            model = tree_units(RandomForestRegressor(n_estimators=100, random_state=0))
         fit_one(model, X, y, w)
         last = _steps(model)[-1][1] if _steps(model) else model
+        if getattr(last, "_unit_free", False):
+            last = last.estimator_  # coefficients on standardised columns
         for name in ("coef_", "feature_importances_"):
             if hasattr(last, name):
                 val = np.abs(np.asarray(getattr(last, name), dtype=float))
@@ -346,8 +355,9 @@ default 'correlation_pvalue'
         The two threshold methods never keep fewer; the best-ranked columns
         fill up.
     learner : estimator, optional
-        For ``'coefs'`` (default ``LassoCV``) and ``'importance'`` (default a
-        random forest).
+        For ``'coefs'`` (default ``LassoCV`` on standardised columns and a
+        standardised outcome, whose coefficients ``threshold`` refers to) and
+        ``'importance'`` (default a random forest).
     always : sequence of int, optional
         Column positions that are kept in any case, for example the treatment
         (``sl3``'s ``Lrnr_screener_augment``).

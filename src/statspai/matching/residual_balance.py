@@ -241,6 +241,7 @@ def _fit_outcome(
     random_state: Optional[int],
 ) -> Tuple[np.ndarray, float, int]:
     """Linear fit on one arm; returns (coefficients, intercept, non-zeros)."""
+    size = 1.0
     if isinstance(outcome_model, str) and outcome_model == "none":
         return np.zeros(X.shape[1]), 0.0, 0
     if isinstance(outcome_model, str):
@@ -256,18 +257,22 @@ def _fit_outcome(
             model = LassoCV(cv=folds, max_iter=20000)
         else:
             model = ElasticNetCV(l1_ratio=l1_ratio, cv=folds, max_iter=20000)
+        # The penalty grid is built through logarithms, which rounds
+        # differently for every size of y, and coordinate descent stops at a
+        # loose tolerance: in standard deviations both see the same numbers.
+        size = float(np.std(y)) or 1.0
     else:
         from sklearn.base import clone
 
         model = clone(outcome_model)
-    model.fit(X, y)
+    model.fit(X, y / size)
     if not hasattr(model, "coef_"):
         raise MethodIncompatibility(
             "outcome_model must be a linear model exposing coef_ and "
             "intercept_ after fitting"
         )
-    coef = np.asarray(model.coef_, dtype=float).ravel()
-    intercept = float(np.ravel(getattr(model, "intercept_", 0.0))[0])
+    coef = size * np.asarray(model.coef_, dtype=float).ravel()
+    intercept = size * float(np.ravel(getattr(model, "intercept_", 0.0))[0])
     return coef, intercept, int(np.count_nonzero(coef))
 
 

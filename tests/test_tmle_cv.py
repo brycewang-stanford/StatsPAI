@@ -212,7 +212,7 @@ def test_inner_super_learner_cv_stays_inside_training_complement():
     Y = df["y"].to_numpy(float)
     A = df["d"].to_numpy(float)
     W = df[COV].to_numpy(float)
-    Ys = (Y - Y.min()) / (Y.max() - Y.min() + 1e-10)  # full-sample bounds
+    Ys = (Y - Y.min()) / (Y.max() - Y.min())  # full-sample bounds
     AW = np.column_stack([A, W])
     for k in range(3):
         tr = folds != k

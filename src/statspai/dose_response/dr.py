@@ -68,8 +68,12 @@ def _pseudo_outcomes(
     if om is None:
         from sklearn.ensemble import GradientBoostingRegressor
 
-        om = GradientBoostingRegressor(
-            n_estimators=200, max_depth=3, random_state=random_state
+        from ..core._unit_learners import tree_units
+
+        om = tree_units(
+            GradientBoostingRegressor(
+                n_estimators=200, max_depth=3, random_state=random_state
+            )
         )
     mean_t = np.empty(n)
     var_t = np.empty(n)

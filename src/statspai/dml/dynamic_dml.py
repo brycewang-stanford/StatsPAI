@@ -366,10 +366,13 @@ def _wide_panel(
 def _default_learner() -> Any:
     """Ridge with a small internal CV: linear nuisances are the common case
     in panels of this size, and an unregularised fit on a wide state is the
-    quickest way to make the residuals useless."""
+    quickest way to make the residuals useless. The columns are standardised,
+    so the penalty does not depend on their units."""
     from sklearn.linear_model import RidgeCV
 
-    return RidgeCV(alphas=np.logspace(-3, 3, 13))
+    from ..core._unit_learners import standardized
+
+    return standardized(RidgeCV(alphas=np.logspace(-3, 3, 13)))
 
 
 def _fit_predict(
@@ -506,6 +509,11 @@ def dynamic_dml(
     recorded state, this period's treatment is as good as random. No test
     can confirm that; what the function can do is stop you from omitting
     the treatment history, which is the part people forget.
+
+    .. versionchanged:: 1.61.0
+        The default ridge is fitted on standardised columns, so the estimate
+        does not depend on the units of the state. A learner passed in is fitted
+        as it is.
 
     See Also
     --------

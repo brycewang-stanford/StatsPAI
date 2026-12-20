@@ -6,14 +6,50 @@ data in dollars and in thousands of dollars.  The estimators that use these
 helpers divide the outcome or the covariates by the scales returned here, fit,
 and map the estimates and their covariance back.
 
-The scales are powers of two, so the division is exact, and they are 1 for a
-column whose size is already within ``[lo, hi]``: ordinary data are fitted
-exactly as they are.
+The scales are powers of two, so the division is exact. Those of
+:func:`unit_scale` and :func:`column_scales` are 1 for a column whose size is
+already within ``[lo, hi]``: ordinary data are fitted exactly as they are.
+:func:`binary_scale` and :func:`column_sizes` always scale to the nearest power.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
+
+__all__ = [
+    "binary_scale",
+    "column_scales",
+    "column_sizes",
+    "unit_scale",
+    "unscale_matrix",
+]
+
+
+def binary_scale(size: Any) -> np.ndarray:
+    """The power of two nearest (in ratio) to each entry; 1 for 0, inf, NaN.
+
+    Dividing by it changes the exponent of a floating point number and none
+    of its digits: the arithmetic on rescaled data is the same whatever power
+    of two the data were multiplied by.
+
+    Examples
+    --------
+    >>> from statspai.core._units import binary_scale
+    >>> binary_scale([0.9, 1000.0, 0.0]).tolist()
+    [1.0, 1024.0, 1.0]
+    """
+    size = np.asarray(size, dtype=float)
+    ok = np.isfinite(size) & (size > 0)
+    mantissa, exponent = np.frexp(np.where(ok, size, 1.0))
+    exponent = exponent - (mantissa < np.sqrt(0.5))
+    return np.asarray(np.where(ok, np.ldexp(1.0, exponent), 1.0))
+
+
+def column_sizes(X: np.ndarray) -> np.ndarray:
+    """:func:`binary_scale` of the root mean square of each column."""
+    return binary_scale(np.sqrt(np.mean(np.asarray(X, dtype=float) ** 2, axis=0)))
 
 
 def unit_scale(s: float, lo: float, hi: float) -> float:

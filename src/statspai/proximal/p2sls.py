@@ -118,6 +118,13 @@ def proximal(
         ``estimate`` is the coefficient on the treatment in the linear
         bridge — the proximal ATE under correct specification.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The two-stage least squares fit works on columns of order one, so a
+        covariate in very large units no longer pushes the others out of the
+        pseudo-inverse.
+
     Examples
     --------
     ATE of smoking on lung cancer, with occupation (Z) and secondhand-smoke
@@ -375,8 +382,16 @@ def _linear_iv_fit(
     of the endogenous block on the excluded instruments (robustness
     check).
     """
+    from ..core._units import binary_scale
+
     n = len(y)
     k = X.shape[1]
+    # The pseudo-inverses drop directions that are small in absolute terms
+    # next to the largest one, so a covariate in large units would push the
+    # others out. Columns of order one; undone at the end.
+    size = binary_scale(np.sqrt(np.mean(X**2, axis=0)))
+    X = X / size
+    Zmat = Zmat / binary_scale(np.sqrt(np.mean(Zmat**2, axis=0)))
 
     # First stage: project each column of X onto Zmat
     # (exogenous columns come back to themselves; only W is projected
@@ -433,7 +448,7 @@ def _linear_iv_fit(
             )
             first_stage_F = None
 
-    return beta, vcov, first_stage_F
+    return beta / size, vcov / np.outer(size, size), first_stage_F
 
 
 # Citation

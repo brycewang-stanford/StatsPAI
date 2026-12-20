@@ -785,6 +785,12 @@ def lasso_iv(
     -------
     EconometricResults
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The instruments and the endogenous regressor are standardised before the
+        selection, so the selected instruments do not depend on their units.
+
     Examples
     --------
     >>> import numpy as np
@@ -844,6 +850,11 @@ def lasso_iv(
 
     Z_tilde = _resid(Z_candidates)  # residualized instruments
     X_endog_tilde = _resid(df[x_endog].values.astype(float).reshape(n, -1))
+    # Standardised, so that neither the penalty grid below nor which
+    # instrument is shrunk hardest depends on the units of a variable.
+    z_sd, d_sd = Z_tilde.std(axis=0), X_endog_tilde.std(axis=0)
+    Z_tilde = Z_tilde / np.where(z_sd > 0, z_sd, 1.0)
+    X_endog_tilde = X_endog_tilde / np.where(d_sd > 0, d_sd, 1.0)
 
     # LASSO selection for each endogenous variable
     selected_z_indices = set()

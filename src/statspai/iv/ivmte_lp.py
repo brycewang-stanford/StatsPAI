@@ -52,7 +52,7 @@ import pandas as pd
 from scipy.optimize import linprog
 
 from .._aliases import accepts_aliases
-from ..core._binary_scale import binary_scale
+from ..core._units import binary_scale
 
 
 @dataclass

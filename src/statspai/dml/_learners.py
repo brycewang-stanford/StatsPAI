@@ -22,9 +22,18 @@ Aliases (case-insensitive)
   linear-probability rigorous Lasso that ``'rlasso'`` meant before 1.40)
 * ``'ridge'``                         → RidgeCV  / LogisticRegressionCV(L2)
 * ``'linear'``, ``'ols'``             → LinearRegression / LogisticRegression
-* ``'logistic'``, ``'logit'``         → classifier only (LogisticRegressionCV)
+  (``'ols'`` is a regressor only)
+* ``'logistic'``, ``'logit'``         → classifier only (LogisticRegression)
 * ``'xgb'``, ``'xgboost'``            → xgboost.XGB{Regressor,Classifier} (optional)
 * ``'lgbm'``, ``'lightgbm'``          → lightgbm.LGBM{Regressor,Classifier} (optional)
+
+The learners built here do not depend on the units of the covariates or of
+the outcome: the penalised ones (``'lasso'``, ``'ridge'`` and the logit, which
+has scikit-learn's L2 penalty with ``C = 1``) are fitted on standardised
+columns, the tree ensembles on columns divided by a power of two (see
+``core/_unit_learners.py``). The logit keeps its penalty because cross-fitting
+with nearly as many covariates as rows has no finite maximum likelihood fit;
+pass ``LogisticRegression(C=numpy.inf)`` for an unpenalised one.
 
 Anything that already looks like a scikit-learn estimator (i.e. exposes
 ``get_params`` and ``fit``) is returned unchanged.
@@ -87,28 +96,34 @@ def _is_estimator_like(obj: Any) -> bool:
 
 
 def _build_regressor(alias: str) -> Any:
+    from ..core._unit_learners import standardized, tree_units
+
     a = alias.lower()
     if a in {"rf", "random_forest", "randomforest"}:
         from sklearn.ensemble import RandomForestRegressor
 
-        return RandomForestRegressor(
-            n_estimators=200,
-            random_state=42,
-            n_jobs=1,
+        return tree_units(
+            RandomForestRegressor(
+                n_estimators=200,
+                random_state=42,
+                n_jobs=1,
+            )
         )
     if a in {"gbm", "gbr", "gboost", "gradient_boosting", "gradientboosting"}:
         from sklearn.ensemble import GradientBoostingRegressor
 
-        return GradientBoostingRegressor(
-            n_estimators=100,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=42,
+        return tree_units(
+            GradientBoostingRegressor(
+                n_estimators=100,
+                max_depth=3,
+                learning_rate=0.1,
+                random_state=42,
+            )
         )
     if a == "lasso":
         from sklearn.linear_model import LassoCV
 
-        return LassoCV(cv=5, random_state=42)
+        return standardized(LassoCV(cv=5, random_state=42))
     if a in {"rlasso", "rigorous_lasso"}:
         from ..rlasso.learner import RlassoRegressor
 
@@ -116,7 +131,7 @@ def _build_regressor(alias: str) -> Any:
     if a == "ridge":
         from sklearn.linear_model import RidgeCV
 
-        return RidgeCV()
+        return standardized(RidgeCV())
     if a in {"linear", "ols"}:
         from sklearn.linear_model import LinearRegression
 
@@ -129,13 +144,15 @@ def _build_regressor(alias: str) -> Any:
                 "ml_g/ml_m='xgb' requires the optional 'xgboost' package — "
                 "install it via `pip install xgboost`."
             ) from e
-        return XGBRegressor(
-            n_estimators=200,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=42,
-            n_jobs=1,
-            verbosity=0,
+        return tree_units(
+            XGBRegressor(
+                n_estimators=200,
+                max_depth=3,
+                learning_rate=0.1,
+                random_state=42,
+                n_jobs=1,
+                verbosity=0,
+            )
         )
     if a in {"lgbm", "lightgbm"}:
         try:
@@ -145,45 +162,55 @@ def _build_regressor(alias: str) -> Any:
                 "ml_g/ml_m='lgbm' requires the optional 'lightgbm' package — "
                 "install it via `pip install lightgbm`."
             ) from e
-        return LGBMRegressor(
-            n_estimators=200,
-            max_depth=-1,
-            learning_rate=0.1,
-            random_state=42,
-            n_jobs=1,
-            verbosity=-1,
+        return tree_units(
+            LGBMRegressor(
+                n_estimators=200,
+                max_depth=-1,
+                learning_rate=0.1,
+                random_state=42,
+                n_jobs=1,
+                verbosity=-1,
+            )
         )
     raise ValueError(_alias_error_message(alias, kind="regressor"))
 
 
 def _build_classifier(alias: str) -> Any:
+    from ..core._unit_learners import standardized, tree_units
+
     a = alias.lower()
     if a in {"rf", "random_forest", "randomforest"}:
         from sklearn.ensemble import RandomForestClassifier
 
-        return RandomForestClassifier(
-            n_estimators=200,
-            random_state=42,
-            n_jobs=1,
+        return tree_units(
+            RandomForestClassifier(
+                n_estimators=200,
+                random_state=42,
+                n_jobs=1,
+            )
         )
     if a in {"gbm", "gbc", "gboost", "gradient_boosting", "gradientboosting"}:
         from sklearn.ensemble import GradientBoostingClassifier
 
-        return GradientBoostingClassifier(
-            n_estimators=100,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=42,
+        return tree_units(
+            GradientBoostingClassifier(
+                n_estimators=100,
+                max_depth=3,
+                learning_rate=0.1,
+                random_state=42,
+            )
         )
     if a == "lasso":
         from ..core._sklearn_compat import logistic_regression_cv
 
-        return logistic_regression_cv(
-            l1=True,
-            cv=5,
-            solver="liblinear",
-            max_iter=2000,
-            random_state=42,
+        return standardized(
+            logistic_regression_cv(
+                l1=True,
+                cv=5,
+                solver="liblinear",
+                max_iter=2000,
+                random_state=42,
+            )
         )
     if a in {
         "rlassologit",
@@ -207,15 +234,17 @@ def _build_classifier(alias: str) -> Any:
     if a == "ridge":
         from ..core._sklearn_compat import logistic_regression_cv
 
-        return logistic_regression_cv(
-            cv=5,
-            max_iter=2000,
-            random_state=42,
+        return standardized(
+            logistic_regression_cv(
+                cv=5,
+                max_iter=2000,
+                random_state=42,
+            )
         )
     if a in {"linear", "logistic", "logit"}:
         from sklearn.linear_model import LogisticRegression
 
-        return LogisticRegression(max_iter=2000, random_state=42)
+        return standardized(LogisticRegression(max_iter=2000, random_state=42))
     if a == "ols":
         # OLS-as-classifier doesn't make sense — surface a clear error
         # rather than silently substituting LogisticRegression.
@@ -232,15 +261,17 @@ def _build_classifier(alias: str) -> Any:
                 "ml_m='xgb' requires the optional 'xgboost' package — "
                 "install it via `pip install xgboost`."
             ) from e
-        return XGBClassifier(
-            n_estimators=200,
-            max_depth=3,
-            learning_rate=0.1,
-            random_state=42,
-            n_jobs=1,
-            verbosity=0,
-            use_label_encoder=False,
-            eval_metric="logloss",
+        return tree_units(
+            XGBClassifier(
+                n_estimators=200,
+                max_depth=3,
+                learning_rate=0.1,
+                random_state=42,
+                n_jobs=1,
+                verbosity=0,
+                use_label_encoder=False,
+                eval_metric="logloss",
+            )
         )
     if a in {"lgbm", "lightgbm"}:
         try:
@@ -250,13 +281,15 @@ def _build_classifier(alias: str) -> Any:
                 "ml_m='lgbm' requires the optional 'lightgbm' package — "
                 "install it via `pip install lightgbm`."
             ) from e
-        return LGBMClassifier(
-            n_estimators=200,
-            max_depth=-1,
-            learning_rate=0.1,
-            random_state=42,
-            n_jobs=1,
-            verbosity=-1,
+        return tree_units(
+            LGBMClassifier(
+                n_estimators=200,
+                max_depth=-1,
+                learning_rate=0.1,
+                random_state=42,
+                n_jobs=1,
+                verbosity=-1,
+            )
         )
     raise ValueError(_alias_error_message(alias, kind="classifier"))
 

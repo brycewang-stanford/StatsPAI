@@ -45,7 +45,7 @@ from sklearn.ensemble import RandomForestRegressor
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
-from ..core._sklearn_compat import logistic_regression
+from ..core._unit_learners import logit_learner, tree_units
 from ..core._validate import require_binary_treatment
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._scores import aipw_ate, aipw_scores
@@ -175,6 +175,15 @@ def gnn_causal(
     Returns
     -------
     GNNCausalResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The propensity score is the exact maximum-likelihood logit, whatever the
+        units of the features (it had a weak penalty on the raw columns). The
+        default tree ensembles are grown on covariates (and outcomes) of order
+        one; scikit-learn's absolute tie rule used to ignore differences below
+        1e-7 in a covariate.
 
     Examples
     --------
@@ -311,7 +320,7 @@ def gnn_causal(
 
     # Propensity p(D | F)
     try:
-        lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
+        lr = logit_learner()
         lr.fit(F, D)
         e_hat = lr.predict_proba(F)[:, 1]
     except Exception as exc:
@@ -328,12 +337,14 @@ def gnn_causal(
 
     # Outcome regression per arm via RF
     def _fit_rf(idx: np.ndarray) -> np.ndarray:
-        rf = RandomForestRegressor(
-            n_estimators=n_trees,
-            min_samples_leaf=min_leaf,
-            random_state=random_state,
-            bootstrap=True,
-            n_jobs=-1,
+        rf = tree_units(
+            RandomForestRegressor(
+                n_estimators=n_trees,
+                min_samples_leaf=min_leaf,
+                random_state=random_state,
+                bootstrap=True,
+                n_jobs=-1,
+            )
         )
         rf.fit(F[idx], Y[idx])
         return np.asarray(rf.predict(F), dtype=float)

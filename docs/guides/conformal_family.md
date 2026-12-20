@@ -249,8 +249,8 @@ implemented here.
 ## 7. Band around a doubly robust score — `sp.conformal_debiased_ml`
 
 Computes cross-fitted AIPW scores with linear outcome regressions and a
-logistic propensity. The half-width is the calibration quantile of the
-distance between a score and the mean score:
+logistic propensity fitted by maximum likelihood. The half-width is the
+calibration quantile of the distance between a score and the mean score:
 
 ```python
 r = sp.conformal_debiased_ml(
