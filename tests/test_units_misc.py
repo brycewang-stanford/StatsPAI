@@ -173,3 +173,64 @@ def test_mr_cml_trait_units(trait, c):
     assert moved.se * cx / cy == pytest.approx(base.se, rel=1e-5)
     assert moved.K_selected == base.K_selected
     assert moved.p_value == pytest.approx(base.p_value, rel=1e-3)
+
+
+@pytest.mark.parametrize("c", FACTORS)
+def test_hurdle_near_poisson_counts(c):
+    """Little overdispersion: the search for ln_alpha used to run off to
+    minus infinity with a covariate in small units, at a lower likelihood."""
+    rng = np.random.default_rng(1)
+    age = rng.normal(size=300)
+    rate = np.exp(0.3 + 0.45 * age) * rng.gamma(5.0, 0.2, 300)
+    visits = rng.poisson(rate) * (rng.random(300) < 0.8)
+    data = pd.DataFrame({"visits": visits, "age": age})
+    spec = dict(y="visits", x=["age"], count_model="negbin")
+    base = sp.hurdle(data=data, **spec)
+    moved = sp.hurdle(data=data.assign(age=age * c), **spec)
+    back = np.array([c if "age" in n else 1.0 for n in base.params.index])
+    assert np.isfinite(base.std_errors).all()
+    # the Newton steps at the end converge quadratically
+    np.testing.assert_allclose(moved.params * back, base.params, rtol=1e-7)
+    np.testing.assert_allclose(moved.std_errors * back, base.std_errors, rtol=1e-6)
+
+
+def _rjive_data():
+    rng = np.random.default_rng(3)
+    z, w, u = rng.normal(size=(200, 12)), rng.normal(size=200), rng.normal(size=200)
+    d = z[:, 0] + 0.5 * z[:, 1] + 0.4 * w + 0.6 * u + rng.normal(size=200)
+    return 1.5 * d + 0.3 * w + u, d, z, w
+
+
+@pytest.mark.parametrize("c", (*FACTORS, 1000.0))
+def test_rjive_instrument_units_and_location(c):
+    y, d, z, w = _rjive_data()
+    base = sp.iv.rjive(y, d, z, w, ridge=5.0)
+    moved = z.copy()
+    moved[:, 0] = c * z[:, 0] + c
+    other = sp.iv.rjive(y, d, moved, w * c, ridge=5.0)
+    assert other.params["endog0"] == pytest.approx(base.params["endog0"], rel=1e-9)
+    assert other.std_errors["endog0"] == pytest.approx(
+        base.std_errors["endog0"], rel=1e-9
+    )
+
+
+def test_rjive_matches_the_formula_with_unpenalised_controls():
+    """Leave-one-out fit of a ridge regression computed by deleting each row
+    of the normal equations would refit the scales; with the scales held, the
+    textbook identity ``(fit - h d) / (1 - h)`` is the deleted fit."""
+    y, d, z, w = _rjive_data()
+    n, ridge = len(y), 5.0
+    W = np.column_stack([np.ones(n), w])
+    net = z - W @ np.linalg.lstsq(W, z, rcond=None)[0]
+    net = net / np.sqrt(np.mean(net**2, axis=0))
+    X = np.column_stack([W, net])
+    penalty = np.diag([0.0, 0.0] + [ridge] * net.shape[1])
+    deleted = np.empty(n)
+    for i in range(n):
+        keep = np.arange(n) != i
+        gram = X[keep].T @ X[keep] + penalty
+        deleted[i] = X[i] @ np.linalg.solve(gram, X[keep].T @ d[keep])
+    instrument = np.column_stack([deleted, W])
+    beta = np.linalg.solve(instrument.T @ np.column_stack([d, W]), instrument.T @ y)
+    fit = sp.iv.rjive(y, d, z, w, ridge=ridge)
+    assert fit.params["endog0"] == pytest.approx(beta[0], rel=1e-9)

@@ -38,6 +38,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._units import column_scales
 
 
 @dataclass
@@ -146,6 +147,25 @@ def _first_stage_f(D: np.ndarray, Z: np.ndarray, W: np.ndarray) -> float:
     return float(((rss_r - rss_full) / k) / (rss_full / dfd))
 
 
+def _ridge_projection(Z: np.ndarray, W: np.ndarray, ridge: float) -> np.ndarray:
+    """First-stage smoother with a ridge penalty on the instruments only.
+
+    The controls (the constant among them) are not penalised, and the
+    instruments, net of the controls, are scaled to unit standard deviation,
+    so the penalty does not depend on their units or location.
+    """
+    n = len(Z)
+    H = np.zeros((n, n))
+    if W.size:
+        Q, _ = np.linalg.qr(W / column_scales(W))
+        H = Q @ Q.T
+        Z = Z - Q @ (Q.T @ Z)
+    size = np.sqrt(np.mean(Z**2, axis=0))
+    Z = Z / np.where(size > 0, size, 1.0)
+    gram = Z.T @ Z + ridge * np.eye(Z.shape[1])
+    return np.asarray(H + Z @ np.linalg.solve(gram, Z.T))
+
+
 def _jive_estimate(
     Y: np.ndarray,
     D: np.ndarray,
@@ -162,11 +182,9 @@ def _jive_estimate(
 
     # Leverages from ZW (full instrument matrix including controls)
     if ridge > 0:
-        ZZ = ZW.T @ ZW + ridge * np.eye(ZW.shape[1])
+        H = _ridge_projection(Z, W, ridge)
     else:
-        ZZ = ZW.T @ ZW
-    ZZ_inv = np.linalg.inv(ZZ)
-    H = ZW @ ZZ_inv @ ZW.T
+        H = ZW @ np.linalg.inv(ZW.T @ ZW) @ ZW.T
     h = np.diag(H).copy()
     h = np.clip(h, 0, 1 - 1e-8)
 
@@ -365,7 +383,33 @@ def rjive(
     add_const: bool = True,
     ridge: float = 1.0,
 ) -> JIVEResult:
-    """Hansen-Kozbur (2014) Ridge JIVE."""
+    """Hansen-Kozbur (2014) ridge JIVE.
+
+    Parameters
+    ----------
+    y, endog, instruments, exog : str, list of str or array-like
+        Outcome, endogenous regressor(s), excluded instruments and controls:
+        column names of ``data``, or arrays.
+    data : pandas.DataFrame, optional
+        Needed when the arguments are column names.
+    add_const : bool, default True
+        Add an intercept to the controls.
+    ridge : float, default 1.0
+        Penalty on the first-stage coefficients of the instruments, which
+        are taken net of the controls and scaled to unit standard deviation.
+        The controls are not penalised.
+
+    Returns
+    -------
+    JIVEResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+       The penalty applied to the instruments and controls as given, the
+       constant included, so the estimate depended on the units of the
+       instruments.
+    """
     return _run(
         "rjive", y, endog, instruments, exog, data, add_const, ridge=float(ridge)
     )

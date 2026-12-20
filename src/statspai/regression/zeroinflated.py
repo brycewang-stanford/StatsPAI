@@ -40,6 +40,7 @@ from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._units import column_scales
 from ..core._vcov import ml_vcov
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -1667,12 +1668,21 @@ def hurdle(
     else:
         theta0 = np.concatenate([delta0, beta0])
 
+    # The search runs on coefficients of covariates near unit spread: the
+    # finite-difference gradient and the stopping rule are absolute numbers.
+    # With a covariate in small units it could end at ln_alpha = -inf, where
+    # the likelihood is lower.
+    units = np.concatenate(
+        [column_scales(X_h, centred=True), column_scales(X, centred=True)]
+        + ([np.ones(1)] if use_negbin else [])
+    )
     result = optimize.minimize(
-        neg_loglik,
-        theta0,
+        lambda t: neg_loglik(t / units),
+        theta0 * units,
         method="BFGS",
         options={"maxiter": maxiter, "gtol": tol},
     )
+    result.x = result.x / units
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
         """Per-observation hurdle log-likelihood; complex-step safe."""
