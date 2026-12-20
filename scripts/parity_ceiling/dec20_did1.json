@@ -38,13 +38,6 @@
   "nearest_reference": "SSC bunching and CRAN bunching / bunchr estimate behavioural elasticities from excess mass at a tax kink or notch; none takes event-study coefficients by wage bin.",
   "evidence": "tests/external_parity/test_cdlz_bunching_table1.py reproduces the published Table 1 numbers of the paper from its coefficients (external replication)."
  },
- "bjs_pretrend_joint": {
-  "kind": "stochastic",
-  "reason": "The statistic is a Wald test whose covariance matrix is a cluster bootstrap of the whole imputation estimator (n_boot refits on resampled clusters). It is random by construction, and no R or Stata command computes a cluster-bootstrap joint pre-trend test for the imputation estimator.",
-  "checked": "Stata did_imputation is installed (`which did_imputation` r(0), `ssc describe did_imputation` r(0)): its pretrends() option reports an analytic F test from an auxiliary regression on untreated observations, a different statistic, which sp.did_imputation already reproduces (docs/dev/modules/did.md, 2026-10-19 and 2026-12-05 entries). R didimputation 0.5.1 (installed): args(did_imputation) lists pretrends= and cluster_var= and no bootstrap or joint-test argument. Given the bootstrap covariance, the Wald form d' V^-1 d and its chi-square p-value are deterministic, but the covariance has no reference.",
-  "nearest_reference": "Stata did_imputation, pretrends(): analytic F test of the leads, compared with sp.did_imputation elsewhere.",
-  "evidence": "tests/reference_parity/test_oct2026_second_pass.py::test_bjs_pretrend_joint_has_the_right_size: size screen over 20 simulated panels with no pre-trend (at most 4 rejections at 5%)."
- },
  "did_bcf": {
   "kind": "no_reference",
   "reason": "StatsPAI's own estimator (the module docstring says so): a boosted two-forest ensemble fitted to cohort-specific long differences, with a bootstrap for uncertainty when covariates are given. It is not the DiD-BCF model of the paper it cites, which is a Bayesian causal forest for outcome levels fitted by MCMC, and no R or Stata package implements either form for DiD.",

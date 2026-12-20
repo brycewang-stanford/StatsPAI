@@ -1,11 +1,4 @@
 {
- "particle_filter": {
-  "kind": "stochastic",
-  "reason": "A bootstrap (sequential importance resampling) particle filter is a Monte Carlo approximation: its output is a function of the random particles and resampling draws. With the default Gaussian model its target is the Kalman posterior, which is compared with R exactly under causal_kalman; nothing deterministic is left to pin in the filter itself.",
-  "checked": "Read src/statspai/assimilation/particle.py: every output (weighted mean, SD, quantiles, ESS) depends on numpy default_rng draws of the prior particles, the transition noise and the systematic-resampling offset. R implementations of the bootstrap filter exist (CRAN tools::CRAN_package_db() (26,069 packages, 2026-12-20) title and description search for 'particle filter': nimbleSMC, pomp-family panelPomp, LMfilteR, pfr, mssm and others) but draw from R's generator, so one run cannot be reproduced; a seed-replication equivalence study (T3) against one of them was not done in this round. `ssc describe` of related names returned r(601).",
-  "nearest_reference": "dlm::dlmFilter / KFAS::KFS for the exact posterior the default filter approximates (compared under causal_kalman); nimbleSMC / pomp bootstrap filters for a possible T3 study.",
-  "evidence": "tests/reference_parity/test_assimilation_parity.py: agreement with the closed-form Kalman posterior within Monte Carlo error on Gaussian streams, ESS and resampling behaviour, a Student-t observation model with an outlier (S screen and known-truth, not a parity grade)."
- },
  "bridge": {
   "kind": "no_reference",
   "reason": "sp.bridge is StatsPAI's own diagnostic: for each of six pairs of identification strategies it runs two simplified estimators, tests their agreement and reports a precision-weighted combination. No R or Stata package implements these six comparisons, and four of the six take their standard errors from a numpy bootstrap (kind='did_sc' uses placebo contrasts over the control units, kind='kink_rdd' the HC1 sandwich), three of them around scikit-learn fits (a ridge-penalised logistic regression, isotonic calibration, a random policy search).",

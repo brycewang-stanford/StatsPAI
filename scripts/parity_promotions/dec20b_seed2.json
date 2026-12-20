@@ -1,0 +1,249 @@
+{
+ "bjs_pretrend_joint": {
+  "status": "bit-exact",
+  "reference": "R didimputation::did_imputation (pretrends=) refitted on every recorded resample; covariance, Wald form and chi-squared p-value in base R (composed reference: no package ships this test)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "didimputation": "0.5.1",
+   "fixest": "0.14.0"
+  },
+  "tolerance": "1e-8 relative for covariance, statistic and p-value (observed 4e-15, 2e-10, 2e-11); leads 1e-10 (observed 2e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bjs_pretrend_joint_replay_parity.py",
+   "tests/reference_parity/_fixtures/bjs_pretrend_boot_data.csv",
+   "tests/reference_parity/_fixtures/bjs_pretrend_boot_draws.json",
+   "tests/reference_parity/_fixtures/bjs_pretrend_boot_R.json",
+   "tests/reference_parity/_fixtures/_generate_bjs_pretrend_boot_data.py",
+   "tests/reference_parity/_fixtures/_generate_bjs_pretrend_boot_R.R"
+  ],
+  "note": "Exact replay, not a simulation study: the clusters numpy draws are recorded (120 resamples; 48 units, and 16 regions of three units) and R refits the estimator on them. Default leads (pretrend_method='bjs') on an unweighted balanced panel without covariates; the other lead conventions are checked against the fit's own analytic standard errors. Stata did_imputation's pretrends() F test is a different, analytic statistic."
+ },
+ "two_step_bootstrap": {
+  "status": "bit-exact",
+  "reference": "The same two-step estimators in R on the recorded resamples: lm, glm(probit), fixest::feols; stats::var and quantile(type = 7) over the replicates (composed reference: no command has this interface)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0"
+  },
+  "tolerance": "1e-12 relative for the linear cases (observed 1e-15); 1e-8 for the Heckman two-step (observed 9e-10 on replicates, 7e-11 on standard errors), where two probit optimisers stop",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_two_step_bootstrap_replay_parity.py",
+   "tests/reference_parity/_fixtures/two_step_boot_data.csv",
+   "tests/reference_parity/_fixtures/two_step_boot_draws.json",
+   "tests/reference_parity/_fixtures/two_step_boot_R.json",
+   "tests/reference_parity/_fixtures/_generate_two_step_boot_data.py",
+   "tests/reference_parity/_fixtures/_generate_two_step_boot_R.R"
+  ],
+  "note": "Exact replay on identical resamples, 80 per case: row resampling with two-stage least squares by hand, pairs cluster with a Heckman two-step, and idcluster with a fixed effect per drawn cluster. Estimates, every replicate, covariance, standard errors and percentile limits are compared. The resamples are numpy's; R's own generator is not involved."
+ },
+ "importance_sampling": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R cubature::hcubature: the posterior integrals themselves (composed reference: an integral, not a second importance sampler)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cubature": "2.1.4.1"
+  },
+  "tolerance": "TOST at 5% with t(39): 0.1 posterior SD for means, medians and interval ends (observed upper bound 0.015), 5% for SDs (0.3%), 0.05 for the log marginal likelihood (0.0016)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_importance_sampling_cubature_equivalence.py",
+   "tests/reference_parity/_fixtures/importance_seed_py.json",
+   "tests/reference_parity/_fixtures/importance_seed_R.json",
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_data.csv",
+   "tests/reference_parity/_fixtures/_generate_importance_seed_py.py",
+   "tests/reference_parity/_fixtures/_generate_importance_seed_R.R"
+  ],
+  "note": "Seed-replication equivalence, not parity: 40 spaced seeds at the defaults, two bivariate posteriors (normal mean and SD on 60 rows; a skewed logit on 25 rows with Cauchy priors). The reference has no simulation error, so seeds are replicated on the StatsPAI side only. The reported Monte Carlo standard errors are checked against the seed spread (within a factor 1.5). Margins were fixed in the test before the seeds were run."
+ },
+ "particle_filter": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R pomp::pfilter (bootstrap particle filter, systematic resampling); the Kalman filter as a second anchor for the Gaussian model",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pomp": "6.5"
+  },
+  "tolerance": "Welch TOST at 5%: 0.1 posterior SD for filtered means and 95% interval ends (observed upper bound 0.013 and 0.061), 5% for the filtered SD (1.2%), 0.25 run-to-run SD for the log likelihood (0.11), 0.2 for the log ratio of its SDs",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_particle_filter_pomp_equivalence.py",
+   "tests/reference_parity/_fixtures/particle_filter_design.json",
+   "tests/reference_parity/_fixtures/particle_filter_seed_py.json",
+   "tests/reference_parity/_fixtures/particle_filter_seed_R.json",
+   "tests/reference_parity/_fixtures/_generate_particle_filter_seed_py.py",
+   "tests/reference_parity/_fixtures/_generate_particle_filter_seed_R.R"
+  ],
+  "note": "Seed-replication equivalence, not parity: 600 runs per side of 500 particles on a stream of 12 estimates, a Gaussian random walk and a nonlinear model with a log-normal prior and Student-t(4) noise. pomp resamples at every observation; both that setting (ess_resample_threshold=1) and the default are compared. Margins were fixed in the test before either side was run."
+ },
+ "uniform_bands": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R mvtnorm::pmvnorm (Genz-Bretz), solved for the sup-t critical value; multcomp::confint.glht for the band given that value",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "mvtnorm": "1.3.7",
+   "multcomp": "1.4.30"
+  },
+  "tolerance": "TOST at 5% with t(39): 0.005 on the critical value (observed upper bound 0.0024) and 0.002 on the sup-t p-value (0.0007); band given the critical value 1e-9",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_uniform_bands_supt_equivalence.py",
+   "tests/reference_parity/_fixtures/uniform_bands_supt_R.json",
+   "tests/reference_parity/_fixtures/_generate_uniform_bands_supt_R.R",
+   "tests/reference_parity/test_event_study_vcov_R_parity.py",
+   "tests/reference_parity/_fixtures/event_study_vcov_R.json"
+  ],
+  "note": "Seed-replication equivalence, not parity: the critical value is a quantile of 100,000 Gaussian draws, 40 spaced seeds run live, four event-study covariances (Callaway-Sant'Anna, Sun-Abraham, dynamic TWFE, did2s) times four bands (all event times at 5% and 10%, post and pre blocks). The reference integrates the same probability with an error estimate below 5e-5; qmvnorm itself is not used because its ptol = 0.001 leaves up to 3e-4 in the critical value. Given the critical value the band and the largest |t| are deterministic and equal multcomp's. Margins were fixed in the test before the reference was computed."
+ },
+ "causal_survival_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::causal_survival_forest with average_treatment_effect and predict",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "Welch TOST at 5%: 0.1 sampling SE for the average effect (observed upper bound 0.018), 5% for its mean standard error (0.2%), 0.1 sampling SD for the conditional effect at five points (0.043)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_survival_forest_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/csf_seed_mc_py.json",
+   "tests/reference_parity/_fixtures/csf_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_stat_data.csv",
+   "tests/reference_parity/_fixtures/_generate_csf_seed_mc_py.py",
+   "tests/reference_parity/_fixtures/_generate_csf_seed_mc_R.R",
+   "tests/reference_parity/test_grf_family_operator_parity.py"
+  ],
+  "note": "Seed-replication equivalence, not parity: 200 spaced seeds per engine on one fixed dataset of 1,000 rows, 2,000 trees, horizon 1.5, for target='RMST' and target='survival_probability'. No pair of forests agrees tree by tree. The step from nuisances to doubly robust scores is pinned exactly in test_grf_family_operator_parity.py. The plan and the margins were written before either side was run."
+ },
+ "causal_survival": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::causal_survival_forest with average_treatment_effect and predict",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "Welch TOST at 5%: 0.1 sampling SE for the average effect (observed upper bound 0.018), 5% for its mean standard error (0.2%), 0.1 sampling SD for the conditional effect at five points (0.043)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_survival_forest_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/csf_seed_mc_py.json",
+   "tests/reference_parity/_fixtures/csf_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_stat_data.csv",
+   "tests/reference_parity/_fixtures/_generate_csf_seed_mc_py.py",
+   "tests/reference_parity/_fixtures/_generate_csf_seed_mc_R.R",
+   "tests/reference_parity/test_grf_family_operator_parity.py"
+  ],
+  "note": "Seed-replication equivalence, not parity: 200 spaced seeds per engine on one fixed dataset of 1,000 rows, 2,000 trees, horizon 1.5, for target='RMST' and target='survival_probability'. No pair of forests agrees tree by tree. The step from nuisances to doubly robust scores is pinned exactly in test_grf_family_operator_parity.py. The plan and the margins were written before either side was run. sp.causal_survival is the same callable as sp.causal_survival_forest."
+ },
+ "bootstrap_series": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R forecast::bld.mbb.bootstrap",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
+  },
+  "tolerance": "Welch TOST at 5%, every time point: 0.1 bootstrap SD for the mean (observed upper bound 0.038), log(1.05) for the log SD of the level (0.025) and of the first difference (0.024); every draw decodes into blocks of R's remainder at 1e-9 SD",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bootstrap_series_mbb_equivalence.py",
+   "tests/reference_parity/_fixtures/mbb_seed_study_py.json",
+   "tests/reference_parity/_fixtures/mbb_seed_study_R.json",
+   "tests/reference_parity/_fixtures/forecasting_series.csv",
+   "tests/reference_parity/_fixtures/_generate_mbb_seed_study_py.py",
+   "tests/reference_parity/_fixtures/_generate_mbb_seed_study_R.R"
+  ],
+  "note": "Seed-replication equivalence, not parity: 40 spaced seeds of 1,000 draws per side on a quarterly, a monthly and a non-seasonal series. The construction is checked exactly for the two seasonal series: at R's Box-Cox lambda every series of either side is R's smooth part plus consecutive blocks of 2m remainders of R's STL. The automatic lambda differs by 7e-5 (stopping rule of R's optimiser), and for a non-seasonal series R interpolates its loess trend, which moves the remainder by up to 2% of its SD on 70 points; both are inside the distributions compared. Margins were fixed in the test before either side was run."
+ },
+ "bagged_forecast": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R forecast::baggedModel with Arima(1,1,0), rwf(drift = TRUE) and snaive members",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
+  },
+  "tolerance": "Welch TOST at 5%, eight horizons: 0.1 member SD for the bagged forecast (observed upper bound 0.036), log(1.05) for the log SD across members (0.025). NOT equivalent with the default ETS members: 0.26 to 0.40 member SD apart on the quarterly series",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bootstrap_series_mbb_equivalence.py",
+   "tests/reference_parity/_fixtures/bagging_members_py.json",
+   "tests/reference_parity/_fixtures/bagging_members_R.json",
+   "tests/reference_parity/_fixtures/mbb_seed_study_py.json",
+   "tests/reference_parity/_fixtures/mbb_seed_study_R.json",
+   "tests/reference_parity/_fixtures/forecasting_series.csv",
+   "tests/reference_parity/_fixtures/_generate_bagging_members_py.py",
+   "tests/reference_parity/_fixtures/_generate_bagging_members_R.R"
+  ],
+  "note": "Seed-replication equivalence, not parity: 200 spaced seeds of 100 members per side, for member models that both programs fit to the same numbers. The first study, with ETS members (60 seeds), failed: forecasts agree on the trend series (0.07 member SD) but the spread is 3% to 6% smaller here, and on the quarterly series with ETS(M,A,M) the forecasts differ by 0.26 to 0.40 member SD. The cause is R's ets, which stops its Nelder-Mead search early: on 40 series that R drew, R's own likelihood code returns StatsPAI's value at StatsPAI's estimates (1e-15) and a lower value at R's own, for every series (median 1.5 log points), and the forecasts on those identical series differ by as much as in the study. The second study's plan was written after the first was read."
+ },
+ "qcount": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R Qtools::rq.counts; Stata qcount (SSC); quantreg::rq.fit.br on identical jittered samples",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Qtools": "1.6.0",
+   "quantreg": "6.1",
+   "Stata": "18 MP",
+   "qcount (SSC)": "1.0.0"
+  },
+  "tolerance": "TOST at 5%, four quantiles: 0.1 reported SE for each coefficient (observed upper bound 0.083 against Qtools, 0.043 against Stata), 5% for each standard error (1.4%, 0.7%); on identical noise 1e-12 at 0.25, 0.75 and 0.9",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_qcount_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/b7_count_data.csv",
+   "tests/reference_parity/_fixtures/qcount_seed_mc_py.json",
+   "tests/reference_parity/_fixtures/qcount_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/qcount_seed_mc_Stata.csv",
+   "tests/reference_parity/_fixtures/qcount_seed_mc2_py.json",
+   "tests/reference_parity/_fixtures/qcount_seed_mc2_Stata.csv",
+   "tests/reference_parity/_fixtures/qcount_jitter_draws.csv",
+   "tests/reference_parity/_fixtures/qcount_jitter_R.json",
+   "tests/reference_parity/_fixtures/_generate_qcount_seed_mc_py.py",
+   "tests/reference_parity/_fixtures/_generate_qcount_seed_mc_R.R",
+   "tests/reference_parity/_fixtures/_generate_qcount_seed_mc_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_qcount_seed_mc2_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_qcount_jitter_data.py",
+   "tests/reference_parity/_fixtures/_generate_qcount_jitter_R.R"
+  ],
+  "note": "Seed-replication equivalence, not parity. Qtools: 30 seeds per side of 200 jittered samples. Stata, first study: 30 replications over random row orders, one of twelve coefficients missed the margin (upper bound 0.110); qcount resets its generator to one fixed state, so those replications share their noise. Second study: one Stata run of 12,000 samples against 150 new seeds of 200, every cell passes. At the median a gap of 0.028 SE in the coefficient of the binary regressor is systematic: the median regression has a segment of solutions there and each program reports another point of it, with the same loss. The older single-run screen is in test_count_models_b7_parity.py."
+ }
+}

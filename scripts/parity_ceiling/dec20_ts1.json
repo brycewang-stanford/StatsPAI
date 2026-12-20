@@ -6,20 +6,6 @@
   "nearest_reference": "R bvarsv::bvar.sv.tvp 1.1. With four long chains on each side the seed-mean paths of the shock standard deviations differ by at most 3.2% and 4.1% (mean 1.3%) while the R seeds differ among themselves by 1.2%: an unexplained 1 to 4% gap recorded in the test, not an equivalence.",
   "evidence": "tests/test_tvp_var_sv.py (every Gibbs block against its closed-form conditional, Geweke joint-distribution test of the sweep); tests/reference_parity/test_tvp_var_sv_parity.py (known truth on a simulated file, and the S screen against bvarsv)."
  },
- "bootstrap_series": {
-  "kind": "stochastic",
-  "reason": "The output is a set of random block-bootstrap draws of the STL remainder; R's forecast::bld.mbb.bootstrap draws its blocks from R's generator, so no two implementations produce the same series and there is no estimate to compare.",
-  "checked": "2026-12-20: forecast 9.0.2 is installed and bld.mbb.bootstrap runs; its only deterministic output is the first element, the series itself, which sp.bootstrap_series also returns as its first column (asserted in tests/test_forecasting_toolkit.py). The deterministic steps before the draw (Box-Cox lambda, STL) are separate functions with their own R comparisons (sp.boxcox_lambda, sp.stl in tests/reference_parity/test_forecasting_r_parity.py). `search bagging forecast, all` in Stata 18 lists no package.",
-  "nearest_reference": "R forecast::bld.mbb.bootstrap 9.0.2: same construction (Box-Cox, STL or loess, moving-block bootstrap of the remainder), different random numbers.",
-  "evidence": "tests/test_forecasting_toolkit.py::test_bootstrap_series_keeps_the_structure_of_the_series (first column equals the series, reproducible from the seed, trend and seasonal strength preserved in every draw)."
- },
- "bagged_forecast": {
-  "kind": "stochastic",
-  "reason": "A bagged forecast is the average of forecasts fitted to random bootstrap series; against R's forecast::baggedModel the bootstrap draws differ and so do the member models, so agreement can only be within Monte Carlo error.",
-  "checked": "2026-12-20: forecast 9.0.2 baggedModel / baggedETS exist and run; they bootstrap with bld.mbb.bootstrap (see bootstrap_series) and each member is a forecast::ets fit, whose optimiser stops at different estimates from sp.ets (tests/reference_parity/test_forecasting_r_parity.py). No seed-replication study was run. `search bagging forecast, all` in Stata 18 lists no package.",
-  "nearest_reference": "R forecast::baggedETS 9.0.2. The deterministic member, the model fitted to the series itself, is sp.ets, which is compared with forecast::ets separately.",
-  "evidence": "tests/test_forecasting_toolkit.py::test_bagged_forecast_averages_its_members (the forecast is the mean of the members; the first member equals the single ETS forecast to 1e-9)."
- },
  "bayes_mswitch": {
   "kind": "no_reference",
   "reason": "No R or Stata program samples the posterior of a Markov-switching regression under these priors; the available implementations are maximum-likelihood, and the function is a Gibbs sampler whose output is random.",

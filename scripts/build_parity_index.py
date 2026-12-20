@@ -7713,30 +7713,6 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "same generator matches StatsPAI to 1.0e-11. Sun-Abraham is compared "
         "under share_variance=False, fixest's convention.",
     },
-    "uniform_bands": {
-        "status": "analytical-only",
-        "reference": "mvtnorm::qmvnorm 1.3.7 (Genz-Bretz, abseps 1e-6) as the "
-        "known sup-t critical value on each reference covariance",
-        "reference_versions": {
-            "R": "R version 4.5.2 (2025-10-31)",
-            "mvtnorm": "1.3.7",
-        },
-        "tolerance": "equivalence margin +/-0.005 on the critical value, 20 "
-        "seeds, 90% interval of the mean inside the margin; band = beta +/- "
-        "c se with se from the bit-exact event_study_vcov",
-        "sides": ["py"],
-        "test": [
-            "tests/reference_parity/test_event_study_vcov_R_parity.py",
-            "tests/reference_parity/_fixtures/event_study_vcov_R.json",
-        ],
-        "note": "The critical value is a Monte Carlo quantile (seed-to-seed SD "
-        "about 5e-3 at the default 100,000 draws), so no bit-exact comparison "
-        "exists and the grade stays analytical-only. It is checked against "
-        "qmvnorm's value by a two one-sided equivalence test on four "
-        "estimators' covariances (full vector and post-period block). Given "
-        "the critical value the band is deterministic and is built on the "
-        "covariance that sp.event_study_vcov pins against R.",
-    },
     # ---- graphs (Ness, Causal AI) ----
     #
     # One R script, _generate_ness_causal_ai.R, on data it simulates:
@@ -7867,22 +7843,6 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "counterfactual and expected-utility queries against the numbers "
             "printed in the book (tests/test_ness_causal_ai_pass.py)."
         ),
-    },
-    "bootstrap_series": {
-        "status": "analytical-only",
-        "reference": "properties the construction guarantees: the first column is the series, the draws are reproducible from the seed, and they keep its trend and seasonality",
-        "tolerance": "first column equal to the series (default assert_allclose); seasonal strength above 0.9 and trend strength above 0.95 in every draw; draw mean within 8% of the series",
-        "sides": ["py"],
-        "test": ["tests/test_forecasting_toolkit.py"],
-        "note": "Behavioural check on a simulated seasonal series, no cross-package reference. The draws are random, so nothing beyond these properties is pinned.",
-    },
-    "bagged_forecast": {
-        "status": "analytical-only",
-        "reference": "the definition: the forecast is the mean of the member forecasts, and the member fitted to the series itself is the single-model forecast",
-        "tolerance": "mean and maximum of the members to assert_allclose defaults; first member equal to the single ETS forecast to 1e-9 rel",
-        "sides": ["py"],
-        "test": ["tests/test_forecasting_toolkit.py"],
-        "note": "Known-truth check, no cross-package reference. The bagged forecast is also required to lie within 5% of the single-model one on the test series.",
     },
     "tune_causal_forest": {
         "status": "analytical-only",

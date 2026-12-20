@@ -1,11 +1,4 @@
 {
- "two_step_bootstrap": {
-  "kind": "stochastic",
-  "reason": "A resampling harness around two user-supplied functions; its output is a bootstrap distribution drawn from numpy's generator. R and Stata have no command with this interface (the Stata idiom is a user program under the bootstrap prefix), and its draws cannot be replayed here because the function has no indices= argument.",
-  "checked": "2026-12-20: read the signature (step1, step2, data, cluster, n_boot, seed, alpha, idcluster): no hook to pass resamples. The row-resampling engine it shares with sp.bootstrap is pinned against R boot on identical resamples in tests/reference_parity/test_inference_dec20_parity.py.",
-  "nearest_reference": "Stata `bootstrap, cluster() idcluster(): myprogram`; R boot::boot with a two-step statistic.",
-  "evidence": "tests/reference_parity/test_two_step_bootstrap_known_answer.py: identical replicates to sp.bootstrap under the same seed when step 1 estimates nothing; the bootstrap SE of hand-written 2SLS recovers the closed-form cluster-robust SE of sp.ivreg."
- },
  "vcov": {
   "kind": "not_numeric",
   "reason": "A replay wrapper: it re-runs the estimator that produced the result with another vce= and returns that estimator's output. It computes no number of its own.",

@@ -6,13 +6,6 @@
   "nearest_reference": "The estimators it calls are each compared: sp.event_study with fixest (test_event_study_grid_R_parity.py), sp.callaway_santanna with R did, sp.did_imputation with Stata did_imputation.",
   "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py (the benchmark row has zero gap by identity; a staggered panel is refused); tests/test_did_event_study_conventions.py"
  },
- "uniform_bands": {
-  "kind": "stochastic",
-  "reason": "The sup-t critical value is a Monte Carlo quantile of the maximum of correlated normals (seed-to-seed SD about 5e-3 at the default 100,000 draws), so no same-bytes comparison exists. Given the critical value the band is beta +/- c se, deterministic, on the covariance that sp.event_study_vcov pins against R at 1e-10.",
-  "checked": "scripts/build_parity_index.py already registers the function as analytical-only with this evidence; re-ran tests/reference_parity/test_event_study_vcov_R_parity.py today (passes). mvtnorm::qmvnorm 1.3.7 (Genz-Bretz) is itself a randomised integrator (abseps 1e-6), so there is no exact reference value either.",
-  "nearest_reference": "mvtnorm::qmvnorm equicoordinate quantile; R did's cband uses its own multiplier bootstrap, a different random procedure.",
-  "evidence": "tests/reference_parity/test_event_study_vcov_R_parity.py: 20 seeds, two one-sided equivalence test of the mean critical value against qmvnorm within +/-0.005 on four estimators' covariances (full vector and post-period block)."
- },
  "did_few_treated": {
   "kind": "no_reference",
   "reason": "No R package or Stata command implements the Conley-Taber (2011) placebo-distribution test or the Ferman-Pinto (2019) heteroskedasticity rescaling; the authors distribute replication scripts for their own applications, not a command that can be run on a fixture.",

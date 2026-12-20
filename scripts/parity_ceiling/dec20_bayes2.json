@@ -1,11 +1,4 @@
 {
- "importance_sampling": {
-  "kind": "stochastic",
-  "reason": "Self-normalised importance sampling from a Student-t proposal at the posterior mode: every estimate is a Monte Carlo average with its own standard error, and no R or Stata routine draws the same proposal, so there is no deterministic output to pin.",
-  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): no package offering this estimator for a user-written log posterior was found among the Bayesian utility packages checked (LaplacesDemon, mcmc, adaptMCMC, fmcmc, BayesianTools are samplers or different algorithms); `ssc describe abc` r(601). The integral it estimates was computed in R with cubature::hcubature 2.1.4.1 and used as a screen.",
-  "nearest_reference": "The target integral itself: cubature::hcubature (R), frozen in bayes2_closed_R.json.",
-  "evidence": "tests/reference_parity/test_bayes2_closed_parity.py::test_importance_sampling_within_monte_carlo_error_of_cubature (S screen: means and log marginal likelihood within 4 of the estimator's own standard errors of R's integral); tests/reference_parity/test_bayes_integration_exact.py (conjugate posterior, heavy-weight warning)."
- },
  "bayes_measurement_error": {
   "kind": "no_reference",
   "reason": "No R package or Stata command fits this three-part model (outcome, classical measurement error with replicates or a known error sd, and a regression of the true covariate on the error-free ones) as one posterior with these priors.",
