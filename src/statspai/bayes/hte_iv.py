@@ -150,7 +150,10 @@ def bayes_hte_iv(
         Covariates whose linear interaction with ``treat`` is the
         heterogeneity signal. The model centres these at their sample
         mean so ``tau_0`` is interpretable as the average LATE at
-        ``modifiers = mean``.
+        ``modifiers = mean``. They enter only through that interaction:
+        a modifier that also shifts the outcome by itself biases its
+        slope unless a copy of the column, under another name, is listed
+        in ``covariates``.
     prior_hte_sigma : float
         Prior SD on each element of ``tau_hte`` (the slope of LATE on
         the corresponding modifier).

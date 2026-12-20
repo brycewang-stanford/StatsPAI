@@ -394,8 +394,10 @@ def bayes_did(
       ``y = a + b1*treat + b2*post + tau*treat*post + X*beta + eps``.
       Both group effects are Normal(0, ``prior_covariate_sigma``).
 
-    - **Panel** (``unit`` or ``time`` supplied): hierarchical Gaussian
-      random effects replace the dummies. ATT is the coefficient on
+    - **Panel** (``unit`` or ``time`` supplied): Gaussian random effects
+      with standard deviations ``sigma_unit`` and ``sigma_time``. The
+      time effects replace ``b2*post``; ``b1*treat`` stays in the model
+      next to the unit effects. ATT is the coefficient on
       ``treat * post``.
 
     Parameters
@@ -408,12 +410,13 @@ def bayes_did(
     post : str
         Binary 0/1 indicator for the post-treatment period.
     unit, time : str, optional
-        Panel indices. If supplied, replaces the corresponding main
-        effect with a hierarchical Gaussian random effect. Omit for
-        the 2×2 model.
+        Panel indices. ``unit`` adds a Gaussian random effect per unit,
+        ``time`` a Gaussian random effect per period in place of the
+        ``post`` main effect. Omit for the 2×2 model.
     covariates : list of str, optional
-        Additional time-varying regressors. Standardised inside PyMC
-        via Normal(0, ``prior_covariate_sigma``) priors.
+        Additional time-varying regressors, used as given (they are not
+        standardised), with Normal(0, ``prior_covariate_sigma``) priors
+        on their coefficients.
     cohort : str, optional
         Column name identifying each treated unit's cohort (typically
         the first-treatment period in a staggered design). When
@@ -424,10 +427,10 @@ def bayes_did(
         ``tidy(terms='per_cohort')`` returns one row per cohort.
         Untreated / never-treated units should carry a sentinel
         cohort value (e.g. ``-1``, ``'never'``) — they are grouped
-        into a single cohort whose τ is still estimated but typically
-        shrinks toward zero because their ``treat*post`` is
-        identically zero. The top-level posterior ATT is the
-        size-weighted mean of the cohort τ's over **treated units**.
+        into a single cohort whose τ keeps its prior, because their
+        ``treat*post`` is identically zero. The top-level posterior ATT
+        is the mean of the cohort τ's weighted by their number of
+        **treated post-period rows**.
     prior_ate : (float, float), default ``(0.0, 10.0)``
         Mean and SD of the Normal prior on ``tau``.
     prior_unit_sigma, prior_time_sigma : float

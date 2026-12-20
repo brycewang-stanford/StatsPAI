@@ -351,6 +351,12 @@ def bayes_nhlogit(
     unchanged. ``alpha`` of the base brand is therefore zero and ``ln E``
     has no constant; ``bayesm`` leaves these choices to the user.
 
+    The posterior can have a second mode, with the order of the ``kappa_j``
+    and the sign of the expenditure coefficient reversed. The chains start
+    at the highest mode found from three starting values and do not move to
+    the other one, whose mass is negligible unless the data say little about
+    ``kappa``.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
