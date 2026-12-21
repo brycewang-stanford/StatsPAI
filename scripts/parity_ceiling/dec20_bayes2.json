@@ -33,13 +33,6 @@
   "nearest_reference": "bayesm::llnhlogit (likelihood only), matched at 1e-8; a Stan program of the same posterior, not within the margin on one standard deviation.",
   "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_nhlogit_likelihood_against_bayesm (likelihood); tests/reference_parity/test_bayescomp_seed_equivalence.py::test_nhlogit_study_fails_on_one_sd (the second study as it came out); tests/test_bayes_choice.py (posterior by importance sampling, gradient, ordinary-logit limit, return from the tail)."
  },
- "semiparametric_bayes": {
-  "kind": "reference_unavailable",
-  "reason": "The authors' replication package (Mueller and Norets, Zenodo doi:10.5281/zenodo.18929290, CC-BY-4.0) implements exactly the Student-t and Weibull regression models of sp.semiparametric_bayes, but it is Matlab code and neither Matlab nor Octave is available on the machine that produces fixtures; no R or Stata implementation exists.",
-  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method. 2026-12-22: the Econometrica article page links the replication package at Zenodo record 18929290 (replication_package.zip, 294 kB, downloaded): Matlab files script_replicates_all_results.m, PosteriorSimulatorAug.m, logLklhdPriorAugHapprox.m, fn_weibull_reg_model_and_data.m, t_regnew_model_and_data.m and others; `which matlab octave` finds neither. Installing a system Octave was not done in this round.",
-  "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters).",
-  "nearest_reference": "Mueller and Norets's Matlab package: once Matlab or Octave is available, the deterministic core (the augmented log-likelihood plus prior at fixed parameters, logLklhdPriorAugHapprox.m) can be compared at 1e-9 and the posterior by a T3 seed study."
- },
  "bayes_scale_usage": {
   "kind": "stochastic",
   "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The reference chain is itself unreliable: bayesm::rscaleUsage draws Lambda on a grid that contains singular matrices and stays there once it lands on one.",

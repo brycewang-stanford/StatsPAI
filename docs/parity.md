@@ -28,15 +28,15 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 | evidence kind | grade | functions |
 | --- | --- | ---: |
 | **Compared against R/Stata** | bit-exact | 839 |
-| | aligned | 395 |
-| | **subtotal** | **1234** |
+| | aligned | 396 |
+| | **subtotal** | **1235** |
 | | of which the same numbers (T2) | 1175 |
-| | of which seed-replicated equivalence (T3, see below) | 58 |
+| | of which seed-replicated equivalence (T3, see below) | 59 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 62 |
-| **No external software reference** | analytical-only (T1) | 149 |
+| **No external software reference** | analytical-only (T1) | 148 |
 | | external-replication (published numbers) | 7 |
-| | **subtotal** | **156** |
+| | **subtotal** | **155** |
 | No numerical evidence yet | unverified | 888 |
 
 **Seed-replicated equivalence.** Two random estimators cannot return the same number, because the generators of R, Stata and NumPy differ. Those rows compare the distribution over seeds on the same data, against the equivalence margin stated in the row or its test. They are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output.
@@ -49,10 +49,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 1223 | 1353 | 1355 | 90.3% |
+| estimator callables | 1224 | 1353 | 1355 | 90.3% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 9 | 656 | 0.0% |
-| **all registered** | 1234 | 1390 | 2278 | 54.2% |
+| **all registered** | 1235 | 1390 | 2278 | 54.2% |
 
 ### Coverage by estimator family
 
@@ -63,7 +63,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | causal | 342 | 391 | 393 |
 | timeseries | 126 | 127 | 127 |
 | regression | 109 | 110 | 110 |
-| bayes | 77 | 88 | 88 |
+| bayes | 78 | 88 | 88 |
 | inference | 83 | 86 | 86 |
 | panel | 58 | 60 | 60 |
 | diagnostics | 55 | 57 | 57 |
@@ -952,7 +952,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `zivot_andrews` | urca::ur.za | R 4.5.2; urca 1.3.4 | minimum t statistic, the path over break dates and the regression at the break 1e-7 rel; break date equal | — / — | [`test_zivot_andrews_parity.py`](../tests/reference_parity/test_zivot_andrews_parity.py) (+1) |
 | `ztest` | Stata ztest; R BSDA::z.test | R 4.5.2; BSDA 1.2.2; stata 18 | z, standard error and interval 1e-10 relative; Stata's two-sided p-value of 9e-7 at 1e-7 (it is formed by subtraction) | — / — | [`test_inference_dec20_parity.py`](../tests/reference_parity/test_inference_dec20_parity.py) (+4) |
 
-## aligned — 395 functions
+## aligned — 396 functions
 
 Agreement within a documented, pre-registered looser tolerance.
 
@@ -1291,6 +1291,7 @@ Agreement within a documented, pre-registered looser tolerance.
 | `scm_order` | R MTS::SCMid and MTS::SCMid2 | R 4.5.2; MTS 1.2.1 | equal tables of zero canonical correlations, equal orders | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `score_test` | mlogit::scoretest | R 4.5.2; mlogit 2.0.0 | statistic 1e-5 rel or better | — / — | [`test_choice_models_parity.py`](../tests/reference_parity/test_choice_models_parity.py) (+1) |
 | `scpi` | R scpi::scpi (effect = 'unit-time', u.missp, u.sigma = HC1, u.order = e.order = 1, rho = type-2, e.method = all) | scpi 4.0.1; CVXR 1.9.2; ECOSolveR 0.6.1; Qtools 1.6.0; quantreg 6.1 | On R's weights: rho, Q.star, u.mean, Omega, Sigma, e.mean at 1e-9; out-of-sample e.var and gaussian / ls / qreg bounds at 1e-9 against R with rrq(method = 'br') (exact LP) and 5e-4 abs against the default Frisch-Newton rrq. In-sample simulation fed R's draws: per-draw median <= 1e-6 and max <= 2e-4 vs ECOS at 1e-12, quantile bounds at 1e-5; vs default ECOS (1e-8) bounds within 2e-3 abs. Average-effect CI = scdataMulti(effect = 'unit') within 5e-4. J > T0 (California, 38 donors) covered. | — / — | [`test_did_synth_scpi_parity.py`](../tests/reference_parity/test_did_synth_scpi_parity.py) (+1) |
+| `semiparametric_bayes` | Mueller and Norets's own replication package (Zenodo doi:10.5281/zenodo.18929290, replication_package.zip, CC-BY-4.0), Matlab code run as a black box under GNU Octave: the Weibull regression model of the Monte Carlo design (fn_weibull_reg_model_and_data.m, n = 250) and the Student-t partial regression of the incumbency application (t_partreg_model_and_data.m on resistant.txt); the posterior by the package's random-walk sampler (PosteriorSimulatorAug.m with HMC1RW0flag = 0) | Octave 11.3.0 (Homebrew); statistics 2.1.4 (Octave Forge); package Zenodo 18929290, fetched 2026-12-22 | Deterministic core, both models, two parameter points each: per-observation log-likelihood, augmentation score, efficient score, log kernel, priors (up to their omitted constants) and the augmented log posterior given a set of rejected proposals at 1e-9 relative (observed about 1e-15); efficient estimates 1e-6 (Weibull, the authors solve the moment condition with fsolve) and 1e-9 (Student-t OLS, with their n divisor against sp's n - p). Posterior: T3 study fixed before running (seeds 1000 + 100000 k, k = 20..39, per side; 40,000 iterations with 4,000 dropped on the reference side, draws=36000, burnin=4000 for sp; margins 0.1 reference posterior sd for the seed means of the posterior means and 0.1 for the mean log posterior sd ratio; two one-sided Welch tests at 5%). Observed: Intercept 1.14167 (py) vs 1.14158 (Octave), +0.001 posterior sd, TOST p 4.1e-10, log sd ratio -0.004, p 1.6e-14; x 1.18528 vs 1.18624, -0.008 posterior sd, p 7.1e-7, log sd ratio +0.001, p 4.9e-14 | — / — | [`test_semiparametric_bayes_Octave.py`](../tests/reference_parity/test_semiparametric_bayes_Octave.py) (+8) |
 | `sensitivity_rr` | R HonestDiD createSensitivityResults_relativeMagnitudes (Conditional, C-LF) and createSensitivityResults (Conditional, FLCI) on the same betahat, sigma and l_vec | R 4.5.2; HonestDiD 0.2.8 | Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%) | — / — | [`test_sensitivity_rr_R_parity.py`](../tests/reference_parity/test_sensitivity_rr_R_parity.py) (+5) |
 | `shapley_inequality` | Stata shapley2 1.5 (Chavez Juarez) over regress + ineqdeco (Jenkins) | Stata 18.0 MP; shapley2 1.5 10jun15 (SSC) | value function v(S) 1e-11 rel (observed 1.4e-13); Shapley values 1e-6 rel (observed 2.7e-7, shapley2 routes v(S) through float variables); totals 1e-12 | — / — | [`test_decomp_qte_parity.py`](../tests/reference_parity/test_decomp_qte_parity.py) (+1) |
 | `shapley_r2` | R domir 1.3.0 and relaimpo 2.2.7 (lmg); Stata shapley2 1.5 | R 4.5.2; domir 1.3.0; relaimpo 2.2.7; Stata 18.0 MP; shapley2 1.5 10jun15 (SSC) | R 1e-10 rel (observed 8e-15); Stata 1e-6 rel (observed 3.2e-7, shapley2 stores subset R2 as float) | — / — | [`test_shapley_r2_parity.py`](../tests/reference_parity/test_shapley_r2_parity.py) (+2) |
@@ -1368,7 +1369,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `refute` | [`test_ness_causal_ai.py`](../tests/external_parity/test_ness_causal_ai.py) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 149 functions
+## analytical-only — 148 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -1489,7 +1490,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `rwd_rct_concordance` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `scalar_iv_projection` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `scigan` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
-| `semiparametric_bayes` | [`test_semiparametric_bayes_exact_posterior.py`](../tests/reference_parity/test_semiparametric_bayes_exact_posterior.py) |
 | `sequential_design` | [`test_oct2026_reanchor_known_truth.py`](../tests/reference_parity/test_oct2026_reanchor_known_truth.py) |
 | `share_within_buffer` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `smm` | [`test_smm_known_truth.py`](../tests/reference_parity/test_smm_known_truth.py) |
@@ -1524,14 +1524,13 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `wooldridge_prod` | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
 | `xlearner` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
 
-## Why 132 functions carry no R / Stata grade
+## Why 131 functions carry no R / Stata grade
 
 A known-truth grade says a number is right. It does not say why nobody compared it with R or Stata. This ledger does, one function at a time, with what was checked. Source: `scripts/parity_ceiling/*.json`; `sp.parity_status(name)` returns the same entry under `no_cross_language`.
 
 | reason | functions |
 | --- | ---: |
 | `no_reference`: no R or Stata implementation of the method was found | 45 |
-| `reference_unavailable`: a reference exists but could not be run on the reference machine | 1 |
 | `stochastic`: random by construction, with no deterministic core left to pin | 22 |
 | `different_estimand`: the nearest reference computes a documented different quantity | 4 |
 | `python_reference_only`: the only reference is another Python library | 13 |
@@ -1586,12 +1585,6 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `synth_mde` | analytical-only | It reads the smallest effect with the target power off the simulated power curve of sp.synth_power, a procedure of StatsPAI's own with no R or Stata implementation. Nearest reference: GeoLift::GeoLiftPower / GeoLiftMarketSelection. | Same search as sp.synth_power: no CRAN package matches 'synthetic control' with 'power' or 'detectable' for this procedure; `ssc describe synth_power` r(601), `ssc describe scpower` r(601). GeoLift's minimum detectable effect comes from GeoLiftPower, another test and simulation design. Evidence: tests/reference_parity/test_oct2026_fifth_pass.py, tests/test_synth_extras.py. |
 | `synth_power` | analytical-only | A simulation of StatsPAI's own design: it injects a constant effect into the treated unit's post-period gaps, adds random noise and counts how often the placebo rank test rejects. No R or Stata package implements this procedure, and its output is random by construction. Nearest reference: GeoLift::GeoLiftPower (conformal test over lookback windows). | CRAN metadata search for packages matching 'synthetic control' and 'power' or 'detectable': EventStudy and rdborrow, neither a synthetic-control power routine. `ssc describe synth_power` r(601), `ssc describe scpower` r(601). GeoLift 2.7.5 (installed and run in this round) has GeoLiftPower, which simulates effects over historical windows and tests them with conformal inference: another test and another simulation design. Evidence: tests/reference_parity/test_synth_rest_R_parity.py (power is 0 when the placebo test cannot reject at the given alpha, 1 for a huge effect) and tests/reference_parity/test_oct2026_fifth_pass.py. The placebo test whose power it reports is graded through sp.synth. |
 | `synth_survival` | analytical-only | A synthetic control fitted to survival curves on the complementary log-log scale. It is StatsPAI's own construction (the docstring says it is not the estimator of Han and Shah), and no R or Stata package implements it or the Han-Shah estimator. | CRAN metadata search for packages matching 'synthetic', 'control' and 'survival': only eyeprocess, unrelated. psc ('personalised synthetic controls') fits a parametric survival model to external controls, another method. `ssc describe synthsurv` r(601). Evidence: tests/reference_parity/test_dec20_synth_R_parity.py: weights, counterfactual survival curve and gap against quadprog::solve.QP on the complementary log-log scale at 1e-9 (a check of the arithmetic, not a parity grade). tests/reference_parity/test_synth_rest_R_parity.py: an exact-copy identity and the construction of the placebo band. |
-
-### `reference_unavailable` — 1 functions
-
-| function | grade | why | what was checked |
-| --- | --- | --- | --- |
-| `semiparametric_bayes` | analytical-only | The authors' replication package (Mueller and Norets, Zenodo doi:10.5281/zenodo.18929290, CC-BY-4.0) implements exactly the Student-t and Weibull regression models of sp.semiparametric_bayes, but it is Matlab code and neither Matlab nor Octave is available on the machine that produces fixtures; no R or Stata implementation exists. Nearest reference: Mueller and Norets's Matlab package: once Matlab or Octave is available, the deterministic core (the augmented log-likelihood plus prior at fixed parameters, logLklhdPriorAugHapprox.m) can be compared at 1e-9 and the posterior by a T3 seed study. | CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method. 2026-12-22: the Econometrica article page links the replication package at Zenodo record 18929290 (replication_package.zip, 294 kB, downloaded): Matlab files script_replicates_all_results.m, PosteriorSimulatorAug.m, logLklhdPriorAugHapprox.m, fn_weibull_reg_model_and_data.m, t_regnew_model_and_data.m and others; `which matlab octave` finds neither. Installing a system Octave was not done in this round. Evidence: tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters). |
 
 ### `stochastic` — 22 functions
 

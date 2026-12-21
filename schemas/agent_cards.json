@@ -110965,22 +110965,35 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Locally robust, semiparametrically efficient Bayesian inference (Mueller and Norets 2026). A parametric baseline (Student-t or Weibull regression, or your own model) is augmented by a factor in the baseline and efficient scores of the parameters of interest and an auxiliary parameter delta. The posterior of the parameters of interest is centred at the semiparametrically efficient estimator with variance at the efficiency bound under any local misspecification, while tails and predictions still come from the baseline. A credible interval of delta that excludes zero flags a misspecified baseline. NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Only the coefficients matter and the predictive distribution does not: OLS with robust standard errors (sp.regress) gives the same centring at no sampling cost.",
+    "description": "Locally robust, semiparametrically efficient Bayesian inference (Mueller and Norets 2026). A parametric baseline (Student-t or Weibull regression, or your own model) is augmented by a factor in the baseline and efficient scores of the parameters of interest and an auxiliary parameter delta. The posterior of the parameters of interest is centred at the semiparametrically efficient estimator with variance at the efficiency bound under any local misspecification, while tails and predictions still come from the baseline. A credible interval of delta that excludes zero flags a misspecified baseline. NumPy only. Validation: certified parity evidence. Do NOT use when: Only the coefficients matter and the predictive distribution does not: OLS with robust standard errors (sp.regress) gives the same centring at no sampling cost.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Mueller and Norets's own replication package (Zenodo doi:10.5281/zenodo.18929290, replication_package.zip, CC-BY-4.0), Matlab code run as a black box under GNU Octave: the Weibull regression model of the Monte Carlo design (fn_weibull_reg_model_and_data.m, n = 250) and the Student-t partial regression of the incumbency application (t_partreg_model_and_data.m on resistant.txt); the posterior by the package's random-walk sampler (PosteriorSimulatorAug.m with HMC1RW0flag = 0)",
+      "reference_versions": {
+        "Octave": "11.3.0 (Homebrew)",
+        "package": "Zenodo 18929290, fetched 2026-12-22",
+        "statistics": "2.1.4 (Octave Forge)"
+      },
       "sides": [
-        "py"
+        "py",
+        "Octave"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
+        "tests/reference_parity/test_semiparametric_bayes_Octave.py",
+        "tests/reference_parity/_fixtures/_generate_semiparametric_bayes_Octave.py",
+        "tests/reference_parity/_fixtures/_generate_semiparametric_bayes_seed_mc_py.py",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_Octave.json",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_seed_mc_Octave.json",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_seed_mc_py.json",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_weibull_data.csv",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_resistant.csv",
         "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py"
       ],
-      "tolerance": ""
+      "tolerance": "Deterministic core, both models, two parameter points each: per-observation log-likelihood, augmentation score, efficient score, log kernel, priors (up to their omitted constants) and the augmented log posterior given a set of rejected proposals at 1e-9 relative (observed about 1e-15); efficient estimates 1e-6 (Weibull, the authors solve the moment condition with fsolve) and 1e-9 (Student-t OLS, with their n divisor against sp's n - p). Posterior: T3 study fixed before running (seeds 1000 + 100000 k, k = 20..39, per side; 40,000 iterations with 4,000 dropped on the reference side, draws=36000, burnin=4000 for sp; margins 0.1 reference posterior sd for the seed means of the posterior means and 0.1 for the mean log posterior sd ratio; two one-sided Welch tests at 5%). Observed: Intercept 1.14167 (py) vs 1.14158 (Octave), +0.001 posterior sd, TOST p 4.1e-10, log sd ratio -0.004, p 1.6e-14; x 1.18528 vs 1.18624, -0.008 posterior sd, p 7.1e-7, log sd ratio +0.001, p 4.9e-14"
     },
     "example": "sp.semiparametric_bayes(\"y ~ x\", df, model=\"student_t\", seed=1)",
     "failure_modes": [
@@ -111048,7 +111061,7 @@
       }
     },
     "signature": {
-      "description": "Locally robust, semiparametrically efficient Bayesian inference (Mueller and Norets 2026). A parametric baseline (Student-t or Weibull regression, or your own model) is augmented by a factor in the baseline and efficient scores of the parameters of interest and an auxiliary parameter delta. The posterior of the parameters of interest is centred at the semiparametrically efficient estimator with variance at the efficiency bound under any local misspecification, while tails and predictions still come from the baseline. A credible interval of delta that excludes zero flags a misspecified baseline. NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Only the coefficients matter and the predictive distribution does not: OLS with robust standard errors (sp.regress) gives the same centring at no sampling cost.",
+      "description": "Locally robust, semiparametrically efficient Bayesian inference (Mueller and Norets 2026). A parametric baseline (Student-t or Weibull regression, or your own model) is augmented by a factor in the baseline and efficient scores of the parameters of interest and an auxiliary parameter delta. The posterior of the parameters of interest is centred at the semiparametrically efficient estimator with variance at the efficiency bound under any local misspecification, while tails and predictions still come from the baseline. A credible interval of delta that excludes zero flags a misspecified baseline. NumPy only. Validation: certified parity evidence. Do NOT use when: Only the coefficients matter and the predictive distribution does not: OLS with robust standard errors (sp.regress) gives the same centring at no sampling cost.",
       "name": "semiparametric_bayes",
       "parameters": {
         "properties": {
@@ -111189,9 +111202,9 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_semiparametric_bayes_exact_posterior.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs Mueller and Norets's own replication package (Zenodo doi:10.5281/zenodo.18929290, replication_package.zip, CC-BY-4.0), Matlab code run as a black box under GNU Octave: the Weibull regression model of the Monte Carlo design (fn_weibull_reg_model_and_data.m, n = 250) and the Student-t partial regression of the incumbency application (t_partreg_model_and_data.m on resistant.txt); the posterior by the package's random-walk sampler (PosteriorSimulatorAug.m with HMC1RW0flag = 0) [Octave 11.3.0 (Homebrew), package Zenodo 18929290, fetched 2026-12-22, statistics 2.1.4 (Octave Forge)]; tolerance Deterministic core, both models, two parameter points each: per-observation log-likelihood, augmentation score, efficient score, log kernel, priors (up to their omitted constants) and the augmented log posterior given a set of rejected proposals at 1e-9 relative (observed about 1e-15); efficient estimates 1e-6 (Weibull, the authors solve the moment condition with fsolve) and 1e-9 (Student-t OLS, with their n divisor against sp's n - p). Posterior: T3 study fixed before running (seeds 1000 + 100000 k, k = 20..39, per side; 40,000 iterations with 4,000 dropped on the reference side, draws=36000, burnin=4000 for sp; margins 0.1 reference posterior sd for the seed means of the posterior means and 0.1 for the mean log posterior sd ratio; two one-sided Welch tests at 5%). Observed: Intercept 1.14167 (py) vs 1.14158 (Octave), +0.001 posterior sd, TOST p 4.1e-10, log sd ratio -0.004, p 1.6e-14; x 1.18528 vs 1.18624, -0.008 posterior sd, p 7.1e-7, log sd ratio +0.001, p 4.9e-14 -- tests/reference_parity/test_semiparametric_bayes_Octave.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,

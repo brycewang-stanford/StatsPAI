@@ -65,5 +65,32 @@
    "tests/external_parity/test_cdlz_bunching_table1.py"
   ],
   "note": "Same bytes on both sides: the 45 post-period coefficients and their clustered covariance come from the package's .ster files, and the constants E, B, EWB, mean percentage increase and mean new minimum are the ones Table1_for_QJE.do computes from data/state_panels_with3quant1979.dta. The generator downloads the package (only the two data files it needs, by HTTP range requests), removes the regression, figure and table-writing lines from a copy of the do-file and adds full-precision post lines after the summaries. Not compared: the regressions themselves (the package's stored estimates are used, not rerun), the event-by-event path and bin profile in model_info."
+ },
+ "semiparametric_bayes": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Mueller and Norets's own replication package (Zenodo doi:10.5281/zenodo.18929290, replication_package.zip, CC-BY-4.0), Matlab code run as a black box under GNU Octave: the Weibull regression model of the Monte Carlo design (fn_weibull_reg_model_and_data.m, n = 250) and the Student-t partial regression of the incumbency application (t_partreg_model_and_data.m on resistant.txt); the posterior by the package's random-walk sampler (PosteriorSimulatorAug.m with HMC1RW0flag = 0)",
+  "reference_versions": {
+   "Octave": "11.3.0 (Homebrew)",
+   "statistics": "2.1.4 (Octave Forge)",
+   "package": "Zenodo 18929290, fetched 2026-12-22"
+  },
+  "tolerance": "Deterministic core, both models, two parameter points each: per-observation log-likelihood, augmentation score, efficient score, log kernel, priors (up to their omitted constants) and the augmented log posterior given a set of rejected proposals at 1e-9 relative (observed about 1e-15); efficient estimates 1e-6 (Weibull, the authors solve the moment condition with fsolve) and 1e-9 (Student-t OLS, with their n divisor against sp's n - p). Posterior: T3 study fixed before running (seeds 1000 + 100000 k, k = 20..39, per side; 40,000 iterations with 4,000 dropped on the reference side, draws=36000, burnin=4000 for sp; margins 0.1 reference posterior sd for the seed means of the posterior means and 0.1 for the mean log posterior sd ratio; two one-sided Welch tests at 5%). Observed: Intercept 1.14167 (py) vs 1.14158 (Octave), +0.001 posterior sd, TOST p 4.1e-10, log sd ratio -0.004, p 1.6e-14; x 1.18528 vs 1.18624, -0.008 posterior sd, p 7.1e-7, log sd ratio +0.001, p 4.9e-14",
+  "sides": [
+   "py",
+   "Octave"
+  ],
+  "test": [
+   "tests/reference_parity/test_semiparametric_bayes_Octave.py",
+   "tests/reference_parity/_fixtures/_generate_semiparametric_bayes_Octave.py",
+   "tests/reference_parity/_fixtures/_generate_semiparametric_bayes_seed_mc_py.py",
+   "tests/reference_parity/_fixtures/semiparametric_bayes_Octave.json",
+   "tests/reference_parity/_fixtures/semiparametric_bayes_seed_mc_Octave.json",
+   "tests/reference_parity/_fixtures/semiparametric_bayes_seed_mc_py.json",
+   "tests/reference_parity/_fixtures/semiparametric_bayes_weibull_data.csv",
+   "tests/reference_parity/_fixtures/semiparametric_bayes_resistant.csv",
+   "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py"
+  ],
+  "note": "The package is Matlab; no R or Stata implementation exists, so the reference side is the authors' code under Octave (graded T3, not R/Stata parity). The authors' samplers draw the parameter block by Hamiltonian Monte Carlo through Matlab's hmcSampler, which Octave lacks ('hmcSampler' undefined in every script); their random-walk option runs once m.Log_prior_theta_Hessian / m.Log_prior_delta_Hessian are set to the model's own prior precisions (the Weibull model file does not define them). Octave's fminsearch does not finish the 26-parameter MLE that t_partreg_model_and_data.m computes and never uses, so that driver shadows fminsearch with fminunc. The authors bound the acceptance step by maxKaug = 2.001, sp by 2; any bound at or above sup K = 2 leaves the posterior of (theta, delta) unchanged, so the log posterior is compared with the bound set to 2. A first T3 run (k = 0..19) is void: Octave's wblrnd draws through rande, which that run did not seed, so each reference run simulated its own dataset; it was rerun with fresh seeds after the fix. The authors' random-walk step mixes about ten times slower per iteration than sp's sampler. The exact-posterior grid test checks sp's sampler independently."
  }
 }

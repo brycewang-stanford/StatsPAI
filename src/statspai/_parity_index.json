@@ -685,13 +685,6 @@
       "kind": "stochastic",
       "reason": "A generative adversarial network trained by stochastic gradient descent: the estimate depends on the random initialisation and mini-batch order, and no R or Stata implementation exists to replicate seeds against."
     },
-    "semiparametric_bayes": {
-      "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method. 2026-12-22: the Econometrica article page links the replication package at Zenodo record 18929290 (replication_package.zip, 294 kB, downloaded): Matlab files script_replicates_all_results.m, PosteriorSimulatorAug.m, logLklhdPriorAugHapprox.m, fn_weibull_reg_model_and_data.m, t_regnew_model_and_data.m and others; `which matlab octave` finds neither. Installing a system Octave was not done in this round.",
-      "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters).",
-      "kind": "reference_unavailable",
-      "nearest_reference": "Mueller and Norets's Matlab package: once Matlab or Octave is available, the deterministic core (the augmented log-likelihood plus prior at fixed parameters, logLklhdPriorAugHapprox.m) can be compared at 1e-9 and the posterior by a T3 seed study.",
-      "reason": "The authors' replication package (Mueller and Norets, Zenodo doi:10.5281/zenodo.18929290, CC-BY-4.0) implements exactly the Student-t and Weibull regression models of sp.semiparametric_bayes, but it is Matlab code and neither Matlab nor Octave is available on the machine that produces fixtures; no R or Stata implementation exists."
-    },
     "sequential_design": {
       "checked": "DiceOptim 2.1.2 (EGO.nsteps) and DiceKriging 1.6.1 are installed and run. Seed-replication study of 2026-12-20, protocol fixed beforehand (Branin on the unit square, 10 initial + 15 added runs, 20 seeds a side, outcome = best value minus the global minimum, margin 0.05): mean 0.0041 (StatsPAI, largest 0.018) against 1.77 (DiceOptim on a km model with a Gaussian kernel, several runs stopping near 2.8), equivalence p = 0.999, so equivalence was NOT established. The R configuration was not tuned (km printed 19 warnings); the result says ours is not worse (Mann-Whitney p = 1.3e-5), not that DiceOptim is poor.",
       "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_sequential_design_is_not_worse_than_diceoptim (frozen 20-seed study, a screen); tests/reference_parity/test_oct2026_reanchor_known_truth.py (known optima); the surrogate sp.gp_regress is compared with rkriging at given hyperparameters in tests/reference_parity/test_joseph_doe_parity.py.",
@@ -35035,21 +35028,38 @@
       "tolerance": "Stata coefficients and standard errors 1e-10 rel; np coefficients 1e-11 rel"
     },
     {
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
       "function": "semiparametric_bayes",
       "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+        "The package is Matlab; no R or Stata implementation exists, so the reference side is the authors' code under Octave (graded T3, not R/Stata parity). The authors' samplers draw the parameter block by Hamiltonian Monte Carlo through Matlab's hmcSampler, which Octave lacks ('hmcSampler' undefined in every script); their random-walk option runs once m.Log_prior_theta_Hessian / m.Log_prior_delta_Hessian are set to the model's own prior precisions (the Weibull model file does not define them). Octave's fminsearch does not finish the 26-parameter MLE that t_partreg_model_and_data.m computes and never uses, so that driver shadows fminsearch with fminunc. The authors bound the acceptance step by maxKaug = 2.001, sp by 2; any bound at or above sup K = 2 leaves the posterior of (theta, delta) unchanged, so the log posterior is compared with the bound set to 2. A first T3 run (k = 0..19) is void: Octave's wblrnd draws through rande, which that run did not seed, so each reference run simulated its own dataset; it was rerun with fresh seeds after the fix. The authors' random-walk step mixes about ten times slower per iteration than sp's sampler. The exact-posterior grid test checks sp's sampler independently."
       ],
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Mueller and Norets's own replication package (Zenodo doi:10.5281/zenodo.18929290, replication_package.zip, CC-BY-4.0), Matlab code run as a black box under GNU Octave: the Weibull regression model of the Monte Carlo design (fn_weibull_reg_model_and_data.m, n = 250) and the Student-t partial regression of the incumbency application (t_partreg_model_and_data.m on resistant.txt); the posterior by the package's random-walk sampler (PosteriorSimulatorAug.m with HMC1RW0flag = 0)",
+      "reference_versions": {
+        "Octave": "11.3.0 (Homebrew)",
+        "package": "Zenodo 18929290, fetched 2026-12-22",
+        "statistics": "2.1.4 (Octave Forge)"
+      },
       "sides": [
-        "py"
+        "py",
+        "Octave"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "test": [
+        "tests/reference_parity/test_semiparametric_bayes_Octave.py",
+        "tests/reference_parity/_fixtures/_generate_semiparametric_bayes_Octave.py",
+        "tests/reference_parity/_fixtures/_generate_semiparametric_bayes_seed_mc_py.py",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_Octave.json",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_seed_mc_Octave.json",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_seed_mc_py.json",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_weibull_data.csv",
+        "tests/reference_parity/_fixtures/semiparametric_bayes_resistant.csv",
         "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py"
       ],
-      "tolerance": ""
+      "tolerance": "Deterministic core, both models, two parameter points each: per-observation log-likelihood, augmentation score, efficient score, log kernel, priors (up to their omitted constants) and the augmented log posterior given a set of rejected proposals at 1e-9 relative (observed about 1e-15); efficient estimates 1e-6 (Weibull, the authors solve the moment condition with fsolve) and 1e-9 (Student-t OLS, with their n divisor against sp's n - p). Posterior: T3 study fixed before running (seeds 1000 + 100000 k, k = 20..39, per side; 40,000 iterations with 4,000 dropped on the reference side, draws=36000, burnin=4000 for sp; margins 0.1 reference posterior sd for the seed means of the posterior means and 0.1 for the mean log posterior sd ratio; two one-sided Welch tests at 5%). Observed: Intercept 1.14167 (py) vs 1.14158 (Octave), +0.001 posterior sd, TOST p 4.1e-10, log sd ratio -0.004, p 1.6e-14; x 1.18528 vs 1.18624, -0.008 posterior sd, p 7.1e-7, log sd ratio +0.001, p 4.9e-14"
     },
     {
       "additional_tests": [
