@@ -63,6 +63,9 @@ LABELS = {1: "TWFE", 4: "ST", 5: "DP", 6: "ST_DP", 10: "STQ", 11: "STQ_DP"}
 STATS = ("below_E", "above_E", "bunching_E", "bunchelas_E", "WB_E", "labordem_E")
 
 
+_UA = {"User-Agent": "statspai-fixture-generator"}
+
+
 def _s3_url(file_id: int) -> str:
     """Dataverse answers with a 303 to a presigned S3 URL."""
 
@@ -72,9 +75,12 @@ def _s3_url(file_id: int) -> str:
 
     opener = urllib.request.build_opener(_NoRedirect)
     try:
-        opener.open(DV + str(file_id))
+        # Dataverse refuses urllib's default User-Agent with a 403.
+        opener.open(urllib.request.Request(DV + str(file_id), headers=_UA))
     except urllib.error.HTTPError as err:  # the 303 itself
-        return err.headers["Location"]
+        if err.code == 303:
+            return err.headers["Location"]
+        raise
     raise RuntimeError(f"no redirect for datafile {file_id}")
 
 
