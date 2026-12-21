@@ -31,6 +31,48 @@ Rules:
 
 ## Entries
 
+### 2026-12-22 — re-anchor to 1.61.0
+
+The freeze is inactive (not submitted). The manuscript moves from 1.46.7 to
+1.61.0, the PyPI release built from `3845f06a4`. Tag `v1.61.0` does not exist
+yet; creating it needs the owner's go-ahead.
+
+- **Re-derived on the 1.61.0 tree.** R 92/92 reproduce (with rdrobust 4.1.3
+  from a private library; the site library had 4.0.0). Stata 88/88. Python 91,
+  plus `76_pretrends` 3.4e-8 off under the locked SciPy 1.15.3, as disclosed
+  in Section 7. Original-data parity within 1.6e-11. Track B, the mechanism
+  runs and the forest seed study reproduce: only timings and digits below
+  5e-8 moved, so those files were restored. The RD draw-wise check moved for
+  real and is committed in `fa52fd6d7`: its R side now runs rdrobust 4.1.3,
+  and the largest per-draw gap goes from 6.6e-12 to 1.1e-7, inside 1e-6. The
+  manuscript prints neither number.
+- **Track C** was stale in all four modules and was re-timed on that tree in
+  `62c546869` (with `LOAD_MAX=2.0`, see the commit). Section 6 now quotes the
+  new ratios: HDFE 7.3, 3.3 and 2.4; CS-DiD 1.8 to 2.6; SCM 3.5 (4.6 versus
+  1.3 seconds); DML 1.02 to 1.08. `tests/jss_review_freeze.json` is re-written
+  at release 1.61.0 in the same commit and set back to inactive.
+- **Commits after 1.61.0 that changed a frozen artifact.** They change only
+  the provenance traces, which record source hashes of main rather than
+  results: `4503d5c25`, `19eaf50a9`, `c60581a14`, `97ed8d9a4`, `78e8edc47`,
+  `27f3d9453`. Every Track A and original-data result file is byte-identical
+  between `3845f06a4` and main.
+- **Effect on the paper.** Section 6 ratios as above. Section 5 and the
+  appendix were rewritten for 1.61.0 in Paper-JSS (estimator ledger, test
+  inventory, module 92, correction rows 1.48.0 to 1.61.0).
+- **Paths.**
+  - `tests/coverage_monte_carlo/mechanisms/results_rd_drawwise.json`
+  - `tests/perf/results/01_hdfe_R.json`
+  - `tests/perf/results/01_hdfe_py.json`
+  - `tests/perf/results/02_csdid_R.json`
+  - `tests/perf/results/02_csdid_py.json`
+  - `tests/perf/results/03_scm_R.json`
+  - `tests/perf/results/03_scm_py.json`
+  - `tests/perf/results/04_dml_doubleml_py.json`
+  - `tests/perf/results/04_dml_py.json`
+  - `tests/perf/results/_timed_path.json`
+  - `tests/r_parity/results/_implementation_trace.json`
+  - `tests/orig_parity/results/_implementation_trace.json`
+
 ### 2026-11-05 — input hygiene (rOpenSci audit gaps 1, 2, 3, 5, 6, 8, 10)
 
 The freeze is inactive (not submitted); recorded for the next re-anchor.
