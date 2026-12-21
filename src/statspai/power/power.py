@@ -14,7 +14,7 @@ References:
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Sequence, Union
 
 import numpy as np
 from scipy.stats import f as f_dist
@@ -517,15 +517,22 @@ _BOUNDARY_LL_CONSTANT = {
 def power_rd(
     n: Any,
     effect_size: Any,
-    bandwidth: Optional[float] = None,
+    bandwidth: Optional[Union[float, Sequence[float]]] = None,
     kernel: str = "triangular",
     density_at_cutoff: float = 1.0,
     alpha: float = 0.05,
     sigma: float = 1.0,
+    *,
+    variance: Optional[Sequence[float]] = None,
+    nsamples: Optional[Sequence[float]] = None,
+    sampsi: Optional[Sequence[float]] = None,
 ) -> PowerResult:
     r"""Power for Regression Discontinuity designs.
 
-    Power of the conventional local-linear t test at a fixed bandwidth.
+    By default, the power of the conventional local-linear t test at a
+    fixed bandwidth. With ``variance=`` the power of the robust
+    bias-corrected test from user-supplied variances and sample sizes, as
+    ``rdpower`` computes it without data (see below).
     Each side's boundary intercept has asymptotic variance
     ``sigma^2 C_K / (n h f)``, where ``n h f`` is the expected number of
     observations within ``h`` of the cutoff on that side and ``C_K`` is the
@@ -540,17 +547,41 @@ def power_rd(
     is less powerful than this; for a design calculation anchored on pilot
     data use ``sp.rdpower`` (Cattaneo, Titiunik & Vazquez-Bare 2019).
 
+    With ``variance=(V_l, V_r)`` the function evaluates instead the power
+    of the robust bias-corrected test that ``rdpower`` (Cattaneo, Titiunik
+    & Vazquez-Bare 2019) computes without data: ``V`` is ``rdrobust``'s
+    robust variance constant on each side (``N h`` times the variance of
+    that side's bias-corrected intercept, as Stata ``rdpow`` returns in
+    ``r(Vl_rb)`` / ``r(Vr_rb)``), and
+
+    .. math::
+
+        \mathrm{se}^2 = \frac{V_l}{\tilde N h_l} + \frac{V_r}{\tilde N h_r},
+        \qquad
+        \tilde N = N_l \frac{s_l}{N_{h,l}} + N_r \frac{s_r}{N_{h,r}},
+
+    with ``nsamples = (N_l, N_{h,l}, N_r, N_{h,r})`` the total and
+    in-bandwidth sample sizes behind ``V`` and ``sampsi = (s_l, s_r)`` the
+    in-bandwidth sample sizes at which to evaluate the power (default
+    ``N_{h,l}, N_{h,r}``). Without ``nsamples`` ``\tilde N`` is ``n``. The
+    robust statistic is centred, so no bias enters (rdpower's ``bias()``
+    changes only its conventional power). Stata ``rdpow, tau() alpha()
+    nsamples() variance() samph() sampsi() bias()`` and R ``rdpower`` agree
+    with this to 1e-12.
+
     Parameters
     ----------
     n : int or array-like
-        Total sample size in the data.
+        Total sample size in the data. With ``nsamples`` pass ``None``.
     effect_size : float or array-like
         Effect at the cutoff in the units of the outcome. With the default
         ``sigma=1`` this is the standardised effect.
-    bandwidth : float or None
+    bandwidth : float, pair of float, or None
         Bandwidth on each side of the cutoff, in units of the running
         variable. If *None*, defaults to 0.5 (the whole support of a
-        running variable on [0, 1] with the cutoff at its midpoint).
+        running variable on [0, 1] with the cutoff at its midpoint). With
+        ``variance=`` it is required (rdpower's ``samph``) and may be a
+        pair ``(h_l, h_r)``.
     kernel : {'triangular', 'uniform', 'epanechnikov'}
         Kernel used for local weighting.
     density_at_cutoff : float
@@ -560,10 +591,23 @@ def power_rd(
         Significance level.
     sigma : float
         Conditional outcome std dev near the cutoff.
+    variance : pair of float, optional
+        ``(V_l, V_r)``, rdpower's ``variance()``: switches to the robust
+        bias-corrected power above. ``kernel``, ``density_at_cutoff`` and
+        ``sigma`` are then not used (``V`` already carries them) and must
+        be left at their defaults.
+    nsamples : four numbers, optional
+        ``(N_l, N_{h,l}, N_r, N_{h,r})``, rdpower's ``nsamples()``: total
+        and in-bandwidth sample sizes behind ``variance`` (the pilot data).
+    sampsi : pair of numbers, optional
+        ``(s_l, s_r)``, rdpower's ``sampsi()``: in-bandwidth sample sizes
+        at which to evaluate the power. Needs ``nsamples``.
 
     Returns
     -------
     PowerResult
+        With ``variance=``, ``params`` also records ``inference``
+        (``'robust_bias_corrected'``), ``se`` and ``n_effective``.
 
     Notes
     -----
@@ -582,13 +626,69 @@ def power_rd(
     >>> res = sp.power_rd(n=2000, effect_size=0.25)
     >>> round(float(res.power), 4)
     0.7229
+    >>> rbc = sp.power_rd(None, 0.25, bandwidth=(0.5, 0.4), variance=(4.8, 3),
+    ...                   nsamples=(1000, 400, 1000, 300), sampsi=(500, 600))
+    >>> round(float(rbc.power), 6)               # Stata rdpow: .9314369448
+    0.931437
     """
-    n_arr = _to_array(n)
     es_arr = _to_array(effect_size)
     z_alpha = norm.ppf(1 - alpha / 2)
 
+    if variance is not None:
+        if kernel != "triangular" or density_at_cutoff != 1.0 or sigma != 1.0:
+            raise MethodIncompatibility(
+                "power_rd(variance=...) takes the variance constants as given; "
+                "kernel, density_at_cutoff and sigma do not enter.",
+                recovery_hint="Leave kernel, density_at_cutoff and sigma at "
+                "their defaults, or drop variance= for the conventional power.",
+                diagnostics={
+                    "kernel": kernel,
+                    "density_at_cutoff": density_at_cutoff,
+                    "sigma": sigma,
+                },
+            )
+        from ._rd_rbc import rbc_standard_error
+
+        se_rbc, info = rbc_standard_error(n, bandwidth, variance, nsamples, sampsi)
+        pwr = _two_sided_power(np.abs(es_arr) / se_rbc, z_alpha)
+        n_eff = info["n_effective"]
+        return PowerResult(
+            power_val=float(pwr) if pwr.ndim == 0 else pwr,
+            n=float(n_eff) if np.ndim(n_eff) == 0 else n_eff,
+            effect_size=effect_size,
+            design="rd",
+            params=dict(
+                n=n,
+                effect_size=effect_size,
+                alpha=alpha,
+                bandwidth=info["samph"],
+                inference="robust_bias_corrected",
+                variance=info["variance"],
+                nsamples=info.get("nsamples"),
+                sampsi=info.get("sampsi"),
+                n_effective=n_eff,
+                se=float(se_rbc) if np.ndim(se_rbc) == 0 else se_rbc,
+            ),
+        )
+    if nsamples is not None or sampsi is not None:
+        raise MethodIncompatibility(
+            "power_rd: nsamples= and sampsi= describe the sample behind "
+            "variance=; pass variance=(V_left, V_right) with them.",
+            recovery_hint="Add variance=, or drop nsamples / sampsi for the "
+            "conventional power at n.",
+            diagnostics={"nsamples": nsamples, "sampsi": sampsi},
+        )
+    n_arr = _to_array(n)
     if bandwidth is None:
         bandwidth = 0.5
+    if np.ndim(bandwidth) != 0:
+        raise MethodIncompatibility(
+            "power_rd: a pair of bandwidths is rdpower's samph and goes with "
+            "variance=; the conventional power takes one bandwidth.",
+            recovery_hint="Pass a single bandwidth, or add variance=.",
+            diagnostics={"bandwidth": list(np.ravel(bandwidth))},
+        )
+    bandwidth = float(bandwidth)
     if kernel not in _BOUNDARY_LL_CONSTANT:
         raise MethodIncompatibility(
             f"kernel must be one of {sorted(_BOUNDARY_LL_CONSTANT)}, got {kernel!r}."

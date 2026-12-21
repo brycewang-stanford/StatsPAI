@@ -112,6 +112,16 @@ sp.rdbwsensitivity(df, y='y', x='running_var', c=0.0)
 sp.rdpower(df, y='y', x='running_var', c=0.0, tau=[0.1, 0.5, 1.0])
 ```
 
+Without data (rdpower's no-data mode), `sp.power_rd` takes the robust
+variances, bandwidths and sample sizes of a pilot `rdrobust` fit and
+returns the power of the robust bias-corrected test, as Stata `rdpow`
+and R `rdpower` compute it:
+
+```python
+sp.power_rd(None, 0.25, bandwidth=(0.5, 0.4), variance=(4.8, 3.0),
+            nsamples=(1000, 400, 1000, 300), sampsi=(500, 600)).power
+```
+
 Or in one call:
 ```python
 r = sp.rdrobust(df, y='y', x='running_var', c=0.0)
