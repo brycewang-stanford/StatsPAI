@@ -49,8 +49,8 @@ random-walk option), first 4,000 draws dropped (the package's own
 plotting code drops 10%).
 sp: ``sp.semiparametric_bayes('y ~ x', model='weibull', draws=36000,
 burnin=4000, seed=s, baseline=False)`` (``_generate_semiparametric_bayes_seed_mc_py.py``).
-Seeds 1000 + 100000 k, k = 0..19, on both sides (Octave:
-``rand('twister', s); randn('state', s)``).
+Seeds 1000 + 100000 k, k = 20..39, on both sides (Octave: every
+generator's state set to s).
 Statistics per run: posterior mean and standard deviation of the two
 regression coefficients.
 Margins: |mean difference of the posterior means| < 0.1 x the
@@ -63,6 +63,14 @@ step gave an effective sample size of about 25 per 1,800 kept draws,
 sp's about 250, so 40,000 iterations keep the reference's per-run
 Monte Carlo error near 0.05 posterior sd. Those probes are not part of
 the study.
+
+A first run with seeds 1000 + 100000 k, k = 0..19, is void and its
+numbers are not used: it seeded only rand and randn, while Octave's
+wblrnd draws through rande, so each reference run simulated a different
+dataset instead of reading the fixture's data (its posterior means
+spread over one posterior sd across seeds). The reference runs now read
+``w_data.csv`` and seed every generator, and the study was rerun with
+fresh seeds.
 
 Run (needs octave-cli on PATH with the statistics package installed):
     python tests/reference_parity/_fixtures/_generate_semiparametric_bayes_Octave.py
@@ -94,7 +102,7 @@ CACHE = Path(
 ).expanduser()
 URL = "https://zenodo.org/api/records/18929290/files/replication_package.zip/content"
 MD5 = "10d87257c55bc68fbedcd63053840e3d"
-SEEDS = [1000 + 100000 * k for k in range(20)]
+SEEDS = [1000 + 100000 * k for k in range(20, 40)]
 NSIM, BURN = 40000, 4000
 MARGINS = {"mean_over_ref_sd": 0.1, "log_sd": 0.1}
 WORKERS = int(os.environ.get("STATSPAI_MN_WORKERS", "6"))
@@ -102,9 +110,12 @@ WORKERS = int(os.environ.get("STATSPAI_MN_WORKERS", "6"))
 _HEAD = """pkg load statistics
 addpath(getenv('MN_DIR'));
 if ~isempty(getenv('STUB')), addpath(getenv('STUB')); end
+% Octave keeps separate states for rand, randn, rande, randg and randp
+% (wblrnd draws through rande, trnd through randg): seed all of them
+seedall = @(s) cellfun(@(f) feval(f, 'state', s), {'rand', 'randn', 'rande', 'randg', 'randp'});
 """
 
-_WEIBULL_MODEL = """rand('twister', 135462); randn('state', 135462);
+_WEIBULL_MODEL = """seedall(135462);
 [m, y, X] = fn_weibull_reg_model_and_data(250);
 m.Log_prior_theta_Hessian = @(theta) -0.01*eye(3);   % the model's own prior precisions
 m.Log_prior_delta_Hessian = @(delta) -25*eye(2);
@@ -134,7 +145,7 @@ DET_WEIBULL = (
 th = {[0.9; 1.1; log(0.55)], [1.05; 0.95; log(0.45)]};
 de = {[0.10; -0.20], [-0.05; 0.15]};
 dlmwrite('w_data.csv', [y' X'], 'precision', '%.17g');
-rand('twister', 7); randn('state', 7);
+seedall(7);
 [~, yt, Xt, it] = AccSamplingAugModel(m, th{1}, de{1}, X);
 dlmwrite('w_tilde.csv', [it' yt'], 'precision', '%.17g');
 """
@@ -146,7 +157,7 @@ dlmwrite('w_speff.csv', b', 'precision', '%.17g');
 
 DET_TPART = (
     _HEAD
-    + """rand('twister', 135462); randn('state', 135462);
+    + """seedall(135462);
 t_partreg_model_and_data;     % reads resistant.txt from the working directory
 P = 't';
 t0 = theta_speff;
@@ -155,7 +166,7 @@ th{1}(end-1) = log(4.5); th{2}(end-1) = log(3.8);
 de = {[0.10; -0.20; 0.05; 0.15], [0.18; -0.45; 0.10; 0.20]};
 dlmwrite('t_data.csv', [y' X'], 'precision', '%.17g');
 dlmwrite('t_points.csv', [th{1} th{2}], 'precision', '%.17g');
-rand('twister', 7); randn('state', 7);
+seedall(7);
 [~, yt, Xt, it] = AccSamplingAugModel(m, th{1}, de{1}, X);
 dlmwrite('t_tilde.csv', [it' yt'], 'precision', '%.17g');
 """
@@ -171,12 +182,19 @@ STUB = """function [x, f] = fminsearch(fun, x0, varargin)
 end
 """
 
-T3_RUN = _HEAD + _WEIBULL_MODEL + """s = str2double(getenv('SEED'));
-rand('twister', s); randn('state', s);
+T3_RUN = (
+    _HEAD
+    + _WEIBULL_MODEL
+    + """D = dlmread('w_data.csv', ',');   % the fixture's bytes, written by det_weibull.m
+y = D(:, 1)'; X = D(:, 2:3)';
+s = str2double(getenv('SEED'));
+seedall(s);
 sim = PosteriorSimulatorAug(m, y, X, %(nsim)d, 0, %(nsim)d, 0);
 keep = sim(1:2, %(burn)d+1:end);
 dlmwrite(sprintf('t3_%%d.csv', s), [s, mean(keep, 2)', std(keep, 0, 2)'], 'precision', '%%.17g');
-""" % {"nsim": NSIM, "burn": BURN}
+"""
+    % {"nsim": NSIM, "burn": BURN}
+)
 
 
 def _fetch() -> Path:

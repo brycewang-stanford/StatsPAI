@@ -20,7 +20,7 @@ import pandas as pd
 import statspai as sp
 
 HERE = Path(__file__).resolve().parent
-SEEDS = [1000 + 100000 * k for k in range(20)]
+SEEDS = [1000 + 100000 * k for k in range(20, 40)]
 DRAWS, BURNIN = 36000, 4000
 
 
