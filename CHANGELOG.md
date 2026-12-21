@@ -129,6 +129,55 @@ apart from the changes named here and in `MIGRATION.md`.
 - `sp.netlm`, `sp.netlogit` and `sp.dyadic_regression` used a cut-off for
   collinear columns that a covariate in small units could fall under.
 
+**Two defaults now follow the R reference.** Both were checked against the R
+package that defines the method. The old numbers stay one argument away.
+
+- `sp.causal_impact` fits, by default, the model of R `CausalImpact` 1.4.1
+  (`method="bsts"`): a local level and a spike-and-slab regression, sampled
+  by Gibbs, with the priors and burn-in R uses. Twenty seeds per side agree
+  with R within margins fixed before the study (T3). `method="plugin"` gives
+  the previous numbers exactly. On the example of its card the effect moves
+  from 2.332 (se 0.365) to 2.318 (se 0.401). Collinear controls are accepted
+  under `bsts`, as in R. New `niter=`, `burnin=` and `prior_level_sd=`.
+- `sp.disparity_decompose` defaults to `method="pocr"`, the product of
+  coefficients of R `causal.decomp` (equal to 4e-15). It equalises the
+  mediator's distribution among people with the same covariates, which is
+  what the function documented. The old estimator set the mediator to one
+  level and reported the raw difference in means. It is `method="fixed_level"`
+  and is still used when `target_level` is passed. `method="smi"` is the
+  single-mediator imputation of `causal.decomp` (T3). New `intermediates=` and
+  `seed=`.
+
+### Added
+
+- `sp.rd_interference(neighbors=, exposure=, contrasts=)` runs the boundary
+  estimator for networks of Dal Torrione, Arduini and Forastiere (2024),
+  ported from their MIT-licensed R package `rddinterf` 0.1.0. Estimates,
+  standard errors and bandwidths agree to 6e-11 in 13 settings. The default
+  robust variance (`bc_covariance="exact"`) pairs each cross-cutoff term with
+  the bias constant of its own side and equals the quadratic form of the
+  estimator's weights; `bc_covariance="rddinterf"` reproduces the package.
+  Calls without `neighbors=` are unchanged.
+- `sp.policy_weight_prte(propensity=)` and `sp.policy_weight_marginal(propensity=,
+  policy=, link=)` build the policy weights from estimated propensity scores,
+  as Stata `mtefe` (2e-13) and R `localIV` (3e-15) do. Without `propensity=`
+  the stylised windows are unchanged, and the summary now says so.
+  `sp.bayes_mte` stores its scores in `model_info["propensity"]`.
+
+### Changed
+
+- `sp.bcf_longitudinal` says in its docstring, summary and agent card that it
+  approximates the BCFLong model. BCFLong puts soft-tree priors on both
+  forests, which the tree engine here does not have. Numbers are unchanged.
+- The summary of `sp.rd_interference` uses `norm.ppf` for its intervals
+  (`rddinterf` prints 1.96).
+- Comparisons added to the parity ledger: `sp.choo_siow` against TraME-R 0.5.1
+  (T2), `sp.bayes_mixlogit` against `bayesm` (T3), `sp.did_few_treated`
+  against the do-file of Conley and Taber (6e-8), `sp.cdlz_bunching` against
+  the replication package of Cengiz, Dube, Lindner and Zipperer (1e-13 for
+  estimates), `sp.beveridge_nelson` against its definition in R, and the
+  functions above.
+
 ### Tests
 
 - `tests/test_units_contract.py` runs the example of every function again with
