@@ -195,6 +195,11 @@ package that defines the method. The old numbers stay one argument away.
 - `sp.power_rd(variance=, nsamples=, sampsi=)` gives the robust
   bias-corrected power of `rdpower`. It equals Stata `rdpow` and R `rdpower`
   to 1e-14. The default conventional power equals `rdpow` to 1e-12.
+- `sp.did_few_treated(method="ferman_pinto")` gains `fp_variant="paper"`, the
+  heteroskedasticity-corrected residual bootstrap of section 3 of Ferman and
+  Pinto (2019), and `fp_variant="authors"`, the cell-size-weighted version of
+  their Stata code (equal to it to 6e-8, seed-equivalent in 20 seeds per
+  side), with `n_boot=`. The default `"permutation"` is unchanged.
 - `sp.policy_weight_prte(propensity=)` and `sp.policy_weight_marginal(propensity=,
   policy=, link=)` build the policy weights from estimated propensity scores,
   as Stata `mtefe` (2e-13) and R `localIV` (3e-15) do. Without `propensity=`
@@ -212,8 +217,9 @@ package that defines the method. The old numbers stay one argument away.
   (T2), `sp.bayes_mixlogit` against `bayesm` (T3), `sp.did_few_treated`
   against the do-file of Conley and Taber (6e-8), `sp.cdlz_bunching` against
   the replication package of Cengiz, Dube, Lindner and Zipperer (1e-13 for
-  estimates), `sp.beveridge_nelson` against its definition in R, and the
-  functions above.
+  estimates), `sp.beveridge_nelson` against its definition in R,
+  `sp.semiparametric_bayes` against the Matlab code of Mueller and Norets run
+  in Octave (log posterior to 1e-15, draws T3), and the functions above.
 
 ### Tests
 
