@@ -230,7 +230,7 @@ jobs:
     # CI-verified number.
     - name: Test with pytest (fast current-contract gate)
       # Without the heavy tests (tests/_heavy_tests.py, in the nightly run) and
-      # the slow ones (weekly). test_mcp_isolation.py waits for hung processes
+      # the slow ones (slow-tests.yml, nightly). test_mcp_isolation.py waits for hung processes
       # to be killed and runs at night, on all three platforms.
       if: matrix.test_scope == 'fast'
       run: |

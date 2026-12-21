@@ -10,15 +10,17 @@ name: slow-tests
 # replication. All were sitting unverified by CI.
 #
 # This job runs exactly the complement: `-m slow`. Scheduled + manual only,
-# so it never blocks a PR; a red scheduled run is the signal to look before
-# the next release.
+# so it never blocks a PR. Nightly since 2026-12-21, an hour after the full
+# run of ci-cd.yml: on a weekly schedule a fixture that a change made stale
+# (the C-LF breakdown values after 1.61.0) stayed red for days before anyone
+# saw it. Treat a red night like a red full run: look the same day.
 #
 # Tests needing R or Stata skip themselves when the binary is absent
 # (tests/test_parity_runtime.py), so a bare runner is fine.
 
 on:
   schedule:
-    - cron: "41 4 * * 1" # Mondays, 04:41 UTC
+    - cron: "41 19 * * *" # every night, 19:41 UTC (03:41 Beijing)
   workflow_dispatch:
 
 permissions:
@@ -47,4 +49,9 @@ jobs:
         run: pytest tests/ -m slow --collect-only -q -o addopts='' | tail -20
 
       - name: Run the slow suite
-        run: pytest tests/ -m slow -v --durations=15 -o addopts=''
+        # One process per core: 30 minutes in one process on 2026-12-21.
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: pytest tests/ -m slow -q -n auto --dist worksteal --durations=15 -o addopts=''

@@ -8,8 +8,9 @@
 | --- | --- | --- |
 | 提交、推送前（本机 hook） | 格式；注册表、schema、复现清单、parity 台账等漂移检查 | 推送约 3 分钟 |
 | 推送到 main（自动） | `ci-cd.yml` 快检：约 4,500 条契约与核心估计器测试、mypy、漂移检查、打包；改到文档或 bib 时另跑文档站和引用核验 | 约 7 分钟 |
-| 每晚（自动） | `ci-cd.yml` 全量：三个平台组合、两个重测试任务、覆盖率棘轮、全部文档示例；含全部 `reference_parity` | 约 70 分钟 |
-| 每周一（自动） | `slow-tests.yml`（`slow` 标记）、`r-parity.yml`、`windows.yml`（Windows 3.10 与 3.13 闸门） | |
+| 每晚（自动） | `ci-cd.yml` 全量：三个平台组合、两个重测试任务、覆盖率棘轮、全部文档示例；含全部 `reference_parity`，以及 `tests/test_units_contract.py`（结果不随数据单位变） | 约 70 分钟 |
+| 每晚（自动，全量之后一小时） | `slow-tests.yml`（`slow` 标记：蒙特卡洛覆盖率、慢的 parity 与种子研究） | 约 15 分钟 |
+| 每周一（自动） | `r-parity.yml`、`windows.yml`（Windows 3.10 与 3.13 闸门） | |
 | 用户说「跑全套」、发版前 | 手动触发下面两条 | 约 70 分钟 |
 
 ```bash
@@ -19,6 +20,7 @@ gh workflow run windows.yml --ref main      # 夜间没有的 Windows 3.10
 
 - **推送后不用等 CI，也不用每批测试都做 Linux 抽查。** 要马上验证某个只在 Linux 上出现的失败是否修好，才用 `linux-spot-check.yml`。
 - **代价要记得**：数值对齐问题最多晚一天才在 CI 上现形。所以改了估计器，推送前在本地跑相关的 `reference_parity`。想马上看全部分片：`gh workflow run parity-guards.yml --ref main`。
+- **`slow` 测试也每晚跑（2026-12-21 起）。** 以前每周一次，1.61.0 把 C-LF 临界值改成 10,000 次抽样后，`test_honest_breakdown_rm_clf_R.py` 的夹具过期了好几天才被看到。改了带 `slow` 测试的估计器，推送前本地跑 `pytest -m slow <相关文件> -o addopts=''`。
 - **夜间全量不能取消。** 2026-10-04 之前全量只靠手动触发，有一次隔了五天才跑，冒出约二十个失败，两个是包本身的缺陷。它红了就当天处理：连续红几晚，新的失败会混在旧的里看不出来。
 - 来由：原来每次推送还跑六个 `reference_parity` 分片、全部文档示例和 Windows 闸门，约 110 分钟机时，77 次推送里有 40 次没跑完就被下一次推送取消。
 
