@@ -64,12 +64,13 @@ def test_focal_cate(functional_data):
     assert isinstance(res, sp.FunctionalCATEResult)
     assert res.cate_grid.shape == (len(df), 5)
     # Mean CATE should be around (1.0 + 0.2*2) ≈ 1.4
-    np.testing.assert_allclose(res.cate_grid.mean(), 1.39341894)
+    # 1.39341894 and 0.11297004 before the propensity penalty was put on
+    # standardised covariates (1.62.0); test_cate_tools_R_parity.py checks
+    # the method against R glmnet(standardize = TRUE).
+    np.testing.assert_allclose(res.cate_grid.mean(), 1.39341864, rtol=1e-7)
     # Oct 2026 scan: the HC1 SE of the linear CATE prediction; before, the
     # residual SD of the pseudo-outcome regression (0.80039643).
-    # 1.4e-5 relative higher since the propensity logit is solved to its
-    # optimum (test_cate_tools_R_parity.py compares with R at 1e-8).
-    np.testing.assert_allclose(res.se_grid.mean(), 0.11297004, rtol=1e-6)
+    np.testing.assert_allclose(res.se_grid.mean(), 0.11297439, rtol=1e-6)
     assert 0.5 < res.cate_grid.mean() < 2.5
 
 

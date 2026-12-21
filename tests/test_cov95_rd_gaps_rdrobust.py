@@ -203,14 +203,23 @@ def test_legacy_selector_routes_are_consistent_with_each_other():
 
 def test_side_optimal_bandwidth_closed_form_and_clipping():
     h = rr._side_optimal_bw(
-        sigma2=0.25, m2=2.0, f_c=0.5, n_side=400, C_K=3.0, h_pilot=0.3, x_range=2.0
+        sigma2=0.25,
+        m2=2.0,
+        f_c=0.5,
+        n_side=400,
+        C_K=3.0,
+        h_pilot=0.3,
+        x_range=2.0,
+        size=1.0,
     )
     assert h == pytest.approx((3.0 * 0.25 / (0.5 * 4.0 * 400)) ** 0.2)
     # no curvature, or too few observations: the pilot bandwidth
-    assert rr._side_optimal_bw(0.25, 0.0, 0.5, 400, 3.0, 0.3, 2.0) == 0.3
-    assert rr._side_optimal_bw(0.25, 2.0, 0.5, 4, 3.0, 0.3, 2.0) == 0.3
+    assert rr._side_optimal_bw(0.25, 0.0, 0.5, 400, 3.0, 0.3, 2.0, 1.0) == 0.3
+    assert rr._side_optimal_bw(0.25, 2.0, 0.5, 4, 3.0, 0.3, 2.0, 1.0) == 0.3
+    # curvature is "none" relative to its natural size: 4 <= 1e-12 * 1e14
+    assert rr._side_optimal_bw(0.25, 2.0, 0.5, 400, 3.0, 0.3, 2.0, 1e14) == 0.3
     # clipped to 98% of the range
-    assert rr._side_optimal_bw(0.25, 0.0, 0.5, 400, 3.0, 5.0, 2.0) == 1.96
+    assert rr._side_optimal_bw(0.25, 0.0, 0.5, 400, 3.0, 5.0, 2.0, 1.0) == 1.96
 
 
 def test_pilot_helpers_with_too_few_points_in_the_window():
