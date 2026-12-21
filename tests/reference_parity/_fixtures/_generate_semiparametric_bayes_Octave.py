@@ -185,7 +185,7 @@ end
 T3_RUN = (
     _HEAD
     + _WEIBULL_MODEL
-    + """D = dlmread('w_data.csv', ',');   % the fixture's bytes, written by det_weibull.m
+    + """D = dlmread('w_data.csv', ',');   %% the fixture's bytes, written by det_weibull.m
 y = D(:, 1)'; X = D(:, 2:3)';
 s = str2double(getenv('SEED'));
 seedall(s);
