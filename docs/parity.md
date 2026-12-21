@@ -27,16 +27,16 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against R/Stata** | bit-exact | 837 |
-| | aligned | 394 |
-| | **subtotal** | **1231** |
-| | of which the same numbers (T2) | 1172 |
+| **Compared against R/Stata** | bit-exact | 839 |
+| | aligned | 395 |
+| | **subtotal** | **1234** |
+| | of which the same numbers (T2) | 1175 |
 | | of which seed-replicated equivalence (T3, see below) | 58 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 62 |
-| **No external software reference** | analytical-only (T1) | 152 |
+| **No external software reference** | analytical-only (T1) | 149 |
 | | external-replication (published numbers) | 7 |
-| | **subtotal** | **159** |
+| | **subtotal** | **156** |
 | No numerical evidence yet | unverified | 888 |
 
 **Seed-replicated equivalence.** Two random estimators cannot return the same number, because the generators of R, Stata and NumPy differ. Those rows compare the distribution over seeds on the same data, against the equivalence margin stated in the row or its test. They are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output.
@@ -49,10 +49,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 1220 | 1353 | 1355 | 90.0% |
+| estimator callables | 1223 | 1353 | 1355 | 90.3% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 9 | 656 | 0.0% |
-| **all registered** | 1231 | 1390 | 2278 | 54.0% |
+| **all registered** | 1234 | 1390 | 2278 | 54.2% |
 
 ### Coverage by estimator family
 
@@ -60,7 +60,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 
 | family | cross-language | any evidence | estimator callables |
 | --- | ---: | ---: | ---: |
-| causal | 340 | 391 | 393 |
+| causal | 342 | 391 | 393 |
 | timeseries | 126 | 127 | 127 |
 | regression | 109 | 110 | 110 |
 | bayes | 77 | 88 | 88 |
@@ -77,7 +77,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | mendelian | 20 | 20 | 20 |
 | epi | 17 | 18 | 18 |
 | multivariate | 15 | 15 | 15 |
-| power | 14 | 15 | 15 |
+| power | 15 | 15 | 15 |
 | causal_discovery | 10 | 14 | 14 |
 | survival | 14 | 14 | 14 |
 | frontier | 11 | 14 | 14 |
@@ -106,7 +106,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | synth | 0 | 1 | 1 |
 | iv | 0 | 1 | 1 |
 
-## bit-exact — 837 functions
+## bit-exact — 839 functions
 
 Machine-tolerance agreement with a named R/Stata reference.
 
@@ -182,6 +182,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `boxcox` | MASS::boxcox (profile); Stata 18 boxcox, model(lhsonly) | R 4.5.2; MASS 7.3.65; Stata 18 | profile log likelihood equal to MASS up to a constant (spread < 1e-9); lambda 1e-7 abs, log likelihoods 1e-8 rel and LR statistics 1e-4 rel vs Stata | — / — | [`test_linear_model_extensions_parity.py`](../tests/reference_parity/test_linear_model_extensions_parity.py) (+2) |
 | `boxcox_ar` | R TSA::BoxCox.ar (profile log likelihood over the grid, mle, ci; method = 'yule-walker' and 'mle') | R 4.5.2; TSA 1.3.1 | Yule-Walker profile 1e-9 relative; MLE profile 1e-6 (observed 3e-7 at most, ours never lower); mle and ci identical grid points | — / — | [`test_dec20_ts2_parity.py`](../tests/reference_parity/test_dec20_ts2_parity.py) (+1) |
 | `boxcox_lambda` | R forecast::BoxCox.lambda (Guerrero), through its criterion forecast:::guer.cv minimised by optimize at tol = 1e-12 | R 4.5.2; forecast 9.0.2 | 1e-6 absolute on lambda (observed 2.2e-8); 2e-4 against BoxCox.lambda itself, whose optimize stops at about 1.2e-4 | — / — | [`test_ts3_closure_parity.py`](../tests/reference_parity/test_ts3_closure_parity.py) (+3) |
+| `breakdown_frontier` | Stata regsensitivity bounds / breakdown (SSC; Diegert, Masten, Poirier), analysis dmp with rybar = +inf; R regsensitivity regsen_bounds / regsen_breakdown (CRAN port) | Stata 18 MP; regsensitivity (Stata) distribution 20241229; R 4.5.2; regsensitivity (R) 0.3.1 | identified-set bounds, breakdown points and summary statistics at 1e-10 relative (observed < 7e-14) | — / — | [`test_dmp_regsens_parity.py`](../tests/reference_parity/test_dmp_regsens_parity.py) (+5) |
 | `breslow_day_test` | R DescTools::BreslowDayTest (correct=FALSE/TRUE); Stata cc, by() bd tarone | R 4.5.2; DescTools 0.99.60; Stata 18 MP | 1e-10 rel (observed 1.3e-14) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
 | `c_statistic` | Stata ivreg2, orthog() (e(cstat), e(cstatp), e(j)) | Stata Stata 18.0 MP (born 07 Jun 2023); ivreg2 4.1.12; ranktest 2.0.04 | statistic, p-value and full-model J 1e-9 relative (closed forms of the same projections; all pass at 1e-10) | — / — | [`test_ivdiag_stata_parity.py`](../tests/reference_parity/test_ivdiag_stata_parity.py) (+5) |
 | `calibrate_cate` | R grf::test_calibration (HC3) with the forest held fixed; calibrated predictions built in R from grf's two coefficients | R 4.5.2; grf 2.6.1 | 1e-10 relative on both coefficients and standard errors (observed 1e-15); 1e-12 absolute on the calibrated predictions | — / — | [`test_forest_ops_fixed_forest_parity.py`](../tests/reference_parity/test_forest_ops_fixed_forest_parity.py) (+2) |
@@ -681,6 +682,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `power_ols` | Stata power rsquared, ntested(1) ncontrol(k); R WebPower::wp.regression(n, p1 = k + 1, p2 = k, f2) | stata 18; R 4.5.2; WebPower 0.9.5 | power 1e-10 relative against Stata (observed 5e-13), 1e-8 against WebPower (observed 6e-10); solved N exact | — / — | [`test_design2_power_parity.py`](../tests/reference_parity/test_design2_power_parity.py) (+2) |
 | `power_onecorrelation` | Stata power onecorrelation (power, N with and without nfractional, r(ra) in both directions) | stata 18 | power 1e-10 relative (observed 6e-16); fractional sample size and detectable correlation 1e-9 (observed 9e-15); integer N exact | — / — | [`test_design2_power_parity.py`](../tests/reference_parity/test_design2_power_parity.py) (+2) |
 | `power_rct` | base-R closed form (two-sample pooled-sigma z-approx power) | R 4.5.2 | power 1e-12 abs (observed ~2e-16) | — / — | [`test_power_parity.py`](../tests/reference_parity/test_power_parity.py) (+1) |
+| `power_rd` | Stata rdpow (the r-class program behind rdpower, rdpackages/rdpower 3.0) without data: r(se_rbc), r(power_rbc); R rdpower 3.0 on data: se.rbc, power.rbc with the variances, bandwidths and sample sizes it reports | Stata 18 MP; rdpower (Stata) 3.0 (rdpackages GitHub); R 4.5.2; rdpower (R) 3.0; rdrobust (R) 4.0.0 | standard error and power at 1e-12 relative (observed < 1e-14) | — / — | [`test_power_rd_parity.py`](../tests/reference_parity/test_power_rd_parity.py) (+5) |
 | `power_ttest` | Stata 18 MP power onemean / twomeans / pairedmeans; R pwr::pwr.t.test | Stata 18 MP; R 4.5.2 | power / delta 1e-8 rel vs Stata (observed <= 1e-11); fractional n 1e-6 rel vs pwr (its uniroot tolerance) | — / — | [`test_effect_size_power_ttest_parity.py`](../tests/reference_parity/test_effect_size_power_ttest_parity.py) |
 | `power_two_proportions` | base-R closed form (unpooled Wald two-proportion z-approx, test='wald') | R 4.5.2 | power 1e-12 abs (observed ~2e-16) | — / — | [`test_power_parity.py`](../tests/reference_parity/test_power_parity.py) (+1) |
 | `ppmlhdfe` | fixest::fepois | R 4.5.2; fixest 0.14.0 | rel_est<=1e-06, rel_se<=2e-06 | 4.9e-13 / 2.2e-15 | [`37_ppmlhdfe.py`](../tests/r_parity/37_ppmlhdfe.py) (+2) |
@@ -950,7 +952,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `zivot_andrews` | urca::ur.za | R 4.5.2; urca 1.3.4 | minimum t statistic, the path over break dates and the regression at the break 1e-7 rel; break date equal | — / — | [`test_zivot_andrews_parity.py`](../tests/reference_parity/test_zivot_andrews_parity.py) (+1) |
 | `ztest` | Stata ztest; R BSDA::z.test | R 4.5.2; BSDA 1.2.2; stata 18 | z, standard error and interval 1e-10 relative; Stata's two-sided p-value of 9e-7 at 1e-7 (it is formed by subtraction) | — / — | [`test_inference_dec20_parity.py`](../tests/reference_parity/test_inference_dec20_parity.py) (+4) |
 
-## aligned — 394 functions
+## aligned — 395 functions
 
 Agreement within a documented, pre-registered looser tolerance.
 
@@ -1289,6 +1291,7 @@ Agreement within a documented, pre-registered looser tolerance.
 | `scm_order` | R MTS::SCMid and MTS::SCMid2 | R 4.5.2; MTS 1.2.1 | equal tables of zero canonical correlations, equal orders | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `score_test` | mlogit::scoretest | R 4.5.2; mlogit 2.0.0 | statistic 1e-5 rel or better | — / — | [`test_choice_models_parity.py`](../tests/reference_parity/test_choice_models_parity.py) (+1) |
 | `scpi` | R scpi::scpi (effect = 'unit-time', u.missp, u.sigma = HC1, u.order = e.order = 1, rho = type-2, e.method = all) | scpi 4.0.1; CVXR 1.9.2; ECOSolveR 0.6.1; Qtools 1.6.0; quantreg 6.1 | On R's weights: rho, Q.star, u.mean, Omega, Sigma, e.mean at 1e-9; out-of-sample e.var and gaussian / ls / qreg bounds at 1e-9 against R with rrq(method = 'br') (exact LP) and 5e-4 abs against the default Frisch-Newton rrq. In-sample simulation fed R's draws: per-draw median <= 1e-6 and max <= 2e-4 vs ECOS at 1e-12, quantile bounds at 1e-5; vs default ECOS (1e-8) bounds within 2e-3 abs. Average-effect CI = scdataMulti(effect = 'unit') within 5e-4. J > T0 (California, 38 donors) covered. | — / — | [`test_did_synth_scpi_parity.py`](../tests/reference_parity/test_did_synth_scpi_parity.py) (+1) |
+| `sensitivity_rr` | R HonestDiD createSensitivityResults_relativeMagnitudes (Conditional, C-LF) and createSensitivityResults (Conditional, FLCI) on the same betahat, sigma and l_vec | R 4.5.2; HonestDiD 0.2.8 | Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%) | — / — | [`test_sensitivity_rr_R_parity.py`](../tests/reference_parity/test_sensitivity_rr_R_parity.py) (+5) |
 | `shapley_inequality` | Stata shapley2 1.5 (Chavez Juarez) over regress + ineqdeco (Jenkins) | Stata 18.0 MP; shapley2 1.5 10jun15 (SSC) | value function v(S) 1e-11 rel (observed 1.4e-13); Shapley values 1e-6 rel (observed 2.7e-7, shapley2 routes v(S) through float variables); totals 1e-12 | — / — | [`test_decomp_qte_parity.py`](../tests/reference_parity/test_decomp_qte_parity.py) (+1) |
 | `shapley_r2` | R domir 1.3.0 and relaimpo 2.2.7 (lmg); Stata shapley2 1.5 | R 4.5.2; domir 1.3.0; relaimpo 2.2.7; Stata 18.0 MP; shapley2 1.5 10jun15 (SSC) | R 1e-10 rel (observed 8e-15); Stata 1e-6 rel (observed 3.2e-7, shapley2 stores subset R2 as float) | — / — | [`test_shapley_r2_parity.py`](../tests/reference_parity/test_shapley_r2_parity.py) (+2) |
 | `silverman_test` | R multimode bw.crit | R 4.5.2; multimode 1.5 | critical bandwidths 1e-5 abs (the stopping rule of bw.crit) | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
@@ -1365,7 +1368,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `refute` | [`test_ness_causal_ai.py`](../tests/external_parity/test_ness_causal_ai.py) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 152 functions
+## analytical-only — 149 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -1399,7 +1402,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `bcf_ordinal` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `blp_instruments` | [`test_berry_logit_pyblp_parity.py`](../tests/reference_parity/test_berry_logit_pyblp_parity.py) |
 | `bradford_hill` | [`test_bradford_hill_parity.py`](../tests/reference_parity/test_bradford_hill_parity.py) |
-| `breakdown_frontier` | [`test_breakdown_frontier_parity.py`](../tests/reference_parity/test_breakdown_frontier_parity.py) |
 | `bridge` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `causal_bandit` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `causal_bert` | [`test_causal_bert_score_parity.py`](../tests/reference_parity/test_causal_bert_score_parity.py) |
@@ -1470,7 +1472,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `policy_weight_ate` | [`test_policy_weight_parity.py`](../tests/reference_parity/test_policy_weight_parity.py) |
 | `policy_weight_subsidy` | [`test_policy_weight_parity.py`](../tests/reference_parity/test_policy_weight_parity.py) |
 | `pooled_price_ratio` | [`test_pooled_price_ratio_closed_forms.py`](../tests/reference_parity/test_pooled_price_ratio_closed_forms.py) (+1) |
-| `power_rd` | [`test_design2_power_parity.py`](../tests/reference_parity/test_design2_power_parity.py) (+1) |
 | `pretrends_summary` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `pwcorr` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `random_sample` | [`test_dec20_design1_parity.py`](../tests/reference_parity/test_dec20_design1_parity.py) (+1) |
@@ -1489,7 +1490,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `scalar_iv_projection` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `scigan` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `semiparametric_bayes` | [`test_semiparametric_bayes_exact_posterior.py`](../tests/reference_parity/test_semiparametric_bayes_exact_posterior.py) |
-| `sensitivity_rr` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `sequential_design` | [`test_oct2026_reanchor_known_truth.py`](../tests/reference_parity/test_oct2026_reanchor_known_truth.py) |
 | `share_within_buffer` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `smm` | [`test_smm_known_truth.py`](../tests/reference_parity/test_smm_known_truth.py) |
@@ -1524,7 +1524,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `wooldridge_prod` | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
 | `xlearner` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
 
-## Why 135 functions carry no R / Stata grade
+## Why 132 functions carry no R / Stata grade
 
 A known-truth grade says a number is right. It does not say why nobody compared it with R or Stata. This ledger does, one function at a time, with what was checked. Source: `scripts/parity_ceiling/*.json`; `sp.parity_status(name)` returns the same entry under `no_cross_language`.
 
@@ -1533,7 +1533,7 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `no_reference`: no R or Stata implementation of the method was found | 45 |
 | `reference_unavailable`: a reference exists but could not be run on the reference machine | 1 |
 | `stochastic`: random by construction, with no deterministic core left to pin | 22 |
-| `different_estimand`: the nearest reference computes a documented different quantity | 7 |
+| `different_estimand`: the nearest reference computes a documented different quantity | 4 |
 | `python_reference_only`: the only reference is another Python library | 13 |
 | `not_numeric`: orchestration, protocol or simulation with no estimate of its own | 47 |
 
@@ -1620,16 +1620,13 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `tune_causal_forest` | analytical-only | Tuning is a random search: random candidate settings, each scored on small random forests, so the selected settings are random on both sides. grf also searches differently (it fits a kriging surface to the candidates' debiased errors and takes its minimiser; here the best drawn candidate by out-of-bag R-loss is kept), so the two do not return the same settings even in distribution. Nearest reference: R grf::causal_forest(tune.parameters = 'all'), a different search over the same kind of criterion | grf 2.6.1 (R 4.5.2): `tune_causal_forest` is not exported (`getNamespaceExports('grf')` has no name containing 'tune'); tuning is reached through causal_forest(tune.parameters = ...), default 'none'. No deterministic core is left to pin: the criterion needs the forest's out-of-bag predictions, and grf's `debiased.error` removes a Monte Carlo term that the raw R-loss here keeps. Evidence: tests/test_tune_causal_forest.py: on a constant-effect design, where larger leaves are known to be better, the tuned forest is adopted and beats the default against the true effect in at least three of four seeds. |
 | `vcnet` | analytical-only | A varying-coefficient neural network trained by stochastic gradient descent: the estimate depends on the random initialisation and mini-batch order, and no R or Stata implementation exists to replicate seeds against. | CRAN package database searched for 'dose-response' with 'neural\|network\|GAN\|adversarial', 'SCIGAN', 'VCNet', 'varying coefficient network': one hit, netdose (network meta-analysis, unrelated); `ssc describe vcnet` r(601), `ssc describe drnet` r(601). Evidence: tests/reference_parity/test_oct2026_third_pass.py and tests/test_dose_response.py (known-truth and identity checks on simulated dose-response data). |
 
-### `different_estimand` — 7 functions
+### `different_estimand` — 4 functions
 
 | function | grade | why | what was checked |
 | --- | --- | --- | --- |
 | `bcf_longitudinal` | analytical-only | The paper's estimator is a hierarchical model sampled by a three-stage Gibbs sampler: Y_ij = mu(K_ij, pi_i) + tau(W_i, t_ij) Z_i + T_ij alpha_i + e_ij, with mu and tau under a soft-tree (SoftBART) prior, a subject-level treatment coded -0.5 / 0.5, and subject random intercepts and time slopes under a Gaussian, inverse-Wishart or horseshoe prior. sp.bcf_longitudinal is a documented ensemble approximation with a unit-level bootstrap in place of the posterior, and StatsPAI has no soft-tree sampler (mcmc/trees.py is hard-split BART with birth / death moves), so neither the current function nor a hard-tree MCMC variant computes the paper's posterior, and a seed-replication study against BCFLong would compare different priors. Nearest reference: github.com/emmaprevot/BCFLong (R, unlicensed scripts, commit be21aed6, runs on SoftBart 1.0.3): the MCMC implementation of the paper's model. | 2026-12-20: CRAN available.packages() has no BCFLong / longitudinal BART causal package; `gh search repos BCFLong` finds emmaprevot/BCFLong (R scripts by the paper's first author, no licence file, not an installable package); arXiv API record 2508.08418 confirms authors and title; `ssc describe bcf` r(601). 2026-12-22: read the paper (arXiv HTML, Sections 2.1-2.3 and Algorithm 1) and the repository README only, not its R source: the README and the paper both specify SoftBart (CRAN SoftBart 1.0.3, GPL >= 2) for the two forests. Installed SoftBart 1.0.3 and MCMCpack 1.7.2 into ~/.statspai-rlib-dec22-rdbcf and ran the repository's examples/example_usage.R unchanged at commit be21aed6 (2026-01-09) as a black box: it runs (500 Gibbs iterations, 50 trees, inverse-Wishart random-effect prior, about 50 s), so the reference is runnable; the blocker is on the StatsPAI side. What a promotion needs: a soft-tree BART sampler written from the published method (SoftBart and BART are GPL, black box only), the subject-level -0.5 / 0.5 treatment coding, the random intercept-and-slope Gibbs step with the three priors, then a T3 study against BCFLong run as a black box (20 seeds per side at 1000 + 100000 k, margins fixed in the generator). Evidence: tests/test_bcf_longitudinal.py and tests/reference_parity/test_oct2026_third_pass.py (known-truth recovery of time-varying effects). |
-| `breakdown_frontier` | analytical-only | The function is arithmetic on a user-supplied estimate and standard error (identified set = estimate +/- violation, breakdown point = \|estimate\|). The Masten-Poirier software estimates breakdown points from data under specific relaxations (conditional c-dependence, omitted-variable bias), so there is no call that returns the same quantity. Nearest reference: Stata tesensitivity / R regsensitivity: data-driven breakdown points under c-dependence or selection-on-unobservables ratios, not an additive violation of a reported estimate. | `ssc describe tesensitivity` r(0) (Masten, Poirier and Zhang: sensitivity of treatment effects to unconfoundedness, needs outcome, treatment and covariates; installed privately, not run because it takes data, not an estimate); CRAN database search 'breakdown (frontier\|point\|analysis)' returns regsensitivity (omitted-variable bias in regression) and robust-statistics packages only. Evidence: tests/reference_parity/test_breakdown_frontier_parity.py (closed-form identities to machine precision). |
 | `coint_level_shift` | analytical-only | The only implementation, R urca::cajolst, does not compute the Luetkepohl-Saikkonen-Trenkler statistic that StatsPAI computes: it removes one set of deterministic terms for every null rank, where the test estimates them by GLS under each null rank. The two trace statistics differ by design, and cajolst's badly over-rejects when there is no cointegration. Nearest reference: urca::cajolst 1.3-4: same break date, same published critical values (Trenkler), another adjustment of the data before the trace test. | 2026-12-20, R 4.5.2, urca 1.3-4: (1) help(cajolst) documents one adjusted data matrix (slot x) for all ranks; (2) on tests/reference_parity/_fixtures/svec_urca.json the break dates agree and the trace statistics do not; (3) simulation frozen in _fixtures/dec20_ts2_R.json (cajolst_size, generator _generate_dec20_ts2_R.R): two independent random walks, 100 periods, level shift at period 61, K = 2, 400 draws, 3 failed inside cajolst: it rejects rank 0 at the 5 percent level in 301 of 397 (75.8 percent). No other implementation found: CRAN package database searched for 'level shift' (makicoint, publishTC, StructuralDecompose, tsoutliers, VBphenoR: none is this test); Stata 18: `search Saikkonen, all` returns one package, xtpvarcoint (a panel VAR module, not this test); `ssc describe cajolst` r(601); `ssc describe lstcoint` r(601). Evidence: tests/reference_parity/test_var_extensions_parity.py (break date equal to cajolst's on four designs, critical values within 2 percent of the published ones, frozen fixture svec_urca.json); tests/test_vecm_extensions.py (invariance to the size of the shift, rank and date recovery, size near nominal without cointegration, p-values invert the critical values). |
 | `npdens_test` | analytical-only | The only R implementation of Fan's test, GoFKernel::fan.test, returns a statistic that is not centred under the null hypothesis, so it is not the statistic this function reports (the integrated squared difference between the kernel density and the smoothed parametric density, standardised to mean zero). Nearest reference: GoFKernel::fan.test 2.1.3 (Fan's test in Li and Racine's form, simple null, normal p-value). | CRAN package database searched for Fan / goodness-of-fit kernel tests: GoFKernel 2.1.3 only; np has no such test. fan.test run on N(0,1) samples against dnorm with the rule-of-thumb bandwidth, 40 samples each: mean statistic -2.05 (n=100), -3.89 (n=400), -8.09 (n=1600), 0% rejections; frozen in np_density_tests_R.json (n=100, 400). On np_semi_data.csv column a with h=0.4 it gives -2.966, sp gives -0.427. StatsPAI's statistic before this round had the same drift (-2.07, -4.05, -8.04) and was fixed. Evidence: tests/reference_parity/test_np_density_tests_parity.py: the statistic's integral equals stats::integrate of (fhat - K_h * f)^2 for the normal family (1e-9, frozen R numbers); the quadrature path reproduces the closed form; the statistic does not drift with n under the null (known truth). |
-| `power_rd` | analytical-only | sp.power_rd is the power of the conventional local-linear t test at a bandwidth, density and error variance the user states. The reference implementation, rdpower by Cattaneo, Titiunik and Vazquez-Bare, computes the power of the robust bias-corrected test from a variance it estimates on pilot data; sp.rdpower is the function compared with it. Nearest reference: Stata rdpower, tau() nsamples() bias(0 0) variance(V V) samph(h h) sampsi(): the same normal power at se^2 = 2 V / (n h); it differs in taking V from the user or from rdrobust's robust variance. | R rdpower 3.0 without data stops with "object 'Vl.cl' not found" (rdpower(tau=, nsamples=, bias=, variance=, samph=, sampsi=)). Stata rdpower 3.0 (net install from rdpackages/rdpower; `ssc describe rdpower` r(0) is an unrelated 2011 program) runs without data but stores no r() results and takes the variance constant as an input, so it cannot check the kernel constants C_K (4, 24/5, 56832/12635) that are this function's content. Its printed table was compared: 25 powers at three decimals, all equal. Evidence: tests/reference_parity/test_design2_power_parity.py: the power map against the rdpower table in _fixtures/design2_rdpower_Stata.txt (three decimals), and each kernel constant against the boundary-variance integral by quadrature (1e-10). tests/reference_parity/test_oct2026_second_pass.py: simulation of the local-linear test. |
-| `sensitivity_rr` | analytical-only | A closed-form linear-extrapolation band, ATT +/- ((\|b\| + Mbar) h + z (se + h se_b)), documented as a heuristic that is not the Rambachan-Roth confidence set. HonestDiD solves the Rambachan-Roth programs and returns a different interval, so comparing the two would not be parity; the Rambachan-Roth sets are sp.honest_did, which is compared with HonestDiD. Nearest reference: HonestDiD::createSensitivityResults (smoothness restriction): an optimal fixed-length or conditional confidence set, not a linear extrapolation of the fitted pre-trend slope. | Read the docstring and source of sp.sensitivity_rr (src/statspai/did/pretrends.py). HonestDiD 0.2.8 is installed here and is the reference of sp.honest_did / sp.breakdown_m (tests/reference_parity/test_did_synth_R_parity.py); it has no option that returns this band. Evidence: tests/reference_parity/test_oct2026_fourth_pass.py (the half-width equals the documented formula; with a planted linear pre-trend the band at Mbar = 0 covers the true effect in at least 90% of simulations while the naive ATT is off); tests/test_cov95_did_pretrends.py |
 | `wooldridge_prod` | analytical-only | Both reference implementations (Stata prodest, method(wrdg) and R prodestWRDG) impose a unit-slope Markov process for productivity. The default of sp.wooldridge_prod estimates that slope by GMM, which is a different estimator; on the parity panel (true rho = 0.7) the references put the capital coefficient at -0.64 and -0.79 against a true 0.30. The function is graded on its default. Nearest reference: Stata prodest, method(wrdg); R prodest::prodestWRDG (both unit-slope) | Re-ran tests/reference_parity/test_prodest_parity.py and the new test_prodest_dispatcher_parity.py today on the frozen fixtures prodest_Stata.json / prodest_R.json: convention='prodest', vce='unadjusted' reproduces Stata's stacked 2SLS coefficients and variances at 1e-8 (degree 2 and 3) and R's variant is rebuilt at 1e-12; the default GMM recovers 0.60 / 0.30 / 0.70 within 0.05 / 0.10 / 0.05. The function already has an explicit analytical-only entry in scripts/build_parity_index.py, so it is not repeated in the promotions. Evidence: tests/reference_parity/test_prodest_parity.py (known truth on the default; exact match under convention='prodest'). |
 
 ### `python_reference_only` — 13 functions

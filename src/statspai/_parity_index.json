@@ -130,13 +130,6 @@
       "kind": "not_numeric",
       "reason": "A scoring rubric: the caller supplies a score in [0, 1] for each of the nine viewpoints and the function averages them and maps the average to a verdict. No statistical estimate is produced."
     },
-    "breakdown_frontier": {
-      "checked": "`ssc describe tesensitivity` r(0) (Masten, Poirier and Zhang: sensitivity of treatment effects to unconfoundedness, needs outcome, treatment and covariates; installed privately, not run because it takes data, not an estimate); CRAN database search 'breakdown (frontier|point|analysis)' returns regsensitivity (omitted-variable bias in regression) and robust-statistics packages only.",
-      "evidence": "tests/reference_parity/test_breakdown_frontier_parity.py (closed-form identities to machine precision).",
-      "kind": "different_estimand",
-      "nearest_reference": "Stata tesensitivity / R regsensitivity: data-driven breakdown points under c-dependence or selection-on-unobservables ratios, not an additive violation of a reported estimate.",
-      "reason": "The function is arithmetic on a user-supplied estimate and standard error (identified set = estimate +/- violation, breakdown point = |estimate|). The Masten-Poirier software estimates breakdown points from data under specific relaxations (conditional c-dependence, omitted-variable bias), so there is no call that returns the same quantity."
-    },
     "bridge": {
       "checked": "Read src/statspai/bridge/*.py (did_sc, cb_ipw, dr_calib, ewm_cate, kink_rdd, surrogate_pci). CRAN tools::CRAN_package_db() (26,069 packages, 2026-12-20) title and description search for 'bridging' returned only unrelated packages (aqp, bridgr, influenceR, ...); r-universe search returned nothing relevant; the docstrings cite six papers and name no software for any of them. The individual ingredients that do have references (2x2 difference in differences, synthetic control, AIPW, entropy balancing, local linear slopes) are graded under their own public functions; inside sp.bridge they are private simplified versions (for example IPW with scikit-learn's default L2 penalty, the kink slopes with a fixed triangular bandwidth and no bias correction), so a comparison with the reference for the full estimator would not be the same quantity.",
       "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_bridge_did_sc_two_paths_recover_the_effect (both paths and the combination recover a planted effect of 2.0); tests/reference_parity/test_dec20b_proximal_bridges_parity.py (the kink path of kind='kink_rdd' equals weighted lm with sandwich::vcovHC HC1 to 1e-10; the DiD path of kind='did_sc' covers a planted effect of 2 in a frozen simulation); tests/test_bridge.py and tests/test_bridge_full.py for the other kinds (outside tests/reference_parity).",
@@ -600,13 +593,6 @@
       "nearest_reference": "none",
       "reason": "Hendren's pooled price ratio T(r) = E[P/(1-P) | P >= r] (1-r)/r and the implicit tax are a closed-form functional of a distribution of loss probabilities. No R package or Stata command computes it."
     },
-    "power_rd": {
-      "checked": "R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\" (rdpower(tau=, nsamples=, bias=, variance=, samph=, sampsi=)). Stata rdpower 3.0 (net install from rdpackages/rdpower; `ssc describe rdpower` r(0) is an unrelated 2011 program) runs without data but stores no r() results and takes the variance constant as an input, so it cannot check the kernel constants C_K (4, 24/5, 56832/12635) that are this function's content. Its printed table was compared: 25 powers at three decimals, all equal.",
-      "evidence": "tests/reference_parity/test_design2_power_parity.py: the power map against the rdpower table in _fixtures/design2_rdpower_Stata.txt (three decimals), and each kernel constant against the boundary-variance integral by quadrature (1e-10). tests/reference_parity/test_oct2026_second_pass.py: simulation of the local-linear test.",
-      "kind": "different_estimand",
-      "nearest_reference": "Stata rdpower, tau() nsamples() bias(0 0) variance(V V) samph(h h) sampsi(): the same normal power at se^2 = 2 V / (n h); it differs in taking V from the user or from rdrobust's robust variance.",
-      "reason": "sp.power_rd is the power of the conventional local-linear t test at a bandwidth, density and error variance the user states. The reference implementation, rdpower by Cattaneo, Titiunik and Vazquez-Bare, computes the power of the robust bias-corrected test from a variance it estimates on pilot data; sp.rdpower is the function compared with it."
-    },
     "pretrends_summary": {
       "checked": "Read src/statspai/did/pretrends.py::pretrends_summary. sp.pretrends_test is compared with Stata in this round (test_pretrends_test_Stata_parity.py); sp.pretrends_power with the pretrends package (test_pretrends_power_parity.py).",
       "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_pretrends_summary_quotes_the_joint_test (the printed statistic and p-value are sp.pretrends_test's)",
@@ -705,13 +691,6 @@
       "kind": "reference_unavailable",
       "nearest_reference": "Mueller and Norets's Matlab package: once Matlab or Octave is available, the deterministic core (the augmented log-likelihood plus prior at fixed parameters, logLklhdPriorAugHapprox.m) can be compared at 1e-9 and the posterior by a T3 seed study.",
       "reason": "The authors' replication package (Mueller and Norets, Zenodo doi:10.5281/zenodo.18929290, CC-BY-4.0) implements exactly the Student-t and Weibull regression models of sp.semiparametric_bayes, but it is Matlab code and neither Matlab nor Octave is available on the machine that produces fixtures; no R or Stata implementation exists."
-    },
-    "sensitivity_rr": {
-      "checked": "Read the docstring and source of sp.sensitivity_rr (src/statspai/did/pretrends.py). HonestDiD 0.2.8 is installed here and is the reference of sp.honest_did / sp.breakdown_m (tests/reference_parity/test_did_synth_R_parity.py); it has no option that returns this band.",
-      "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (the half-width equals the documented formula; with a planted linear pre-trend the band at Mbar = 0 covers the true effect in at least 90% of simulations while the naive ATT is off); tests/test_cov95_did_pretrends.py",
-      "kind": "different_estimand",
-      "nearest_reference": "HonestDiD::createSensitivityResults (smoothness restriction): an optimal fixed-length or conditional confidence set, not a linear extrapolation of the fitted pre-trend slope.",
-      "reason": "A closed-form linear-extrapolation band, ATT +/- ((|b| + Mbar) h + z (se + h se_b)), documented as a heuristic that is not the Rambachan-Roth confidence set. HonestDiD solves the Rambachan-Roth programs and returns a different interval, so comparing the two would not be parity; the Rambachan-Roth sets are sp.honest_did, which is compared with HonestDiD."
     },
     "sequential_design": {
       "checked": "DiceOptim 2.1.2 (EGO.nsteps) and DiceKriging 1.6.1 are installed and run. Seed-replication study of 2026-12-20, protocol fixed beforehand (Branin on the unit square, 10 initial + 15 added runs, 20 seeds a side, outcome = best value minus the global minimum, margin 0.05): mean 0.0041 (StatsPAI, largest 0.018) against 1.77 (DiceOptim on a km model with a Gaussian kernel, several runs stopping near 2.8), equivalence p = 0.999, so equivalence was NOT established. The R configuration was not tuned (km printed 19 warnings); the result says ours is not worse (Mann-Whitney p = 1.3e-5), not that DiceOptim is poor.",
@@ -5928,21 +5907,36 @@
       "tolerance": ""
     },
     {
+      "also_verified_by": [
+        "reference_parity"
+      ],
       "function": "breakdown_frontier",
       "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+        "Data mode (data=, y=, treat=, covariates=, compare=, absorb=, rxbar=, cbar=, clow=, beta=, hypothesis=). Compared: the breakdown frontier over cbar, bounds over rxbar at cbar 1 / 0.5 / 0, sign and explicit lb/ub hypotheses (one already false at rxbar = 0), no non-calibration controls, clow (R only), and Stata's summary statistics. With cbar < 1 where Theorem 3 makes the set unbounded, Stata prints a constant finite bound (beta_med +/- 2143.58 here) while R and the paper give +/-inf; StatsPAI follows the paper and the test pins the gap. Estimate mode (estimate=, se=) stays closed-form arithmetic checked by identities. Not covered: finite rybar (the optimisation of DMP Theorems 2 and 4), rybar = rxbar, the Oster analyses (sp.oster_delta), and Stata tesensitivity (conditional c-dependence: quantile regressions at Chebyshev nodes integrated by PCHIP, details not documented in its help file, and a bisection breakdown point at tol(0.001); checked 2026-12-22, not reproducible without reading its source)."
       ],
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Stata regsensitivity bounds / breakdown (SSC; Diegert, Masten, Poirier), analysis dmp with rybar = +inf; R regsensitivity regsen_bounds / regsen_breakdown (CRAN port)",
+      "reference_versions": {
+        "R": "4.5.2",
+        "Stata": "18 MP",
+        "regsensitivity (R)": "0.3.1",
+        "regsensitivity (Stata)": "distribution 20241229"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
       "test": [
+        "tests/reference_parity/test_dmp_regsens_parity.py",
+        "tests/reference_parity/_fixtures/dmp_regsens_Stata.csv",
+        "tests/reference_parity/_fixtures/dmp_regsens_R.json",
+        "tests/reference_parity/_fixtures/_generate_dmp_Stata.do",
+        "tests/reference_parity/_fixtures/_generate_dmp_R.R",
         "tests/reference_parity/test_breakdown_frontier_parity.py"
       ],
-      "tolerance": ""
+      "tolerance": "identified-set bounds, breakdown points and summary statistics at 1e-10 relative (observed < 7e-14)"
     },
     {
       "additional_tests": [
@@ -17354,7 +17348,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_honest_did_from_result_parity.py"
+        "tests/reference_parity/test_honest_did_from_result_parity.py",
+        "tests/reference_parity/test_sensitivity_rr_R_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -29077,22 +29072,40 @@
       "tolerance": "power 1e-12 abs (observed ~2e-16)"
     },
     {
-      "function": "power_rd",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
-        "tests/reference_parity/test_design2_power_parity.py",
+      "additional_tests": [
         "tests/reference_parity/test_oct2026_second_pass.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "power_rd",
+      "notes": [
+        "rdpower does not pass rdpow's r() on, which is why only a three-decimal table was compared before; rdpow itself stores double-precision results. Conventional power (the default): ten settings over the three kernels, sigma, density, bandwidth, alpha and a zero and a negative effect, at V = sigma^2 C_K / f, nsamples(m m m m) sampsi(m m). Robust bias-corrected mode (variance=, nsamples=, sampsi=, a pair of bandwidths): six asymmetric settings against Stata, including nonzero bias() (which the robust power ignores) and the size at tau = 0, and ten against R on two simulated datasets (default and given sampsi). The kernel constants C_K are checked by quadrature, not by the reference (rdpower takes the variance as an input). Not covered: rdpower's conventional power with bias(), which needs the conventional variance that R computes only from data and Stata refuses together with variance(); R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\"."
+      ],
+      "reference": "Stata rdpow (the r-class program behind rdpower, rdpackages/rdpower 3.0) without data: r(se_rbc), r(power_rbc); R rdpower 3.0 on data: se.rbc, power.rbc with the variances, bandwidths and sample sizes it reports",
+      "reference_versions": {
+        "R": "4.5.2",
+        "Stata": "18 MP",
+        "rdpower (R)": "3.0",
+        "rdpower (Stata)": "3.0 (rdpackages GitHub)",
+        "rdrobust (R)": "4.0.0"
+      },
+      "sides": [
+        "py",
+        "Stata",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
+      "test": [
+        "tests/reference_parity/test_power_rd_parity.py",
+        "tests/reference_parity/_fixtures/power_rd_Stata.csv",
+        "tests/reference_parity/_fixtures/_generate_power_rd_Stata.do",
+        "tests/reference_parity/_fixtures/power_rd_R.json",
+        "tests/reference_parity/_fixtures/_generate_power_rd_R.R",
+        "tests/reference_parity/test_design2_power_parity.py"
+      ],
+      "tolerance": "standard error and power at 1e-12 relative (observed < 1e-14)"
     },
     {
       "also_verified_by": [
@@ -35089,21 +35102,36 @@
       "tolerance": "rel_est<=1e-06, rel_se<=1e-06"
     },
     {
-      "function": "sensitivity_rr",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_oct2026_fourth_pass.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "sensitivity_rr",
+      "notes": [
+        "Since 1.62.0 the default is the Rambachan-Roth set from the native HonestDiD implementation of sp.honest_did (not the R backend); method='C-LF' keeps the pre-1.62 linear-extrapolation band, which has no reference. Four inputs: the covariance sp.event_study reports on the docstring panel (post-period average and on-impact targets), a correlated 3/3 and an AR(1) 4/2 covariance. Bit-exact only for honestdid_method='Conditional'; the defaults (C-LF for relative magnitudes, FLCI for smoothness) agree up to the reference's own simulation error, hence 'aligned'. Where the set reaches the end of HonestDiD's grid, HonestDiD reports the grid end and StatsPAI extends the grid; the row equals HonestDiD with grid_expand=False (asserted). HonestDiD's conditional Delta^SD test stops with a singular solve on the AR(1) case at M > 0; those rows are recorded with the message and skipped."
+      ],
+      "reference": "R HonestDiD createSensitivityResults_relativeMagnitudes (Conditional, C-LF) and createSensitivityResults (Conditional, FLCI) on the same betahat, sigma and l_vec",
+      "reference_versions": {
+        "HonestDiD": "0.2.8",
+        "R": "4.5.2"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_sensitivity_rr_R_parity.py",
+        "tests/reference_parity/_fixtures/sensitivity_rr_R.json",
+        "tests/reference_parity/_fixtures/sensitivity_rr_inputs.json",
+        "tests/reference_parity/_fixtures/_generate_sensitivity_rr_inputs.py",
+        "tests/reference_parity/_fixtures/_generate_sensitivity_rr_R.R",
+        "tests/test_sensitivity_rr_rambachan_roth.py"
+      ],
+      "tolerance": "Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%)"
     },
     {
       "additional_tests": [

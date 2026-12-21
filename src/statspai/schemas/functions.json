@@ -47681,12 +47681,12 @@
     }
   },
   {
-    "description": "Quick linear-extrapolation sensitivity band for DiD in the spirit of Rambachan-Roth (2023): the post-period violation is bounded by the fitted pre-trend slope plus Mbar of slack, giving a symmetric conservative interval and a breakdown Mbar. A heuristic, not the Rambachan-Roth confidence set; use sp.honest_did / sp.breakdown_m for the FLCI and the conditional / hybrid sets. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Rambachan-Roth (2023) sensitivity of a DiD / event-study estimate to violations of parallel trends: the confidence set at each value of a grid of bounds (relative magnitudes Mbar by default, or smoothness M) and the smallest grid value at which it covers zero. Computed by the native HonestDiD implementation of sp.honest_did; with honestdid_method='Conditional' it equals R HonestDiD on the same coefficients. method='C-LF' returns the pre-1.62 linear-extrapolation band. Validation: certified parity evidence.",
     "name": "sensitivity_rr",
     "parameters": {
       "properties": {
         "Mbar": {
-          "description": "Grid of slack values on the pre-trend slope; default is np.linspace(0, 3 * |fitted pre-trend slope|, n_grid)",
+          "description": "Grid of bounds: Mbar of Delta^RM (default linspace(0, 2, n_grid)) or M of Delta^SD (default linspace(0, 3 se, n_grid)); slack on the pre-trend slope under method='C-LF'",
           "type": "string"
         },
         "alpha": {
@@ -47694,21 +47694,72 @@
           "description": "Significance level.",
           "type": "number"
         },
-        "method": {
-          "default": "C-LF",
-          "description": "Identification method",
+        "e": {
+          "description": "Target the effect at event time e alone (not with l_vec)",
+          "type": "integer"
+        },
+        "event_times": {
+          "description": "Event time of each coefficient when result is a vector",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "honestdid_method": {
+          "description": "Inference method of the set; default HonestDiD's: 'C-LF' hybrid for relative magnitudes, 'FLCI' for smoothness. 'Conditional' uses no simulation",
           "enum": [
+            "C-LF",
+            "Conditional",
+            "FLCI",
+            "C-F"
+          ],
+          "type": "string"
+        },
+        "l_vec": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Target weights over the post periods; default 'average' (mean post-period effect) when neither e nor l_vec is given"
+        },
+        "method": {
+          "default": "relative_magnitude",
+          "description": "Restriction: 'relative_magnitude' (Delta^RM), 'smoothness' (Delta^SD), 'smoothness_relative_magnitude' (Delta^SDRM), or 'C-LF' for the legacy linear-extrapolation band",
+          "enum": [
+            "relative_magnitude",
+            "smoothness",
+            "smoothness_relative_magnitude",
             "C-LF"
           ],
           "type": "string"
         },
         "n_grid": {
           "default": 20,
-          "description": "Mbar grid size when Mbar=None",
+          "description": "Grid size when Mbar=None",
+          "type": "integer"
+        },
+        "num_pre_periods": {
+          "description": "HonestDiD layout: number of leading pre-period coefficients",
           "type": "integer"
         },
         "result": {
-          "description": "Event-study or DiD result with full pre/post coefficients",
+          "description": "Event-study or DiD result with pre/post coefficients and their joint covariance, or the coefficients themselves with sigma= and event_times= / num_pre_periods=",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "description": "Seed of the simulated C-LF critical value",
+          "type": "integer"
+        },
+        "sigma": {
+          "description": "Joint covariance when result is a coefficient vector",
           "type": "string"
         }
       },
@@ -88624,43 +88675,144 @@
     }
   },
   {
-    "description": "Masten-Poirier (2020) breakdown frontier for qualitative conclusions. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Breakdown frontier for a qualitative conclusion (Masten & Poirier 2020). Validation: certified parity evidence.",
     "name": "breakdown_frontier",
     "parameters": {
       "properties": {
+        "absorb": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Data mode: categorical columns entered as fixed effects among the non-calibration controls (Stata ``i.var``).",
+          "x-statspai-role": "columns"
+        },
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "Estimate mode: level of the breakdown point with sampling error. Data mode reports no inference (neither reference does).",
           "type": "number"
         },
         "assumption": {
           "default": "parallel_trends",
-          "description": "Label for the identifying assumption being relaxed. Currently supports a generic linear violation model applicable to ``'parallel_trends'``, ``'exclusion_restriction'``, or ``'selection_on_observables'``.",
+          "description": "Label of the relaxed assumption in estimate mode (a generic additive violation of ``'parallel_trends'``, ``'exclusion_restriction'`` or ``'selection_on_observables'``). In data mode the relaxed assumption is no selection on unobservables, so pass the default or ``'selection_on_observables'``.",
           "type": "string"
         },
-        "estimate": {
-          "description": "Point estimate of the treatment effect.",
+        "beta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "default": 0.0,
+          "description": "Data mode: the value ``b`` in the hypothesis. A sequence traces the breakdown point as a function of ``b`` (one ``cbar`` only)."
+        },
+        "cbar": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "default": 1.0,
+          "description": "Data mode: upper bound on the correlation between the omitted variable and the comparison controls; 1 leaves the controls' endogeneity unrestricted. A sequence traces the breakdown frontier ``rxbar_bp(cbar)`` (Stata ``regsensitivity breakdown ..., cbar()``)."
+        },
+        "clow": {
+          "default": 0.0,
+          "description": "Data mode: lower bound on that correlation (R ``regsensitivity`` ``clow``; Stata has no such option); ``0 <= clow <= min(cbar)``.",
           "type": "number"
+        },
+        "compare": {
+          "description": "Data mode: the calibration controls ``W1`` that ``rxbar`` and ``cbar`` refer to (Stata ``compare()``); default all ``covariates``. The other covariates and the ``absorb`` fixed effects are partialled out first (``W0``).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "covariates": {
+          "description": "Data mode: numeric control columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-role": "columns"
+        },
+        "data": {
+          "description": "Data mode: the sample. Rows with a missing value in any used column are dropped.",
+          "type": "object",
+          "x-statspai-role": "dataframe"
+        },
+        "estimate": {
+          "description": "Point estimate of the treatment effect (estimate mode).",
+          "type": "number"
+        },
+        "hypothesis": {
+          "default": "sign",
+          "description": "Data mode: ``'sign'`` is sign(beta) = sign(beta_medium) (Stata ``beta(sign)``, takes no ``beta`` value); ``'greater'`` is ``beta > b`` (``beta(b, lb)``); ``'less'`` is ``beta < b`` (``beta(b, ub)``).",
+          "enum": [
+            "sign",
+            "greater",
+            "less"
+          ],
+          "type": "string"
         },
         "max_violation": {
           "default": 0.1,
-          "description": "Maximum magnitude of the assumption violation to explore.",
+          "description": "Estimate mode: largest violation on the grid.",
           "type": "number"
         },
         "n_grid": {
           "default": 100,
-          "description": "Grid resolution for the frontier.",
+          "description": "Points on the violation grid (estimate mode) or on the default ``rxbar`` grid (data mode).",
           "type": "integer"
         },
+        "rxbar": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Data mode: values of the selection ratio at which to report the identified set. Default ``n_grid`` points from 0 to ``max(1, 2 * breakdown point)``."
+        },
         "se": {
-          "description": "Standard error of the estimate.",
+          "description": "Standard error of the estimate (estimate mode).",
           "type": "number"
+        },
+        "treat": {
+          "description": "Data mode: column of the treatment (the regressor of interest; binary or continuous).",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "y": {
+          "description": "Data mode: outcome column.",
+          "type": "string",
+          "x-statspai-role": "column"
         }
       },
-      "required": [
-        "estimate",
-        "se"
-      ],
+      "required": [],
       "type": "object"
     }
   },
@@ -89350,7 +89502,7 @@
     }
   },
   {
-    "description": "Power for Regression Discontinuity designs. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Power for Regression Discontinuity designs. Validation: certified parity evidence.",
     "name": "power_rd",
     "parameters": {
       "properties": {
@@ -89360,8 +89512,18 @@
           "type": "number"
         },
         "bandwidth": {
-          "description": "Bandwidth on each side of the cutoff, in units of the running variable. If *None*, defaults to 0.5 (the whole support of a running variable on [0, 1] with the cutoff at its midpoint).",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Bandwidth on each side of the cutoff, in units of the running variable. If *None*, defaults to 0.5 (the whole support of a running variable on [0, 1] with the cutoff at its midpoint). With ``variance=`` it is required (rdpower's ``samph``) and may be a pair ``(h_l, h_r)``."
         },
         "density_at_cutoff": {
           "default": 1.0,
@@ -89383,13 +89545,34 @@
           "type": "string"
         },
         "n": {
-          "description": "Total sample size in the data.",
+          "description": "Total sample size in the data. With ``nsamples`` pass ``None``.",
           "type": "string"
+        },
+        "nsamples": {
+          "description": "``(N_l, N_{h,l}, N_r, N_{h,r})``, rdpower's ``nsamples()``: total and in-bandwidth sample sizes behind ``variance`` (the pilot data).",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "sampsi": {
+          "description": "``(s_l, s_r)``, rdpower's ``sampsi()``: in-bandwidth sample sizes at which to evaluate the power. Needs ``nsamples``.",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
         },
         "sigma": {
           "default": 1.0,
           "description": "Conditional outcome std dev near the cutoff.",
           "type": "number"
+        },
+        "variance": {
+          "description": "``(V_l, V_r)``, rdpower's ``variance()``: switches to the robust bias-corrected power above. ``kernel``, ``density_at_cutoff`` and ``sigma`` are then not used (``V`` already carries them) and must be left at their defaults.",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
         }
       },
       "required": [

@@ -32,13 +32,6 @@
   "checked": "Read src/statspai/did/pretrends.py::pretrends_summary. sp.pretrends_test is compared with Stata in this round (test_pretrends_test_Stata_parity.py); sp.pretrends_power with the pretrends package (test_pretrends_power_parity.py).",
   "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_pretrends_summary_quotes_the_joint_test (the printed statistic and p-value are sp.pretrends_test's)"
  },
- "sensitivity_rr": {
-  "kind": "different_estimand",
-  "reason": "A closed-form linear-extrapolation band, ATT +/- ((|b| + Mbar) h + z (se + h se_b)), documented as a heuristic that is not the Rambachan-Roth confidence set. HonestDiD solves the Rambachan-Roth programs and returns a different interval, so comparing the two would not be parity; the Rambachan-Roth sets are sp.honest_did, which is compared with HonestDiD.",
-  "checked": "Read the docstring and source of sp.sensitivity_rr (src/statspai/did/pretrends.py). HonestDiD 0.2.8 is installed here and is the reference of sp.honest_did / sp.breakdown_m (tests/reference_parity/test_did_synth_R_parity.py); it has no option that returns this band.",
-  "nearest_reference": "HonestDiD::createSensitivityResults (smoothness restriction): an optimal fixed-length or conditional confidence set, not a linear extrapolation of the fitted pre-trend slope.",
-  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (the half-width equals the documented formula; with a planted linear pre-trend the band at Mbar = 0 covers the true effect in at least 90% of simulations while the naive ATT is off); tests/test_cov95_did_pretrends.py"
- },
  "cs_report": {
   "kind": "not_numeric",
   "reason": "A workflow that runs sp.callaway_santanna, sp.aggte, the pre-trend test and the sensitivity analyses and assembles a report; its numbers are theirs.",

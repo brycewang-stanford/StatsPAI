@@ -1,11 +1,4 @@
 {
- "power_rd": {
-  "kind": "different_estimand",
-  "reason": "sp.power_rd is the power of the conventional local-linear t test at a bandwidth, density and error variance the user states. The reference implementation, rdpower by Cattaneo, Titiunik and Vazquez-Bare, computes the power of the robust bias-corrected test from a variance it estimates on pilot data; sp.rdpower is the function compared with it.",
-  "checked": "R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\" (rdpower(tau=, nsamples=, bias=, variance=, samph=, sampsi=)). Stata rdpower 3.0 (net install from rdpackages/rdpower; `ssc describe rdpower` r(0) is an unrelated 2011 program) runs without data but stores no r() results and takes the variance constant as an input, so it cannot check the kernel constants C_K (4, 24/5, 56832/12635) that are this function's content. Its printed table was compared: 25 powers at three decimals, all equal.",
-  "nearest_reference": "Stata rdpower, tau() nsamples() bias(0 0) variance(V V) samph(h h) sampsi(): the same normal power at se^2 = 2 V / (n h); it differs in taking V from the user or from rdrobust's robust variance.",
-  "evidence": "tests/reference_parity/test_design2_power_parity.py: the power map against the rdpower table in _fixtures/design2_rdpower_Stata.txt (three decimals), and each kernel constant against the boundary-variance integral by quadrature (1e-10). tests/reference_parity/test_oct2026_second_pass.py: simulation of the local-linear test."
- },
  "match_analyses": {
   "kind": "not_numeric",
   "reason": "It runs the analyses it is given on the data and on random subsets and groups those whose estimates agree. It has no estimate of its own: the numbers in its table are the outputs of the estimators it calls.",

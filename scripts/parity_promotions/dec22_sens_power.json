@@ -1,0 +1,75 @@
+{
+ "breakdown_frontier": {
+  "status": "bit-exact",
+  "reference": "Stata regsensitivity bounds / breakdown (SSC; Diegert, Masten, Poirier), analysis dmp with rybar = +inf; R regsensitivity regsen_bounds / regsen_breakdown (CRAN port)",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "regsensitivity (Stata)": "distribution 20241229",
+   "R": "4.5.2",
+   "regsensitivity (R)": "0.3.1"
+  },
+  "tolerance": "identified-set bounds, breakdown points and summary statistics at 1e-10 relative (observed < 7e-14)",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dmp_regsens_parity.py",
+   "tests/reference_parity/_fixtures/dmp_regsens_Stata.csv",
+   "tests/reference_parity/_fixtures/dmp_regsens_R.json",
+   "tests/reference_parity/_fixtures/_generate_dmp_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_dmp_R.R",
+   "tests/reference_parity/test_breakdown_frontier_parity.py"
+  ],
+  "note": "Data mode (data=, y=, treat=, covariates=, compare=, absorb=, rxbar=, cbar=, clow=, beta=, hypothesis=). Compared: the breakdown frontier over cbar, bounds over rxbar at cbar 1 / 0.5 / 0, sign and explicit lb/ub hypotheses (one already false at rxbar = 0), no non-calibration controls, clow (R only), and Stata's summary statistics. With cbar < 1 where Theorem 3 makes the set unbounded, Stata prints a constant finite bound (beta_med +/- 2143.58 here) while R and the paper give +/-inf; StatsPAI follows the paper and the test pins the gap. Estimate mode (estimate=, se=) stays closed-form arithmetic checked by identities. Not covered: finite rybar (the optimisation of DMP Theorems 2 and 4), rybar = rxbar, the Oster analyses (sp.oster_delta), and Stata tesensitivity (conditional c-dependence: quantile regressions at Chebyshev nodes integrated by PCHIP, details not documented in its help file, and a bisection breakdown point at tol(0.001); checked 2026-12-22, not reproducible without reading its source)."
+ },
+ "power_rd": {
+  "status": "bit-exact",
+  "reference": "Stata rdpow (the r-class program behind rdpower, rdpackages/rdpower 3.0) without data: r(se_rbc), r(power_rbc); R rdpower 3.0 on data: se.rbc, power.rbc with the variances, bandwidths and sample sizes it reports",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "rdpower (Stata)": "3.0 (rdpackages GitHub)",
+   "R": "4.5.2",
+   "rdpower (R)": "3.0",
+   "rdrobust (R)": "4.0.0"
+  },
+  "tolerance": "standard error and power at 1e-12 relative (observed < 1e-14)",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_power_rd_parity.py",
+   "tests/reference_parity/_fixtures/power_rd_Stata.csv",
+   "tests/reference_parity/_fixtures/_generate_power_rd_Stata.do",
+   "tests/reference_parity/_fixtures/power_rd_R.json",
+   "tests/reference_parity/_fixtures/_generate_power_rd_R.R",
+   "tests/reference_parity/test_design2_power_parity.py"
+  ],
+  "note": "rdpower does not pass rdpow's r() on, which is why only a three-decimal table was compared before; rdpow itself stores double-precision results. Conventional power (the default): ten settings over the three kernels, sigma, density, bandwidth, alpha and a zero and a negative effect, at V = sigma^2 C_K / f, nsamples(m m m m) sampsi(m m). Robust bias-corrected mode (variance=, nsamples=, sampsi=, a pair of bandwidths): six asymmetric settings against Stata, including nonzero bias() (which the robust power ignores) and the size at tau = 0, and ten against R on two simulated datasets (default and given sampsi). The kernel constants C_K are checked by quadrature, not by the reference (rdpower takes the variance as an input). Not covered: rdpower's conventional power with bias(), which needs the conventional variance that R computes only from data and Stata refuses together with variance(); R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\"."
+ },
+ "sensitivity_rr": {
+  "status": "aligned",
+  "reference": "R HonestDiD createSensitivityResults_relativeMagnitudes (Conditional, C-LF) and createSensitivityResults (Conditional, FLCI) on the same betahat, sigma and l_vec",
+  "reference_versions": {
+   "R": "4.5.2",
+   "HonestDiD": "0.2.8"
+  },
+  "tolerance": "Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_sensitivity_rr_R_parity.py",
+   "tests/reference_parity/_fixtures/sensitivity_rr_R.json",
+   "tests/reference_parity/_fixtures/sensitivity_rr_inputs.json",
+   "tests/reference_parity/_fixtures/_generate_sensitivity_rr_inputs.py",
+   "tests/reference_parity/_fixtures/_generate_sensitivity_rr_R.R",
+   "tests/test_sensitivity_rr_rambachan_roth.py"
+  ],
+  "note": "Since 1.62.0 the default is the Rambachan-Roth set from the native HonestDiD implementation of sp.honest_did (not the R backend); method='C-LF' keeps the pre-1.62 linear-extrapolation band, which has no reference. Four inputs: the covariance sp.event_study reports on the docstring panel (post-period average and on-impact targets), a correlated 3/3 and an AR(1) 4/2 covariance. Bit-exact only for honestdid_method='Conditional'; the defaults (C-LF for relative magnitudes, FLCI for smoothness) agree up to the reference's own simulation error, hence 'aligned'. Where the set reaches the end of HonestDiD's grid, HonestDiD reports the grid end and StatsPAI extends the grid; the row equals HonestDiD with grid_expand=False (asserted). HonestDiD's conditional Delta^SD test stops with a singular solve on the AR(1) case at M > 0; those rows are recorded with the message and skipped."
+ }
+}

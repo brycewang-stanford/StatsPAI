@@ -6,13 +6,6 @@
   "nearest_reference": "Stata tebounds (McCarthy, Millimet and Roy), worst-case selection model with no measurement error: equals manski_lower / manski_upper for a binary outcome with y_min = 0, y_max = 1.",
   "evidence": "tests/reference_parity/test_nonpar1_bounds_parity.py::test_ml_bounds_manski_matches_tebounds: manski_lower / manski_upper equal tebounds' e(lb21_ate_0) / e(ub21_ate_0) to 1e-12 on four samples (fixture nonpar1_bounds_Stata.csv), plus the identity that the plug-in width is y_max - y_min. Coverage of the band: tests/reliability/se_screen/causal/bounds.py."
  },
- "breakdown_frontier": {
-  "kind": "different_estimand",
-  "reason": "The function is arithmetic on a user-supplied estimate and standard error (identified set = estimate +/- violation, breakdown point = |estimate|). The Masten-Poirier software estimates breakdown points from data under specific relaxations (conditional c-dependence, omitted-variable bias), so there is no call that returns the same quantity.",
-  "checked": "`ssc describe tesensitivity` r(0) (Masten, Poirier and Zhang: sensitivity of treatment effects to unconfoundedness, needs outcome, treatment and covariates; installed privately, not run because it takes data, not an estimate); CRAN database search 'breakdown (frontier|point|analysis)' returns regsensitivity (omitted-variable bias in regression) and robust-statistics packages only.",
-  "nearest_reference": "Stata tesensitivity / R regsensitivity: data-driven breakdown points under c-dependence or selection-on-unobservables ratios, not an additive violation of a reported estimate.",
-  "evidence": "tests/reference_parity/test_breakdown_frontier_parity.py (closed-form identities to machine precision)."
- },
  "scigan": {
   "kind": "stochastic",
   "reason": "A generative adversarial network trained by stochastic gradient descent: the estimate depends on the random initialisation and mini-batch order, and no R or Stata implementation exists to replicate seeds against.",

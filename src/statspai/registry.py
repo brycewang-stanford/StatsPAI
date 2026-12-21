@@ -44255,13 +44255,15 @@ def _build_registry() -> None:
             name="sensitivity_rr",
             category="causal",
             description=(
-                "Quick linear-extrapolation sensitivity band for DiD in the "
-                "spirit of Rambachan-Roth (2023): the post-period violation "
-                "is bounded by the fitted pre-trend slope plus Mbar of "
-                "slack, giving a symmetric conservative interval and a "
-                "breakdown Mbar. A heuristic, not the Rambachan-Roth "
-                "confidence set; use sp.honest_did / sp.breakdown_m for "
-                "the FLCI and the conditional / hybrid sets."
+                "Rambachan-Roth (2023) sensitivity of a DiD / event-study "
+                "estimate to violations of parallel trends: the confidence "
+                "set at each value of a grid of bounds (relative magnitudes "
+                "Mbar by default, or smoothness M) and the smallest grid "
+                "value at which it covers zero. Computed by the native "
+                "HonestDiD implementation of sp.honest_did; with "
+                "honestdid_method='Conditional' it equals R HonestDiD on the "
+                "same coefficients. method='C-LF' returns the pre-1.62 "
+                "linear-extrapolation band."
             ),
             params=[
                 ParamSpec(
@@ -44269,7 +44271,9 @@ def _build_registry() -> None:
                     "CausalResult",
                     True,
                     description=(
-                        "Event-study or DiD result with full pre/post coefficients"
+                        "Event-study or DiD result with pre/post coefficients and "
+                        "their joint covariance, or the coefficients themselves "
+                        "with sigma= and event_times= / num_pre_periods="
                     ),
                 ),
                 ParamSpec(
@@ -44277,17 +44281,79 @@ def _build_registry() -> None:
                     "ndarray",
                     False,
                     None,
-                    "Grid of slack values on the pre-trend slope; default is "
-                    "np.linspace(0, 3 * |fitted pre-trend slope|, n_grid)",
+                    "Grid of bounds: Mbar of Delta^RM (default linspace(0, 2, "
+                    "n_grid)) or M of Delta^SD (default linspace(0, 3 se, "
+                    "n_grid)); slack on the pre-trend slope under method='C-LF'",
                 ),
                 ParamSpec(
-                    "method", "str", False, "C-LF", "Identification method", ["C-LF"]
+                    "method",
+                    "str",
+                    False,
+                    "relative_magnitude",
+                    "Restriction: 'relative_magnitude' (Delta^RM), 'smoothness' "
+                    "(Delta^SD), 'smoothness_relative_magnitude' (Delta^SDRM), or "
+                    "'C-LF' for the legacy linear-extrapolation band",
+                    [
+                        "relative_magnitude",
+                        "smoothness",
+                        "smoothness_relative_magnitude",
+                        "C-LF",
+                    ],
                 ),
                 ParamSpec("alpha", "float", False, 0.05),
-                ParamSpec("n_grid", "int", False, 20, "Mbar grid size when Mbar=None"),
+                ParamSpec("n_grid", "int", False, 20, "Grid size when Mbar=None"),
+                ParamSpec(
+                    "honestdid_method",
+                    "str",
+                    False,
+                    None,
+                    "Inference method of the set; default HonestDiD's: 'C-LF' "
+                    "hybrid for relative magnitudes, 'FLCI' for smoothness. "
+                    "'Conditional' uses no simulation",
+                    ["C-LF", "Conditional", "FLCI", "C-F"],
+                ),
+                ParamSpec(
+                    "e",
+                    "int",
+                    False,
+                    None,
+                    "Target the effect at event time e alone (not with l_vec)",
+                ),
+                ParamSpec(
+                    "l_vec",
+                    "list[float] | str",
+                    False,
+                    None,
+                    "Target weights over the post periods; default 'average' "
+                    "(mean post-period effect) when neither e nor l_vec is given",
+                ),
+                ParamSpec(
+                    "seed", "int", False, 0, "Seed of the simulated C-LF critical value"
+                ),
+                ParamSpec(
+                    "sigma",
+                    "ndarray",
+                    False,
+                    None,
+                    "Joint covariance when result is a coefficient vector",
+                ),
+                ParamSpec(
+                    "event_times",
+                    "list[int]",
+                    False,
+                    None,
+                    "Event time of each coefficient when result is a vector",
+                ),
+                ParamSpec(
+                    "num_pre_periods",
+                    "int",
+                    False,
+                    None,
+                    "HonestDiD layout: number of leading pre-period coefficients",
+                ),
             ],
             returns="SensitivityResult",
-            example="sp.sensitivity_rr(es_result, alpha=0.05)",
+            example="sp.sensitivity_rr(es_result, Mbar=[0, 0.5, 1, 2])",
             tags=["did", "sensitivity", "honest_did", "rambachan_roth", "causal"],
             reference="Rambachan & Roth (2023) RES [@rambachan2023more]",
             pre_conditions=[

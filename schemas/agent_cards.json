@@ -106486,24 +106486,33 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Quick linear-extrapolation sensitivity band for DiD in the spirit of Rambachan-Roth (2023): the post-period violation is bounded by the fitted pre-trend slope plus Mbar of slack, giving a symmetric conservative interval and a breakdown Mbar. A heuristic, not the Rambachan-Roth confidence set; use sp.honest_did / sp.breakdown_m for the FLCI and the conditional / hybrid sets. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Rambachan-Roth (2023) sensitivity of a DiD / event-study estimate to violations of parallel trends: the confidence set at each value of a grid of bounds (relative magnitudes Mbar by default, or smoothness M) and the smallest grid value at which it covers zero. Computed by the native HonestDiD implementation of sp.honest_did; with honestdid_method='Conditional' it equals R HonestDiD on the same coefficients. method='C-LF' returns the pre-1.62 linear-extrapolation band. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R HonestDiD createSensitivityResults_relativeMagnitudes (Conditional, C-LF) and createSensitivityResults (Conditional, FLCI) on the same betahat, sigma and l_vec",
+      "reference_versions": {
+        "HonestDiD": "0.2.8",
+        "R": "4.5.2"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_oct2026_fourth_pass.py"
+        "tests/reference_parity/test_sensitivity_rr_R_parity.py",
+        "tests/reference_parity/_fixtures/sensitivity_rr_R.json",
+        "tests/reference_parity/_fixtures/sensitivity_rr_inputs.json",
+        "tests/reference_parity/_fixtures/_generate_sensitivity_rr_inputs.py",
+        "tests/reference_parity/_fixtures/_generate_sensitivity_rr_R.R",
+        "tests/test_sensitivity_rr_rambachan_roth.py"
       ],
-      "tolerance": ""
+      "tolerance": "Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%)"
     },
-    "example": "sp.sensitivity_rr(es_result, alpha=0.05)",
+    "example": "sp.sensitivity_rr(es_result, Mbar=[0, 0.5, 1, 2])",
     "failure_modes": [
       {
         "alternative": "",
@@ -106547,17 +106556,20 @@
         "breakdown_mbar": "float",
         "ci_lower": "np.ndarray",
         "ci_upper": "np.ndarray",
+        "honestdid_method": "Optional[str]",
+        "interval": "Optional[str]",
         "mbar_grid": "np.ndarray",
-        "method": "str"
+        "method": "str",
+        "table": "Optional[pd.DataFrame]"
       }
     },
     "signature": {
-      "description": "Quick linear-extrapolation sensitivity band for DiD in the spirit of Rambachan-Roth (2023): the post-period violation is bounded by the fitted pre-trend slope plus Mbar of slack, giving a symmetric conservative interval and a breakdown Mbar. A heuristic, not the Rambachan-Roth confidence set; use sp.honest_did / sp.breakdown_m for the FLCI and the conditional / hybrid sets. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Rambachan-Roth (2023) sensitivity of a DiD / event-study estimate to violations of parallel trends: the confidence set at each value of a grid of bounds (relative magnitudes Mbar by default, or smoothness M) and the smallest grid value at which it covers zero. Computed by the native HonestDiD implementation of sp.honest_did; with honestdid_method='Conditional' it equals R HonestDiD on the same coefficients. method='C-LF' returns the pre-1.62 linear-extrapolation band. Validation: certified parity evidence.",
       "name": "sensitivity_rr",
       "parameters": {
         "properties": {
           "Mbar": {
-            "description": "Grid of slack values on the pre-trend slope; default is np.linspace(0, 3 * |fitted pre-trend slope|, n_grid)",
+            "description": "Grid of bounds: Mbar of Delta^RM (default linspace(0, 2, n_grid)) or M of Delta^SD (default linspace(0, 3 se, n_grid)); slack on the pre-trend slope under method='C-LF'",
             "type": "string"
           },
           "alpha": {
@@ -106565,21 +106577,72 @@
             "description": "Significance level.",
             "type": "number"
           },
-          "method": {
-            "default": "C-LF",
-            "description": "Identification method",
+          "e": {
+            "description": "Target the effect at event time e alone (not with l_vec)",
+            "type": "integer"
+          },
+          "event_times": {
+            "description": "Event time of each coefficient when result is a vector",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "honestdid_method": {
+            "description": "Inference method of the set; default HonestDiD's: 'C-LF' hybrid for relative magnitudes, 'FLCI' for smoothness. 'Conditional' uses no simulation",
             "enum": [
+              "C-LF",
+              "Conditional",
+              "FLCI",
+              "C-F"
+            ],
+            "type": "string"
+          },
+          "l_vec": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "Target weights over the post periods; default 'average' (mean post-period effect) when neither e nor l_vec is given"
+          },
+          "method": {
+            "default": "relative_magnitude",
+            "description": "Restriction: 'relative_magnitude' (Delta^RM), 'smoothness' (Delta^SD), 'smoothness_relative_magnitude' (Delta^SDRM), or 'C-LF' for the legacy linear-extrapolation band",
+            "enum": [
+              "relative_magnitude",
+              "smoothness",
+              "smoothness_relative_magnitude",
               "C-LF"
             ],
             "type": "string"
           },
           "n_grid": {
             "default": 20,
-            "description": "Mbar grid size when Mbar=None",
+            "description": "Grid size when Mbar=None",
+            "type": "integer"
+          },
+          "num_pre_periods": {
+            "description": "HonestDiD layout: number of leading pre-period coefficients",
             "type": "integer"
           },
           "result": {
-            "description": "Event-study or DiD result with full pre/post coefficients",
+            "description": "Event-study or DiD result with pre/post coefficients and their joint covariance, or the coefficients themselves with sigma= and event_times= / num_pre_periods=",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "description": "Seed of the simulated C-LF critical value",
+            "type": "integer"
+          },
+          "sigma": {
+            "description": "Joint covariance when result is a coefficient vector",
             "type": "string"
           }
         },
@@ -106592,10 +106655,11 @@
     "stability": "stable",
     "typical_n_min": 50,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_oct2026_fourth_pass.py",
+      "Cross-language parity (aligned) vs R HonestDiD createSensitivityResults_relativeMagnitudes (Conditional, C-LF) and createSensitivityResults (Conditional, FLCI) on the same betahat, sigma and l_vec [HonestDiD 0.2.8, R 4.5.2]; tolerance Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%) -- tests/reference_parity/test_sensitivity_rr_R_parity.py",
+      "tests/reference_parity/test_oct2026_fourth_pass.py",
       "API/unit contract evidence: tests/test_api_stable_evidence.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -190861,22 +190925,34 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Masten-Poirier (2020) breakdown frontier for qualitative conclusions. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Breakdown frontier for a qualitative conclusion (Masten & Poirier 2020). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Stata regsensitivity bounds / breakdown (SSC; Diegert, Masten, Poirier), analysis dmp with rybar = +inf; R regsensitivity regsen_bounds / regsen_breakdown (CRAN port)",
+      "reference_versions": {
+        "R": "4.5.2",
+        "Stata": "18 MP",
+        "regsensitivity (R)": "0.3.1",
+        "regsensitivity (Stata)": "distribution 20241229"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
       "tests": [
+        "tests/reference_parity/test_dmp_regsens_parity.py",
+        "tests/reference_parity/_fixtures/dmp_regsens_Stata.csv",
+        "tests/reference_parity/_fixtures/dmp_regsens_R.json",
+        "tests/reference_parity/_fixtures/_generate_dmp_Stata.do",
+        "tests/reference_parity/_fixtures/_generate_dmp_R.R",
         "tests/reference_parity/test_breakdown_frontier_parity.py"
       ],
-      "tolerance": ""
+      "tolerance": "identified-set bounds, breakdown points and summary statistics at 1e-10 relative (observed < 7e-14)"
     },
     "example": "result = sp.breakdown_frontier(\n estimate=0.05, se=0.02,\n assumption=\"parallel_trends\",\n max_violation=0.1,\n)",
     "failure_modes": [
@@ -190901,14 +190977,14 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
-      "reference": "curated",
+      "reference": "docstring",
       "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "masten2020inference",
+    "reference": "@masten2020inference; @diegert2022assessing",
     "returns": {
       "class": "BoundsResult",
-      "description": "BoundsResult: lower/upper give the identified set at the maximum violation. model_info contains 'breakdown_point' (the violation magnitude at which the conclusion reverses) and 'frontier_grid' / 'frontier_bounds' for plotting.",
+      "description": "BoundsResult: Estimate mode: lower / upper are the identified set at max_violation; model_info holds 'breakdown_point' (the violation at which the conclusion reverses),",
       "fields": {
         "alpha": "float",
         "ci_lower": "Tuple[float, float]",
@@ -190923,52 +190999,153 @@
       }
     },
     "signature": {
-      "description": "Masten-Poirier (2020) breakdown frontier for qualitative conclusions. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Breakdown frontier for a qualitative conclusion (Masten & Poirier 2020). Validation: certified parity evidence.",
       "name": "breakdown_frontier",
       "parameters": {
         "properties": {
+          "absorb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "Data mode: categorical columns entered as fixed effects among the non-calibration controls (Stata ``i.var``).",
+            "x-statspai-role": "columns"
+          },
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "Estimate mode: level of the breakdown point with sampling error. Data mode reports no inference (neither reference does).",
             "type": "number"
           },
           "assumption": {
             "default": "parallel_trends",
-            "description": "Label for the identifying assumption being relaxed. Currently supports a generic linear violation model applicable to ``'parallel_trends'``, ``'exclusion_restriction'``, or ``'selection_on_observables'``.",
+            "description": "Label of the relaxed assumption in estimate mode (a generic additive violation of ``'parallel_trends'``, ``'exclusion_restriction'`` or ``'selection_on_observables'``). In data mode the relaxed assumption is no selection on unobservables, so pass the default or ``'selection_on_observables'``.",
             "type": "string"
           },
-          "estimate": {
-            "description": "Point estimate of the treatment effect.",
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            ],
+            "default": 0.0,
+            "description": "Data mode: the value ``b`` in the hypothesis. A sequence traces the breakdown point as a function of ``b`` (one ``cbar`` only)."
+          },
+          "cbar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            ],
+            "default": 1.0,
+            "description": "Data mode: upper bound on the correlation between the omitted variable and the comparison controls; 1 leaves the controls' endogeneity unrestricted. A sequence traces the breakdown frontier ``rxbar_bp(cbar)`` (Stata ``regsensitivity breakdown ..., cbar()``)."
+          },
+          "clow": {
+            "default": 0.0,
+            "description": "Data mode: lower bound on that correlation (R ``regsensitivity`` ``clow``; Stata has no such option); ``0 <= clow <= min(cbar)``.",
             "type": "number"
+          },
+          "compare": {
+            "description": "Data mode: the calibration controls ``W1`` that ``rxbar`` and ``cbar`` refer to (Stata ``compare()``); default all ``covariates``. The other covariates and the ``absorb`` fixed effects are partialled out first (``W0``).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "covariates": {
+            "description": "Data mode: numeric control columns.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "x-statspai-role": "columns"
+          },
+          "data": {
+            "description": "Data mode: the sample. Rows with a missing value in any used column are dropped.",
+            "type": "object",
+            "x-statspai-role": "dataframe"
+          },
+          "estimate": {
+            "description": "Point estimate of the treatment effect (estimate mode).",
+            "type": "number"
+          },
+          "hypothesis": {
+            "default": "sign",
+            "description": "Data mode: ``'sign'`` is sign(beta) = sign(beta_medium) (Stata ``beta(sign)``, takes no ``beta`` value); ``'greater'`` is ``beta > b`` (``beta(b, lb)``); ``'less'`` is ``beta < b`` (``beta(b, ub)``).",
+            "enum": [
+              "sign",
+              "greater",
+              "less"
+            ],
+            "type": "string"
           },
           "max_violation": {
             "default": 0.1,
-            "description": "Maximum magnitude of the assumption violation to explore.",
+            "description": "Estimate mode: largest violation on the grid.",
             "type": "number"
           },
           "n_grid": {
             "default": 100,
-            "description": "Grid resolution for the frontier.",
+            "description": "Points on the violation grid (estimate mode) or on the default ``rxbar`` grid (data mode).",
             "type": "integer"
           },
+          "rxbar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "Data mode: values of the selection ratio at which to report the identified set. Default ``n_grid`` points from 0 to ``max(1, 2 * breakdown point)``."
+          },
           "se": {
-            "description": "Standard error of the estimate.",
+            "description": "Standard error of the estimate (estimate mode).",
             "type": "number"
+          },
+          "treat": {
+            "description": "Data mode: column of the treatment (the regressor of interest; binary or continuous).",
+            "type": "string",
+            "x-statspai-role": "column"
+          },
+          "y": {
+            "description": "Data mode: outcome column.",
+            "type": "string",
+            "x-statspai-role": "column"
           }
         },
-        "required": [
-          "estimate",
-          "se"
-        ],
+        "required": [],
         "type": "object"
       }
     },
     "stability": "stable",
     "typical_n_min": 100,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_breakdown_frontier_parity.py"
+      "Cross-language parity (bit-exact) vs Stata regsensitivity bounds / breakdown (SSC; Diegert, Masten, Poirier), analysis dmp with rybar = +inf; R regsensitivity regsen_bounds / regsen_breakdown (CRAN port) [R 4.5.2, Stata 18 MP, regsensitivity (R) 0.3.1, regsensitivity (Stata) distribution 20241229]; tolerance identified-set bounds, breakdown points and summary statistics at 1e-10 relative (observed < 7e-14) -- tests/reference_parity/test_dmp_regsens_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -192303,23 +192480,35 @@
     ],
     "category": "power",
     "cost_profile": "bwselect runs the pilot bandwidth estimators once; vce='nn' nearest-neighbour residuals are O(n log n). Cheap at any n.",
-    "description": "Power for Regression Discontinuity designs. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Power for Regression Discontinuity designs. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Stata rdpow (the r-class program behind rdpower, rdpackages/rdpower 3.0) without data: r(se_rbc), r(power_rbc); R rdpower 3.0 on data: se.rbc, power.rbc with the variances, bandwidths and sample sizes it reports",
+      "reference_versions": {
+        "R": "4.5.2",
+        "Stata": "18 MP",
+        "rdpower (R)": "3.0",
+        "rdpower (Stata)": "3.0 (rdpackages GitHub)",
+        "rdrobust (R)": "4.0.0"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
       "tests": [
-        "tests/reference_parity/test_design2_power_parity.py",
-        "tests/reference_parity/test_oct2026_second_pass.py"
+        "tests/reference_parity/test_power_rd_parity.py",
+        "tests/reference_parity/_fixtures/power_rd_Stata.csv",
+        "tests/reference_parity/_fixtures/_generate_power_rd_Stata.do",
+        "tests/reference_parity/_fixtures/power_rd_R.json",
+        "tests/reference_parity/_fixtures/_generate_power_rd_R.R",
+        "tests/reference_parity/test_design2_power_parity.py"
       ],
-      "tolerance": ""
+      "tolerance": "standard error and power at 1e-12 relative (observed < 1e-14)"
     },
     "example": "res = sp.power_rd(n=2000, effect_size=0.25)",
     "failure_modes": [
@@ -192375,7 +192564,7 @@
     "reference": "cattaneo2019power",
     "returns": {
       "class": "PowerResult",
-      "description": "PowerResult",
+      "description": "PowerResult: With variance=, params also records inference ('robust_bias_corrected'), se and n_effective.",
       "fields": {
         "design": "str",
         "effect_size": "Any",
@@ -192385,7 +192574,7 @@
       }
     },
     "signature": {
-      "description": "Power for Regression Discontinuity designs. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Power for Regression Discontinuity designs. Validation: certified parity evidence.",
       "name": "power_rd",
       "parameters": {
         "properties": {
@@ -192395,8 +192584,18 @@
             "type": "number"
           },
           "bandwidth": {
-            "description": "Bandwidth on each side of the cutoff, in units of the running variable. If *None*, defaults to 0.5 (the whole support of a running variable on [0, 1] with the cutoff at its midpoint).",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "Bandwidth on each side of the cutoff, in units of the running variable. If *None*, defaults to 0.5 (the whole support of a running variable on [0, 1] with the cutoff at its midpoint). With ``variance=`` it is required (rdpower's ``samph``) and may be a pair ``(h_l, h_r)``."
           },
           "density_at_cutoff": {
             "default": 1.0,
@@ -192418,13 +192617,34 @@
             "type": "string"
           },
           "n": {
-            "description": "Total sample size in the data.",
+            "description": "Total sample size in the data. With ``nsamples`` pass ``None``.",
             "type": "string"
+          },
+          "nsamples": {
+            "description": "``(N_l, N_{h,l}, N_r, N_{h,r})``, rdpower's ``nsamples()``: total and in-bandwidth sample sizes behind ``variance`` (the pilot data).",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "sampsi": {
+            "description": "``(s_l, s_r)``, rdpower's ``sampsi()``: in-bandwidth sample sizes at which to evaluate the power. Needs ``nsamples``.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
           "sigma": {
             "default": 1.0,
             "description": "Conditional outcome std dev near the cutoff.",
             "type": "number"
+          },
+          "variance": {
+            "description": "``(V_l, V_r)``, rdpower's ``variance()``: switches to the robust bias-corrected power above. ``kernel``, ``density_at_cutoff`` and ``sigma`` are then not used (``V`` already carries them) and must be left at their defaults.",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -192437,9 +192657,10 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_design2_power_parity.py"
+      "Cross-language parity (bit-exact) vs Stata rdpow (the r-class program behind rdpower, rdpackages/rdpower 3.0) without data: r(se_rbc), r(power_rbc); R rdpower 3.0 on data: se.rbc, power.rbc with the variances, bandwidths and sample sizes it reports [R 4.5.2, Stata 18 MP, rdpower (R) 3.0, rdpower (Stata) 3.0 (rdpackages GitHub), rdrobust (R) 4.0.0]; tolerance standard error and power at 1e-12 relative (observed < 1e-14) -- tests/reference_parity/test_power_rd_parity.py",
+      "tests/reference_parity/test_oct2026_second_pass.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
