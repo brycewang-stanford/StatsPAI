@@ -136,6 +136,7 @@ def _first_call(name: str, example: str) -> Optional[Dict[str, Any]]:
     except ValueError:  # a result block with uneven indentation
         parts = []
     setattr(sp, name, spy)
+    output = sp.get_frame_output()  # an example may switch tables to polars
     try:
         for source in (example, "\n".join(e.source for e in parts)):
             scope = {"sp": sp, "np": np, "pd": pd, "__name__": "__main__"}
@@ -145,6 +146,7 @@ def _first_call(name: str, example: str) -> Optional[Dict[str, Any]]:
                 break
     finally:
         setattr(sp, name, real)
+        sp.set_frame_output(output)
     if not calls:
         return None
     signature = inspect.signature(real)
