@@ -42511,7 +42511,30 @@ def _build_registry() -> None:
                     10000,
                     "Cap on control-group combinations",
                 ),
-                ParamSpec("seed", "int", False, 0, "Seed for random combinations"),
+                ParamSpec(
+                    "seed",
+                    "int",
+                    False,
+                    0,
+                    "Seed for random combinations and the bootstrap",
+                ),
+                ParamSpec(
+                    "fp_variant",
+                    "str",
+                    False,
+                    "permutation",
+                    "Ferman-Pinto test: rescaled placebo permutation, the "
+                    "paper's residual bootstrap, or the authors' code "
+                    "(size-weighted, one treated group)",
+                    ["permutation", "paper", "authors"],
+                ),
+                ParamSpec(
+                    "n_boot",
+                    "int",
+                    False,
+                    1000,
+                    "Bootstrap draws for fp_variant='paper' / 'authors'",
+                ),
             ],
             returns="CausalResult (inverted interval; detail = the placebo draws)",
             example=(

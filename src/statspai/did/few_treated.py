@@ -65,6 +65,7 @@ from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._ferman_pinto import FP_VARIANTS, fp_bootstrap
 
 __all__ = ["did_few_treated"]
 
@@ -120,6 +121,8 @@ def did_few_treated(
     null_value: float = 0.0,
     max_draws: int = 10000,
     seed: Optional[int] = 0,
+    fp_variant: str = "permutation",
+    n_boot: int = 1000,
 ) -> CausalResult:
     """Conley--Taber / Ferman--Pinto inference with few treated groups.
 
@@ -161,7 +164,25 @@ def did_few_treated(
         when there are at most ``max_draws``, otherwise that many random
         combinations are drawn.
     seed : int or None, default 0
-        Seed for the random combinations.
+        Seed for the random combinations and the bootstrap.
+    fp_variant : {'permutation', 'paper', 'authors'}, default 'permutation'
+        How ``method='ferman_pinto'`` turns the rescaled residuals into a
+        test. ``'permutation'`` rescales each control group's placebo draw
+        to the treated group's variance and inverts the placebo test as for
+        Conley--Taber (unweighted, any timing). ``'paper'`` is the residual
+        bootstrap of the paper's section 3 (null imposed, variance function
+        ``A + B q`` fitted by OLS with ``q`` from footnote 29, ``n_boot``
+        wild resamples of the normalised residuals); every treated group
+        must start in the same period. ``'authors'`` is the same bootstrap
+        as the authors' Stata code computes it for one treated group: both
+        DiD regressions weighted by ``group_size`` (the individual-level
+        regression, Appendix A.4 with unit sampling weights) and the
+        variance function fitted with weights equal to each group's total
+        size. Both bootstrap variants need a balanced panel and a cell-level
+        ``group_size``; under ``'authors'`` the reported ``estimate`` is the
+        size-weighted coefficient.
+    n_boot : int, default 1000
+        Bootstrap samples for ``fp_variant='paper'`` / ``'authors'``.
 
     Returns
     -------
@@ -242,6 +263,24 @@ def did_few_treated(
         function="sp.did_few_treated",
         extra_diagnostics={"missing": missing},
     )
+    if fp_variant not in FP_VARIANTS:
+        raise MethodIncompatibility(
+            f"fp_variant must be one of {list(FP_VARIANTS)}; got {fp_variant!r}.",
+            recovery_hint="Use 'permutation', 'paper' or 'authors'.",
+            diagnostics={"fp_variant": fp_variant},
+        )
+    if fp_variant != "permutation" and method != "ferman_pinto":
+        raise MethodIncompatibility(
+            f"fp_variant={fp_variant!r} applies to method='ferman_pinto' only.",
+            recovery_hint="Pass method='ferman_pinto' or drop fp_variant.",
+            diagnostics={"method": method, "fp_variant": fp_variant},
+        )
+    if fp_variant != "permutation" and int(n_boot) < 2:
+        raise MethodIncompatibility(
+            f"n_boot must be at least 2; got {n_boot!r}.",
+            recovery_hint="Pass e.g. n_boot=1000.",
+            diagnostics={"n_boot": n_boot},
+        )
     if method == "ferman_pinto" and group_size is None:
         raise MethodIncompatibility(
             "method='ferman_pinto' needs group_size=, the number of "
@@ -330,6 +369,25 @@ def did_few_treated(
         )
 
     X = df[covariates].to_numpy(dtype=float) if covariates else None
+    if fp_variant != "permutation":
+        return _fp_bootstrap_result(
+            df=df,
+            y_arr=y_arr,
+            d_arr=d_arr,
+            X=X,
+            unit_codes=unit_codes,
+            time_codes=time_codes,
+            unit_levels=unit_levels,
+            treated_groups=treated_groups,
+            control_groups=control_groups,
+            group_size=group_size,
+            fp_variant=fp_variant,
+            covariates=covariates,
+            null_value=null_value,
+            n_boot=int(n_boot),
+            seed=seed,
+            alpha=alpha,
+        )
     if X is not None:
         X = np.column_stack(
             [_demean(X[:, k], unit_codes, time_codes) for k in range(X.shape[1])]
@@ -532,4 +590,92 @@ def did_few_treated(
         _citation_key=(
             "conley2011inference" if method == "conley_taber" else "ferman2019inference"
         ),
+    )
+
+
+def _fp_bootstrap_result(
+    *,
+    df: pd.DataFrame,
+    y_arr: np.ndarray,
+    d_arr: np.ndarray,
+    X: Optional[np.ndarray],
+    unit_codes: np.ndarray,
+    time_codes: np.ndarray,
+    unit_levels: Any,
+    treated_groups: np.ndarray,
+    control_groups: np.ndarray,
+    group_size: str,
+    fp_variant: str,
+    covariates: List[str],
+    null_value: float,
+    n_boot: int,
+    seed: Optional[int],
+    alpha: float,
+) -> CausalResult:
+    """``method='ferman_pinto'`` with the residual bootstrap."""
+    out = fp_bootstrap(
+        y=y_arr,
+        d=d_arr,
+        X=X,
+        unit=np.asarray(unit_codes),
+        time=np.asarray(time_codes),
+        sizes=df[group_size].to_numpy(dtype=float),
+        treated=treated_groups,
+        control=control_groups,
+        variant=fp_variant,
+        null_value=float(null_value),
+        n_boot=n_boot,
+        seed=seed,
+        alpha=float(alpha),
+    )
+    draws = out["draws"]
+    groups = pd.DataFrame(
+        {
+            "group": list(unit_levels),
+            "treated": np.isin(np.arange(len(unit_levels)), treated_groups),
+            "W": out["W"],
+            "q": out["q"],
+            "var_W": out["var"],
+            "W_normalized": out["W_normalized"],
+        }
+    )
+    label = "paper" if fp_variant == "paper" else "authors' code"
+    model_info = {
+        "method": f"Ferman-Pinto (2019), residual bootstrap ({label})",
+        "inference": "wild residual bootstrap with the heteroskedasticity correction",
+        "fp_variant": fp_variant,
+        "n_treated_groups": int(len(treated_groups)),
+        "n_control_groups": int(len(control_groups)),
+        "treated_groups": [unit_levels[j] for j in treated_groups],
+        "n_boot": int(n_boot),
+        "null_value": float(null_value),
+        "alpha": float(alpha),
+        "interval": "estimate minus the 1 - alpha/2 and alpha/2 bootstrap quantiles",
+        "covariates": covariates,
+        "group_size": group_size,
+        "variance_function": {
+            "A": float(out["coef"][0]),
+            "B": float(out["coef"][1]),
+            "fit": out["fit_kind"],
+        },
+        "groups": groups,
+        "contrast_weights": out["contrast_weights"],
+        "citation": "Ferman & Pinto (2019), REStat",
+    }
+    return CausalResult(
+        method=f"DiD with few treated groups — {model_info['method']}",
+        estimand=(
+            "ATT (size-weighted two-way fixed-effects coefficient)"
+            if fp_variant == "authors"
+            else "ATT (two-way fixed-effects coefficient)"
+        ),
+        estimate=out["estimate"],
+        se=float(np.std(draws, ddof=1)),
+        pvalue=out["pvalue"],
+        ci=out["ci"],
+        alpha=alpha,
+        n_obs=int(len(df)),
+        detail=pd.DataFrame({"draw": np.arange(len(draws)), "w": draws}),
+        model_info=model_info,
+        _citation_key="ferman2019inference",
     )

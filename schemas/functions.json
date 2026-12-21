@@ -46236,6 +46236,16 @@
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "fp_variant": {
+          "default": "permutation",
+          "description": "Ferman-Pinto test: rescaled placebo permutation, the paper's residual bootstrap, or the authors' code (size-weighted, one treated group)",
+          "enum": [
+            "permutation",
+            "paper",
+            "authors"
+          ],
+          "type": "string"
+        },
         "group_size": {
           "description": "Observations behind each cell (required by ferman_pinto)",
           "type": "string"
@@ -46263,6 +46273,11 @@
           ],
           "type": "string"
         },
+        "n_boot": {
+          "default": 1000,
+          "description": "Bootstrap draws for fp_variant='paper' / 'authors'",
+          "type": "integer"
+        },
         "null_value": {
           "default": 0.0,
           "description": "Null the p-value tests",
@@ -46270,7 +46285,7 @@
         },
         "seed": {
           "default": 0,
-          "description": "Seed for random combinations",
+          "description": "Seed for random combinations and the bootstrap",
           "type": "integer"
         },
         "time": {

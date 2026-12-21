@@ -102971,8 +102971,9 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws",
+      "reference": "Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws; and Ferman and Pinto's own Stata code (\"Do-file - ACS.do\" in Stata_code.zip linked from Ferman's research page, fetched 2026-12-22) run as a black box on its ACS 2005-2013 file with perwt set to 1: cell-size-weighted DiD coefficient, per-state residual contrast W, q, fitted variance and normalised residual, and its bootstrap",
       "reference_versions": {
+        "Do-file - ACS.do": "Stata_code.zip from Ferman's research page, fetched 2026-12-22 (no version number)",
         "Stata": "18 MP",
         "ga_ew.do": "authors' page, file fetched 2026-12-22 (no version number)"
       },
@@ -102986,9 +102987,13 @@
         "tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
         "tests/reference_parity/_fixtures/_generate_did_few_treated_conley_taber_Stata.do",
         "tests/reference_parity/_fixtures/did_few_treated_ct_panel.csv",
-        "tests/reference_parity/_fixtures/did_few_treated_ct_Stata.csv"
+        "tests/reference_parity/_fixtures/did_few_treated_ct_Stata.csv",
+        "tests/reference_parity/test_did_few_treated_ferman_pinto_Stata.py",
+        "tests/reference_parity/_fixtures/_generate_did_few_treated_ferman_pinto_Stata.py",
+        "tests/reference_parity/_fixtures/did_few_treated_fp_panel.csv",
+        "tests/reference_parity/_fixtures/did_few_treated_fp_Stata.json"
       ],
-      "tolerance": "coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute"
+      "tolerance": "conley_taber: coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute. ferman_pinto with fp_variant='authors': coefficient 1e-12 relative (observed 1.1e-15); W, q, fitted variance and normalised residual 1e-6 of each column's largest value (observed 2.7e-8 to 6.2e-8; the do-file keeps them as floats). Bootstrap: T3 seed-replication study fixed before running (20 seeds 1000+100000k per side, 1,000 draws each; margins |mean p difference| < 0.02, |mean log ratio| < 0.05 for the bootstrap sd and for the 95th percentile of |alpha_b|; two one-sided Welch tests at 5%). Observed: mean p 0.1104 (py) vs 0.1102 (Stata), TOST p 1.1e-6; log sd ratio 7.0e-4, TOST p 4.2e-10; log q95 ratio 4.0e-3, TOST p 4.0e-13"
     },
     "example": "sp.did_few_treated(df, y=\"y\", id=\"state\", time=\"year\", treat=\"policy\", method=\"ferman_pinto\", group_size=\"n\")",
     "failure_modes": [
@@ -103079,6 +103084,16 @@
             "type": "object",
             "x-statspai-role": "dataframe"
           },
+          "fp_variant": {
+            "default": "permutation",
+            "description": "Ferman-Pinto test: rescaled placebo permutation, the paper's residual bootstrap, or the authors' code (size-weighted, one treated group)",
+            "enum": [
+              "permutation",
+              "paper",
+              "authors"
+            ],
+            "type": "string"
+          },
           "group_size": {
             "description": "Observations behind each cell (required by ferman_pinto)",
             "type": "string"
@@ -103106,6 +103121,11 @@
             ],
             "type": "string"
           },
+          "n_boot": {
+            "default": 1000,
+            "description": "Bootstrap draws for fp_variant='paper' / 'authors'",
+            "type": "integer"
+          },
           "null_value": {
             "default": 0.0,
             "description": "Null the p-value tests",
@@ -103113,7 +103133,7 @@
           },
           "seed": {
             "default": 0,
-            "description": "Seed for random combinations",
+            "description": "Seed for random combinations and the bootstrap",
             "type": "integer"
           },
           "time": {
@@ -103146,7 +103166,7 @@
     "typical_n_min": 100,
     "validation_notes": [
       "tests/test_did_few_treated.py: with one treated group and AR(1) errors the cluster-robust test rejects a true null 74% of the time at nominal 5% while Conley-Taber rejects 3%; under the Ferman-Pinto heteroskedasticity structure with a small treated group Conley-Taber rejects 18% at nominal 10% and Ferman-Pinto 13.5%. The statistic is also reconstructed from a hand-built two-way demeaning.",
-      "Cross-language parity (aligned) vs Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws [Stata 18 MP, ga_ew.do authors' page, file fetched 2026-12-22 (no version number)]; tolerance coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute -- tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
+      "Cross-language parity (aligned) vs Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws; and Ferman and Pinto's own Stata code (\"Do-file - ACS.do\" in Stata_code.zip linked from Ferman's research page, fetched 2026-12-22) run as a black box on its ACS 2005-2013 file with perwt set to 1: cell-size-weighted DiD coefficient, per-state residual contrast W, q, fitted variance and normalised residual, and its bootstrap [Do-file - ACS.do Stata_code.zip from Ferman's research page, fetched 2026-12-22 (no version number), Stata 18 MP, ga_ew.do authors' page, file fetched 2026-12-22 (no version number)]; tolerance conley_taber: coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute. ferman_pinto with fp_variant='authors': coefficient 1e-12 relative (observed 1.1e-15); W, q, fitted variance and normalised residual 1e-6 of each column's largest value (observed 2.7e-8 to 6.2e-8; the do-file keeps them as floats). Bootstrap: T3 seed-replication study fixed before running (20 seeds 1000+100000k per side, 1,000 draws each; margins |mean p difference| < 0.02, |mean log ratio| < 0.05 for the bootstrap sd and for the 95th percentile of |alpha_b|; two one-sided Welch tests at 5%). Observed: mean p 0.1104 (py) vs 0.1102 (Stata), TOST p 1.1e-6; log sd ratio 7.0e-4, TOST p 4.2e-10; log q95 ratio 4.0e-3, TOST p 4.0e-13 -- tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
       "tests/reference_parity/test_closed_form_identities.py",
       "tests/reference_parity/test_oct2026_correctness_fixes.py"
     ],
