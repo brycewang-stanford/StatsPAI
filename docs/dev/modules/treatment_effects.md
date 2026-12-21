@@ -167,3 +167,13 @@
 - 自助法 SE 按补充材料 S55-S62：每轮 1000 次，十个子集的方差和协方差变异系数都 ≤ 5% 且检验分母为正才停。无解的抽样（h2 ≤ 0 或 S54 无根）丢弃并计数，MRlap 遇到会直接报错。SE 是随机量，只做筛查。
 - MRlap 的 `get_correction` 传入整数样本量会在 `n_exp * n_out` 溢出成 NA（报 "missing value where TRUE/FALSE needed"），生成脚本里先 `as.numeric`。完整 `MRlap()` 调用不受影响。
 - 夹具的全基因组输入（约 2 MB）不入库，`_generate_mr_lap_data.py` 写到 `~/.cache/statspai/mrlap/mr_lap_gw`，字节可复现，MD5 记在 `mr_lap_R.json` 里。
+
+## DMP 回归敏感性：`sp.breakdown_frontier(data=...)`（2026-12-22）
+
+- 核心在 `bounds/_dmp.py`。`rybar = +inf` 时 DMP 的识别集和 `rxbar` 的 breakdown 点都是闭式（定理 1、3，推论 1，附录式 S18），数据只通过 `(Y, X, W1)` 在去掉 `W0` 之后的协方差进来。不要换成数值优化。
+- 对照：Stata `regsensitivity`（SSC，作者本人维护，canonical）与 R `regsensitivity` 0.3.1（CRAN，MIT，Nguyen 的移植）。两边都到 1e-13 以内（`tests/reference_parity/test_dmp_regsens_parity.py`）。`clow` 只有 R 有。
+- `cbar < 1` 且集合按定理 3 已无界（`zbar_X^2 >= var(X perp W1)`，而 `rxbar * cbar < 1`）时，Stata 打印一个很大的有限值（夹具里是 `beta_med +/- 2143.58`，对每个这样的 `rxbar` 都一样）。R 和论文给 `-inf` / `+inf`，我们跟论文。测试钉住了这个差别，不要去凑 Stata。
+- 假设在 `rxbar = 0` 已不成立时 breakdown 点是 0（两边都是）。处理变量与比较控制变量无关时（违反 A4），集合恒为 `{beta_med}`，breakdown 点是 `inf`，并警告。
+- 有限 `rybar`（定理 2、4 的四维优化）、`rybar = rxbar`、Oster 分析没有做。Oster 用 `sp.oster_delta` / `sp.oster_bounds`。
+- 估计值模式（`estimate=`, `se=`）的算术没变。
+- Stata `tesensitivity`（Masten-Poirier-Zhang 的条件 c-dependence）没有接：它的界由 100 个 Chebyshev 节点上的分位数回归加 PCHIP 积分算出，breakdown 点用二分、默认容差 1e-3（`tol(1e-8)` 时 0.0806578，默认 0.0810547）。要到 1e-6 得复刻它没有写进帮助文件的数值积分细节；只读帮助文件和论文、不读源码，做不到。

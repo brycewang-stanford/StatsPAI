@@ -35,7 +35,7 @@ Quantitative Economics, 11(1), 41-111. [@masten2020inference]
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -1337,44 +1337,141 @@ def _selection_lee_point(
 
 
 def breakdown_frontier(
-    estimate: float,
-    se: float,
+    estimate: Optional[float] = None,
+    se: Optional[float] = None,
     assumption: str = "parallel_trends",
     max_violation: float = 0.1,
     n_grid: int = 100,
     alpha: float = 0.05,
+    data: Optional[pd.DataFrame] = None,
+    y: Optional[str] = None,
+    treat: Optional[str] = None,
+    covariates: Optional[Sequence[str]] = None,
+    compare: Optional[Sequence[str]] = None,
+    absorb: Optional[Union[str, Sequence[str]]] = None,
+    rxbar: Optional[Union[float, Sequence[float]]] = None,
+    cbar: Union[float, Sequence[float]] = 1.0,
+    clow: float = 0.0,
+    beta: Union[float, Sequence[float]] = 0.0,
+    hypothesis: Literal["sign", "greater", "less"] = "sign",
 ) -> BoundsResult:
     """
-    Masten-Poirier (2020) breakdown frontier for qualitative conclusions.
+    Breakdown frontier for a qualitative conclusion (Masten & Poirier 2020).
 
-    For a given point estimate and standard error, computes how much an
-    identifying assumption can be violated before a qualitative conclusion
-    (e.g., "positive treatment effect") breaks down.
+    Two modes.
+
+    **From an estimate** (``estimate=``, ``se=``): how large an additive
+    violation of an identifying assumption can be before the conclusion
+    "the effect is positive" (or negative) breaks down. The identified set
+    is ``estimate +/- violation`` and the breakdown point is ``|estimate|``.
+    This is arithmetic on the numbers given; no reference package computes
+    it.
+
+    **From data** (``data=``, ``y=``, ``treat=``, ``covariates=``): the
+    regression sensitivity analysis of Diegert, Masten and Poirier (DMP),
+    the default analysis of Stata ``regsensitivity`` and R
+    ``regsensitivity``. The parameter is the coefficient on ``treat`` in the
+    infeasible long regression of ``y`` on ``treat``, the covariates and an
+    omitted variable. ``rxbar`` bounds selection on that omitted variable
+    relative to selection on the comparison controls ``compare`` (the ratio
+    of the standard deviations of their indices in the regression of
+    ``treat`` on all controls); ``[clow, cbar]`` bounds its correlation with
+    the comparison controls (their ``R_{W2 ~ W1 . W0}``); the outcome
+    equation is unrestricted (``rybar = +inf``). The identified set is
+    closed form (DMP Theorems 1 and 3) and so is the breakdown point, the
+    largest ``rxbar`` under which the hypothesis holds on the whole set
+    (Corollary 1 at ``cbar = 1``). It matches Stata ``regsensitivity`` and R
+    ``regsensitivity`` (``tests/reference_parity/test_dmp_regsens_parity.py``).
 
     Parameters
     ----------
-    estimate : float
-        Point estimate of the treatment effect.
-    se : float
-        Standard error of the estimate.
+    estimate : float, optional
+        Point estimate of the treatment effect (estimate mode).
+    se : float, optional
+        Standard error of the estimate (estimate mode).
     assumption : str, default 'parallel_trends'
-        Label for the identifying assumption being relaxed.  Currently
-        supports a generic linear violation model applicable to
-        ``'parallel_trends'``, ``'exclusion_restriction'``, or
+        Label of the relaxed assumption in estimate mode (a generic additive
+        violation of ``'parallel_trends'``, ``'exclusion_restriction'`` or
+        ``'selection_on_observables'``). In data mode the relaxed assumption
+        is no selection on unobservables, so pass the default or
         ``'selection_on_observables'``.
     max_violation : float, default 0.1
-        Maximum magnitude of the assumption violation to explore.
+        Estimate mode: largest violation on the grid.
     n_grid : int, default 100
-        Grid resolution for the frontier.
+        Points on the violation grid (estimate mode) or on the default
+        ``rxbar`` grid (data mode).
     alpha : float, default 0.05
+        Estimate mode: level of the breakdown point with sampling error.
+        Data mode reports no inference (neither reference does).
+    data : pd.DataFrame, optional
+        Data mode: the sample. Rows with a missing value in any used column
+        are dropped.
+    y : str, optional
+        Data mode: outcome column.
+    treat : str, optional
+        Data mode: column of the treatment (the regressor of interest; binary
+        or continuous).
+    covariates : list of str, optional
+        Data mode: numeric control columns.
+    compare : list of str, optional
+        Data mode: the calibration controls ``W1`` that ``rxbar`` and
+        ``cbar`` refer to (Stata ``compare()``); default all ``covariates``.
+        The other covariates and the ``absorb`` fixed effects are partialled
+        out first (``W0``).
+    absorb : str or list of str, optional
+        Data mode: categorical columns entered as fixed effects among the
+        non-calibration controls (Stata ``i.var``).
+    rxbar : float or sequence of float, optional
+        Data mode: values of the selection ratio at which to report the
+        identified set. Default ``n_grid`` points from 0 to
+        ``max(1, 2 * breakdown point)``.
+    cbar : float or sequence of float, default 1.0
+        Data mode: upper bound on the correlation between the omitted
+        variable and the comparison controls; 1 leaves the controls'
+        endogeneity unrestricted. A sequence traces the breakdown frontier
+        ``rxbar_bp(cbar)`` (Stata ``regsensitivity breakdown ..., cbar()``).
+    clow : float, default 0.0
+        Data mode: lower bound on that correlation (R ``regsensitivity``
+        ``clow``; Stata has no such option); ``0 <= clow <= min(cbar)``.
+    beta : float or sequence of float, default 0.0
+        Data mode: the value ``b`` in the hypothesis. A sequence traces the
+        breakdown point as a function of ``b`` (one ``cbar`` only).
+    hypothesis : {'sign', 'greater', 'less'}, default 'sign'
+        Data mode: ``'sign'`` is sign(beta) = sign(beta_medium) (Stata
+        ``beta(sign)``, takes no ``beta`` value); ``'greater'`` is
+        ``beta > b`` (``beta(b, lb)``); ``'less'`` is ``beta < b``
+        (``beta(b, ub)``).
 
     Returns
     -------
     BoundsResult
-        lower/upper give the identified set at the maximum violation.
-        ``model_info`` contains ``'breakdown_point'`` (the violation
-        magnitude at which the conclusion reverses) and
-        ``'frontier_grid'`` / ``'frontier_bounds'`` for plotting.
+        Estimate mode: ``lower`` / ``upper`` are the identified set at
+        ``max_violation``; ``model_info`` holds ``'breakdown_point'`` (the
+        violation at which the conclusion reverses), ``'breakdown_point_ci'``
+        and ``'frontier_grid'`` / ``'frontier_lower'`` / ``'frontier_upper'``.
+
+        Data mode: ``lower`` / ``upper`` are the DMP identified set at the
+        largest ``rxbar`` and largest ``cbar`` (``-inf`` / ``+inf`` once the
+        set is unbounded); ``se_lower`` / ``se_upper`` are NaN because the
+        analysis is of the identified set only (``model_info['inference']``
+        says so). ``model_info`` holds ``'breakdown_point'`` (largest
+        ``rxbar`` under the first hypothesis at the largest ``cbar``; 0 when
+        the hypothesis fails at ``rxbar = 0``, ``inf`` when it never fails),
+        ``'breakdown_frontier'`` (DataFrame: ``cbar`` or ``beta``, and
+        ``breakdown``), ``'identified_set'`` (DataFrame: ``rxbar``,
+        ``cbar``, ``lower``, ``upper``), ``'frontier_grid'`` /
+        ``'frontier_lower'`` / ``'frontier_upper'`` (the set over ``rxbar``
+        at the largest ``cbar``), and the summary statistics Stata prints
+        (``beta_short``, ``beta_medium``, ``r2_short``, ``r2_medium``,
+        ``var_y``, ``var_x``, ``var_x_resid``, after partialling out ``W0``).
+
+    Notes
+    -----
+    Data mode covers ``rybar = +inf`` only. A finite bound on the omitted
+    variable's effect on the outcome (``rybar``) needs the numerical
+    optimisation of DMP Theorems 2 and 4 and is not implemented; nor are
+    the Oster-delta analyses of ``regsensitivity`` (see
+    :func:`sp.oster_delta`).
 
     Examples
     --------
@@ -1389,7 +1486,54 @@ def breakdown_frontier(
     >>> (round(result.lower, 4), round(result.upper, 4))
     (-0.05, 0.15)
     >>> ax = result.plot()
+
+    Data mode: how much selection on unobservables, relative to selection on
+    ``w1`` and ``w2``, overturns a positive coefficient?
+
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> w1, w2 = rng.normal(size=(2, 500))
+    >>> x = 0.5 * w1 + 0.5 * w2 + rng.normal(size=500)
+    >>> df = pd.DataFrame({"y": 0.4 * x + w1 + rng.normal(size=500),
+    ...                    "x": x, "w1": w1, "w2": w2})
+    >>> res = sp.breakdown_frontier(data=df, y="y", treat="x",
+    ...                             covariates=["w1", "w2"], cbar=[0, 0.5, 1])
+    >>> res.model_info["breakdown_frontier"].columns.tolist()
+    ['cbar', 'breakdown']
+    >>> 0 < res.model_info["breakdown_point"] < 1
+    True
+
+    References
+    ----------
+    [@masten2020inference] [@diegert2022assessing]
     """
+    if data is not None:
+        return _breakdown_frontier_dmp(
+            estimate=estimate,
+            se=se,
+            assumption=assumption,
+            n_grid=n_grid,
+            alpha=alpha,
+            data=data,
+            y=y,
+            treat=treat,
+            covariates=covariates,
+            compare=compare,
+            absorb=absorb,
+            rxbar=rxbar,
+            cbar=cbar,
+            clow=clow,
+            beta=beta,
+            hypothesis=hypothesis,
+        )
+    if estimate is None or se is None:
+        raise MethodIncompatibility(
+            "breakdown_frontier needs estimate= and se=, or data= with y=, "
+            "treat= and covariates=.",
+            recovery_hint="Pass an estimate and its SE, or the data for the "
+            "Diegert-Masten-Poirier regression sensitivity analysis.",
+            diagnostics={"estimate": estimate, "se": se},
+        )
     if se <= 0:
         raise ValueError("Standard error must be positive.")
 
@@ -1439,6 +1583,135 @@ def breakdown_frontier(
                 "positive" if estimate > 0 else "negative"
             ),
             "robust_at_max_violation": bool(lb > 0) if estimate > 0 else bool(ub < 0),
+        },
+    )
+
+
+def _breakdown_frontier_dmp(
+    *,
+    estimate: Optional[float],
+    se: Optional[float],
+    assumption: str,
+    n_grid: int,
+    alpha: float,
+    data: pd.DataFrame,
+    y: Optional[str],
+    treat: Optional[str],
+    covariates: Optional[Sequence[str]],
+    compare: Optional[Sequence[str]],
+    absorb: Optional[Union[str, Sequence[str]]],
+    rxbar: Any,
+    cbar: Any,
+    clow: float,
+    beta: Any,
+    hypothesis: str,
+) -> BoundsResult:
+    """Data mode of :func:`breakdown_frontier` (Diegert-Masten-Poirier)."""
+    from ._dmp import run_dmp
+
+    if estimate is not None or se is not None:
+        raise MethodIncompatibility(
+            "Pass either estimate=/se= or data=, not both.",
+            recovery_hint="In data mode the estimate is the medium-regression "
+            "coefficient, computed from the data.",
+            diagnostics={"estimate": estimate, "se": se},
+        )
+    if assumption not in ("parallel_trends", "selection_on_observables"):
+        raise MethodIncompatibility(
+            f"Data mode relaxes selection on observables, not {assumption!r}.",
+            recovery_hint="Drop assumption= or pass "
+            "assumption='selection_on_observables'.",
+            diagnostics={"assumption": assumption},
+        )
+    if hypothesis not in ("sign", "greater", "less"):
+        raise MethodIncompatibility(
+            f"hypothesis must be 'sign', 'greater' or 'less', got {hypothesis!r}.",
+            recovery_hint="'greater' tests beta > b, 'less' beta < b.",
+            diagnostics={"hypothesis": hypothesis},
+        )
+    if not isinstance(data, pd.DataFrame):
+        raise MethodIncompatibility(
+            "data must be a pandas DataFrame.",
+            recovery_hint="Pass the sample as a DataFrame.",
+            diagnostics={"type": type(data).__name__},
+        )
+    if y is None or treat is None or not covariates:
+        raise MethodIncompatibility(
+            "Data mode needs y=, treat= and covariates=.",
+            recovery_hint="e.g. sp.breakdown_frontier(data=df, y='y', "
+            "treat='x', covariates=['w1', 'w2']).",
+            diagnostics={"y": y, "treat": treat, "covariates": covariates},
+        )
+    covs = [covariates] if isinstance(covariates, str) else list(covariates)
+    comp = (
+        None
+        if compare is None
+        else ([compare] if isinstance(compare, str) else list(compare))
+    )
+    fes = (
+        []
+        if absorb is None
+        else ([absorb] if isinstance(absorb, str) else list(absorb))
+    )
+    _check_cols(
+        data, {"y": y, "treat": treat, "covariates": covs + fes}, "breakdown_frontier"
+    )
+    out = run_dmp(
+        data, y, treat, covs, comp, fes, rxbar, cbar, clow, beta, hypothesis, n_grid
+    )
+    mom = out["moments"]
+    idset = out["identified_set"]
+    main = idset[idset["cbar"] == out["cbar_main"]]
+    lb = float(main["lower"].iloc[-1])
+    ub = float(main["upper"].iloc[-1])
+    nan = float("nan")
+    hyp = f"beta {out['sign']} {out['hypothesis_value']:g}"
+    bp = out["breakdown_point"]
+    return BoundsResult(
+        lower=lb,
+        upper=ub,
+        se_lower=nan,
+        se_upper=nan,
+        ci_lower=(nan, nan),
+        ci_upper=(nan, nan),
+        method="Breakdown Frontier (Diegert-Masten-Poirier regression sensitivity)",
+        alpha=alpha,
+        n_obs=mom.n,
+        model_info={
+            "analysis": "dmp",
+            "assumption": "selection_on_observables",
+            "hypothesis": hyp,
+            "breakdown_point": bp,
+            "breakdown_frontier": out["breakdown_frontier"],
+            "identified_set": idset.reset_index(drop=True),
+            "frontier_grid": out["rxbar"].tolist(),
+            "frontier_lower": main["lower"].tolist(),
+            "frontier_upper": main["upper"].tolist(),
+            "rxbar_max": float(out["rxbar"][-1]),
+            "cbar": out["cbar_main"],
+            "clow": out["clow"],
+            "rybar": float("inf"),
+            "compare": comp if comp is not None else covs,
+            "absorb": fes,
+            "beta_short": mom.beta_short,
+            "beta_medium": mom.beta_medium,
+            "r2_short": mom.r2_short,
+            "r2_medium": mom.r2_medium,
+            "var_y": mom.var_y,
+            "var_x": mom.var_x,
+            "var_x_resid": mom.var_x_resid,
+            "inference": (
+                "none: the DMP analysis estimates the identified set and the "
+                "breakdown point by sample analogues; Stata and R "
+                "regsensitivity report no standard errors either"
+            ),
+            "robust_at_max_violation": bool(
+                (lb > out["hypothesis_value"])
+                if out["sign"] == ">"
+                else (ub < out["hypothesis_value"])
+            ),
+            "reference": "Stata regsensitivity (Diegert, Masten, Poirier); "
+            "R regsensitivity",
         },
     )
 

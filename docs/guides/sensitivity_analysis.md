@@ -195,6 +195,50 @@ If you only have published regression output (no microdata), pass the
 summary statistics directly: `sp.oster_bounds(beta_short=...,
 r2_short=..., beta_long=..., r2_long=..., r_max=...)`.
 
+### 1b'. Endogenous controls: Diegert-Masten-Poirier breakdown points
+
+Oster's delta assumes the omitted variable is uncorrelated with the
+controls. Diegert, Masten and Poirier drop that assumption. Their
+`rxbar` compares selection on the omitted variable with selection on a
+set of calibration controls (`compare`), and `cbar` caps how correlated
+the omitted variable may be with those controls (`cbar=1`: no cap).
+`sp.breakdown_frontier` runs it when given data. It computes what Stata
+and R `regsensitivity` compute by default (`rybar = +inf`) and matches
+both to machine precision.
+
+```python
+import numpy as np, pandas as pd, statspai as sp
+rng = np.random.default_rng(0)
+n = 1000
+w1, w2 = rng.normal(size=(2, n))
+x = 0.5 * w1 + 0.5 * w2 + rng.normal(size=n)
+df = pd.DataFrame({"y": 0.4 * x + w1 + rng.normal(size=n),
+                   "x": x, "w1": w1, "w2": w2})
+
+res = sp.breakdown_frontier(data=df, y="y", treat="x",
+                            covariates=["w1", "w2"], cbar=[0, 0.5, 1])
+res.model_info["hypothesis"]           # 'beta > 0'  (beta_medium = 0.39)
+res.model_info["breakdown_frontier"]   # cbar 0: 0.499, 0.5: 0.446, 1: 0.446
+
+sp.breakdown_frontier(data=df, y="y", treat="x", covariates=["w1", "w2"],
+                      rxbar=[0.25, 0.5]).model_info["identified_set"]
+#    rxbar  cbar  lower  upper
+# 0   0.25   1.0  0.198  0.583
+# 1   0.50   1.0 -0.073  0.854
+```
+
+**How to read it.** The conclusion `beta > 0` survives selection on
+unobservables up to 44.6% of selection on `w1` and `w2`. If the omitted
+variable is known to be uncorrelated with them (`cbar=0`), the
+breakdown point rises to 49.9%. Controls that are not comparable to the
+omitted variable (fixed effects, say) go in `covariates` but not in
+`compare`, or in `absorb=` for categorical columns; they are partialled
+out first. `hypothesis="greater"` / `"less"` with `beta=b` tests
+`beta > b` / `beta < b`. The analysis bounds the identified set and
+reports no standard errors (neither reference does). A finite bound on
+the omitted variable's effect on the outcome (`rybar`) is not
+implemented.
+
 ### 1c. E-value (VanderWeele-Ding)
 
 The E-value is the most portable of the four: it needs only the
@@ -734,6 +778,7 @@ For the sensitivity panel of a paper:
 
 All citations resolve to verified entries in `paper.bib`:
 sensemakr [@cinelli2020making]; Oster bounds [@oster2019unobservable];
+DMP regression sensitivity [@diegert2022assessing; @masten2020inference];
 E-value [@vanderweele2017sensitivity; @ding2016sensitivity];
 Rosenbaum bounds [@rosenbaum2002observational];
 marginal sensitivity model [@dorn2023sharp; @zhao2019sensitivity];
