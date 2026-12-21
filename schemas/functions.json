@@ -45765,7 +45765,7 @@
     }
   },
   {
-    "description": "Choo-Siow transferable-utility marriage-market model with logit (type-I extreme value) heterogeneity. From household data or a couples table with singles: the nonparametric joint surplus Phi_xy = log(mu_xy^2 / (mu_x0 mu_0y)) with delta-method SEs, or a parametric Phi = sum_k beta_k phi_k by the weighted Poisson GLM of Galichon and Salanie; .counterfactual() re-solves the equilibrium by IPFP for new type margins or a new surplus. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Singles are not observed -- Phi is then identified only up to additive man- and woman-type terms; this model needs singles; Many empty couple cells with no basis -- pass basis= for a parametric surplus instead of -inf cells.",
+    "description": "Choo-Siow transferable-utility marriage-market model with logit (type-I extreme value) heterogeneity. From household data or a couples table with singles: the nonparametric joint surplus Phi_xy = log(mu_xy^2 / (mu_x0 mu_0y)) with delta-method SEs, or a parametric Phi = sum_k beta_k phi_k by the weighted Poisson GLM of Galichon and Salanie; .counterfactual() re-solves the equilibrium by IPFP for new type margins or a new surplus. Validation: certified parity evidence. Do NOT use when: Singles are not observed -- Phi is then identified only up to additive man- and woman-type terms; this model needs singles; Many empty couple cells with no basis -- pass basis= for a parametric surplus instead of -inf cells.",
     "name": "choo_siow",
     "parameters": {
       "properties": {
@@ -64435,7 +64435,7 @@
     }
   },
   {
-    "description": "Hierarchical Bayes mixed logit: every decision maker has his own coefficients, drawn from a normal, a mixture of normals or a Dirichlet process mixture whose mean may depend on his characteristics (R bayesm::rhierMnlRwMixture and rhierMnlDP, Train's HB mixed logit). Returns unit-level coefficients, the heterogeneity density and choice probabilities for a person or the population. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: One choice per person and little variation in the attributes: the spread of the coefficients then comes from the prior.",
+    "description": "Hierarchical Bayes mixed logit: every decision maker has his own coefficients, drawn from a normal, a mixture of normals or a Dirichlet process mixture whose mean may depend on his characteristics (R bayesm::rhierMnlRwMixture and rhierMnlDP, Train's HB mixed logit). Returns unit-level coefficients, the heterogeneity density and choice probabilities for a person or the population. Validation: certified parity evidence. Do NOT use when: One choice per person and little variation in the attributes: the spread of the coefficients then comes from the prior.",
     "name": "bayes_mixlogit",
     "parameters": {
       "properties": {

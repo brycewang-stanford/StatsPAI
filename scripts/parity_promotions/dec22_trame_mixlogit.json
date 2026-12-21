@@ -1,0 +1,50 @@
+{
+ "choo_siow": {
+  "status": "bit-exact",
+  "evidence_grade": "T2",
+  "reference": "R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "TraME.R": "0.5.1",
+   "nloptr": "2.2.1",
+   "cupid_matching": "1.3"
+  },
+  "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_choo_siow_trame_parity.py",
+   "tests/reference_parity/_fixtures/choo_siow_trame_R.json",
+   "tests/reference_parity/_fixtures/_generate_choo_siow_trame_R.R",
+   "tests/reference_parity/test_choo_siow_cupid_parity.py",
+   "tests/reference_parity/_fixtures/choo_siow_cupid.json"
+  ],
+  "note": "TraME-R does not install as shipped on R 4.5 / macOS arm64 (R's Makeconf links a gfortran runtime under /opt/gfortran); it was built into a private library with FLIBS pointed at R's libgfortran and Homebrew GCC 16's libemutls_w (notes in the generator). Its TU logit model with scale 1 is the Choo-Siow model and its Phi the joint surplus, as in sp.choo_siow. Two tables: cupid's simulated table (X = 5, Y = 4, K = 6, 200,000 households) and one drawn from TraME's equilibrium (X = 6, Y = 5, K = 4, 20,000 households) with an empty couple cell, where the saturated surplus is -inf and the parametric fit still matches. TraME needs the masses on the scale of shares: on raw counts its mme returns status -1 at theta = 0 and its mle does not finish, so the generator divides by the number of men (the estimator is invariant to that scale). TraME's moment-matching estimator (mme) ends on a hard-coded relative change of the objective (nloptr status 3), 7.4e-6 relative from ours, and is bounded at 1e-5 as a non-parity row. TraME reports no covariance; beta's covariance and standard errors rest on cupid_matching (Python, MIT) at 1e-9. Not covered: heteroskedastic or nested-logit variants (the function has none), the standard errors of the saturated surplus against an outside reference."
+ },
+ "bayes_mixlogit": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rhierMnlRwMixture with one normal component, same likelihood and prior (T3: random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart (k = 101..120): every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins, run lengths (from a pilot on k = 201..204) and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec22_mixlogit_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/dec22_mixlogit_py.json",
+   "tests/reference_parity/_fixtures/dec22_mixlogit_R.json",
+   "tests/reference_parity/_fixtures/dec22_mixlogit.csv",
+   "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_data.py",
+   "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_py.py",
+   "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. 150 decision makers x 12 occasions x 3 alternatives, random coefficients on price and feat, no constants; b_i ~ N(mu, Sigma), mu | Sigma ~ N(0, Sigma / 0.01), Sigma ~ IW(5, 5 I) (bayesm's defaults, passed on both sides). 20,000 kept draws after 5,000 of burn-in per run; smallest effective sample size 626 (ours) and 434 (bayesm). 7 quantities: the two means, two sds and the correlation of the normal, and the first decision maker's two coefficients. Largest gap 0.014 posterior sd, largest upper bound 0.034 posterior sd on the means and 0.014 on the log sd ratio; between-seed SD of the posterior means 0.015 to 0.035 posterior sd for ours, 0.019 to 0.049 for bayesm. Stata bayesmixedlogit (Baker, SSC, installed 2026-12-22) was not compared: its prior is fixed (flat mean, inverted Wishart with K df and identity scale in Train's convention) and Baker (2014, Stata Journal 14(3), p. 653) draws the covariance given the sample variance of the units about their own mean with divisor N - 1, a conditional that no prior of the conjugate form used here reproduces. Not covered: several components or a Dirichlet process (bayesm's chain barely mixes there, S screen in tests/reference_parity/test_bayes_choice_parity.py), unit_regressors, x_fixed, non-normal random_dist."
+ }
+}

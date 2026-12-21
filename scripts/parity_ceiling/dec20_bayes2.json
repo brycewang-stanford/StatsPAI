@@ -39,13 +39,6 @@
   "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method.",
   "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters)."
  },
- "bayes_mixlogit": {
-  "kind": "stochastic",
-  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. With a mixture of normals the labels and the weights of the components are not identified, and bayesm's chain barely mixes at its default prior.",
-  "checked": "bayesm 3.1.7 (rhierMnlRwMixture) run for the committed fixture bayes_choice_R.json (Amu = 1, because both sides hardly mix at the default 0.01). `ssc describe bayesmixedlogit` r(0): a Stata sampler exists and was not run. No T3 study was run in this round.",
-  "nearest_reference": "bayesm::rhierMnlRwMixture; SSC bayesmixedlogit (Baker), untried.",
-  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm (S screen); tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke test)."
- },
  "bayes_scale_usage": {
   "kind": "stochastic",
   "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The reference chain is itself unreliable: bayesm::rscaleUsage draws Lambda on a grid that contains singular matrices and stays there once it lands on one.",

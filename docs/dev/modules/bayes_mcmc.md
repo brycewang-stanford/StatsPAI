@@ -33,7 +33,7 @@
 ### Bayesian choice, marketing and hierarchical models
 
 - **选择模型、混合分布与层次模型（2026-12，`mcmc/choice.py`、`mixlogit_hb.py`、`mvn_mix.py`、`nonhomothetic.py`、`scale_usage.py`、`_iv_dp.py`、`_mixed_gibbs.py`）**：长表输入共用 `choice.choice_arrays`（底层是 `regression/_choice_data.prepare_choice`），新增选择模型不要另写一套校验。混合分布的分配一律在分量参数积分掉之后抽（`_mvn_core.NormalMixture`，Neal 算法 3），DP、有限混合、HB logit、DP 误差 IV 共用这一个类。
-- **证据分三层**：小模型精确答案（网格积分、6 个点的全部划分）、Geweke 联合分布检验（`test_bayes_choice_joint_distribution.py`）、与 bayesm / MCMCpack / Stata 长链比较（`test_bayes_choice_parity.py`，按合并的 MC 标准误算 z）。第三层只算 S，不写成「对齐」，没有进 `parity_promotions`。
+- **证据分三层**：小模型精确答案（网格积分、6 个点的全部划分）、Geweke 联合分布检验（`test_bayes_choice_joint_distribution.py`）、与 bayesm / MCMCpack / Stata 长链比较（`test_bayes_choice_parity.py`，按合并的 MC 标准误算 z）。第三层只算 S，不写成「对齐」，没有进 `parity_promotions`。例外是 `bayes_mixlogit` 的单分量 T3 研究（2026-12-22，`test_dec22_mixlogit_seed_equivalence.py`）：对 `rhierMnlRwMixture(ncomp = 1)`，bayesm 默认先验两边显式传入，20 个种子各 2 万次抽样，均值上界 0.034 个后验 sd、log sd 比上界 0.014。Stata `bayesmixedlogit`（Baker，SSC）没有进研究：先验写死（均值平坦，Train 约定下 K 自由度、单位阵的逆 Wishart），而 Baker (2014, p. 653) 抽协方差时用的是单位系数围绕自身均值、除以 N - 1 的样本方差，这个条件分布不对应我们共轭先验里的任何一个。多分量 / DP / unit_regressors / x_fixed / 非正态分布仍只有 S 筛查。
 - **Geweke 检验不是万能的**：故意删掉刻度使用模型里曲率步的 Jacobian，联合检验没有发现，固定其余参数后对网格条件后验的检验差 55 个标准误。改采样器的某一步时给这一步单独写条件分布检验。
 - **`bayes_mixed` 的 `delta_prior` 按 D 缩放**：`vec(Delta) | D ~ N(0, D ⊗ A^-1)` 带一个 `|D|^(-k/2)` 因子，等于平坦先验加上 k 个自由度（k = 1 + unit_regressors 个数）。与公式里直接写交互项的结果差一点是先验不同，不是 bug，测试里用这个恒等式。
 - **DP 混合的矩只对已占用的簇求**：把基测度的原子算进去，`mean_precision=0.01` 时协方差大到没有意义。

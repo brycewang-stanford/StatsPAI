@@ -27,16 +27,16 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against R/Stata** | bit-exact | 835 |
-| | aligned | 384 |
-| | **subtotal** | **1219** |
-| | of which the same numbers (T2) | 1162 |
-| | of which seed-replicated equivalence (T3, see below) | 56 |
+| **Compared against R/Stata** | bit-exact | 836 |
+| | aligned | 385 |
+| | **subtotal** | **1221** |
+| | of which the same numbers (T2) | 1163 |
+| | of which seed-replicated equivalence (T3, see below) | 57 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 61 |
-| **No external software reference** | analytical-only (T1) | 163 |
+| **No external software reference** | analytical-only (T1) | 161 |
 | | external-replication (published numbers) | 8 |
-| | **subtotal** | **171** |
+| | **subtotal** | **169** |
 | No numerical evidence yet | unverified | 888 |
 
 **Seed-replicated equivalence.** Two random estimators cannot return the same number, because the generators of R, Stata and NumPy differ. Those rows compare the distribution over seeds on the same data, against the equivalence margin stated in the row or its test. They are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output.
@@ -49,10 +49,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 1208 | 1353 | 1355 | 89.2% |
+| estimator callables | 1210 | 1353 | 1355 | 89.3% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 9 | 656 | 0.0% |
-| **all registered** | 1219 | 1390 | 2278 | 53.5% |
+| **all registered** | 1221 | 1390 | 2278 | 53.6% |
 
 ### Coverage by estimator family
 
@@ -63,7 +63,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | causal | 337 | 391 | 393 |
 | timeseries | 125 | 127 | 127 |
 | regression | 109 | 110 | 110 |
-| bayes | 74 | 88 | 88 |
+| bayes | 75 | 88 | 88 |
 | inference | 83 | 86 | 86 |
 | panel | 57 | 60 | 60 |
 | diagnostics | 55 | 57 | 57 |
@@ -73,7 +73,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | postestimation | 25 | 25 | 25 |
 | decomposition | 24 | 25 | 25 |
 | network | 23 | 24 | 24 |
-| structural | 12 | 20 | 20 |
+| structural | 13 | 20 | 20 |
 | mendelian | 18 | 20 | 20 |
 | epi | 17 | 18 | 18 |
 | multivariate | 15 | 15 | 15 |
@@ -106,7 +106,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | synth | 0 | 1 | 1 |
 | iv | 0 | 1 | 1 |
 
-## bit-exact — 835 functions
+## bit-exact — 836 functions
 
 Machine-tolerance agreement with a named R/Stata reference.
 
@@ -198,6 +198,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `cfregress` | Stata gmm, onestep, on the control-function moment system written out (Stata 18.0 has no cfregress) | Stata 18.0 MP | coefficients 1e-10 relative (observed 1e-15), standard errors and the exogeneity test 1e-9 (observed 9e-13; gmm differentiates numerically) | — / — | [`test_pc_regression_models_parity.py`](../tests/reference_parity/test_pc_regression_models_parity.py) (+1) |
 | `cgs_continuous_did` | contdid::cont_did | R 4.5.2; contdid 0.1.3 | rel_est<=1e-06 | 2.7e-14 / — | [`80_contdid.py`](../tests/r_parity/80_contdid.py) (+1) |
 | `check_zeroinflation` | R performance::check_zeroinflation (Poisson), MASS::glm.nb + dnbinom (NB2); Stata poisson / nbreg, predict pr(0) | R 4.5.2; performance 0.16.0; MASS 7.3.65; Stata 18.0 MP | expected number of zeros 1e-9 relative against Stata (observed 8e-15), 1e-8 against glm.nb (observed 2e-11, where its alternating iterations stop) | — / — | [`test_pc_regression_models_parity.py`](../tests/reference_parity/test_pc_regression_models_parity.py) (+2) |
+| `choo_siow` | R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance | R 4.5.2; TraME.R 0.5.1; nloptr 2.2.1; cupid_matching 1.3 | beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM | — / — | [`test_choo_siow_trame_parity.py`](../tests/reference_parity/test_choo_siow_trame_parity.py) (+4) |
 | `chow_test` | R strucchange::sctest(type = 'Chow', point =) (F form); Stata 18 estat sbknown (Wald form) | R 4.5.2; strucchange 1.5.4; Stata 18 | F statistic 1e-9, p-value 1e-8 (R); chi-squared 1e-7, p-value 1e-6 (Stata) | — / — | [`test_dynamic_modelling_parity.py`](../tests/reference_parity/test_dynamic_modelling_parity.py) (+1) |
 | `ci` | Stata ci means / variances / proportions; R t.test, DescTools::VarCI, DescTools::BinomCI | R 4.5.2; DescTools 0.99.60; stata 18 | interval ends and standard error 1e-10 relative (observed 1e-15) | — / — | [`test_inference_dec20_parity.py`](../tests/reference_parity/test_inference_dec20_parity.py) (+4) |
 | `clark_west` | R forecastdom::cw_test (no lags); Stata 18 newey on the adjusted loss differential (lags 0 and 3) | R 4.5.2; forecastdom 0.1.1; Stata 18 | 1e-9 relative on the statistic, its standard error and the mean; p-value 1e-8 | — / — | [`test_dec20_ts2_parity.py`](../tests/reference_parity/test_dec20_ts2_parity.py) (+2) |
@@ -948,7 +949,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `zivot_andrews` | urca::ur.za | R 4.5.2; urca 1.3.4 | minimum t statistic, the path over break dates and the regression at the break 1e-7 rel; break date equal | — / — | [`test_zivot_andrews_parity.py`](../tests/reference_parity/test_zivot_andrews_parity.py) (+1) |
 | `ztest` | Stata ztest; R BSDA::z.test | R 4.5.2; BSDA 1.2.2; stata 18 | z, standard error and interval 1e-10 relative; Stata's two-sided p-value of 9e-7 at 1e-7 (it is formed by subtraction) | — / — | [`test_inference_dec20_parity.py`](../tests/reference_parity/test_inference_dec20_parity.py) (+4) |
 
-## aligned — 384 functions
+## aligned — 385 functions
 
 Agreement within a documented, pre-registered looser tolerance.
 
@@ -996,6 +997,7 @@ Agreement within a documented, pre-registered looser tolerance.
 | `bayes_ivreg` | R bayesm::rivGibbs, same model and priors (T3: Gibbs samplers on both sides) | R 4.5.2; bayesm 3.1.7 | T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated | — / — | [`test_bayes2_seed_equivalence.py`](../tests/reference_parity/test_bayes2_seed_equivalence.py) (+2) |
 | `bayes_method_comparison` | JAGS, the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3) | R 4.5.2; rjags 5.6; JAGS 5.0.3 | T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run | — / — | [`test_bayes3_seed_equivalence.py`](../tests/reference_parity/test_bayes3_seed_equivalence.py) (+2) |
 | `bayes_mixed` | R bayesm::rhierLinearModel, same model and priors (T3: Gibbs samplers on both sides) | R 4.5.2; bayesm 3.1.7 | T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated | — / — | [`test_bayes2_seed_equivalence.py`](../tests/reference_parity/test_bayes2_seed_equivalence.py) (+2) |
+| `bayes_mixlogit` | R bayesm::rhierMnlRwMixture with one normal component, same likelihood and prior (T3: random on both sides) | R 4.5.2; bayesm 3.1.7 | T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart (k = 101..120): every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins, run lengths (from a pilot on k = 201..204) and seeds were committed before the study was run | — / — | [`test_dec22_mixlogit_seed_equivalence.py`](../tests/reference_parity/test_dec22_mixlogit_seed_equivalence.py) (+6) |
 | `bayes_mixture` | R bayesm::rnmixGibbs, same model and priors (T3: Gibbs samplers on both sides) | R 4.5.2; bayesm 3.1.7 | T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run | — / — | [`test_bayes3_seed_equivalence.py`](../tests/reference_parity/test_bayes3_seed_equivalence.py) (+2) |
 | `bayes_mnprobit` | R bayesm::rmnpGibbs, same model and prior on the unidentified parameters | R 4.5.2; bayesm 3.1.7 | T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run | — / — | [`test_seed1_seed_equivalence.py`](../tests/reference_parity/test_seed1_seed_equivalence.py) (+5) |
 | `bayes_mte` | Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3) | R 4.5.2; rstan 2.32.7 | T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run | — / — | [`test_bayescomp_seed_equivalence.py`](../tests/reference_parity/test_bayescomp_seed_equivalence.py) (+8) |
@@ -1354,7 +1356,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `refute` | [`test_ness_causal_ai.py`](../tests/external_parity/test_ness_causal_ai.py) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 163 functions
+## analytical-only — 161 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -1378,7 +1380,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `bayes_impute_po` | [`test_bayes2_exact_posterior.py`](../tests/reference_parity/test_bayes2_exact_posterior.py) |
 | `bayes_ivqr` | [`test_bayes2_exact_posterior.py`](../tests/reference_parity/test_bayes2_exact_posterior.py) |
 | `bayes_measurement_error` | [`test_bayes2_exact_posterior.py`](../tests/reference_parity/test_bayes2_exact_posterior.py) |
-| `bayes_mixlogit` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) |
 | `bayes_mswitch` | [`test_ts1_bayes_known_truth.py`](../tests/reference_parity/test_ts1_bayes_known_truth.py) |
 | `bayes_nhlogit` | [`test_bayes2_exact_posterior.py`](../tests/reference_parity/test_bayes2_exact_posterior.py) |
 | `bayes_scale_usage` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) |
@@ -1401,7 +1402,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `cevae` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `cfrnet` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `check_absorbing` | [`test_absorbing_reference.py`](../tests/reference_parity/test_absorbing_reference.py) |
-| `choo_siow` | [`test_choo_siow_cupid_parity.py`](../tests/reference_parity/test_choo_siow_cupid_parity.py) |
 | `coint_level_shift` | [`test_var_extensions_parity.py`](../tests/reference_parity/test_var_extensions_parity.py) |
 | `compare_event_study_conventions` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `conformal_debiased_ml` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
@@ -1524,15 +1524,14 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `wooldridge_prod` | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
 | `xlearner` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
 
-## Why 147 functions carry no R / Stata grade
+## Why 145 functions carry no R / Stata grade
 
 A known-truth grade says a number is right. It does not say why nobody compared it with R or Stata. This ledger does, one function at a time, with what was checked. Source: `scripts/parity_ceiling/*.json`; `sp.parity_status(name)` returns the same entry under `no_cross_language`.
 
 | reason | functions |
 | --- | ---: |
 | `no_reference`: no R or Stata implementation of the method was found | 49 |
-| `reference_unavailable`: a reference exists but could not be run on the reference machine | 1 |
-| `stochastic`: random by construction, with no deterministic core left to pin | 23 |
+| `stochastic`: random by construction, with no deterministic core left to pin | 22 |
 | `different_estimand`: the nearest reference computes a documented different quantity | 14 |
 | `python_reference_only`: the only reference is another Python library | 13 |
 | `not_numeric`: orchestration, protocol or simulation with no estimate of its own | 47 |
@@ -1591,18 +1590,11 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `synth_power` | analytical-only | A simulation of StatsPAI's own design: it injects a constant effect into the treated unit's post-period gaps, adds random noise and counts how often the placebo rank test rejects. No R or Stata package implements this procedure, and its output is random by construction. Nearest reference: GeoLift::GeoLiftPower (conformal test over lookback windows). | CRAN metadata search for packages matching 'synthetic control' and 'power' or 'detectable': EventStudy and rdborrow, neither a synthetic-control power routine. `ssc describe synth_power` r(601), `ssc describe scpower` r(601). GeoLift 2.7.5 (installed and run in this round) has GeoLiftPower, which simulates effects over historical windows and tests them with conformal inference: another test and another simulation design. Evidence: tests/reference_parity/test_synth_rest_R_parity.py (power is 0 when the placebo test cannot reject at the given alpha, 1 for a huge effect) and tests/reference_parity/test_oct2026_fifth_pass.py. The placebo test whose power it reports is graded through sp.synth. |
 | `synth_survival` | analytical-only | A synthetic control fitted to survival curves on the complementary log-log scale. It is StatsPAI's own construction (the docstring says it is not the estimator of Han and Shah), and no R or Stata package implements it or the Han-Shah estimator. | CRAN metadata search for packages matching 'synthetic', 'control' and 'survival': only eyeprocess, unrelated. psc ('personalised synthetic controls') fits a parametric survival model to external controls, another method. `ssc describe synthsurv` r(601). Evidence: tests/reference_parity/test_dec20_synth_R_parity.py: weights, counterfactual survival curve and gap against quadprog::solve.QP on the complementary log-log scale at 1e-9 (a check of the arithmetic, not a parity grade). tests/reference_parity/test_synth_rest_R_parity.py: an exact-copy identity and the construction of the placebo band. |
 
-### `reference_unavailable` — 1 functions
-
-| function | grade | why | what was checked |
-| --- | --- | --- | --- |
-| `choo_siow` | analytical-only | The one R implementation of the Choo-Siow model, TraME-R (Galichon and co-authors, GitHub only, last pushed 2018), does not build on this machine. The function is compared instead with cupid_matching, the Python package of Galichon and Salanie. Nearest reference: cupid_matching 1.3 (Python, MIT); TraME-R 0.5.1 (R, GPL-2, unmaintained) | remotes::install_github('TraME-Project/TraME-R') into a private library on R 4.5.2 / macOS arm64: version 0.5.1 compiles and then fails at link time with `ld: library 'emutls_w' not found` (its Makevars asks for a gfortran runtime that is not installed), after its dependency snowfall was installed. TraME-Project/TraME is the C++ library, not an R package. tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): 'marriage market\|matching market\|transferable utility' matches CoopGame, MarketMatching, TUGLab, none of which estimates the Choo-Siow model. Stata: `ssc describe choosiow` r(601), `ssc describe marriage` r(601); `search Choo Siow, all` and `search marriage market, all` list no package. Evidence: tests/reference_parity/test_choo_siow_cupid_parity.py: beta and its covariance against cupid's Poisson GLM at 1e-9, the IPFP equilibrium at 1e-10, the nonparametric surplus at 1e-12, known-truth recovery. |
-
-### `stochastic` — 23 functions
+### `stochastic` — 22 functions
 
 | function | grade | why | what was checked |
 | --- | --- | --- | --- |
 | `bandit_experiment` | analytical-only | A simulator: it draws each period's arm with NumPy from the probabilities of its allocation rule, so a run cannot equal a run of an R simulator. Its deterministic core is the rule itself, which is sp.bandit_allocate and is compared with R there. Nearest reference: banditsCI::run_experiment (simulated Thompson probabilities, R generator). | banditsCI 1.0.0 (run_experiment) and bandit 0.5.1 are installed and run; banditsCI::run_experiment draws arms with R's generator and computes Thompson probabilities by Monte Carlo draws (draw_thompson), so neither its paths nor its probabilities are a deterministic reference. whatifbandit 1.0.3 (CRAN) re-simulates recorded experiments, a different task. `ssc describe bandit` r(601). Evidence: tests/reference_parity/test_dec20_design1_parity.py::test_bandit_experiment_records_these_probabilities (the probabilities recorded each period equal sp.bandit_allocate on the history, which is pinned to bandit::best_binomial_bandit and mvtnorm); tests/reference_parity/test_oct2026_reanchor_known_truth.py (recorded probabilities for every rule, arms drawn with them, rewards read from a potential-outcome table). |
-| `bayes_mixlogit` | analytical-only | A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. With a mixture of normals the labels and the weights of the components are not identified, and bayesm's chain barely mixes at its default prior. Nearest reference: bayesm::rhierMnlRwMixture; SSC bayesmixedlogit (Baker), untried. | bayesm 3.1.7 (rhierMnlRwMixture) run for the committed fixture bayes_choice_R.json (Amu = 1, because both sides hardly mix at the default 0.01). `ssc describe bayesmixedlogit` r(0): a Stata sampler exists and was not run. No T3 study was run in this round. Evidence: tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm (S screen); tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke test). |
 | `bayes_nhlogit` | analytical-only | A Hamiltonian Monte Carlo sampler: every reported number is a Monte Carlo average. bayesm ships the likelihood and a simulator (llnhlogit, simnhlogit) but no sampler, so the posterior was written in Stan and compared over seeds, and the study failed its margin twice. The standard deviation of one intercept, whose posterior has a long narrow tail that a chain visits rarely, was not shown to agree within 5 percent. Nearest reference: bayesm::llnhlogit (likelihood only), matched at 1e-8; a Stan program of the same posterior, not within the margin on one standard deviation. | bayesm 3.1.7: the index lists llnhlogit and simnhlogit and no posterior sampler. rstan 2.32.7, 20 runs per side, margins of 0.1 posterior sd on the means and 5 percent on the sds fixed before the first run. First study: upper bound 0.066 on the log sd of alpha:c against 0.05, because one StatsPAI chain repeated a tail point 343 times; the sampler was repaired. Second study, new seeds and 12,000 draws a run: means within 0.033 posterior sd for all seven parameters, log sds within 0.022 for six, 0.058 for alpha:c (gap 0.029, standard error 0.017). No third study was run. Evidence: tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_nhlogit_likelihood_against_bayesm (likelihood); tests/reference_parity/test_bayescomp_seed_equivalence.py::test_nhlogit_study_fails_on_one_sd (the second study as it came out); tests/test_bayes_choice.py (posterior by importance sampling, gradient, ordinary-logit limit, return from the tail). |
 | `bayes_scale_usage` | analytical-only | A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The reference chain is itself unreliable: bayesm::rscaleUsage draws Lambda on a grid that contains singular matrices and stays there once it lands on one. Nearest reference: bayesm::rscaleUsage. | bayesm 3.1.7 (rscaleUsage) run for the committed fixture bayes_choice_R.json as many short chains, discarding those stuck at a singular Lambda (recorded in docs/dev/modules/bayes_mcmc.md). A seed-replication study would inherit that defect. Evidence: tests/reference_parity/test_bayes_choice_parity.py::test_scale_usage_against_rscaleusage (S screen); conditional-distribution test of the curvature step in tests/test_bayes_choice.py. |
 | `causal_bert` | analytical-only | A neural estimator: per fold it trains a document encoder with a propensity head and two outcome heads by stochastic gradient descent. The fitted nuisances depend on initial weights, batch order and the PyTorch build, and no R or Stata implementation exists (the authors' code and its ports are Python). Nearest reference: R AIPW::AIPW_nuis computes the augmented inverse-probability score from given nuisances; it has no text model. | tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description: nothing for 'causal bert' or 'text as treatment' (the five hits for text and confounding are unrelated packages); the published implementations are blei-lab/causal-text-embeddings (TensorFlow) and rpryzant/causal-bert-pytorch, both Python. Stata 18: `ssc describe causalbert` and `ssc describe textfx` r(601); `search text as treatment, all` lists nothing related. PyTorch is not installed in the project environment, so the network itself was not run in this session. The deterministic last step was pinned: with the learner replaced by stored nuisance values, the ATE and its standard error equal R AIPW::AIPW_nuis (0.6.9.3) to 1e-12 at two trimming bounds. AIPW's ATT row is a different estimator (1.577 against 1.614 for this moment on a trial data set), so the ATT score is checked as an identity. Evidence: tests/reference_parity/test_causal_bert_score_parity.py (score, trimming, influence-function standard error against R AIPW; ATT moment identity) and tests/test_neural_graph_text.py (known-truth recovery with fixed embeddings and with a fine-tuned encoder; needs PyTorch). |

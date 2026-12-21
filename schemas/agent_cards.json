@@ -101997,22 +101997,32 @@
     ],
     "category": "structural",
     "cost_profile": "",
-    "description": "Choo-Siow transferable-utility marriage-market model with logit (type-I extreme value) heterogeneity. From household data or a couples table with singles: the nonparametric joint surplus Phi_xy = log(mu_xy^2 / (mu_x0 mu_0y)) with delta-method SEs, or a parametric Phi = sum_k beta_k phi_k by the weighted Poisson GLM of Galichon and Salanie; .counterfactual() re-solves the equilibrium by IPFP for new type margins or a new surplus. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Singles are not observed -- Phi is then identified only up to additive man- and woman-type terms; this model needs singles; Many empty couple cells with no basis -- pass basis= for a parametric surplus instead of -inf cells.",
+    "description": "Choo-Siow transferable-utility marriage-market model with logit (type-I extreme value) heterogeneity. From household data or a couples table with singles: the nonparametric joint surplus Phi_xy = log(mu_xy^2 / (mu_x0 mu_0y)) with delta-method SEs, or a parametric Phi = sum_k beta_k phi_k by the weighted Poisson GLM of Galichon and Salanie; .counterfactual() re-solves the equilibrium by IPFP for new type margins or a new surplus. Validation: certified parity evidence. Do NOT use when: Singles are not observed -- Phi is then identified only up to additive man- and woman-type terms; this model needs singles; Many empty couple cells with no basis -- pass basis= for a parametric surplus instead of -inf cells.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T2",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "TraME.R": "0.5.1",
+        "cupid_matching": "1.3",
+        "nloptr": "2.2.1"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
       "tests": [
-        "tests/reference_parity/test_choo_siow_cupid_parity.py"
+        "tests/reference_parity/test_choo_siow_trame_parity.py",
+        "tests/reference_parity/_fixtures/choo_siow_trame_R.json",
+        "tests/reference_parity/_fixtures/_generate_choo_siow_trame_R.R",
+        "tests/reference_parity/test_choo_siow_cupid_parity.py",
+        "tests/reference_parity/_fixtures/choo_siow_cupid.json"
       ],
-      "tolerance": ""
+      "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM"
     },
     "example": "sp.choo_siow(df, man=\"husband_educ\", woman=\"wife_educ\").counterfactual(new_margins=(men, women))",
     "failure_modes": [
@@ -102091,7 +102101,7 @@
       }
     },
     "signature": {
-      "description": "Choo-Siow transferable-utility marriage-market model with logit (type-I extreme value) heterogeneity. From household data or a couples table with singles: the nonparametric joint surplus Phi_xy = log(mu_xy^2 / (mu_x0 mu_0y)) with delta-method SEs, or a parametric Phi = sum_k beta_k phi_k by the weighted Poisson GLM of Galichon and Salanie; .counterfactual() re-solves the equilibrium by IPFP for new type margins or a new surplus. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Singles are not observed -- Phi is then identified only up to additive man- and woman-type terms; this model needs singles; Many empty couple cells with no basis -- pass basis= for a parametric surplus instead of -inf cells.",
+      "description": "Choo-Siow transferable-utility marriage-market model with logit (type-I extreme value) heterogeneity. From household data or a couples table with singles: the nonparametric joint surplus Phi_xy = log(mu_xy^2 / (mu_x0 mu_0y)) with delta-method SEs, or a parametric Phi = sum_k beta_k phi_k by the weighted Poisson GLM of Galichon and Salanie; .counterfactual() re-solves the equilibrium by IPFP for new type margins or a new surplus. Validation: certified parity evidence. Do NOT use when: Singles are not observed -- Phi is then identified only up to additive man- and woman-type terms; this model needs singles; Many empty couple cells with no basis -- pass basis= for a parametric surplus instead of -inf cells.",
       "name": "choo_siow",
       "parameters": {
         "properties": {
@@ -102149,9 +102159,9 @@
     "validation_notes": [
       "tests/reference_parity/test_choo_siow_cupid_parity.py: beta and its covariance vs cupid_matching 1.3 (MIT) with a Newton solver to 1e-9; IPFP equilibrium to 1e-10",
       "tests/test_choo_siow.py: identities (margins, moment matching, saturated basis = nonparametric) and a Gumbel large-market simulation recovering Phi",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_choo_siow_cupid_parity.py"
+      "Cross-language parity (bit-exact) vs R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance [R version 4.5.2 (2025-10-31), TraME.R 0.5.1, cupid_matching 1.3, nloptr 2.2.1]; tolerance beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM -- tests/reference_parity/test_choo_siow_trame_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -143280,22 +143290,32 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Hierarchical Bayes mixed logit: every decision maker has his own coefficients, drawn from a normal, a mixture of normals or a Dirichlet process mixture whose mean may depend on his characteristics (R bayesm::rhierMnlRwMixture and rhierMnlDP, Train's HB mixed logit). Returns unit-level coefficients, the heterogeneity density and choice probabilities for a person or the population. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: One choice per person and little variation in the attributes: the spread of the coefficients then comes from the prior.",
+    "description": "Hierarchical Bayes mixed logit: every decision maker has his own coefficients, drawn from a normal, a mixture of normals or a Dirichlet process mixture whose mean may depend on his characteristics (R bayesm::rhierMnlRwMixture and rhierMnlDP, Train's HB mixed logit). Returns unit-level coefficients, the heterogeneity density and choice probabilities for a person or the population. Validation: certified parity evidence. Do NOT use when: One choice per person and little variation in the attributes: the spread of the coefficients then comes from the prior.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R bayesm::rhierMnlRwMixture with one normal component, same likelihood and prior (T3: random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bayesm": "3.1.7"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes_choice_parity.py"
+        "tests/reference_parity/test_dec22_mixlogit_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/dec22_mixlogit_py.json",
+        "tests/reference_parity/_fixtures/dec22_mixlogit_R.json",
+        "tests/reference_parity/_fixtures/dec22_mixlogit.csv",
+        "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_data.py",
+        "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_py.py",
+        "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_R.R"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart (k = 101..120): every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins, run lengths (from a pilot on k = 201..204) and seeds were committed before the study was run"
     },
     "example": "sp.bayes_mixlogit(df, \"choice\", \"case\", x_random=[\"price\", \"feat\"], alt=\"brand\", panel_id=\"person\", seed=1)",
     "failure_modes": [
@@ -143368,7 +143388,7 @@
       }
     },
     "signature": {
-      "description": "Hierarchical Bayes mixed logit: every decision maker has his own coefficients, drawn from a normal, a mixture of normals or a Dirichlet process mixture whose mean may depend on his characteristics (R bayesm::rhierMnlRwMixture and rhierMnlDP, Train's HB mixed logit). Returns unit-level coefficients, the heterogeneity density and choice probabilities for a person or the population. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: One choice per person and little variation in the attributes: the spread of the coefficients then comes from the prior.",
+      "description": "Hierarchical Bayes mixed logit: every decision maker has his own coefficients, drawn from a normal, a mixture of normals or a Dirichlet process mixture whose mean may depend on his characteristics (R bayesm::rhierMnlRwMixture and rhierMnlDP, Train's HB mixed logit). Returns unit-level coefficients, the heterogeneity density and choice probabilities for a person or the population. Validation: certified parity evidence. Do NOT use when: One choice per person and little variation in the attributes: the spread of the coefficients then comes from the prior.",
       "name": "bayes_mixlogit",
       "parameters": {
         "properties": {
@@ -143564,11 +143584,12 @@
     "validation_notes": [
       "tests/reference_parity/test_bayes_choice_parity.py: population moments, Delta and unit coefficients within Monte Carlo error of bayesm::rhierMnlRwMixture (one and two components) and rhierMnlDP.",
       "tests/reference_parity/test_bayes_choice_joint_distribution.py: joint-distribution test of the sampler.",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes_choice_parity.py",
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R bayesm::rhierMnlRwMixture with one normal component, same likelihood and prior (T3: random on both sides) [R version 4.5.2 (2025-10-31), bayesm 3.1.7]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart (k = 101..120): every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins, run lengths (from a pilot on k = 201..204) and seeds were committed before the study was run -- tests/reference_parity/test_dec22_mixlogit_seed_equivalence.py",
+      "tests/reference_parity/test_bayes_choice_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_bayes_choice_parity.py",
       "API/unit contract evidence: tests/test_bayes_choice.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,

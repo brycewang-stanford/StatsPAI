@@ -61,13 +61,6 @@
       "nearest_reference": "brms me() terms (different exposure model and priors); a hand-written Stan or bayesmh program of the same model could serve a T3 study and was not written.",
       "reason": "No R package or Stata command fits this three-part model (outcome, classical measurement error with replicates or a known error sd, and a regression of the true covariate on the error-free ones) as one posterior with these priors."
     },
-    "bayes_mixlogit": {
-      "checked": "bayesm 3.1.7 (rhierMnlRwMixture) run for the committed fixture bayes_choice_R.json (Amu = 1, because both sides hardly mix at the default 0.01). `ssc describe bayesmixedlogit` r(0): a Stata sampler exists and was not run. No T3 study was run in this round.",
-      "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm (S screen); tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke test).",
-      "kind": "stochastic",
-      "nearest_reference": "bayesm::rhierMnlRwMixture; SSC bayesmixedlogit (Baker), untried.",
-      "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. With a mixture of normals the labels and the weights of the components are not identified, and bayesm's chain barely mixes at its default prior."
-    },
     "bayes_mswitch": {
       "checked": "2026-12-20: Stata 18 `bayes: mswitch dr price` returns r(198); `ssc describe mswitch` r(601). CRAN packages whose title or description matches 'Markov switching' (tools::CRAN_package_db): MSARM 1.0.1 (description read: EM algorithm of Hamilton 1990), MSwM 1.5, MSTest 0.1.9, NTS 1.1.3, MSGARCH 2.51, MSGARCHelm 0.1.0, SBAGM 0.1.0; none is titled or described as a Bayesian sampler for a Markov-switching regression, and the last three are GARCH models. MSBVAR is not on CRAN (available.packages).",
       "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (posterior means within 4 Monte Carlo standard errors of the exact posterior of a ten-observation series, by enumeration of all 1024 state paths with quadrature; added in this round); tests/test_bayes_ts_exact.py (the same with switching variances and the ergodic initial distribution).",
@@ -226,13 +219,6 @@
       "kind": "not_numeric",
       "nearest_reference": "R fect 2.4.1 handles reverting treatment in estimation; tests/reference_parity/test_absorbing_reference.py pins the consequence of ignoring a reversal against fect's ATT on a committed panel.",
       "reason": "A data check, not an estimator: it reports whether a 0/1 treatment column ever switches back to 0 within a unit, and how many units and rows do. There is no estimate or standard error to compare."
-    },
-    "choo_siow": {
-      "checked": "remotes::install_github('TraME-Project/TraME-R') into a private library on R 4.5.2 / macOS arm64: version 0.5.1 compiles and then fails at link time with `ld: library 'emutls_w' not found` (its Makevars asks for a gfortran runtime that is not installed), after its dependency snowfall was installed. TraME-Project/TraME is the C++ library, not an R package. tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): 'marriage market|matching market|transferable utility' matches CoopGame, MarketMatching, TUGLab, none of which estimates the Choo-Siow model. Stata: `ssc describe choosiow` r(601), `ssc describe marriage` r(601); `search Choo Siow, all` and `search marriage market, all` list no package.",
-      "evidence": "tests/reference_parity/test_choo_siow_cupid_parity.py: beta and its covariance against cupid's Poisson GLM at 1e-9, the IPFP equilibrium at 1e-10, the nonparametric surplus at 1e-12, known-truth recovery.",
-      "kind": "reference_unavailable",
-      "nearest_reference": "cupid_matching 1.3 (Python, MIT); TraME-R 0.5.1 (R, GPL-2, unmaintained)",
-      "reason": "The one R implementation of the Choo-Siow model, TraME-R (Galichon and co-authors, GitHub only, last pushed 2018), does not build on this machine. The function is compared instead with cupid_matching, the Python package of Galichon and Salanie."
     },
     "coint_level_shift": {
       "checked": "2026-12-20, R 4.5.2, urca 1.3-4: (1) help(cajolst) documents one adjusted data matrix (slot x) for all ranks; (2) on tests/reference_parity/_fixtures/svec_urca.json the break dates agree and the trace statistics do not; (3) simulation frozen in _fixtures/dec20_ts2_R.json (cajolst_size, generator _generate_dec20_ts2_R.R): two independent random walks, 100 periods, level shift at period 61, K = 2, 400 draws, 3 failed inside cajolst: it rejects rank 0 at the 5 percent level in 301 of 397 (75.8 percent). No other implementation found: CRAN package database searched for 'level shift' (makicoint, publishTC, StructuralDecompose, tsoutliers, VBphenoR: none is this test); Stata 18: `search Saikkonen, all` returns one package, xtpvarcoint (a panel VAR module, not this test); `ssc describe cajolst` r(601); `ssc describe lstcoint` r(601).",
@@ -3945,21 +3931,38 @@
       "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated"
     },
     {
-      "function": "bayes_mixlogit",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes_choice_parity.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_mixlogit",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. 150 decision makers x 12 occasions x 3 alternatives, random coefficients on price and feat, no constants; b_i ~ N(mu, Sigma), mu | Sigma ~ N(0, Sigma / 0.01), Sigma ~ IW(5, 5 I) (bayesm's defaults, passed on both sides). 20,000 kept draws after 5,000 of burn-in per run; smallest effective sample size 626 (ours) and 434 (bayesm). 7 quantities: the two means, two sds and the correlation of the normal, and the first decision maker's two coefficients. Largest gap 0.014 posterior sd, largest upper bound 0.034 posterior sd on the means and 0.014 on the log sd ratio; between-seed SD of the posterior means 0.015 to 0.035 posterior sd for ours, 0.019 to 0.049 for bayesm. Stata bayesmixedlogit (Baker, SSC, installed 2026-12-22) was not compared: its prior is fixed (flat mean, inverted Wishart with K df and identity scale in Train's convention) and Baker (2014, Stata Journal 14(3), p. 653) draws the covariance given the sample variance of the units about their own mean with divisor N - 1, a conditional that no prior of the conjugate form used here reproduces. Not covered: several components or a Dirichlet process (bayesm's chain barely mixes there, S screen in tests/reference_parity/test_bayes_choice_parity.py), unit_regressors, x_fixed, non-normal random_dist."
+      ],
+      "reference": "R bayesm::rhierMnlRwMixture with one normal component, same likelihood and prior (T3: random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bayesm": "3.1.7"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_dec22_mixlogit_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/dec22_mixlogit_py.json",
+        "tests/reference_parity/_fixtures/dec22_mixlogit_R.json",
+        "tests/reference_parity/_fixtures/dec22_mixlogit.csv",
+        "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_data.py",
+        "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_py.py",
+        "tests/reference_parity/_fixtures/_generate_dec22_mixlogit_R.R"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart (k = 101..120): every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins, run lengths (from a pilot on k = 201..204) and seeds were committed before the study was run"
     },
     {
       "additional_tests": [
@@ -7190,21 +7193,35 @@
       "tolerance": "expected number of zeros 1e-9 relative against Stata (observed 8e-15), 1e-8 against glm.nb (observed 2e-11, where its alternating iterations stop)"
     },
     {
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T2",
       "function": "choo_siow",
       "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+        "TraME-R does not install as shipped on R 4.5 / macOS arm64 (R's Makeconf links a gfortran runtime under /opt/gfortran); it was built into a private library with FLIBS pointed at R's libgfortran and Homebrew GCC 16's libemutls_w (notes in the generator). Its TU logit model with scale 1 is the Choo-Siow model and its Phi the joint surplus, as in sp.choo_siow. Two tables: cupid's simulated table (X = 5, Y = 4, K = 6, 200,000 households) and one drawn from TraME's equilibrium (X = 6, Y = 5, K = 4, 20,000 households) with an empty couple cell, where the saturated surplus is -inf and the parametric fit still matches. TraME needs the masses on the scale of shares: on raw counts its mme returns status -1 at theta = 0 and its mle does not finish, so the generator divides by the number of men (the estimator is invariant to that scale). TraME's moment-matching estimator (mme) ends on a hard-coded relative change of the objective (nloptr status 3), 7.4e-6 relative from ours, and is bounded at 1e-5 as a non-parity row. TraME reports no covariance; beta's covariance and standard errors rest on cupid_matching (Python, MIT) at 1e-9. Not covered: heteroskedastic or nested-logit variants (the function has none), the standard errors of the saturated surplus against an outside reference."
       ],
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "TraME.R": "0.5.1",
+        "cupid_matching": "1.3",
+        "nloptr": "2.2.1"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
       "test": [
-        "tests/reference_parity/test_choo_siow_cupid_parity.py"
+        "tests/reference_parity/test_choo_siow_trame_parity.py",
+        "tests/reference_parity/_fixtures/choo_siow_trame_R.json",
+        "tests/reference_parity/_fixtures/_generate_choo_siow_trame_R.R",
+        "tests/reference_parity/test_choo_siow_cupid_parity.py",
+        "tests/reference_parity/_fixtures/choo_siow_cupid.json"
       ],
-      "tolerance": ""
+      "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM"
     },
     {
       "additional_tests": [
