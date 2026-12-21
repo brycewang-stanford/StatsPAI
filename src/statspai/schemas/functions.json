@@ -34609,7 +34609,7 @@
     }
   },
   {
-    "description": "Hierarchical Bayesian Causal Forest for longitudinal data (BCFLong) -- allows mu_t(X), tau_t(X) to evolve across time with unit-level random intercepts. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Time-varying treatment effects on panel data, an ensemble approximation in the spirit of BCFLong: per-period forests for mu_t(X), tau_t(X) with unit random intercepts and a unit-level bootstrap. Not the paper's SoftBART / MCMC posterior. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the posterior of the BCFLong model of Prevot et al. (2025) is wanted -- the function is an ensemble approximation (per-period forests, a unit random intercept, a unit-level bootstrap), not its SoftBART / MCMC posterior; the authors' R scripts (github.com/emmaprevot/BCFLong) run the paper's model.",
     "name": "bcf_longitudinal",
     "parameters": {
       "properties": {

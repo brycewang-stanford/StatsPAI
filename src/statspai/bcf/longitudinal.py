@@ -10,8 +10,11 @@ extend BCF to longitudinal/panel data with a two-level hierarchy:
 Both ``mu_t`` and ``tau_t`` can evolve across time, which is critical
 when the treatment effect itself is dynamic (e.g. learning curves,
 washout, compliance drift). The paper ran it on multiple-sclerosis
-clinical-trial data; we reproduce the core ideas here with an efficient
-bootstrap-based posterior that avoids PyMC as a hard dependency.
+clinical-trial data. **This module is an approximation, not the paper's
+model**: ordinary ensembles stand in for the soft-tree (SoftBART) priors,
+the random intercept is estimated by alternating passes, and a unit-level
+bootstrap stands in for the posterior. Its numbers are not BCFLong's
+posterior summaries.
 
 References
 ----------
@@ -92,8 +95,10 @@ class BCFLongResult(ResultProtocolMixin):
     def summary(self) -> str:
         lo, hi = self.average_ci
         lines = [
-            "BCFLong — Longitudinal Bayesian Causal Forest",
+            "Longitudinal BCF approximation (ensembles + unit bootstrap)",
             "=" * 64,
+            "  Not the BCFLong posterior of Prevot et al. (2025): no SoftBART",
+            "  prior, no MCMC; intervals are bootstrap percentiles.",
             f"  Average ATE (over time) : {self.average_ate:.6f}",
             f"  SE                      : {self.average_se:.6f}",
             f"  95% CI                  : [{lo:.6f}, {hi:.6f}]",
@@ -228,7 +233,19 @@ def bcf_longitudinal(
     alpha: float = 0.05,
     random_state: int = 42,
 ) -> BCFLongResult:
-    """Longitudinal Bayesian Causal Forest (BCFLong).
+    """Time-varying treatment effects on panel data (ensemble BCFLong approximation).
+
+    **Not the BCFLong posterior.** The model of Prevot et al. (2025) is
+    ``Y_ij = mu(K_ij, pi_i) + tau(W_i, t_ij) Z_i + T_ij alpha_i + e_ij`` with
+    soft-tree (SoftBART) priors on ``mu`` and ``tau``, a subject-level
+    treatment, subject random intercepts and time slopes under Gaussian,
+    inverse-Wishart or horseshoe priors, and a Gibbs sampler. This function
+    fits per-period random forests for ``mu_t`` and ``tau_t`` with a
+    unit random intercept and reports a unit-level cluster bootstrap; the
+    intervals are bootstrap percentiles, not credible intervals. The
+    authors' R scripts (github.com/emmaprevot/BCFLong, on CRAN SoftBart)
+    run the paper's model; StatsPAI has no soft-tree sampler, so it is not
+    reproduced here.
 
     Parameters
     ----------

@@ -11,3 +11,5 @@
 ### Machine learning and regularisation
 
 - `sp.causal_tree` 的诚实准则：`n τ² − (1 + N_tr/N_est)(S²_t/p + S²_c/(1−p))`，方差除以 n；留出折上除以 n−1。causalTree 的 `tstats` 规则在较深的分裂上没有取到它自己公式的最大值，只对第一个分裂。
+
+- **`sp.bcf_longitudinal` 仍是近似，2026-12-22 查过能不能对上 BCFLong**：论文（arXiv 2508.08418 第 2 节与算法 1）的模型是 `Y_ij = mu(K_ij, pi_i) + tau(W_i, t_ij) Z_i + T_ij alpha_i + e_ij`，两个森林都用软树（SoftBART）先验，处理在个体层面编码为 ±0.5，个体随机截距和时间斜率取高斯 / 逆 Wishart / horseshoe 先验，三段 Gibbs。作者仓库（无许可证，只读了 README，没读 R 源码）依赖 CRAN `SoftBart` 1.0.3（GPL，只能黑盒）；装进 `~/.statspai-rlib-dec22-rdbcf` 后原样跑它的 `examples/example_usage.R`（commit be21aed6）可以跑通，500 次迭代约 50 秒。卡在我们这边：`mcmc/trees.py` 是硬分裂 BART（只有 birth / death），没有软树采样器，用硬树写一个 `method="mcmc"` 也不是论文的先验，和 BCFLong 做 T3 比的是两个不同的模型，所以没做。要晋升需要：按论文独立写软树 BART、±0.5 编码、随机截距加斜率的 Gibbs 步与三种先验，再对 BCFLong 黑盒做 T3（两侧各 20 个种子 1000 + 100000k，界在生成脚本里事先写死）。docstring、`summary()`、卡片、注册描述都已写明是近似。

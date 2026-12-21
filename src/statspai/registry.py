@@ -30448,9 +30448,10 @@ def _build_registry() -> None:
             name="bcf_longitudinal",
             category="causal",
             description=(
-                "Hierarchical Bayesian Causal Forest for longitudinal data "
-                "(BCFLong) — allows mu_t(X), tau_t(X) to evolve across time "
-                "with unit-level random intercepts."
+                "Time-varying treatment effects on panel data, an ensemble "
+                "approximation in the spirit of BCFLong: per-period forests for "
+                "mu_t(X), tau_t(X) with unit random intercepts and a unit-level "
+                "bootstrap. Not the paper's SoftBART / MCMC posterior."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),

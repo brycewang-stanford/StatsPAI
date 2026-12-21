@@ -829,6 +829,15 @@ FUNCTION_CARDS: Dict[str, Card] = {
             "Arduini and Forastiere (2024)",
         ],
     },
+    "bcf_longitudinal": {
+        "not_recommended_when": [
+            "the posterior of the BCFLong model of Prevot et al. (2025) is "
+            "wanted — the function is an ensemble approximation (per-period "
+            "forests, a unit random intercept, a unit-level bootstrap), not "
+            "its SoftBART / MCMC posterior; the authors' R scripts "
+            "(github.com/emmaprevot/BCFLong) run the paper's model",
+        ],
+    },
     "general_bunching": {
         "not_recommended_when": [
             "an elasticity is wanted — the function reports excess mass over "

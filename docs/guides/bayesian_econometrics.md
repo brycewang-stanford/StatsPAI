@@ -107,6 +107,12 @@ version has a slightly different prior from bartCause's. Since 1.41
 `random_state`); through 1.40 it was a random-forest / boosting
 approximation, which `sp.BayesianCausalForest(...).fit()` still gives and
 which warns that it is one.
+`sp.bcf_longitudinal` is not a sampler either: per-period forests with a
+unit random intercept and a unit-level bootstrap, in the spirit of BCFLong
+(Prevot et al. 2025). The paper's model puts soft-tree (SoftBART) priors on
+both forests and samples random intercepts and time slopes by Gibbs; the
+authors' R scripts run it, and StatsPAI has no soft-tree sampler, so its
+numbers are not that posterior.
 
 ## A regression
 
