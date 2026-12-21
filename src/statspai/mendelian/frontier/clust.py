@@ -626,6 +626,10 @@ def mr_clust(
     it are not reported by mrclust; they ignore the uncertainty in the
     allocations.
 
+    References
+    ----------
+    foley2021mrclust
+
     Examples
     --------
     >>> import statspai as sp

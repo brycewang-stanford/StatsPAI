@@ -282,6 +282,11 @@ def mr_lap(
     show coverage remains nominal under this conservative choice because
     the correction itself has second-order variance.
 
+    References
+    ----------
+    burgess2016bias
+    mounier2023bias
+
     Examples
     --------
     >>> import statspai as sp
