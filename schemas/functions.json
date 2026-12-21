@@ -34285,7 +34285,7 @@
     }
   },
   {
-    "description": "Sample-overlap-corrected IVW MR (Burgess-Davies-Thompson 2016 closed-form correction). Removes first-order bias when exposure and outcome GWAS share participants; requires overlap_fraction and overlap_rho (e.g. from LD-score regression). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Sample-overlap-corrected IVW MR. method='bdt2016' (default): Burgess-Davies-Thompson 2016 closed-form correction from overlap_fraction and overlap_rho. method='mrlap': Mounier-Kutalik 2023 correction of overlap, winner's curse and weak-instrument bias, as R MRlap, from the cross-trait LD-score intercept, the exposure heritability and the GWAS sample sizes (LD-score regression is an input, not run); bootstrap SE. Validation: certified parity evidence.",
     "name": "mr_lap",
     "parameters": {
       "properties": {
@@ -34301,6 +34301,48 @@
         "beta_outcome": {
           "description": "Per-SNP GWAS effect sizes.",
           "type": "string"
+        },
+        "h2_exposure": {
+          "description": "method='mrlap': LD-score heritability of the exposure.",
+          "type": "number"
+        },
+        "h2_exposure_se": {
+          "description": "method='mrlap': SE of h2_exposure.",
+          "type": "number"
+        },
+        "ldsc_intercept": {
+          "description": "method='mrlap': cross-trait LD-score regression intercept of the two GWAS.",
+          "type": "number"
+        },
+        "ldsc_intercept_se": {
+          "description": "method='mrlap': SE of ldsc_intercept.",
+          "type": "number"
+        },
+        "method": {
+          "default": "bdt2016",
+          "description": "'bdt2016': closed-form correction; 'mrlap': Mounier & Kutalik (2023), needs the six LDSC / sample-size inputs.",
+          "enum": [
+            "bdt2016",
+            "mrlap"
+          ],
+          "type": "string"
+        },
+        "n_exposure": {
+          "description": "method='mrlap': exposure GWAS sample size.",
+          "type": "number"
+        },
+        "n_markers": {
+          "default": 1150000,
+          "description": "method='mrlap': genome-wide markers M in the genetic-architecture equation (MRlap's value).",
+          "type": "integer"
+        },
+        "n_outcome": {
+          "description": "method='mrlap': outcome GWAS sample size.",
+          "type": "number"
+        },
+        "n_sim": {
+          "description": "method='mrlap': bootstrap draws for the SE. None: MRlap's rule (1000 at a time until stable).",
+          "type": "integer"
         },
         "overlap_fraction": {
           "default": 1.0,
@@ -34319,6 +34361,16 @@
         "se_outcome": {
           "description": "Per-SNP GWAS standard errors.",
           "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "description": "method='mrlap': bootstrap seed.",
+          "type": "integer"
+        },
+        "threshold": {
+          "default": 5e-08,
+          "description": "method='mrlap': p-value threshold the IVs were selected at.",
+          "type": "number"
         }
       },
       "required": [
@@ -34331,18 +34383,14 @@
     }
   },
   {
-    "description": "Clustered Mendelian randomization via finite Gaussian mixture on Wald ratios (Foley et al. 2021). EM with SNP-specific measurement SE; optional 'null' cluster at theta=0; K selected by BIC. Returns per-cluster estimate, SNP-to-cluster responsibilities, and the K-path. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Clustered Mendelian randomization (MR-Clust, Foley et al. 2021): mixture on Wald ratios with a null cluster at 0, K substantive normal clusters and a 'junk' t(4) component, SNP-specific SEs, EM from several starts per K, K by BIC, as R mrclust. junk=False fits the pre-1.62 mixture without the junk component. Returns per-cluster estimates, allocation probabilities and the K-path. Validation: certified parity evidence.",
     "name": "mr_clust",
     "parameters": {
       "properties": {
         "K_range": {
-          "default": [
-            1,
-            5
-          ],
-          "description": "Inclusive range of cluster counts to try. K=1 with ``include_null=True`` is \"everything null\" and K=1 without is a single cluster at median ratio.",
+          "description": "Inclusive (K_min, K_max), K counting the null cluster and not the junk one. None: mrclust's search (0 to at least 10 substantive clusters, on until the BIC rose five times running); (1, 5) when junk=False.",
           "items": {
-            "type": "integer"
+            "type": "string"
           },
           "type": "array"
         },
@@ -34364,11 +34412,23 @@
           "description": "If True the first cluster is fixed at 0 (null).",
           "type": "boolean"
         },
+        "junk": {
+          "default": true,
+          "description": "Include the junk t(4) component (the paper and R mrclust). False: mixture without it (sp.mr_clust before 1.62).",
+          "type": "boolean"
+        },
+        "junk_sd": {
+          "description": "Scale of the junk t-distribution. None: mrclust's default, range of the ratios plus the SE of the variant with the largest |ratio| + SE.",
+          "type": "number"
+        },
         "max_iter": {
-          "default": 200,
-          "description": "Maximum number of optimisation iterations.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "description": "EM iterations; None: 5000 (junk=True) or 200.",
+          "type": "integer"
+        },
+        "n_starts": {
+          "default": 10,
+          "description": "Random k-means EM starts per K (junk=True); starts that split a component of the K-1 fit are added.",
+          "type": "integer"
         },
         "se_exposure": {
           "description": "se_exposure parameter (ndarray).",
@@ -34380,14 +34440,12 @@
         },
         "seed": {
           "default": 0,
-          "description": "EM initialisation rng.",
+          "description": "Seed of the EM starts.",
           "type": "integer"
         },
         "tol": {
-          "default": 1e-06,
-          "description": "Numerical convergence tolerance.",
-          "type": "number",
-          "x-statspai-source": "signature"
+          "description": "EM stops when the log-likelihood changes by less; None: 1e-10 (junk=True) or 1e-6.",
+          "type": "number"
         }
       },
       "required": [

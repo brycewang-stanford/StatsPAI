@@ -246,7 +246,10 @@ class TestMRClust:
         bx, by, sx, sy, _ = _sim_clean(n_snps=40, seed=0)
         r = mr_clust(bx, by, sx, sy, K_range=(1, 3))
         assert r.assignments.shape == (40,)
-        assert r.responsibilities.shape == (40, r.K)
+        # K components counted with the null one, plus the junk component
+        assert r.responsibilities.shape == (40, r.K + 1)
+        assert len(r.cluster_estimates) == r.K + 1
+        assert r.cluster_estimates["component"].iloc[-1] == "junk"
         # Responsibilities sum to 1
         np.testing.assert_allclose(
             r.responsibilities.sum(axis=1),

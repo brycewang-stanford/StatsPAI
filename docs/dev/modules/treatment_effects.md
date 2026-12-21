@@ -147,3 +147,23 @@
 - `did_sc` 只收一个处理单位。旧版传列表时合成控制只用第一个单位，其余处理单位留在供体池里，`[0, 1]` 和 `[1, 0]` 的合并估计分别是 1.28 和 4.94（真值 3）。多个处理单位用 `sp.sdid(method="did")` 和 `method="sc"`。
 - `kink_rdd` 的斜率用 `rd/_core.py::_kernel_wls_hc1`。核权重不是误差方差的倒数。
 - **2026-12-20 conformal 覆盖率说明**：个体效应的区间里，只有 `sp.conformal_ite_interval` / `sp.conformal_counterfactual` 按倾向得分加权，处理依赖协变量时仍有覆盖保证。`sp.conformal_density_ite` 用两臂残差之差，只在同一单位的两个误差独立时覆盖（误差相反时名义 90% 实际约 76%）。`sp.conformal_debiased_ml` 的半宽是 AIPW 得分的离散度，覆盖率随倾向得分变（0.5 时 98%，0.95 时 84%）。`sp.conformal_ite_multidp` 的校准不加权，只适用于概率不变的随机化。闭式值与证据在 `tests/test_conformal_coverage_claims.py`；写文档时不要再给后三个函数写"有限样本覆盖保证"。
+
+## 孟德尔随机化：`sp.mr_clust` 与 `sp.mr_lap(method="mrlap")`（2026-12-22）
+
+### `sp.mr_clust`（对 R mrclust 0.1.0，GPL-3，黑盒）
+
+- 默认模型是论文和 mrclust 的完整模型：零点的 null 成分、K 个实质聚类、一个 junk 成分（4 自由度 t，中心为 0）。`junk=False` 保留 1.62 之前没有 junk 的混合模型（`_fit_without_junk`，代码未动）。
+- junk 尺度默认 `max(theta) - min(theta) + theta_se[j]`，`j = argmax(|theta| + theta_se)`。这不是论文 Eq. 8（极差加 2 倍最大 SE），是从 mrclust 的 K = 0 BIC 反推、再用五种扰动验证的。传 `junk_sd` 时两边一致。mrclust 的 `junk_mean` 默认 0，没有暴露。
+- mrclust 打印的 cluster mean 只有三位小数。夹具把比值和 SE 同乘 1e6 再跑一次（模型尺度等变），多拿九位。分配概率只能比三位。
+- mrclust 的随机 k-means 起点会停在局部最优。我们另加从 K-1 解拆分出的起点，所以选中的 BIC 等于或低于 mrclust。三组数据上 K 的选择因此不同（paper 数据 mrclust 选 6、我们选 4；many 数据 13 对 12），同一最优处 BIC 差 2e-9、均值差 1e-9。不要为了"对上 K"去模仿 mrclust 的起点。
+- 停止规则：K 从 0 搜到至少 10，再在 BIC 连续上升 5 次时停。mrclust 看的是每个 K 各起点中的最大 BIC，我们看最小 BIC 路径。
+- EM 用 SQUAREM 加速（Varadhan & Roland 2008），否则 tol 1e-12 下与 null 重叠的聚类收敛太慢。
+
+### `sp.mr_lap(method="mrlap")`（对 R MRlap 0.0.3.3，GPL-2，黑盒）
+
+- 默认 `method="bdt2016"` 不变。`"mrlap"` 需要两个样本量、交叉性状 LDSC 截距和暴露的 LDSC 遗传力（各带 SE）。**我们不跑 LDSC**（GenomicSEM munge + ldsc 的 Python 复刻本轮没做），它们是输入；IV 也要按 MRlap 的方式选好。
+- 从输出反推的两个常数：M = 1,150,000（`perSNP_heritability * M * polygenicity / h2` 恰为 1）；观测 IVW 的 SE 是固定效应 SE 乘 `max(1, 残差 SE)`（残差 SE 0.76 与 2.8 两个探针）。
+- 修正公式（S53）给定 MRlap 的 π 时一致到 1e-15。π 我们解 S54 的精确根（对 log π 二分到一个 ulp）；MRlap 的优化器停在根前约 1e-5（随 h2 不规则），所以经公开 API 的修正效应差约 1e-6。登记为约定差异，不要去模仿它的停止点。
+- 自助法 SE 按补充材料 S55-S62：每轮 1000 次，十个子集的方差和协方差变异系数都 ≤ 5% 且检验分母为正才停。无解的抽样（h2 ≤ 0 或 S54 无根）丢弃并计数，MRlap 遇到会直接报错。SE 是随机量，只做筛查。
+- MRlap 的 `get_correction` 传入整数样本量会在 `n_exp * n_out` 溢出成 NA（报 "missing value where TRUE/FALSE needed"），生成脚本里先 `as.numeric`。完整 `MRlap()` 调用不受影响。
+- 夹具的全基因组输入（约 2 MB）不入库，`_generate_mr_lap_data.py` 写到 `~/.cache/statspai/mrlap/mr_lap_gw`，字节可复现，MD5 记在 `mr_lap_R.json` 里。

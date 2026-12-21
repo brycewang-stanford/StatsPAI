@@ -1,0 +1,43 @@
+{
+ "mr_clust": {
+  "status": "aligned",
+  "reference": "R mrclust::mr_clust_em (Foley, Mason, Kirk and Burgess; GPL-3, run as a black box): BIC of every K, cluster means, mixing proportions, allocation probabilities, default junk scale",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "mrclust": "0.1.0"
+  },
+  "tolerance": "where both programs reach the same optimum: BIC 1e-8 absolute (observed 2.2e-9), substantive and null / junk member means 1e-6 relative with a 2e-9 absolute floor against a run on data scaled by 1e6 (observed 2e-10 on the three-groups data, 2e-7 relative on the paper design, where mrclust's EM stops near an almost empty cluster), allocation probabilities at mrclust's three printed decimals (5e-4), default junk scale 1e-9 relative (observed 3e-12)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_mr_clust_mrclust_parity.py",
+   "tests/reference_parity/_fixtures/mr_clust_R.json",
+   "tests/reference_parity/_fixtures/_generate_mr_clust_R.R"
+  ],
+  "note": "The default model is now mrclust's: a null component at zero, K substantive normal clusters and a junk t(4) component centred at zero, K searched from 0 to at least 10 substantive clusters until the BIC has risen five times running (junk=False keeps the pre-1.62 mixture). The default junk scale is max - min of the ratios plus the SE of the variant with the largest |ratio| + SE, recovered from mrclust's K = 0 fits and checked under five perturbations; it is not the paper's Eq. 8, which junk_sd= reproduces. Three data sets (three groups, the paper's scenario-3 design, twelve groups). mrclust's random k-means starts reach local optima: on the three-groups data its BIC at K = 2 and 4 is higher than StatsPAI's, and on the paper and twelve-groups data it selects K = 6 and 13 (with an empty and a duplicated cluster) where StatsPAI selects 4 and 12 with a lower BIC. At mrclust's K on the paper design (six substantive clusters), given enough starts, StatsPAI reproduces its fit at the tolerances above; on the twelve-groups data the twelve distinct mrclust means match StatsPAI's at 2e-9. Not matched: mrclust's stopping rule tracks the largest BIC over starts, StatsPAI the smallest."
+ },
+ "mr_lap": {
+  "status": "aligned",
+  "reference": "R MRlap (Mounier and Kutalik; GPL-2, run as a black box): method='mrlap' against MRlap() and its correction step get_correction (observed IVW and SE, corrected effect, polygenicity, bootstrap SE and covariance)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MRlap": "0.0.3.3",
+   "GenomicSEM": "0.0.5",
+   "TwoSampleMR": "0.7.9"
+  },
+  "tolerance": "observed IVW estimate and SE 1e-12 relative (observed 1e-15); corrected effect 1e-12 given MRlap's polygenicity (observed 5e-16); corrected effect through sp.mr_lap 5e-6 relative (observed 2.5e-7 to 4.4e-6 over five heritabilities), because StatsPAI solves the polygenicity equation S54 exactly and MRlap's optimiser stops 2e-6 to 7e-5 short of the root; bootstrap SE and covariance are random on both sides and only screened (means over 20 and 10 seeds within 0.3% and 0.6%)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_mr_lap_mrlap_parity.py",
+   "tests/reference_parity/_fixtures/mr_lap_R.json",
+   "tests/reference_parity/_fixtures/_generate_mr_lap_R.R",
+   "tests/reference_parity/_fixtures/_generate_mr_lap_data.py"
+  ],
+  "note": "Scope: method='mrlap' only. StatsPAI does not run LD-score regression; the test passes MRlap's LDSC output (cross-trait intercept, exposure h2, their SEs) and the IVs MRlap kept, from one MRlap() run on synthetic genome-wide summary statistics (22 x 1,200 variants, LD-score files in the eur_w_ld_chr layout, generated reproducibly and not committed; MD5 sums in the fixture). A Python LD-score regression matching GenomicSEM's munge + ldsc was not attempted in this round. Identified from MRlap's output: M = 1,150,000 markers, and an observed SE equal to the fixed-effect SE times max(1, residual SE) (two probes, residual SE 0.76 and 2.8). The default method='bdt2016' (Burgess, Davies and Thompson 2016 closed form) has no software reference; its IVW core equals MendelianRandomization::mr_ivw(model='fixed') in tests/reference_parity/test_mr_frontier_r_parity.py. Found on the way: get_correction overflows with integer sample sizes (n_exp * n_out), which MRlap() itself does not pass."
+ }
+}

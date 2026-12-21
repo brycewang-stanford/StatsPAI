@@ -366,6 +366,82 @@ Reference: Zuber, Colijn, Klaver & Burgess (2020), *Nature Communications* 11, 2
 
 ---
 
+## 5b. Sample overlap and clustered pleiotropy
+
+### `sp.mr_lap` — IVW corrected for sample overlap
+
+Two corrections. The default, `method="bdt2016"`, subtracts the
+closed-form first-order bias of Burgess, Davies & Thompson (2016),
+`overlap_fraction * overlap_rho / mean F`:
+
+```python
+res = sp.mr_lap(bx, by, sx, sy, overlap_fraction=0.4, overlap_rho=0.18)
+```
+
+`method="mrlap"` is the correction of Mounier & Kutalik (2023), as the R
+package MRlap applies it. Besides the overlap it corrects winner's curse
+and weak-instrument bias. It needs the cross-trait LD-score intercept, the
+exposure's LD-score heritability (both with SEs) and the two sample
+sizes. StatsPAI does not run LD-score regression: take these from MRlap's
+`LDSC` output, GenomicSEM or `ldsc --rg`. The variants must be selected as
+MRlap selects them (p < 5e-8, reverse filter, 500 kb pruning).
+
+```python
+res = sp.mr_lap(
+    bx, by, sx, sy, method="mrlap",
+    n_exposure=100_000, n_outcome=80_000,
+    ldsc_intercept=0.0993, ldsc_intercept_se=0.015,
+    h2_exposure=0.224, h2_exposure_se=0.0152,
+)
+print(res.estimate, res.se, res.test_difference)
+```
+
+The associations are put on MRlap's standardised scale, `z / sqrt(n)`. The
+exposure's polygenicity is solved so that the expected sum of squared IV
+effects after selection equals the observed one. The SE is MRlap's
+parametric bootstrap, 1,000 draws at a time until it is stable, so it
+varies with `seed`. On a frozen genome-wide fixture against MRlap 0.0.3.3,
+the observed IVW and its SE agree to 1e-15. The corrected effect agrees to
+1e-15 given MRlap's polygenicity. StatsPAI solves the polygenicity
+equation exactly, while MRlap stops its optimiser about 1e-5 short of the
+root, so the two corrected effects differ by about 1e-6 (relative).
+
+Reference: Mounier & Kutalik (2023), *Genetic Epidemiology* 47(4),
+314-331. doi:10.1002/gepi.22522
+
+### `sp.mr_clust` — clusters of variants with similar ratio estimates
+
+MR-Clust (Foley, Mason, Kirk & Burgess 2021) fits a mixture to the Wald
+ratios: a null component at zero, `K` substantive clusters and a "junk"
+component, a t-distribution with 4 degrees of freedom centred at zero for
+variants that fit no cluster. Each variant keeps its own SE. `K` is chosen
+by BIC, searching from 0 to at least 10 substantive clusters and stopping
+once the BIC has risen five times in a row, as R mrclust does.
+
+```python
+res = sp.mr_clust(bx, by, sx, sy)
+print(res.cluster_estimates)   # one row per component: null, clusters, junk
+res.responsibilities           # allocation probabilities, last column junk
+```
+
+The junk scale defaults to mrclust's: the range of the ratios plus the SE
+of the variant with the largest `|ratio| + SE`. Pass `junk_sd=` to set it.
+`junk=False` fits the mixture without the junk component, the model of
+`sp.mr_clust` before 1.62.
+
+Against mrclust 0.1.0 the BIC, cluster means and allocation probabilities
+agree where both programs reach the same optimum (BIC to 2e-9, means to
+1e-9). mrclust starts each EM from random k-means seeds. On some data it
+stops at a local optimum with a higher BIC, and then the two programs pick
+a different `K`. StatsPAI also starts from splits of the `K - 1` fit. On the
+three test data sets its selected fit has a BIC equal to or lower than
+mrclust's.
+
+Reference: Foley, Mason, Kirk & Burgess (2021), *Bioinformatics* 37(4),
+531-541. doi:10.1093/bioinformatics/btaa778
+
+---
+
 ## 6. Visualization — `sp.mr_scatter_plot` + `sp.mr_funnel_plot`
 
 ```python

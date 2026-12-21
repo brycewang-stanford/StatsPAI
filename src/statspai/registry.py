@@ -30242,11 +30242,14 @@ def _build_registry() -> None:
             name="mr_lap",
             category="mendelian",
             description=(
-                "Sample-overlap-corrected IVW MR (Burgess-Davies-Thompson "
-                "2016 closed-form correction). Removes first-order bias "
-                "when exposure and outcome GWAS share participants; "
-                "requires overlap_fraction and overlap_rho (e.g. from "
-                "LD-score regression)."
+                "Sample-overlap-corrected IVW MR. method='bdt2016' "
+                "(default): Burgess-Davies-Thompson 2016 closed-form "
+                "correction from overlap_fraction and overlap_rho. "
+                "method='mrlap': Mounier-Kutalik 2023 correction of "
+                "overlap, winner's curse and weak-instrument bias, as R "
+                "MRlap, from the cross-trait LD-score intercept, the "
+                "exposure heritability and the GWAS sample sizes "
+                "(LD-score regression is an input, not run); bootstrap SE."
             ),
             params=[
                 ParamSpec("beta_exposure", "ndarray", True),
@@ -30256,6 +30259,83 @@ def _build_registry() -> None:
                 ParamSpec("overlap_fraction", "float", False, 1.0),
                 ParamSpec("overlap_rho", "float", False, 0.0),
                 ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    "bdt2016",
+                    "'bdt2016': closed-form correction; 'mrlap': Mounier "
+                    "& Kutalik (2023), needs the six LDSC / sample-size "
+                    "inputs.",
+                    enum=["bdt2016", "mrlap"],
+                ),
+                ParamSpec(
+                    "n_exposure",
+                    "float",
+                    False,
+                    None,
+                    "method='mrlap': exposure GWAS sample size.",
+                ),
+                ParamSpec(
+                    "n_outcome",
+                    "float",
+                    False,
+                    None,
+                    "method='mrlap': outcome GWAS sample size.",
+                ),
+                ParamSpec(
+                    "ldsc_intercept",
+                    "float",
+                    False,
+                    None,
+                    "method='mrlap': cross-trait LD-score regression "
+                    "intercept of the two GWAS.",
+                ),
+                ParamSpec(
+                    "ldsc_intercept_se",
+                    "float",
+                    False,
+                    None,
+                    "method='mrlap': SE of ldsc_intercept.",
+                ),
+                ParamSpec(
+                    "h2_exposure",
+                    "float",
+                    False,
+                    None,
+                    "method='mrlap': LD-score heritability of the exposure.",
+                ),
+                ParamSpec(
+                    "h2_exposure_se",
+                    "float",
+                    False,
+                    None,
+                    "method='mrlap': SE of h2_exposure.",
+                ),
+                ParamSpec(
+                    "threshold",
+                    "float",
+                    False,
+                    5e-8,
+                    "method='mrlap': p-value threshold the IVs were " "selected at.",
+                ),
+                ParamSpec(
+                    "n_markers",
+                    "int",
+                    False,
+                    1150000,
+                    "method='mrlap': genome-wide markers M in the "
+                    "genetic-architecture equation (MRlap's value).",
+                ),
+                ParamSpec(
+                    "n_sim",
+                    "int",
+                    False,
+                    None,
+                    "method='mrlap': bootstrap draws for the SE. None: "
+                    "MRlap's rule (1000 at a time until stable).",
+                ),
+                ParamSpec("seed", "int", False, 0, "method='mrlap': bootstrap seed."),
             ],
             returns="MRLapResult",
             tags=[
@@ -30266,7 +30346,8 @@ def _build_registry() -> None:
             ],
             reference=(
                 "Burgess, Davies & Thompson (2016) Genet Epidemiol 40(7); "
-                "Mounier & Kutalik (2023) Genet Epidemiol 47(4)."
+                "Mounier & Kutalik (2023) Genet Epidemiol 47(4), "
+                "doi:10.1002/gepi.22522."
             ),
         )
     )
@@ -30275,21 +30356,73 @@ def _build_registry() -> None:
             name="mr_clust",
             category="mendelian",
             description=(
-                "Clustered Mendelian randomization via finite Gaussian "
-                "mixture on Wald ratios (Foley et al. 2021). EM with "
-                "SNP-specific measurement SE; optional 'null' cluster at "
-                "theta=0; K selected by BIC. Returns per-cluster estimate, "
-                "SNP-to-cluster responsibilities, and the K-path."
+                "Clustered Mendelian randomization (MR-Clust, Foley et al. "
+                "2021): mixture on Wald ratios with a null cluster at 0, K "
+                "substantive normal clusters and a 'junk' t(4) component, "
+                "SNP-specific SEs, EM from several starts per K, K by BIC, "
+                "as R mrclust. junk=False fits the pre-1.62 mixture "
+                "without the junk component. Returns per-cluster "
+                "estimates, allocation probabilities and the K-path."
             ),
             params=[
                 ParamSpec("beta_exposure", "ndarray", True),
                 ParamSpec("beta_outcome", "ndarray", True),
                 ParamSpec("se_exposure", "ndarray", True),
                 ParamSpec("se_outcome", "ndarray", True),
-                ParamSpec("K_range", "tuple", False, (1, 5)),
+                ParamSpec(
+                    "K_range",
+                    "tuple",
+                    False,
+                    None,
+                    "Inclusive (K_min, K_max), K counting the null cluster "
+                    "and not the junk one. None: mrclust's search (0 to at "
+                    "least 10 substantive clusters, on until the BIC rose "
+                    "five times running); (1, 5) when junk=False.",
+                ),
                 ParamSpec("include_null", "bool", False, True),
+                ParamSpec(
+                    "junk",
+                    "bool",
+                    False,
+                    True,
+                    "Include the junk t(4) component (the paper and R "
+                    "mrclust). False: mixture without it (sp.mr_clust "
+                    "before 1.62).",
+                ),
+                ParamSpec(
+                    "junk_sd",
+                    "float",
+                    False,
+                    None,
+                    "Scale of the junk t-distribution. None: mrclust's "
+                    "default, range of the ratios plus the SE of the "
+                    "variant with the largest |ratio| + SE.",
+                ),
+                ParamSpec(
+                    "n_starts",
+                    "int",
+                    False,
+                    10,
+                    "Random k-means EM starts per K (junk=True); starts "
+                    "that split a component of the K-1 fit are added.",
+                ),
                 ParamSpec("alpha", "float", False, 0.05),
                 ParamSpec("seed", "int", False, 0),
+                ParamSpec(
+                    "max_iter",
+                    "int",
+                    False,
+                    None,
+                    "EM iterations; None: 5000 (junk=True) or 200.",
+                ),
+                ParamSpec(
+                    "tol",
+                    "float",
+                    False,
+                    None,
+                    "EM stops when the log-likelihood changes by less; "
+                    "None: 1e-10 (junk=True) or 1e-6.",
+                ),
             ],
             returns="MRClustResult",
             tags=[
@@ -30298,7 +30431,10 @@ def _build_registry() -> None:
                 "clustered_pleiotropy",
                 "mixture_model",
             ],
-            reference=("Foley, Mason, Kirk & Burgess (2021) Bioinformatics 37(4)."),
+            reference=(
+                "Foley, Mason, Kirk & Burgess (2021) Bioinformatics 37(4), "
+                "doi:10.1093/bioinformatics/btaa778."
+            ),
         )
     )
     register(
