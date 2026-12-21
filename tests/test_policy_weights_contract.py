@@ -98,7 +98,7 @@ def test_marginal_rejects_inconsistent_arguments(kwargs, match):
 
 def test_marginal_cells_need_two_grid_points():
     w = sp.policy_weight_marginal(propensity=P)
-    with pytest.raises(ValueError, match="two distinct grid points"):
+    with pytest.raises(ValueError, match="two distinct grid"):
         w(np.array([0.5]))
 
 

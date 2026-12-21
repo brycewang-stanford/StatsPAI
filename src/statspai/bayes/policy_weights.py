@@ -32,6 +32,8 @@ from typing import Any, Callable, Dict, Literal, Optional, Tuple, Union
 
 import numpy as np
 
+from ..exceptions import DataInsufficient, MethodIncompatibility
+
 
 def policy_weight_ate() -> Callable[[np.ndarray], np.ndarray]:
     """Uniform weight = 1 on every grid point.
@@ -123,13 +125,32 @@ def _tag(fn: Callable[[np.ndarray], np.ndarray], **info: Any) -> Any:
 def _propensity_sample(propensity: Any) -> np.ndarray:
     sample = np.asarray(propensity, dtype=float).ravel()
     if sample.size == 0:
-        raise ValueError("propensity must contain at least one score.")
+        raise DataInsufficient(
+            "propensity must contain at least one score.",
+            recovery_hint="Pass one estimated propensity score per unit.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
+        )
     if not np.all(np.isfinite(sample)):
-        raise ValueError("propensity contains NaN or infinite values.")
+        raise MethodIncompatibility(
+            "propensity contains NaN or infinite values.",
+            recovery_hint="Drop or impute the units without a finite score.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
+        )
     if np.any((sample < 0.0) | (sample > 1.0)):
-        raise ValueError(
+        raise MethodIncompatibility(
             "propensity values must all lie in [0, 1]; a linear probability "
-            "first stage can predict outside the unit interval."
+            "first stage can predict outside the unit interval.",
+            recovery_hint="Use probit or logit first-stage probabilities.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
         )
     return sample
 
@@ -285,10 +306,19 @@ def _lambda_fn(
                 lambda p: np.asarray(p, dtype=float)
                 * (1.0 - np.asarray(p, dtype=float))
             ), "index"
-        raise ValueError(f"link must be 'probit' or 'logit'; got {link!r}")
-    raise ValueError(
+        raise MethodIncompatibility(
+            f"link must be 'probit' or 'logit'; got {link!r}",
+            recovery_hint="Pass link='probit' or link='logit'.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
+        )
+    raise MethodIncompatibility(
         "policy must be 'index', 'additive', 'proportional' or a callable "
-        f"lambda(p); got {policy!r}"
+        f"lambda(p); got {policy!r}",
+        recovery_hint="Pass one of the three names or a function of the score.",
+        alternative_functions=["sp.policy_weight_marginal", "sp.policy_weight_prte"],
     )
 
 
@@ -303,10 +333,15 @@ def _cell_density(sample: np.ndarray, u: np.ndarray) -> np.ndarray:
     """
     grid, inverse = np.unique(u, return_inverse=True)
     if grid.size < 2:
-        raise ValueError(
+        raise DataInsufficient(
             "the marginal policy weight needs at least two distinct grid "
-            "points to form cells; pass bandwidth= for a window around "
-            "each point instead."
+            "points to form cells",
+            recovery_hint="Evaluate on a grid of two or more points, or pass "
+            "bandwidth= for a window around each point.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
         )
     mids = (grid[1:] + grid[:-1]) / 2.0
     edges = np.concatenate(
@@ -451,17 +486,34 @@ def policy_weight_marginal(
     """
     if propensity is None:
         if u_star is None:
-            raise ValueError(
-                "u_star is required for the stylised window; pass "
-                "propensity= for the marginal PRTE weight instead."
+            raise MethodIncompatibility(
+                "u_star is required for the stylised window",
+                recovery_hint="Pass u_star, or propensity= for the marginal "
+                "PRTE weight.",
+                alternative_functions=[
+                    "sp.policy_weight_marginal",
+                    "sp.policy_weight_prte",
+                ],
             )
         if callable(policy) or policy != "additive":
-            raise ValueError(
+            raise MethodIncompatibility(
                 "policy= needs propensity=: the marginal PRTE weight is "
-                "built from the distribution of the propensity score."
+                "built from the distribution of the propensity score.",
+                recovery_hint="Pass the estimated propensity scores as propensity=.",
+                alternative_functions=[
+                    "sp.policy_weight_marginal",
+                    "sp.policy_weight_prte",
+                ],
             )
         if link != "probit":
-            raise ValueError("link= needs propensity= and policy='index'.")
+            raise MethodIncompatibility(
+                "link= needs propensity= and policy='index'.",
+                recovery_hint="Drop link=, or pass propensity= and policy='index'.",
+                alternative_functions=[
+                    "sp.policy_weight_marginal",
+                    "sp.policy_weight_prte",
+                ],
+            )
         if not (0.0 <= u_star <= 1.0):
             raise ValueError(f"u_star must be in [0, 1]; got {u_star}")
         bw = 0.05 if bandwidth is None else float(bandwidth)
@@ -483,9 +535,14 @@ def policy_weight_marginal(
         )
 
     if u_star is not None:
-        raise ValueError(
+        raise MethodIncompatibility(
             "u_star applies to the stylised window only; with propensity= "
-            "the weight is set by policy=."
+            "the weight is set by policy=.",
+            recovery_hint="Drop u_star when passing propensity=.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
         )
     if bandwidth is not None and not bandwidth > 0:
         raise ValueError(f"bandwidth must be positive; got {bandwidth}")
@@ -493,12 +550,34 @@ def policy_weight_marginal(
     lam, policy_name = _lambda_fn(policy, link)
     lam_p = np.asarray(lam(sample), dtype=float)
     if lam_p.shape != sample.shape or not np.all(np.isfinite(lam_p)):
-        raise ValueError("policy(p) must return one finite value per propensity score.")
+        raise MethodIncompatibility(
+            "policy(p) must return one finite value per propensity score.",
+            recovery_hint="Make the policy function vectorised and finite on [0, 1].",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
+        )
     if np.any(lam_p < 0):
-        raise ValueError("policy(p) must be non-negative.")
+        raise MethodIncompatibility(
+            "policy(p) must be non-negative.",
+            recovery_hint="A marginal policy moves scores in one direction; "
+            "use a non-negative lambda(p).",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
+        )
     mean_lam = float(lam_p.mean())
     if mean_lam <= 0:
-        raise ValueError("policy(p) is zero at every propensity score.")
+        raise MethodIncompatibility(
+            "policy(p) is zero at every propensity score.",
+            recovery_hint="Use a policy that moves at least some scores.",
+            alternative_functions=[
+                "sp.policy_weight_marginal",
+                "sp.policy_weight_prte",
+            ],
+        )
     obs_w = lam_p / lam_p.sum()
     sorted_p = np.sort(sample)
     n = sorted_p.size
