@@ -157,6 +157,8 @@ def _relabel_instrumental(  # type: ignore[no-untyped-def]
     den = 0.0
     num_cf = 0.0
     den_cf = 0.0
+    raw_z = 0.0
+    raw_w = 0.0
     for t in range(idx.size):
         j = idx[t]
         g = G[j]
@@ -167,12 +169,15 @@ def _relabel_instrumental(  # type: ignore[no-untyped-def]
         den += g * dz * dw
         num_cf += g * dw * dy
         den_cf += g * dw * dw
-    if abs(den) < 1e-10:
+        raw_z += g * M[j, 2] * M[j, 2]
+        raw_w += g * M[j, 1] * M[j, 1]
+    # 1e-10, or that share of the uncentred sums for variables in small units
+    if abs(den) < 1e-10 * min(1.0, np.sqrt(raw_z * raw_w)) or den == 0.0:
         return True
     tau = num / den
     jac = den / sw
     use_cf = reduced_form_weight > 0.0
-    if use_cf and abs(den_cf) < 1e-10:
+    if use_cf and (abs(den_cf) < 1e-10 * min(1.0, raw_w) or den_cf == 0.0):
         return True
     beta_cf = num_cf / den_cf if use_cf else 0.0
     jac_cf = den_cf / sw if use_cf else 1.0
@@ -229,7 +234,7 @@ def _relabel_multi_causal(idx, M, G, rho, q, k):  # type: ignore[no-untyped-def]
             for a in range(q):
                 WY[b, a] += g * wb * (M[j, a] - ybar[a])
     evals = np.linalg.eigvalsh(WW)
-    if evals[0] < 1e-10:
+    if evals[0] < 1e-10 * min(1.0, evals[k - 1]) or evals[0] <= 0.0:
         return True
     h = np.linalg.solve(WW, WY)  # k x q
     Ainv = np.linalg.inv(WW / sw)
@@ -986,8 +991,15 @@ def solve_local(kind, s, q, kw):  # type: ignore[no-untyped-def]
     if dim == 1:
         if abs(J[0, 0]) < 1e-14:
             return False, np.zeros((1, 1)), np.zeros(rhs.shape)
-    elif abs(np.linalg.det(J)) < 1e-14 * max(1.0, abs(J[0, 0])) ** dim:
-        return False, np.zeros((dim, dim)), np.zeros(rhs.shape)
+    else:
+        # relative to the product of the column lengths when that is smaller,
+        # so that regressors in small units do not look collinear
+        size = 1.0
+        for c in range(dim):
+            size *= np.sqrt(np.sum(J[:, c] ** 2))
+        det = abs(np.linalg.det(J))
+        if det == 0.0 or det < 1e-14 * min(max(1.0, abs(J[0, 0])) ** dim, size):
+            return False, np.zeros((dim, dim)), np.zeros(rhs.shape)
     Jinv = np.linalg.inv(J)
     return True, Jinv, Jinv @ rhs
 

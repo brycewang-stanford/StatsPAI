@@ -69,7 +69,6 @@ def _ife_fit(
     n_iter = 0
     if p:
         assert X is not None
-        Xf = X.reshape(N * T, p)
         # Start from the two-way within estimator.
         Xd = X - X.mean(axis=1, keepdims=True) - X.mean(axis=0, keepdims=True)
         Xd = (Xd + X.mean(axis=(0, 1), keepdims=True)).reshape(N * T, p)
@@ -77,14 +76,18 @@ def _ife_fit(
             Y.mean()
         )
         beta = np.linalg.lstsq(Xd, Yd.ravel(), rcond=None)[0]
-        XtX = Xf.T @ Xf
+        # The update regresses on the within-transformed covariates. At the
+        # solution the residual is orthogonal to the unit and period effects,
+        # so this is the same fixed point as with the raw covariates, which
+        # need thousands of steps when their unit means are large.
+        XtX = Xd.T @ Xd
         converged = False
         scale = float(np.abs(Y).max()) or 1.0
         for n_iter in range(1, max_iter + 1):
             E = Y - X @ beta
             mu, alpha, xi, F, L, low = decompose(E)
             fe_fit = mu + alpha[:, None] + xi[None, :] + low
-            new = np.linalg.solve(XtX, Xf.T @ (Y - fe_fit).ravel())
+            new = np.linalg.solve(XtX, Xd.T @ (Y - fe_fit).ravel())
             step = float(np.max(np.abs(X @ (new - beta)))) / scale
             beta = new
             if step < tol:

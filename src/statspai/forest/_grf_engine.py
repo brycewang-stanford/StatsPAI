@@ -106,7 +106,8 @@ def _relabel_causal(idx, Y, W, G, rho):  # type: ignore[no-untyped-def]
 
     Writes rho_i = (W_i - W_bar)[(Y_i - Y_bar) - beta (W_i - W_bar)] into
     ``rho`` for the node's samples and returns True when the node must stop
-    (zero weight, or an unnormalised treatment sum of squares below 1e-10).
+    (zero weight, or a treatment sum of squares below 1e-10, or below that
+    share of the uncentred one when the treatment is in small units).
     """
     sw = 0.0
     sy = 0.0
@@ -122,12 +123,14 @@ def _relabel_causal(idx, Y, W, G, rho):  # type: ignore[no-untyped-def]
     wbar = swt / sw
     num = 0.0
     den = 0.0
+    raw = 0.0
     for t in range(idx.size):
         j = idx[t]
         dw = W[j] - wbar
         num += G[j] * dw * (Y[j] - ybar)
         den += G[j] * dw * dw
-    if abs(den) < 1e-10:
+        raw += G[j] * W[j] * W[j]
+    if abs(den) < 1e-10 * min(1.0, raw) or den == 0.0:
         return True
     beta = num / den
     for t in range(idx.size):
@@ -211,13 +214,15 @@ def _relabel_causal_fe(
     _fe_residualize(idx, W, G, unit, time, sw_u, s_u, sw_t, s_t, Wr, max_iter, tol)
     num = 0.0
     den = 0.0
+    raw = 0.0
     sw = 0.0
     for t in range(idx.size):
         j = idx[t]
         sw += G[j]
         num += G[j] * Wr[j] * Yr[j]
         den += G[j] * Wr[j] * Wr[j]
-    if abs(sw) <= 1e-16 or abs(den) < 1e-10:
+        raw += G[j] * W[j] * W[j]
+    if abs(sw) <= 1e-16 or abs(den) < 1e-10 * min(1.0, raw) or den == 0.0:
         return True
     beta = num / den
     for t in range(idx.size):
@@ -327,6 +332,9 @@ def _split_tau_heterogeneity(
         j = idx[t]
         num_tot += G[j] * Wr[j] * Yr[j]
         den_tot += G[j] * Wr[j] * Wr[j]
+    den_min = 1e-10 * min(1.0, den_tot)
+    if den_tot <= 0.0:
+        return False, -1, 0.0
     min_rows = min_node_size
     if alpha > 0.0:
         a_rows = int(alpha * m)
@@ -357,7 +365,7 @@ def _split_tau_heterogeneity(
             if rn < min_rows:
                 break
             den_r = den_tot - den_l
-            if den_l < 1e-10 or den_r < 1e-10:
+            if den_l < den_min or den_r < den_min:
                 continue
             tau_l = num_l / den_l
             tau_r = (num_tot - num_l) / den_r
@@ -778,12 +786,14 @@ def _leaf_values_fe(
         sw = 0.0
         syw = 0.0
         sww = 0.0
+        raw = 0.0
         for t in range(c):
             j = members[t]
             sw += G[j]
             syw += G[j] * Yr[j] * Wr[j]
             sww += G[j] * Wr[j] * Wr[j]
-        if abs(sw) <= 1e-16 or sww < 1e-10:
+            raw += G[j] * W[j] * W[j]
+        if abs(sw) <= 1e-16 or sww < 1e-10 * min(1.0, raw) or sww == 0.0:
             continue
         vals[node, _C_WEIGHT] = sw / c
         vals[node, _C_YW] = syw / c

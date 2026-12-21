@@ -40,6 +40,7 @@ from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._core import require_bool
+from ._core import scaled_pinv as _scaled_pinv
 
 _METHODS = ("3wfe", "dr", "reg", "ipw")
 
@@ -385,7 +386,7 @@ def ddd(
     try:
         XtX_inv = np.linalg.inv(Xw.T @ Xw)
     except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(Xw.T @ Xw)
+        XtX_inv = _scaled_pinv(Xw, Xw)
 
     beta = XtX_inv @ Xw.T @ yw
     resid = y_arr - X @ beta

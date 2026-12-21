@@ -87,6 +87,10 @@ def mc_synth(
         First treatment period (inclusive).
     covariates : list of str, optional
         Time-varying covariates to partial out before matrix completion.
+        Their coefficients come from a least-squares regression of the outcome
+        on them and on ``fixed_effects`` (an intercept for ``"none"``), over
+        the control cells and the treated unit's pre-treatment cells. The
+        counterfactual is then reported for the adjusted outcome.
     lambda_reg : float, optional
         Singular-value threshold on the ``1/2``-scaled squared loss.  The
         same minimiser is R ``MCPanel::mcnnm_fit(lambda_L = 2 * lambda /
@@ -133,9 +137,10 @@ def mc_synth(
 
     .. versionchanged:: 1.61.0
         The rank of the completed matrix and the grid of penalties no longer
-        depend on the unit of the outcome, and ``covariates`` are partialled out
-        by least squares (a fixed ridge of 1e-8 shrank the coefficient of a
-        covariate in small units).
+        depend on the unit of the outcome. The regression that partials out
+        ``covariates`` has the fixed effects of the model. It had neither
+        effects nor an intercept, so the coefficient picked up differences in
+        level between units.
 
     Examples
     --------
@@ -203,6 +208,7 @@ def mc_synth(
             all_times,
             treated_unit,
             treatment_time,
+            fixed_effects,
         )
 
     # ------------------------------------------------------------------ #
@@ -495,36 +501,50 @@ def _partial_out_covariates(
     all_times: list,
     treated_unit: Any,
     treatment_time: Any,
+    fixed_effects: str = "two-way",
 ) -> np.ndarray:
     """
-    Partial out covariates via OLS on observed (control + pre) entries.
+    Subtract ``X beta`` from the outcome, ``beta`` from least squares with the
+    model's fixed effects on the untreated (control and pre-treatment) cells.
 
-    Returns the residualised panel matrix (N x T) as a numpy array
-    ordered by ``all_units`` x ``all_times``.
+    Returns the adjusted panel matrix (N x T) as a numpy array ordered by
+    ``all_units`` x ``all_times``; NaN where the outcome or a covariate is.
     """
-    # Fit OLS on control observations + treated pre-treatment
-    mask_ctrl = data[unit] != treated_unit
-    mask_pre = data[time] < treatment_time
-    fit_mask = mask_ctrl | mask_pre
+    from .fect import _initial_fit
 
-    fit_data = data.loc[fit_mask]
-    X = fit_data[covariates].values.astype(np.float64)
-    y = fit_data[outcome].values.astype(np.float64)
+    def wide(column: str) -> np.ndarray:
+        table = data.pivot_table(index=unit, columns=time, values=column)
+        return np.asarray(table.reindex(index=all_units, columns=all_times), float)
 
-    # Minimum-norm least squares on columns of unit length: a ridge added to
-    # X'X (1e-8 until 1.60.0) shrinks the slope of a covariate measured in
-    # large units.
-    length = np.sqrt(np.sum(X**2, axis=0))
-    length = np.where(length > 0, length, 1.0)
-    beta = np.linalg.lstsq(X / length, y, rcond=None)[0] / length
-
-    # Residualise the full dataset
-    data_res = data.copy()
-    X_all = data_res[covariates].values.astype(np.float64)
-    data_res[outcome] = data_res[outcome].values - X_all @ beta
-
-    pivot = data_res.pivot_table(index=unit, columns=time, values=outcome)
-    return np.asarray(pivot.loc[all_units, all_times].values.astype(np.float64))
+    Y = wide(outcome)
+    X = np.stack([wide(c) for c in covariates], axis=2)  # units x periods x K
+    seen = np.isfinite(Y) & np.isfinite(X).all(axis=2)
+    use = seen.copy()
+    use[
+        np.ix_(
+            [u == treated_unit for u in all_units],
+            [t >= treatment_time for t in all_times],
+        )
+    ] = False
+    if not seen[all_units.index(treated_unit)].all():
+        raise MethodIncompatibility(
+            "A covariate is missing for the treated unit, so its outcome cannot "
+            "be adjusted in that period.",
+            recovery_hint="Fill in the covariate or leave it out of covariates=.",
+            diagnostics={"covariates": list(covariates)},
+        )
+    # centred columns of order one: the units of a covariate do not matter
+    centre, spread = X[use].mean(axis=0), X[use].std(axis=0)
+    rounding = 8.0 * np.finfo(np.float64).eps * np.abs(X[use]).max(axis=0)
+    X = (X - centre) / np.where(spread > rounding, spread, np.inf)
+    force = {"none": 0, "unit": 1, "time": 2, "two-way": 3}[fixed_effects]
+    _, beta = _initial_fit(
+        np.where(use, Y, 0.0).T,
+        np.where(use[:, :, None], X, 0.0).transpose(1, 0, 2),
+        use.T.astype(int),
+        force,
+    )
+    return np.where(seen, Y - X @ beta, np.nan)
 
 
 # ====================================================================== #

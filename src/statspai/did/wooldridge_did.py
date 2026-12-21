@@ -61,6 +61,7 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import fe_dof_not_nested as _fe_dof_not_nested
+from ._core import scaled_pinv as _scaled_pinv
 from ._core import varying_columns as _varying_columns
 from ._drdid_cells import _CellsEstimate
 from ._drdid_cells import cluster_codes as _drdid_cluster_codes
@@ -126,7 +127,7 @@ def _ols_fit(
         XtX_inv = R_inv @ R_inv.T
         beta = R_inv @ (Q.T @ yw)
     except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(Xw.T @ Xw)
+        XtX_inv = _scaled_pinv(Xw, Xw)
         beta = XtX_inv @ (Xw.T @ yw)
     resid = y - X @ beta
     # Score contribution per observation: x_i * w_i * e_i (w_i = 1 unweighted).

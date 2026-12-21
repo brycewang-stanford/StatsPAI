@@ -48,7 +48,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from ._core import perfect_fit_floor
+from ._core import perfect_fit_floor, rmspe_ratio
 from .scm import SyntheticControl
 
 # ======================================================================
@@ -125,8 +125,7 @@ def _build_null_distribution(
             pre_mspe = float(np.mean(gap_p[model.pre_mask] ** 2))
             post_mspe = float(np.mean(gap_p[model.post_mask] ** 2))
 
-            if pre_mspe > fit_floor:
-                ratios.append(np.sqrt(post_mspe) / np.sqrt(pre_mspe))
+            ratios.append(rmspe_ratio(post_mspe, pre_mspe, fit_floor))
         except (ValueError, np.linalg.LinAlgError) as exc:  # pragma: no cover
             import warnings
 

@@ -30,6 +30,7 @@ from scipy import stats
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
+from ._core import scaled_pinv
 
 
 def _implicit_weights(
@@ -247,7 +248,7 @@ def design_robust_event_study(
     X = work[es_cols].to_numpy(float)
     n = len(Y)
     try:
-        XtX_inv = np.linalg.pinv(X.T @ X)
+        XtX_inv = scaled_pinv(X, X)
         beta = XtX_inv @ X.T @ Y
         resid = Y - X @ beta
         # Cluster-robust SE on cluster_col

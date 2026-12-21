@@ -42,6 +42,7 @@ from ._core import (
     perfect_fit_floor,
     placebo_rank_pvalue,
     pow2_scale,
+    rmspe_ratio,
     scale_covariates,
     solve_simplex_weights,
 )
@@ -110,6 +111,9 @@ def sparse_synth(
         The result does not depend on the units of the outcome or of the
         covariates any more. The penalty grid had a fixed lower bound that
         set every weight to zero for outcomes that are small shares.
+        The placebo p-value ranks the post/pre RMSPE ratio for every unit. The
+        placebos had the squared mean gap in place of the mean squared gap,
+        which is smaller, so p-values were too small.
 
     Examples
     --------
@@ -278,6 +282,7 @@ def sparse_synth(
     # ------------------------------------------------------------------
     placebo_atts: List[float] = []
     placebo_pre_mspes: List[float] = []
+    placebo_post_mspes: List[float] = []
 
     if placebo and J >= 2:
         for j in range(J):
@@ -309,6 +314,7 @@ def sparse_synth(
                 gap_post_p = actual_post_p - synth_post_p
                 placebo_atts.append(float(np.mean(gap_post_p)))
                 placebo_pre_mspes.append(float(np.mean(gap_pre_p**2)))
+                placebo_post_mspes.append(float(np.mean(gap_post_p**2)))
             except Exception as exc:  # pragma: no cover
                 from ..core._fallback import warn_fallback
 
@@ -323,15 +329,11 @@ def sparse_synth(
         pre_mspe_treated = float(np.mean(gap_pre**2))
         post_mspe_treated = float(np.mean(gap_post**2))
         floor = perfect_fit_floor(Y1_pre[: len(pre_times)], Y0_pre[:, : len(pre_times)])
-        ratio_treated = (
-            post_mspe_treated / pre_mspe_treated if pre_mspe_treated > floor else np.inf
-        )
-        placebo_ratios = np.array(
-            [
-                (a**2) / m if m > floor else 0.0
-                for a, m in zip(placebo_atts, placebo_pre_mspes)
-            ]
-        )
+        ratio_treated = rmspe_ratio(post_mspe_treated, pre_mspe_treated, floor)
+        placebo_ratios = [
+            rmspe_ratio(post, pre, floor)
+            for post, pre in zip(placebo_post_mspes, placebo_pre_mspes)
+        ]
         pvalue = placebo_rank_pvalue(ratio_treated, placebo_ratios)
         se = float(np.std(placebo_atts, ddof=0))
     else:
@@ -408,6 +410,8 @@ def sparse_synth(
 
     if placebo_atts:
         model_info["placebo_atts"] = placebo_atts
+        model_info["placebo_ratios"] = placebo_ratios
+        model_info["treated_ratio"] = ratio_treated
         model_info["n_placebos"] = len(placebo_atts)
 
     mode_labels = {

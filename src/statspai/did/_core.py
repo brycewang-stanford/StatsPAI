@@ -278,12 +278,15 @@ _SE_FLOOR = 1e-12
 def scaled_pinv(left: np.ndarray, right: np.ndarray) -> np.ndarray:
     """``pinv(left' right)`` for two versions of one design (say ``WX``, ``X``).
 
-    The columns are divided by powers of two first, so that a regressor in
-    small units does not fall below the pseudo-inverse's cut-off, which is
-    relative to the largest column.
+    When the columns differ in size by more than a factor of 1,000 they are
+    divided by powers of two first, so that a regressor in small units does
+    not fall below the pseudo-inverse's cut-off, which is relative to the
+    largest column.
     """
     size = np.abs(right).max(axis=0, initial=0.0)
     ok = np.isfinite(size) & (size > 0)
+    if not ok.any() or size[ok].max() <= 1e3 * size[ok].min():
+        return np.asarray(np.linalg.pinv(left.T @ right), dtype=float)
     unit = np.where(ok, 2.0 ** np.floor(np.log2(np.where(ok, size, 1.0))), 1.0)
     inner = np.linalg.pinv((left / unit).T @ (right / unit))
     return np.asarray(inner / np.outer(unit, unit), dtype=float)

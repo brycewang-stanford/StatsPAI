@@ -160,11 +160,6 @@ def test_bsts_synth_unit_not_found():
         )
 
 
-def test_estimate_beta_ridge_empty_regressors():
-    out = _bsts._estimate_beta_ridge(np.zeros(5), np.zeros((5, 0)))
-    assert out.shape == (0,)
-
-
 def test_causal_impact_no_post_observations_raises():
     df, n_pre = _make_ts(n_pre=40, n_post=20)
     # Post-period window beyond the index -> empty post mask.

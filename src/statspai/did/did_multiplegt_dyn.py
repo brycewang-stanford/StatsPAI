@@ -1757,9 +1757,8 @@ def _residualise_on_controls(
         avg_dy = np.bincount(cell[fit], weights=n_gt[fit] * dy[fit], minlength=n_cells)
         avg_dy = avg_dy / safe
         x_dot = dx - avg_dx[cell]
-        xtx = (x_dot[fit] * n_gt[fit, None]).T @ x_dot[fit]
         xty = (x_dot[fit] * n_gt[fit, None]).T @ (dy[fit] - avg_dy[cell[fit]])
-        xtx_inv = np.linalg.pinv(xtx)
+        xtx_inv = _dc.scaled_pinv(x_dot[fit] * n_gt[fit, None], x_dot[fit])
         theta = xtx_inv @ xty
         lam = np.where(has, avg_dy - avg_dx @ theta, 0.0)
         cum_lam = np.cumsum(lam.reshape(n_tc, n_periods), axis=1).ravel()

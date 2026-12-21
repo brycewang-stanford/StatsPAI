@@ -378,71 +378,126 @@ def _series_scale(x: np.ndarray) -> float:
     return top if top > 0.0 else 1.0
 
 
-def _estimate_beta_ridge(
-    y_pre: np.ndarray,
-    X_pre: np.ndarray,
-    n_lambdas: int = 20,
-) -> np.ndarray:
-    """Ridge regression for regressor coefficients, with GCV lambda selection.
+def _whiten(
+    Z: np.ndarray,
+    seen: np.ndarray,
+    sigma_obs: float,
+    sigma_level: float,
+    sigma_slope: float,
+    use_trend: bool,
+) -> Tuple[np.ndarray, np.ndarray, float]:
+    """Run the Kalman filter on every column of ``Z`` at once.
 
-    This implements a simplified spike-and-slab prior: ridge regularisation
-    with the penalty chosen by generalised cross-validation.
-
-    Parameters
-    ----------
-    y_pre : ndarray, shape (T0,)
-        Pre-period outcome.
-    X_pre : ndarray, shape (T0, K)
-        Pre-period regressor matrix.
-    n_lambdas : int
-        Number of lambda candidates on the log-grid.
+    The gain does not depend on the data, so one pass serves the outcome and
+    all regressors. The start is that of :func:`_kalman_filter`.
 
     Returns
     -------
-    beta : ndarray, shape (K,)
+    innovations : ndarray, shape (T, columns)
+        One-step prediction errors over their standard deviation (zero in
+        rows that are not ``seen``).
+    last_state : ndarray, shape (dim, columns)
+        Filtered state at the last period.
+    log_det : float
+        Sum of the log prediction variances.
     """
-    T0, K = X_pre.shape
-    if K == 0:
-        return np.array([])
+    T, cols = Z.shape
+    state = np.zeros((2, cols))
+    if T > 0 and seen[0]:
+        state[0] = Z[0]
+    # covariance [[a, b], [b, c]]; the slope block is zero without a trend
+    a, b, c = 1e6, 0.0, 1e6 if use_trend else 0.0
+    q_level, q_slope, r_obs = sigma_level**2, sigma_slope**2, sigma_obs**2
+    out = np.zeros((T, cols))
+    log_det = 0.0
+    for t in range(T):
+        if use_trend:
+            state[0] = state[0] + state[1]
+            a, b, c = a + 2.0 * b + c + q_level, b + c, c + q_slope
+        else:
+            a = a + q_level
+        if not seen[t]:
+            continue
+        var = max(a + r_obs, 1e-12)
+        error = Z[t] - state[0]
+        out[t] = error / np.sqrt(var)
+        log_det += float(np.log(var))
+        gain_level, gain_slope = a / var, b / var
+        state[0] = state[0] + gain_level * error
+        if use_trend:
+            state[1] = state[1] + gain_slope * error
+        a, b, c = a - gain_level * a, b - gain_level * b, c - gain_slope * b
+    return out, state[: 2 if use_trend else 1], log_det
 
-    # De-mean for numerical stability
-    y_mean = y_pre.mean()
-    X_mean = X_pre.mean(axis=0)
-    y_c = y_pre - y_mean
-    X_c = X_pre - X_mean
 
-    XtX = X_c.T @ X_c
-    Xty = X_c.T @ y_c
+def _fit_regression(
+    y_pre: np.ndarray, X_pre: np.ndarray, use_trend: bool
+) -> Dict[str, Any]:
+    """Coefficients and noise scales of the model with regressors.
 
-    # Lambda grid
-    lam_max = max(np.abs(Xty).max(), 1e-4)
-    lambdas = np.logspace(np.log10(lam_max * 1e-4), np.log10(lam_max * 10), n_lambdas)
+    The coefficients have the prior ``N(0, tau^2)`` (the series are
+    standardised). ``tau`` and the noise scales maximise the likelihood with
+    the coefficients integrated out; the coefficients then have a normal
+    posterior, whose covariance enters the counterfactual.
+    """
+    seen = ~np.isnan(y_pre)
+    Z = np.column_stack([np.where(seen, y_pre, 0.0), X_pre])
+    K = X_pre.shape[1]
+    spread = max(float(np.std(y_pre[seen])), 1e-6)
 
-    best_gcv = np.inf
-    best_beta = np.zeros(K)
+    def posterior(params: np.ndarray) -> Tuple[float, np.ndarray, np.ndarray]:
+        scales = np.exp(params)
+        slope = scales[2] if use_trend else 0.0
+        white, _, log_det = _whiten(Z, seen, scales[0], scales[1], slope, use_trend)
+        e, E = white[:, 0], white[:, 1:]
+        tau2 = float(scales[-1] ** 2)
+        chol = np.linalg.cholesky(E.T @ E * tau2 + np.eye(K))
+        half = np.linalg.solve(chol, E.T @ e) * np.sqrt(tau2)
+        value = log_det + 2.0 * float(np.sum(np.log(np.diag(chol))))
+        value += float(e @ e - half @ half)
+        return 0.5 * value, chol, half
 
-    for lam in lambdas:
-        A = XtX + lam * np.eye(K)
+    def objective(params: np.ndarray) -> float:
         try:
-            beta_c = np.linalg.solve(A, Xty)
-        except np.linalg.LinAlgError:  # pragma: no cover
-            continue  # pragma: no cover
+            value = posterior(params)[0]
+        except np.linalg.LinAlgError:  # pragma: no cover - guarded by the bounds
+            return 1e12
+        return value if np.isfinite(value) else 1e12
 
-        # GCV score
-        H = X_c @ np.linalg.solve(A, X_c.T)
-        resid = y_c - X_c @ beta_c
-        denom = (1.0 - np.diag(H).mean()) ** 2
-        if denom < 1e-12:
-            continue  # pragma: no cover
-        gcv = float(np.mean(resid**2) / denom)
+    n_noise = 3 if use_trend else 2
+    bounds = [(np.log(spread) - 14.0, np.log(spread) + 3.0)] * n_noise
+    bounds.append((np.log(1e-4), np.log(1e2)))
+    best: Any = None
+    for noise in (0.5, 0.1):
+        for tau in (1.0, 1.0 / np.sqrt(K), 0.1 / np.sqrt(K)):
+            start = np.log(np.r_[np.full(n_noise, noise * spread), tau])
+            fit = optimize.minimize(
+                objective,
+                start,
+                method="L-BFGS-B",
+                bounds=bounds,
+                options={"maxiter": 500, "ftol": 1e-10},
+            )
+            if best is None or fit.fun < best.fun:
+                best = fit
 
-        if gcv < best_gcv:
-            best_gcv = gcv
-            best_beta = beta_c
-
-    # Convert back
-    intercept = y_mean - X_mean @ best_beta  # noqa: F841 — absorbed into level
-    return best_beta
+    _, chol, half = posterior(best.x)
+    scales = np.exp(best.x)
+    tau = float(scales[-1])
+    # posterior N(root root' E'e, root root') with root = tau * chol^-T
+    root = tau * np.linalg.inv(chol).T
+    slope = float(scales[2]) if use_trend else 0.0
+    _, state, _ = _whiten(Z, seen, scales[0], scales[1], slope, use_trend)
+    return {
+        "beta": root @ half,
+        "beta_root": root,
+        "state_per_beta": state[:, 1:],
+        "sigma_beta": tau,
+        "sigma_obs": float(scales[0]),
+        "sigma_level": float(scales[1]),
+        "sigma_slope": slope,
+        "mle_result": best,
+    }
 
 
 def _neg_log_likelihood(
@@ -489,10 +544,9 @@ def _fit_model(
 ) -> Dict[str, Any]:
     """Fit BSTS model on pre-period data.
 
-    Steps:
-    1. Estimate beta via ridge regression (GCV).
-    2. Estimate sigma_obs, sigma_level (, sigma_slope) via MLE.
-    3. Run smoother on pre-period.
+    Without regressors the noise scales are estimated by maximum likelihood.
+    With regressors they are estimated together with the scale of the
+    coefficients, see :func:`_fit_regression`.
 
     Returns
     -------
@@ -500,51 +554,40 @@ def _fit_model(
     """
     # periods with a missing outcome carry no information on the regression
     # coefficients; the Kalman filter skips their update step
-    seen = ~np.isnan(y_pre)
-    beta = _estimate_beta_ridge(y_pre[seen], X_pre[seen])
-
-    # Residual variance as initial guess
-    resid = y_pre - X_pre @ beta if len(beta) > 0 else y_pre.copy()
-    resid_std = max(float(np.std(resid[seen])), 1e-6)
-
-    # MLE for noise variances
-    n_hyper = 3 if use_trend else 2
-    x0 = np.log(np.full(n_hyper, resid_std * 0.5))
-
-    result = optimize.minimize(
-        _neg_log_likelihood,
-        x0,
-        args=(y_pre, X_pre, beta, use_trend),
-        method="L-BFGS-B",
-        options={"maxiter": 500, "ftol": 1e-8},
-    )
-
-    sigma_obs = np.exp(result.x[0])
-    sigma_level = np.exp(result.x[1])
-    sigma_slope = np.exp(result.x[2]) if use_trend else 0.0
+    if X_pre.shape[1] > 0:
+        fit = _fit_regression(y_pre, X_pre, use_trend)
+    else:
+        beta = np.zeros(0)
+        resid_std = max(float(np.std(y_pre[~np.isnan(y_pre)])), 1e-6)
+        n_hyper = 3 if use_trend else 2
+        result = optimize.minimize(
+            _neg_log_likelihood,
+            np.log(np.full(n_hyper, resid_std * 0.5)),
+            args=(y_pre, X_pre, beta, use_trend),
+            method="L-BFGS-B",
+            options={"maxiter": 500, "ftol": 1e-8},
+        )
+        fit = {
+            "beta": beta,
+            "sigma_obs": np.exp(result.x[0]),
+            "sigma_level": np.exp(result.x[1]),
+            "sigma_slope": np.exp(result.x[2]) if use_trend else 0.0,
+            "mle_result": result,
+        }
 
     # Final filter + smoother on pre-period
     kf = _kalman_filter(
         y_pre,
         X_pre,
-        beta,
-        sigma_obs=sigma_obs,
-        sigma_level=sigma_level,
-        sigma_slope=sigma_slope,
+        fit["beta"],
+        sigma_obs=fit["sigma_obs"],
+        sigma_level=fit["sigma_level"],
+        sigma_slope=fit["sigma_slope"],
         use_trend=use_trend,
     )
     sm = _kalman_smoother(kf, use_trend=use_trend)
 
-    return {
-        "beta": beta,
-        "sigma_obs": sigma_obs,
-        "sigma_level": sigma_level,
-        "sigma_slope": sigma_slope,
-        "use_trend": use_trend,
-        "kf_pre": kf,
-        "sm_pre": sm,
-        "mle_result": result,
-    }
+    return {**fit, "use_trend": use_trend, "kf_pre": kf, "sm_pre": sm}
 
 
 # ====================================================================== #
@@ -562,7 +605,8 @@ def _simulate_counterfactual(
 
     Starting from the last filtered state of the pre-period, simulate the
     state forward through the post-period using the learned transition
-    dynamics and add observation noise.
+    dynamics and add observation noise. Each path has its own draw of the
+    regression coefficients, and starts from the state that goes with it.
 
     Parameters
     ----------
@@ -607,10 +651,15 @@ def _simulate_counterfactual(
     L0 = cholesky_psd(state_cov + np.eye(dim) * 1e-10)
     noise_sd = np.sqrt(np.diag(Q))
     draws = np.zeros((n_simulations, T1))
+    beta_mean = beta
 
     for s in range(n_simulations):
         # Draw initial state from filtered posterior
         state = state_mean + L0 @ rng.standard_normal(dim)
+        if len(beta_mean) > 0:
+            shift = model["beta_root"] @ rng.standard_normal(len(beta_mean))
+            beta = beta_mean + shift
+            state = state - model["state_per_beta"] @ shift
 
         for t in range(T1):
             # State transition with noise
@@ -685,18 +734,26 @@ def causal_impact(
 
     Notes
     -----
-    The implementation follows Brodersen et al. (2015).  Regression
-    coefficients are estimated via ridge regression with GCV-selected
-    penalty (an empirical-Bayes analogue of the spike-and-slab prior).
-    Hyperparameters (observation/level/slope noise) are estimated by
-    maximum likelihood through the Kalman filter. The outcome and every
-    control series are divided by their pre-period standard deviation before
-    the fit and the results transformed back.
+    The model is the one of Brodersen et al. (2015) with another prior on
+    the regression coefficients: ``N(0, tau^2)`` on standardised series, a
+    ridge prior, in place of spike-and-slab. ``tau`` and the noise scales
+    (observation, level, slope) maximise the marginal likelihood, in which
+    the coefficients are integrated out. The counterfactual carries the
+    posterior uncertainty of the coefficients, so it is defined with more
+    controls than pre-periods; the uncertainty of ``tau`` and of the noise
+    scales is not included. The outcome and every control series are divided
+    by their pre-period standard deviation before the fit and the results
+    transformed back.
 
     .. versionchanged:: 1.61.0
         The series are standardised. Before, the ridge penalty treated
         controls in different units differently, and fixed tolerances set
         the coefficients to zero for outcomes that are small shares.
+        The intervals include the uncertainty of the regression coefficients,
+        and the ridge penalty comes from the marginal likelihood. With more
+        controls than pre-periods the penalty chosen before (generalised
+        cross-validation) reproduced the pre-period almost exactly, and the
+        interval had next to no width.
 
     Examples
     --------
@@ -967,6 +1024,7 @@ def causal_impact(
         "sigma_obs": fitted["sigma_obs"] * y_scale,
         "sigma_level": fitted["sigma_level"] * y_scale,
         "sigma_slope": fitted["sigma_slope"] * y_scale if use_trend else None,
+        "sigma_beta": fitted.get("sigma_beta"),
         "regression_coefficients": (dict(zip(covariates, beta)) if covariates else {}),
         "n_pre_periods": int(pre_mask.sum()),
         "n_post_periods": int(post_mask.sum()),

@@ -757,7 +757,7 @@ def _dispatch_synth_impl(
             time=time,
             treated_unit=treated_unit,
             treatment_time=treatment_time,
-            scm_method=method if method in ("classic", "ridge") else "classic",
+            scm_method="ridge" if method in ("penalized", "ridge") else "classic",
             penalization=penalization,
             alpha=alpha,
             **kwargs,
@@ -2120,7 +2120,7 @@ class SyntheticControl:
         -------
         CausalResult
         """
-        from ._core import perfect_fit_floor, report_rmspe
+        from ._core import perfect_fit_floor, report_rmspe, rmspe_ratio
 
         Y_pre_treated = self.Y_treated[self.mspe_mask]
         Y_pre_donors = self.Y_donors[self.mspe_mask]
@@ -2169,9 +2169,7 @@ class SyntheticControl:
             self.Y_treated[self.pre_mask], self.Y_donors[self.pre_mask]
         )
         post_mspe = float(np.mean(gap_post**2))
-        ratio_treated = (
-            np.sqrt(post_mspe) / np.sqrt(pre_mspe) if pre_mspe > fit_floor else np.inf
-        )
+        ratio_treated = rmspe_ratio(post_mspe, pre_mspe, fit_floor)
 
         placebo_result: Dict[str, Any] = {}
         if placebo and len(self.donor_units) >= 2:
@@ -2662,6 +2660,8 @@ def _placebo_one(
     placebo's statistics, or its failure (never raises), so both loops
     report failures identically.
     """
+    from ._core import rmspe_ratio
+
     idx_placebo = i + 1  # treated at column 0
     Y_placebo = Y_all[:, idx_placebo]
     donor_idx = [j for j in range(Y_all.shape[1]) if j != idx_placebo]
@@ -2698,11 +2698,7 @@ def _placebo_one(
         pre_mspe_p = float(np.mean(gap_p[pre_mask] ** 2))
         post_mspe_p = float(np.mean(gap_p[post_mask] ** 2))
         att_p = float(np.mean(gap_p[post_mask]))
-        ratio_p = (
-            np.sqrt(post_mspe_p) / np.sqrt(pre_mspe_p)
-            if pre_mspe_p > fit_floor
-            else 0.0
-        )
+        ratio_p = rmspe_ratio(post_mspe_p, pre_mspe_p, fit_floor)
     except Exception as exc:
         return {"ok": False, "error_type": type(exc).__name__, "message": str(exc)}
     return {

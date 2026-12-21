@@ -1,8 +1,8 @@
 """
 Bayesian Synthetic Control Method.
 
-Places a Dirichlet prior on donor weights and uses Metropolis-Hastings
-MCMC to sample from the joint posterior of (weights, sigma).  The
+Places a Dirichlet prior on donor weights and draws from the joint
+posterior of (weights, sigma) with a Gibbs sampler.  The
 posterior distribution of treatment effects yields credible intervals
 that incorporate both estimation uncertainty and model uncertainty —
 avoiding the need for asymptotic approximations or permutation-based
@@ -13,7 +13,7 @@ Model
 Prior:      w ~ Dirichlet(alpha)
             sigma ~ InverseGamma(a0, b0)  [weakly informative]
 Likelihood: Y1_pre | w, sigma ~ N(Y0_pre.T @ w, sigma^2 I)
-Posterior:  p(w, sigma | Y1_pre) via MCMC
+Posterior:  p(w, sigma | Y1_pre) via Gibbs sampling
 Effect:     tau_t = Y1_post_t - Y0_post_t.T @ w   for each posterior draw
 
 References
@@ -28,13 +28,16 @@ models." *The Annals of Applied Statistics*, 9(1), 247-274. [@brodersen2015infer
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+import math
+import warnings
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.special import gammaln
+from scipy.special import ndtri
 
 from ..core.results import CausalResult
+from ..exceptions import ConvergenceWarning
 from ._core import perfect_fit_floor
 
 # ====================================================================== #
@@ -61,7 +64,7 @@ def bayesian_synth(
     Bayesian Synthetic Control Method.
 
     Estimates the ATT by placing a Dirichlet prior on donor weights and
-    sampling from the posterior via Metropolis-Hastings MCMC.  Returns
+    sampling from the posterior with a Gibbs sampler.  Returns
     full posterior credible intervals for the treatment effect.
 
     Parameters
@@ -85,7 +88,7 @@ def bayesian_synth(
     n_iter : int, default 2000
         Total MCMC iterations per chain (including warmup).
     n_warmup : int, default 1000
-        Number of warmup (burn-in) iterations for adaptation.  Must be
+        Number of warmup (burn-in) iterations, discarded.  Must be
         strictly less than *n_iter*.
     n_chains : int, default 2
         Number of independent MCMC chains.  Multiple chains enable the
@@ -133,10 +136,16 @@ def bayesian_synth(
 
     Notes
     -----
-    The sampler uses a Dirichlet proposal on the simplex (re-normalised
-    perturbation) with adaptive step-size tuning during warmup targeting
-    an acceptance rate of ~0.35.  Samples are thinned by a factor of 2
-    to reduce autocorrelation.
+    One iteration redraws the weights of ``2 J`` pairs of donors (``J``
+    donors), moving mass from one to the other with the sum held fixed, and
+    then the noise scale. Every move is a draw from its full conditional
+    distribution, so nothing is tuned and nothing is rejected. Every second
+    draw is kept.
+
+    ``model_info['rhat_att']``, ``['rhat_sigma']`` and ``['rhat']`` (one per
+    donor weight) are split R-hats over the chains. A value above 1.05 raises a
+    ``ConvergenceWarning`` and is recorded in ``model_info['diagnostics']``:
+    increase ``n_iter`` and ``n_warmup``. With one chain they are NaN.
 
     The outcome is divided by the treated unit's pre-treatment standard
     deviation before sampling. The prior on the noise scale, InverseGamma(1,
@@ -146,7 +155,10 @@ def bayesian_synth(
         The prior and the proposal scales were in units of the outcome:
         with an outcome in the thousands the chains did not move (credible
         intervals of width zero), with small shares the prior swamped the
-        data.
+        data. The sampler is new as well: the random walk used before did not
+        converge with more than a handful of donors (R-hat of 1.3 to 4 and
+        more on California's 38 donors, without a warning).
+        ``model_info['acceptance_rates']`` is 1.0 for every chain.
 
     References
     ----------
@@ -297,6 +309,12 @@ def bayesian_synth(
     # ------------------------------------------------------------------
     rhat_weights = _compute_rhat(all_w_samples)  # (J,)
     rhat_sigma = _compute_rhat_scalar(all_sigma_samples)
+    rhat_att = _compute_rhat_scalar(
+        [np.mean(Y1_post - w_chain @ Y0_post, axis=1) for w_chain in all_w_samples]
+    )
+    convergence = _convergence_record(rhat_att, rhat_sigma, rhat_weights, donors)
+    if not convergence["converged"]:
+        warnings.warn(convergence["message"], ConvergenceWarning, stacklevel=2)
     n_eff_weights = _compute_neff(all_w_samples)  # (J,)
 
     # ------------------------------------------------------------------
@@ -357,6 +375,8 @@ def bayesian_synth(
             # Convergence
             "rhat": dict(zip(donors, rhat_weights.tolist())),
             "rhat_sigma": rhat_sigma,
+            "rhat_att": rhat_att,
+            "diagnostics": {"mcmc_convergence": convergence},
             "n_eff": dict(zip(donors, n_eff_weights.tolist())),
             # Fit
             "pre_rmspe": pre_rmspe,
@@ -382,121 +402,63 @@ def bayesian_synth(
 # ====================================================================== #
 
 
-def _log_posterior(
-    w: np.ndarray,
-    sigma: float,
-    Y1_pre: np.ndarray,
-    Y0_pre: np.ndarray,
-    dirichlet_alpha: float,
+def _draw_truncated_normal(
+    rng: np.random.Generator, mean: float, sd: float, lo: float, hi: float
 ) -> float:
-    """
-    Compute the (unnormalised) log posterior for weights *w* and noise
-    scale *sigma*.
-
-    Components
-    ----------
-    1.  Log-likelihood: Y1_pre ~ N(Y0_pre.T @ w, sigma^2 I)
-    2.  Log-prior on w: Dirichlet(alpha, ..., alpha)
-    3.  Log-prior on sigma: InverseGamma(a0=1, b0=1)  [weakly informative]
-
-    Parameters
-    ----------
-    w : np.ndarray, shape (J,)
-        Donor weights on the simplex.
-    sigma : float
-        Noise standard deviation (must be > 0).
-    Y1_pre : np.ndarray, shape (T0,)
-        Treated unit pre-treatment outcomes.
-    Y0_pre : np.ndarray, shape (J, T0)
-        Donor matrix of pre-treatment outcomes.
-    dirichlet_alpha : float
-        Symmetric Dirichlet concentration parameter.
-
-    Returns
-    -------
-    float
-        Log-posterior (up to a constant).
-    """
-    # Guard against invalid parameter values
-    if sigma <= 0 or np.any(w < 0):
-        return -np.inf
-
-    T0 = len(Y1_pre)
-
-    # --- Log-likelihood ---
-    residual = Y1_pre - Y0_pre.T @ w  # (T0,)
-    ll = -0.5 * T0 * np.log(2 * np.pi * sigma**2) - np.sum(residual**2) / (2 * sigma**2)
-
-    # --- Log-prior: Dirichlet ---
-    # log p(w | alpha) = log C(alpha) + sum (alpha - 1) log(w_j)
-    # We drop the normalising constant (it cancels in MH ratio)
-    lp_w = np.sum((dirichlet_alpha - 1) * np.log(np.maximum(w, 1e-300)))
-
-    # --- Log-prior: InverseGamma(a0=1, b0=1) on sigma ---
-    a0, b0 = 1.0, 1.0
-    lp_sigma = -(a0 + 1) * np.log(sigma) - b0 / sigma
-
-    return float(ll + lp_w + lp_sigma)
+    """One draw from N(mean, sd^2) restricted to [lo, hi]."""
+    if not hi > lo:
+        return lo
+    a, b = (lo - mean) / sd, (hi - mean) / sd
+    flip = a + b > 0.0  # work in the lower tail, where the cdf keeps its digits
+    if flip:
+        a, b = -b, -a
+    if b > -5.0:
+        p_a = 0.5 * math.erfc(-a / math.sqrt(2.0))
+        p_b = 0.5 * math.erfc(-b / math.sqrt(2.0))
+        z = float(ndtri(p_a + rng.random() * (p_b - p_a)))
+    else:
+        # far tail: exponential proposal on [a, b], rejection
+        width = -math.expm1(b * (b - a))
+        while True:
+            gap = -math.log1p(-rng.random() * width) / -b
+            if rng.random() <= math.exp(-0.5 * gap * gap):
+                break
+        z = b - gap
+    z = -z if flip else z
+    return min(max(mean + sd * z, lo), hi)
 
 
-def _dirichlet_proposal(
-    w_current: np.ndarray,
-    step_size: float,
-    rng: np.random.Generator,
-) -> np.ndarray:
-    """
-    Propose new weights on the simplex by concentrating a Dirichlet
-    around the current point.
-
-    The proposal is Dirichlet(w_current * step_size + 1), which for
-    large *step_size* concentrates tightly around *w_current* and for
-    small *step_size* explores more broadly.
-
-    Parameters
-    ----------
-    w_current : np.ndarray, shape (J,)
-        Current weight vector (must be on the simplex).
-    step_size : float
-        Concentration multiplier — larger means smaller steps.
-    rng : np.random.Generator
-        Random number generator.
-
-    Returns
-    -------
-    np.ndarray, shape (J,)
-        Proposed weight vector on the simplex.
-    """
-    conc = w_current * step_size + 1.0  # ensure > 0 everywhere
-    return rng.dirichlet(conc)
-
-
-def _log_dirichlet_proposal_density(
-    w_proposed: np.ndarray,
-    w_current: np.ndarray,
-    step_size: float,
+def _draw_sigma(
+    rng: np.random.Generator, sigma: float, ssr: float, n_obs: int
 ) -> float:
+    """Slice-sampling update of sigma given the weights.
+
+    The density is ``sigma^-(n + 2) exp(-1 / sigma - ssr / (2 sigma^2))``:
+    Gaussian likelihood times the InverseGamma(1, 1) prior on sigma. The
+    update runs on ``log sigma``, where the density has a single mode.
     """
-    Log density of the Dirichlet proposal q(w_proposed | w_current).
 
-    Needed for the Metropolis-Hastings acceptance ratio because the
-    Dirichlet proposal is *not* symmetric.
+    def log_density(x: float) -> float:
+        inv = math.exp(-x)
+        return -(n_obs + 1) * x - inv - 0.5 * ssr * inv * inv
 
-    Parameters
-    ----------
-    w_proposed : np.ndarray, shape (J,)
-    w_current : np.ndarray, shape (J,)
-    step_size : float
-
-    Returns
-    -------
-    float
-        Log q(w_proposed | w_current).
-    """
-    conc = w_current * step_size + 1.0
-    # Dirichlet log-density (up to normalising constant that does NOT cancel)
-    log_norm = gammaln(np.sum(conc)) - np.sum(gammaln(conc))
-    log_kernel = np.sum((conc - 1.0) * np.log(np.maximum(w_proposed, 1e-300)))
-    return float(log_norm + log_kernel)
+    x = math.log(sigma)
+    level = log_density(x) + math.log(1.0 - rng.random())
+    step = 4.0 / math.sqrt(2.0 * (n_obs + 1))
+    left = x - step * rng.random()
+    right = left + step
+    while log_density(left) > level:
+        left -= step
+    while log_density(right) > level:
+        right += step
+    while True:
+        new = left + rng.random() * (right - left)
+        if log_density(new) > level:
+            return math.exp(new)
+        if new < x:
+            left = new
+        else:
+            right = new
 
 
 def _mcmc_sampler(
@@ -507,16 +469,18 @@ def _mcmc_sampler(
     dirichlet_alpha: float,
     seed: int,
     thin: int = 2,
-    target_accept: float = 0.35,
 ) -> Tuple[np.ndarray, np.ndarray, float]:
     """
-    Single-chain Metropolis-Hastings sampler for (w, sigma).
+    Single-chain Gibbs sampler for (w, sigma).
 
-    Adaptation
-    ----------
-    During warmup the Dirichlet concentration step_size and the sigma
-    proposal scale are tuned every 50 iterations to approach
-    *target_accept*.
+    Target: ``Y1_pre ~ N(Y0_pre' w, sigma^2 I)``, ``w ~ Dirichlet(alpha)``,
+    ``sigma ~ InverseGamma(1, 1)``.
+
+    Moving mass ``k`` from donor ``j`` to donor ``i`` leaves the sum of the
+    weights alone, and the conditional density of ``k`` is a normal restricted
+    to ``[-w_i, w_j]`` when ``alpha = 1``. For another ``alpha`` the factors
+    ``w^(alpha - 1)`` of the prior are handled by one uniform auxiliary
+    variable each, which only tightens the interval.
 
     Parameters
     ----------
@@ -534,8 +498,6 @@ def _mcmc_sampler(
         RNG seed.
     thin : int, default 2
         Thinning interval for post-warmup draws.
-    target_accept : float, default 0.35
-        Target MH acceptance rate for step-size adaptation.
 
     Returns
     -------
@@ -544,97 +506,63 @@ def _mcmc_sampler(
     sigma_samples : np.ndarray, shape (n_kept,)
         Post-warmup, thinned sigma draws.
     acceptance_rate : float
-        Overall post-warmup acceptance rate.
+        1.0, every draw comes from a full conditional.
     """
     rng = np.random.default_rng(seed)
-    J = Y0_pre.shape[0]
+    J, n_obs = Y0_pre.shape
 
-    # --- Initialise ---
-    w = np.ones(J) / J
-    sigma = float(np.std(Y1_pre - Y0_pre.T @ w)) + 0.1
+    gram = Y0_pre @ Y0_pre.T
+    diag = np.diag(gram)
+    # chains start apart, so that R-hat can tell whether they have met
+    w = rng.dirichlet(np.ones(J))
+    residual = Y1_pre - Y0_pre.T @ w
+    sigma = float(np.std(residual)) + 1e-3
+    shape = dirichlet_alpha - 1.0
 
-    # Adaptation parameters
-    w_step = float(J * 10)  # initial Dirichlet concentration step
-    sigma_step = 0.2 * sigma  # initial sigma proposal scale
-    adapt_interval = 50
-
-    # Storage
-    n_post = n_iter - n_warmup
-    max_samples = n_post // thin + 1
-    w_store = np.empty((max_samples, J), dtype=np.float64)
-    sigma_store: np.ndarray = np.empty(max_samples, dtype=np.float64)
-
-    current_lp = _log_posterior(w, sigma, Y1_pre, Y0_pre, dirichlet_alpha)
-
-    n_accept_warmup = 0
-    n_accept_post = 0
-    sample_idx = 0
-
+    w_store = []
+    sigma_store = []
     for it in range(n_iter):
-        is_warmup = it < n_warmup
+        score = Y0_pre @ residual  # donors' cross product with the residual
+        for _ in range(2):
+            order = rng.permutation(J)
+            partner = np.roll(order, 1)
+            for i, j in zip(order.tolist(), partner.tolist()):
+                w_i, w_j = float(w[i]), float(w[j])
+                if i == j or w_i + w_j <= 0.0:
+                    continue
+                lo, hi = -w_i, w_j
+                if shape != 0.0:
+                    # keep w_i and w_j above (alpha > 1) or below (alpha < 1)
+                    # the level drawn under their prior factor
+                    f_i = (1.0 - rng.random()) ** (1.0 / shape)
+                    f_j = (1.0 - rng.random()) ** (1.0 / shape)
+                    if shape > 0.0:
+                        lo, hi = w_i * (f_i - 1.0), w_j * (1.0 - f_j)
+                    else:
+                        lo = max(lo, w_j * (1.0 - f_j))
+                        hi = min(hi, w_i * (f_i - 1.0))
+                curvature = float(diag[i] + diag[j] - 2.0 * gram[i, j])
+                if curvature > 1e-14 * float(diag[i] + diag[j]):
+                    k = _draw_truncated_normal(
+                        rng,
+                        float(score[i] - score[j]) / curvature,
+                        sigma / math.sqrt(curvature),
+                        lo,
+                        hi,
+                    )
+                else:  # two identical donors: the data say nothing about k
+                    k = lo + rng.random() * (hi - lo)
+                w[i], w[j] = max(w_i + k, 0.0), max(w_j - k, 0.0)
+                score -= k * (gram[:, i] - gram[:, j])
+        w /= w.sum()
+        residual = Y1_pre - Y0_pre.T @ w
+        sigma = _draw_sigma(rng, sigma, float(residual @ residual), n_obs)
 
-        # ----- Propose new w -----
-        w_prop = _dirichlet_proposal(w, w_step, rng)
+        if it >= n_warmup and (it - n_warmup) % thin == 0:
+            w_store.append(w.copy())
+            sigma_store.append(sigma)
 
-        # ----- Propose new sigma (log-normal random walk) -----
-        log_sigma_prop = np.log(sigma) + rng.normal(0, sigma_step)
-        sigma_prop = np.exp(log_sigma_prop)
-
-        # ----- MH acceptance -----
-        prop_lp = _log_posterior(w_prop, sigma_prop, Y1_pre, Y0_pre, dirichlet_alpha)
-
-        # Proposal ratio:
-        # - Dirichlet is asymmetric: need explicit q ratio.
-        # - Log-normal random walk on sigma: proposal is symmetric in
-        #   log-space but target is on sigma, so Jacobian gives
-        #   log q(sigma_prop|sigma) - log q(sigma|sigma_prop)
-        #     = -log sigma_prop - (-log sigma) = log(sigma / sigma_prop),
-        #   and the reverse-minus-forward contribution is
-        #   log(sigma_prop / sigma).
-        log_q_forward = _log_dirichlet_proposal_density(w_prop, w, w_step)
-        log_q_reverse = _log_dirichlet_proposal_density(w, w_prop, w_step)
-        log_jac_sigma = np.log(sigma_prop) - np.log(sigma)
-
-        log_alpha_mh = (
-            prop_lp - current_lp + log_q_reverse - log_q_forward + log_jac_sigma
-        )
-
-        if np.log(rng.uniform()) < log_alpha_mh:
-            w = w_prop
-            sigma = sigma_prop
-            current_lp = prop_lp
-            if is_warmup:
-                n_accept_warmup += 1
-            else:
-                n_accept_post += 1
-
-        # ----- Adaptation during warmup -----
-        if is_warmup and (it + 1) % adapt_interval == 0 and it > 0:
-            recent_rate = n_accept_warmup / (it + 1)
-            # Increase step_size (tighter proposals) if accepting too much
-            # Decrease step_size (wider proposals) if accepting too little
-            if recent_rate > target_accept + 0.05:
-                w_step *= 1.3
-                sigma_step *= 0.85
-            elif recent_rate < target_accept - 0.05:
-                w_step *= 0.7
-                sigma_step *= 1.15
-            # Clamp to reasonable range
-            w_step = np.clip(w_step, 1.0, J * 500)
-            sigma_step = np.clip(sigma_step, 1e-4, 2.0 * sigma + 0.1)
-
-        # ----- Store post-warmup samples -----
-        if not is_warmup and (it - n_warmup) % thin == 0:
-            if sample_idx < max_samples:
-                w_store[sample_idx] = w
-                sigma_store[sample_idx] = sigma
-                sample_idx += 1
-
-    w_store = w_store[:sample_idx]
-    sigma_store = sigma_store[:sample_idx]
-    acceptance_rate = n_accept_post / max(n_post, 1)
-
-    return w_store, sigma_store, acceptance_rate
+    return np.array(w_store), np.array(sigma_store), 1.0
 
 
 # ====================================================================== #
@@ -699,6 +627,37 @@ def _compute_rhat(chain_samples: List[np.ndarray]) -> np.ndarray:
             rhat[j] = np.sqrt(var_hat / W)
 
     return rhat
+
+
+def _convergence_record(
+    rhat_att: float,
+    rhat_sigma: float,
+    rhat_weights: np.ndarray,
+    donors: List[Any],
+    limit: float = 1.05,
+) -> Dict[str, Any]:
+    """Largest R-hats and the verdict for ``model_info['diagnostics']``."""
+    worst = int(np.nanargmax(rhat_weights)) if np.isfinite(rhat_weights).any() else 0
+    values = {
+        "the ATT": float(rhat_att),
+        "sigma": float(rhat_sigma),
+        f"the weight of donor {donors[worst]!r}": float(rhat_weights[worst]),
+    }
+    high = [f"{v:.3f} for {k}" for k, v in values.items() if v > limit]
+    return {
+        "converged": not high,
+        "max_rhat_weights": float(rhat_weights[worst]),
+        "rhat_sigma": float(rhat_sigma),
+        "rhat_att": float(rhat_att),
+        "limit": limit,
+        "message": (
+            "bayesian_synth: the chains have not converged (split R-hat "
+            + ", ".join(high)
+            + "). Increase n_iter and n_warmup before using the interval."
+            if high
+            else ""
+        ),
+    }
 
 
 def _compute_rhat_scalar(chain_samples: List[np.ndarray]) -> float:

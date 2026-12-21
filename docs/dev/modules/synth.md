@@ -19,6 +19,11 @@
 - **`mspe_period` 的区间写法（2026-12-08，Remix 报告 B1）**：`mspe_period=slice(a, b)` 是闭区间，和 `special_predictors` 里的 `slice` 一样（`_resolve_period_spec`），对应 Stata `mspeperiod(a(1)b)`。列表或元组仍是逐个列出的时期；两元素元组如果两端之间还有数据里的时期，发 `UserWarning` 指出只用了两期（得克萨斯例子里 `(1985, 1993)` 让州 6 的权重从 0.408 变成 0.514）。不把元组改读成区间：那会悄悄改变已有调用的结果。
 - **`sp.sdid` 的权重只有一种形状（2026-12-13）**：`treated_unit=` 写法一律是 `["unit", "weight"]` 的表加 `time_weights` 序列，走 `treat=` 路径（noinference、协变量）时由 `_sdid_block_via_treat` 转换。`treat=` 写法仍是每个队列一列。
 - **结果变量的单位（2026-12-20 起）**：结果乘以 `c`，估计、SE、区间必须乘以 `c`，p 值不变；份额（0.001 量级）和以元计的大数都是常见输入。写求解器时：先除以 `synth/_core.py::pow2_scale(...)`（2 的幂，浮点下精确，普通单位的结果逐位不变），再用绝对容差；「完美拟合」用 `perfect_fit_floor`（相对于结果的方差和舍入误差），不写 `1e-12`。默认 ridge 用 `default_ridge_penalty`（供体处理前方差的 1%），用户给的数值按字面用（单位是结果的平方）。协变量用 `scale_covariates`。`tests/test_units_synth.py` 对 15 个方法在 2^±10、2^±17 上守着这条。例外：`scpi` 的 ridge / L1-L2 默认半径按已发表的规则带 σ²，随单位变，docstring 已写明。
+- **抽样、安慰剂与协变量（2026-12-20，⚠️）**：`tests/test_synth_findings_dec2026.py` 守着下面几条。
+  - 安慰剂排序对每个单位用同一个统计量，比值一律走 `_core.rmspe_ratio(post, pre, floor)`：处理前完美拟合而处理后不是，比值是无穷大，安慰剂和处理单位一样（同 Stata `synth_runner`）。带协变量的方法，安慰剂拟合也要用协变量。
+  - `method="bayesian"` 是 Gibbs（权重成对精确抽取，log sigma 切片），不要换回对权重的随机游走，供体多时它不收敛。任一 split R-hat 高于 1.05 发 `ConvergenceWarning`。对照是两个供体时的数值积分。
+  - `method="bsts"` 的系数先验是 `N(0, tau²)`，`tau` 和噪声尺度最大化积掉系数后的似然，反事实带系数的后验方差。控制序列多于处理前期数时，把系数当已知会让区间塌成零宽。
+  - `method="mc"` 的协变量系数与单位、时间固定效应一起估。`conformal_synth(scm_method="ridge")` 不给惩罚时用 `default_ridge_penalty`，与 `method="ridge"` 一致。
 
 ## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
 

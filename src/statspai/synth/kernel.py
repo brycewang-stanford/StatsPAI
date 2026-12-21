@@ -320,7 +320,9 @@ def _placebo_inference(
     """In-space placebo permutation inference.
 
     For each donor j, treat it as the pseudo-treated unit and compute
-    its placebo ATT using the remaining donors.
+    its placebo ATT using the remaining donors. ``Y0_pre`` holds the matching
+    vectors, covariates included. The bandwidth is one number for all units,
+    the treated unit included, so no unit is favoured.
 
     Returns
     -------
@@ -452,7 +454,8 @@ def kernel_synth(
         The weights do not depend on the units of the outcome or of the
         covariates any more: covariates are rescaled to the outcome, and the
         polynomial kernel is ``(x'y / sigma^2 + 1)^degree`` instead of
-        ``(x'y + 1)^degree``. The programme is solved exactly.
+        ``(x'y + 1)^degree``. The programme is solved exactly. Placebo fits
+        match on the covariates too; they used the outcomes only.
 
     References
     ----------
@@ -520,7 +523,7 @@ def kernel_synth(
     # --- Inference ---
     if placebo and J >= 3:
         se, pvalue, placebo_effects = _placebo_inference(
-            Y0_pre[:, : len(pre_times)],
+            Y0_pre,
             Y0_post,
             donors,
             kernel,
@@ -655,7 +658,7 @@ def kernel_ridge_synth(
     .. versionchanged:: 1.61.0
         Covariates are rescaled to the outcome, and the polynomial kernel is
         ``(x'y / sigma^2 + 1)^degree``, so that the result does not depend
-        on units of measurement.
+        on units of measurement. Placebo fits match on the covariates too.
     """
     if kernel not in _KERNEL_DISPATCH:
         raise ValueError(  # pragma: no cover
@@ -717,7 +720,7 @@ def kernel_ridge_synth(
     # --- Inference ---
     if placebo and J >= 3:
         se, pvalue, placebo_effects = _placebo_inference(
-            Y0_pre[:, : len(pre_times)],
+            Y0_pre,
             Y0_post,
             donors,
             kernel,

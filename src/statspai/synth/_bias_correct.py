@@ -172,6 +172,7 @@ def apply_bias_correction(
         placebo_inversion_ci,
         placebo_rank_pvalue,
         report_rmspe,
+        rmspe_ratio,
     )
 
     info = result.model_info
@@ -230,12 +231,8 @@ def apply_bias_correction(
     placebo = gaps[:, 1:]
     pre_j = (placebo[pre] ** 2).mean(axis=0)
     post_j = (placebo[post] ** 2).mean(axis=0)
-    ratios = np.sqrt(post_j / np.where(pre_j > fit_floor, pre_j, np.inf))
-    ratio = (
-        float(np.sqrt((gap[post] ** 2).mean() / pre_mspe))
-        if pre_mspe > fit_floor
-        else np.inf
-    )
+    ratios = np.array([rmspe_ratio(a, b, fit_floor) for a, b in zip(post_j, pre_j)])
+    ratio = rmspe_ratio(float((gap[post] ** 2).mean()), pre_mspe, fit_floor)
     result.pvalue = placebo_rank_pvalue(ratio, ratios.tolist())
     result.se = float(np.std(placebo[post].mean(axis=0)))
     normal = (att - z * result.se, att + z * result.se)

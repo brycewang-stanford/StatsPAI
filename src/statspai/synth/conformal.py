@@ -69,11 +69,10 @@ def conformal_synth(
     treatment_time : any
         First treatment period.
     scm_method : {'classic', 'ridge'}, default 'classic'
-        Label of the counterfactual model. Both fit simplex-constrained
-        least squares of the treated outcome on the donor outcomes (no
-        intercept, ``w >= 0``, ``sum(w) = 1``) plus
-        ``penalization * ||w||^2``; ``'classic'`` with ``penalization = 0``
-        is ``scinference``'s ``sc`` estimator.
+        Counterfactual model. Both fit simplex-constrained least squares of
+        the treated outcome on the donor outcomes (no intercept, ``w >= 0``,
+        ``sum(w) = 1``) plus ``penalization * ||w||^2``; ``'classic'`` with
+        ``penalization = 0`` is ``scinference``'s ``sc`` estimator.
     grid_size : int, default 101
         Number of points in the hypothesis grid for CI inversion.
     grid_range : tuple of (float, float), optional
@@ -87,7 +86,11 @@ def conformal_synth(
     alpha : float, default 0.05
         Significance level (``scinference`` defaults to 0.1).
     penalization : float, default 0.0
-        Ridge penalty on the weights.
+        Ridge penalty on the weights, in squared units of the outcome. With
+        ``scm_method='ridge'`` and 0, the default of
+        ``sp.synth(method='ridge')`` is used: 0.01 times the variance of the
+        donors' pre-treatment outcomes around their means.
+        ``model_info['penalization']`` has the number used.
 
     Returns
     -------
@@ -109,6 +112,12 @@ def conformal_synth(
           and pointwise CI (``scinference``'s ``ci = TRUE``: for each period
           the SC is refit on the ``T0`` pre-periods plus that period under
           each grid value, and ``p = mean(|u_s| >= |u_{T0+1}|)``).
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        ``scm_method='ridge'`` without ``penalization`` applies a ridge
+        penalty; it was the classic estimator.
 
     Examples
     --------
@@ -194,6 +203,10 @@ def conformal_synth(
     X_all = Y_donors[order]
 
     # --- Point estimate: SC fitted on the pre-period ---
+    if scm_method == "ridge" and penalization == 0:
+        from ._core import default_ridge_penalty
+
+        penalization = default_ridge_penalty(X_all[:T0])
     weights = _solve_weights(y_all[:T0], X_all[:T0], penalization)
     gap = y_all - X_all @ weights
     gap_pre = gap[:T0]
@@ -270,6 +283,7 @@ def conformal_synth(
     model_info = {
         "inference_method": "conformal (moving block, q=1)",
         "scm_method": scm_method,
+        "penalization": float(penalization),
         "n_donors": len(donor_cols),
         "n_pre_periods": T0,
         "n_post_periods": T1,

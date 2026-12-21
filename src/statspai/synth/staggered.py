@@ -100,7 +100,10 @@ def staggered_synth(
           the cohort's summed outcomes (multisynth ``time_cohort = TRUE``).
     penalization : float, default 0.0
         Ridge penalty ``lambda`` on the weights (multisynth ``lambda``), in
-        the scale of the objective in the module docstring.
+        the scale of the objective in the module docstring. The fit terms of
+        that objective are divided by the imbalance of the separate fits, so
+        one ``lambda`` shrinks the weights by different amounts for different
+        ``nu``, also in ``multisynth``.
     placebo : bool, default True
         Compute inference (see ``se_method``). ``False`` returns a point
         estimate with NaN standard error / p-value.

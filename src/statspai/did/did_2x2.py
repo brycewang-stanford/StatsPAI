@@ -28,6 +28,7 @@ from ..exceptions import AssumptionWarning, MethodIncompatibility
 from . import _crit
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import require_bool
+from ._core import scaled_pinv as _scaled_pinv
 
 
 def _did2x2_bayes_engine(
@@ -405,7 +406,7 @@ def did_2x2(
     try:
         XtX_inv = np.linalg.inv(Xw.T @ Xw)
     except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(Xw.T @ Xw)
+        XtX_inv = _scaled_pinv(Xw, Xw)
 
     beta = XtX_inv @ Xw.T @ yw
     resid = y_arr - X @ beta  # residuals in original scale

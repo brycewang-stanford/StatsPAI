@@ -187,7 +187,7 @@ def fit_fe(
     # Treatment must vary within units (and, for two-way FE, net of periods)
     # or the within estimator has nothing to identify the effect from.
     within_ss = _within_sum_of_squares(T.astype(float), unit_codes)
-    if within_ss <= 1e-10:
+    if within_ss <= 1e-10 * min(1.0, float(np.sum(T.astype(float) ** 2))):
         raise DataInsufficient(
             "CausalForest(fe=...): the treatment does not vary within units, "
             "so unit fixed effects absorb it entirely.",

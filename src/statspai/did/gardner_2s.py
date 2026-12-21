@@ -64,6 +64,7 @@ from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatment
 from ._core import calendar_time_aware as _calendar_time_aware
+from ._core import scaled_pinv as _scaled_pinv
 from ._validate import duplicate_unit_period_rows as _duplicate_unit_period_rows
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
@@ -230,7 +231,7 @@ def _cluster_vcov(
     ``vce='stage2'`` mode, which treats the Stage-1 fit as known.
     """
     n, k = X.shape
-    xtx_inv = np.linalg.pinv(X.T @ X)
+    xtx_inv = _scaled_pinv(X, X)
     clusters = np.unique(cluster)
     G = len(clusters)
     meat = np.zeros((k, k))
@@ -307,7 +308,7 @@ def _did2s_vcov(
     try:
         m_inv = np.linalg.inv(xtx)
     except np.linalg.LinAlgError:  # pragma: no cover - defensive
-        m_inv = np.linalg.pinv(xtx)
+        m_inv = _scaled_pinv(X2_w, X2_w)
 
     # Γ = (X10'X10)^{-1} X1'X2. Cholesky when the Stage-1 design has full
     # column rank; otherwise the minimum-norm solution, which is what

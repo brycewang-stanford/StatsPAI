@@ -89,6 +89,19 @@ def perfect_fit_floor(*pre_outcomes: Any) -> float:
     return float(1e-14 * np.var(y) + rounding**2)
 
 
+def rmspe_ratio(post_mspe: float, pre_mspe: float, floor: float) -> float:
+    """Post/pre RMSPE ratio, by one rule for the treated unit and placebos.
+
+    Infinite when the pre-treatment fit is exact (``pre_mspe <= floor``) and
+    the post-treatment fit is not. A placebo that fits exactly is then at
+    least as extreme as any treated unit, as in Stata ``synth_runner``. Zero
+    when both are exact.
+    """
+    if pre_mspe > floor:
+        return float(np.sqrt(post_mspe) / np.sqrt(pre_mspe))
+    return float("inf") if post_mspe > floor else 0.0
+
+
 def default_ridge_penalty(X: np.ndarray, multiple: float = 0.01) -> float:
     """Default ridge penalty on donor weights, in squared outcome units.
 
@@ -731,7 +744,10 @@ def placebo_inversion_ci(
     ``p(0)`` is the reported placebo p-value, so the interval excludes zero
     exactly when that p-value is below ``alpha`` (up to the hull).
 
-    Each comparison "placebo ``j`` at least as extreme as the treated unit"
+    A placebo whose pre-treatment fit is exact has an infinite ratio and is
+    at least as extreme as the treated unit for every ``C``.
+
+    Each other comparison "placebo ``j`` at least as extreme as the treated unit"
     is a quadratic inequality in ``C``; the end points are found exactly
     from the roots, with no grid.
 
@@ -747,9 +763,9 @@ def placebo_inversion_ci(
     pre_mask, post_mask : (T,) bool arrays
     alpha : float
     floor : float, optional
-        Pre-treatment MSPE at or below which a fit counts as exact and the
-        unit is not used (:func:`perfect_fit_floor` of the pre-treatment
-        outcomes). ``None`` uses 1e-14 times the variance of the gaps.
+        Pre-treatment MSPE at or below which a fit counts as exact
+        (:func:`perfect_fit_floor` of the pre-treatment outcomes). ``None``
+        uses 1e-14 times the variance of the gaps.
 
     Returns
     -------
@@ -781,10 +797,13 @@ def placebo_inversion_ci(
     usable = np.isfinite(pre_j) & (pre_j > floor) & finite
     if not usable.any():
         return (float("nan"), float("nan"))
+    # exact pre-fit and a gap afterwards: more extreme than any treated unit
+    post_j = np.mean(G[post_mask] ** 2, axis=0)
+    n_exact = int(np.sum(finite & (pre_j <= floor) & (post_j > floor)))
+    n_units = int(np.sum(finite)) + 1
     G, w, pre_j = G[:, usable], w[usable], pre_j[usable]
-    n_units = G.shape[1] + 1
-    # p(C) = (1 + count(C)) / n_units >= alpha
-    need = int(np.ceil(alpha * n_units - 1e-9)) - 1
+    # p(C) = (1 + n_exact + count(C)) / n_units >= alpha
+    need = int(np.ceil(alpha * n_units - 1e-9)) - 1 - n_exact
     if need <= 0:
         return (-np.inf, np.inf)
 

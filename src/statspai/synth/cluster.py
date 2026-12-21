@@ -38,7 +38,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation
-from ._core import perfect_fit_floor
+from ._core import perfect_fit_floor, rmspe_ratio
 
 # sklearn is imported lazily inside the helpers that need it so that
 # ``import statspai`` doesn't pull ~245 sklearn submodules through this
@@ -642,9 +642,7 @@ def _run_placebos(
             pre_mspe = float(np.mean(gap_pre**2))
             post_mspe = float(np.mean(gap_post**2))
             att_p = float(np.mean(gap_post))
-            ratio = (
-                np.sqrt(post_mspe) / np.sqrt(pre_mspe) if pre_mspe > fit_floor else 0.0
-            )
+            ratio = rmspe_ratio(post_mspe, pre_mspe, fit_floor)
 
             atts.append(att_p)
             pre_rmspes.append(np.sqrt(pre_mspe))
