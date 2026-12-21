@@ -2,7 +2,7 @@
  "bayes_measurement_error": {
   "kind": "no_reference",
   "reason": "No R package or Stata command fits this three-part model (outcome, classical measurement error with replicates or a known error sd, and a regression of the true covariate on the error-free ones) as one posterior with these priors.",
-  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): simex, mecor, augSIMEX, SIMEXBoost, eive, leiv are frequentist corrections (SIMEX, regression calibration, IV); `ssc describe merror` r(601). brms 2.23.0 is installed and has me() terms, whose latent covariate has an intercept-only normal model and Stan priors, so it is another posterior.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): simex, mecor, augSIMEX, SIMEXBoost, eive, leiv are frequentist corrections (SIMEX, regression calibration, IV); `ssc describe merror` r(601). brms 2.23.0 is installed and has me() terms, whose latent covariate has an intercept-only normal model and Stan priors, so it is another posterior. 2026-12-22: tools::CRAN_package_db() (26,166 packages) regex for Bayes near 'measurement error' in name, title and description: BayesDecon (density deconvolution), DFBA, saeHB.ME (small-area estimation), wru; none fits this outcome-plus-exposure-model posterior.",
   "nearest_reference": "brms me() terms (different exposure model and priors); a hand-written Stan or bayesmh program of the same model could serve a T3 study and was not written.",
   "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_measurement_error_known_error_sd (new: importance sampling from the likelihood with the true covariate integrated out); tests/test_bayes_measurement.py (replicates, probit and logit outcomes)."
  },
@@ -34,10 +34,11 @@
   "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_nhlogit_likelihood_against_bayesm (likelihood); tests/reference_parity/test_bayescomp_seed_equivalence.py::test_nhlogit_study_fails_on_one_sd (the second study as it came out); tests/test_bayes_choice.py (posterior by importance sampling, gradient, ordinary-logit limit, return from the tail)."
  },
  "semiparametric_bayes": {
-  "kind": "no_reference",
-  "reason": "The locally robust augmentation of Mueller and Norets (2026) is new; the authors' replication code is not an R package or a Stata command, and no other implementation exists.",
-  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method.",
-  "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters)."
+  "kind": "reference_unavailable",
+  "reason": "The authors' replication package (Mueller and Norets, Zenodo doi:10.5281/zenodo.18929290, CC-BY-4.0) implements exactly the Student-t and Weibull regression models of sp.semiparametric_bayes, but it is Matlab code and neither Matlab nor Octave is available on the machine that produces fixtures; no R or Stata implementation exists.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method. 2026-12-22: the Econometrica article page links the replication package at Zenodo record 18929290 (replication_package.zip, 294 kB, downloaded): Matlab files script_replicates_all_results.m, PosteriorSimulatorAug.m, logLklhdPriorAugHapprox.m, fn_weibull_reg_model_and_data.m, t_regnew_model_and_data.m and others; `which matlab octave` finds neither. Installing a system Octave was not done in this round.",
+  "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters).",
+  "nearest_reference": "Mueller and Norets's Matlab package: once Matlab or Octave is available, the deterministic core (the augmented log-likelihood plus prior at fixed parameters, logLklhdPriorAugHapprox.m) can be compared at 1e-9 and the posterior by a T3 seed study."
  },
  "bayes_scale_usage": {
   "kind": "stochastic",

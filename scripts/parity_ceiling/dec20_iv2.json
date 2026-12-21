@@ -9,7 +9,7 @@
  "continuous_iv_late": {
   "kind": "no_reference",
   "reason": "The estimator is the quantile-bin Wald LATE for a continuous instrument of a 2025 working paper (Xie et al.). No R or Stata implementation has been published.",
-  "checked": "2026-12-20: CRAN available.packages() has no package matching 'contin.*iv|ivcont', and none of the 'late|LATE' hits estimates a LATE with a continuous instrument (drlate, drcarlate and powerLATE take a binary instrument); r-universe search 'continuous instrument LATE' returns nothing relevant; `ssc describe continuouslate` r(601).",
+  "checked": "2026-12-20: CRAN available.packages() has no package matching 'contin.*iv|ivcont', and none of the 'late|LATE' hits estimates a LATE with a continuous instrument (drlate, drcarlate and powerLATE take a binary instrument); r-universe search 'continuous instrument LATE' returns nothing relevant; `ssc describe continuouslate` r(601). 2026-12-22: arXiv API record 2504.03063 (Zeng et al., 'Nonparametric Estimation of Local Treatment Effects with Continuous Instruments') names no code; `ssc describe contlate` r(601); CRAN db (26,166) regex 'continuous instrument': none.",
   "nearest_reference": "A Wald estimator on a binary split of the instrument (ivreg / ivregress) is the one-bin special case, a different estimand when effects are heterogeneous.",
   "evidence": "tests/reference_parity/test_continuous_iv_late_parity.py (across-seed recovery of a constant effect under monotone selection); tests/test_continuous_iv_late.py."
  },
@@ -23,7 +23,7 @@
  "kernel_iv": {
   "kind": "no_reference",
   "reason": "Kernel IV regression with uniform confidence bands follows a 2025 working paper (Lob et al.). No R or Stata implementation has been published.",
-  "checked": "2026-12-20: CRAN available.packages() has no package matching 'kiv|kernel.*iv|DeepIV|deepiv'; r-universe search 'kernel instrumental variable' returns only np (general kernel smoothing); `ssc describe kiv` r(601), `ssc describe kerneliv` r(601); Stata `search kernel instrumental variable regression, all` lists only the ivreg2 family.",
+  "checked": "2026-12-20: CRAN available.packages() has no package matching 'kiv|kernel.*iv|DeepIV|deepiv'; r-universe search 'kernel instrumental variable' returns only np (general kernel smoothing); `ssc describe kiv` r(601), `ssc describe kerneliv` r(601); Stata `search kernel instrumental variable regression, all` lists only the ivreg2 family. 2026-12-22: arXiv API record 2511.21603 (Lob et al.) names no code; `ssc describe kerneliv` r(601); CRAN db (26,166) regex 'kernel instrumental': none. `gh search repos 'kernel instrumental variable'`: r4hu1-5in9h/KIV (no licence, last push 2020, the RKHS two-stage KIV of Singh, Sahani and Gretton) and codescollection/ManifoldCausal (manifold KIV), both RKHS estimators, not this control-function construction with its trimming and levelling.",
   "nearest_reference": "R np::npregiv (Tikhonov / Landweber-Fridman regularised nonparametric IV) and R / Stata npiv (sieve 2SLS, the reference of sp.npiv) estimate the structural function under E[u | z] = 0 alone, with other regularisation and no uniform band of this construction; kernel_iv additionally assumes a triangular model, so the estimates can legitimately differ.",
   "evidence": "tests/reference_parity/test_oct2026_third_pass.py and tests/test_kernel_iv.py (recovery of known structural functions, band coverage in simulation), tests/test_npiv_triangular.py."
  },

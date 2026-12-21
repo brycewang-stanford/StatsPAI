@@ -9,7 +9,7 @@
  "did_misclassified": {
   "kind": "no_reference",
   "reason": "By its own documentation a heuristic what-if adjustment (subtract the mean of the anticipation leads, rescale by a factor implied by a user-supplied misclassification probability), not the estimator of Augustin, Gutknecht and Liu (2025), and no software implements this adjustment.",
-  "checked": "Read src/statspai/did/misclassified.py (module docstring states it is not an implementation of the paper's estimators). Stata 18 'search misclassification staggered, all': no package. CRAN available.packages() on 2026-12-20 (26,069 packages): grep 'misclass' gives misclassGLM only (GLMs with a misclassified covariate).",
+  "checked": "Read src/statspai/did/misclassified.py (module docstring states it is not an implementation of the paper's estimators). Stata 18 'search misclassification staggered, all': no package. CRAN available.packages() on 2026-12-20 (26,069 packages): grep 'misclass' gives misclassGLM only (GLMs with a misclassified covariate). 2026-12-22: arXiv API record 2507.20415 names no code; the function is documented as a heuristic in any case.",
   "nearest_reference": "None for the adjustment. With pi_misclass=0 and no anticipation it returns the naive staggered DiD.",
   "evidence": "tests/reference_parity/test_frontier_known_truth_recovery.py (recovers ATT = 2 without correction; misclass_factor = 1 and naive_att equals the estimate)"
  },
