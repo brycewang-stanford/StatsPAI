@@ -696,13 +696,6 @@
       "nearest_reference": "grf::lm_forest: different estimator, different randomisation.",
       "reason": "A two-forest construction on scikit-learn's RandomForestRegressor inside a bandwidth, with a headline from rdrobust on a cross-fitted forest residual. The forests depend on scikit-learn's random number stream and no R or Stata package implements this construction."
     },
-    "rd_interference": {
-      "checked": "Installed rddinterf 0.1.0 from CRAN: rddinterf(Yi, Xi, neighbors, W, contrasts, exposure, boundary, cutoff, estimator, p, q, h, b, ...) requires a neighbour list and exposure contrasts that sp.rd_interference has no input for.",
-      "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rd_interference_two_local_linear_fits ties both fits to stats::lm + sandwich::vcovHC(type = 'HC1') and to Stata regress [aw], vce(robust) at 1e-10, estimates and standard errors (and the direct effect to rdrobust). The docstring, the printed summary and the agent card say that the function is a two-regression reduced form and not the paper's estimator.",
-      "kind": "different_estimand",
-      "nearest_reference": "rddinterf::rddinterf (Dal Torrione, Arduini and Forastiere).",
-      "reason": "The authors' R package estimates direct and indirect effects on effective-treatment boundaries built from a network and an exposure mapping. StatsPAI's function takes a single neighbour-score column and runs two separate one-dimensional local-linear fits, so the two do not compute the same quantity."
-    },
     "redesign": {
       "checked": "DeclareDesign 2.0.0 redesign() run on a three-parameter design: crossed (3 x 2), paired (.expand = FALSE) and single-value calls give the same set of parameter combinations as sp.redesign. The order differs (R varies the first parameter fastest, StatsPAI the last) and the R argument is .expand where ours is expand.",
       "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_redesign_gives_the_parameter_grid_of_declaredesign (frozen grids from R in dec20_design1_R.json).",
@@ -31481,22 +31474,38 @@
       "tolerance": "estimate / std.error / maximum.bias / conf.low / conf.high 1e-9 rel at fixed bandwidth; 1e-6 rel when the bandwidth and M are selected"
     },
     {
-      "function": "rd_interference",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_oct2026_second_pass.py",
         "tests/reference_parity/test_rd_closure_wls_parity.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "rd_interference",
+      "notes": [
+        "sp.rd_interference(neighbors=...) on two simulated networks (a ring with random chords, degrees 2 to 7, n = 600; a degree-4 ring lattice, n = 500): 13 settings covering one.treated, sum.treated, frac.treated and majority exposures, both estimators, p = 2, manual and per-estimand bandwidths, cutoff 0.1 with a subset, and a two-step dependency graph; ov_direct, ov_indirect and 2 to 4 contrasts each, including one that both sides report as not estimable. Two documented conventions: intervals use norm.ppf(1 - alpha/2) where rddinterf prints 1.96; the default robust variance bc_covariance='exact' pairs the two cross-cutoff covariance terms with the bias constant of their own side, matching to 4e-12 the network quadratic form of the estimator's weights computed in R by plain matrix algebra (se_quadform in the fixture), while rddinterf 0.1.0 pairs them with the other side's constant (0.1% to 1.7% of the standard error on these networks; equal when no link crosses the cutoff). Not covered: the boundary= argument (StatsPAI builds boundaries internally), units without a distance to the boundary (rddinterf stops with an error; StatsPAI drops them with a warning). Without neighbors= the function is the two-fit reduced form, tied to lm + sandwich HC1 and Stata regress in tests/reference_parity/test_rd_closure_wls_parity.py."
+      ],
+      "reference": "R rddinterf::rddinterf (Dal Torrione, Arduini and Forastiere; network boundary estimator, conventional and robust bias-corrected, automatic bandwidth selector)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "rddinterf": "0.1.0"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_rd_interference_rddinterf_parity.py",
+        "tests/reference_parity/_fixtures/rd_interference_rddinterf_R.json",
+        "tests/reference_parity/_fixtures/rd_interference_A.csv",
+        "tests/reference_parity/_fixtures/rd_interference_A_neighbors.json",
+        "tests/reference_parity/_fixtures/rd_interference_B.csv",
+        "tests/reference_parity/_fixtures/rd_interference_B_neighbors.json",
+        "tests/reference_parity/_fixtures/_generate_rd_interference_rddinterf_R.R"
+      ],
+      "tolerance": "1e-9 relative on estimates, standard errors, boundary means, automatic h and b and intervals rebuilt at 1.96 (observed at most 6e-11); effective sample sizes exactly; robust standard errors under bc_covariance='rddinterf'"
     },
     {
       "additional_tests": [

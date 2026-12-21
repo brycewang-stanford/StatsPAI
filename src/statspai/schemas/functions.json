@@ -109934,32 +109934,82 @@
     }
   },
   {
-    "description": "Direct and spillover discontinuities from two local-linear fits. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: direct and spillover effects on the treatment boundaries of a network are wanted -- the function runs two separate local-linear fits, on the own score and on a neighbour score, and does not use a network or an exposure mapping (R rddinterf does).",
+    "description": "RD effects when outcomes depend on the treatments of connected units. Validation: certified parity evidence. Do NOT use when: neighbors= is not given and network boundary effects are wanted -- without it the function is a reduced form, two separate local-linear fits on the own score and on a precomputed neighbour_running= column, not the estimator of Dal Torrione, Arduini and Forastiere (2024).",
     "name": "rd_interference",
     "parameters": {
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "Confidence intervals use ``norm.ppf(1 - alpha / 2)``. rddinterf prints 95% intervals with the literal 1.96.",
           "type": "number"
         },
+        "b": {
+          "description": "Bias-correction bandwidth, same forms as ``h``.",
+          "type": "object"
+        },
         "bandwidth": {
-          "description": "Defaults to IQR of own running variable.",
+          "description": "Reduced form: the bandwidth of both fits, default the IQR of the own running variable. Network mode: a synonym for ``h``.",
           "type": "number"
+        },
+        "bc_covariance": {
+          "default": "exact",
+          "description": "Robust estimator only: the covariance across the cutoff. ``'exact'`` pairs the covariance of the right intercept with the left bias term with the left bias constant (and vice versa), so the variance equals the network quadratic form of the estimator's own linear weights. ``'rddinterf'`` reproduces rddinterf 0.1.0, which multiplies those two terms by the other side's constant. They agree whenever no dependency link crosses the cutoff (e.g. an identity ``W``).",
+          "enum": [
+            "exact",
+            "rddinterf"
+          ],
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "contrasts": {
+          "description": "``{name: [[d, g], [d', g']]}``: effective treatments to compare, the first placed right of the distance cutoff. E.g. under ``'one.treated'``, ``{'direct': [[1, 0], [0, 0]], 'spillover': [[0, 1], [0, 0]]}``. Without it only the two overall effects are estimated.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
         },
         "cutoff": {
           "default": 0.0,
-          "description": "cutoff parameter (float).",
+          "description": "Treatment is ``running >= cutoff``.",
           "type": "number"
         },
         "data": {
-          "description": "pandas DataFrame containing the variables used by the estimator.",
+          "description": "One row per unit. In network mode the rows are the units that ``neighbors`` and ``dependency`` index by position.",
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "dependency": {
+          "description": "Binary dependency graph ``W`` for the variance (numpy, scipy sparse or DataFrame, rows ordered like ``data``). Default ``1{I + A + A' > 0}`` from ``neighbors``: each unit depends on itself and on every unit linked to it in either direction. A zero diagonal drops a unit's own score from the variance and is warned.",
+          "type": "string"
+        },
+        "estimator": {
+          "default": "conventional",
+          "description": "``'robust'`` subtracts the bias estimated with a ``q``-th order fit on bandwidth ``b`` and uses the matching variance (rddinterf default ``'conventional'``).",
+          "enum": [
+            "conventional",
+            "robust"
+          ],
+          "type": "string"
+        },
+        "exposure": {
+          "description": "Exposure mapping (rddinterf spelling), required with ``contrasts``: at least one neighbour treated, the number treated, the fraction treated, at least half treated.",
+          "enum": [
+            "one.treated",
+            "sum.treated",
+            "frac.treated",
+            "majority"
+          ],
+          "type": "string"
+        },
+        "h": {
+          "description": "Estimation bandwidth, one number for every estimand or ``{estimand name: number}``; estimands not named get the automatic one.",
+          "type": "object"
+        },
         "kernel": {
           "default": "triangular",
-          "description": "Kernel function used for weighting or smoothing.",
+          "description": "Reduced-form kernel. The network estimator is defined with the triangular kernel only.",
           "enum": [
             "triangular",
             "uniform",
@@ -109968,17 +110018,54 @@
           ],
           "type": "string"
         },
-        "neighbour_running": {
-          "description": "Average running variable across neighbours (precomputed).",
+        "neighbors": {
+          "description": "The network. Either one list per row of ``data`` with the 0-based row positions of that unit's neighbours (the interference set), or an adjacency matrix (numpy, scipy sparse or DataFrame) whose nonzero off-diagonal entries in row ``i`` are unit ``i``'s neighbours. Giving it selects the network estimator.",
           "type": "string"
         },
+        "neighbour_running": {
+          "description": "Reduced form only: a precomputed neighbour-score column (e.g. the average neighbour running variable). Required when ``neighbors`` is not given.",
+          "type": "string"
+        },
+        "overall_direct": {
+          "default": true,
+          "description": "Estimate ``ov_direct``.",
+          "type": "boolean"
+        },
+        "overall_indirect": {
+          "default": true,
+          "description": "Estimate ``ov_indirect``.",
+          "type": "boolean"
+        },
+        "p": {
+          "default": 1,
+          "description": "Order of the local polynomial.",
+          "type": "integer"
+        },
+        "q": {
+          "description": "Order of the bias-correction fit, at least ``p + 1``; default ``p + 1``.",
+          "type": "integer"
+        },
         "running": {
-          "description": "Own running variable.",
+          "description": "Own running variable. Must be finite in network mode.",
           "type": "string",
           "x-statspai-role": "column"
         },
+        "subset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "boolean"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Network mode: a boolean column or mask; only these units enter the fits (their neighbours' scores still define distances)."
+        },
         "y": {
-          "description": "Outcome.",
+          "description": "Outcome. In network mode missing outcomes drop out of each fit.",
           "type": "string",
           "x-statspai-role": "column"
         }
@@ -109986,8 +110073,7 @@
       "required": [
         "data",
         "y",
-        "running",
-        "neighbour_running"
+        "running"
       ],
       "type": "object"
     }

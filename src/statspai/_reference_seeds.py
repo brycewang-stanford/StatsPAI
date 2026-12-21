@@ -304,8 +304,8 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "rd_bayes_hte": "tao2026bayesian",
     "rd_distribution": "vandijcke2025regression",
     "rd_distributional_design": "schindl2026distributional",
-    # two ordinary local-linear fits, not the network boundary estimator
-    "rd_interference": "imbens2008regression",
+    # neighbors= runs the network boundary estimator of this paper
+    "rd_interference": "daltorrione2024regression",
     "rd_multi_score": "schwarz2025effect",
     "multi_score_rd": "schwarz2025effect",
     "select_pci_proxies": "ringlein2025demystifying",

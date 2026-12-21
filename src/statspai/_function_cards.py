@@ -816,11 +816,17 @@ FUNCTION_CARDS: Dict[str, Card] = {
         ],
     },
     "rd_interference": {
+        "pre_conditions": [
+            "For the paper's estimator pass neighbors= (one list of 0-based "
+            "row positions per row, or an adjacency matrix), exposure= and "
+            "contrasts=; the running variable must be finite for every unit",
+        ],
         "not_recommended_when": [
-            "direct and spillover effects on the treatment boundaries of a "
-            "network are wanted — the function runs two separate local-linear "
-            "fits, on the own score and on a neighbour score, and does not use "
-            "a network or an exposure mapping (R rddinterf does)",
+            "neighbors= is not given and network boundary effects are wanted "
+            "— without it the function is a reduced form, two separate "
+            "local-linear fits on the own score and on a precomputed "
+            "neighbour_running= column, not the estimator of Dal Torrione, "
+            "Arduini and Forastiere (2024)",
         ],
     },
     "general_bunching": {

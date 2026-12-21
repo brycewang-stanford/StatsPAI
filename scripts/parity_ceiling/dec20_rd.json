@@ -32,12 +32,5 @@
   "reason": "Runs sp.rd_forest, sp.rd_boost and sp.rd_lasso and stacks their headlines in one table. It computes no estimate of its own.",
   "checked": "Read the source (src/statspai/rd/rdml.py): every number in the table is the estimate / se / ci / pvalue attribute of one of the three results. sp.rd_lasso is graded in the promotions file; rd_forest and rd_boost are in this ledger.",
   "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py."
- },
- "rd_interference": {
-  "kind": "different_estimand",
-  "reason": "The authors' R package estimates direct and indirect effects on effective-treatment boundaries built from a network and an exposure mapping. StatsPAI's function takes a single neighbour-score column and runs two separate one-dimensional local-linear fits, so the two do not compute the same quantity.",
-  "checked": "Installed rddinterf 0.1.0 from CRAN: rddinterf(Yi, Xi, neighbors, W, contrasts, exposure, boundary, cutoff, estimator, p, q, h, b, ...) requires a neighbour list and exposure contrasts that sp.rd_interference has no input for.",
-  "nearest_reference": "rddinterf::rddinterf (Dal Torrione, Arduini and Forastiere).",
-  "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rd_interference_two_local_linear_fits ties both fits to stats::lm + sandwich::vcovHC(type = 'HC1') and to Stata regress [aw], vce(robust) at 1e-10, estimates and standard errors (and the direct effect to rdrobust). The docstring, the printed summary and the agent card say that the function is a two-regression reduced form and not the paper's estimator."
  }
 }

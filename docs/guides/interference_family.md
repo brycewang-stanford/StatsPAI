@@ -216,6 +216,55 @@ from 1 is the signal of directional asymmetry.
 
 Citation: Fang, Airoldi & Forastiere (arXiv:2506.06615, 2025).
 
+### `sp.rd_interference` — a regression discontinuity on a network
+
+Each unit is treated when its own score crosses the cutoff, and its outcome
+also depends on whether its neighbours crossed theirs. Dal Torrione, Arduini
+and Forastiere (arXiv:2410.02727, 2024) give each unit an effective
+treatment `(d, g)`: own treatment and a neighbourhood treatment from an
+exposure mapping. A contrast of two effective treatments has a boundary in
+the space of the unit's own and neighbours' scores; the running variable is
+the signed distance to it, and the variance adds the score products of units
+linked in a dependency graph.
+
+```python
+nbrs = [[(i - 1) % n, (i + 1) % n] for i in range(n)]  # 0-based positions
+r = sp.rd_interference(
+    df, y="y", running="score", neighbors=nbrs,
+    exposure="one.treated",                 # or sum.treated / frac.treated / majority
+    contrasts={"direct": [[1, 0], [0, 0]],  # own effect, no neighbour treated
+               "spillover": [[0, 1], [0, 0]]},
+    estimator="robust",                     # bias-corrected; default "conventional"
+)
+print(r.estimates[["estimate", "se", "ci_lower", "ci_upper", "h", "codimension"]])
+```
+
+`ov_direct` is the jump in the own score and `ov_indirect` the jump in the
+neighbour score closest to the cutoff; the other rows are the contrasts.
+Bandwidths are chosen per estimand by the authors' selector (its rate
+depends on the boundary codimension) unless `h=` / `b=` are given;
+`dependency=` takes your own `W`, by default `1{I + A + A' > 0}`.
+
+How it is checked: against the authors' R package `rddinterf` 0.1.0 on the
+same bytes, for the four exposure mappings, both estimators, `p = 2`, manual
+and per-estimand bandwidths, a nonzero cutoff with a subset, and a two-step
+`W`: estimates, standard errors, boundary means, bandwidths and effective
+sample sizes agree to 6e-11. Two documented differences. Intervals use
+`norm.ppf(1 - alpha/2)` where `rddinterf` prints `1.96`. For the robust
+estimator `rddinterf` 0.1.0 pairs the two cross-cutoff covariance terms with
+the other side's bias constant; the default `bc_covariance="exact"` is the
+network quadratic form of the estimator's own weights (checked in R by plain
+matrix algebra), and `bc_covariance="rddinterf"` reproduces the package. The
+two agree when no link crosses the cutoff and differed by 0.1% to 1.7% of
+the standard error on the test networks.
+
+Units in a contrast that have no distance to its boundary (no neighbours, or
+a neighbourhood size that a fraction does not divide) are dropped with a
+warning; `rddinterf` stops with an error there. Without `neighbors=` the
+function is a different, simpler thing: two separate one-dimensional
+local-linear fits at the cutoffs of the own score and of a precomputed
+`neighbour_running=` column. That reduced form is not the paper's estimator.
+
 ---
 
 ## 3. Cluster RCTs with interference — four designs

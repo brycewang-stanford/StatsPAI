@@ -32,7 +32,7 @@
 
 - **核加权局部线性的标准误一律用 HC1 夹心（⚠️，1.60.1）**：`rd_multi_score` / `multi_score_rd`、`rd_interference`、`rd_distribution` 的 `cdf_se`、`bunching.kink_unified` 原来报 `sum(w e^2) / (sum(w) - k) * (X'WX)^-1`，把核权重当成了精度权重。它不是估计量的方差：仿真里比抽样标准差高 14%（三角核、同方差）到 78%（均匀核、异方差）。现在统一走 `rd/_core.py::_kernel_wls_hc1`（内部是 `_sandwich_variance`，`n/(n-k)` 的 `n` 是权重为正的行数），与 R `sandwich::vcovHC(lm(weights=), "HC1")` 和 Stata `regress [aw], vce(robust)` 对到 1e-10（夹具 `rd_closure_hc1_R.json` / `rd_closure_hc1_Stata.json`）。新写核加权回归时不要再用 `sigma2 * (X'WX)^-1`。`rd_bayes_hte` 的尺度没有动：它是核调温的伪后验，没有公认的尺度。`rdmulti._local_linear_rd` 用的是 lm 口径（除以 `n - k`），本轮没有动，待定。
 - **`sp.rdit`（⚠️）**：数值型时间列不再被当成纳秒日期；Newey-West 的得分是 `x e w`（原来是 `x e sqrt(w)`）；`cluster=` 生效（CR1）。与 R `sandwich::NeweyWest(prewhite=FALSE, adjust=FALSE)`、Stata `newey`（除掉它的 `n/(n-k)`）对到 1e-14。有 donut 时 Stata `newey` 按日历时间数滞后，`rdit` 和 R 按行数，差 0.8%，这是有记录的差异。
-- **名不副实的函数，1.61.0 起的状态**：`rd_multi_extrapolate(cutoff_var=)` 已实现 Cattaneo 等（2021）第 3.2 节的常数偏差外推（见下）；不给 `cutoff_var` 时仍是对各断点估计做断点值的多项式元回归，那不是论文的估计量，`.cite()` 给 rdrobust。`rd_interference`（两次一维局部线性）和 `general_bunching`（两种多项式反事实下的堆积比）没有实现它们所受启发的论文，docstring、`summary()`、卡片都已写明，`reference` 改成它们实际用到的东西（局部线性 RD、多项式反事实）。不要把它们写成「实现了某某方法」。
+- **名不副实的函数，1.61.0 起的状态**：`rd_multi_extrapolate(cutoff_var=)` 已实现 Cattaneo 等（2021）第 3.2 节的常数偏差外推（见下）；不给 `cutoff_var` 时仍是对各断点估计做断点值的多项式元回归，那不是论文的估计量，`.cite()` 给 rdrobust。`general_bunching`（两种多项式反事实下的堆积比）没有实现它所受启发的论文（`rd_interference` 见下面 12-22 一节，已实现），docstring、`summary()`、卡片都已写明，`reference` 改成它们实际用到的东西（局部线性 RD、多项式反事实）。不要把它们写成「实现了某某方法」。
 
 ## 第二轮 didrd 线（2026-12-20）
 
@@ -43,3 +43,11 @@
 - **`sp.rd_robustness_table`**：`n_left` / `n_right` 是两侧总数（R 的 `N`），新列 `n_eff_left` / `n_eff_right` 是带宽内的数（R 的 `N_h`）。
 - **单位（2026-12-20）**：对得分的多次幂做最小二乘之前，先除以 `core/_units.binary_scale(尺度)`（2 的幂，浮点上精确），再把系数换回来。`np.linalg.lstsq` 按最大奇异值截断，得分以千或千分之一计时会悄悄丢掉一项：`rd_honest` 的经验法则 `M` 曾因此差一半（与 R `RDHonest` 对照，`tests/test_units_np.py`）。sklearn 的树有绝对停止规则，`rd_forest` / `rd_boost` 在缩放后的数据上生长。
 - **`sp.rdit` 的自动带宽故意不含密度因子**：补上后带宽约为三倍，趋势平滑时 RMSE 减半，但有年度季节性时覆盖率从 0.88 掉到 0.08（全局二次式看不到周期），现行规则与 `sp.rdbwselect` 接近（730 天、150 次模拟，2026-12-20）。没有密度因子就需要一个时间单位：日期列用天，数值列用相邻两期的中位间距，所以同一份日数据写成日期、天数或年的小数，带宽相同。
+
+## RD 干扰（2026-12-22）
+
+- **`sp.rd_interference(neighbors=...)` 是 Dal Torrione、Arduini、Forastiere（2024）的网络边界估计量**，照作者的 CRAN 包 `rddinterf` 0.1.0（MIT，可以读源码）移植：`rd/_interference_network.py`（暴露映射、余维数、到有效处理边界的距离）、`rd/_interference_lp.py`（局部多项式、网络稳健方差、按余维数定速率的带宽选择）。只有三角核。`rddinterf` 不调 rdrobust，它自己的方差是 `M' W M`（`W` 含对角线），所以没有复用 `rd/_core.py`，也就没碰 Track A 的估计路径。不给 `neighbors=` 时仍是原来的两次一维局部线性（简约式），数值不变；两种模式输入不同，所以简约式没有被替换，`summary()` 和卡片写明它不是论文的估计量。
+- **对齐**：13 组设定（四种暴露映射、两种估计量、`p = 2`、手动与按估计量的带宽、非零断点加子集、两步依赖图），点估计、SE、两侧边界均值、自动 `h` / `b` 最大差 6e-11，有效样本量逐一相同（`test_rd_interference_rddinterf_parity.py`，夹具由 `_generate_rd_interference_rddinterf_R.R` 生成）。
+- **两处有记录的约定**：(1) 区间用 `norm.ppf(1 - alpha/2)`，`rddinterf` 写死 1.96，测试用 1.96 从我们的估计和 SE 重建它的区间。(2) **稳健估计量的跨断点协方差**：`rddinterf` 0.1.0 把 `Cov(a_r, c_l)` 乘 `B_r`、`Cov(c_r, a_l)` 乘 `B_l`，而估计量 `a_r - h^(p+1) B_r c_r - (a_l - h^(p+1) B_l c_l)` 的方差要的是反过来的配对。默认 `bc_covariance="exact"` 等于估计量自身线性权重的网络二次型（R 里用纯矩阵代数独立算出的 `se_quadform` 对到 4e-12，Python 里另有权重恒等式测试）；`"rddinterf"` 复现该包。没有依赖边跨断点时（如 `W = I`）两者相同，测试网络上差 0.1% 到 1.7% 个 SE。不要把默认改回包的写法；值得向上游报告（未报）。
+- **`rddinterf` 报错、我们降级的情形**：对比里有单位到边界的距离无定义（没有邻居，或邻域大小除不尽分数）时，R 在 `compute_dstar` 里因 NA 下标报错；我们把这些单位排除、告警、计数写进 `diagnostics['undefined_distance']`，结果等于用 `subset=` 先剔除它们（测试守着）。混合余维数的告警文字与 R 一致；余维数无定义（`frac.treated` 遇到奇数邻域）时自动带宽失败，给 `h` 才能估计，同 R。
+- **默认依赖图** `W = 1{I + A + A' > 0}`，即 `rddinterf` 示例的构造；R 的 `W` 没有默认值。对角线为零时告警。
