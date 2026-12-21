@@ -189,7 +189,7 @@ def ebalance(
 
     See Hainmueller (2012, *Political Analysis*).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The standard error with ``moments=2`` or ``3`` is right for covariates
         in large units. The second and third powers of a covariate in dollars
         are up to 1e14 times the constant, and least squares dropped the smaller

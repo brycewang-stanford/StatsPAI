@@ -520,7 +520,7 @@ def statespace(
     diffuse log-likelihood and count the parameters in ``theta`` only.
     Models compared this way must have the same diffuse states.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         A trial step of the search at which ``build`` overflows is rejected; it
         used to end the call with an error.
 

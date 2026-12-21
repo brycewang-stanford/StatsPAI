@@ -113,7 +113,7 @@ def zisf(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
         outcome or the covariates.
         A standard deviation estimated at zero now has a NaN standard error, a
@@ -404,7 +404,7 @@ def lcsf(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
         outcome or the covariates; an outcome in units far from one used to end
         at another local maximum.

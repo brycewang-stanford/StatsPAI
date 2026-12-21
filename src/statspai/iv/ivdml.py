@@ -83,7 +83,7 @@ def ivdml(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The first-stage lasso is fitted on standardised columns, so the estimate
         does not depend on the units of the instruments and covariates.
     """

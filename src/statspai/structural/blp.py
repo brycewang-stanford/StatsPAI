@@ -404,7 +404,7 @@ def blp(
     by a power of two before estimation and the parameters are mapped back,
     so the results do not depend on the units of the data.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
        The search for the random-coefficient standard deviations used the
        characteristics in the units given. One in the hundreds or more could
        stop the share inversion from converging, and one in very small units

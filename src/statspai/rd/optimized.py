@@ -354,7 +354,7 @@ def rd_optimized(
     for a continuous running variable and can be larger for a discrete
     one. The two functions share ``M`` and should tell the same story.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The rule of thumb for the curvature bound and the program for the
         weights are computed in rescaled units. Before, both were wrong
         when the running variable or the outcome was in very large or very

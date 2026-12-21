@@ -582,7 +582,7 @@ def _dispatch_synth_impl(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates, intervals and p-values do not depend on the units of the
         outcome any more. Fixed tolerances and a fixed threshold for a
         "perfect" pre-treatment fit changed the placebo p-value of outcomes

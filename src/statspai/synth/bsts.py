@@ -745,7 +745,7 @@ def causal_impact(
     by their pre-period standard deviation before the fit and the results
     transformed back.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The series are standardised. Before, the ridge penalty treated
         controls in different units differently, and fixed tolerances set
         the coefficients to zero for outcomes that are small shares.

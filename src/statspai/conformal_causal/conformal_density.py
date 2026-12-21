@@ -131,7 +131,7 @@ def conformal_density_ite(
     This is not the conditional density method of Wang and Qiao (2025)
     [@wang2025conformal].
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default bandwidth is no longer raised to 0.001, which widened the
         intervals of an outcome measured in small units.
 

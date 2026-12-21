@@ -178,7 +178,7 @@ def conformal_continuous(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default tree ensembles are grown on covariates (and outcomes) of
         order one; scikit-learn's absolute tie rule used to ignore differences
         below 1e-7 in a covariate.
@@ -387,7 +387,7 @@ def conformal_interference(
     Heuveline & Hesser (arXiv:2509.21660, 2025) systematic review as
     the recommended default when SUTVA is violated within clusters.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default tree ensembles are grown on covariates (and outcomes) of
         order one; scikit-learn's absolute tie rule used to ignore differences
         below 1e-7 in a covariate.

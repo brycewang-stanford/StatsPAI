@@ -365,7 +365,7 @@ def dml_did(
     20,000 units), while a learner with quadratic terms is centred on it
     (``tests/reference_parity/test_dml_did_doubleml_parity.py``).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The learners built from ``None`` or a string do not depend on the units
         of the covariates (see :func:`dml`).
 

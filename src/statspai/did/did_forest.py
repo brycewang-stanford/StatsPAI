@@ -360,7 +360,7 @@ def did_forest(
     includes the covariance between the plug-in and correction terms (grf's
     ``average_treatment_effect`` reports the sum of the two variances).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The standard errors of the unit-level effects no longer become 0 for a
         small outcome: a variance below 1e-10 was set to zero.
 

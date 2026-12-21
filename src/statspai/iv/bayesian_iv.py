@@ -179,7 +179,7 @@ def bayesian_iv(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The automatic proposal is 2.4 standard errors of the 2SLS estimate
         (at most ``prior_sd``), so that the chain mixes whatever the units.
         It was at least 0.5 in the units of β: a chain for an outcome in

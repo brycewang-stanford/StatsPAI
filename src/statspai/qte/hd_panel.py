@@ -356,7 +356,7 @@ def qte_hd_panel(
         only, and fabricated ``se = 0.1`` on two fallback paths.
         See MIGRATION.md.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The plug-in penalty of the treatment equation is proportional to the
         standard deviation of the treatment. It used that of the outcome, so the
         selected controls changed with the units of the outcome.

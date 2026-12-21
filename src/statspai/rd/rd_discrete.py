@@ -109,7 +109,7 @@ def rd_discrete(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         For the rule of thumb for ``M`` and the ``'bme'`` fits, the fits on
         powers of the running variable are done in rescaled units. Before,
         terms were dropped as numerically zero when the running variable

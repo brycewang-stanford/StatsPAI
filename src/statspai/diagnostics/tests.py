@@ -196,7 +196,7 @@ def reset_test(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The statistic no longer depends on the units of the data. For an
         outcome in the thousands least squares dropped columns of the auxiliary
         regression and the F statistic was wrong.

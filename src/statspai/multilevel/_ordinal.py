@@ -1030,7 +1030,7 @@ def meologit(
     reparameterisation.  With random slopes and ``nAGQ > 1`` see
     :func:`meglm` (Notes) for how the estimates relate to Stata's.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Standard errors of a model with several random effects no longer depend
         on the units of the covariates (also in ``meoprobit``).
 

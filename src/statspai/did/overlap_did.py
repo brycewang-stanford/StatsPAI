@@ -487,7 +487,7 @@ def dl_propensity_score(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The covariates are standardised. The network used to be trained on the
         raw columns.
 

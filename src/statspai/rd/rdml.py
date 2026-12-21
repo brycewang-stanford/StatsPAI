@@ -399,7 +399,7 @@ def rd_forest(
     means, off by the slope in the running variable times the distance from
     the cutoff, with a standard error that ignored it.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The trees are grown on rescaled data. Their stopping rules are
         absolute, so the estimates used to change with the units of the
         data.
@@ -700,7 +700,7 @@ def rd_boost(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The trees are grown on rescaled data. Their stopping rules are
         absolute, so the estimates used to change with the units of the
         data. Splits that tie may be broken the other way, which moves the
@@ -961,7 +961,7 @@ def rd_lasso(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The HC1 standard errors no longer add a constant to the
         cross-product matrix, which distorted them for covariates in very
         large or very small units.

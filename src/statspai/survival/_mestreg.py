@@ -183,7 +183,7 @@ def mestreg(
     its points differently from Stata's and the two agree as ``intpoints``
     grows (to 1e-8 at 15).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
         covariates; the standard errors of a model with random slopes did.
 

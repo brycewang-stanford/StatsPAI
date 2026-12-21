@@ -3,7 +3,7 @@
 With the outcome times ``c`` an estimate and its standard error are ``c``
 times what they were and a p-value is unchanged; with a regressor (or the
 running variable, its cutoff and its bandwidth) times ``c`` the effect is
-unchanged. Each function below failed one of these before 1.61.0, because a
+unchanged. Each function below failed one of these before 1.62.0, because a
 solver stopped on an absolute tolerance, a floor or a ridge was in the units
 of the data, or least squares on raw powers dropped a term.
 

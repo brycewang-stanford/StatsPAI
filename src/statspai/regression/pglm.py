@@ -329,7 +329,7 @@ def pglm(
     the coefficients fixed and count only the link parameter; those of
     ``predict(se=True)`` here count all of them.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates and the standard errors of ``margins()`` no longer depend on
         the units of the covariates.
 

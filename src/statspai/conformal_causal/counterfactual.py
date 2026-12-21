@@ -489,7 +489,7 @@ def conformal_counterfactual(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default propensity score is the exact maximum-likelihood logit,
         whatever the units of the covariates (it had a weak penalty on the raw
         columns). The default tree ensembles are grown on covariates (and

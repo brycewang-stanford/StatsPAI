@@ -255,7 +255,7 @@ def semipar(
     as the model under the null. For many controls and machine-learning
     first stages use ``sp.dml``.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The bandwidth search runs in rescaled units. It stopped on absolute
         tolerances, so that with an outcome or a regressor in very large or
         very small units it could end away from the minimum.

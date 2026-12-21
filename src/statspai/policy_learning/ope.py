@@ -314,7 +314,7 @@ def direct_method(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The internal forest is grown on contexts of order one, so the value does
         not depend on their units.
 
@@ -386,7 +386,7 @@ def ips(
     ``ConvergenceWarning`` is emitted and
     ``diagnostics['propensity_fallback']`` is set to True.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The internal logging-policy logit (L2 penalty, ``C = 1``) is fitted on
         standardised contexts, so the value does not depend on their units.
 
@@ -460,7 +460,7 @@ def snips(
     ``ConvergenceWarning`` is emitted and
     ``diagnostics['propensity_fallback']`` is set to True.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The internal logging-policy logit (L2 penalty, ``C = 1``) is fitted on
         standardised contexts, so the value does not depend on their units.
 
@@ -544,7 +544,7 @@ def doubly_robust(
     ``ConvergenceWarning`` is emitted and
     ``diagnostics['propensity_fallback']`` is set to True.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The internal logging-policy logit (L2 penalty, ``C = 1``) is fitted on
         standardised contexts and the forest on contexts of order one, so the
         value does not depend on their units.

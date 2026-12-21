@@ -115,7 +115,7 @@ def conformal_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         ``scm_method='ridge'`` without ``penalization`` applies a ridge
         penalty; it was the classic estimator.
 

@@ -153,7 +153,7 @@ def mtreatreg(
     which the Stata command ``gsem`` confirms to seven digits; simulated
     estimates approach it as ``draws`` grows.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
         covariates, which could decide the local maximum that was reached.
 

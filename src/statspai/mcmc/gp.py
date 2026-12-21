@@ -342,7 +342,7 @@ def gp_regress(
     The bands condition on the estimated hyperparameters and do not carry
     their uncertainty, so they are somewhat too narrow in small samples.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The search for the hyperparameters runs in rescaled units, so where
         it stops does not depend on the units of the data (it moved the
         estimates by about 1e-5).

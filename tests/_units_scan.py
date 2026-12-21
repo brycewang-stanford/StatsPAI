@@ -54,6 +54,8 @@ COVARIATES = (
 FACTORS = (2.0**10, 2.0**-10)
 #: a fit in other units may stop elsewhere within its tolerance
 RTOL = 1e-4
+#: timings, not results
+CLOCK = re.compile(r"seconds|elapsed|runtime")
 
 #: where a result object keeps its numbers
 ATTRIBUTES = (
@@ -307,6 +309,8 @@ def scan(
                     moves.append(Move(what, c, repr(exc)[:200], None, None))
                     continue
                 for k, v in base.items():
+                    if CLOCK.search(k):
+                        continue
                     after = new.get(k)
                     powers = (0, 1, 2, -1, -2)
                     if after is None or (

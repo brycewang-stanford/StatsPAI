@@ -108,7 +108,7 @@ def conformal_debiased_ml(
     Use :func:`conformal_ite_interval` for an interval with a guarantee, and
     ``sp.aipw`` or ``sp.dml`` for the average effect.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The propensity score is a maximum-likelihood logit. It was
         scikit-learn's penalised logit (``C = 1``) on the raw covariates, so it
         changed with their units.

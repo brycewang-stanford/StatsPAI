@@ -134,7 +134,7 @@ def ivqreg(
     minimises the sum of squared instrument coefficients, each per standard
     deviation of its instrument.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The grid, the stopping rules and, with more instruments than
         endogenous regressors, the weight of each instrument depended on the
         units of the data. Over-identified estimates change at ordinary

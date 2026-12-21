@@ -370,7 +370,7 @@ def vcnet(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The ridge penalty falls on the coefficients of standardised covariates,
         so the curve does not depend on their units. It used to fall on the raw
         columns.
@@ -607,7 +607,7 @@ def scigan(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The ridge penalty falls on the coefficients of standardised covariates,
         as in :func:`vcnet`.
 

@@ -57,7 +57,7 @@ def dr_calib_bridge(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The propensity score is a maximum-likelihood logit. It was
         scikit-learn's penalised logit (``C = 1``) on the raw covariates.
     """

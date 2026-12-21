@@ -250,7 +250,7 @@ def qcount(
     The slope of a zero-heavy count is badly determined at a ``tau`` below
     the share of zeros: the quantile is then 0 whatever ``x``.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates no longer depend on the units of the covariates.
 
     Examples

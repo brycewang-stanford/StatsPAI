@@ -484,7 +484,7 @@ def ivmte_bounds(
     and the bounds are converted back, so that they scale with the outcome
     (and with ``bounds_outcome``).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The least slack of a moment was 2e-4 in the units of the outcome and
         is now 2e-4 standard deviations. Before, the bounds were too wide
         for an outcome with a small standard deviation.

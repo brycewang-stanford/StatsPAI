@@ -166,7 +166,7 @@ def xtfrontier(
     cross-language checks, compare the frontier slopes and treat the
     intercept / variance-component rows as backend-scale diagnostics.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
         outcome or the covariates. ``model='tre'`` also takes Newton steps to
         the maximum: parameters move by up to about 1e-4 and standard errors by

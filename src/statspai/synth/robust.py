@@ -122,7 +122,7 @@ def robust_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default ridge penalty follows the units of the outcome. It was
         the number 0.01, which is negligible for an outcome in the hundreds
         and shrinks every weight to zero for an outcome that is a small

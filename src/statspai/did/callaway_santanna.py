@@ -660,7 +660,7 @@ def callaway_santanna(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         A covariate is left out of a cell when it is constant there up to
         rounding. It used to be left out, silently, when its variance was below
         1e-12, whatever its unit. The propensity logit rescales a covariate in very

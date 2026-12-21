@@ -195,7 +195,7 @@ def did_timevarying_covariates(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         A covariate is left out of a cell when it is constant there up to
         rounding; a variance below 1e-12 was the rule before, whatever the unit.
 

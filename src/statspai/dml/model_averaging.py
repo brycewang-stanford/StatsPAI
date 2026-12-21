@@ -751,7 +751,7 @@ def dml_model_averaging(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default lasso and ridge candidates are fitted on standardised
         covariates, and the trees on covariates of order one, so the estimate
         does not depend on their units. Candidates passed in are fitted as they

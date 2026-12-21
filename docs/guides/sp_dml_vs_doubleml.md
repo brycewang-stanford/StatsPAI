@@ -210,7 +210,7 @@ passed to `ml_g` / `ml_m` / `ml_r`, exactly as in DoubleML; string
 aliases (`'lasso'`, `'rf'`, `'gbm'`, …) are convenience shortcuts for
 common configurations. The scikit-learn cross-validated `LassoCV` is
 the default sparse-linear nuisance, and any custom estimator with a
-`fit`/`predict` API can be supplied. Since 1.61.0 the default learners
+`fit`/`predict` API can be supplied. Since 1.62.0 the default learners
 and the string shortcuts rescale the data inside each fold (the lasso,
 ridge and logistic ones are fitted on standardised covariates), so the
 estimate does not depend on the units of the data. A learner you pass is fitted as it is,

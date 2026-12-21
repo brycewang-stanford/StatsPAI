@@ -97,7 +97,7 @@ def super_learner(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default library no longer depends on the units of the data: its
         penalised and nearest-neighbour learners are fitted on standardised
         columns (the lasso also on a standardised outcome) and its trees on

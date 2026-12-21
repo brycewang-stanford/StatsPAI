@@ -89,7 +89,7 @@ def demeaned_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         A pre-treatment fit counts as exact relative to the variance of the
         outcomes. The fixed 1e-10 took every fit of a small outcome for exact,
         which changed the permutation p-value.

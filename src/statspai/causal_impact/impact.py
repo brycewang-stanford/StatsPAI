@@ -116,7 +116,7 @@ def causal_impact(
     AR(1) state-space model, not the Bayesian local-level + spike-and-slab
     model of R ``CausalImpact``; the numbers are not comparable one for one.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The thresholds below which a residual counts as rounding error are
         relative to the series. They were fixed at 1e-10, so a series of small
         shares (residual standard deviation below 1e-5) was fitted without its

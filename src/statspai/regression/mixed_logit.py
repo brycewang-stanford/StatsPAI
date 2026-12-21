@@ -239,7 +239,7 @@ def mixlogit(
     S_B coefficient lies in (0, 1) in the units given, and its covariate is
     left as it is.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
        The search used covariates in the units given. One in the thousands
        could be reported as having no heterogeneity, or stop away from the
        maximum.

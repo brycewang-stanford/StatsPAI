@@ -151,7 +151,7 @@ def bayesian_synth(
     deviation before sampling. The prior on the noise scale, InverseGamma(1,
     1), refers to that unit.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The prior and the proposal scales were in units of the outcome:
         with an outcome in the thousands the chains did not move (credible
         intervals of width zero), with small shares the prior swamped the

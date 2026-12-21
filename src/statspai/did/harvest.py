@@ -344,7 +344,7 @@ def harvest_did(
     inverse-variance average over horizons, which has no counterpart in
     ``did`` (``aggte`` averages horizons equally).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The floor on the variances behind the inverse-variance weights is
         relative (it was 1e-12, reached by an outcome in units of 1e-5).
 

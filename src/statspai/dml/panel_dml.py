@@ -440,7 +440,7 @@ def dml_panel(
     Violations of strict exogeneity of D (e.g. dynamic-feedback) are
     not handled here; use :func:`sp.msm` or :func:`sp.gformula_ice`.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The learners built from ``None`` or a string do not depend on the units
         of the covariates (see :func:`dml`).
 

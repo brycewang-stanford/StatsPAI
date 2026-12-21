@@ -170,7 +170,7 @@ def metafrontier(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates no longer depend on the units of the outcome or the
         covariates.
 

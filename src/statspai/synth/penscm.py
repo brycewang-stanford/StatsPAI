@@ -113,7 +113,7 @@ def penalized_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The weights are the exact solution of the quadratic programme. The
         optimiser used before stopped on an absolute tolerance and returned
         (nearly) equal weights for outcomes measured in thousands or as

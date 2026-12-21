@@ -598,7 +598,7 @@ def policy_tree(
     so; read such a gain as "no evidence of a better policy", not as an
     interval with nominal coverage.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default tree ensembles are grown on covariates (and outcomes) of
         order one; scikit-learn's absolute tie rule used to ignore differences
         below 1e-7 in a covariate.

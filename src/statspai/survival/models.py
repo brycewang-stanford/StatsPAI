@@ -1819,7 +1819,7 @@ def cox(
     ``concordance()`` does for counting-process and weighted fits; Harrell's
     pairwise C of right-censored data is the special case without either.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The Newton steps stop by the same rule whatever the units of the
         covariates; coefficients below about 1e-5 were stopped
         early.
@@ -2665,7 +2665,7 @@ def survreg(
     numbers. The exponential, lognormal and log-logistic are not affected,
     and for them the option changes nothing.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Estimates no longer depend on the units of the covariates; with
         ``shared=`` a covariate in the thousands could stop the search away from
         the maximum.

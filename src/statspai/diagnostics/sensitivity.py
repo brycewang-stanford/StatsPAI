@@ -411,7 +411,7 @@ def mccrary_test(
     window. :func:`sp.rddensity` (Cattaneo, Jansson & Ma) is the modern
     replacement; this function exists for comparability with McCrary.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The polynomial fits are done in rescaled units. Before, terms were
         dropped as numerically zero when the running variable was in very
         small units, and the bandwidth was wrong.

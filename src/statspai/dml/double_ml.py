@@ -325,7 +325,7 @@ def dml(
        earlier default learners and reproduces the earlier estimates.
        IRM, PLIV and IIVM defaults did not change.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The learners built from ``None`` or a string do not depend on the units
         of the covariates: ``'lasso'``, ``'ridge'`` and ``'logistic'`` (L2
         penalty, ``C = 1``) are fitted on standardised columns, the tree

@@ -450,7 +450,7 @@ def kernel_synth(
     where :math:`K_{ij} = k(Y_{0,i},\\, Y_{0,j})` is the donor kernel
     matrix and :math:`k(Y_1)_j = k(Y_1,\\, Y_{0,j})`.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The weights do not depend on the units of the outcome or of the
         covariates any more: covariates are rescaled to the outcome, and the
         polynomial kernel is ``(x'y / sigma^2 + 1)^degree`` instead of
@@ -655,7 +655,7 @@ def kernel_ridge_synth(
     No non-negativity or sum-to-one constraints are imposed, which gives
     the estimator more flexibility but may produce extrapolation.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Covariates are rescaled to the outcome, and the polynomial kernel is
         ``(x'y / sigma^2 + 1)^degree``, so that the result does not depend
         on units of measurement. Placebo fits match on the covariates too.

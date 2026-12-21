@@ -129,7 +129,7 @@ def rd_flex(
     among the class of valid covariate-adjusted estimators when
     ``η̂(W) → E[Y | X = c, W]`` in mean square.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The ``'ridge'`` and ``'lasso'`` learners are fitted on standardised
         covariates and the tree ensembles on covariates of order one, so the
         estimate does not depend on their units. A ``sklearn_estimator``

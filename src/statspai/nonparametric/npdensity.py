@@ -343,7 +343,7 @@ def npdensity(
     ``okertype = "racineliyan"`` is not that of the criterion at the
     bandwidth it reports and is not reproduced.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The ``'cv_ls'`` search runs in rescaled units. It stopped on an
         absolute tolerance, so that for a variable in very large units it
         could end away from the minimum.

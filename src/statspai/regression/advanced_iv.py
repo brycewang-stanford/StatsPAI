@@ -787,7 +787,7 @@ def lasso_iv(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The instruments and the endogenous regressor are standardised before the
         selection, so the selected instruments do not depend on their units.
 

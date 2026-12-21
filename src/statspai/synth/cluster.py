@@ -110,7 +110,7 @@ def cluster_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         A pre-treatment fit counts as exact relative to the variance of the
         outcomes, not below a fixed 1e-10, which changed the permutation p-value
         of small outcomes.

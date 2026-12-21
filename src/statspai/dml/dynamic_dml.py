@@ -510,7 +510,7 @@ def dynamic_dml(
     can confirm that; what the function can do is stop you from omitting
     the treatment history, which is the part people forget.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default ridge is fitted on standardised columns, so the estimate
         does not depend on the units of the state. A learner passed in is fitted
         as it is.

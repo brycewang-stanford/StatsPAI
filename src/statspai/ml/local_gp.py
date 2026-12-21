@@ -431,7 +431,7 @@ def local_gp(
     until the derivative is zero, where ``laGP`` climbs from the starting
     value; the two differ only when the posterior has several modes.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         With ``nugget='estimate'`` and ``scale=True`` the range, start and
         prior of the nugget no longer depend on the units of the outcome.
         Before, an outcome in the thousands was smoothed to its mean.

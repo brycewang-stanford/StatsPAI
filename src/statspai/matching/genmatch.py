@@ -261,7 +261,7 @@ def genmatch(
     a ``StatsPAIWarning``; failures in the final balance table are
     counted in ``result.detail['ks_test_failures']``.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The fixed 1e-12 added to every variance is gone; it moved the
         standardised differences of a covariate with a standard deviation below
         1e-3.

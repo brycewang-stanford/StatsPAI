@@ -316,7 +316,7 @@ def honest_did(
 
     See Rambachan & Roth (2023, *ReStud*), Section 2.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The smoothness interval is solved in units of the standard errors. The
         solver's tolerance is absolute: with standard errors below about 1e-3
         the interval was up to 5% off, and for large outcomes the solver failed.

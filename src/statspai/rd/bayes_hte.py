@@ -109,7 +109,7 @@ def rd_bayes_hte(
     ``N(0, 100 s2)``, with every covariate in units of its standard deviation
     in the window; ``s2`` is set to the weighted residual variance.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The prior refers to the running variable in bandwidths and to
         covariates in standard deviations. It used to apply to the raw
         columns, so the posterior moved with their units, and ``1e-8`` was

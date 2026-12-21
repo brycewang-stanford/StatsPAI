@@ -407,7 +407,7 @@ def npcdensity(
     density at ``x_i``; the published criterion [@hall2004cross], used here,
     leaves it out, so the two select slightly different bandwidths.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The ``'cv_ls'`` search runs in rescaled units. It stopped on an
         absolute tolerance, so that for a variable in very large units it
         could end away from the minimum.

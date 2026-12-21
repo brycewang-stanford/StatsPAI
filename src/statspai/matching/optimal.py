@@ -608,7 +608,7 @@ def cardinality_match(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The balance constraints are passed to the solver in standard
         deviations of each covariate. Its tolerance is absolute, so the
         matched set used to change with their units.

@@ -434,7 +434,7 @@ def ucm(
     Stata's stochastic cycles (``cycle()``) are not offered: statsmodels'
     damped cycle does not give Stata's likelihood at Stata's estimates.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Variances, components and forecasts no longer depend on the units of the
         series and the regressors, and the filter runs over every period instead
         of stopping at an approximate steady state. Standard errors use steps

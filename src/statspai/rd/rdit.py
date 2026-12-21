@@ -306,7 +306,7 @@ def rdit(
     quadratic does not see the cycle. ``sp.rdbwselect`` gives bandwidths
     close to this rule.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
        With a numeric time column the bandwidth grew with the 4/5 power of
        the unit of time. A column that counts periods (1, 2, 3, ...) is not
        affected.

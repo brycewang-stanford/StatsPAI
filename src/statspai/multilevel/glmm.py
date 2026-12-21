@@ -1941,7 +1941,7 @@ def meglm(
     estimates but reports other standard errors, smaller by 7 to 9% for the
     coefficients of the crossed logit on the MLMUS ``salamander`` data.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         Standard errors of a model with several random effects no longer depend
         on the units of the covariates (also in ``melogit``, ``mepoisson``,
         ``menbreg`` and ``megamma``).

@@ -120,7 +120,7 @@ def proximal(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The two-stage least squares fit works on columns of order one, so a
         covariate in very large units no longer pushes the others out of the
         pseudo-inverse.

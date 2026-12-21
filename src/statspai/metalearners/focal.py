@@ -128,7 +128,7 @@ def focal_cate(
     scikit-learn default) on standardised covariates, clipped to [0.02, 0.98].
     The outcome models are linear, one per arm and function point.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The penalty falls on standardised covariates, so the estimate does not
         depend on their units. It used to fall on the raw columns.
 

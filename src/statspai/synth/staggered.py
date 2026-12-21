@@ -141,7 +141,7 @@ def staggered_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The weight solver works in units of the data. It used to stop with a
         ``ConvergenceFailure`` for outcomes in the thousands.
 

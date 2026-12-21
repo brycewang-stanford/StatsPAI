@@ -107,7 +107,7 @@ def sparse_synth(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The result does not depend on the units of the outcome or of the
         covariates any more. The penalty grid had a fixed lower bound that
         set every weight to zero for outcomes that are small shares.

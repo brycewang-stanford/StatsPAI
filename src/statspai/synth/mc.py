@@ -135,7 +135,7 @@ def mc_synth(
     observed entries, combined with the previous imputation at missing
     entries, then rank-reduced by soft-thresholding the singular values.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The rank of the completed matrix and the grid of penalties no longer
         depend on the unit of the outcome. The regression that partials out
         ``covariates`` has the fixed effects of the model. It had neither

@@ -625,7 +625,7 @@ def scpi(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The solvers' tolerances are relative to the data, so the prediction
         intervals scale with the outcome (see :func:`scest` for the default
         ridge radius, which does not).

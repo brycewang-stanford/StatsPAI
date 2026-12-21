@@ -319,7 +319,7 @@ def midas(
     standard errors can be small or unstable; compare the fit with
     ``'umidas'`` before reading them.
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The fit and the identification check no longer depend on the units of
         the outcome and the regressors; a model in other units could be refused
         as not identified.

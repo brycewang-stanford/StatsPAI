@@ -405,7 +405,7 @@ def rjive(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
        The penalty applied to the instruments and controls as given, the
        constant included, so the estimate depended on the units of the
        instruments.

@@ -1151,7 +1151,7 @@ def frontier(
 
     Notes
     -----
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The fit runs on data rescaled to unit size and is mapped back exactly.
         The optimiser's fixed steps used to depend on the units: with ``usigma`` or
         ``vsigma`` an outcome measured in other units could return the starting

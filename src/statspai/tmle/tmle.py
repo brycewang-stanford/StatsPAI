@@ -296,7 +296,7 @@ def tmle(
     estimates (a covariance between two fits on the same rows is the
     covariance of their influence functions over ``n``).
 
-    .. versionchanged:: 1.61.0
+    .. versionchanged:: 1.62.0
         The default Super Learner library is fitted on standardised columns, so
         the estimate does not depend on the units of the covariates or of the
         outcome (see :func:`super_learner`).
