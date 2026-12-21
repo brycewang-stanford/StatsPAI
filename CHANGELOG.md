@@ -129,7 +129,7 @@ apart from the changes named here and in `MIGRATION.md`.
 - `sp.netlm`, `sp.netlogit` and `sp.dyadic_regression` used a cut-off for
   collinear columns that a covariate in small units could fall under.
 
-**Two defaults now follow the R reference.** Both were checked against the R
+**Three defaults now follow the R reference.** Each was checked against the R
 package that defines the method. The old numbers stay one argument away.
 
 - `sp.causal_impact` fits, by default, the model of R `CausalImpact` 1.4.1
@@ -148,6 +148,16 @@ package that defines the method. The old numbers stay one argument away.
   single-mediator imputation of `causal.decomp` (T3). New `intermediates=` and
   `seed=`.
 
+- `sp.mr_clust` fits the MR-Clust model of Foley, Mason, Kirk and Burgess
+  (2021) as R `mrclust` 0.1.0 does: a null component at zero, K clusters and
+  a junk t(4) component, with mrclust's search over K. Where both programs
+  reach the same optimum, BIC agrees to 2e-9 and cluster means to 2e-10.
+  mrclust starts from random points and sometimes stops at a worse fit; then
+  K can differ, and ours has the lower BIC. `responsibilities` gains a last
+  `junk` column and `cluster_estimates` a junk row. `K_range` defaults to
+  `None` (the search). `junk=False` gives the previous mixture and its
+  `K_range=(1, 5)`.
+
 ### Added
 
 - `sp.rd_interference(neighbors=, exposure=, contrasts=)` runs the boundary
@@ -158,6 +168,13 @@ package that defines the method. The old numbers stay one argument away.
   the bias constant of its own side and equals the quadratic form of the
   estimator's weights; `bc_covariance="rddinterf"` reproduces the package.
   Calls without `neighbors=` are unchanged.
+- `sp.mr_lap(method="mrlap")` applies the correction of Mounier and Kutalik
+  (2023) as R `MRlap` 0.0.3.3 does. It takes the cross-trait LD-score
+  intercept, the exposure heritability and the two sample sizes, with their
+  standard errors; LD-score regression itself is not run. The corrected
+  effect agrees to 4.4e-6 relative, because MRlap's optimiser stops short of
+  the root that StatsPAI solves exactly. The default `method="bdt2016"` is
+  unchanged.
 - `sp.policy_weight_prte(propensity=)` and `sp.policy_weight_marginal(propensity=,
   policy=, link=)` build the policy weights from estimated propensity scores,
   as Stata `mtefe` (2e-13) and R `localIV` (3e-15) do. Without `propensity=`

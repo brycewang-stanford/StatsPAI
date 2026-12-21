@@ -5,12 +5,13 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.61.0 → next: ⚠️ two defaults follow the R reference (2026-12-22)
+## 1.61.0 → next: ⚠️ three defaults follow the R reference (2026-12-22)
 
 | Call | Before | Now | How to get the old number |
 | --- | --- | --- | --- |
 | `sp.causal_impact(...)` | regression plus AR(1) with plug-in coefficients (card example 2.332, se 0.365, p 0.005) | R `CausalImpact` 1.4.1's BSTS model, `method="bsts"` (2.318, se 0.401, p 0.001) | `method="plugin"` |
 | `sp.disparity_decompose(...)` | mediator set to one level, raw difference in means as the total | `method="pocr"`, equal to R `causal.decomp::pocr`; the total is conditional on the covariates | `method="fixed_level"`, or pass `target_level` |
+| `sp.mr_clust(...)` | mixture without the junk component, `K_range=(1, 5)` | R `mrclust`'s model: null, K clusters, junk t(4), search over K; `responsibilities` has a last `junk` column | `junk=False` |
 
 Under `method="bsts"` the results depend on `seed=` and `niter=`, the p-value
 is the one-sided posterior tail area that R reports, and `n_boot=` has no
