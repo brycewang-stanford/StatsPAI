@@ -174,6 +174,11 @@ def test_frozen_python_draws_are_current():
     outside 1e-12 and failed the scheduled Linux run from 2026-09-28. So:
     to the bit on the generating platform, and within half a seed-to-seed
     SD elsewhere. An engine change moves a same-seed draw by about one SD.
+
+    "The generating platform" includes the interpreter the fixture records
+    (``meta["python"]``): on the same Mac under Python 3.11 with newer NumPy
+    and scikit-learn the first seed gives 0.98433, 0.08 SD from the frozen
+    value, with the engine unchanged since the fixture was written.
     """
     import platform
 
@@ -181,7 +186,11 @@ def test_frozen_python_draws_are_current():
 
     py, _ = _load("grf_data")
     df = pd.read_csv(_FIX / "grf_data.csv")
-    same_platform = (platform.system(), platform.machine()) == ("Darwin", "arm64")
+    same_platform = (
+        platform.system(),
+        platform.machine(),
+        platform.python_version(),
+    ) == ("Darwin", "arm64", py["meta"]["python"])
     seed_sd = float(np.std([r["ate"] for r in py["trees_2000"]], ddof=1))
     tol = 1e-12 if same_platform else 0.5 * seed_sd
     for row in py["trees_2000"][:2]:
