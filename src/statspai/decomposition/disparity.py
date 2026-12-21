@@ -121,18 +121,30 @@ class DisparityDecompResult(DecompResultMixin):
             **kwargs,
         )
 
-    def to_latex(self) -> str:
+    def to_latex(
+        self,
+        *,
+        caption: str | None = None,
+        label: str | None = None,
+        digits: int | None = None,
+        fmt: Any = None,
+    ) -> str:
+        d = 4 if digits is None else int(digits)
         lines = [
             r"\begin{table}[htbp]",
             r"\centering",
-            r"\caption{Causal Disparity Decomposition}",
+            r"\caption{%s}" % (caption or "Causal Disparity Decomposition"),
+        ]
+        if label:
+            lines.append(r"\label{%s}" % label)
+        lines += [
             r"\begin{tabular}{lc}",
             r"\toprule",
             r"Component & Estimate \\",
             r"\midrule",
-            f"Initial disparity & {self.total_disparity:.4f} \\\\",
-            f"Disparity reduction & {self.disparity_reduction:.4f} \\\\",
-            f"Disparity remaining & {self.disparity_remaining:.4f} \\\\",
+            f"Initial disparity & {self.total_disparity:.{d}f} \\\\",
+            f"Disparity reduction & {self.disparity_reduction:.{d}f} \\\\",
+            f"Disparity remaining & {self.disparity_remaining:.{d}f} \\\\",
             f"Proportion reduced & {self.propn_mediator:.1%} \\\\",
             r"\bottomrule",
             r"\end{tabular}",

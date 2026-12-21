@@ -42,7 +42,7 @@ import numpy as np
 
 def _ols(y: np.ndarray, X: np.ndarray) -> np.ndarray:
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)
-    return beta
+    return np.asarray(beta)
 
 
 def _design(*blocks: np.ndarray) -> np.ndarray:
@@ -59,14 +59,18 @@ def _group_intercept(y: np.ndarray, C: np.ndarray) -> float:
     return float(_ols(y, _design(C))[0])
 
 
-def _outcome_fit(Y, G, M, S, C) -> np.ndarray:
+def _outcome_fit(
+    Y: np.ndarray, G: np.ndarray, M: np.ndarray, S: np.ndarray, C: np.ndarray
+) -> np.ndarray:
     # columns: 1, G, S..., M, G*M, C...
     X = _design(G, S, M, G * M, C)
     return _ols(Y, X)
 
 
-def _outcome_predict(beta, G, M, S, C) -> np.ndarray:
-    return _design(G, S, M, G * M, C) @ beta
+def _outcome_predict(
+    beta: np.ndarray, G: np.ndarray, M: np.ndarray, S: np.ndarray, C: np.ndarray
+) -> np.ndarray:
+    return np.asarray(_design(G, S, M, G * M, C) @ beta)
 
 
 def pocr(

@@ -688,7 +688,7 @@ def power_rd(
             recovery_hint="Pass a single bandwidth, or add variance=.",
             diagnostics={"bandwidth": list(np.ravel(bandwidth))},
         )
-    bandwidth = float(bandwidth)
+    bandwidth = float(np.asarray(bandwidth, dtype=float))
     if kernel not in _BOUNDARY_LL_CONSTANT:
         raise MethodIncompatibility(
             f"kernel must be one of {sorted(_BOUNDARY_LL_CONSTANT)}, got {kernel!r}."

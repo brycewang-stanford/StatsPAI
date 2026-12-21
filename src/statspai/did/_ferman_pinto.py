@@ -57,7 +57,7 @@ def _weighted_demean(
         out -= (np.bincount(time, weights=w * out, minlength=n_t) / wt)[time]
         if np.max(np.abs(out - prev)) <= stop:
             break
-    return out
+    return np.asarray(out)
 
 
 def _residualise(v: np.ndarray, X: Optional[np.ndarray], w: np.ndarray) -> np.ndarray:
@@ -65,7 +65,7 @@ def _residualise(v: np.ndarray, X: Optional[np.ndarray], w: np.ndarray) -> np.nd
         return v
     sw = np.sqrt(w)
     coef, *_ = np.linalg.lstsq(X * sw[:, None], v * sw, rcond=None)
-    return v - X @ coef
+    return np.asarray(v - X @ coef)
 
 
 def fp_bootstrap(

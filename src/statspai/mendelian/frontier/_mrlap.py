@@ -16,7 +16,7 @@ standard error is the fixed-effect one times ``max(1, residual SE)``
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional, Tuple
 
 import numpy as np
 from scipy import stats
@@ -24,7 +24,7 @@ from scipy import stats
 N_MARKERS_MRLAP = 1_150_000
 
 
-def _abc(t: float, n_a: float, s2):
+def _abc(t: float, n_a: float, s2: Any) -> Tuple[Any, Any, Any]:
     """a, b, c of Eq. S50 (vectorised in ``s2``)."""
     q = 1.0 + n_a * s2
     a = stats.norm.cdf(-t / np.sqrt(q))
@@ -33,7 +33,7 @@ def _abc(t: float, n_a: float, s2):
     return a, b, c
 
 
-def _d(pi_x, s2, t: float, n_a: float):
+def _d(pi_x: Any, s2: Any, t: float, n_a: float) -> Any:
     """d(n_A, T, pi_x, sigma_x^2) of Eq. S52."""
     a, b, c = _abc(t, n_a, s2)
     return (
@@ -42,7 +42,9 @@ def _d(pi_x, s2, t: float, n_a: float):
     )
 
 
-def corrected_effect(alpha_ivw, lam_prime, pi_x, s2, t: float, n_a: float):
+def corrected_effect(
+    alpha_ivw: Any, lam_prime: Any, pi_x: Any, s2: Any, t: float, n_a: float
+) -> Any:
     """Eq. S53: the corrected causal effect."""
     a, b, c = _abc(t, n_a, s2)
     num = alpha_ivw * _d(pi_x, s2, t, n_a) - lam_prime * (
@@ -51,7 +53,9 @@ def corrected_effect(alpha_ivw, lam_prime, pi_x, s2, t: float, n_a: float):
     return num / (pi_x * s2 * (2.0 * a + b * (1.0 + n_a * s2)))
 
 
-def solve_polygenicity(sum_bx2, h2, t: float, n_a: float, m: float) -> np.ndarray:
+def solve_polygenicity(
+    sum_bx2: Any, h2: Any, t: float, n_a: float, m: float
+) -> np.ndarray:
     """Eq. S54: the polygenicity at which ``M d = sum of squared IV effects``.
 
     With ``sigma_x^2 = h2 / (M pi_x)`` the only unknown is ``pi_x``.
@@ -70,7 +74,7 @@ def solve_polygenicity(sum_bx2, h2, t: float, n_a: float, m: float) -> np.ndarra
         return out
     s_ok, h_ok = s[ok], h[ok]
 
-    def g(logp, hh, ss):
+    def g(logp: Any, hh: Any, ss: Any) -> Any:
         p = np.exp(logp)
         return m * _d(p, hh / (m * p), t, n_a) - ss
 
@@ -95,7 +99,7 @@ def solve_polygenicity(sum_bx2, h2, t: float, n_a: float, m: float) -> np.ndarra
     return out
 
 
-def ivw_observed(bx, by, sy):
+def ivw_observed(bx: Any, by: Any, sy: Any) -> Tuple[float, float]:
     """MRlap's observed IVW: estimate and fixed-effect SE x max(1, residual SE)."""
     w = 1.0 / sy**2
     denom = float(np.sum(w * bx**2))
@@ -126,7 +130,7 @@ def bootstrap(
     step: int = 1000,
     cv_max: float = 0.05,
     max_sim: int = 100_000,
-):
+) -> Tuple[float, float, int, int, bool]:
     """Parametric bootstrap of Supplementary Section C (Eqs. S55-S62).
 
     Draws the IVW estimate, the cross-trait intercept, the exposure
@@ -143,10 +147,11 @@ def bootstrap(
     converged)``; ``converged`` is False when ``max_sim`` draws did not
     meet the stopping rule.
     """
-    alphas, corrected = [], []
+    alphas: list = []
+    corrected: list = []
     dropped = 0
 
-    def draw(k):
+    def draw(k: int) -> None:
         nonlocal dropped
         a_s = rng.normal(alpha_ivw, alpha_ivw_se, k)
         l_s = rng.normal(lam, lam_se, k)
@@ -168,7 +173,7 @@ def bootstrap(
             )
         )
 
-    def summarise():
+    def summarise() -> Tuple[np.ndarray, np.ndarray, float, float]:
         if len(corrected) < 20:
             raise ValueError(
                 f"only {len(corrected)} bootstrap draws have a solution for the "

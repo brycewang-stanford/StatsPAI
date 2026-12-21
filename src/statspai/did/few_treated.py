@@ -370,6 +370,7 @@ def did_few_treated(
 
     X = df[covariates].to_numpy(dtype=float) if covariates else None
     if fp_variant != "permutation":
+        assert group_size is not None  # checked for method='ferman_pinto' above
         return _fp_bootstrap_result(
             df=df,
             y_arr=y_arr,

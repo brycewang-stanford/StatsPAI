@@ -111,7 +111,9 @@ _STYLISED_MARGINAL_NOTE = (
 _MTEFE_NAMES = {"index": "mprte1", "additive": "mprte2", "proportional": "mprte3"}
 
 
-def _tag(fn: Callable[[np.ndarray], np.ndarray], **info: Any) -> Any:
+def _tag(
+    fn: Callable[[np.ndarray], np.ndarray], **info: Any
+) -> Callable[[np.ndarray], np.ndarray]:
     """Attach a description of the weight to the returned function.
 
     :meth:`BayesianMTEResult.policy_effect` copies it into its summary
@@ -353,7 +355,7 @@ def _cell_density(sample: np.ndarray, u: np.ndarray) -> np.ndarray:
     )
     counts = np.diff(np.searchsorted(sample, edges, side="right"))
     dens = counts / (sample.size * np.diff(edges))
-    return dens[inverse].reshape(np.shape(u))
+    return np.asarray(dens[inverse].reshape(np.shape(u)))
 
 
 def policy_weight_marginal(
@@ -601,7 +603,7 @@ def policy_weight_marginal(
                 np.searchsorted(sorted_p, u_arr + h, side="right")
                 - np.searchsorted(sorted_p, u_arr - h, side="right")
             ) / (n * 2.0 * h)
-        return np.asarray(lam(u_arr), dtype=float) * dens / mean_lam
+        return np.asarray(np.asarray(lam(u_arr), dtype=float) * dens / mean_lam)
 
     _w_mprte.observation_weights = obs_w  # type: ignore[attr-defined]
     info: Dict[str, Any] = {

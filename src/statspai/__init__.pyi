@@ -178,9 +178,9 @@ from .causal_discovery.pc import pc_algorithm as pc_algorithm
 from .causal_discovery.pcmci import PCMCIResult as PCMCIResult
 from .causal_discovery.pcmci import partial_corr_pvalue as partial_corr_pvalue
 from .causal_discovery.pcmci import pcmci as pcmci
+from .causal_impact._plot import impactplot as impactplot
 from .causal_impact.impact import CausalImpactEstimator as CausalImpactEstimator
 from .causal_impact.impact import causal_impact as causal_impact
-from .causal_impact.impact import impactplot as impactplot
 from .causal_llm.causal_mas import CausalMASResult as CausalMASResult
 from .causal_llm.causal_mas import causal_mas as causal_mas
 from .causal_llm.llm_clients import anthropic_client as anthropic_client
@@ -324,7 +324,6 @@ from .datasets import load_dataset as load_dataset
 from .datasets.ingest import from_fred as from_fred
 from .datasets.ingest import from_sdmx as from_sdmx
 from .datasets.ingest import from_worldbank as from_worldbank
-from .decomposition.causal import disparity_decompose as disparity_decompose
 from .decomposition.causal import gap_closing as gap_closing
 from .decomposition.causal import mediation_decompose as mediation_decompose
 from .decomposition.cfm import cfm_decompose as cfm_decompose
@@ -333,6 +332,7 @@ from .decomposition.datasets import cps_wage as cps_wage
 from .decomposition.datasets import disparity_panel as disparity_panel
 from .decomposition.datasets import mincer_wage_panel as mincer_wage_panel
 from .decomposition.dfl import dfl_decompose as dfl_decompose
+from .decomposition.disparity import disparity_decompose as disparity_decompose
 from .decomposition.dispatcher import available_methods as available_methods
 from .decomposition.dispatcher import decompose as decompose
 from .decomposition.diversity import diversity_index as diversity_index

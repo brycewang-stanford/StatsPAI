@@ -1561,7 +1561,9 @@ def sensitivity_rr(
     'C-LF'
     """
     context = "sensitivity_rr"
-    method = _require_string_option(method, "method", context)
+    method = _require_string_option(  # type: ignore[assignment]
+        method, "method", context
+    )
     alpha = _require_open_unit_float(alpha, "alpha", context)
     n_grid = _require_int_at_least(n_grid, "n_grid", context, 1)
     result = _from_moments(result, sigma, event_times, num_pre_periods, alpha)

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 import numpy as np
 from scipy import stats
@@ -393,24 +393,24 @@ def mr_lap(
 
 
 def _mr_lap_mrlap(
-    bx,
-    by,
-    sx,
-    sy,
+    bx: np.ndarray,
+    by: np.ndarray,
+    sx: np.ndarray,
+    sy: np.ndarray,
     *,
-    overlap_fraction,
-    overlap_rho,
-    alpha,
-    n_exposure,
-    n_outcome,
-    ldsc_intercept,
-    ldsc_intercept_se,
-    h2_exposure,
-    h2_exposure_se,
-    threshold,
-    n_markers,
-    n_sim,
-    seed,
+    overlap_fraction: Any,
+    overlap_rho: Any,
+    alpha: float,
+    n_exposure: Any,
+    n_outcome: Any,
+    ldsc_intercept: Any,
+    ldsc_intercept_se: Any,
+    h2_exposure: Any,
+    h2_exposure_se: Any,
+    threshold: Any,
+    n_markers: Any,
+    n_sim: Any,
+    seed: Any,
 ) -> MRLapResult:
     """``sp.mr_lap(method="mrlap")``: Mounier & Kutalik (2023)."""
     needed = {

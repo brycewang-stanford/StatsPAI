@@ -18,7 +18,7 @@ junk component that ``sp.mr_clust`` fitted before 1.62.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -257,7 +257,7 @@ def _kmeans_1d(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
         if np.array_equal(new, labels):
             break
         labels = new
-    return labels
+    return np.asarray(labels)
 
 
 def _starts(
@@ -406,13 +406,13 @@ def _em_junk_mixture(
     n0 = int(include_null)
     m = means.size
 
-    def loglik_of(mu, p):
+    def loglik_of(mu: Any, p: Any) -> Tuple[Any, Any, Any, float]:
         logf = _mixture_logdens(r, tau, mu, include_null, log_junk)
         joint = logf + np.log(p)[None, :]
         log_p = logsumexp(joint, axis=1)
         return logf, joint, log_p, float(log_p.sum())
 
-    def em_map(mu, p):
+    def em_map(mu: Any, p: Any) -> Tuple[Any, Any, float]:
         _, joint, log_p, ll = loglik_of(mu, p)
         resp = np.exp(joint - log_p[:, None])
         p_new = resp.mean(axis=0)
@@ -474,9 +474,9 @@ def _fit_junk_model(
     rng = np.random.default_rng(seed)
     n0 = int(include_null)
 
-    def fit_one(K: int, prev):
+    def fit_one(K: int, prev: Any) -> Tuple[Any, float]:
         s = K - n0
-        best = None
+        best: Optional[Tuple[Any, Any, Any, float]] = None
         starts = _starts(r, s, include_null, n_starts, rng)
         if prev is not None:
             starts += _split_starts(r, prev, include_null)
@@ -493,10 +493,13 @@ def _fit_junk_model(
             )
             if best is None or out[3] > best[3]:
                 best = out
+        assert best is not None  # _starts always yields a start
         n_free = s + (s + n0 + 1 - 1)
         return best, -2.0 * best[3] + n_free * np.log(n)
 
-    fits, bic, ll = {}, {}, {}
+    fits: dict = {}
+    bic: dict = {}
+    ll: dict = {}
     if K_range is not None:
         ks = range(K_range[0], K_range[1] + 1)
         for K in ks:
@@ -680,7 +683,7 @@ def mr_clust(
         return _fit_without_junk(
             r,
             tau,
-            K_range=K_range,
+            K_range=K_range if K_range is not None else (1, 5),
             include_null=include_null,
             z_crit=z_crit,
             seed=seed,

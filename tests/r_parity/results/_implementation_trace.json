@@ -3506,7 +3506,7 @@
    "result_sha256": "0e3a754a1d5d197441bfc0d19bdc8a20db1b7bb0b0caa10cca30e80e6c6b96d9"
   },
   "76_pretrends": {
-   "seconds": 8.73,
+   "seconds": 4.79,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3514,7 +3514,7 @@
    "subprocesses": [],
    "exercised_sources": {
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
-    "src/statspai/did/pretrends.py": "36d863cc076ee8e817b864e43c57a5938b62bd97167b125068d71e22a63fa3c6",
+    "src/statspai/did/pretrends.py": "271cf90e628da8d3bbf2e2073e6802c5bd9d18815933a04095eb4299bae37384",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {

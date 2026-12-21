@@ -49,9 +49,16 @@ REF = json.loads((FIX / "rd_interference_rddinterf_R.json").read_text(encoding="
 RTOL = 1e-9
 
 
+#: Named in full so tests/test_evidence_tracks.py sees every fixture read.
+NEIGHBORS = {
+    "A": "rd_interference_A_neighbors.json",
+    "B": "rd_interference_B_neighbors.json",
+}
+
+
 def _net(tag):
     d = pd.read_csv(FIX / f"rd_interference_{tag}.csv")
-    path = FIX / f"rd_interference_{tag}_neighbors.json"
+    path = FIX / NEIGHBORS[tag]
     nb = json.loads(path.read_text(encoding="utf-8"))
     return d, nb
 
