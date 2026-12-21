@@ -69859,22 +69859,31 @@
     ],
     "category": "timeseries",
     "cost_profile": "",
-    "description": "Beveridge-Nelson decomposition of an integrated series into a random walk with drift (the long-horizon forecast) and a stationary cycle, from an autoregression (OLS) or an ARMA model (exact ML) for the first difference. Reports the long-run multiplier psi(1). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Seasonally unadjusted data: the seasonal lags dominate the cycle.",
+    "description": "Beveridge-Nelson decomposition of an integrated series into a random walk with drift (the long-horizon forecast) and a stationary cycle, from an autoregression (OLS) or an ARMA model (exact ML) for the first difference. Reports the long-run multiplier psi(1). Validation: certified parity evidence. Do NOT use when: Seasonally unadjusted data: the seasonal lags dominate the cycle.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "closed form against the long-horizon forecast that defines the trend",
-      "reference_versions": {},
+      "reference": "Composed reference in R: the definition of the Beveridge-Nelson trend (long-horizon forecast of the level net of drift) evaluated by R's own estimators and forecasters. AR(p): stats::lm on the lagged differences, then the fitted equation iterated 400 steps; ARMA(p, q): stats::arima exact ML, then at every date arima(fixed = estimates) on the data to that date and predict() (KalmanForecast) 1,500 steps ahead",
+      "reference_versions": {
+        "R": "4.5.2 (stats)"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
       "source": "reference_parity_frozen",
-      "status": "analytical-only",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_beveridge_nelson_parity.py"
+        "tests/reference_parity/test_beveridge_nelson_parity.py",
+        "tests/reference_parity/_fixtures/_generate_beveridge_nelson_R.R",
+        "tests/reference_parity/_fixtures/_generate_beveridge_nelson_arma_R.R",
+        "tests/reference_parity/_fixtures/beveridge_nelson_R.json",
+        "tests/reference_parity/_fixtures/beveridge_nelson_arma_R.json",
+        "tests/reference_parity/_fixtures/beveridge_nelson.csv",
+        "tests/reference_parity/_fixtures/beveridge_nelson_arma.csv"
       ],
-      "tolerance": "trend 1e-8 rel against a 400-step forecast"
+      "tolerance": "AR(1), AR(2), AR(4): trend, cycle, intercept, AR coefficients, drift, sigma2, long-run multiplier and variance ratio 1e-9 relative (estimates from lm, the same least-squares problem). ARMA(0,1), (1,1), (2,1), (1,2), (2,0): the decomposition at R's estimates 1e-9 (observed 5e-15 on the trend); end to end with sp's own ML fit, log-likelihood 1e-8 (observed 7e-11) and estimates, cycle and multiplier 1e-4 (two optimisers on the same likelihood, observed 7e-6)"
     },
     "example": "sp.beveridge_nelson(\"lgdp\", data=df)",
     "failure_modes": [
@@ -69944,7 +69953,7 @@
       }
     },
     "signature": {
-      "description": "Beveridge-Nelson decomposition of an integrated series into a random walk with drift (the long-horizon forecast) and a stationary cycle, from an autoregression (OLS) or an ARMA model (exact ML) for the first difference. Reports the long-run multiplier psi(1). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Seasonally unadjusted data: the seasonal lags dominate the cycle.",
+      "description": "Beveridge-Nelson decomposition of an integrated series into a random walk with drift (the long-horizon forecast) and a stationary cycle, from an autoregression (OLS) or an ARMA model (exact ML) for the first difference. Reports the long-run multiplier psi(1). Validation: certified parity evidence. Do NOT use when: Seasonally unadjusted data: the seasonal lags dominate the cycle.",
       "name": "beveridge_nelson",
       "parameters": {
         "properties": {
@@ -70010,9 +70019,9 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) vs closed form against the long-horizon forecast that defines the trend; tolerance trend 1e-8 rel against a 400-step forecast -- tests/reference_parity/test_beveridge_nelson_parity.py"
+      "Cross-language parity (aligned) vs Composed reference in R: the definition of the Beveridge-Nelson trend (long-horizon forecast of the level net of drift) evaluated by R's own estimators and forecasters. AR(p): stats::lm on the lagged differences, then the fitted equation iterated 400 steps; ARMA(p, q): stats::arima exact ML, then at every date arima(fixed = estimates) on the data to that date and predict() (KalmanForecast) 1,500 steps ahead [R 4.5.2 (stats)]; tolerance AR(1), AR(2), AR(4): trend, cycle, intercept, AR coefficients, drift, sigma2, long-run multiplier and variance ratio 1e-9 relative (estimates from lm, the same least-squares problem). ARMA(0,1), (1,1), (2,1), (1,2), (2,0): the decomposition at R's estimates 1e-9 (observed 5e-15 on the trend); end to end with sp's own ML fit, log-likelihood 1e-8 (observed 7e-11) and estimates, cycle and multiplier 1e-4 (two optimisers on the same likelihood, observed 7e-6) -- tests/reference_parity/test_beveridge_nelson_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -96140,22 +96149,29 @@
     "assumptions": [],
     "category": "causal",
     "cost_profile": "",
-    "description": "Bunching summaries of a bin-by-event-time minimum-wage event study (Cengiz, Dube, Lindner & Zipperer 2019): missing jobs below and excess jobs above the new minimum, % change in affected employment and wage, elasticities w.r.t. the minimum and the affected wage, with analytic delta-method SEs, plus the event-year path and bin profile. Reproduces the paper's Table 1 col 1 from its regression coefficients. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bunching summaries of a bin-by-event-time minimum-wage event study (Cengiz, Dube, Lindner & Zipperer 2019): missing jobs below and excess jobs above the new minimum, % change in affected employment and wage, elasticities w.r.t. the minimum and the affected wage, with analytic delta-method SEs, plus the event-year path and bin profile. Reproduces the paper's Table 1 col 1 from its regression coefficients. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "external",
-      "grade_basis": "derived from status",
+      "grade": "T2",
+      "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "published reference values (tests/external_parity/PUBLISHED_REFERENCE_VALUES.md)",
-      "reference_versions": {},
+      "reference": "Cengiz, Dube, Lindner and Zipperer's replication package (Harvard Dataverse doi:10.7910/DVN/TJCTC7, CC0 1.0, published 2019-09-23): Table1_for_QJE.do and the programs of create_programs.do (lincom / nlcom summaries) run on the package's data and its stored Table 1 estimates; missing and excess jobs, %De, the employment elasticity, %Dw and the labour-demand elasticity with standard errors, all six specifications of Table 1",
+      "reference_versions": {
+        "Stata": "18 MP",
+        "estout": "SSC, installed into a private ado directory 2026-12-22"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata"
       ],
-      "source": "external_parity",
-      "status": "external-replication",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
+        "tests/reference_parity/test_cdlz_bunching_Stata.py",
+        "tests/reference_parity/_fixtures/_generate_cdlz_bunching_Stata.py",
+        "tests/reference_parity/_fixtures/cdlz_bunching_Stata.json",
         "tests/external_parity/test_cdlz_bunching_table1.py"
       ],
-      "tolerance": ""
+      "tolerance": "estimates 1e-12 relative (observed 1.4e-13); standard errors of the four linear summaries 1e-12 (observed 1.2e-15); standard errors of %Dw and the labour-demand elasticity 1e-8 (nlcom numerical derivatives against sp's analytic gradient, observed 2.0e-9); every cell of the package's stored Table 1 (three decimals) rebuilt from sp's numbers"
     },
     "example": "sp.cdlz_bunching(fit, terms=terms, epop=0.571, below_share=0.086, wage_bill=0.351, pct_mw=0.101, mw_level=8.77)",
     "failure_modes": [],
@@ -96201,7 +96217,7 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "Bunching summaries of a bin-by-event-time minimum-wage event study (Cengiz, Dube, Lindner & Zipperer 2019): missing jobs below and excess jobs above the new minimum, % change in affected employment and wage, elasticities w.r.t. the minimum and the affected wage, with analytic delta-method SEs, plus the event-year path and bin profile. Reproduces the paper's Table 1 col 1 from its regression coefficients. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Bunching summaries of a bin-by-event-time minimum-wage event study (Cengiz, Dube, Lindner & Zipperer 2019): missing jobs below and excess jobs above the new minimum, % change in affected employment and wage, elasticities w.r.t. the minimum and the affected wage, with analytic delta-method SEs, plus the event-year path and bin profile. Reproduces the paper's Table 1 col 1 from its regression coefficients. Validation: certified parity evidence.",
       "name": "cdlz_bunching",
       "parameters": {
         "properties": {
@@ -96273,9 +96289,9 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Published-reference replication (external-replication) vs published reference values (tests/external_parity/PUBLISHED_REFERENCE_VALUES.md) -- tests/external_parity/test_cdlz_bunching_table1.py"
+      "Cross-language parity (aligned) vs Cengiz, Dube, Lindner and Zipperer's replication package (Harvard Dataverse doi:10.7910/DVN/TJCTC7, CC0 1.0, published 2019-09-23): Table1_for_QJE.do and the programs of create_programs.do (lincom / nlcom summaries) run on the package's data and its stored Table 1 estimates; missing and excess jobs, %De, the employment elasticity, %Dw and the labour-demand elasticity with standard errors, all six specifications of Table 1 [Stata 18 MP, estout SSC, installed into a private ado directory 2026-12-22]; tolerance estimates 1e-12 relative (observed 1.4e-13); standard errors of the four linear summaries 1e-12 (observed 1.2e-15); standard errors of %Dw and the labour-demand elasticity 1e-8 (nlcom numerical derivatives against sp's analytic gradient, observed 2.0e-9); every cell of the package's stored Table 1 (three decimals) rebuilt from sp's numbers -- tests/reference_parity/test_cdlz_bunching_Stata.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -102820,23 +102836,29 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Conley-Taber (2011) and Ferman-Pinto (2019) inference for a DiD with few treated groups: the placebo distribution of the coefficient is read off the control groups, the interval is inverted from it, and Ferman-Pinto rescales the draws for the heteroskedasticity unequal group sizes generate. Use when one or a handful of clusters are treated, where the cluster-robust variance over-rejects badly. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Conley-Taber (2011) and Ferman-Pinto (2019) inference for a DiD with few treated groups: the placebo distribution of the coefficient is read off the control groups, the interval is inverted from it, and Ferman-Pinto rescales the draws for the heteroskedasticity unequal group sizes generate. Use when one or a handful of clusters are treated, where the cluster-robust variance over-rejects badly. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws",
+      "reference_versions": {
+        "Stata": "18 MP",
+        "ga_ew.do": "authors' page, file fetched 2026-12-22 (no version number)"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_closed_form_identities.py",
-        "tests/reference_parity/test_oct2026_correctness_fixes.py"
+        "tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
+        "tests/reference_parity/_fixtures/_generate_did_few_treated_conley_taber_Stata.do",
+        "tests/reference_parity/_fixtures/did_few_treated_ct_panel.csv",
+        "tests/reference_parity/_fixtures/did_few_treated_ct_Stata.csv"
       ],
-      "tolerance": ""
+      "tolerance": "coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute"
     },
     "example": "sp.did_few_treated(df, y=\"y\", id=\"state\", time=\"year\", treat=\"policy\", method=\"ferman_pinto\", group_size=\"n\")",
     "failure_modes": [
@@ -102902,7 +102924,7 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "Conley-Taber (2011) and Ferman-Pinto (2019) inference for a DiD with few treated groups: the placebo distribution of the coefficient is read off the control groups, the interval is inverted from it, and Ferman-Pinto rescales the draws for the heteroskedasticity unequal group sizes generate. Use when one or a handful of clusters are treated, where the cluster-robust variance over-rejects badly. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Conley-Taber (2011) and Ferman-Pinto (2019) inference for a DiD with few treated groups: the placebo distribution of the coefficient is read off the control groups, the interval is inverted from it, and Ferman-Pinto rescales the draws for the heteroskedasticity unequal group sizes generate. Use when one or a handful of clusters are treated, where the cluster-robust variance over-rejects badly. Validation: certified parity evidence.",
       "name": "did_few_treated",
       "parameters": {
         "properties": {
@@ -102994,9 +103016,11 @@
     "typical_n_min": 100,
     "validation_notes": [
       "tests/test_did_few_treated.py: with one treated group and AR(1) errors the cluster-robust test rejects a true null 74% of the time at nominal 5% while Conley-Taber rejects 3%; under the Ferman-Pinto heteroskedasticity structure with a small treated group Conley-Taber rejects 18% at nominal 10% and Ferman-Pinto 13.5%. The statistic is also reconstructed from a hand-built two-way demeaning.",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_closed_form_identities.py"
+      "Cross-language parity (aligned) vs Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws [Stata 18 MP, ga_ew.do authors' page, file fetched 2026-12-22 (no version number)]; tolerance coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute -- tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
+      "tests/reference_parity/test_closed_form_identities.py",
+      "tests/reference_parity/test_oct2026_correctness_fixes.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,

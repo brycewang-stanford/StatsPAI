@@ -31,13 +31,6 @@
   "nearest_reference": "Stata didplacebo (placebo distribution of one TWFE estimate): a different object.",
   "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (a planted effect is recovered, the null simulation is centred on zero) and tests/test_did_calibrated_simulation.py."
  },
- "cdlz_bunching": {
-  "kind": "no_reference",
-  "reason": "The function turns the coefficients of a bin-by-event-time regression into the summaries of Cengiz, Dube, Lindner and Zipperer (2019): missing and excess jobs, employment and wage effects, elasticities, with delta-method standard errors. No R or Stata package implements these summaries; the authors distribute replication do-files for their own data, not a command.",
-  "checked": "`ssc describe cdlz` r(601), `ssc describe bunch` r(601). `ssc describe bunching` r(0) is Bertanha, McCallum, Payne and Seegert's module for the taxable-income elasticity at a kink (distribution date 2022-09-21), a different estimand. CRAN available.packages() on 2026-12-20 matching 'bunch': 'bunching' and 'bunchr', both kink / notch bunching in a cross-section, not a minimum-wage event study by wage bin.",
-  "nearest_reference": "SSC bunching and CRAN bunching / bunchr estimate behavioural elasticities from excess mass at a tax kink or notch; none takes event-study coefficients by wage bin.",
-  "evidence": "tests/external_parity/test_cdlz_bunching_table1.py reproduces the published Table 1 numbers of the paper from its coefficients (external replication)."
- },
  "did_bcf": {
   "kind": "no_reference",
   "reason": "StatsPAI's own estimator (the module docstring says so): a boosted two-forest ensemble fitted to cohort-specific long differences, with a bootstrap for uncertainty when covariates are given. It is not the DiD-BCF model of the paper it cites, which is a Bayesian causal forest for outcome levels fitted by MCMC, and no R or Stata package implements either form for DiD.",

@@ -529,19 +529,6 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "The likelihood is the Kalman filter's, checked against KFAS on the frozen fixture; the optimum and its standard errors are compared live with statsmodels in the same test file."
         ),
     },
-    "beveridge_nelson": {
-        "status": "analytical-only",
-        "reference": "closed form against the long-horizon forecast that defines the trend",
-        "reference_versions": {},
-        "tolerance": "trend 1e-8 rel against a 400-step forecast",
-        "sides": ["py"],
-        "test": [
-            "tests/reference_parity/test_beveridge_nelson_parity.py",
-        ],
-        "note": (
-            "No package reference was found; the committed R script evaluates the definition by brute force with lm and iterated forecasts."
-        ),
-    },
     # sp.dlm against R dlm on the committed dlm.csv (2026-10-07).
     "dlm": {
         "status": "bit-exact",
@@ -10111,6 +10098,7 @@ _COMPOSED_REFERENCES = frozenset(
         "bayes_iv",
         "bayes_method_comparison",
         "bayes_mte",
+        "beveridge_nelson",
         "bjs_pretrend_joint",
         "cate_by_group",
         "cfregress",

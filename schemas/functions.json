@@ -31215,7 +31215,7 @@
     }
   },
   {
-    "description": "Beveridge-Nelson decomposition of an integrated series into a random walk with drift (the long-horizon forecast) and a stationary cycle, from an autoregression (OLS) or an ARMA model (exact ML) for the first difference. Reports the long-run multiplier psi(1). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Seasonally unadjusted data: the seasonal lags dominate the cycle.",
+    "description": "Beveridge-Nelson decomposition of an integrated series into a random walk with drift (the long-horizon forecast) and a stationary cycle, from an autoregression (OLS) or an ARMA model (exact ML) for the first difference. Reports the long-run multiplier psi(1). Validation: certified parity evidence. Do NOT use when: Seasonally unadjusted data: the seasonal lags dominate the cycle.",
     "name": "beveridge_nelson",
     "parameters": {
       "properties": {
@@ -43007,7 +43007,7 @@
     }
   },
   {
-    "description": "Bunching summaries of a bin-by-event-time minimum-wage event study (Cengiz, Dube, Lindner & Zipperer 2019): missing jobs below and excess jobs above the new minimum, % change in affected employment and wage, elasticities w.r.t. the minimum and the affected wage, with analytic delta-method SEs, plus the event-year path and bin profile. Reproduces the paper's Table 1 col 1 from its regression coefficients. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bunching summaries of a bin-by-event-time minimum-wage event study (Cengiz, Dube, Lindner & Zipperer 2019): missing jobs below and excess jobs above the new minimum, % change in affected employment and wage, elasticities w.r.t. the minimum and the affected wage, with analytic delta-method SEs, plus the event-year path and bin profile. Reproduces the paper's Table 1 col 1 from its regression coefficients. Validation: certified parity evidence.",
     "name": "cdlz_bunching",
     "parameters": {
       "properties": {
@@ -46132,7 +46132,7 @@
     }
   },
   {
-    "description": "Conley-Taber (2011) and Ferman-Pinto (2019) inference for a DiD with few treated groups: the placebo distribution of the coefficient is read off the control groups, the interval is inverted from it, and Ferman-Pinto rescales the draws for the heteroskedasticity unequal group sizes generate. Use when one or a handful of clusters are treated, where the cluster-robust variance over-rejects badly. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Conley-Taber (2011) and Ferman-Pinto (2019) inference for a DiD with few treated groups: the placebo distribution of the coefficient is read off the control groups, the interval is inverted from it, and Ferman-Pinto rescales the draws for the heteroskedasticity unequal group sizes generate. Use when one or a handful of clusters are treated, where the cluster-robust variance over-rejects badly. Validation: certified parity evidence.",
     "name": "did_few_treated",
     "parameters": {
       "properties": {

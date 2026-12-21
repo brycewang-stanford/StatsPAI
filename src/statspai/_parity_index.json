@@ -117,13 +117,6 @@
       "nearest_reference": "R bcf 2.0.2 (binary treatment only).",
       "reason": "The function chains binary causal-forest fits between adjacent dose levels, a construction of StatsPAI's own. No R or Stata implementation of a causal forest for ordered treatment levels could be found."
     },
-    "beveridge_nelson": {
-      "checked": "2026-12-20: tools::CRAN_package_db() searched for 'Beveridge' in titles and descriptions: one hit, inflationkit 0.1.1 (MIT). Installed into the private library and run on tests/reference_parity/_fixtures/beveridge_nelson.csv: ik_trend(y, method = 'beveridge_nelson') returns 225.78, 225.86, 228.87 for the last three dates where sp.beveridge_nelson with the same AR(4) for the difference returns 225.48, 225.32, 227.86. Its code (MIT, read) multiplies the companion-form matrix into the AR residuals instead of the demeaned lagged differences, so its trend is not the limit of the forecast; sp.beveridge_nelson equals that limit, a 400-step iterated forecast computed in R with lm(), to 3e-14. bnfilter, BNfilter and tsm are not on CRAN (available.packages). Stata: `ssc describe bnfilter`, `bndecomp`, `bn` all r(601); `search beveridge nelson, all` lists no package.",
-      "evidence": "tests/reference_parity/test_beveridge_nelson_parity.py with beveridge_nelson_R.json and beveridge_nelson_arma_R.json: the closed form against the definition evaluated by brute force in R (AR and ARMA cases), 1e-9.",
-      "kind": "no_reference",
-      "nearest_reference": "inflationkit::ik_trend(method = 'beveridge_nelson') 0.1.1: BIC-selected AR for the difference, state built from residuals (see above); differs from the definition by up to 1.0 at a level of 225.",
-      "reason": "No R or Stata package computes the Beveridge-Nelson decomposition of an estimated AR or ARMA model for the first difference correctly; the one CRAN function found does not return the long-horizon forecast that defines the trend."
-    },
     "blp_instruments": {
       "checked": "R BLPestimatoR 0.3.4 (CRAN): NAMESPACE read from the source tarball today; it exports BLP_data, estimateBLP, get_elasticities, simulate_BLP_dataset and wrappers, no instrument builder. Stata: `ssc describe blp` rc 0 and `ssc describe rcl` rc 0 are estimation commands whose descriptions list no instrument construction; `ssc describe blpinst` r(601); `search BLP instruments, all` lists only st0408 (the blp estimator). GitHub search 'BLP instruments language:Stata': no result.",
       "evidence": "tests/reference_parity/test_berry_logit_pyblp_parity.py: every instrument column equals pyblp's at 1e-11 on the frozen fixture berry_logit_pyblp.json.",
@@ -191,13 +184,6 @@
       "evidence": "tests/reference_parity/test_causal_rl_benchmark_optimum.py (every design's stated policy and value against an enumeration of all policies on the simulated transitions) and tests/reference_parity/test_oct2026_fifth_pass.py.",
       "kind": "not_numeric",
       "reason": "A simulator: it draws one of five synthetic confounded decision problems and returns the table of transitions with the optimal policy and value that are written into the generator. It estimates nothing."
-    },
-    "cdlz_bunching": {
-      "checked": "`ssc describe cdlz` r(601), `ssc describe bunch` r(601). `ssc describe bunching` r(0) is Bertanha, McCallum, Payne and Seegert's module for the taxable-income elasticity at a kink (distribution date 2022-09-21), a different estimand. CRAN available.packages() on 2026-12-20 matching 'bunch': 'bunching' and 'bunchr', both kink / notch bunching in a cross-section, not a minimum-wage event study by wage bin.",
-      "evidence": "tests/external_parity/test_cdlz_bunching_table1.py reproduces the published Table 1 numbers of the paper from its coefficients (external replication).",
-      "kind": "no_reference",
-      "nearest_reference": "SSC bunching and CRAN bunching / bunchr estimate behavioural elasticities from excess mass at a tax kink or notch; none takes event-study coefficients by wage bin.",
-      "reason": "The function turns the coefficients of a bin-by-event-time regression into the summaries of Cengiz, Dube, Lindner and Zipperer (2019): missing and excess jobs, employment and wage effects, elasticities, with delta-method standard errors. No R or Stata package implements these summaries; the authors distribute replication do-files for their own data, not a command."
     },
     "cevae": {
       "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): 5 packages match 'cevae|variational auto.?encoder' (autotab, ML2Pvae, rCISSVAE, soilVAE, vmsae), none of them a causal-effect model. r-universe search 'cevae': no result. gh search repos cevae --language R: none. gh repo view AMLab-Amsterdam/CEVAE: Python, archived. Stata: ssc describe cevae r(601); search 'variational autoencoder', all returns nothing.",
@@ -348,13 +334,6 @@
       "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_did_cluster_diagnostics_counts and tests/test_did_design_audit.py: exact counts on constructed panels.",
       "kind": "not_numeric",
       "reason": "Counts the clusters at which treatment is assigned (treated, never-treated, per cohort) and grades the count against a published simulation grid. The output is counts and a verdict label, not an estimate."
-    },
-    "did_few_treated": {
-      "checked": "Stata 18: ssc describe didct / conleytaber / ctdid / fpdid / fermanpinto / fewtreated / didfew / cgmwildboot all r(601); 'search conley taber, all' and 'search ferman pinto, all' return no matches; 'search few treated, all' returns boottest (wild bootstrap, a different method) and cem. CRAN available.packages() on 2026-12-20 (26,069 packages): grep 'conley|taber|ferman|fewtreat|few.?clust' gives conleyreg and fastconley (spatial HAC), taber (data splitting), fewclust (binary outcomes), none of them this method. Two web searches (2026-12-20) for an implementation of either paper found the papers and no package.",
-      "evidence": "tests/reference_parity/test_closed_form_identities.py (point estimate is the 2x2 DiD by hand); tests/reference_parity/test_oct2026_correctness_fixes.py (interval half-width is the stated order statistic of the placebo draws; simulated coverage at least nominal); tests/test_did_few_treated.py; tests/reliability/few_clusters.py",
-      "kind": "no_reference",
-      "nearest_reference": "boottest (wild cluster bootstrap) and csdidjack / didjack (cluster jackknife) address few treated clusters by other methods and return different intervals.",
-      "reason": "No R package or Stata command implements the Conley-Taber (2011) placebo-distribution test or the Ferman-Pinto (2019) heteroskedasticity rescaling; the authors distribute replication scripts for their own applications, not a command that can be run on a fixture."
     },
     "did_forest": {
       "checked": "`ssc describe didforest` r(601), `ssc describe did_forest` r(601). CRAN available.packages() on 2026-12-20 matching 'forest' (about 70 packages) and 'did' (25 packages): no DiD causal forest; grf 2.6.1 (installed) provides causal_forest for one cross-section. A T3 study would need the block construction rebuilt by hand around grf for every (g, t) cell and many seeds on both sides; not done in this round.",
@@ -4976,19 +4955,29 @@
       ],
       "function": "beveridge_nelson",
       "notes": [
-        "No package reference was found; the committed R script evaluates the definition by brute force with lm and iterated forecasts."
+        "No R or Stata package computes the decomposition (re-checked 2026-12-22: CRAN inflationkit 0.1.1 ik_trend builds the state from residuals and is not the forecast limit; bnfilter / BNfilter not on CRAN; `ssc describe bnfilter` r(601)), so the reference is composed: sp's closed form -e1' F (I - F)^-1 E_t(s_t) against R's brute-force forecasts, which share no code path with it. Both generators were rerun on 2026-12-22 and reproduced the committed JSON byte for byte. Not compared: the order selection by ic= (sp's own criterion on a common sample) and the Kamber-Morley-Wong BN filter, which shrinks the AR toward a chosen signal-to-noise ratio and is another estimator."
       ],
-      "reference": "closed form against the long-horizon forecast that defines the trend",
-      "reference_versions": {},
+      "reference": "Composed reference in R: the definition of the Beveridge-Nelson trend (long-horizon forecast of the level net of drift) evaluated by R's own estimators and forecasters. AR(p): stats::lm on the lagged differences, then the fitted equation iterated 400 steps; ARMA(p, q): stats::arima exact ML, then at every date arima(fixed = estimates) on the data to that date and predict() (KalmanForecast) 1,500 steps ahead",
+      "reference_kind": "composed",
+      "reference_versions": {
+        "R": "4.5.2 (stats)"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
       "source": "reference_parity_frozen",
-      "status": "analytical-only",
+      "status": "aligned",
       "test": [
-        "tests/reference_parity/test_beveridge_nelson_parity.py"
+        "tests/reference_parity/test_beveridge_nelson_parity.py",
+        "tests/reference_parity/_fixtures/_generate_beveridge_nelson_R.R",
+        "tests/reference_parity/_fixtures/_generate_beveridge_nelson_arma_R.R",
+        "tests/reference_parity/_fixtures/beveridge_nelson_R.json",
+        "tests/reference_parity/_fixtures/beveridge_nelson_arma_R.json",
+        "tests/reference_parity/_fixtures/beveridge_nelson.csv",
+        "tests/reference_parity/_fixtures/beveridge_nelson_arma.csv"
       ],
-      "tolerance": "trend 1e-8 rel against a 400-step forecast"
+      "tolerance": "AR(1), AR(2), AR(4): trend, cycle, intercept, AR coefficients, drift, sigma2, long-run multiplier and variance ratio 1e-9 relative (estimates from lm, the same least-squares problem). ARMA(0,1), (1,1), (2,1), (1,2), (2,0): the decomposition at R's estimates 1e-9 (observed 5e-15 on the trend); end to end with sp's own ML fit, log-likelihood 1e-8 (observed 7e-11) and estimates, cycle and multiplier 1e-4 (two optimisers on the same likelihood, observed 7e-6)"
     },
     {
       "additional_tests": [
@@ -6907,21 +6896,32 @@
       "tolerance": "ATE over/exact and ATT exact: rel <= 5e-3 (R's optimiser slack). ATT over is NOT pinned to R -- CBPS's ATT gradient mis-scales the balance block by n/n_1 and stops off-stationarity; StatsPAI is asserted to attain strictly better covariate balance instead."
     },
     {
+      "also_verified_by": [
+        "external_parity",
+        "reference_parity"
+      ],
       "function": "cdlz_bunching",
       "notes": [
-        "Reproduces published-paper numbers on a calibrated replica. See tests/external_parity/PUBLISHED_REFERENCE_VALUES.md."
+        "Same bytes on both sides: the 45 post-period coefficients and their clustered covariance come from the package's .ster files, and the constants E, B, EWB, mean percentage increase and mean new minimum are the ones Table1_for_QJE.do computes from data/state_panels_with3quant1979.dta. The generator downloads the package (only the two data files it needs, by HTTP range requests), removes the regression, figure and table-writing lines from a copy of the do-file and adds full-precision post lines after the summaries. Not compared: the regressions themselves (the package's stored estimates are used, not rerun), the event-by-event path and bin profile in model_info."
       ],
-      "reference": "published reference values (tests/external_parity/PUBLISHED_REFERENCE_VALUES.md)",
-      "reference_versions": {},
+      "reference": "Cengiz, Dube, Lindner and Zipperer's replication package (Harvard Dataverse doi:10.7910/DVN/TJCTC7, CC0 1.0, published 2019-09-23): Table1_for_QJE.do and the programs of create_programs.do (lincom / nlcom summaries) run on the package's data and its stored Table 1 estimates; missing and excess jobs, %De, the employment elasticity, %Dw and the labour-demand elasticity with standard errors, all six specifications of Table 1",
+      "reference_versions": {
+        "Stata": "18 MP",
+        "estout": "SSC, installed into a private ado directory 2026-12-22"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata"
       ],
-      "source": "external_parity",
-      "status": "external-replication",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "test": [
+        "tests/reference_parity/test_cdlz_bunching_Stata.py",
+        "tests/reference_parity/_fixtures/_generate_cdlz_bunching_Stata.py",
+        "tests/reference_parity/_fixtures/cdlz_bunching_Stata.json",
         "tests/external_parity/test_cdlz_bunching_table1.py"
       ],
-      "tolerance": ""
+      "tolerance": "estimates 1e-12 relative (observed 1.4e-13); standard errors of the four linear summaries 1e-12 (observed 1.2e-15); standard errors of %Dw and the labour-demand elasticity 1e-8 (nlcom numerical derivatives against sp's analytic gradient, observed 2.0e-9); every cell of the package's stored Table 1 (three decimals) rebuilt from sp's numbers"
     },
     {
       "also_verified_by": [
@@ -10807,22 +10807,35 @@
       "tolerance": "estimate and jackknife SE at 1e-9 on the Prop. 99 replica and a five-treated panel (observed est 3.1e-15, jackknife SE 5.7e-16); R's 40 placebo and 40 bootstrap replications replayed at 1e-9 (observed 1.9e-13)"
     },
     {
-      "function": "did_few_treated",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_closed_form_identities.py",
         "tests/reference_parity/test_oct2026_correctness_fixes.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "did_few_treated",
+      "notes": [
+        "method='conley_taber' only. The panel is the 504 state x year effects that the do-file's first step estimates from the CPS microdata, so both sides start from the same bytes; the do-file reproduces the published interval (-0.010, 0.207). ga_ew.do builds its draws from the unrestricted residuals, sp from residuals with null_value imposed, so the draws coincide when null_value equals the estimate (the test sets it); with the default null_value=0 they differ by the null's share of each control path. sp's reported ci inverts the two-sided placebo test (2026-10 correctness fix) and is not the authors' equal-tailed interval; the latter is rebuilt from sp's draws. Not aligned: method='ferman_pinto'. The authors' Stata code (Stata_code.zip linked from Ferman's research page, run 2026-12-22 on its ACS file with perwt set to 1) recovers the individual-level DiD by a cell-size-weighted aggregate regression, fits the variance function by a regression weighted by cell size, and draws 1,000 unseeded wild residual-bootstrap samples; sp's variant is unweighted and rescales the placebo draws without resampling, so only the method's idea is shared and no number is comparable."
+      ],
+      "reference": "Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws",
+      "reference_versions": {
+        "Stata": "18 MP",
+        "ga_ew.do": "authors' page, file fetched 2026-12-22 (no version number)"
+      },
+      "sides": [
+        "py",
+        "Stata"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
+        "tests/reference_parity/_fixtures/_generate_did_few_treated_conley_taber_Stata.do",
+        "tests/reference_parity/_fixtures/did_few_treated_ct_panel.csv",
+        "tests/reference_parity/_fixtures/did_few_treated_ct_Stata.csv"
+      ],
+      "tolerance": "coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute"
     },
     {
       "function": "did_forest",

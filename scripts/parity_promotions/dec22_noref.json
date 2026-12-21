@@ -1,0 +1,64 @@
+{
+ "did_few_treated": {
+  "status": "aligned",
+  "reference": "Conley and Taber's own replication do-file ga_ew.do (Georgia HOPE scholarship, two-step linear probability model), run as a black box with its data reg.raw from https://users.ssc.wisc.edu/~taber2/DD/diffdiff.html (fetched 2026-12-22): DiD coefficient and the 41 control-state placebo draws",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "ga_ew.do": "authors' page, file fetched 2026-12-22 (no version number)"
+  },
+  "tolerance": "coefficient 1e-6 relative (observed 5.8e-8; the do-file stores it as a float); placebo draws 1e-6 of the largest draw (observed 6.4e-8); the authors' printed 95% and 90% intervals rebuilt from sp's draws with their order-statistic rule at 5e-8 absolute",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_did_few_treated_conley_taber_Stata.py",
+   "tests/reference_parity/_fixtures/_generate_did_few_treated_conley_taber_Stata.do",
+   "tests/reference_parity/_fixtures/did_few_treated_ct_panel.csv",
+   "tests/reference_parity/_fixtures/did_few_treated_ct_Stata.csv"
+  ],
+  "note": "method='conley_taber' only. The panel is the 504 state x year effects that the do-file's first step estimates from the CPS microdata, so both sides start from the same bytes; the do-file reproduces the published interval (-0.010, 0.207). ga_ew.do builds its draws from the unrestricted residuals, sp from residuals with null_value imposed, so the draws coincide when null_value equals the estimate (the test sets it); with the default null_value=0 they differ by the null's share of each control path. sp's reported ci inverts the two-sided placebo test (2026-10 correctness fix) and is not the authors' equal-tailed interval; the latter is rebuilt from sp's draws. Not aligned: method='ferman_pinto'. The authors' Stata code (Stata_code.zip linked from Ferman's research page, run 2026-12-22 on its ACS file with perwt set to 1) recovers the individual-level DiD by a cell-size-weighted aggregate regression, fits the variance function by a regression weighted by cell size, and draws 1,000 unseeded wild residual-bootstrap samples; sp's variant is unweighted and rescales the placebo draws without resampling, so only the method's idea is shared and no number is comparable."
+ },
+ "beveridge_nelson": {
+  "status": "aligned",
+  "reference": "Composed reference in R: the definition of the Beveridge-Nelson trend (long-horizon forecast of the level net of drift) evaluated by R's own estimators and forecasters. AR(p): stats::lm on the lagged differences, then the fitted equation iterated 400 steps; ARMA(p, q): stats::arima exact ML, then at every date arima(fixed = estimates) on the data to that date and predict() (KalmanForecast) 1,500 steps ahead",
+  "reference_versions": {
+   "R": "4.5.2 (stats)"
+  },
+  "tolerance": "AR(1), AR(2), AR(4): trend, cycle, intercept, AR coefficients, drift, sigma2, long-run multiplier and variance ratio 1e-9 relative (estimates from lm, the same least-squares problem). ARMA(0,1), (1,1), (2,1), (1,2), (2,0): the decomposition at R's estimates 1e-9 (observed 5e-15 on the trend); end to end with sp's own ML fit, log-likelihood 1e-8 (observed 7e-11) and estimates, cycle and multiplier 1e-4 (two optimisers on the same likelihood, observed 7e-6)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_beveridge_nelson_parity.py",
+   "tests/reference_parity/_fixtures/_generate_beveridge_nelson_R.R",
+   "tests/reference_parity/_fixtures/_generate_beveridge_nelson_arma_R.R",
+   "tests/reference_parity/_fixtures/beveridge_nelson_R.json",
+   "tests/reference_parity/_fixtures/beveridge_nelson_arma_R.json",
+   "tests/reference_parity/_fixtures/beveridge_nelson.csv",
+   "tests/reference_parity/_fixtures/beveridge_nelson_arma.csv"
+  ],
+  "note": "No R or Stata package computes the decomposition (re-checked 2026-12-22: CRAN inflationkit 0.1.1 ik_trend builds the state from residuals and is not the forecast limit; bnfilter / BNfilter not on CRAN; `ssc describe bnfilter` r(601)), so the reference is composed: sp's closed form -e1' F (I - F)^-1 E_t(s_t) against R's brute-force forecasts, which share no code path with it. Both generators were rerun on 2026-12-22 and reproduced the committed JSON byte for byte. Not compared: the order selection by ic= (sp's own criterion on a common sample) and the Kamber-Morley-Wong BN filter, which shrinks the AR toward a chosen signal-to-noise ratio and is another estimator."
+ },
+ "cdlz_bunching": {
+  "status": "aligned",
+  "reference": "Cengiz, Dube, Lindner and Zipperer's replication package (Harvard Dataverse doi:10.7910/DVN/TJCTC7, CC0 1.0, published 2019-09-23): Table1_for_QJE.do and the programs of create_programs.do (lincom / nlcom summaries) run on the package's data and its stored Table 1 estimates; missing and excess jobs, %De, the employment elasticity, %Dw and the labour-demand elasticity with standard errors, all six specifications of Table 1",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "estout": "SSC, installed into a private ado directory 2026-12-22"
+  },
+  "tolerance": "estimates 1e-12 relative (observed 1.4e-13); standard errors of the four linear summaries 1e-12 (observed 1.2e-15); standard errors of %Dw and the labour-demand elasticity 1e-8 (nlcom numerical derivatives against sp's analytic gradient, observed 2.0e-9); every cell of the package's stored Table 1 (three decimals) rebuilt from sp's numbers",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_cdlz_bunching_Stata.py",
+   "tests/reference_parity/_fixtures/_generate_cdlz_bunching_Stata.py",
+   "tests/reference_parity/_fixtures/cdlz_bunching_Stata.json",
+   "tests/external_parity/test_cdlz_bunching_table1.py"
+  ],
+  "note": "Same bytes on both sides: the 45 post-period coefficients and their clustered covariance come from the package's .ster files, and the constants E, B, EWB, mean percentage increase and mean new minimum are the ones Table1_for_QJE.do computes from data/state_panels_with3quant1979.dta. The generator downloads the package (only the two data files it needs, by HTTP range requests), removes the regression, figure and table-writing lines from a copy of the do-file and adds full-precision post lines after the summaries. Not compared: the regressions themselves (the package's stored estimates are used, not rerun), the event-by-event path and bin profile in model_info."
+ }
+}
