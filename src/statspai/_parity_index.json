@@ -373,13 +373,6 @@
       "nearest_reference": "DiSCos::DiSCo(permutation = TRUE): a rank test on the squared Wasserstein distance.",
       "reason": "The sup-norm, Cramer-von Mises and dominance statistics are computed on the gap between the treated and counterfactual quantile functions of a fitted sp.discos result and ranked among the placebo fits. This summary is StatsPAI's own; no R or Stata package computes it."
     },
-    "disparity_decompose": {
-      "checked": "causal.decomp 0.2.0 installed (functions smi, mmi, pocr, ind.decomp, sensitivity): smi(fit.m, fit.y, group, covariates, sims = 100, ...) draws sims imputations and conditions on covariates; cfdecomp 0.4.0 installed: cfd.mean(..., bs.size = 1000, mc.size = 50) is a Monte Carlo g-formula with bootstrap; cdgd (CRAN) is the Yu-Elwert conditional decomposition, already the reference of sp.yu_elwert_decompose. `ssc describe disparity`, `cfdecomp`, `jvw` all r(601).",
-      "evidence": "tests/reference_parity/test_closed_form_identities.py (test_disparity_decompose_adds_up_and_recovers_the_components, known components); tests/test_decomposition_tier_c.py.",
-      "kind": "different_estimand",
-      "nearest_reference": "R causal.decomp::smi and cfdecomp::cfd.mean (simulation-based, mediator distribution equalised conditionally on covariates).",
-      "reason": "The function fits one linear outcome model with a group-by-mediator interaction and sets the mediator of the disadvantaged group to a fixed level (the reference group's mean). The available packages estimate the disparity that remains when the mediator distribution is equalised across groups given covariates, by Monte Carlo imputation, so they target another quantity and are random."
-    },
     "distance_to_feature": {
       "checked": "Read src/statspai/spatial/utils.py. sf::sf_extSoftVersion() here reports GEOS 3.13.0. geopandas is an optional extra and is not installed in the project environment (`import geopandas` fails), so a frozen-fixture test could run only under a skip.",
       "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (known distances to a straight line) and tests/spatial/test_utils_gis.py.",
@@ -607,20 +600,6 @@
       "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_ate_weight_is_constant_one.",
       "kind": "not_numeric",
       "reason": "Returns the constant weight function 1; there is nothing estimated."
-    },
-    "policy_weight_marginal": {
-      "checked": "Stata mtefe 20190513 stores e(weightsmprte1), e(weightsmprte2), e(weightsmprte3), each a function of the estimated propensity scores; localIV 0.3.2 ace(estimand = 'mprte', policy = ) likewise. Neither takes a level u* and a bandwidth.",
-      "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_marginal_weight_concentrates_at_u_star.",
-      "kind": "different_estimand",
-      "nearest_reference": "mtefe MPRTE weights (different definition).",
-      "reason": "The indicator of a window around a chosen propensity level, an approximation to a point evaluation of the MTE. The marginal PRTE weights of the references (mtefe's MPRTE1 to MPRTE3, localIV's mprte) are built from the propensity distribution and are different functions."
-    },
-    "policy_weight_prte": {
-      "checked": "Stata mtefe 20190513, prte(p + 0.1) on tests/reference_parity/_fixtures/bayes1_mte.csv: e(weightsprte) varies over the support (0.00025 to 0.0154), it is not a rectangle.",
-      "evidence": "tests/reference_parity/test_oct2026_second_pass.py::test_policy_weight_prte_is_a_rectangle_around_one_half.",
-      "kind": "different_estimand",
-      "nearest_reference": "Stata mtefe, prte(): matched by sp.policy_weight_observed_prte (tests/reference_parity/test_bayes1_mtefe_parity.py).",
-      "reason": "By its own documentation a stylised rectangle around 0.5, not the Carneiro-Heckman-Vytlacil PRTE weight, which depends on the propensity distribution. The reference computes the latter; comparing them would not be parity. sp.policy_weight_observed_prte is the function compared with the reference."
     },
     "policy_weight_subsidy": {
       "checked": "Source read. No R or Stata command takes an interval and returns its indicator as an MTE weight; ivmte 1.4.0 accepts such weights from the user (target.weight0 / target.weight1).",
@@ -11487,21 +11466,34 @@
       "tolerance": "posteriors and loadings 1e-12 absolute (observed 2e-15); eigenvalues 1e-12 relative; classifications exact"
     },
     {
-      "function": "disparity_decompose",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_closed_form_identities.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "disparity_decompose",
+      "notes": [
+        "Continuous mediator and outcome, covariates c1, c2 centred at their means, with and without an intermediate confounder in the outcome model. pocr is deterministic and matches to machine precision. smi draws one mediator value per comparison-group unit, so its remaining disparity is graded T3, not parity: design fixed in _generate_dec22_disparity_R.R before the run (seeds 1000 + 100000 k, K = 2,000 per side; TOST at 5% with margin 0.1 x the SD of causal.decomp's own 1,000-draw bootstrap; seed-SD ratio within [0.9, 1/0.9]); observed mean difference 0.009 sampling SE, upper TOST bound 0.044-0.046 sampling SE, SD ratio 1.011. Not covered: binary or categorical mediators (causal.decomp's glm / multinom / polr paths and fit.x), binary outcomes, smi(conditional = FALSE) with propensity weighting, multi-valued groups, and the bootstrap confidence intervals (StatsPAI reports none yet). method='fixed_level' (the pre-1.62 default) is a different estimand and is not compared."
+      ],
+      "reference": "R causal.decomp (Kang, Park): pocr() point estimates; smi(conditional = TRUE) by seed replication",
+      "reference_versions": {
+        "R": "4.5.2",
+        "causal.decomp": "0.2.0"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
+      "test": [
+        "tests/reference_parity/test_dec22_disparity_parity.py",
+        "tests/reference_parity/_fixtures/dec22_disparity.csv",
+        "tests/reference_parity/_fixtures/dec22_disparity_R.json",
+        "tests/reference_parity/_fixtures/dec22_disparity_py.json"
+      ],
+      "tolerance": "method='pocr' (default): initial disparity, reduction and remaining at 1e-9 relative (observed 4e-15); method='smi': initial disparity at 1e-9 (observed 2e-15), remaining disparity T3 (TOST, margin 0.1 sampling SE, 2,000 seeds per side)"
     },
     {
       "additional_tests": [
@@ -28501,24 +28493,41 @@
       "tolerance": ""
     },
     {
-      "function": "policy_weight_marginal",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_policy_weight_parity.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "policy_weight_marginal",
+      "notes": [
+        "With propensity= the weight is lambda(u) f_P(u) / E[lambda(P)] for the marginal policy P -> P + alpha lambda(P): policy='index' (mtefe MPRTE1, lambda = f_V(F_V^{-1}(p))), 'additive' (MPRTE2, lambda = 1), 'proportional' (MPRTE3, lambda = p) or a callable (Zhou-Xie 2019). f_P is mtefe's share of scores nearest each grid point. Against mtefe on bayes1_mte.csv: all three weights after a probit first stage, MPRTE2 and MPRTE3 after a logit one, equal to StatsPAI's density times the step 0.01 times n / n_support. One pinned reference divergence: after link(logit) mtefe evaluates the logistic density at invlogit(u) instead of logit(u) in the numerator of MPRTE1 (its normalising constant uses the density at the index); StatsPAI keeps the formula, and that function passed as a callable reproduces mtefe's normalised weights to 1e-9. Against localIV: the observation weights lambda(p_i) / sum lambda(p_j) times localIV's own MTE at (x_i, p_i) reproduce ace(mprte) for policies 1, p, 1 - p, I(p < 0.25) and dnorm(qnorm(p)), after leaving out the 4 of 400 scores outside the range of localIV's MTE estimate (localIV drops them). The MTE itself is not compared (the references' or none). Without propensity= the stylised window around u_star is unchanged and labelled as such."
+      ],
+      "reference": "Stata mtefe (SSC, Andresen): e(weightsmprte1), e(weightsmprte2), e(weightsmprte3); R localIV::ace(estimand = 'mprte', policy = )",
+      "reference_versions": {
+        "R": "4.5.2",
+        "Stata": "18 MP (born 07 Jun 2023)",
+        "localIV": "0.3.2",
+        "mtefe": "20190513"
+      },
+      "sides": [
+        "py",
+        "Stata",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_dec22_policy_weight_parity.py",
+        "tests/reference_parity/_fixtures/dec22_policy_mtefe_Stata_w.csv",
+        "tests/reference_parity/_fixtures/dec22_policy_mtefe_Stata_p.csv",
+        "tests/reference_parity/_fixtures/dec22_policy_localIV_R.json"
+      ],
+      "tolerance": "1e-9 relative with propensity= (observed 1e-14 against mtefe, 3e-15 against localIV)"
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_dec22_policy_weight_parity.py",
         "tests/reference_parity/test_policy_weight_parity.py"
       ],
       "also_verified_by": [
@@ -28547,21 +28556,33 @@
       "tolerance": "1e-9 relative under the reference's convention (empirical distribution function, bw_method=1e-7; observed 2e-13); the default Gaussian-kernel weights are pinned to their closed form at 1e-10"
     },
     {
-      "function": "policy_weight_prte",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_oct2026_second_pass.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "policy_weight_prte",
+      "notes": [
+        "With propensity= the builder returns the Carneiro-Heckman-Vytlacil (2011) weight [F_n(u) - F_n(u - shift)] / shift from the empirical distribution function of the scores; Stata mtefe's e(weightsprte) for prte(p + 0.1) and prte(p - 0.1) on 400 probit scores (Stata's own, so the first stage is not compared) is that weight divided by its 99 support points. Without propensity= the function keeps its stylised window around 0.5 (unchanged numbers), which is not compared and now says so in policy_weight_info and in the policy_effect summary. No standard error on either side (a weight function)."
+      ],
+      "reference": "Stata mtefe, prte() (SSC, Andresen): e(weightsprte)",
+      "reference_versions": {
+        "Stata": "18 MP (born 07 Jun 2023)",
+        "mtefe": "20190513"
+      },
+      "sides": [
+        "py",
+        "Stata"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_dec22_policy_weight_parity.py",
+        "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_w.csv",
+        "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_p.csv"
+      ],
+      "tolerance": "1e-9 relative with propensity= (observed 2e-13)"
     },
     {
       "function": "policy_weight_subsidy",

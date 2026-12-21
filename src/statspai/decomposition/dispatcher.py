@@ -37,9 +37,9 @@ _REGISTRY: Dict[str, tuple] = {
     "lundberg": ("statspai.decomposition.causal", "gap_closing"),
     "mediation": ("statspai.decomposition.causal", "mediation_decompose"),
     "natural_effects": ("statspai.decomposition.causal", "mediation_decompose"),
-    "causal_jvw": ("statspai.decomposition.causal", "disparity_decompose"),
-    "jackson_vanderweele": ("statspai.decomposition.causal", "disparity_decompose"),
-    "disparity": ("statspai.decomposition.causal", "disparity_decompose"),
+    "causal_jvw": ("statspai.decomposition.disparity", "disparity_decompose"),
+    "jackson_vanderweele": ("statspai.decomposition.disparity", "disparity_decompose"),
+    "disparity": ("statspai.decomposition.disparity", "disparity_decompose"),
     # Yu-Elwert (2025) — nonparametric causal decomposition of group
     # disparities into baseline / prevalence / effect / selection.
     "yu_elwert": ("statspai.decomposition.yu_elwert", "yu_elwert_decompose"),

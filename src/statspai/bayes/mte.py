@@ -818,6 +818,10 @@ def bayes_mte(
         "prior_mte_sigma": prior_mte_sigma,
         "prior_coef_sigma": prior_coef_sigma,
         "prior_noise": prior_noise,
+        # one propensity score per unit (the MLE in plug-in mode, the
+        # posterior-mean index in joint mode), for the policy weights:
+        # sp.policy_weight_prte(shift, propensity=...) and friends
+        "propensity": np.asarray(U_pop, dtype=float).tolist(),
     }
 
     # The method label names the parameterisation behind the curve.

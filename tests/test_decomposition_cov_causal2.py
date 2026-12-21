@@ -221,9 +221,10 @@ def test_disparity_decompose_identity_and_repr():
     )
 
     text = repr(res)
-    assert text.startswith("DisparityDecompResult(")
-    assert f"total={res.total_disparity:.4f}" in text
-    assert f"initial={res.initial_disparity:.4f}" in text
+    assert text.startswith("DisparityDecompResult(method='pocr'")
+    # the repr uses causal.decomp's names: initial = total, remaining
+    assert f"initial={res.total_disparity:.4f}" in text
+    assert f"remaining={res.disparity_remaining:.4f}" in text
 
 
 def test_disparity_decompose_target_level_override():

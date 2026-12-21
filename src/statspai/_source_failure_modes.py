@@ -1093,6 +1093,35 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "discrimination needs two.",
         },
     ],
+    "disparity_decompose": [
+        {
+            "alternative": "sp.disparity_decompose",
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use method='pocr', 'smi' or " "'fixed_level'.",
+            "symptom": "Unknown method <method>.",
+        },
+        {
+            "alternative": "sp.disparity_decompose",
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Drop target_level, or pass " "method='fixed_level'.",
+            "symptom": "target_level applies to "
+            "method='fixed_level' only, not "
+            "<method>.",
+        },
+        {
+            "alternative": "sp.disparity_decompose",
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use method='pocr' or 'smi' with " "intermediates.",
+            "symptom": "intermediates apply to method='pocr' and " "'smi' only.",
+        },
+        {
+            "alternative": "sp.disparity_decompose",
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Recode the group indicator to 0/1.",
+            "symptom": "group <group> must be coded 0 "
+            "(reference) and 1 (comparison).",
+        },
+    ],
     "dispersiontest": [
         {
             "exception": "statspai.MethodIncompatibility",

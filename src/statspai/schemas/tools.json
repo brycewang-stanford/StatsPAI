@@ -16283,11 +16283,11 @@
     "name": "discrete_hazard"
   },
   {
-    "description": "Jackson & VanderWeele (2018) causal disparity decomposition. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator. Assumptions: No unmeasured confounding of the mediator-outcome relationship given the covariates, so setting the mediator to a reference level is identified; The group indicator is binary (1 = disadvantaged) and is not itself treated as manipulable. Pre-conditions: Binary group column, a mediator and an outcome. Alternatives: sp.decompose, sp.mediate.",
+    "description": "Causal decomposition of a group disparity through a mediator. Validation: certified parity evidence. Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator. Assumptions: No unmeasured confounding of the mediator-outcome relationship given the covariates and intermediate confounders, so equalising the mediator distribution across groups is identified; Linear mediator and outcome models with a group-by-mediator interaction (continuous mediator), as causal.decomp's pocr / smi; The group indicator is binary (1 = comparison, 0 = reference) and is not itself treated as manipulable. Pre-conditions: Binary 0/1 group column, a continuous mediator and outcome, numeric covariates. Failure modes: Unknown method <method> -> Use method='pocr', 'smi' or 'fixed_level'; target_level applies to method='fixed_level' only, not <method> -> Drop target_level, or pass method='fixed_level'; intermediates apply to method='pocr' and 'smi' only -> Use method='pocr' or 'smi' with intermediates. Alternatives: sp.decompose, sp.mediate.",
     "input_schema": {
       "properties": {
         "covariates": {
-          "description": "Covariate matrix, DataFrame, or column names.",
+          "description": "Baseline covariates (numeric). The decomposition is conditional on them, at their sample means.",
           "items": {
             "type": "string"
           },
@@ -16295,21 +16295,41 @@
           "x-statspai-role": "columns"
         },
         "group": {
-          "description": "Group or cohort identifier.",
+          "description": "Binary group indicator: 1 = comparison (disadvantaged) group, 0 = reference group.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "intermediates": {
+          "description": "Intermediate confounders (numeric), included in the outcome model (``pocr`` and ``smi``).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "mediator": {
-          "description": "mediator parameter (str).",
+          "description": "Mediator to be equalised (treated as continuous).",
           "type": "string",
           "x-statspai-role": "column"
         },
+        "method": {
+          "description": "Default ``\"pocr\"``, or ``\"fixed_level\"`` when ``target_level`` is given.",
+          "enum": [
+            "pocr",
+            "smi",
+            "fixed_level"
+          ],
+          "type": "string"
+        },
+        "seed": {
+          "description": "``method=\"smi\"``: seed of the imputation draw.",
+          "type": "integer"
+        },
         "target_level": {
-          "description": "Value at which to fix mediator for the \"initial\" counterfactual.",
+          "description": "``method=\"fixed_level\"`` only: the value the mediator is set to. Passing it without ``method`` selects ``\"fixed_level\"``, as before.",
           "type": "number"
         },
         "y": {
-          "description": "Outcome variable column name or outcome array.",
+          "description": "Outcome.",
           "type": "string",
           "x-statspai-role": "column"
         }

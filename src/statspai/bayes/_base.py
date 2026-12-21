@@ -1183,7 +1183,10 @@ class BayesianMTEResult(BayesianCausalResult):
         -------
         dict
             Keys: ``label, estimate, std_error, hdi_low, hdi_high,
-            prob_positive``, plus ``prob_rope`` if ``rope`` given.
+            prob_positive``, plus ``prob_rope`` if ``rope`` given, and
+            ``weight`` (the builder's ``policy_weight_info``: what the
+            weight is, and a note when it is a stylised one) when
+            ``weight_fn`` comes from an ``sp.policy_weight_*`` builder.
         """
         if self.trace is None or self.u_grid is None:
             raise MethodIncompatibility(
@@ -1308,6 +1311,11 @@ class BayesianMTEResult(BayesianCausalResult):
             summary["prob_rope"] = float(
                 np.mean((policy_samples > lo) & (policy_samples < hi))
             )
+        # The sp.policy_weight_* builders describe their weight; a
+        # stylised one says here that it is not the textbook weight.
+        info = getattr(weight_fn, "policy_weight_info", None)
+        if isinstance(info, dict):
+            summary["weight"] = dict(info)
         return summary
 
     def plot_mte(

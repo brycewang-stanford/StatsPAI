@@ -87154,12 +87154,16 @@
     }
   },
   {
-    "description": "**Stylised** PRTE weights -- convenience builder, NOT the Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the exact policy-relevant weight for the observed propensity distribution is needed -- use sp.policy_weight_observed_prte.",
+    "description": "Policy-relevant treatment effect weight for a shift of the Validation: certified parity evidence. Do NOT use when: called without propensity= when the policy-relevant weight of the sample is wanted: pass propensity= (or use sp.policy_weight_observed_prte for a kernel-smoothed version).",
     "name": "policy_weight_prte",
     "parameters": {
       "properties": {
+        "propensity": {
+          "description": "Estimated propensity scores in ``[0, 1]``, one per unit (for example the first-stage fitted probabilities). Gives the Carneiro-Heckman-Vytlacil weight above. ``None`` (default) keeps the stylised window.",
+          "type": "string"
+        },
         "shift": {
-          "description": "Size of the propensity-scale shift. Must be in ``(-1, 1)`` and non-zero.",
+          "description": "Size of the propensity-scale shift. Must be in ``(-1, 1)`` and non-zero. Positive expands take-up, negative contracts it.",
           "type": "number"
         }
       },
@@ -87170,23 +87174,43 @@
     }
   },
   {
-    "description": "Marginal PRTE at a specific propensity level ``u_star``. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Marginal policy-relevant treatment effect (MPRTE) weight. Validation: certified parity evidence.",
     "name": "policy_weight_marginal",
     "parameters": {
       "properties": {
         "bandwidth": {
-          "default": 0.05,
-          "description": "Half-width of the averaging window.",
+          "description": "Half-width of the window. Stylised form: default 0.05. With ``propensity``: ``None`` (default) uses the grid cells described above, a positive number a window of that half-width around each grid point.",
           "type": "number"
         },
+        "link": {
+          "default": "probit",
+          "description": "First-stage link, used by ``policy='index'`` only.",
+          "enum": [
+            "probit",
+            "logit"
+          ],
+          "type": "string"
+        },
+        "policy": {
+          "default": "additive",
+          "description": "Direction of the marginal policy (with ``propensity`` only). A callable maps an array of scores to non-negative values.",
+          "enum": [
+            "index",
+            "additive",
+            "proportional"
+          ],
+          "type": "string"
+        },
+        "propensity": {
+          "description": "Estimated propensity scores in ``[0, 1]``, one per unit.",
+          "type": "string"
+        },
         "u_star": {
-          "description": "Target propensity level, in ``[0, 1]``.",
+          "description": "Stylised form only: the centre of the window, in ``[0, 1]``. Required without ``propensity``; not allowed with it.",
           "type": "number"
         }
       },
-      "required": [
-        "u_star"
-      ],
+      "required": [],
       "type": "object"
     }
   },
@@ -106213,12 +106237,12 @@
     }
   },
   {
-    "description": "Jackson & VanderWeele (2018) causal disparity decomposition. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator.",
+    "description": "Causal decomposition of a group disparity through a mediator. Validation: certified parity evidence. Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator.",
     "name": "disparity_decompose",
     "parameters": {
       "properties": {
         "covariates": {
-          "description": "Covariate matrix, DataFrame, or column names.",
+          "description": "Baseline covariates (numeric). The decomposition is conditional on them, at their sample means.",
           "items": {
             "type": "string"
           },
@@ -106231,21 +106255,41 @@
           "x-statspai-role": "dataframe"
         },
         "group": {
-          "description": "Group or cohort identifier.",
+          "description": "Binary group indicator: 1 = comparison (disadvantaged) group, 0 = reference group.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "intermediates": {
+          "description": "Intermediate confounders (numeric), included in the outcome model (``pocr`` and ``smi``).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "mediator": {
-          "description": "mediator parameter (str).",
+          "description": "Mediator to be equalised (treated as continuous).",
           "type": "string",
           "x-statspai-role": "column"
         },
+        "method": {
+          "description": "Default ``\"pocr\"``, or ``\"fixed_level\"`` when ``target_level`` is given.",
+          "enum": [
+            "pocr",
+            "smi",
+            "fixed_level"
+          ],
+          "type": "string"
+        },
+        "seed": {
+          "description": "``method=\"smi\"``: seed of the imputation draw.",
+          "type": "integer"
+        },
         "target_level": {
-          "description": "Value at which to fix mediator for the \"initial\" counterfactual.",
+          "description": "``method=\"fixed_level\"`` only: the value the mediator is set to. Passing it without ``method`` selects ``\"fixed_level\"``, as before.",
           "type": "number"
         },
         "y": {
-          "description": "Outcome variable column name or outcome array.",
+          "description": "Outcome.",
           "type": "string",
           "x-statspai-role": "column"
         }

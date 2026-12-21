@@ -86,3 +86,14 @@
 - **`cut_grid='range'`**：`dbarts` 在 `useQuantiles = FALSE` 时给 0/1 列也放 `numcut` 个等距切点，多出来的切点只会产生空叶子，于是其他变量继续分裂的先验略低。`'uniform'`（`method='bart'` 的默认）对取值少的列用中点，CATE 的后验标准差因此比 bartCause 大 3% 到 4%。
 - **`dbarts` 0.9.34 的 change 步不保持文档里的树先验**：单棵树、误差方差已知时后验可以递归求和得到精确值。只开 birth / death / swap 时 `dbarts` 与精确值一致；默认提议下，回归元切点数不同（5 对 2）时后验均值偏 0.13 个后验标准差。等切点数的数据不受影响。对照时把 change 的概率设成 0.001（不允许为 0）。
 - **`BART::wbart` 2.9.10 不能当单棵树的参考**：叶子至少 5 个观测，而且三叶树相对两叶树的频率明显低于精确后验（多数结构约为一半）。没有用它。
+
+## 政策权重对齐 mtefe / localIV（2026-12-22）
+
+`sp.policy_weight_prte` 与 `sp.policy_weight_marginal` 加了 `propensity=`（样本的倾向得分）。证据在 `tests/reference_parity/test_dec22_policy_weight_parity.py`，fixture 由 `_generate_dec22_policy_mtefe_Stata.do`（mtefe 20190513，私有 ado 目录 `~/.statspai-ado-pc-bayes1`）和 `_generate_dec22_policy_localIV_R.R`（localIV 0.3.2，`~/.statspai-rlib-pc-bayes1`）黑箱生成。比较的是权重，MTE 用参考包自己的或不涉及。
+
+- **PRTE**：`[F_n(u) - F_n(u - shift)] / shift`，经验分布函数。mtefe 的 `e(weightsprte)` 是它除以 99 个支撑点，两个方向都到 2e-13。`policy_weight_observed_prte` 是同一公式的核平滑版，默认不变。
+- **MPRTE**：`lambda(u) f_P(u) / E[lambda(P)]`。`policy="index"` / `"additive"` / `"proportional"` 是 mtefe 的 MPRTE1 / 2 / 3（`lambda` 依次为 `f_V(F_V^{-1}(p))`、1、`p`），callable 是 Zhou-Xie (2019) 的一般政策。`f_P` 用 mtefe 的分箱：每个网格点分到离它最近的得分份额（右闭，与 `iv/_local_iv_core.py` 同一约定；样本里没有落在边界上的得分，所以 mtefe 的约定没有被检验）。mtefe 存的是支撑点上的质量，等于我们的密度乘步长 0.01 再乘 `n / n_support`，三个都到 1e-14。
+- **mtefe 的 logit MPRTE1 不跟**：分子在 `invlogit(u)` 处取 logistic 密度（应为 `logit(u)` 处，即 `u(1-u)`），归一化常数却用指数处的密度 `mean p(1-p)`，前后不一致，按决策树第 3 步当参考分歧处理。把它那个函数当 callable 传入可复现归一化后的权重（测试钉住）。`local_iv(parity="stata")` 早就记过这一条。
+- **localIV**：`ace(mprte, policy)` 等于 `sum_i lambda(p_i) MTE(x_i, p_i) / sum_i lambda(p_i)`，丢掉得分落在其 MTE 估计范围外的单位（400 个里 4 个）。返回函数的 `observation_weights` 就是这组权重，五个政策都到 3e-15。
+- **不带 `propensity=` 时数值不变**，仍是风格化窗口；返回函数的 `policy_weight_info` 写明 `kind="stylised"` 和说明，`BayesianMTEResult.policy_effect` 把它放进结果的 `"weight"` 键。`sp.bayes_mte` 的 `model_info["propensity"]` 现在存了每个单位的倾向得分（plug-in 是 MLE，joint 是后验均值指数），`policy_weight_observed_prte` 的 docstring 早就这么写，之前其实没有这个键。
+- 没做：一般的 `prte(varname)`（任意政策倾向得分，不只是平移），mtefe 的半参数模型下三个 MPRTE（它的支撑点错位，见上）。

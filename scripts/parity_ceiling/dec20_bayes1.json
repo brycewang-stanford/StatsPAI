@@ -16,19 +16,5 @@
   "reason": "Returns the indicator function of a user-chosen interval of the unobserved resistance; there is nothing estimated.",
   "checked": "Source read. No R or Stata command takes an interval and returns its indicator as an MTE weight; ivmte 1.4.0 accepts such weights from the user (target.weight0 / target.weight1).",
   "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_subsidy_weight_is_window_indicator."
- },
- "policy_weight_prte": {
-  "kind": "different_estimand",
-  "reason": "By its own documentation a stylised rectangle around 0.5, not the Carneiro-Heckman-Vytlacil PRTE weight, which depends on the propensity distribution. The reference computes the latter; comparing them would not be parity. sp.policy_weight_observed_prte is the function compared with the reference.",
-  "checked": "Stata mtefe 20190513, prte(p + 0.1) on tests/reference_parity/_fixtures/bayes1_mte.csv: e(weightsprte) varies over the support (0.00025 to 0.0154), it is not a rectangle.",
-  "nearest_reference": "Stata mtefe, prte(): matched by sp.policy_weight_observed_prte (tests/reference_parity/test_bayes1_mtefe_parity.py).",
-  "evidence": "tests/reference_parity/test_oct2026_second_pass.py::test_policy_weight_prte_is_a_rectangle_around_one_half."
- },
- "policy_weight_marginal": {
-  "kind": "different_estimand",
-  "reason": "The indicator of a window around a chosen propensity level, an approximation to a point evaluation of the MTE. The marginal PRTE weights of the references (mtefe's MPRTE1 to MPRTE3, localIV's mprte) are built from the propensity distribution and are different functions.",
-  "checked": "Stata mtefe 20190513 stores e(weightsmprte1), e(weightsmprte2), e(weightsmprte3), each a function of the estimated propensity scores; localIV 0.3.2 ace(estimand = 'mprte', policy = ) likewise. Neither takes a level u* and a bandwidth.",
-  "nearest_reference": "mtefe MPRTE weights (different definition).",
-  "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_marginal_weight_concentrates_at_u_star."
  }
 }

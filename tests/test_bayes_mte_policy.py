@@ -161,6 +161,18 @@ def test_policy_effect_low_band_higher_than_high_band(mte_result):
     assert pe_low["estimate"] > pe_high["estimate"]
 
 
+def test_policy_effect_reports_the_weight_it_used(mte_result):
+    stylised = mte_result.policy_effect(policy_weight_prte(0.4))
+    assert stylised["weight"]["kind"] == "stylised"
+    p = np.asarray(mte_result.model_info["propensity"], dtype=float)
+    chv = mte_result.policy_effect(policy_weight_prte(0.1, propensity=p))
+    assert chv["weight"]["kind"] == "chv_prte"
+    m = mte_result.policy_effect(policy_weight_marginal(propensity=p))
+    assert m["weight"]["mtefe"] == "mprte2"
+    # a plain callable carries no description
+    assert "weight" not in mte_result.policy_effect(lambda u: np.ones_like(u))
+
+
 def test_policy_effect_returns_expected_keys(mte_result):
     pe = mte_result.policy_effect(policy_weight_ate(), label="test")
     for k in ("label", "estimate", "std_error", "hdi_low", "hdi_high", "prob_positive"):

@@ -24,7 +24,7 @@ publication-quality plots, and the Yu--Elwert (2025) frontier method).
 | Aggregate rate gap (categorical) | `kitagawa`, `das_gupta` | Kitagawa (1955), Das Gupta (1993) |
 | What gap *would close* under intervention | `gap_closing` | Lundberg (2022) |
 | Direct vs. mediated | `mediation` | VanderWeele (2014) |
-| Disparity due to mediator | `disparity` (`causal_jvw`) | Jackson & VanderWeele (2018) |
+| Disparity left after equalising a mediator | `disparity` (`causal_jvw`) | Jackson & VanderWeele (2018); Park, Kang & Lee (2024) |
 | **Causal disparity → baseline + prevalence + effect + selection** | **`yu_elwert`** | **Yu & Elwert (2025)** |
 
 When in doubt: a *mean* gap → `oaxaca`; a *distributional* gap → `ffl`;
@@ -76,6 +76,43 @@ r.summary()
 fig, ax = r.plot()           # mechanism bar chart with 95% CI whiskers
 r.to_word("yu_elwert.docx")  # full Word report
 ```
+
+## Equalising a mediator across groups
+
+`sp.disparity_decompose` asks how much of a disparity would remain if the
+comparison group (`group = 1`) had the reference group's mediator
+distribution, among people with the same covariates (Jackson and
+VanderWeele 2018). It reports the initial disparity, the disparity
+reduction and the disparity remaining, the three numbers of R
+`causal.decomp`, conditional on the covariates at their sample means.
+
+```python
+r = sp.disparity_decompose(df, y="income", group="group",
+                           mediator="education",
+                           covariates=["parent_income", "age"])
+r.total_disparity, r.disparity_reduction, r.disparity_remaining
+```
+
+- `method="pocr"` (default): product of coefficients. The reduction is the
+  group gap in the mediator given the covariates times the mediator's
+  slope in the comparison group (the outcome model has a group-by-mediator
+  interaction). Matches `causal.decomp::pocr` to 1e-9.
+- `method="smi"`: single-mediator imputation. Draws each comparison-group
+  member's mediator from the reference group's fitted distribution and
+  predicts the outcome. One random draw per unit, as `causal.decomp::smi`;
+  fix it with `seed=`. Over 2,000 seeds per side its mean is equivalent to
+  `causal.decomp`'s within 0.1 sampling standard errors (a seed-replication
+  result, not parity).
+- `method="fixed_level"`: the estimator of StatsPAI before 1.62, which sets
+  the mediator to one value (`target_level`, by default the reference
+  group's mean) and reports the raw difference in means as the total.
+  Passing `target_level` alone still selects it.
+
+`intermediates=` adds confounders of the mediator and the outcome that can
+themselves differ by group; they enter the outcome model only, so the
+mediator is equalised across their levels. Mediators are treated as
+continuous; `causal.decomp`'s paths for binary or categorical mediators
+and its bootstrap intervals are not implemented.
 
 ## What the v1.15 polish ships
 
@@ -158,6 +195,9 @@ numerically aligned with Ben Jann's Stata `oaxaca`, Fernando
 Rios-Avila's `rif`/`ddecompose` (Stata) and `ddecompose` (R), and the
 Stata `kob` package introduced in Jann's 2024 UK Stata Conference
 update. The Yu--Elwert estimator is aligned with the R `cdgd` package.
+`sp.disparity_decompose(method="pocr")` matches R `causal.decomp::pocr`
+to 1e-9; `method="smi"` is seed-replication equivalent to
+`causal.decomp::smi`.
 
 ## References
 

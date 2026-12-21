@@ -7,11 +7,19 @@ policy objects in one line":
 - :func:`policy_weight_ate` — uniform weights (for parity with ``.ate``).
 - :func:`policy_weight_subsidy` — weight = 1 on ``[u_lo, u_hi]``,
   elsewhere 0; use when a subsidy expands treatment within a band.
-- :func:`policy_weight_prte` — policy-relevant treatment effect
-  weights for a uniform latent-index shift (Heckman-Vytlacil 2005,
-  Carneiro-Heckman-Vytlacil 2011).
-- :func:`policy_weight_marginal` — marginal PRTE at a specific
-  propensity level (delta-function approximation via a narrow band).
+- :func:`policy_weight_prte` — with ``propensity=``, the
+  Carneiro-Heckman-Vytlacil (2011) PRTE weight for a shift of the
+  propensity score (Stata ``mtefe, prte()``); without it a stylised
+  window around 0.5.
+- :func:`policy_weight_marginal` — with ``propensity=``, the marginal
+  PRTE weights of Carneiro-Heckman-Vytlacil (2010) (Stata ``mtefe``
+  MPRTE1-3) and Zhou-Xie (2019) (R ``localIV``); without it a stylised
+  window around ``u_star``.
+- :func:`policy_weight_observed_prte` — the PRTE weight with a
+  kernel-smoothed propensity distribution.
+
+The stylised builders carry a ``policy_weight_info`` attribute that
+says so, and :meth:`policy_effect` repeats it in its summary.
 
 All builders validate their arguments up-front so misuse raises
 immediately rather than silently producing zero-weight grids at
@@ -20,7 +28,7 @@ call time.
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any, Callable, Dict, Literal, Optional, Tuple, Union
 
 import numpy as np
 
@@ -85,50 +93,121 @@ def policy_weight_subsidy(
     return _w
 
 
+_STYLISED_PRTE_NOTE = (
+    "Stylised weight: the indicator of a window of width |shift| around "
+    "u = 0.5. It is not the Carneiro-Heckman-Vytlacil PRTE weight, which "
+    "depends on the distribution of the propensity score; pass "
+    "propensity= for that weight."
+)
+_STYLISED_MARGINAL_NOTE = (
+    "Stylised weight: the indicator of a window of half-width bandwidth "
+    "around u_star, a local average of the MTE. It is not a marginal "
+    "policy-relevant treatment effect weight (Stata mtefe MPRTE1-3, R "
+    "localIV mprte), which depends on the distribution of the propensity "
+    "score; pass propensity= for those weights."
+)
+_MTEFE_NAMES = {"index": "mprte1", "additive": "mprte2", "proportional": "mprte3"}
+
+
+def _tag(fn: Callable[[np.ndarray], np.ndarray], **info: Any) -> Any:
+    """Attach a description of the weight to the returned function.
+
+    :meth:`BayesianMTEResult.policy_effect` copies it into its summary
+    under ``"weight"``, so a stylised weight is labelled as such next to
+    the number it produced.
+    """
+    fn.policy_weight_info = dict(info)  # type: ignore[attr-defined]
+    return fn
+
+
+def _propensity_sample(propensity: Any) -> np.ndarray:
+    sample = np.asarray(propensity, dtype=float).ravel()
+    if sample.size == 0:
+        raise ValueError("propensity must contain at least one score.")
+    if not np.all(np.isfinite(sample)):
+        raise ValueError("propensity contains NaN or infinite values.")
+    if np.any((sample < 0.0) | (sample > 1.0)):
+        raise ValueError(
+            "propensity values must all lie in [0, 1]; a linear probability "
+            "first stage can predict outside the unit interval."
+        )
+    return sample
+
+
 def policy_weight_prte(
     shift: float,
+    *,
+    propensity: Optional[Any] = None,
 ) -> Callable[[np.ndarray], np.ndarray]:
-    """**Stylised** PRTE weights — convenience builder, NOT the
-    textbook Carneiro-Heckman-Vytlacil (2011) PRTE.
+    """Policy-relevant treatment effect weight for a shift of the
+    propensity score.
 
-    The textbook CHV 2011 PRTE under a propensity-scale policy shift
-    ``Δ`` is
-
-    .. code-block:: text
-
-        w(u) ∝ [F_P(u) - F_{P+Δ}(u)] / Δ
-
-    which depends on the *observed* propensity distribution ``F_P``
-    of the sample — it is NOT a rectangle and cannot be specified
-    from ``shift`` alone. Implementing the true PRTE therefore
-    requires the user to pass their sample's propensity draws, which
-    is deliberately out of scope for a one-arg builder.
-
-    What this function returns instead is a convenience rectangle
-    around the mean propensity ``0.5``:
+    With ``propensity`` (the estimated propensity scores of the sample)
+    the weight is the one of Carneiro, Heckman and Vytlacil (2011) for
+    the policy that moves every score by ``shift``,
 
     .. code-block:: text
 
-        weight(u) = 1 if u ∈ [0.5 - |shift|/2, 0.5 + |shift|/2]
-                    0 otherwise
+        w(u) = [F_P(u) - F_{P + shift}(u)] / shift
+             = [F_n(u) - F_n(u - shift)] / shift
 
-    This approximates the "units near the decision margin under a
-    uniform index shift" narrative and is frequently good enough for
-    agent-native exploration. If you need the exact CHV PRTE for a
-    specific ``F_P``, pass the observed propensity scores to
-    :func:`policy_weight_observed_prte` and hand its weight function to
-    :meth:`BayesianMTEResult.policy_effect`:
+    with ``F_n`` the empirical distribution function of the scores. This
+    is what Stata ``mtefe, prte(p + shift)`` stores in ``e(weightsprte)``:
+    ``w`` at its support points divided by their number (99 by default),
+    reproduced to 1e-9 in both directions
+    (``tests/reference_parity/test_dec22_policy_weight_parity.py``).
 
-    .. code-block:: python
+    Without ``propensity`` the function keeps its earlier, **stylised**
+    weight: the indicator of a window of width ``|shift|`` around
+    ``u = 0.5``,
 
-        w = sp.policy_weight_observed_prte(propensity_sample, shift=0.1)
-        r.policy_effect(w, label='chv_prte')
+    .. code-block:: text
+
+        weight(u) = 1 if u in [0.5 - |shift|/2, 0.5 + |shift|/2], 0 otherwise
+
+    which is not a PRTE weight for any propensity distribution but a
+    rough picture of "units near the margin". The returned function says
+    so in its ``policy_weight_info`` attribute, and
+    :meth:`BayesianMTEResult.policy_effect` repeats that note in its
+    summary.
 
     Parameters
     ----------
     shift : float
-        Size of the propensity-scale shift. Must be in ``(-1, 1)``
-        and non-zero.
+        Size of the propensity-scale shift. Must be in ``(-1, 1)`` and
+        non-zero. Positive expands take-up, negative contracts it.
+    propensity : array-like, optional
+        Estimated propensity scores in ``[0, 1]``, one per unit (for
+        example the first-stage fitted probabilities). Gives the
+        Carneiro-Heckman-Vytlacil weight above. ``None`` (default) keeps
+        the stylised window.
+
+    Returns
+    -------
+    callable
+        ``weight_fn(u) -> weights``, with a ``policy_weight_info`` dict
+        attribute (``kind`` is ``"chv_prte"`` or ``"stylised"``). The
+        weights are non-negative in both directions and are not
+        normalised; :meth:`BayesianMTEResult.policy_effect` divides by
+        their integral.
+
+    Notes
+    -----
+    .. versionchanged:: 1.62.0
+        ``propensity=`` added. Without it the weight is unchanged.
+
+    :func:`policy_weight_observed_prte` is the same formula with a
+    Gaussian-kernel estimate of ``F_P`` in place of ``F_n``.
+
+    References
+    ----------
+    Carneiro, P., Heckman, J. J., & Vytlacil, E. J. (2011). Estimating
+    marginal returns to education. *AER*, 101(6), 2754-2781.
+    [@carneiro2011estimating]
+
+    Andresen, M. E. (2018). Exploring marginal treatment effects:
+    Flexible estimation using Stata. *Stata Journal*, 18(1), 118-158.
+    [@andresen2018exploring]
 
     Examples
     --------
@@ -138,8 +217,13 @@ def policy_weight_prte(
     >>> w = sp.policy_weight_prte(0.4)
     >>> w(np.array([0.2, 0.5, 0.8]))
     array([0., 1., 0.])
-    >>> # For the exact CHV-2011 PRTE pass observed propensity draws to
-    >>> # policy_weight_observed_prte instead of this convenience builder.
+    >>> w.policy_weight_info["kind"]
+    'stylised'
+    >>> # The CHV-2011 weight from the sample's propensity scores:
+    >>> p = np.array([0.2, 0.3, 0.45, 0.6])
+    >>> w = sp.policy_weight_prte(0.1, propensity=p)
+    >>> w(np.array([0.25, 0.35, 0.5]))  # share of scores in (u - 0.1, u]
+    array([2.5, 2.5, 2.5])
     """
     if not (-1.0 < shift < 1.0):
         raise ValueError(f"shift must be in (-1, 1); got {shift}")
@@ -149,57 +233,304 @@ def policy_weight_prte(
             "grids which are degenerate."
         )
 
-    half = abs(shift) / 2.0
-    u_lo = max(0.0, 0.5 - half)
-    u_hi = min(1.0, 0.5 + half)
+    if propensity is None:
+        half = abs(shift) / 2.0
+        u_lo = max(0.0, 0.5 - half)
+        u_hi = min(1.0, 0.5 + half)
 
-    def _w(u: np.ndarray) -> np.ndarray:
-        return ((u >= u_lo) & (u <= u_hi)).astype(float)
+        def _w(u: np.ndarray) -> np.ndarray:
+            return ((u >= u_lo) & (u <= u_hi)).astype(float)
 
-    return _w
+        return _tag(_w, kind="stylised", shift=float(shift), note=_STYLISED_PRTE_NOTE)
+
+    sample = np.sort(_propensity_sample(propensity))
+    n = sample.size
+    delta = float(shift)
+
+    def _w_chv(u: np.ndarray) -> np.ndarray:
+        u_arr = np.asarray(u, dtype=float)
+        # F_n(x) = #{p <= x} / n; numerator and denominator change sign
+        # together, so the weight is non-negative for either direction.
+        upper = np.searchsorted(sample, u_arr, side="right")
+        lower = np.searchsorted(sample, u_arr - delta, side="right")
+        return (upper - lower) / (n * delta)
+
+    return _tag(
+        _w_chv,
+        kind="chv_prte",
+        shift=delta,
+        n_propensity=int(n),
+        distribution="empirical distribution function of the propensity scores",
+        reference="Stata mtefe prte(): e(weightsprte) = w(support) / n_support",
+    )
+
+
+def _lambda_fn(
+    policy: Any, link: str
+) -> Tuple[Callable[[np.ndarray], np.ndarray], str]:
+    """The policy direction ``lambda(p)``: ``P -> P + alpha * lambda(P)``."""
+    if callable(policy):
+        return policy, "custom"
+    if policy == "additive":
+        return (lambda p: np.ones_like(np.asarray(p, dtype=float))), "additive"
+    if policy == "proportional":
+        return (lambda p: np.asarray(p, dtype=float)), "proportional"
+    if policy == "index":
+        if link == "probit":
+            from scipy.stats import norm
+
+            return (lambda p: norm.pdf(norm.ppf(np.asarray(p, dtype=float)))), "index"
+        if link == "logit":
+            return (
+                lambda p: np.asarray(p, dtype=float)
+                * (1.0 - np.asarray(p, dtype=float))
+            ), "index"
+        raise ValueError(f"link must be 'probit' or 'logit'; got {link!r}")
+    raise ValueError(
+        "policy must be 'index', 'additive', 'proportional' or a callable "
+        f"lambda(p); got {policy!r}"
+    )
+
+
+def _cell_density(sample: np.ndarray, u: np.ndarray) -> np.ndarray:
+    """Share of scores nearest to each grid point, per unit of ``u``.
+
+    The cell of ``u_j`` runs from the midpoint with its left neighbour to
+    the midpoint with its right neighbour (right-closed, as
+    ``iv/_local_iv_core.py``), and the end cells extend half a step beyond
+    the end points. On mtefe's support 0.01, ..., 0.99 these are its bins
+    ``(u_j - 0.005, u_j + 0.005]``.
+    """
+    grid, inverse = np.unique(u, return_inverse=True)
+    if grid.size < 2:
+        raise ValueError(
+            "the marginal policy weight needs at least two distinct grid "
+            "points to form cells; pass bandwidth= for a window around "
+            "each point instead."
+        )
+    mids = (grid[1:] + grid[:-1]) / 2.0
+    edges = np.concatenate(
+        [
+            [grid[0] - (grid[1] - grid[0]) / 2.0],
+            mids,
+            [grid[-1] + (grid[-1] - grid[-2]) / 2.0],
+        ]
+    )
+    counts = np.diff(np.searchsorted(sample, edges, side="right"))
+    dens = counts / (sample.size * np.diff(edges))
+    return dens[inverse].reshape(np.shape(u))
 
 
 def policy_weight_marginal(
-    u_star: float,
-    bandwidth: float = 0.05,
+    u_star: Optional[float] = None,
+    bandwidth: Optional[float] = None,
+    *,
+    propensity: Optional[Any] = None,
+    policy: Union[Literal["index", "additive", "proportional"], Callable] = "additive",
+    link: Literal["probit", "logit"] = "probit",
 ) -> Callable[[np.ndarray], np.ndarray]:
-    """Marginal PRTE at a specific propensity level ``u_star``.
+    """Marginal policy-relevant treatment effect (MPRTE) weight.
 
-    Approximates the derivative of the policy effect at ``u_star``
-    by averaging MTE over a narrow band of half-width ``bandwidth``.
-    Useful for sanity-checking selection-on-gains at a specific
-    decision margin.
+    With ``propensity`` (the estimated propensity scores of the sample)
+    the weight is the marginal PRTE weight of Carneiro, Heckman and
+    Vytlacil (2010) for a policy that moves every score by a small
+    ``alpha`` in the direction ``lambda(P)``, ``P -> P + alpha *
+    lambda(P)``:
+
+    .. code-block:: text
+
+        w(u) = lambda(u) f_P(u) / E[lambda(P)]
+
+    ``policy`` picks ``lambda``. The three policies of Stata ``mtefe``:
+
+    * ``"index"`` -- shift of the first-stage index ``Z gamma + alpha``
+      (``mtefe`` MPRTE1): ``lambda(p) = f_V(F_V^{-1}(p))``, the density
+      of the first-stage error at the score's quantile; ``link`` says
+      which (``"probit"``: ``phi(Phi^{-1}(p))``, ``"logit"``:
+      ``p (1 - p)``).
+    * ``"additive"`` -- ``P + alpha`` (``mtefe`` MPRTE2):
+      ``lambda(p) = 1``. Also the default policy of R ``localIV``.
+    * ``"proportional"`` -- ``P (1 + alpha)`` (``mtefe`` MPRTE3):
+      ``lambda(p) = p``.
+
+    A callable ``lambda(p)`` gives the general policy of Zhou and Xie
+    (2019), which R ``localIV::ace(estimand = "mprte", policy = )``
+    estimates.
+
+    ``f_P`` is estimated as in ``mtefe``: at each point of the grid the
+    weight function is evaluated on, the share of scores nearer to that
+    point than to its neighbours, per unit of ``u``. On ``mtefe``'s
+    support 0.01, ..., 0.99 this reproduces ``e(weightsmprte1)`` to
+    ``e(weightsmprte3)`` to 1e-9 for a probit first stage (``mtefe``
+    divides by the number of scores on the support and multiplies by the
+    step). A positive ``bandwidth`` replaces the cells by the window
+    ``(u - bandwidth, u + bandwidth]``.
+
+    The returned function also carries ``observation_weights``,
+    ``lambda(p_i) / sum_j lambda(p_j)`` in the order of ``propensity``:
+    the weight each unit gets in the marginal PRTE of Zhou and Xie
+    (2019), ``sum_i w_i MTE(x_i, p_i)``. With R ``localIV``'s own MTE
+    these weights reproduce ``ace(estimand = "mprte", policy = )`` to
+    1e-9 (``tests/reference_parity/test_dec22_policy_weight_parity.py``).
+
+    Without ``propensity`` the function keeps its earlier, **stylised**
+    weight: the indicator of ``[u_star - bandwidth, u_star + bandwidth]``
+    (``bandwidth`` defaults to 0.05), a local average of the MTE around
+    ``u_star``. It is not a marginal PRTE weight; the returned function's
+    ``policy_weight_info`` says so, and
+    :meth:`BayesianMTEResult.policy_effect` repeats the note.
 
     Parameters
     ----------
-    u_star : float
-        Target propensity level, in ``[0, 1]``.
-    bandwidth : float, default 0.05
-        Half-width of the averaging window.
+    u_star : float, optional
+        Stylised form only: the centre of the window, in ``[0, 1]``.
+        Required without ``propensity``; not allowed with it.
+    bandwidth : float, optional
+        Half-width of the window. Stylised form: default 0.05. With
+        ``propensity``: ``None`` (default) uses the grid cells described
+        above, a positive number a window of that half-width around each
+        grid point.
+    propensity : array-like, optional
+        Estimated propensity scores in ``[0, 1]``, one per unit.
+    policy : {'index', 'additive', 'proportional'} or callable, default 'additive'
+        Direction of the marginal policy (with ``propensity`` only). A
+        callable maps an array of scores to non-negative values.
+    link : {'probit', 'logit'}, default 'probit'
+        First-stage link, used by ``policy='index'`` only.
+
+    Returns
+    -------
+    callable
+        ``weight_fn(u) -> weights`` with a ``policy_weight_info`` dict
+        attribute (``kind`` is ``"mprte"`` or ``"stylised"``) and, with
+        ``propensity``, ``observation_weights``.
+
+    Notes
+    -----
+    .. versionchanged:: 1.62.0
+        ``propensity=``, ``policy=`` and ``link=`` added; ``u_star`` and
+        ``bandwidth`` became optional. Calls without ``propensity``
+        return the same weight as before.
+
+    For a logit first stage ``mtefe`` 20190513 evaluates the logistic
+    density at ``invlogit(u)`` instead of at ``logit(u)`` in the
+    numerator of MPRTE1 (its normalising constant uses the density at
+    the index). StatsPAI keeps the formula; passing that function as a
+    callable ``policy`` reproduces ``mtefe``'s normalised weights.
+
+    References
+    ----------
+    Andresen, M. E. (2018). Exploring marginal treatment effects:
+    Flexible estimation using Stata. *Stata Journal*, 18(1), 118-158.
+    [@andresen2018exploring]
+
+    Carneiro, P., Heckman, J. J., & Vytlacil, E. J. (2010). Evaluating
+    marginal policy changes and the average effect of treatment for
+    individuals at the margin. *Econometrica*, 78(1), 377-394.
+    [@carneiro2010evaluating]
+
+    Zhou, X., & Xie, Y. (2019). Marginal treatment effects from a
+    propensity score perspective. *Journal of Political Economy*,
+    127(6), 3070-3084. [@zhou2019marginal]
 
     Examples
     --------
     >>> import statspai as sp
     >>> import numpy as np
-    >>> # Narrow band around u_star = 0.5 (half-width 0.1).
+    >>> # Stylised: narrow band around u_star = 0.5 (half-width 0.1).
     >>> w = sp.policy_weight_marginal(0.5, bandwidth=0.1)
     >>> w(np.array([0.3, 0.45, 0.55, 0.7]))
     array([0., 1., 1., 0.])
-    >>> # Pass to a fitted MTE result to read off the marginal PRTE:
-    >>> # res.policy_effect(sp.policy_weight_marginal(0.5))
+    >>> # MPRTE for P -> P(1 + alpha) from the sample's scores:
+    >>> p = np.array([0.12, 0.31, 0.33, 0.58, 0.74])
+    >>> w = sp.policy_weight_marginal(propensity=p, policy="proportional")
+    >>> w.policy_weight_info["mtefe"]
+    'mprte3'
+    >>> np.round(w.observation_weights, 4)
+    array([0.0577, 0.149 , 0.1587, 0.2788, 0.3558])
     """
-    if not (0.0 <= u_star <= 1.0):
-        raise ValueError(f"u_star must be in [0, 1]; got {u_star}")
-    if bandwidth <= 0:
+    if propensity is None:
+        if u_star is None:
+            raise ValueError(
+                "u_star is required for the stylised window; pass "
+                "propensity= for the marginal PRTE weight instead."
+            )
+        if callable(policy) or policy != "additive":
+            raise ValueError(
+                "policy= needs propensity=: the marginal PRTE weight is "
+                "built from the distribution of the propensity score."
+            )
+        if link != "probit":
+            raise ValueError("link= needs propensity= and policy='index'.")
+        if not (0.0 <= u_star <= 1.0):
+            raise ValueError(f"u_star must be in [0, 1]; got {u_star}")
+        bw = 0.05 if bandwidth is None else float(bandwidth)
+        if bw <= 0:
+            raise ValueError(f"bandwidth must be positive; got {bandwidth}")
+
+        u_lo = max(0.0, u_star - bw)
+        u_hi = min(1.0, u_star + bw)
+
+        def _w(u: np.ndarray) -> np.ndarray:
+            return ((u >= u_lo) & (u <= u_hi)).astype(float)
+
+        return _tag(
+            _w,
+            kind="stylised",
+            u_star=float(u_star),
+            bandwidth=bw,
+            note=_STYLISED_MARGINAL_NOTE,
+        )
+
+    if u_star is not None:
+        raise ValueError(
+            "u_star applies to the stylised window only; with propensity= "
+            "the weight is set by policy=."
+        )
+    if bandwidth is not None and not bandwidth > 0:
         raise ValueError(f"bandwidth must be positive; got {bandwidth}")
+    sample = _propensity_sample(propensity)
+    lam, policy_name = _lambda_fn(policy, link)
+    lam_p = np.asarray(lam(sample), dtype=float)
+    if lam_p.shape != sample.shape or not np.all(np.isfinite(lam_p)):
+        raise ValueError("policy(p) must return one finite value per propensity score.")
+    if np.any(lam_p < 0):
+        raise ValueError("policy(p) must be non-negative.")
+    mean_lam = float(lam_p.mean())
+    if mean_lam <= 0:
+        raise ValueError("policy(p) is zero at every propensity score.")
+    obs_w = lam_p / lam_p.sum()
+    sorted_p = np.sort(sample)
+    n = sorted_p.size
 
-    u_lo = max(0.0, u_star - bandwidth)
-    u_hi = min(1.0, u_star + bandwidth)
+    def _w_mprte(u: np.ndarray) -> np.ndarray:
+        u_arr = np.asarray(u, dtype=float)
+        if bandwidth is None:
+            dens = _cell_density(sorted_p, u_arr)
+        else:
+            h = float(bandwidth)
+            dens = (
+                np.searchsorted(sorted_p, u_arr + h, side="right")
+                - np.searchsorted(sorted_p, u_arr - h, side="right")
+            ) / (n * 2.0 * h)
+        return np.asarray(lam(u_arr), dtype=float) * dens / mean_lam
 
-    def _w(u: np.ndarray) -> np.ndarray:
-        return ((u >= u_lo) & (u <= u_hi)).astype(float)
-
-    return _w
+    _w_mprte.observation_weights = obs_w  # type: ignore[attr-defined]
+    info: Dict[str, Any] = {
+        "kind": "mprte",
+        "policy": policy_name,
+        "n_propensity": int(n),
+        "density": (
+            "share of scores nearest each grid point (mtefe bins)"
+            if bandwidth is None
+            else f"share of scores in (u - {bandwidth}, u + {bandwidth}]"
+        ),
+    }
+    if policy_name in _MTEFE_NAMES:
+        info["mtefe"] = _MTEFE_NAMES[policy_name]
+    if policy_name == "index":
+        info["link"] = link
+    return _tag(_w_mprte, **info)
 
 
 def policy_weight_observed_prte(

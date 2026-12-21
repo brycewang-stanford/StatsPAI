@@ -1,0 +1,2 @@
+Stata 18 MP (born 07 Jun 2023)
+mtefe: *! mtefe 20190513 (first line of mtefe.ado in ~/.statspai-ado-pc-bayes1, installed from SSC on 2026-12-20)

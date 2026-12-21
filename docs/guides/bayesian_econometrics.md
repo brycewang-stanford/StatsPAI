@@ -505,6 +505,39 @@ the inverse-Wishart prior of the error covariance; the default here adds
 (`bayesm::rivDP`). With skewed or heavy-tailed errors the interval for the
 effect is shorter than under normality.
 
+### Policy effects from a Bayesian MTE
+
+`sp.bayes_mte` gives a posterior for the marginal treatment effect curve,
+and `res.policy_effect(weight)` averages it with a policy weight. The
+weights that matter in practice depend on the distribution of the
+propensity score, so pass the fitted scores:
+
+```python
+res = sp.bayes_mte(df, y="y", treat="d", instrument="z")
+p = res.model_info["propensity"]
+res.policy_effect(sp.policy_weight_prte(0.1, propensity=p))        # P + 0.1
+res.policy_effect(sp.policy_weight_marginal(propensity=p))         # MPRTE, P + a
+res.policy_effect(sp.policy_weight_marginal(propensity=p, policy="index"))
+```
+
+`policy_weight_prte(shift, propensity=)` is the Carneiro, Heckman and
+Vytlacil (2011) weight from the empirical distribution of the scores,
+the one Stata `mtefe, prte()` stores. `policy_weight_marginal(propensity=,
+policy=)` gives the marginal PRTE weights: `"index"`, `"additive"` and
+`"proportional"` are `mtefe`'s MPRTE1, MPRTE2 and MPRTE3, and a function
+`lambda(p)` gives the general policy of Zhou and Xie (2019) that R
+`localIV::ace(estimand = "mprte")` estimates. Both match the references to
+1e-9 on their weights (the MTE is not part of that comparison). Two
+conventions: `mtefe` stores masses on its 99 support points where StatsPAI
+returns a density, and after a logit first stage `mtefe`'s MPRTE1 uses
+the logistic density at `invlogit(u)` rather than at the index, which
+StatsPAI does not copy.
+
+Without `propensity=` the two builders return their older stylised
+windows (around 0.5, or around `u_star`). These are not policy-relevant
+weights, and `policy_effect` says so in the `"weight"` entry of its
+summary.
+
 ## Time-varying coefficients
 
 ```python

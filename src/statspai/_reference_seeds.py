@@ -277,9 +277,7 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "shrinkage": "hoerl1970ridge, tibshirani1996regression",
     "spearman": "spearman1904proof",
     "policy_weight_ate": "heckman2005structural",
-    "policy_weight_prte": "heckman2005structural",
     "policy_weight_subsidy": "heckman2005structural",
-    "policy_weight_marginal": "heckman2005structural, carneiro2011estimating",
     # ---- new: entries added to paper.bib 2026-11-07 (see annote) ----
     # docstring / module docstring names the paper
     "cardinality_match": "zubizarreta2014matching",

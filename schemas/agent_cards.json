@@ -186634,26 +186634,32 @@
     ],
     "api_contract": "deprecation-cycle",
     "assumptions": [
-      "Returns a stylised rectangle weight around propensity 0.5, not the textbook policy-relevant treatment effect weight, which depends on the sample's propensity distribution"
+      "With propensity= (the sample's estimated propensity scores) returns the Carneiro-Heckman-Vytlacil PRTE weight from their empirical distribution function, as Stata mtefe prte(); without it, a stylised rectangle around propensity 0.5 that is not a PRTE weight"
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "**Stylised** PRTE weights -- convenience builder, NOT the Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the exact policy-relevant weight for the observed propensity distribution is needed -- use sp.policy_weight_observed_prte.",
+    "description": "Policy-relevant treatment effect weight for a shift of the Validation: certified parity evidence. Do NOT use when: called without propensity= when the policy-relevant weight of the sample is wanted: pass propensity= (or use sp.policy_weight_observed_prte for a kernel-smoothed version).",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Stata mtefe, prte() (SSC, Andresen): e(weightsprte)",
+      "reference_versions": {
+        "Stata": "18 MP (born 07 Jun 2023)",
+        "mtefe": "20190513"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_oct2026_second_pass.py"
+        "tests/reference_parity/test_dec22_policy_weight_parity.py",
+        "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_w.csv",
+        "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_p.csv"
       ],
-      "tolerance": ""
+      "tolerance": "1e-9 relative with propensity= (observed 2e-13)"
     },
     "example": "w = sp.policy_weight_prte(0.4)",
     "failure_modes": [
@@ -186668,10 +186674,11 @@
     "limitations": [],
     "name": "policy_weight_prte",
     "not_recommended_when": [
-      "the exact policy-relevant weight for the observed propensity distribution is needed -- use sp.policy_weight_observed_prte"
+      "called without propensity= when the policy-relevant weight of the sample is wanted: pass propensity= (or use sp.policy_weight_observed_prte for a kernel-smoothed version)"
     ],
     "pre_conditions": [
-      "shift in (-1, 1) and non-zero"
+      "shift in (-1, 1) and non-zero",
+      "propensity scores in [0, 1] for the textbook weight"
     ],
     "provenance": {
       "alternatives": "curated",
@@ -186680,21 +186687,26 @@
       "failure_modes": "curated",
       "not_recommended_when": "curated",
       "pre_conditions": "curated",
-      "reference": "curated"
+      "reference": "docstring",
+      "returns": "docstring"
     },
-    "reference": "heckman2005structural",
+    "reference": "@carneiro2011estimating; @andresen2018exploring",
     "returns": {
       "class": "callable",
-      "description": "",
+      "description": "callable: weight_fn(u) -> weights, with a policy_weight_info dict attribute (kind is \"chv_prte\" or \"stylised\"). The weights are non-negative in both directions and are not normalised;",
       "fields": {}
     },
     "signature": {
-      "description": "**Stylised** PRTE weights -- convenience builder, NOT the Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the exact policy-relevant weight for the observed propensity distribution is needed -- use sp.policy_weight_observed_prte.",
+      "description": "Policy-relevant treatment effect weight for a shift of the Validation: certified parity evidence. Do NOT use when: called without propensity= when the policy-relevant weight of the sample is wanted: pass propensity= (or use sp.policy_weight_observed_prte for a kernel-smoothed version).",
       "name": "policy_weight_prte",
       "parameters": {
         "properties": {
+          "propensity": {
+            "description": "Estimated propensity scores in ``[0, 1]``, one per unit (for example the first-stage fitted probabilities). Gives the Carneiro-Heckman-Vytlacil weight above. ``None`` (default) keeps the stylised window.",
+            "type": "string"
+          },
           "shift": {
-            "description": "Size of the propensity-scale shift. Must be in ``(-1, 1)`` and non-zero.",
+            "description": "Size of the propensity-scale shift. Must be in ``(-1, 1)`` and non-zero. Positive expands take-up, negative contracts it.",
             "type": "number"
           }
         },
@@ -186707,9 +186719,10 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_oct2026_second_pass.py"
+      "Cross-language parity (aligned) vs Stata mtefe, prte() (SSC, Andresen): e(weightsprte) [Stata 18 MP (born 07 Jun 2023), mtefe 20190513]; tolerance 1e-9 relative with propensity= (observed 2e-13) -- tests/reference_parity/test_dec22_policy_weight_parity.py",
+      "tests/reference_parity/test_oct2026_second_pass.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -186732,22 +186745,32 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Marginal PRTE at a specific propensity level ``u_star``. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Marginal policy-relevant treatment effect (MPRTE) weight. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Stata mtefe (SSC, Andresen): e(weightsmprte1), e(weightsmprte2), e(weightsmprte3); R localIV::ace(estimand = 'mprte', policy = )",
+      "reference_versions": {
+        "R": "4.5.2",
+        "Stata": "18 MP (born 07 Jun 2023)",
+        "localIV": "0.3.2",
+        "mtefe": "20190513"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_policy_weight_parity.py"
+        "tests/reference_parity/test_dec22_policy_weight_parity.py",
+        "tests/reference_parity/_fixtures/dec22_policy_mtefe_Stata_w.csv",
+        "tests/reference_parity/_fixtures/dec22_policy_mtefe_Stata_p.csv",
+        "tests/reference_parity/_fixtures/dec22_policy_localIV_R.json"
       ],
-      "tolerance": ""
+      "tolerance": "1e-9 relative with propensity= (observed 1e-14 against mtefe, 3e-15 against localIV)"
     },
     "example": "w = sp.policy_weight_marginal(0.5, bandwidth=0.1)",
     "failure_modes": [
@@ -186793,42 +186816,64 @@
       "example": "docstring",
       "failure_modes": "family",
       "pre_conditions": "family",
-      "reference": "curated",
+      "reference": "docstring",
+      "returns": "docstring",
       "typical_n_min": "family"
     },
-    "reference": "heckman2005structural, carneiro2011estimating",
+    "reference": "@andresen2018exploring; @carneiro2010evaluating; @zhou2019marginal",
     "returns": {
       "class": "callable",
-      "description": "",
+      "description": "callable: weight_fn(u) -> weights with a policy_weight_info dict attribute (kind is \"mprte\" or \"stylised\") and, with propensity, observation_weights.",
       "fields": {}
     },
     "signature": {
-      "description": "Marginal PRTE at a specific propensity level ``u_star``. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Marginal policy-relevant treatment effect (MPRTE) weight. Validation: certified parity evidence.",
       "name": "policy_weight_marginal",
       "parameters": {
         "properties": {
           "bandwidth": {
-            "default": 0.05,
-            "description": "Half-width of the averaging window.",
+            "description": "Half-width of the window. Stylised form: default 0.05. With ``propensity``: ``None`` (default) uses the grid cells described above, a positive number a window of that half-width around each grid point.",
             "type": "number"
           },
+          "link": {
+            "default": "probit",
+            "description": "First-stage link, used by ``policy='index'`` only.",
+            "enum": [
+              "probit",
+              "logit"
+            ],
+            "type": "string"
+          },
+          "policy": {
+            "default": "additive",
+            "description": "Direction of the marginal policy (with ``propensity`` only). A callable maps an array of scores to non-negative values.",
+            "enum": [
+              "index",
+              "additive",
+              "proportional"
+            ],
+            "type": "string"
+          },
+          "propensity": {
+            "description": "Estimated propensity scores in ``[0, 1]``, one per unit.",
+            "type": "string"
+          },
           "u_star": {
-            "description": "Target propensity level, in ``[0, 1]``.",
+            "description": "Stylised form only: the centre of the window, in ``[0, 1]``. Required without ``propensity``; not allowed with it.",
             "type": "number"
           }
         },
-        "required": [
-          "u_star"
-        ],
+        "required": [],
         "type": "object"
       }
     },
     "stability": "stable",
     "typical_n_min": 1000,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_policy_weight_parity.py"
+      "Cross-language parity (aligned) vs Stata mtefe (SSC, Andresen): e(weightsmprte1), e(weightsmprte2), e(weightsmprte3); R localIV::ace(estimand = 'mprte', policy = ) [R 4.5.2, Stata 18 MP (born 07 Jun 2023), localIV 0.3.2, mtefe 20190513]; tolerance 1e-9 relative with propensity= (observed 1e-14 against mtefe, 3e-15 against localIV) -- tests/reference_parity/test_dec22_policy_weight_parity.py",
+      "tests/reference_parity/test_policy_weight_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -186957,6 +187002,7 @@
     "typical_n_min": 1000,
     "validation_notes": [
       "Cross-language parity (aligned) vs Stata mtefe, prte() (SSC, Andresen): e(weightsprte) [Stata 18 MP (born 07 Jun 2023), mtefe 20190513]; tolerance 1e-9 relative under the reference's convention (empirical distribution function, bw_method=1e-7; observed 2e-13); the default Gaussian-kernel weights are pinned to their closed form at 1e-10 -- tests/reference_parity/test_bayes1_mtefe_parity.py",
+      "tests/reference_parity/test_dec22_policy_weight_parity.py",
       "tests/reference_parity/test_policy_weight_parity.py"
     ],
     "validation_status": "certified"
@@ -224980,30 +225026,63 @@
     ],
     "api_contract": "deprecation-cycle",
     "assumptions": [
-      "No unmeasured confounding of the mediator-outcome relationship given the covariates, so setting the mediator to a reference level is identified",
-      "The group indicator is binary (1 = disadvantaged) and is not itself treated as manipulable"
+      "No unmeasured confounding of the mediator-outcome relationship given the covariates and intermediate confounders, so equalising the mediator distribution across groups is identified",
+      "Linear mediator and outcome models with a group-by-mediator interaction (continuous mediator), as causal.decomp's pocr / smi",
+      "The group indicator is binary (1 = comparison, 0 = reference) and is not itself treated as manipulable"
     ],
     "category": "decomposition",
     "cost_profile": "",
-    "description": "Jackson & VanderWeele (2018) causal disparity decomposition. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator.",
+    "description": "Causal decomposition of a group disparity through a mediator. Validation: certified parity evidence. Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R causal.decomp (Kang, Park): pocr() point estimates; smi(conditional = TRUE) by seed replication",
+      "reference_versions": {
+        "R": "4.5.2",
+        "causal.decomp": "0.2.0"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
       "tests": [
-        "tests/reference_parity/test_closed_form_identities.py"
+        "tests/reference_parity/test_dec22_disparity_parity.py",
+        "tests/reference_parity/_fixtures/dec22_disparity.csv",
+        "tests/reference_parity/_fixtures/dec22_disparity_R.json",
+        "tests/reference_parity/_fixtures/dec22_disparity_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "method='pocr' (default): initial disparity, reduction and remaining at 1e-9 relative (observed 4e-15); method='smi': initial disparity at 1e-9 (observed 2e-15), remaining disparity T3 (TOST, margin 0.1 sampling SE, 2,000 seeds per side)"
     },
-    "example": "res = sp.disparity_decompose(df, y='y', group='group', mediator='med')",
-    "failure_modes": [],
+    "example": "res = sp.disparity_decompose(df, y='y', group='group',\n mediator='med', covariates=['c'])",
+    "failure_modes": [
+      {
+        "alternative": "sp.disparity_decompose",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Use method='pocr', 'smi' or 'fixed_level'.",
+        "symptom": "Unknown method <method>."
+      },
+      {
+        "alternative": "sp.disparity_decompose",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Drop target_level, or pass method='fixed_level'.",
+        "symptom": "target_level applies to method='fixed_level' only, not <method>."
+      },
+      {
+        "alternative": "sp.disparity_decompose",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Use method='pocr' or 'smi' with intermediates.",
+        "symptom": "intermediates apply to method='pocr' and 'smi' only."
+      },
+      {
+        "alternative": "sp.disparity_decompose",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Recode the group indicator to 0/1.",
+        "symptom": "group <group> must be coded 0 (reference) and 1 (comparison)."
+      }
+    ],
     "inherits_from": null,
     "limitations": [],
     "name": "disparity_decompose",
@@ -225011,37 +225090,41 @@
       "the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator"
     ],
     "pre_conditions": [
-      "Binary group column, a mediator and an outcome"
+      "Binary 0/1 group column, a continuous mediator and outcome, numeric covariates"
     ],
     "provenance": {
       "alternatives": "curated",
       "assumptions": "curated",
       "example": "docstring",
+      "failure_modes": "source",
       "not_recommended_when": "curated",
       "pre_conditions": "curated",
-      "reference": "docstring"
+      "reference": "docstring",
+      "returns": "docstring"
     },
-    "reference": "jackson2018decomposition",
+    "reference": "jackson2018decomposition; park2024choosing",
     "returns": {
       "class": "DisparityDecompResult",
-      "description": "",
+      "description": "DisparityDecompResult: total_disparity (initial disparity), disparity_reduction, disparity_remaining, propn_mediator (reduction over initial), method and details (model pieces).",
       "fields": {
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
+        "details": "Dict[str, Any]",
         "initial_disparity": "float",
         "mediator_attributable": "float",
+        "method": "str",
         "propn_mediator": "float",
         "se": "Optional[Dict[str, float]]",
-        "target_mediator_level": "float",
+        "target_mediator_level": "Optional[float]",
         "total_disparity": "float"
       }
     },
     "signature": {
-      "description": "Jackson & VanderWeele (2018) causal disparity decomposition. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator.",
+      "description": "Causal decomposition of a group disparity through a mediator. Validation: certified parity evidence. Do NOT use when: the question is the effect of group membership itself -- this decomposition only apportions the observed disparity through the mediator.",
       "name": "disparity_decompose",
       "parameters": {
         "properties": {
           "covariates": {
-            "description": "Covariate matrix, DataFrame, or column names.",
+            "description": "Baseline covariates (numeric). The decomposition is conditional on them, at their sample means.",
             "items": {
               "type": "string"
             },
@@ -225054,21 +225137,41 @@
             "x-statspai-role": "dataframe"
           },
           "group": {
-            "description": "Group or cohort identifier.",
+            "description": "Binary group indicator: 1 = comparison (disadvantaged) group, 0 = reference group.",
             "type": "string",
             "x-statspai-role": "column"
+          },
+          "intermediates": {
+            "description": "Intermediate confounders (numeric), included in the outcome model (``pocr`` and ``smi``).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "mediator": {
-            "description": "mediator parameter (str).",
+            "description": "Mediator to be equalised (treated as continuous).",
             "type": "string",
             "x-statspai-role": "column"
           },
+          "method": {
+            "description": "Default ``\"pocr\"``, or ``\"fixed_level\"`` when ``target_level`` is given.",
+            "enum": [
+              "pocr",
+              "smi",
+              "fixed_level"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "``method=\"smi\"``: seed of the imputation draw.",
+            "type": "integer"
+          },
           "target_level": {
-            "description": "Value at which to fix mediator for the \"initial\" counterfactual.",
+            "description": "``method=\"fixed_level\"`` only: the value the mediator is set to. Passing it without ``method`` selects ``\"fixed_level\"``, as before.",
             "type": "number"
           },
           "y": {
-            "description": "Outcome variable column name or outcome array.",
+            "description": "Outcome.",
             "type": "string",
             "x-statspai-role": "column"
           }
@@ -225085,9 +225188,10 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_closed_form_identities.py"
+      "Cross-language parity (bit-exact) vs R causal.decomp (Kang, Park): pocr() point estimates; smi(conditional = TRUE) by seed replication [R 4.5.2, causal.decomp 0.2.0]; tolerance method='pocr' (default): initial disparity, reduction and remaining at 1e-9 relative (observed 4e-15); method='smi': initial disparity at 1e-9 (observed 2e-15), remaining disparity T3 (TOST, margin 0.1 sampling SE, 2,000 seeds per side) -- tests/reference_parity/test_dec22_disparity_parity.py",
+      "tests/reference_parity/test_closed_form_identities.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,

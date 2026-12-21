@@ -1,0 +1,64 @@
+{
+ "policy_weight_prte": {
+  "status": "aligned",
+  "reference": "Stata mtefe, prte() (SSC, Andresen): e(weightsprte)",
+  "reference_versions": {
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "mtefe": "20190513"
+  },
+  "tolerance": "1e-9 relative with propensity= (observed 2e-13)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec22_policy_weight_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_w.csv",
+   "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_p.csv"
+  ],
+  "note": "With propensity= the builder returns the Carneiro-Heckman-Vytlacil (2011) weight [F_n(u) - F_n(u - shift)] / shift from the empirical distribution function of the scores; Stata mtefe's e(weightsprte) for prte(p + 0.1) and prte(p - 0.1) on 400 probit scores (Stata's own, so the first stage is not compared) is that weight divided by its 99 support points. Without propensity= the function keeps its stylised window around 0.5 (unchanged numbers), which is not compared and now says so in policy_weight_info and in the policy_effect summary. No standard error on either side (a weight function)."
+ },
+ "policy_weight_marginal": {
+  "status": "aligned",
+  "reference": "Stata mtefe (SSC, Andresen): e(weightsmprte1), e(weightsmprte2), e(weightsmprte3); R localIV::ace(estimand = 'mprte', policy = )",
+  "reference_versions": {
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "mtefe": "20190513",
+   "R": "4.5.2",
+   "localIV": "0.3.2"
+  },
+  "tolerance": "1e-9 relative with propensity= (observed 1e-14 against mtefe, 3e-15 against localIV)",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec22_policy_weight_parity.py",
+   "tests/reference_parity/_fixtures/dec22_policy_mtefe_Stata_w.csv",
+   "tests/reference_parity/_fixtures/dec22_policy_mtefe_Stata_p.csv",
+   "tests/reference_parity/_fixtures/dec22_policy_localIV_R.json"
+  ],
+  "note": "With propensity= the weight is lambda(u) f_P(u) / E[lambda(P)] for the marginal policy P -> P + alpha lambda(P): policy='index' (mtefe MPRTE1, lambda = f_V(F_V^{-1}(p))), 'additive' (MPRTE2, lambda = 1), 'proportional' (MPRTE3, lambda = p) or a callable (Zhou-Xie 2019). f_P is mtefe's share of scores nearest each grid point. Against mtefe on bayes1_mte.csv: all three weights after a probit first stage, MPRTE2 and MPRTE3 after a logit one, equal to StatsPAI's density times the step 0.01 times n / n_support. One pinned reference divergence: after link(logit) mtefe evaluates the logistic density at invlogit(u) instead of logit(u) in the numerator of MPRTE1 (its normalising constant uses the density at the index); StatsPAI keeps the formula, and that function passed as a callable reproduces mtefe's normalised weights to 1e-9. Against localIV: the observation weights lambda(p_i) / sum lambda(p_j) times localIV's own MTE at (x_i, p_i) reproduce ace(mprte) for policies 1, p, 1 - p, I(p < 0.25) and dnorm(qnorm(p)), after leaving out the 4 of 400 scores outside the range of localIV's MTE estimate (localIV drops them). The MTE itself is not compared (the references' or none). Without propensity= the stylised window around u_star is unchanged and labelled as such."
+ },
+ "disparity_decompose": {
+  "status": "bit-exact",
+  "reference": "R causal.decomp (Kang, Park): pocr() point estimates; smi(conditional = TRUE) by seed replication",
+  "reference_versions": {
+   "R": "4.5.2",
+   "causal.decomp": "0.2.0"
+  },
+  "tolerance": "method='pocr' (default): initial disparity, reduction and remaining at 1e-9 relative (observed 4e-15); method='smi': initial disparity at 1e-9 (observed 2e-15), remaining disparity T3 (TOST, margin 0.1 sampling SE, 2,000 seeds per side)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec22_disparity_parity.py",
+   "tests/reference_parity/_fixtures/dec22_disparity.csv",
+   "tests/reference_parity/_fixtures/dec22_disparity_R.json",
+   "tests/reference_parity/_fixtures/dec22_disparity_py.json"
+  ],
+  "note": "Continuous mediator and outcome, covariates c1, c2 centred at their means, with and without an intermediate confounder in the outcome model. pocr is deterministic and matches to machine precision. smi draws one mediator value per comparison-group unit, so its remaining disparity is graded T3, not parity: design fixed in _generate_dec22_disparity_R.R before the run (seeds 1000 + 100000 k, K = 2,000 per side; TOST at 5% with margin 0.1 x the SD of causal.decomp's own 1,000-draw bootstrap; seed-SD ratio within [0.9, 1/0.9]); observed mean difference 0.009 sampling SE, upper TOST bound 0.044-0.046 sampling SE, SD ratio 1.011. Not covered: binary or categorical mediators (causal.decomp's glm / multinom / polr paths and fit.x), binary outcomes, smi(conditional = FALSE) with propensity weighting, multi-valued groups, and the bootstrap confidence intervals (StatsPAI reports none yet). method='fixed_level' (the pre-1.62 default) is a different estimand and is not compared."
+ }
+}

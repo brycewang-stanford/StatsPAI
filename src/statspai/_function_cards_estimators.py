@@ -299,12 +299,14 @@ ESTIMATOR_CARDS: Dict[str, Card] = {
     },
     "policy_weight_prte": {
         "assumptions": [
-            "Returns a stylised rectangle weight around propensity 0.5, not the "
-            "textbook policy-relevant treatment effect weight, which depends on the "
-            "sample's propensity distribution",
+            "With propensity= (the sample's estimated propensity scores) returns "
+            "the Carneiro-Heckman-Vytlacil PRTE weight from their empirical "
+            "distribution function, as Stata mtefe prte(); without it, a stylised "
+            "rectangle around propensity 0.5 that is not a PRTE weight",
         ],
         "pre_conditions": [
             "shift in (-1, 1) and non-zero",
+            "propensity scores in [0, 1] for the textbook weight",
         ],
         "failure_modes": [
             _fm(
@@ -315,8 +317,9 @@ ESTIMATOR_CARDS: Dict[str, Card] = {
         ],
         "alternatives": ["sp.policy_weight_observed_prte", "sp.bayes_mte"],
         "not_recommended_when": [
-            "the exact policy-relevant weight for the observed propensity "
-            "distribution is needed — use sp.policy_weight_observed_prte",
+            "called without propensity= when the policy-relevant weight of the "
+            "sample is wanted: pass propensity= (or use "
+            "sp.policy_weight_observed_prte for a kernel-smoothed version)",
         ],
     },
     # ------------------------------------------------------------------ #
@@ -816,13 +819,16 @@ ESTIMATOR_CARDS: Dict[str, Card] = {
     "disparity_decompose": {
         "assumptions": [
             "No unmeasured confounding of the mediator-outcome relationship given "
-            "the covariates, so setting the mediator to a reference level is "
-            "identified",
-            "The group indicator is binary (1 = disadvantaged) and is not itself "
-            "treated as manipulable",
+            "the covariates and intermediate confounders, so equalising the "
+            "mediator distribution across groups is identified",
+            "Linear mediator and outcome models with a group-by-mediator "
+            "interaction (continuous mediator), as causal.decomp's pocr / smi",
+            "The group indicator is binary (1 = comparison, 0 = reference) and is "
+            "not itself treated as manipulable",
         ],
         "pre_conditions": [
-            "Binary group column, a mediator and an outcome",
+            "Binary 0/1 group column, a continuous mediator and outcome, numeric "
+            "covariates",
         ],
         "alternatives": ["sp.decompose", "sp.mediate"],
         "not_recommended_when": [
