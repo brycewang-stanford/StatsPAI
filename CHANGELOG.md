@@ -129,7 +129,7 @@ apart from the changes named here and in `MIGRATION.md`.
 - `sp.netlm`, `sp.netlogit` and `sp.dyadic_regression` used a cut-off for
   collinear columns that a covariate in small units could fall under.
 
-**Three defaults now follow the R reference.** Each was checked against the R
+**Four defaults now follow the R reference.** Each was checked against the R
 package that defines the method. The old numbers stay one argument away.
 
 - `sp.causal_impact` fits, by default, the model of R `CausalImpact` 1.4.1
@@ -158,6 +158,17 @@ package that defines the method. The old numbers stay one argument away.
   `None` (the search). `junk=False` gives the previous mixture and its
   `K_range=(1, 5)`.
 
+- `sp.sensitivity_rr` returns the confidence sets of Rambachan and Roth for
+  the mean post-period effect, relative magnitudes by default and
+  `method="smoothness"` for the smoothness bound. They come from the package's
+  own HonestDiD code, the one inside `sp.honest_did`. With
+  `honestdid_method="Conditional"` they equal R `HonestDiD` 0.2.8 to 5e-15.
+  Earlier releases returned a linear-extrapolation band labelled `"C-LF"`,
+  which is not a Rambachan-Roth set. `method="C-LF"` still returns it. `Mbar`
+  now means HonestDiD's ratio. New `honestdid_method=`, `e=`, `l_vec=`,
+  `seed=`, and `sigma=`, `event_times=`, `num_pre_periods=` for raw
+  coefficients.
+
 ### Added
 
 - `sp.rd_interference(neighbors=, exposure=, contrasts=)` runs the boundary
@@ -175,6 +186,15 @@ package that defines the method. The old numbers stay one argument away.
   effect agrees to 4.4e-6 relative, because MRlap's optimiser stops short of
   the root that StatsPAI solves exactly. The default `method="bdt2016"` is
   unchanged.
+- `sp.breakdown_frontier(data=, y=, treat=, covariates=, ...)` runs the
+  regression sensitivity analysis of Diegert, Masten and Poirier. It equals
+  Stata and R `regsensitivity` 0.3.1 to 7e-14. Where `cbar < 1` leaves the set
+  unbounded, the bound is infinite, as in the paper and in R; Stata prints a
+  large finite number. The call with an estimate and a standard error is
+  unchanged.
+- `sp.power_rd(variance=, nsamples=, sampsi=)` gives the robust
+  bias-corrected power of `rdpower`. It equals Stata `rdpow` and R `rdpower`
+  to 1e-14. The default conventional power equals `rdpow` to 1e-12.
 - `sp.policy_weight_prte(propensity=)` and `sp.policy_weight_marginal(propensity=,
   policy=, link=)` build the policy weights from estimated propensity scores,
   as Stata `mtefe` (2e-13) and R `localIV` (3e-15) do. Without `propensity=`

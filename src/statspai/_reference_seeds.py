@@ -286,7 +286,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "rake": "deming1940least",
     "logit_influence": "pregibon1981logistic",
     "power_did": "burlig2020panel",
-    "breakdown_frontier": "masten2020inference",
     "lrtest": "self1987asymptotic, stram1994variance",
     "ktau": "kendall1938new, kendall1945treatment",
     "ttest": "student1908probable, welch1947generalization",

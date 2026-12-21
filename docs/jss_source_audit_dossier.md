@@ -36,7 +36,7 @@ does not mean every registered helper is numerically validated.
 
 ## Validation Boundary
 
-Current JSS source-snapshot audit counts: 1228 `certified`, 159 `validated`, 887 `api_stable`, and 4 `experimental` registry symbols. The certified/validated
+Current JSS source-snapshot audit counts: 1231 `certified`, 156 `validated`, 887 `api_stable`, and 4 `experimental` registry symbols. The certified/validated
 surface is therefore 1387 symbols, while 820 stable auto-registered symbols
 remain API-stable but not parity-backed.
 
@@ -49,9 +49,9 @@ reference parity harness.
 
 The source-snapshot evidence audit checks that all 1387 certified/validated symbols
 have registry-attached evidence notes and that those notes resolve to source
-files included in the JSS package. The current archive includes 1261
+files included in the JSS package. The current archive includes 1263
 registry-evidence source files.
-The current source snapshot also tracks 1261 registry-evidence source files
+The current source snapshot also tracks 1263 registry-evidence source files
 in the live validation-note inventory.
 
 ## Reproducible Audit Artifacts
