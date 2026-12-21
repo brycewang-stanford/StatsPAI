@@ -5,6 +5,49 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.61.0 → next: ⚠️ results no longer depend on the units of the data (2026-12-21)
+
+Results no longer depend on the units of the outcome or of the covariates. The
+calls below also change on data of ordinary size, or change their default rule.
+The longer list in `CHANGELOG.md` changes only for data in very small or very
+large units.
+
+| Call | Before | Now | Why, and how to get the old number |
+| --- | --- | --- | --- |
+| `sp.robust_synth(...)`, `sp.synth(method="unconstrained")`, `"elastic_net"`, `"penalized"` without a penalty | penalty 0.01 (-18.2571 on `sp.california_prop99()`) | 1% of the donors' pre-period variance (-18.2547) | pass `l2_penalty=0.01` (`penalization=0.01` for `"penalized"`) |
+| `sp.synth(method="penscm")` | optimiser stopped early (se 10.95 on the same panel) | exact solution (se 5.57) | |
+| `sp.synth(method="bayesian")` | chains that did not converge (seeds 1 to 3: -1.65, -1.09, -3.53) | Gibbs sampler (-15.73, -15.79, -15.54) | checked against quadrature |
+| `sp.synth(method="bsts")` with controls | -18.257, se 0.001 | -19.63, se 2.71 | the coefficients counted as known; R `CausalImpact` gives -20.10, 2.59 |
+| `sp.synth(method="sparse")`, p-value | placebos ranked by another statistic than the treated unit | post/pre RMSPE for all | p-values rise |
+| `sp.synth(method="mc", covariates=)` | coefficients without the fixed effects (2.335) | with them (2.303, true value 2) | |
+| `sp.synth(method="kernel" / "kernel_ridge" / "sparse" / "penscm", covariates=)` | covariates in raw units; kernel placebos matched on outcomes only | rescaled to the outcome; placebos match on them too | |
+| `sp.synth(method="kernel", kernel="polynomial")` | `(x'y + 1)^d` | `(x'y / sigma^2 + 1)^d` | the weights depended on the unit |
+| classic, cluster, `bias_correct=`: a placebo with an exact pre-period fit | ratio 0 (p 0.1) | ratio infinite (p 0.3) | as Stata `synth_runner` |
+| `sp.conformal_synth(scm_method="ridge")`, `sp.synth(method="ridge" / "penalized", inference="conformal")` | no penalty | 1% of the donors' pre-period variance | the classic estimator was returned |
+| `sp.gsynth(covariates=)` with large unit means | stopped at 5,000 steps (2.2468) | converged (2.2429) | |
+| frontier family, a standard deviation at zero | silent, its standard error 0 or very large, that of the intercept inflated (0.925) | `ConvergenceWarning`, missing, and 0.0241 for the intercept | the information is singular in that direction |
+| `sp.xtfrontier(model="tre")` | search stopped early | up to 6e-5 (estimates) and 3e-4 (standard errors) different | higher likelihood |
+| `sp.xtfrontier(model="tvd")`, time in coarse units | `eta` stopped at 2 | the maximum | the bound follows the span of time |
+| `sp.xtnbreg(model="re")` | could stop without converging | equals Stata `xtnbreg, re` | |
+| `sp.ucm(...)`, a variance at or near zero | standard errors off by 1e-4 to 3e-4 | Stata's values | step of the second differences |
+| `sp.blp(...)`, a random coefficient near zero | standard errors of order 1e5 | `sigma_at_bound`, standard errors of the model without it | the objective is flat there |
+| `sp.dml(ml_g=, ml_m=)` with `"lasso"`, `"ridge"`, `"logistic"`; `sp.dml_model_averaging()`, `sp.dynamic_dml()`, `sp.iv.ivdml()`, `sp.rd_flex()` | penalty on raw covariates | on covariates standardised inside each fold | 0.2% to 6% in a sample of 240; pass the learner yourself, e.g. `LassoCV(cv=5, random_state=42)` |
+| `sp.tmle()`, `sp.super_learner()` default library; `sp.ips()`, `sp.snips()`, `sp.doubly_robust()` with an estimated propensity; `sp.focal_cate()`; `sp.vcnet()`, `sp.scigan()` | same | same | same |
+| `sp.dl_propensity_score()`, `ps_model="dl"` | network on raw covariates | on standardised covariates | scores can change much |
+| `sp.conformal_debiased_ml()`, `sp.gnn_causal()`, `sp.ml_bounds()`, bridges `cb_ipw` and `dr_calib` | penalised logit | maximum likelihood | the documented model has no penalty |
+| `sp.qte_hd_panel(lasso_alpha=None)` | treatment equation penalised by the spread of the outcome | by that of the treatment | wrong penalty |
+| `sp.dose_response()` | trees read scores closer than 1e-7 as equal | they do not | |
+| `sp.ivqreg`, more instruments than endogenous regressors | instruments weighted in raw units (1.6149) | per standard deviation (1.5984) | |
+| `sp.iv.rjive(ridge=)` | ridge on raw instruments and on the controls (1.51764) | on instruments net of the controls, per standard deviation (1.51758) | |
+| `sp.ivmte_bounds(...)`, `criterion_tol=None` | least slack 2e-4 in outcome units | 2e-4 standard deviations of the outcome | |
+| `sp.iv.bayesian_iv(...)` | random-walk step at least 0.5 | 2.4 times the 2SLS standard error | `proposal_sd=` |
+| `sp.local_gp(nugget="estimate")` | prior of the nugget from raw squared outcomes | from the standardised outcome | `scale=False` |
+| `sp.rd_bayes_hte(...)` | prior on raw columns | on bandwidths and standard deviations (2e-4) | |
+| `sp.rd_boost(...)`, effects of single units | | ties between splits may be broken the other way (up to 5%) | the headline does not change |
+| `sp.rdit(...)`, numeric time not in steps of one | bandwidth grew with the 4/5 power of the unit | counted in the median gap between periods | `bandwidth=` |
+| `sp.cardinality_match()`, `sp.lasso_iv()`, `sp.residual_balance()` | solved on raw columns | in standard deviations | another matched set of the same size is possible |
+
+
 ## 1.60.0 → 1.61.0 (Polars result tables, GitHub #61)
 
 With `sp.set_frame_output("polars")`, StatsPAI converts pandas `NaN` to

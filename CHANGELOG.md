@@ -4,6 +4,138 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+**Results no longer depend on the units of the data.** Multiplying the
+outcome or a covariate by a constant must rescale the answer and change
+nothing else. The example of every function was run again with the
+data multiplied by 1,024 and by 1/1,024. The functions below gave another
+answer, because a tolerance, a start value, a bound or a penalty was a fixed
+number in the units of the data. Data of ordinary size give the old numbers,
+apart from the changes named here and in `MIGRATION.md`.
+
+- **Synthetic control.** Outcomes that are small shares or large amounts met
+  fixed floors and tolerances. With an outcome of order 1e-5 the permutation
+  p-value of the classic method went from 0.077 to 0.026. Every method of
+  `sp.synth`, `sp.staggered_synth` (which failed for outcomes in the
+  thousands), `sp.scest`, `sp.scpi`, `sp.gsynth`, `sp.fect` and the
+  sensitivity, power, comparison and design tools are free of it.
+- `sp.robust_synth` and `sp.synth(method="unconstrained")`, `"elastic_net"`
+  and `"penalized"`: the default ridge penalty is 1% of the donors'
+  pre-treatment variance. It was the number 0.01. A penalty you pass keeps its
+  meaning.
+- `sp.synth(method="penscm")` and the kernel methods solve their quadratic
+  programme exactly. The optimiser stopped early and returned nearly equal
+  weights for outcomes in the thousands.
+- `sp.synth(method="bayesian")` has a new sampler for the same posterior. The
+  old chains did not converge with more than a handful of donors and gave no
+  warning: on the simulated California panel three seeds gave -1.6, -1.1 and
+  -3.5, and the posterior mean is -15.7. A split R-hat above 1.05 now raises
+  `ConvergenceWarning`.
+- `sp.synth(method="bsts")`: the interval includes the uncertainty of the
+  regression coefficients. With more controls than pre-treatment periods it
+  had almost no width (standard error 0.001 on the California panel, now 2.7;
+  R `CausalImpact` gives 2.6).
+- `sp.synth(method="sparse")`: the placebo p-value ranks the same statistic
+  for every unit. 27% of simulated panels without an effect had a p-value of
+  0.1 or less.
+- `sp.synth` with `covariates=`: `"mc"` removes them together with the
+  model's fixed effects, and placebo fits of the kernel methods match on them.
+- A placebo whose pre-treatment fit is exact has an infinite post/pre ratio in
+  the classic, cluster and bias-corrected methods, like the treated unit and as
+  in Stata `synth_runner`. It had ratio 0, which made p-values too small.
+- `sp.conformal_synth(scm_method="ridge")` applies a ridge penalty. It was the
+  classic estimator.
+- **Likelihood models.** `sp.frontier`, `sp.xtfrontier`, `sp.zisf`, `sp.lcsf`,
+  `sp.metafrontier`, `sp.malmquist`, `sp.xtnbreg`, `sp.xtpoisson`,
+  `sp.mestreg`, `sp.melogit`, `sp.mepoisson`, `sp.menbreg`, `sp.megamma`,
+  `sp.meologit`, `sp.meoprobit`, `sp.stteffects`, `sp.mprobit`, `sp.betareg`,
+  `sp.mtreatreg`, `sp.etregress`, `sp.qcount`, `sp.pglm`, `sp.gengam`,
+  `sp.cox`, `sp.survreg` (shared frailty), `sp.hurdle`, `sp.mixlogit`,
+  `sp.blp`, `sp.ucm`, `sp.midas`, `sp.path_analysis`, `sp.gsem`,
+  `sp.xtheckman`, `sp.cme`, `sp.mswitch`, `sp.mr_cml` and `sp.reset_test`. The
+  search runs on data scaled by powers of two and maps back exactly. Some
+  fits had returned their start values with `converged=True`, among them
+  `sp.frontier` with `usigma=` or `vsigma=`.
+- The frontier family: a standard deviation estimated at zero gives a
+  `ConvergenceWarning`, `diagnostics["on_boundary"]` and a missing standard
+  error. It was silent, and the standard error of the intercept was inflated.
+  A column may appear in several equations, and the bound on `eta` in
+  `sp.xtfrontier(model="tvd")` follows the span of time.
+- `sp.xtnbreg(model="re")` could stop without converging. It equals Stata
+  `xtnbreg, re` now.
+- `sp.blp`: the objective is flat where a random coefficient has no variance.
+  A search that stopped just above zero reported standard errors of order 1e5.
+  The coefficient is set to zero when zero fits as well.
+- **Nuisance learners.** A lasso, a ridge, a neural network and nearest
+  neighbours were fitted on raw covariates, so a covariate in thousands was
+  shrunk a thousand times as hard, or hardly at all. The string and default
+  learners are fitted on standardised covariates in `sp.dml`,
+  `sp.dml_model_averaging`, `sp.dynamic_dml`, `sp.iv.ivdml`, `sp.rd_flex`,
+  `sp.tmle`, `sp.super_learner`, `sp.dl_propensity_score`, `sp.focal_cate`,
+  `sp.ips`, `sp.snips`, `sp.doubly_robust`, `sp.vcnet` and `sp.scigan`. A
+  learner you pass is fitted as it is. Trees are grown on columns of order one
+  in these and in the meta-learners, the conformal family, `sp.policy_tree`,
+  `sp.dose_response`, `sp.multi_treatment`, `sp.random_forest`,
+  `sp.boosting`, `sp.rd_forest` and `sp.rd_boost`, because scikit-learn
+  ignores differences below 1e-7.
+- `sp.conformal_debiased_ml`, `sp.gnn_causal`, `sp.ml_bounds` and the
+  `cb_ipw` and `dr_calib` bridges fit the logit they describe. It had a
+  penalty.
+- `sp.qte_hd_panel`: the penalty of the treatment equation used the standard
+  deviation of the outcome. It uses that of the treatment, so the selected
+  controls can change.
+- `sp.conformal_density_ite` had a smallest bandwidth of 0.001 in units of the
+  outcome, which made the intervals of a small outcome far too wide.
+  `sp.cardinality_match` and `sp.lasso_iv` chose other units or instruments
+  when a covariate changed units.
+- **Nonparametrics and regression discontinuity.** Bandwidth searches of
+  `sp.npregress`, `sp.semipar`, `sp.smooth_coef`, `sp.single_index`,
+  `sp.npsig_test`, `sp.npspec_test`, `sp.nphet_test`, `sp.npshape`,
+  `sp.npdensity` and `sp.npcdensity`; the polynomial fits behind
+  `sp.rd_honest`, `sp.rd_bias_aware_fuzzy`, `sp.rd_discrete`,
+  `sp.rd_optimized` and `sp.mccrary_test`, which lost terms when the running
+  variable was very small or large; `sp.rd_lasso`, `sp.rdhte`, `sp.mte` and
+  `sp.gp_regress`. `sp.rd_honest` and `sp.mccrary_test` equal R `RDHonest` and
+  `rdd::DCdensity` at a thousand times and a thousandth of the scale.
+- `sp.rdit` on a numeric time column: the automatic bandwidth is counted in
+  periods. It grew with the 4/5 power of the time unit. Columns in steps of one
+  and date columns give the old numbers.
+- `sp.rd_bayes_hte` puts its prior on the running variable in bandwidths and
+  on covariates in standard deviations.
+- **Instrumental variables.** `sp.ivqreg` with more instruments than
+  endogenous regressors weights each instrument per standard deviation.
+  `sp.iv.rjive` applies its ridge to instruments net of the controls, in
+  standard deviations, and does not shrink the controls. `sp.ivmte_bounds`
+  without `criterion_tol` states the least slack of a moment in standard
+  deviations of the outcome. `sp.iv.bayesian_iv` scales its step to the
+  two-stage least squares standard error, and warns when the default prior
+  shapes the estimate.
+- `sp.local_gp(nugget="estimate")` reads the prior of the nugget from the
+  standardised outcome. An outcome in the thousands was smoothed to its mean.
+- `sp.qreg(vce="powell")` understated the standard error of an outcome with a
+  standard deviation above about 4e5.
+- **Difference-in-differences and weighting.** `sp.callaway_santanna` and
+  `sp.did_timevarying_covariates` dropped a covariate with a variance below
+  1e-12 without a word. `sp.honest_did(method="smoothness")` and
+  `sp.breakdown_m` were 3 to 5% off for standard errors below 1e-3, and failed
+  for large outcomes. `sp.ebalance(moments=2)` and `moments=3` had a wrong
+  standard error for covariates in the hundred thousands. `sp.did_forest` and
+  `sp.causal_forest` reported unit-level standard errors below 1e-5 as 0.
+  `sp.causal_impact` fitted small outcomes without their autocorrelation.
+  `sp.harvest_did`, `sp.bacon_decomposition(covariates=)`, `sp.lp_did`,
+  `sp.sbw`, `sp.genmatch` and `sp.residual_balance` give one answer in every
+  unit.
+- `sp.netlm`, `sp.netlogit` and `sp.dyadic_regression` used a cut-off for
+  collinear columns that a covariate in small units could fall under.
+
+### Tests
+
+- `tests/test_units_contract.py` runs the example of every function again with
+  the data in other units, every night. A function may be listed as an
+  exception, with the reason. `tests/_units_scan.py` does the same for one
+  function from a shell.
+
 ## [1.61.0] — 2026-12-21
 
 `sp.parity_status(fn)` now explains which estimators have R or Stata
