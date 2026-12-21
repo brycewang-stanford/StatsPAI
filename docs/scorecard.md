@@ -24,13 +24,13 @@ never carry a numerical grade (`sp.parity_summary()['denominators']`).
 | --- | ---: | ---: |
 | Registered estimators | 1,355 | 100% |
 | With numerical evidence of any kind | 1,353 | 99.9% |
-| Compared on the same data with an R / Stata / author reference | 1,208 | 89.2% |
-| of which the same numbers (T2) | 1,151 | 84.9% |
+| Compared on the same data with an R / Stata / author reference | 1,211 | 89.4% |
+| of which the same numbers (T2) | 1,154 | 85.2% |
 | of which seed-replicated equivalence of a random estimator (T3) | 56 | 4.1% |
 | of which a documented disagreement with the reference (T4) | 1 | 0.1% |
-| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 835 | 61.6% |
-| `aligned` (documented looser tolerance and mechanism, or T3) | 373 | 27.5% |
-| Known truth only (`analytical-only`) | 140 | 10.3% |
+| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 836 | 61.7% |
+| `aligned` (documented looser tolerance and mechanism, or T3) | 375 | 27.7% |
+| Known truth only (`analytical-only`) | 137 | 10.1% |
 | Published numbers reproduced (`external-replication`) | 5 | 0.4% |
 | No evidence (`unverified`, listed in section 4) | 2 | 0.1% |
 
@@ -118,11 +118,11 @@ recovery and Monte Carlo coverage are the honest ceiling.
 | `causal_rl` | 6 | 3 | 50.0% |
 | `robustness` | 9 | 6 | 66.7% |
 | `fairness` | 6 | 4 | 66.7% |
-| `bayes` | 14 | 10 | 71.4% |
 | `structural` | 14 | 10 | 71.4% |
 | `synth` | 36 | 26 | 72.2% |
 | `frontier` | 15 | 11 | 73.3% |
 | `experimental` | 20 | 15 | 75.0% |
+| `conformal_causal` | 12 | 9 | 75.0% |
 
 **Agent benchmark.** CausalAgentBench v2 (50 tasks, StatsPAI vs the
 Python stack vs R, two model providers) is pre-registered in
