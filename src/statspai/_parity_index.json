@@ -14433,7 +14433,7 @@
       "notes": [
         "No R or Stata package implements the functional estimator; the reference assembles the same doubly robust construction. The propensity is an L2-penalised logit (C = 1) on both sides. Two outcome columns, four test points, no clipped propensity."
       ],
-      "reference": "R: glmnet ridge logit (lambda = 1 / n, not standardised), lm per arm, lm of the AIPW score on the covariates, sandwich::vcovHC(type = 'HC1')",
+      "reference": "R: glmnet ridge logit (lambda = 1 / n, on standardised covariates), lm per arm, lm of the AIPW score on the covariates, sandwich::vcovHC(type = 'HC1')",
       "reference_kind": "composed",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",

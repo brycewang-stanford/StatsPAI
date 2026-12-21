@@ -16173,7 +16173,7 @@
           "x-statspai-source": "signature"
         },
         "criterion_tol": {
-          "description": "How the moments are allowed to miss. ``None`` (default): every moment may deviate by twice its least-squares residual (at least 2e-4), the rule this function has always used. A number selects the two-step estimator of Mogstad, Santos and Torgovitsky (2018) as R's ``ivmte`` runs it: first minimise the sum of the absolute deviations of the moments under the shape restrictions, then bound the target over every MTR pair whose criterion is at most ``(1 + criterion_tol)`` times that minimum. The moments are then stated as cell means, ``E[Y | D = d, P in bin]``, the coefficients of the saturated regression ``y ~ 0 + d:bin + (1 - d):bin`` that ``ivmte(ivlike = ...)`` would be given. ``ivmte``'s default is ``criterion.tol = 1e-4``.",
+          "description": "How the moments are allowed to miss. ``None`` (default): every moment may deviate by about twice its least-squares residual, and by at least 2e-4 standard deviations of the outcome. A number selects the two-step estimator of Mogstad, Santos and Torgovitsky (2018) as R's ``ivmte`` runs it: first minimise the sum of the absolute deviations of the moments under the shape restrictions, then bound the target over every MTR pair whose criterion is at most ``(1 + criterion_tol)`` times that minimum. The moments are then stated as cell means, ``E[Y | D = d, P in bin]``, the coefficients of the saturated regression ``y ~ 0 + d:bin + (1 - d):bin`` that ``ivmte(ivlike = ...)`` would be given. ``ivmte``'s default is ``criterion.tol = 1e-4``.",
           "type": "number",
           "x-statspai-source": "signature"
         },
@@ -75110,7 +75110,7 @@
           "type": "integer"
         },
         "h": {
-          "description": "Bandwidth in the same units as the numeric time axis (days if datetime). If None, an MSE-optimal bandwidth is selected automatically.",
+          "description": "Bandwidth in the same units as the numeric time axis (days if datetime). If None, a rule of thumb from a global quadratic picks it. The rule counts time in days for a datetime column and in typical gaps between two periods for a numeric one, so daily data give the same bandwidth as dates, as day numbers and as fractions of a year.",
           "type": "number"
         },
         "inference": {
@@ -76444,8 +76444,7 @@
           "type": "number"
         },
         "l2_penalty": {
-          "default": 0.01,
-          "description": "Ridge penalty ``l2_penalty * ||w||^2`` (glmnet: ``l2 = n lambda (1 - alpha)``). ``0`` with ``l1_penalty=0`` is ordinary least squares with an intercept -- Doudchenko & Imbens' unconstrained estimator, identical to ``scpi::scest(w.constr = list(name = \"ols\"))`` on ``scdata(constant = TRUE)``.",
+          "description": "Ridge penalty ``l2_penalty * ||w||^2`` (glmnet: ``l2 = n lambda (1 - alpha)``), in squared units of the outcome. The default is 0.01 times the variance of the donors' pre-treatment outcomes around their own means, that is 0.01 for an outcome of unit variance; ``model_info['l2_penalty']`` has the number used for the treated unit, and each placebo fit takes that of its own donors. ``0`` with ``l1_penalty=0`` is ordinary least squares with an intercept -- Doudchenko & Imbens' unconstrained estimator, identical to ``scpi::scest(w.constr = list(name = \"ols\"))`` on ``scdata(constant = TRUE)``.",
           "type": "number"
         },
         "outcome": {
@@ -76685,7 +76684,7 @@
         },
         "penalization": {
           "default": 0.0,
-          "description": "Ridge penalty ``lambda`` on the weights (multisynth ``lambda``), in the scale of the objective in the module docstring.",
+          "description": "Ridge penalty ``lambda`` on the weights (multisynth ``lambda``), in the scale of the objective in the module docstring. The fit terms of that objective are divided by the imbalance of the separate fits, so one ``lambda`` shrinks the weights by different amounts for different ``nu``, also in ``multisynth``.",
           "type": "number"
         },
         "placebo": {
@@ -76774,12 +76773,12 @@
         },
         "penalization": {
           "default": 0.0,
-          "description": "Ridge penalty on the weights.",
+          "description": "Ridge penalty on the weights, in squared units of the outcome. With ``scm_method='ridge'`` and 0, the default of ``sp.synth(method='ridge')`` is used: 0.01 times the variance of the donors' pre-treatment outcomes around their means. ``model_info['penalization']`` has the number used.",
           "type": "number"
         },
         "scm_method": {
           "default": "classic",
-          "description": "Label of the counterfactual model. Both fit simplex-constrained least squares of the treated outcome on the donor outcomes (no intercept, ``w >= 0``, ``sum(w) = 1``) plus ``penalization * ||w||^2``; ``'classic'`` with ``penalization = 0`` is ``scinference``'s ``sc`` estimator.",
+          "description": "Counterfactual model. Both fit simplex-constrained least squares of the treated outcome on the donor outcomes (no intercept, ``w >= 0``, ``sum(w) = 1``) plus ``penalization * ||w||^2``; ``'classic'`` with ``penalization = 0`` is ``scinference``'s ``sc`` estimator.",
           "enum": [
             "classic",
             "ridge"
@@ -77366,7 +77365,7 @@
           "type": "number"
         },
         "covariates": {
-          "description": "Time-varying covariates to partial out before matrix completion.",
+          "description": "Time-varying covariates to partial out before matrix completion. Their coefficients come from a least-squares regression of the outcome on them and on ``fixed_effects`` (an intercept for ``\"none\"``), over the control cells and the treated unit's pre-treatment cells. The counterfactual is then reported for the adjusted outcome.",
           "items": {
             "type": "string"
           },
@@ -94254,7 +94253,7 @@
           "type": "number"
         },
         "bandwidth": {
-          "description": "Kernel bandwidth. If None, uses Silverman's rule-of-thumb. ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS / n``, the integral over the central 90% of the range of ``x``, and for an even ``degree`` the bandwidth of ``degree + 1``. Equals Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3) for every kernel here, including the kernel constant, which Stata integrates numerically (up to 1.3% from the exact integral for ``'uniform'``). ``'cv'``: least-squares cross-validation, the minimiser of ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out local fits (R np ``npregbw(bwmethod = \"cv.ls\")``). ``'aicc'``: the corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H / n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual and ``H`` the smoother matrix at the data (np ``bwmethod = \"cv.aic\"``). Both use ``degree`` and ``kernel`` and search a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of ``x``), refined by Brent's method; a minimum at an end of that range warns. A bandwidth at which some local fit is not identified (fewer than ``degree + 1`` points with positive weight) is excluded. ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2 theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f`` estimated by a local cubic and ``s2`` by a local linear fit. R ``KernSmooth::dpill`` is the same rule on binned data with pilot kernels cut off at four bandwidths (``kernel='gaussian'``; its results differ from these by 1 to 2% in the test data for that reason). The bandwidths are those of the regression function. Its derivatives need more smoothing (``n^{-1/7}`` for the slope of a local linear or quadratic fit); ``sp.npregress(gradient_bandwidth= 'cv')`` selects one for the slope. .. versionadded:: 1.48 ``'rot'``, ``'cv'``, ``'aicc'``. .. versionadded:: 1.53 ``'dpi'``.",
+          "description": "Kernel bandwidth. If None, uses Silverman's rule-of-thumb. ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS / n``, the integral over the central 90% of the range of ``x``, and for an even ``degree`` the bandwidth of ``degree + 1``. Equals Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3) for every kernel here, including the kernel constant, which Stata integrates numerically (up to 1.3% from the exact integral for ``'uniform'``). In Stata and here the rule is not free of the units of ``x``: it grows with their 4/5 power, so a regressor in grams gets a narrower window than the same one in kilograms. The other rules scale with ``x``. ``'cv'``: least-squares cross-validation, the minimiser of ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out local fits (R np ``npregbw(bwmethod = \"cv.ls\")``). ``'aicc'``: the corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H / n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual and ``H`` the smoother matrix at the data (np ``bwmethod = \"cv.aic\"``). Both use ``degree`` and ``kernel`` and search a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of ``x``), refined by Brent's method; a minimum at an end of that range warns. A bandwidth at which some local fit is not identified (fewer than ``degree + 1`` points with positive weight) is excluded. ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2 theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f`` estimated by a local cubic and ``s2`` by a local linear fit. R ``KernSmooth::dpill`` is the same rule on binned data with pilot kernels cut off at four bandwidths (``kernel='gaussian'``; its results differ from these by 1 to 2% in the test data for that reason). The bandwidths are those of the regression function. Its derivatives need more smoothing (``n^{-1/7}`` for the slope of a local linear or quadratic fit); ``sp.npregress(gradient_bandwidth= 'cv')`` selects one for the slope. .. versionadded:: 1.48 ``'rot'``, ``'cv'``, ``'aicc'``. .. versionadded:: 1.53 ``'dpi'``.",
           "type": "number"
         },
         "ci": {
@@ -97747,7 +97746,7 @@
           "type": "string"
         },
         "sigma0": {
-          "description": "Starting values for the random-coefficient standard deviations, in the order of ``x_random`` or keyed by variable name. Default 0.5 each.",
+          "description": "Starting values for the random-coefficient standard deviations, in the order of ``x_random`` or keyed by variable name. Default 0.5 each, divided by the nearest power of two to ``sd(x_k)`` when that standard deviation is below 1/16 or above 16.",
           "items": {
             "type": "string"
           },
@@ -101343,7 +101342,7 @@
         },
         "w_constr": {
           "default": "simplex",
-          "description": "Constraint on the weights: - ``'simplex'``: ``w >= 0``, ``sum(w) = Q`` (Q = 1); - ``'lasso'``: ``||w||_1 <= Q`` (Q = 1), weights may be negative; - ``'ridge'``: ``||w||_2 <= Q``, by default ``Q = max(||b|| / (1 + lambda), 0.5)`` with ``b`` the least-squares weights (on a lasso-selected subset of donors when ``T0 - J <= 10``) and ``lambda = k sigma^2 / ||b||^2``; - ``'L1-L2'``: ``w >= 0``, ``sum(w) = 1`` and ``||w||_2 <= Q2`` (Q2 as the ridge Q); - ``'ols'`` (alias ``'ls'``): unconstrained least squares.",
+          "description": "Constraint on the weights: - ``'simplex'``: ``w >= 0``, ``sum(w) = Q`` (Q = 1); - ``'lasso'``: ``||w||_1 <= Q`` (Q = 1), weights may be negative; - ``'ridge'``: ``||w||_2 <= Q``, by default ``Q = max(||b|| / (1 + lambda), 0.5)`` with ``b`` the least-squares weights (on a lasso-selected subset of donors when ``T0 - J <= 10``) and ``lambda = k sigma^2 / ||b||^2``. ``sigma^2`` is in squared outcome units, so this published rule gives a different radius when the outcome is rescaled; pass ``Q`` to fix it; - ``'L1-L2'``: ``w >= 0``, ``sum(w) = 1`` and ``||w||_2 <= Q2`` (Q2 as the ridge Q); - ``'ols'`` (alias ``'ls'``): unconstrained least squares.",
           "type": "string"
         }
       },
@@ -114658,7 +114657,7 @@
         },
         "ridge": {
           "default": 0.01,
-          "description": "Tikhonov regularisation on the coefficient matrix.",
+          "description": "Tikhonov regularisation on the coefficient matrix, whose covariate columns refer to standardised covariates (``coef_matrix`` in the result is back in their own units).",
           "type": "number"
         },
         "spline_degree": {
