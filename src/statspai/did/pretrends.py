@@ -6,8 +6,10 @@ Implements three current-methodology routines:
 1. **pretrends_power** -- Roth (2022) power analysis for pre-trend tests.
    A non-significant pre-trend test is uninformative when power is low.
 
-2. **sensitivity_rr** -- Rambachan & Roth (2023) honest confidence intervals
-   for the ATT under bounded violations of parallel trends (C-LF method).
+2. **sensitivity_rr** -- Rambachan & Roth (2023) confidence sets for the
+   ATT under bounded violations of parallel trends (the native HonestDiD
+   implementation of ``sp.honest_did``; ``method='C-LF'`` keeps the old
+   linear-extrapolation band).
 
 3. **pretrends_test** -- Joint Wald / F test of pre-treatment coefficients.
 
@@ -24,7 +26,7 @@ from __future__ import annotations
 import inspect
 import warnings
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -1200,9 +1202,21 @@ class SensitivityResult(ResultProtocolMixin):
     att_se : float
         Standard error of the ATT.
     method : str
-        Extrapolation method used (``'C-LF'``).
+        Restriction: ``'relative_magnitude'``, ``'smoothness'``,
+        ``'smoothness_relative_magnitude'``, or ``'C-LF'`` for the legacy
+        linear-extrapolation band.
     alpha : float
         Significance level.
+    honestdid_method : str or None
+        Inference method of the Rambachan-Roth set (``'C-LF'``,
+        ``'Conditional'``, ``'FLCI'``, ``'C-F'``); ``None`` for the legacy
+        band.
+    interval : str or None
+        What :func:`sp.honest_did` computed (``'arp_conditional'``,
+        ``'arp_c_lf'``, ``'flci'`` ..., or ``'worst_case_bias'`` when the
+        joint covariance was unavailable); ``None`` for the legacy band.
+    table : pd.DataFrame or None
+        The :func:`sp.honest_did` table behind the set, attrs included.
 
     Methods
     -------
@@ -1249,6 +1263,14 @@ class SensitivityResult(ResultProtocolMixin):
     att_se: float
     method: str = "C-LF"
     alpha: float = 0.05
+    honestdid_method: Optional[str] = None
+    interval: Optional[str] = None
+    table: Optional[pd.DataFrame] = None
+
+    def _method_label(self) -> str:
+        if self.honestdid_method is None:
+            return self.method
+        return f"{self.method} ({self.honestdid_method})"
 
     # ── Pretty printing ──────────────────────────────────────────── #
 
@@ -1259,7 +1281,7 @@ class SensitivityResult(ResultProtocolMixin):
         hbar = "\u2501" * 58
         lines.append(hbar)
         lines.append("  Rambachan & Roth (2023) Sensitivity Analysis")
-        lines.append(f"  Method: {self.method}  |  Alpha: {self.alpha}")
+        lines.append(f"  Method: {self._method_label()}  |  Alpha: {self.alpha}")
         lines.append(hbar)
         lines.append(f"  ATT = {self.att:.4f}  (SE = {self.att_se:.4f})")
         lines.append(
@@ -1314,7 +1336,7 @@ class SensitivityResult(ResultProtocolMixin):
         return f"""
         <div style="font-family:monospace; max-width:600px">
         <h3>Rambachan &amp; Roth (2023) Sensitivity Analysis</h3>
-        <p>Method: {self.method} | ATT = {self.att:.4f}
+        <p>Method: {self._method_label()} | ATT = {self.att:.4f}
            (SE = {self.att_se:.4f}) | Alpha = {self.alpha}</p>
         <table border="1" cellpadding="4" style="border-collapse:collapse">
         <tr><th>Mbar</th><th>CI Lower</th><th>CI Upper</th>
@@ -1387,65 +1409,124 @@ class SensitivityResult(ResultProtocolMixin):
 def sensitivity_rr(
     result: Any,
     Mbar: Optional[Union[np.ndarray, List[float]]] = None,
-    method: str = "C-LF",
+    method: Literal[
+        "relative_magnitude",
+        "smoothness",
+        "smoothness_relative_magnitude",
+        "C-LF",
+    ] = "relative_magnitude",
     alpha: float = 0.05,
     n_grid: int = 20,
+    *,
+    honestdid_method: Optional[Literal["C-LF", "Conditional", "FLCI", "C-F"]] = None,
+    e: Optional[int] = None,
+    l_vec: Any = None,
+    seed: int = 0,
+    sigma: Any = None,
+    event_times: Any = None,
+    num_pre_periods: Optional[int] = None,
 ) -> SensitivityResult:
-    """Linear-extrapolation sensitivity band in the spirit of Rambachan & Roth (2023).
+    """Rambachan & Roth (2023) sensitivity of a DiD estimate to parallel trends.
 
-    This is a quick, conservative heuristic, **not** the Rambachan-Roth
-    confidence set: for the fixed-length CI under smoothness
-    restrictions or the conditional / hybrid set under relative
-    magnitudes use :func:`sp.honest_did` (and :func:`sp.breakdown_m` for
-    the breakdown value), which solve the actual Rambachan-Roth
-    programs. The two can disagree, sometimes in sign of the conclusion.
-
-    Computes intervals for the ATT under bounded departures from
-    parallel trends.  The *conditional
-    linear-in-relative-time* (C-LF) restriction assumes the
-    post-treatment violation is bounded by a linear extrapolation of the
-    pre-trend plus an additional M-bar of slack on its slope. With a
-    fitted pre-trend slope ``b`` and post-period coefficients at an average
-    distance ``h`` from the reference period, the interval is
-    ``ATT +/- ((|b| + Mbar) * h + z * (se + h * se_b))``. It is
-    symmetric: it allows for a trend of the fitted size in either
-    direction and does not recentre the estimate. ``se_b`` is the
-    standard error of the fitted slope; adding ``h * se_b`` to the ATT's
-    standard error is an upper bound that ignores their covariance.
+    Returns the Rambachan-Roth confidence set for the treatment effect at
+    each value of a grid of violation bounds, and the smallest bound in the
+    grid at which the set includes zero. The sets are computed by the native
+    HonestDiD implementation behind :func:`sp.honest_did` (not the R
+    package): with ``honestdid_method='Conditional'`` they equal R
+    ``HonestDiD::createSensitivityResults_relativeMagnitudes`` /
+    ``createSensitivityResults`` on the same coefficients and covariance
+    (the same accepted grid points). This function is a grid-and-breakdown
+    view of :func:`sp.honest_did` with the post-period average as the
+    default target; :func:`sp.breakdown_m` solves for the exact breakdown
+    value.
 
     Parameters
     ----------
-    result : CausalResult
-        Event-study result with pre- and post-treatment estimates.
+    result : CausalResult or array-like
+        Event-study result with pre- and post-treatment estimates and their
+        joint covariance (``sp.event_study``, ``sp.callaway_santanna``,
+        ``sp.sun_abraham`` ...). Or the coefficients themselves, the omitted
+        reference period excluded, with ``sigma`` and ``event_times`` /
+        ``num_pre_periods`` (HonestDiD's ``betahat``).
     Mbar : array-like, optional
-        Grid of M-bar values.  Default:
-        ``np.linspace(0, 3 * max_pre_slope, n_grid)``.
-    method : ``'C-LF'``
-        Extrapolation method.  Currently only C-LF is implemented.
+        Grid of violation bounds: ``Mbar`` of ``Delta^RM`` (post-period
+        violations at most ``Mbar`` times the largest pre-period one) for
+        ``method='relative_magnitude'``, ``M`` of ``Delta^SD`` (the slope of
+        the violation changes by at most ``M`` per period, outcome units)
+        for ``'smoothness'``. Default: ``np.linspace(0, 2, n_grid)`` for the
+        relative-magnitude families (HonestDiD's ``Mbarvec`` range),
+        ``np.linspace(0, 3 * se, n_grid)`` for smoothness, ``se`` the
+        standard error of the target. Under ``method='C-LF'``: slack on the
+        fitted pre-trend slope, default ``np.linspace(0, 3 * |slope|, n_grid)``.
+    method : str, default ``'relative_magnitude'``
+        Restriction on the violation of parallel trends:
+
+        - ``'relative_magnitude'``: ``Delta^RM(Mbar)``, as
+          :func:`sp.honest_did` (``createSensitivityResults_relativeMagnitudes``).
+        - ``'smoothness'``: ``Delta^SD(M)`` (``createSensitivityResults``).
+        - ``'smoothness_relative_magnitude'``: ``Delta^SDRM(Mbar)``, the
+          deviation from a linear trend; two or more pre-periods.
+        - ``'C-LF'``: the linear-extrapolation band of releases before
+          1.62.0 (see Notes). Not a Rambachan-Roth set; kept so earlier
+          results can be reproduced. The name is the old label of this
+          band, not HonestDiD's C-LF hybrid (that is
+          ``honestdid_method='C-LF'``).
     alpha : float, default 0.05
         Significance level.
     n_grid : int, default 20
         Number of grid points when ``Mbar`` is not supplied.
+    honestdid_method : {'C-LF', 'Conditional', 'FLCI', 'C-F'}, optional
+        Inference method of the Rambachan-Roth set, as in
+        :func:`sp.honest_did`. Default HonestDiD's: the conditional
+        least-favourable hybrid ``'C-LF'`` for the relative-magnitude
+        families, the fixed-length interval ``'FLCI'`` for smoothness.
+        ``'Conditional'`` uses no simulation and reproduces HonestDiD's
+        grid exactly; ``'C-LF'`` simulates its first-stage critical value
+        (NumPy draws, ``seed``), so it agrees with HonestDiD up to that
+        Monte Carlo error (about one grid step).
+    e : int, optional
+        Target the effect at event time ``e`` alone (as ``sp.honest_did``).
+        Not together with ``l_vec``.
+    l_vec : sequence of float or ``'average'``, optional
+        Target ``l' tau_post`` (HonestDiD's ``l_vec``), one weight per
+        post-treatment event time. Default, when neither ``e`` nor
+        ``l_vec`` is given: ``'average'``, the mean of the post-treatment
+        effects (the ATT ``sp.event_study`` reports).
+    seed : int, default 0
+        Seed of the simulated C-LF critical value.
+    sigma, event_times, num_pre_periods
+        Pass coefficients and their covariance instead of a result, as
+        :func:`sp.honest_did_from_moments`.
 
     Returns
     -------
     SensitivityResult
+        ``.mbar_grid``, ``.ci_lower``, ``.ci_upper``, ``.breakdown_mbar``
+        (smallest grid value whose set includes zero; ``inf`` if none),
+        ``.att`` / ``.att_se`` (the target and its standard error),
+        ``.method`` (the restriction), ``.honestdid_method``,
+        ``.interval`` and ``.table`` (the :func:`sp.honest_did` frame).
 
     Notes
     -----
-    .. versionchanged:: next
-       The pre-period trend is now fitted by **generalised** least squares
-       using the full pre-period covariance from
-       ``result.model_info['vcv_pre']`` when it is available
-       (``sp.event_study`` supplies it). Previously the fit always used
-       diagonal ``1/se**2`` weights, i.e. it assumed the pre-treatment
-       event-study coefficients were mutually independent -- they are not,
-       since they share the omitted reference period and the unit/time
-       fixed effects. Breakdown ``Mbar`` values therefore move slightly
-       relative to earlier releases. When no covariance is available the
-       diagonal fallback is still used, but it now warns loudly.
-        Object with ``.summary()``, ``.plot()``, ``.mbar_grid``,
-        ``.ci_lower``, ``.ci_upper``, ``.breakdown_mbar``.
+    .. versionchanged:: 1.62.0
+       ⚠️ correctness fix. The default is now the Rambachan-Roth set under
+       relative magnitudes. Earlier releases returned a closed-form band,
+       ``ATT +/- ((|b| + Mbar) h + z (se + h se_b))``, with ``b`` the GLS
+       slope of the pre-period coefficients, ``se_b`` its standard error and
+       ``h`` the mean distance of the post periods from the reference
+       period. That band is not the Rambachan-Roth confidence set, and its
+       ``Mbar`` (slack on a slope, outcome units) is not HonestDiD's
+       ``Mbar`` (a ratio), so the same number meant different things in the
+       two functions. ``method='C-LF'`` still returns it: the pre-trend is
+       fitted by GLS on ``result.model_info['vcv_pre']`` when available
+       (diagonal ``1/se**2`` weights otherwise, with a warning), the band is
+       symmetric, and adding ``h * se_b`` to the ATT's standard error
+       ignores their covariance.
+
+    Without the joint event-study covariance the Rambachan-Roth path falls
+    back to :func:`sp.honest_did`'s worst-case-bias approximation and warns;
+    ``.interval`` is then ``'worst_case_bias'``.
 
     References
     ----------
@@ -1467,27 +1548,131 @@ def sensitivity_rr(
     >>> df = pd.DataFrame(rows, columns=["id", "t", "cohort", "y"])
     >>> es = sp.event_study(df, y="y", treat_time="cohort", time="t", unit="id",
     ...                     window=(-4, 3))
-    >>> sens = sp.sensitivity_rr(es, Mbar=[0, 0.01, 0.02, 0.05])
+    >>> sens = sp.sensitivity_rr(es, Mbar=[0, 0.5, 1],
+    ...                          honestdid_method="Conditional")
     >>> round(sens.att, 2)                   # the planted effect is 2.0
     2.04
-    >>> "No breakdown" in sens.summary()     # robust over this grid
-    True
-    >>> sens.mbar_grid.tolist()
-    [0.0, 0.01, 0.02, 0.05]
+    >>> [round(float(v), 3) for v in sens.ci_lower]
+    [1.506, 0.728, -0.283]
+    >>> sens.breakdown_mbar                  # the set first covers zero at 1
+    1.0
+    >>> old = sp.sensitivity_rr(es, Mbar=[0, 0.01], method="C-LF")
+    >>> old.method
+    'C-LF'
     """
     context = "sensitivity_rr"
-    method = _require_string_option(method, "method", context).upper()
+    method = _require_string_option(method, "method", context)
     alpha = _require_open_unit_float(alpha, "alpha", context)
     n_grid = _require_int_at_least(n_grid, "n_grid", context, 1)
-    if method != "C-LF":
+    result = _from_moments(result, sigma, event_times, num_pre_periods, alpha)
+    mbar_grid_in = None
+    if Mbar is not None:
+        mbar_grid_in = _finite_vector(Mbar, "Mbar", context)
+        if np.any(mbar_grid_in < 0):
+            raise MethodIncompatibility(
+                "sensitivity_rr: `Mbar` values must be non-negative.",
+                diagnostics={"context": context, "Mbar": mbar_grid_in.tolist()},
+            )
+    if method.strip().upper() == "C-LF":
+        extra = {
+            k: v
+            for k, v in (
+                ("honestdid_method", honestdid_method),
+                ("e", e),
+                ("l_vec", l_vec),
+            )
+            if v is not None
+        }
+        if extra:
+            raise MethodIncompatibility(
+                "sensitivity_rr(method='C-LF') is the legacy linear-extrapolation "
+                f"band; it does not take {sorted(extra)}.",
+                recovery_hint="Drop those arguments, or use "
+                "method='relative_magnitude' / 'smoothness' for the "
+                "Rambachan-Roth set.",
+                diagnostics={"context": context, "arguments": sorted(extra)},
+            )
+        return _clf_band(result, mbar_grid_in, alpha, n_grid, context)
+    if method.strip().lower().replace("-", "_") not in {
+        "relative_magnitude",
+        "relative_magnitudes",
+        "rm",
+        "smoothness",
+        "sd",
+        "smoothness_relative_magnitude",
+        "smoothness_relative_magnitudes",
+        "sdrm",
+    }:
         raise _UnsupportedSensitivityMethod(
-            f"Only method='C-LF' is currently implemented, got '{method}'.",
+            f"method must be 'relative_magnitude', 'smoothness', "
+            f"'smoothness_relative_magnitude' or 'C-LF', got '{method}'.",
+            recovery_hint="Use method='relative_magnitude' (default) or "
+            "'smoothness' for the Rambachan-Roth set.",
             diagnostics={
                 "context": context,
                 "method": method,
-                "valid_methods": ["C-LF"],
+                "valid_methods": [
+                    "relative_magnitude",
+                    "smoothness",
+                    "smoothness_relative_magnitude",
+                    "C-LF",
+                ],
             },
         )
+    if e is not None and l_vec is not None:
+        raise MethodIncompatibility(
+            "sensitivity_rr: pass either e (one event time) or l_vec "
+            "(weights over the post periods), not both.",
+            recovery_hint="Drop one of e / l_vec.",
+            diagnostics={"context": context, "e": e},
+        )
+    if e is not None:
+        e = _require_int_at_least(e, "e", context, 0)
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)):
+        raise MethodIncompatibility(
+            "sensitivity_rr: `seed` must be an integer.",
+            recovery_hint="Pass seed=0 or another integer.",
+            diagnostics={"context": context, "seed": repr(seed)},
+        )
+    from ._sensitivity_rr_sets import rr_sensitivity_table
+
+    rr = rr_sensitivity_table(
+        result,
+        mbar=mbar_grid_in,
+        method=method,
+        honestdid_method=honestdid_method,
+        alpha=alpha,
+        n_grid=n_grid,
+        e=e,
+        l_vec=l_vec,
+        seed=int(seed),
+    )
+    lower, upper = rr["lower"], rr["upper"]
+    covers = np.flatnonzero((lower <= 0) & (upper >= 0))
+    return SensitivityResult(
+        mbar_grid=rr["grid"],
+        ci_lower=lower,
+        ci_upper=upper,
+        breakdown_mbar=float(rr["grid"][covers[0]]) if covers.size else float("inf"),
+        att=rr["att"],
+        att_se=rr["att_se"],
+        method=rr["restriction"],
+        alpha=alpha,
+        honestdid_method=rr["honestdid_method"],
+        interval=rr["interval"],
+        table=rr["table"],
+    )
+
+
+def _clf_band(
+    result: Any,
+    mbar_grid_in: Optional[np.ndarray],
+    alpha: float,
+    n_grid: int,
+    context: str,
+) -> SensitivityResult:
+    """The linear-extrapolation band of ``sensitivity_rr`` before 1.62.0."""
+    method = "C-LF"
 
     es = _extract_event_study(result)
     time_col, est_col, se_col = _resolve_columns(es)
@@ -1616,15 +1801,10 @@ def sensitivity_rr(
     # ── Build Mbar grid ──────────────────────────────────────────── #
     # a flat pre-trend still needs a grid of positive width
     max_pre_slope = max(abs(slope), 1e-6 * float(np.max(pre_se_all))) or 1e-6
-    if Mbar is None:
+    if mbar_grid_in is None:
         mbar_grid = np.linspace(0.0, 3.0 * max_pre_slope, n_grid)
     else:
-        mbar_grid = _finite_vector(Mbar, "Mbar", context)
-        if np.any(mbar_grid < 0):
-            raise MethodIncompatibility(
-                "sensitivity_rr: `Mbar` values must be non-negative.",
-                diagnostics={"context": context, "Mbar": mbar_grid.tolist()},
-            )
+        mbar_grid = mbar_grid_in
 
     z = sp_stats.norm.ppf(1.0 - alpha / 2)
 

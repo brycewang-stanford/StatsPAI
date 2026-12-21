@@ -233,7 +233,7 @@ def test_pretrends_power_low_power_warning():
 
 
 def test_sensitivity_rr_default_grid(es_result):
-    s = sp.sensitivity_rr(es_result)
+    s = sp.sensitivity_rr(es_result, method="C-LF")
     assert len(s.mbar_grid) == 20
     assert np.all(s.ci_upper >= s.ci_lower)
     assert s.method == "C-LF"
@@ -241,7 +241,7 @@ def test_sensitivity_rr_default_grid(es_result):
 
 
 def test_sensitivity_rr_custom_grid(es_result):
-    s = sp.sensitivity_rr(es_result, Mbar=[0, 0.5, 1.0, 5.0])
+    s = sp.sensitivity_rr(es_result, Mbar=[0, 0.5, 1.0, 5.0], method="C-LF")
     assert len(s.mbar_grid) == 4
     # Wider Mbar → wider (or equal) CI
     width = s.ci_upper - s.ci_lower
@@ -269,7 +269,7 @@ def test_sensitivity_rr_breakdown_finite():
         detail=es,
         model_info={"event_study": es},
     )
-    s = sp.sensitivity_rr(r, Mbar=[0.0, 0.1, 0.2])
+    s = sp.sensitivity_rr(r, Mbar=[0.0, 0.1, 0.2], method="C-LF")
     assert np.isfinite(s.breakdown_mbar)
 
 
@@ -344,12 +344,12 @@ def test_sensitivity_rr_single_pre_period():
     )
     # Only one nonzero-SE pre period? Actually both pre have se=0; but pre split
     # keeps all pre rows. The WLS path with >=2 pre rows is exercised.
-    s = sp.sensitivity_rr(r, Mbar=[0.0, 1.0])
+    s = sp.sensitivity_rr(r, Mbar=[0.0, 1.0], method="C-LF")
     assert len(s.mbar_grid) == 2
 
 
 def test_sensitivity_result_summary_and_repr(es_result):
-    s = sp.sensitivity_rr(es_result, Mbar=[0.0, 1.0, 2.0])
+    s = sp.sensitivity_rr(es_result, Mbar=[0.0, 1.0, 2.0], method="C-LF")
     txt = s.summary()
     assert "Rambachan" in txt
     assert "ATT" in txt
@@ -379,7 +379,7 @@ def test_sensitivity_result_summary_no_breakdown():
         detail=es,
         model_info={"event_study": es},
     )
-    s = sp.sensitivity_rr(r, Mbar=[0.0, 0.001])
+    s = sp.sensitivity_rr(r, Mbar=[0.0, 0.001], method="C-LF")
     assert not np.isfinite(s.breakdown_mbar)
     txt = s.summary()
     assert "No breakdown" in txt

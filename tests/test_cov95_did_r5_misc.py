@@ -117,7 +117,7 @@ def test_pretrends_power_no_pre_raises():
     from statspai.did.pretrends import pretrends_power
 
     es = _mk_es_result([0, 1, 2], [1.0, 1.1, 1.2], [0.2, 0.2, 0.2])
-    with pytest.raises(ValueError, match="No pre-treatment periods"):
+    with pytest.raises(ValueError, match="pre-treatment"):
         pretrends_power(es)
 
 
@@ -133,7 +133,7 @@ def test_sensitivity_rr_single_pre_slope():
     from statspai.did.pretrends import sensitivity_rr
 
     es = _mk_es_result([-1, 1, 2], [0.05, 1.0, 1.2], [0.1, 0.2, 0.2])
-    s = sensitivity_rr(es, Mbar=[0, 0.05, 0.1])
+    s = sensitivity_rr(es, Mbar=[0, 0.05, 0.1], method="C-LF")
     assert len(s.mbar_grid) == 3
 
 
@@ -141,7 +141,7 @@ def test_sensitivity_rr_no_pre_raises():
     from statspai.did.pretrends import sensitivity_rr
 
     es = _mk_es_result([0, 1, 2], [1.0, 1.1, 1.2], [0.2, 0.2, 0.2])
-    with pytest.raises(ValueError, match="No pre-treatment periods"):
+    with pytest.raises(ValueError, match="pre-treatment"):
         sensitivity_rr(es)
 
 
@@ -157,7 +157,7 @@ def test_sensitivity_rr_plot():
     from statspai.did.pretrends import sensitivity_rr
 
     es = _mk_es_result([-2, -1, 1, 2], [0.05, 0.03, 1.0, 1.2], [0.1, 0.1, 0.2, 0.2])
-    s = sensitivity_rr(es, Mbar=[0, 0.01, 0.05])
+    s = sensitivity_rr(es, Mbar=[0, 0.01, 0.05], method="C-LF")
     ax = s.plot()
     import matplotlib.pyplot as plt
 

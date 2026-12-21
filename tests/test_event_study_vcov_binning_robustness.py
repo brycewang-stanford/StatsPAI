@@ -228,10 +228,10 @@ class TestCovarianceExport:
         _withhold(r_diag)
 
         grid = np.linspace(0.0, 3.0, 3001)
-        s_true = sp.sensitivity_rr(r, Mbar=grid)
+        s_true = sp.sensitivity_rr(r, Mbar=grid, method="C-LF")
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            s_diag = sp.sensitivity_rr(r_diag, Mbar=grid)
+            s_diag = sp.sensitivity_rr(r_diag, Mbar=grid, method="C-LF")
             t_diag = sp.pretrends_test(r_diag, type="wald")
         t_true = sp.pretrends_test(r, type="wald")
 

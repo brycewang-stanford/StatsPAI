@@ -11,6 +11,7 @@ their tooling directly into every event-study object in the library.
 | --- | --- |
 | `sp.honest_did(result, e, m_grid=None, method='smoothness')` | Robust CI at event time `e` across a grid of violation magnitudes `M` |
 | `sp.breakdown_m(result, e, method='smoothness')` | Largest `M*` at which the effect remains significant; `l_vec='average'` / `window=` as in `honest_did` |
+| `sp.sensitivity_rr(result, Mbar=None, method='relative_magnitude')` | The `honest_did` sets over a grid for the average post-period effect (default target), with the first grid value that covers zero |
 
 Both functions are *polymorphic*: since 1.30 they accept any fitted
 event study in the library — `callaway_santanna()` and
@@ -85,6 +86,31 @@ Every `honest_did` table carries the matching call in
 of the table and is stored in `attrs['breakdown_m']`; for the
 test-inverted sets (C-LF, Conditional, C-F) it needs a scan that takes 2
 to 6 times as long, so pass `breakdown=True` or call `breakdown_m`.
+
+## `sensitivity_rr`: a grid view of the same sets
+
+`sp.sensitivity_rr(es)` runs the native `honest_did` sets over a grid
+(`Mbar = linspace(0, 2, n_grid)` under relative magnitudes, the default;
+`method='smoothness'` for `Delta^SD`) and targets the mean of the
+post-period effects unless `e=` or `l_vec=` is given. It also takes raw
+coefficients, like HonestDiD:
+
+```python
+s = sp.sensitivity_rr(betahat, sigma=V, num_pre_periods=3,
+                      Mbar=[0, 0.5, 1, 2], honestdid_method="Conditional")
+s.breakdown_mbar      # first grid value whose set covers zero
+s.table               # the honest_did frame behind it
+```
+
+With `honestdid_method='Conditional'` the sets equal R
+`HonestDiD::createSensitivityResults_relativeMagnitudes` /
+`createSensitivityResults` on the same inputs (same grid points,
+`tests/reference_parity/test_sensitivity_rr_R_parity.py`).
+
+> **⚠️ 1.62.0 correctness fix.** Before 1.62.0 `sensitivity_rr` returned
+> a closed-form linear-extrapolation band labelled `C-LF`, not a
+> Rambachan-Roth set, and its `Mbar` was slack on a fitted slope, not
+> HonestDiD's ratio. `method='C-LF'` still returns that band.
 
 ## Reproducible C-LF intervals
 

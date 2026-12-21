@@ -775,7 +775,7 @@ def test_sensitivity_rr_bad_n_grid_raises(cs_result, bad_n_grid):
 
 def test_sensitivity_rr_nonfinite_se_raises(cs_result):
     with pytest.raises(MethodIncompatibility, match="finite"):
-        sp.sensitivity_rr(_clone(cs_result, se=np.nan))
+        sp.sensitivity_rr(_clone(cs_result, se=np.nan), method="C-LF")
 
 
 def test_sensitivity_rr_collinear_pretrend_raises(cs_result):
@@ -787,7 +787,7 @@ def test_sensitivity_rr_collinear_pretrend_raises(cs_result):
         [one_pre, one_pre, es[es["relative_time"] >= 0]], ignore_index=True
     )
     with pytest.raises(NumericalInstability, match="not identified"):
-        sp.sensitivity_rr(_clone(cs_result, es_new=es_dup))
+        sp.sensitivity_rr(_clone(cs_result, es_new=es_dup), method="C-LF")
 
 
 # ======================================================================

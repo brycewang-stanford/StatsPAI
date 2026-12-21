@@ -725,7 +725,7 @@ def _honest(seed, slope, mbar=(0.0, 0.2)):
         unit="id",
         window=(-4, 3),
     )
-    return es, sp.sensitivity_rr(es, Mbar=list(mbar))
+    return es, sp.sensitivity_rr(es, Mbar=list(mbar), method="C-LF")
 
 
 class TestSensitivityRR:

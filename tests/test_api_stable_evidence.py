@@ -142,7 +142,7 @@ def test_panel_compare_and_sensitivity_rr_contracts():
             )
         }
 
-    sensitivity = sp.sensitivity_rr(EventStudyResult(), Mbar=[0.0, 0.1])
+    sensitivity = sp.sensitivity_rr(EventStudyResult(), Mbar=[0.0, 0.1], method="C-LF")
     assert sensitivity.att == 0.5
     assert sensitivity.mbar_grid.tolist() == [0.0, 0.1]
 
