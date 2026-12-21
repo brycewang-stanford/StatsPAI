@@ -32,6 +32,7 @@ import pandas as pd
 from scipy import stats as _stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _interference_lp as _lp
 from . import _interference_network as _net
 from ._core import _kernel_fn, _kernel_wls_hc1
@@ -384,10 +385,11 @@ def rd_interference(
             bc_covariance=bc_covariance,
         )
     if neighbour_running is None:
-        raise ValueError(
+        raise MethodIncompatibility(
             "rd_interference needs either neighbors= (the network estimator "
             "of Dal Torrione, Arduini and Forastiere) or neighbour_running= "
-            "(a precomputed neighbour score for the two-fit reduced form)"
+            "(a precomputed neighbour score for the two-fit reduced form)",
+            recovery_hint="Pass neighbors= (one list of neighbour row positions per row) for the network estimator, or neighbour_running= for the reduced form.",
         )
     # Reduced form: two one-dimensional local-linear fits.
     df = data[[y, running, neighbour_running]].dropna().reset_index(drop=True)
@@ -468,45 +470,67 @@ def _network_fit(
     bc_covariance: str,
 ) -> RDInterferenceResult:
     if kernel != "triangular":
-        raise ValueError(
+        raise MethodIncompatibility(
             "the network boundary estimator is defined with the triangular "
-            f"kernel only (got kernel={kernel!r})"
+            f"kernel only (got kernel={kernel!r})",
+            recovery_hint="Drop kernel= or pass kernel='triangular' in network mode.",
         )
     if estimator not in ("conventional", "robust"):
-        raise ValueError("estimator must be 'conventional' or 'robust'")
+        raise MethodIncompatibility(
+            "estimator must be 'conventional' or 'robust'",
+            recovery_hint="Pass estimator='conventional' or estimator='robust'.",
+        )
     if bc_covariance not in ("exact", "rddinterf"):
-        raise ValueError("bc_covariance must be 'exact' or 'rddinterf'")
+        raise MethodIncompatibility(
+            "bc_covariance must be 'exact' or 'rddinterf'",
+            recovery_hint="Pass bc_covariance='exact' (default) or 'rddinterf' to reproduce the R package.",
+        )
     if not (isinstance(p, (int, np.integer)) and p >= 0):
-        raise ValueError("p must be a non-negative integer")
+        raise MethodIncompatibility(
+            "p must be a non-negative integer",
+            recovery_hint="Pass p as a whole number such as 1 (local linear).",
+        )
     p = int(p)
     q = p + 1 if q is None else int(q)
     if q < p + 1:
-        raise ValueError("q must be at least p + 1")
+        raise MethodIncompatibility(
+            "q must be at least p + 1",
+            recovery_hint="Leave q=None (p + 1) or pass a q larger than p.",
+        )
     if not math.isfinite(float(cutoff)):
-        raise ValueError("cutoff must be one finite number")
+        raise MethodIncompatibility(
+            "cutoff must be one finite number",
+            recovery_hint="Pass the cutoff of the running variable as one finite number.",
+        )
     cutoff = float(cutoff)
     cmap = _net.parse_contrasts(contrasts)
     if cmap and exposure not in _net.EXPOSURES:
-        raise ValueError(
+        raise MethodIncompatibility(
             "exposure must be one of "
             + ", ".join(repr(e) for e in _net.EXPOSURES)
-            + " when contrasts are given"
+            + " when contrasts are given",
+            recovery_hint="Pass one of the listed exposure mappings with contrasts=.",
         )
     if not (cmap or overall_direct or overall_indirect):
-        raise ValueError(
-            "nothing to estimate: give contrasts or keep an overall effect"
+        raise MethodIncompatibility(
+            "nothing to estimate: give contrasts or keep an overall effect",
+            recovery_hint="Pass contrasts= or leave overall_direct / overall_indirect at True.",
         )
 
     n = len(data)
     Xi = pd.to_numeric(data[running], errors="raise").to_numpy(float)
     if not np.all(np.isfinite(Xi)):
-        raise ValueError(
+        raise DataInsufficient(
             f"{running!r} must be finite for every unit in network mode: the "
-            "rows are the network's nodes, so none can be dropped"
+            "rows are the network's nodes, so none can be dropped",
+            recovery_hint="Fill or impute the running variable for every node; dropping a row would change the network.",
         )
     Y = pd.to_numeric(data[y], errors="raise").to_numpy(float)
     if np.any(np.isinf(Y)):
-        raise ValueError(f"{y!r} contains infinite values")
+        raise DataInsufficient(
+            f"{y!r} contains infinite values",
+            recovery_hint="Replace infinite outcomes with NaN (they are then left out of the fits) or with finite values.",
+        )
     nbrs = _net.parse_neighbors(neighbors, n)
     W = _net.dependency_matrix(dependency, nbrs, n)
     if np.any(W.diagonal() == 0):
@@ -522,8 +546,9 @@ def _network_fit(
         sub_raw = data[subset] if isinstance(subset, str) else subset
         sub = np.asarray(sub_raw)
         if sub.dtype != bool or sub.shape != (n,):
-            raise ValueError(
-                "subset must be a boolean column or mask with one entry per row"
+            raise MethodIncompatibility(
+                "subset must be a boolean column or mask with one entry per row",
+                recovery_hint="Pass subset as a boolean column name or a boolean array of length len(data).",
             )
 
     D = (Xi >= cutoff).astype(float)
@@ -548,7 +573,10 @@ def _network_fit(
         b_use = _net.resolve_bandwidth(b, name)
         for label, val in (("h", h_use), ("b", b_use)):
             if val is not None and not (math.isfinite(val) and val > 0):
-                raise ValueError("bandwidths must be positive finite numbers")
+                raise MethodIncompatibility(
+                    "bandwidths must be positive finite numbers",
+                    recovery_hint="Pass h= and b= as positive numbers, or leave them None to select them from the data.",
+                )
         h_val = h_use if h_use is not None else (auto["h"] if auto else np.nan)
         b_val = b_use if b_use is not None else (auto["b"] if auto else np.nan)
         row: Dict[str, Any] = {c: np.nan for c in _COLUMNS}

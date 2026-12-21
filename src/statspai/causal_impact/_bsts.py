@@ -47,6 +47,8 @@ import numpy as np
 import pandas as pd
 from scipy import special
 
+from ..exceptions import DataInsufficient
+
 #: ``CausalImpact`` 1.4.1 constants (``kLocalLevelPriorSampleSize`` etc.)
 LEVEL_PRIOR_SAMPLE_SIZE = 32.0
 EXPECTED_MODEL_SIZE = 3.0
@@ -111,7 +113,10 @@ def suggest_burn(
     niter = loglik.shape[0]
     cut = int(np.round(proportion * niter))  # half to even, as R round()
     if cut < 1:
-        raise ValueError("suggest_burn: proportion * niter rounds to 0")
+        raise DataInsufficient(
+            "suggest_burn: proportion * niter rounds to 0",
+            recovery_hint="Run more iterations (niter=) or pass burnin= yourself.",
+        )
     thresh = float(np.quantile(loglik[niter - cut :], quantile))
     hit = np.flatnonzero(loglik >= thresh)
     burn = int(hit[0]) if hit.size else 0

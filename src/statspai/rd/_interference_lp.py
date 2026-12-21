@@ -20,6 +20,8 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 
+from ..exceptions import MethodIncompatibility
+
 _EPS = float(np.finfo(float).eps)
 
 
@@ -127,7 +129,10 @@ def estimate_bc(
     The two agree when no dependency link crosses the cutoff.
     """
     if q < p + 1:
-        raise ValueError("q must be at least p + 1.")
+        raise MethodIncompatibility(
+            "q must be at least p + 1.",
+            recovery_hint="Pass q larger than p (q = p + 1 is the usual choice).",
+        )
     n = Y.size
     if n == 0:
         raise _FitFailed("no non-missing observations")

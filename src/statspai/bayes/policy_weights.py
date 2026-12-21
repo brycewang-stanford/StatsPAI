@@ -515,10 +515,16 @@ def policy_weight_marginal(
                 ],
             )
         if not (0.0 <= u_star <= 1.0):
-            raise ValueError(f"u_star must be in [0, 1]; got {u_star}")
+            raise MethodIncompatibility(
+                f"u_star must be in [0, 1]; got {u_star}",
+                recovery_hint="Pass u_star as a point of the unit interval.",
+            )
         bw = 0.05 if bandwidth is None else float(bandwidth)
         if bw <= 0:
-            raise ValueError(f"bandwidth must be positive; got {bandwidth}")
+            raise MethodIncompatibility(
+                f"bandwidth must be positive; got {bandwidth}",
+                recovery_hint="Pass a positive bandwidth or leave it None (0.05).",
+            )
 
         u_lo = max(0.0, u_star - bw)
         u_hi = min(1.0, u_star + bw)
@@ -545,7 +551,10 @@ def policy_weight_marginal(
             ],
         )
     if bandwidth is not None and not bandwidth > 0:
-        raise ValueError(f"bandwidth must be positive; got {bandwidth}")
+        raise MethodIncompatibility(
+            f"bandwidth must be positive; got {bandwidth}",
+            recovery_hint="Pass a positive bandwidth or leave it None to select it from the scores.",
+        )
     sample = _propensity_sample(propensity)
     lam, policy_name = _lambda_fn(policy, link)
     lam_p = np.asarray(lam(sample), dtype=float)

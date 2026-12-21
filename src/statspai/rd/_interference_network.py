@@ -19,6 +19,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..exceptions import DataInsufficient, MethodIncompatibility
+
 #: Exposure mappings of rddinterf 0.1.0, with the same spelling.
 EXPOSURES = ("one.treated", "sum.treated", "frac.treated", "majority")
 
@@ -50,9 +52,10 @@ def parse_neighbors(neighbors: Any, n: int) -> List[np.ndarray]:
             "row of data, or an n x n adjacency matrix"
         )
     if len(neighbors) != n:
-        raise ValueError(
+        raise DataInsufficient(
             f"neighbors has {len(neighbors)} entries but data has {n} rows; "
-            "give one list of 0-based row positions per row"
+            "give one list of 0-based row positions per row",
+            recovery_hint="Give neighbors= one entry per row of data, in the same order as the rows.",
         )
     out = []
     for i, nb in enumerate(neighbors):
@@ -65,9 +68,10 @@ def parse_neighbors(neighbors: Any, n: int) -> List[np.ndarray]:
             or np.any(arr < 0)
             or np.any(arr >= n)
         ):
-            raise ValueError(
+            raise MethodIncompatibility(
                 f"neighbors[{i}] must hold 0-based row positions between 0 "
-                f"and {n - 1}"
+                f"and {n - 1}",
+                recovery_hint="Use 0-based row positions (not ids) in neighbors=; map ids to positions first.",
             )
         out.append(arr.astype(np.int64))
     return out
@@ -120,15 +124,22 @@ def _as_csr(M: Any, n: int, name: str) -> Any:
     else:
         arr = np.asarray(M, dtype=float)
         if arr.ndim != 2:
-            raise ValueError(f"{name} must be a square matrix")
+            raise MethodIncompatibility(
+                f"{name} must be a square matrix",
+                recovery_hint="Pass the matrix as an n x n array or scipy sparse matrix.",
+            )
         A = sparse.csr_matrix(arr)
     if A.shape != (n, n):
-        raise ValueError(
+        raise DataInsufficient(
             f"{name} must be {n} x {n} (one row and column per row of data), "
-            f"got {A.shape[0]} x {A.shape[1]}"
+            f"got {A.shape[0]} x {A.shape[1]}",
+            recovery_hint="Build the matrix with one row and one column per row of data.",
         )
     if A.nnz and not np.all(np.isfinite(A.data)):
-        raise ValueError(f"{name} must not contain missing or infinite values")
+        raise DataInsufficient(
+            f"{name} must not contain missing or infinite values",
+            recovery_hint="Replace missing or infinite entries of the matrix with finite weights (0 for no link).",
+        )
     A.sort_indices()
     return A
 
@@ -159,7 +170,10 @@ def neighbourhood_treatment(
         elif exposure == "majority":
             G[i] = (1.0 if s >= math.ceil(m / 2) else 0.0) if m else np.nan
         else:  # pragma: no cover - validated by the caller
-            raise ValueError(f"Unsupported exposure {exposure!r}")
+            raise MethodIncompatibility(
+                f"Unsupported exposure {exposure!r}",
+                recovery_hint="Pass exposure='one.treated', 'sum.treated', 'frac.treated' or 'majority'.",
+            )
     return G
 
 
@@ -174,7 +188,10 @@ def codimension(
     dpart = float(d != dprime)
     if exposure in ("one.treated", "majority"):
         if exposure == "majority" and (g not in (0, 1) or gprime not in (0, 1)):
-            raise ValueError("For majority exposure, g and gprime must be 0 or 1.")
+            raise MethodIncompatibility(
+                "For majority exposure, g and gprime must be 0 or 1.",
+                recovery_hint="Under exposure='majority' write the neighbour treatment g as 0 or 1 in contrasts=.",
+            )
         return dpart + float(g != gprime)
     if exposure == "sum.treated":
         return dpart + abs(g - gprime)
@@ -183,7 +200,10 @@ def codimension(
         if abs(k - round(k)) > _FRAC_TOL or abs(kp - round(kp)) > _FRAC_TOL:
             return float("nan")
         return dpart + abs(int(round(k)) - int(round(kp)))
-    raise ValueError(f"Unsupported exposure {exposure!r}")  # pragma: no cover
+    raise MethodIncompatibility(
+        f"Unsupported exposure {exposure!r}",
+        recovery_hint="Pass exposure='one.treated', 'sum.treated', 'frac.treated' or 'majority'.",
+    )  # pragma: no cover
 
 
 def boundary_description(
@@ -281,7 +301,10 @@ def _neighbour_distance2(
         q = math.ceil(m / 2)
         dg = _dist_count_boundary(v, q, q - 1)
     else:  # pragma: no cover - validated by the caller
-        raise ValueError(f"Unsupported exposure {exposure!r}")
+        raise MethodIncompatibility(
+            f"Unsupported exposure {exposure!r}",
+            recovery_hint="Pass exposure='one.treated', 'sum.treated', 'frac.treated' or 'majority'.",
+        )
     return dg * dg
 
 
@@ -336,24 +359,30 @@ def parse_contrasts(
     if contrasts is None:
         return {}
     if not isinstance(contrasts, Mapping) or not contrasts:
-        raise ValueError(
+        raise MethodIncompatibility(
             "contrasts must be a non-empty dict {name: [[d, g], [d', g']]}, "
-            "the treated effective treatment first"
+            "the treated effective treatment first",
+            recovery_hint="Pass contrasts as {name: [[d, g], [d', g']]} with the treated effective treatment first.",
         )
     out: Dict[str, Tuple[float, float, float, float]] = {}
     for name, val in contrasts.items():
         if not isinstance(name, str) or not name:
-            raise ValueError("contrast names must be non-empty strings")
+            raise MethodIncompatibility(
+                "contrast names must be non-empty strings",
+                recovery_hint="Name each contrast with a non-empty string.",
+            )
         if name in ("ov_direct", "ov_indirect"):
-            raise ValueError(
-                f"contrast name {name!r} is reserved for the overall effects"
+            raise MethodIncompatibility(
+                f"contrast name {name!r} is reserved for the overall effects",
+                recovery_hint="Rename the contrast; ov_direct and ov_indirect are the overall effects.",
             )
         try:
             (d, g), (dp, gp) = val
             vals = tuple(float(x) for x in (d, g, dp, gp))
         except (TypeError, ValueError):
-            raise ValueError(
-                f"contrast {name!r} must be [[d, g], [d', g']] with numbers"
+            raise MethodIncompatibility(
+                f"contrast {name!r} must be [[d, g], [d', g']] with numbers",
+                recovery_hint="Write each contrast as [[d, g], [d', g']] with numeric d and g.",
             ) from None
         out[name] = vals  # type: ignore[assignment]
     return out

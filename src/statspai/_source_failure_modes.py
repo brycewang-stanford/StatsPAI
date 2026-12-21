@@ -2013,6 +2013,13 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "menbreg / meglm gamma).",
         },
     ],
+    "impactplot": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Plot the result returned by sp.causal_impact().",
+            "symptom": "No detail table. Use causal_impact() result.",
+        }
+    ],
     "influence_measures": [
         {
             "exception": "statspai.DataInsufficient",

@@ -213461,6 +213461,96 @@
   },
   {
     "alias_of": null,
+    "alternatives": [],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [],
+    "category": "causal",
+    "cost_profile": "",
+    "description": "Causal Impact visualization (Google-style 3-panel plot).",
+    "evidence": {
+      "grade": null,
+      "grade_basis": "no numerical evidence",
+      "module_id": null,
+      "reference": "",
+      "reference_versions": {},
+      "sides": [],
+      "source": null,
+      "status": "unverified",
+      "tests": [],
+      "tolerance": ""
+    },
+    "example": "fig, axes = sp.impactplot(result, type='all')",
+    "failure_modes": [
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Plot the result returned by sp.causal_impact().",
+        "symptom": "No detail table. Use causal_impact() result."
+      }
+    ],
+    "inherits_from": null,
+    "limitations": [],
+    "name": "impactplot",
+    "not_recommended_when": [],
+    "pre_conditions": [],
+    "provenance": {
+      "example": "docstring",
+      "failure_modes": "source",
+      "returns": "docstring"
+    },
+    "reference": "",
+    "returns": {
+      "class": null,
+      "description": "(fig, ax) or (fig, axes)",
+      "fields": {}
+    },
+    "signature": {
+      "description": "Causal Impact visualization (Google-style 3-panel plot).",
+      "name": "impactplot",
+      "parameters": {
+        "properties": {
+          "ax": {
+            "description": "Only for single-panel types.",
+            "type": "string"
+          },
+          "figsize": {
+            "default": [
+              12,
+              9
+            ],
+            "description": "figsize parameter (tuple[float, float]).",
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "result": {
+            "description": "Result from ``causal_impact()``.",
+            "type": "string"
+          },
+          "title": {
+            "description": "title parameter (Optional[str]).",
+            "type": "string"
+          },
+          "type": {
+            "default": "all",
+            "description": "'all': 3-panel (original + pointwise + cumulative). 'original': actual vs counterfactual. 'pointwise': pointwise causal effect. 'cumulative': cumulative effect.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": null,
+    "validation_notes": [],
+    "validation_status": "api_stable"
+  },
+  {
+    "alias_of": null,
     "alternatives": [
       "sp.frontdoor",
       "sp.gformula_mc"

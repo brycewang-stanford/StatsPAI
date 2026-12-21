@@ -27360,7 +27360,7 @@
     "name": "ida"
   },
   {
-    "description": "Causal Impact visualization (Google-style 3-panel plot).",
+    "description": "Causal Impact visualization (Google-style 3-panel plot). Failure modes: No detail table. Use causal_impact() result -> Plot the result returned by sp.causal_impact().",
     "input_schema": {
       "properties": {
         "ax": {

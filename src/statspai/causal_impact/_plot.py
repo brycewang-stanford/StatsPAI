@@ -5,6 +5,7 @@ from typing import Any, Optional
 import numpy as np
 
 from ..core.results import CausalResult
+from ..exceptions import MethodIncompatibility
 
 
 def impactplot(
@@ -66,7 +67,10 @@ def impactplot(
     mi = result.model_info
     detail = result.detail
     if detail is None or "actual" not in detail.columns:
-        raise ValueError("No detail table. Use causal_impact() result.")
+        raise MethodIncompatibility(
+            "No detail table. Use causal_impact() result.",
+            recovery_hint="Plot the result returned by sp.causal_impact().",
+        )
 
     times = detail["time"].values
     actual = detail["actual"].values
