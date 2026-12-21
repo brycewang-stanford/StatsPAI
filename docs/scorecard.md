@@ -88,17 +88,17 @@ they are reported, not removed.
 
 Both sides read the same input file (SHA-256 checked), run on one
 thread, and are timed in the same session; the table shows the
-largest size measured. Timings were taken on StatsPAI 1.46.7;
+largest size measured. Timings were taken on StatsPAI 1.61.0;
 they are re-measured when a paper is re-anchored, not on every
 release. Full tables, including the agreement of the two answers:
 [`tests/perf/results/perf_table.md`](https://github.com/brycewang-stanford/StatsPAI/blob/main/tests/perf/results/perf_table.md).
 
 | Task | Reference | n | StatsPAI (s) | Reference (s) | Result |
 | --- | --- | ---: | ---: | ---: | --- |
-| HDFE, two absorbed FE | `fixest::feols` | 1,000,000 | 0.0311 | 0.0750 | StatsPAI 2.4x faster |
-| CS-DiD ATT(g,t) + aggregation | `did::att_gt` | 125,000 | 0.0364 | 0.0790 | StatsPAI 2.2x faster |
-| Synthetic control (ADH) | `Synth::synth` | 100 | 1.2946 | 4.4680 | StatsPAI 3.5x faster |
-| DML PLR, linear learners, 5 folds | `DoubleML (Python)` | 10,000 | 0.0082 | 0.0087 | tie |
+| HDFE, two absorbed FE | `fixest::feols` | 1,000,000 | 0.0309 | 0.0740 | StatsPAI 2.4x faster |
+| CS-DiD ATT(g,t) + aggregation | `did::att_gt` | 125,000 | 0.0310 | 0.0810 | StatsPAI 2.6x faster |
+| Synthetic control (ADH) | `Synth::synth` | 100 | 1.2976 | 4.5930 | StatsPAI 3.5x faster |
+| DML PLR, linear learners, 5 folds | `DoubleML (Python)` | 10,000 | 0.0084 | 0.0085 | tie |
 
 ## 4. Known gaps
 
