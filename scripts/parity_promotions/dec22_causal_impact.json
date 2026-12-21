@@ -1,0 +1,34 @@
+{
+ "causal_impact": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bsts with the model CausalImpact 1.4.1 builds (ConstructModel: standardised data, local level with SdPrior(0.01 sdy, 32, upper sdy), spike-and-slab regression with expected model size 3, expected R2 0.8, prior df 50) and CausalImpact's own CompilePosteriorInferences, seed varied (T3: MCMC on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "CausalImpact": "1.4.1",
+   "bsts": "0.9.11",
+   "Boom": "0.9.17",
+   "BoomSpikeSlab": "1.2.7",
+   "Stata": "18 (causalimpact, SSC Distribution-Date 20260805; screen only)"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1000 + 100000 k, 10000 iterations: posterior means within 0.1 posterior sd (interval limits within 0.1 sd of the effect, probabilities within 0.1 sqrt(q (1 - q))) and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run. Deterministic pieces at 1e-9",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_impact_bsts.py",
+   "tests/reference_parity/_fixtures/ci_bsts_pins_R.json",
+   "tests/reference_parity/_fixtures/ci_bsts_ll_R.json",
+   "tests/reference_parity/_fixtures/ci_bsts_ll_py.json",
+   "tests/reference_parity/_fixtures/ci_bsts_reg2_R.json",
+   "tests/reference_parity/_fixtures/ci_bsts_reg2_py.json",
+   "tests/reference_parity/_fixtures/ci_bsts_ss6_R.json",
+   "tests/reference_parity/_fixtures/ci_bsts_ss6_py.json",
+   "tests/reference_parity/_fixtures/ci_bsts_ll_Stata.csv",
+   "tests/reference_parity/_fixtures/ci_bsts_reg2_Stata.csv",
+   "tests/reference_parity/_fixtures/ci_bsts_ss6_Stata.csv"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled, method='bsts' (the default since 1.62; method='plugin' keeps the old model, outcome class 6 against CausalImpact). CausalImpact hard-codes seed = 1 in its bsts() call, so the R side rebuilds that call with the seed varied; at seed 1 the rebuilt call reproduces CausalImpact() exactly (checked in the generator). Three committed series: no controls (80 dates), two controls (100), six controls with the spike-and-slab selection active (prior inclusion 3/7, one weak and three noise controls). Compared per case: absolute effect (mean, sd, interval limits), relative effect (mean, sd), tail-area probability, sigma_obs and sigma_level (mean, sd), every coefficient (mean, sd) and inclusion probability. Against R every quantity passes: largest upper bounds 0.044 posterior sd on the means (inclusion of the weak control), 0.086 on the log sd ratio (the sd of a control included in 1 percent of draws). Deterministic pieces against the objects R builds, 1e-9 (all land below 3e-13): standardisation, every prior constant, the per-iteration Kalman log-likelihood of bsts, SuggestBurn, and CausalImpact's summary table compiled from R's own posterior samples. Stata causalimpact, same protocol: every quantity passes except one, the posterior sd of that 1 percent noise control (log sd bound 0.107; R against Stata gives 0.067), so Stata is a screen, not a grade; a first Stata run passed t and y as covariates by a do-file bug and was discarded before any comparison. S screen at the defaults (niter 1000, one run each): average effect within 0.06 posterior sd of R CausalImpact() on all three series, Stata within 0.10. Not covered: nseasons, dynamic.regression, standardize.data = FALSE."
+ }
+}

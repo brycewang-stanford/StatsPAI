@@ -8308,15 +8308,17 @@ def _build_registry() -> None:
             name="causal_impact",
             category="panel",
             description=(
-                "Causal impact of an intervention on a time series: pre-period OLS on "
-                "the covariate series with an AR(1) latent state (Kalman filter), "
-                "post-period counterfactual forecasts and frequentist prediction "
-                "intervals for pointwise, average and cumulative effects. The "
-                "intervals include the estimation of the regression (REML "
-                "AR(1)+noise error model) and, for the average / cumulative "
-                "effect, of that error model (bias-corrected parametric "
-                "bootstrap-t critical value). Not the Bayesian structural "
-                "time-series model of R CausalImpact."
+                "Causal impact of an intervention on a time series. Default "
+                "method='bsts': the model of R CausalImpact 1.4.1 -- Bayesian "
+                "local level + spike-and-slab regression on the control series, "
+                "fitted by MCMC on standardised data with CausalImpact's priors "
+                "and burn-in rule; posterior mean, sd, interval, relative effect "
+                "and tail-area probability of the average and cumulative effect "
+                "(seed-replication equivalent to R bsts and Stata causalimpact, "
+                "T3). method='plugin': pre-period OLS with an AR(1) latent state "
+                "(Kalman filter) and frequentist prediction intervals that carry "
+                "the estimation of the regression and of the error model (the "
+                "default up to 1.61)."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -8333,20 +8335,69 @@ def _build_registry() -> None:
                     "int",
                     False,
                     199,
-                    "Parametric-bootstrap draws per pass (two passes) for the "
-                    "critical value of the average / cumulative effect; 0 uses "
-                    "the t quantile alone (shorter intervals with few "
-                    "pre-periods and a persistent error). Otherwise >= 19.",
+                    "plugin only: parametric-bootstrap draws per pass (two "
+                    "passes) for the critical value of the average / cumulative "
+                    "effect; 0 uses the t quantile alone (shorter intervals with "
+                    "few pre-periods and a persistent error). Otherwise >= 19.",
+                ),
+                ParamSpec(
+                    "covariates",
+                    "list[str]",
+                    False,
+                    None,
+                    "Control series unaffected by the intervention; None for a "
+                    "local level without regression.",
+                ),
+                ParamSpec(
+                    "alpha",
+                    "float",
+                    False,
+                    0.05,
+                    "Level of the posterior (bsts) or prediction (plugin) intervals.",
                 ),
                 ParamSpec(
                     "seed",
                     "int",
                     False,
                     0,
-                    "Seed of the bootstrap draws (results are reproducible).",
+                    "Seed of the MCMC run (bsts) or of the bootstrap draws "
+                    "(plugin); results are reproducible.",
+                ),
+                ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    "bsts",
+                    "'bsts' (R CausalImpact's Bayesian structural time series) or "
+                    "'plugin' (regression + AR(1) state, the default up to 1.61).",
+                    enum=["bsts", "plugin"],
+                ),
+                ParamSpec(
+                    "niter",
+                    "int",
+                    False,
+                    1000,
+                    "bsts only: MCMC iterations, burn-in included (>= 10; below "
+                    "1000 warns), as CausalImpact's niter.",
+                ),
+                ParamSpec(
+                    "burnin",
+                    "int",
+                    False,
+                    None,
+                    "bsts only: iterations discarded; None applies "
+                    "bsts::SuggestBurn(0.1, .).",
+                ),
+                ParamSpec(
+                    "prior_level_sd",
+                    "float",
+                    False,
+                    0.01,
+                    "bsts only: prior guess of the local-level innovation sd in "
+                    "pre-period sds of y (CausalImpact prior.level.sd).",
                 ),
             ],
-            returns="CausalImpactEstimator result",
+            returns="CausalResult",
             example=(
                 'sp.causal_impact(df, y="sales", time="date", '
                 'intervention_time="2020-03-15")'

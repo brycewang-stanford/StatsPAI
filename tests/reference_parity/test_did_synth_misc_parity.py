@@ -32,12 +32,14 @@ spillover_did
     recomputed independently in R from the coordinates.
 
 causal_impact
-    ``sp.causal_impact`` is a frequentist regression + AR(1) state-space model
-    with plug-in parameters; R ``CausalImpact`` is a Bayesian local-level +
-    spike-and-slab regression fitted by MCMC (``bsts`` with a hard-coded
-    ``seed = 1``). Same estimand, different model: not a parity target
-    (outcome class 6). What *is* pinned is the deterministic chain
-    ``sp.causal_impact`` actually runs -- the plug-in parameters from their
+    ``sp.causal_impact(method="plugin")`` is a frequentist regression + AR(1)
+    state-space model with plug-in parameters; R ``CausalImpact`` is a
+    Bayesian local-level + spike-and-slab regression fitted by MCMC (``bsts``
+    with a hard-coded ``seed = 1``). Same estimand, different model: not a
+    parity target (outcome class 6). The default ``method="bsts"`` is that
+    model, checked by seed replication in ``test_causal_impact_bsts.py``.
+    What *is* pinned here is the deterministic chain
+    ``method="plugin"`` runs -- the plug-in parameters from their
     closed forms (``lm`` / ``cor`` / ``sd``) and the Kalman filter/forecast
     against ``KFAS::KFS`` -- plus a reference-free identity for the
     standard error of the average effect (dense Gaussian conditioning).
@@ -228,7 +230,12 @@ def test_spillover_staggered_ring_onsets():
 def impact():
     ci = pd.read_csv(_FIX / "did_synth_misc_impact.csv")
     res = sp.causal_impact(
-        ci, y="y", time="t", intervention_time=71, covariates=["x1", "x2"]
+        ci,
+        y="y",
+        time="t",
+        intervention_time=71,
+        covariates=["x1", "x2"],
+        method="plugin",
     )
     return ci, res
 
@@ -293,8 +300,9 @@ def test_causal_impact_se_is_dense_gaussian_conditional(impact):
 def test_causal_impact_reference_is_a_different_model():
     """Evidence for outcome class 6, not a parity claim: R CausalImpact's
     posterior point estimate is seed-invariant (bsts runs with a hard-coded
-    seed = 1; the R seed only moves the posterior-predictive draws), so a
-    multi-seed Monte Carlo comparison is not available either."""
+    seed = 1; the R seed only moves the posterior-predictive draws), so the
+    seed-replication study of method="bsts" calls bsts directly with the
+    model CausalImpact builds (test_causal_impact_bsts.py)."""
     runs = R["causalimpact_evidence"]
     assert len({r["avg_abs_effect"] for r in runs}) == 1
     assert len({r["avg_abs_effect_sd"] for r in runs}) > 1

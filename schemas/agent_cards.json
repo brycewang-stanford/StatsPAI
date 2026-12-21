@@ -12388,23 +12388,40 @@
     ],
     "category": "panel",
     "cost_profile": "",
-    "description": "Causal impact of an intervention on a time series: pre-period OLS on the covariate series with an AR(1) latent state (Kalman filter), post-period counterfactual forecasts and frequentist prediction intervals for pointwise, average and cumulative effects. The intervals include the estimation of the regression (REML AR(1)+noise error model) and, for the average / cumulative effect, of that error model (bias-corrected parametric bootstrap-t critical value). Not the Bayesian structural time-series model of R CausalImpact. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Causal impact of an intervention on a time series. Default method='bsts': the model of R CausalImpact 1.4.1 -- Bayesian local level + spike-and-slab regression on the control series, fitted by MCMC on standardised data with CausalImpact's priors and burn-in rule; posterior mean, sd, interval, relative effect and tail-area probability of the average and cumulative effect (seed-replication equivalent to R bsts and Stata causalimpact, T3). method='plugin': pre-period OLS with an AR(1) latent state (Kalman filter) and frequentist prediction intervals that carry the estimation of the regression and of the error model (the default up to 1.61). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R bsts with the model CausalImpact 1.4.1 builds (ConstructModel: standardised data, local level with SdPrior(0.01 sdy, 32, upper sdy), spike-and-slab regression with expected model size 3, expected R2 0.8, prior df 50) and CausalImpact's own CompilePosteriorInferences, seed varied (T3: MCMC on both sides)",
+      "reference_versions": {
+        "Boom": "0.9.17",
+        "BoomSpikeSlab": "1.2.7",
+        "CausalImpact": "1.4.1",
+        "R": "R version 4.5.2 (2025-10-31)",
+        "Stata": "18 (causalimpact, SSC Distribution-Date 20260805; screen only)",
+        "bsts": "0.9.11"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_causal_impact_uncertainty.py",
-        "tests/reference_parity/test_did_synth_misc_parity.py"
+        "tests/reference_parity/test_causal_impact_bsts.py",
+        "tests/reference_parity/_fixtures/ci_bsts_pins_R.json",
+        "tests/reference_parity/_fixtures/ci_bsts_ll_R.json",
+        "tests/reference_parity/_fixtures/ci_bsts_ll_py.json",
+        "tests/reference_parity/_fixtures/ci_bsts_reg2_R.json",
+        "tests/reference_parity/_fixtures/ci_bsts_reg2_py.json",
+        "tests/reference_parity/_fixtures/ci_bsts_ss6_R.json",
+        "tests/reference_parity/_fixtures/ci_bsts_ss6_py.json",
+        "tests/reference_parity/_fixtures/ci_bsts_ll_Stata.csv",
+        "tests/reference_parity/_fixtures/ci_bsts_reg2_Stata.csv",
+        "tests/reference_parity/_fixtures/ci_bsts_ss6_Stata.csv"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1000 + 100000 k, 10000 iterations: posterior means within 0.1 posterior sd (interval limits within 0.1 sd of the effect, probabilities within 0.1 sqrt(q (1 - q))) and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run. Deterministic pieces at 1e-9"
     },
     "example": "import numpy as np, pandas as pd\nrng = np.random.default_rng(0)\nT = 100\nx = np.cumsum(rng.normal(size=T))\ny = 1 + 0.8 * x + rng.normal(size=T)\ny[70:] += 2.0\ndf = pd.DataFrame({'t': np.arange(T), 'y': y, 'x': x})\nr = sp.causal_impact(df, y='y', time='t', intervention_time=70, covariates=['x'])",
     "failure_modes": [
@@ -12436,7 +12453,7 @@
     "reference": "Brodersen et al. (2015) [@brodersen2015inferring]",
     "returns": {
       "class": "CausalResult",
-      "description": "CausalImpactEstimator result",
+      "description": "CausalResult",
       "fields": {
         "alpha": "float",
         "att": "Any",
@@ -12464,24 +12481,26 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "Causal impact of an intervention on a time series: pre-period OLS on the covariate series with an AR(1) latent state (Kalman filter), post-period counterfactual forecasts and frequentist prediction intervals for pointwise, average and cumulative effects. The intervals include the estimation of the regression (REML AR(1)+noise error model) and, for the average / cumulative effect, of that error model (bias-corrected parametric bootstrap-t critical value). Not the Bayesian structural time-series model of R CausalImpact. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Causal impact of an intervention on a time series. Default method='bsts': the model of R CausalImpact 1.4.1 -- Bayesian local level + spike-and-slab regression on the control series, fitted by MCMC on standardised data with CausalImpact's priors and burn-in rule; posterior mean, sd, interval, relative effect and tail-area probability of the average and cumulative effect (seed-replication equivalent to R bsts and Stata causalimpact, T3). method='plugin': pre-period OLS with an AR(1) latent state (Kalman filter) and frequentist prediction intervals that carry the estimation of the regression and of the error model (the default up to 1.61). Validation: certified parity evidence.",
       "name": "causal_impact",
       "parameters": {
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for the (frequentist) prediction intervals.",
-            "type": "number",
-            "x-statspai-source": "signature"
+            "description": "Level of the posterior (bsts) or prediction (plugin) intervals.",
+            "type": "number"
+          },
+          "burnin": {
+            "description": "bsts only: iterations discarded; None applies bsts::SuggestBurn(0.1, .).",
+            "type": "integer"
           },
           "covariates": {
-            "description": "Control time series (not affected by the intervention). If None, uses a local-level model without covariates.",
+            "description": "Control series unaffected by the intervention; None for a local level without regression.",
             "items": {
               "type": "string"
             },
             "type": "array",
-            "x-statspai-role": "columns",
-            "x-statspai-source": "signature"
+            "x-statspai-role": "columns"
           },
           "data": {
             "description": "Time-series data (one row per time period).",
@@ -12492,19 +12511,38 @@
             "description": "Date/index of intervention",
             "type": "string"
           },
+          "method": {
+            "default": "bsts",
+            "description": "'bsts' (R CausalImpact's Bayesian structural time series) or 'plugin' (regression + AR(1) state, the default up to 1.61).",
+            "enum": [
+              "bsts",
+              "plugin"
+            ],
+            "type": "string"
+          },
           "n_boot": {
             "default": 199,
-            "description": "Parametric-bootstrap draws per pass (two passes) for the critical value of the average / cumulative effect; 0 uses the t quantile alone (shorter intervals with few pre-periods and a persistent error). Otherwise >= 19.",
+            "description": "plugin only: parametric-bootstrap draws per pass (two passes) for the critical value of the average / cumulative effect; 0 uses the t quantile alone (shorter intervals with few pre-periods and a persistent error). Otherwise >= 19.",
             "type": "integer"
           },
           "n_seasons": {
-            "description": "Accepted for API compatibility but currently not used: the model has no seasonal component.",
+            "description": "Accepted for API compatibility but not used by either method: there is no seasonal component (``CausalImpact``'s ``nseasons`` is not implemented); a value > 1 warns.",
             "type": "integer",
             "x-statspai-source": "signature"
           },
+          "niter": {
+            "default": 1000,
+            "description": "bsts only: MCMC iterations, burn-in included (>= 10; below 1000 warns), as CausalImpact's niter.",
+            "type": "integer"
+          },
+          "prior_level_sd": {
+            "default": 0.01,
+            "description": "bsts only: prior guess of the local-level innovation sd in pre-period sds of y (CausalImpact prior.level.sd).",
+            "type": "number"
+          },
           "seed": {
             "default": 0,
-            "description": "Seed of the bootstrap draws (results are reproducible).",
+            "description": "Seed of the MCMC run (bsts) or of the bootstrap draws (plugin); results are reproducible.",
             "type": "integer"
           },
           "time": {
@@ -12536,10 +12574,12 @@
     "stability": "stable",
     "typical_n_min": 30,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_causal_impact_uncertainty.py",
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R bsts with the model CausalImpact 1.4.1 builds (ConstructModel: standardised data, local level with SdPrior(0.01 sdy, 32, upper sdy), spike-and-slab regression with expected model size 3, expected R2 0.8, prior df 50) and CausalImpact's own CompilePosteriorInferences, seed varied (T3: MCMC on both sides) [Boom 0.9.17, BoomSpikeSlab 1.2.7, CausalImpact 1.4.1, R version 4.5.2 (2025-10-31), Stata 18 (causalimpact, SSC Distribution-Date 20260805; screen only), bsts 0.9.11]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1000 + 100000 k, 10000 iterations: posterior means within 0.1 posterior sd (interval limits within 0.1 sd of the effect, probabilities within 0.1 sqrt(q (1 - q))) and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run. Deterministic pieces at 1e-9 -- tests/reference_parity/test_causal_impact_bsts.py",
+      "tests/reference_parity/test_causal_impact_uncertainty.py",
+      "tests/reference_parity/test_did_synth_misc_parity.py",
       "API/unit contract evidence: tests/test_causal_impact.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,

@@ -163,15 +163,16 @@ def test_synth_experimental_design_picks_the_same_units(c):
         np.testing.assert_allclose(res.weights[u], w, atol=1e-7)
 
 
+@pytest.mark.parametrize("method", ["bsts", "plugin"])
 @pytest.mark.parametrize("c", FACTORS, ids=IDS)
-def test_causal_impact_scales(c):
+def test_causal_impact_scales(c, method):
     r = np.random.default_rng(4)
     e = np.zeros(60)
     for t in range(1, 60):
         e[t] = 0.7 * e[t - 1] + r.normal(0, 0.3)
     x = np.sin(np.arange(60) / 4.0)
     frame = pd.DataFrame(dict(t=range(60), x=x, y=10 + x + e))
-    kw = dict(y="y", time="t", intervention_time=45, covariates=["x"])
+    kw = dict(y="y", time="t", intervention_time=45, covariates=["x"], method=method)
     base = sp.causal_impact(frame, **kw)
     _same(sp.causal_impact(frame.assign(y=frame.y * c), **kw), base, c)
     _same(sp.causal_impact(frame.assign(x=frame.x * c), **kw), base)

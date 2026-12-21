@@ -2,11 +2,20 @@
 Causal Impact: structural time-series intervention analysis.
 
 Given a time series that experienced an intervention, estimates the causal
-effect by forecasting a counterfactual from covariates (control series)
-with a regression + AR(1) state-space model fit on the pre-intervention
-period.
+effect by predicting a counterfactual from covariates (control series) with
+a model fit on the pre-intervention period.
 
-The model (frequentist, plug-in parameters):
+``method="bsts"`` (default since 1.62.0) is the model of R ``CausalImpact``
+1.4.1 (Brodersen et al., 2015): a Bayesian local level plus a spike-and-slab
+regression on the control series, fitted by MCMC on data standardised with
+the pre-period moments, with ``CausalImpact``'s priors, burn-in rule and
+posterior summaries (``_bsts.py``). It is checked by seed-replication
+equivalence (T3) against R ``bsts`` with the model ``CausalImpact`` builds
+and against Stata ``causalimpact``
+(``tests/reference_parity/test_causal_impact_bsts.py``).
+
+``method="plugin"`` (the default up to 1.61) is a frequentist regression with
+an AR(1) latent state and plug-in parameters:
 
     y_t = x_t' beta + s_t + eps_t,   eps_t ~ N(0, sigma_obs^2)
     s_t = rho * s_{t-1} + eta_t,     eta_t ~ N(0, sigma_state^2)
@@ -16,18 +25,13 @@ OLS residuals, ``sigma_obs`` their standard deviation and
 ``sigma_state = sigma_obs * sqrt(1 - rho^2)``; the Kalman filter then
 forecasts the post period. The filter step is pinned to ``KFAS::KFS`` in
 ``tests/reference_parity/test_did_synth_misc_parity.py``. The standard
-errors add parameter uncertainty (``_uncertainty.py``).
-
-This is NOT the model of R ``CausalImpact`` (Brodersen et al., 2015), which
-fits a Bayesian local-level + spike-and-slab regression by MCMC on
-standardised data. The estimand -- the average post-period gap between
-the observed and the counterfactual series -- is the same, but the
-counterfactual, and above all the uncertainty, come from a different model,
-so the two do not agree numerically and are not expected to.
+errors add parameter uncertainty (``_uncertainty.py``). Its estimand is the
+same average post-period gap, but the counterfactual and the uncertainty
+come from another model, so its numbers do not match ``CausalImpact``.
 """
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -36,6 +40,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
+from ._plot import impactplot  # noqa: F401  (re-exported, sp.impactplot)
 
 
 def causal_impact(
@@ -49,9 +54,17 @@ def causal_impact(
     weights: Optional[str] = None,
     n_boot: int = 199,
     seed: int = 0,
+    method: Literal["bsts", "plugin"] = "bsts",
+    niter: int = 1000,
+    burnin: Optional[int] = None,
+    prior_level_sd: float = 0.01,
 ) -> CausalResult:
     """
     Estimate the causal impact of an intervention on a time series.
+
+    By default this is the Bayesian structural time-series model of R
+    ``CausalImpact`` 1.4.1 (``method="bsts"``); ``method="plugin"`` is the
+    frequentist regression + AR(1) model that was the default up to 1.61.
 
     Parameters
     ----------
@@ -65,12 +78,14 @@ def causal_impact(
         First period of the intervention (inclusive).
     covariates : list of str, optional
         Control time series (not affected by the intervention).
-        If None, uses a local-level model without covariates.
+        If None, the model is a local level without regression.
     alpha : float, default 0.05
-        Significance level for the (frequentist) prediction intervals.
+        Level of the intervals: posterior (``bsts``) or frequentist
+        prediction intervals (``plugin``).
     n_seasons : int, optional
-        Accepted for API compatibility but currently not used: the model
-        has no seasonal component.
+        Accepted for API compatibility but not used by either method: there
+        is no seasonal component (``CausalImpact``'s ``nseasons`` is not
+        implemented); a value > 1 warns.
     weights : None
         Not supported, and refused with ``MethodIncompatibility`` rather
         than ignored: the data are one series, one row per period, so
@@ -79,19 +94,69 @@ def causal_impact(
         units that make up an aggregate series, build the series as a
         weighted mean first.
     n_boot : int, default 199
-        Parametric-bootstrap draws per pass for the critical value of the
-        average / cumulative effect (bias-corrected bootstrap-t, see
-        Notes); ``0`` uses the t quantile alone.
+        ``plugin`` only. Parametric-bootstrap draws per pass for the
+        critical value of the average / cumulative effect (bias-corrected
+        bootstrap-t, see Notes); ``0`` uses the t quantile alone.
     seed : int, default 0
-        Seed of those draws (the result is reproducible).
+        Seed of the MCMC run and of the posterior-predictive noise
+        (``bsts``), or of the bootstrap draws (``plugin``). Results are
+        reproducible; across seeds the ``bsts`` numbers differ by Monte
+        Carlo error. (R ``CausalImpact`` always passes seed 1 to ``bsts``;
+        the stream is not R's, so the same seed does not give R's digits.)
+    method : {"bsts", "plugin"}, default "bsts"
+        ``"bsts"``: local level + spike-and-slab regression by MCMC, as R
+        ``CausalImpact``. ``"plugin"``: the regression + AR(1) state with
+        plug-in parameters (the default up to 1.61; its numbers are
+        unchanged).
+    niter : int, default 1000
+        ``bsts`` only. MCMC iterations, burn-in included (``CausalImpact``
+        ``niter``); at least 10, below 1000 warns, as in R.
+    burnin : int, optional
+        ``bsts`` only. Iterations discarded. ``None`` applies
+        ``bsts::SuggestBurn(0.1, .)``: the first iteration whose
+        log-likelihood reaches the 0.9 quantile of the last tenth of the
+        run (``model_info['burnin']``). Stata ``causalimpact`` uses
+        ``0.1 * niter``.
+    prior_level_sd : float, default 0.01
+        ``bsts`` only. Prior guess of the standard deviation of the
+        local-level innovations, in units of the pre-period standard
+        deviation of ``y`` (``CausalImpact`` ``prior.level.sd``); 0.1
+        lets the counterfactual drift more.
 
     Returns
     -------
     CausalResult
+        ``estimate`` is the average post-period effect. With ``bsts``:
+        ``se`` its posterior standard deviation, ``ci`` the equal-tailed
+        posterior interval and ``pvalue`` ``CausalImpact``'s posterior
+        tail-area probability (one-sided: the smaller tail of the
+        posterior predictive of the post-period sum around the observed
+        sum, counting the observed sum itself); ``model_info['summary']``
+        is ``CausalImpact``'s summary table (rows Average and Cumulative)
+        and ``model_info['method']`` names the method that ran.
 
     Notes
     -----
-    ``estimate`` is the average post-period effect and ``se`` the standard
+    ``method="bsts"`` follows ``CausalImpact``'s ``ConstructModel`` with a
+    static regression: every column is standardised with its pre-period
+    mean and sample sd; the local-level innovation sd has the prior
+    ``SdPrior(prior_level_sd * sdy, sample.size = 32, upper.limit = sdy)``
+    and the first level ``N(y_1, sdy^2)``; the regression on the
+    controls and an intercept has the ``BoomSpikeSlab`` prior with expected
+    model size 3 (inclusion probability ``min(1, 3 / p)`` for each of the
+    ``p`` columns), expected R-squared 0.8, 50 prior degrees of freedom,
+    prior information weight 0.01 and diagonal shrinkage 0.5, and the
+    residual sd is bounded by ``1.2 sdy``. The counterfactual is the
+    posterior predictive of the post-period series given the pre-period
+    data; ``detail['predicted']`` is the posterior mean of the state (as
+    ``point.pred``), the bands are quantiles of the predictive draws. The
+    sampler is a Gibbs sweep with the inclusion indicators drawn with the
+    coefficients and residual variance integrated out (``_bsts.py``).
+    Posterior equivalence with R ``bsts`` and Stata ``causalimpact`` is
+    checked by 20 seeds per side (T3), not digit by digit.
+
+    For ``method="plugin"``: ``estimate`` is the average post-period effect
+    and ``se`` the standard
     deviation of the error of the forecast actually made,
     ``u_post - L u_pre``, which accounts for estimating the regression
     coefficients exactly; the error covariance is an AR(1)-plus-noise model
@@ -112,12 +177,16 @@ def causal_impact(
     number is kept as ``model_info['se_avg_conditional']``. The
     ``detail`` column ``effect_se`` carries the pointwise version
     (``predicted_se`` stays the filter's conditional one-step value).
-    This is a frequentist regression +
-    AR(1) state-space model, not the Bayesian local-level + spike-and-slab
-    model of R ``CausalImpact``; the numbers are not comparable one for one.
 
     .. versionchanged:: 1.62.0
-        The thresholds below which a residual counts as rounding error are
+        ``method="bsts"``, the model of R ``CausalImpact``, is the default
+        (a correctness fix: the function is named and documented after
+        ``CausalImpact`` but fitted another model). ``method="plugin"``
+        gives the previous numbers.
+
+    .. versionchanged:: 1.62.0
+        ``plugin``: the thresholds below which a residual counts as rounding
+        error are
         relative to the series. They were fixed at 1e-10, so a series of small
         shares (residual standard deviation below 1e-5) was fitted without its
         autocorrelation and its effects changed with the unit.
@@ -145,6 +214,17 @@ def causal_impact(
     60
     >>> bool(result.estimate > 0)        # positive average impact recovered
     True
+    >>> result.model_info['method']
+    'bsts'
+    >>> list(result.model_info['summary'].index)
+    ['Average', 'Cumulative']
+
+    The model that was the default up to 1.61:
+
+    >>> old = sp.causal_impact(df, y='sales', time='week', intervention_time=40,
+    ...                        covariates=['ad_spend'], method='plugin')
+    >>> old.model_info['method']
+    'plugin'
 
     References
     ----------
@@ -171,6 +251,10 @@ def causal_impact(
         n_seasons=n_seasons,
         n_boot=n_boot,
         seed=seed,
+        method=method,
+        niter=niter,
+        burnin=burnin,
+        prior_level_sd=prior_level_sd,
     )
     _result = estimator.fit()
     try:
@@ -188,6 +272,10 @@ def causal_impact(
                 "n_seasons": n_seasons,
                 "n_boot": n_boot,
                 "seed": seed,
+                "method": method,
+                "niter": niter,
+                "burnin": burnin,
+                "prior_level_sd": prior_level_sd,
             },
             data=data,
             overwrite=False,
@@ -201,11 +289,13 @@ class CausalImpactEstimator:
     """
     Causal Impact estimator using a structural time-series model.
 
-    Fits a regression + AR(1) state-space model on the
-    pre-intervention period, then forecasts the counterfactual into the
-    post-intervention period. The high-level :func:`causal_impact`
-    wrapper is the usual entry point; instantiate this class directly
-    only when you want to drive ``.fit()`` yourself.
+    Fits the model of :func:`causal_impact` (``method="bsts"``, the
+    Bayesian local level + spike-and-slab regression of R
+    ``CausalImpact``, or ``method="plugin"``, a regression + AR(1)
+    state) on the pre-intervention period, then predicts the
+    counterfactual into the post-intervention period. The high-level
+    :func:`causal_impact` wrapper is the usual entry point; instantiate
+    this class directly only when you want to drive ``.fit()`` yourself.
 
     Parameters
     ----------
@@ -220,14 +310,24 @@ class CausalImpactEstimator:
     covariates : list of str, optional
         Control series unaffected by the intervention.
     alpha : float, default 0.05
-        Significance level for the credible intervals.
+        Level of the intervals.
     n_seasons : int, optional
         Not used (no seasonal component); a value > 1 warns.
     n_boot : int, default 199
-        Bootstrap draws per pass for the critical value; 0 for the t
-        quantile (see :func:`causal_impact`).
+        ``plugin`` only: bootstrap draws per pass for the critical value;
+        0 for the t quantile (see :func:`causal_impact`).
     seed : int, default 0
-        Seed of the bootstrap draws.
+        Seed of the MCMC run (``bsts``) or of the bootstrap draws.
+    method : {"bsts", "plugin"}, default "bsts"
+        Model (see :func:`causal_impact`).
+    niter : int, default 1000
+        ``bsts`` only: MCMC iterations, burn-in included.
+    burnin : int, optional
+        ``bsts`` only: iterations discarded; ``None`` for
+        ``SuggestBurn(0.1, .)``.
+    prior_level_sd : float, default 0.01
+        ``bsts`` only: prior guess of the local-level innovation sd, in
+        pre-period sds of ``y``.
 
     Examples
     --------
@@ -263,7 +363,23 @@ class CausalImpactEstimator:
         n_seasons: Optional[int] = None,
         n_boot: int = 199,
         seed: int = 0,
+        method: Literal["bsts", "plugin"] = "bsts",
+        niter: int = 1000,
+        burnin: Optional[int] = None,
+        prior_level_sd: float = 0.01,
     ) -> None:
+        if method not in ("bsts", "plugin"):
+            raise MethodIncompatibility(
+                f"causal_impact: method must be 'bsts' or 'plugin', got {method!r}.",
+                recovery_hint="Use method='bsts' (R CausalImpact's model, the "
+                "default) or method='plugin' (regression + AR(1) state).",
+            )
+        self.method = method
+        if method == "bsts":
+            self._check_mcmc(niter, burnin, prior_level_sd)
+        self.niter = int(niter)
+        self.burnin = None if burnin is None else int(burnin)
+        self.prior_level_sd = float(prior_level_sd)
         if (
             isinstance(n_boot, bool)
             or not isinstance(n_boot, (int, np.integer))
@@ -296,6 +412,36 @@ class CausalImpactEstimator:
 
         self._validate()
         self._prepare()
+
+    @staticmethod
+    def _check_mcmc(niter: Any, burnin: Any, prior_level_sd: Any) -> None:
+        def _int(v: Any) -> bool:
+            return isinstance(v, (int, np.integer)) and not isinstance(v, bool)
+
+        if not _int(niter) or niter < 10:
+            raise MethodIncompatibility(
+                f"causal_impact: niter must be an integer >= 10, got {niter!r}.",
+                recovery_hint="Use the default 1000 (R CausalImpact's) or more.",
+            )
+        if niter < 1000:
+            warnings.warn(
+                f"causal_impact: niter={niter} -- results potentially "
+                "inaccurate; consider at least 1000 MCMC iterations.",
+                UserWarning,
+                stacklevel=4,
+            )
+        if burnin is not None and (not _int(burnin) or not 0 <= burnin < niter):
+            raise MethodIncompatibility(
+                f"causal_impact: burnin must be None or an integer in "
+                f"[0, niter), got {burnin!r}.",
+                recovery_hint="Leave burnin=None for bsts::SuggestBurn(0.1, .).",
+            )
+        if not np.isfinite(prior_level_sd) or prior_level_sd <= 0:
+            raise MethodIncompatibility(
+                "causal_impact: prior_level_sd must be a positive number, got "
+                f"{prior_level_sd!r}.",
+                recovery_hint="Use the default 0.01, or 0.1 for a volatile series.",
+            )
 
     def _validate(self) -> None:
         check_columns(
@@ -361,10 +507,19 @@ class CausalImpactEstimator:
         if self.n_post < 1:
             raise ValueError("Need at least 1 post-intervention period")
 
+        if self.method == "bsts" and not np.std(self.Y[self.pre_mask]) > 0:
+            raise MethodIncompatibility(
+                "sp.causal_impact: the outcome is constant over the pre-period, "
+                "so it cannot be standardised (R CausalImpact aborts too).",
+                recovery_hint="Check the outcome column; a constant series has "
+                "no pre-period variation to model.",
+            )
         if self.covariates:
             self.X = self.data[self.covariates].values.astype(float)
             Xa = np.column_stack([np.ones(self.n_pre), self.X[self.pre_mask]])
-            if np.linalg.matrix_rank(Xa) < Xa.shape[1]:
+            # the spike-and-slab prior is proper: collinear controls are
+            # allowed there, as in R
+            if self.method == "plugin" and np.linalg.matrix_rank(Xa) < Xa.shape[1]:
                 raise MethodIncompatibility(
                     "sp.causal_impact: the covariates are collinear (with each "
                     "other or the constant) over the pre-period.",
@@ -375,6 +530,14 @@ class CausalImpactEstimator:
 
     def fit(self) -> CausalResult:
         """Fit the structural time-series model and estimate causal impact."""
+        if self.method == "bsts":
+            from ._bsts_result import fit_bsts
+
+            return fit_bsts(self)
+        return self._fit_plugin()
+
+    def _fit_plugin(self) -> CausalResult:
+        """The regression + AR(1)-state model with plug-in parameters."""
         Y_pre = self.Y[self.pre_mask]
         X_pre = self.X[self.pre_mask] if self.X is not None else None
 
@@ -476,6 +639,7 @@ class CausalImpactEstimator:
         )
 
         model_info: Dict[str, Any] = {
+            "method": "plugin",
             "intervention_time": self.intervention_time,
             "n_pre": self.n_pre,
             "n_post": self.n_post,
@@ -712,189 +876,6 @@ class CausalImpactEstimator:
 
         model["_post_state_var"] = np.asarray(post_state_var, dtype=float)
         return Y_pred, Y_pred_se
-
-
-# ------------------------------------------------------------------
-# Plotting
-# ------------------------------------------------------------------
-
-
-def impactplot(
-    result: CausalResult,
-    type: str = "all",
-    ax: Any = None,
-    figsize: tuple[float, float] = (12, 9),
-    title: Optional[str] = None,
-) -> Any:
-    """
-    Causal Impact visualization (Google-style 3-panel plot).
-
-    Parameters
-    ----------
-    result : CausalResult
-        Result from ``causal_impact()``.
-    type : str, default 'all'
-        'all': 3-panel (original + pointwise + cumulative).
-        'original': actual vs counterfactual.
-        'pointwise': pointwise causal effect.
-        'cumulative': cumulative effect.
-    ax : matplotlib Axes, optional
-        Only for single-panel types.
-    figsize : tuple
-    title : str, optional
-
-    Returns
-    -------
-    (fig, ax) or (fig, axes)
-
-    Examples
-    --------
-    >>> import numpy as np
-    >>> import pandas as pd
-    >>> import matplotlib
-    >>> matplotlib.use('Agg')
-    >>> import statspai as sp
-    >>> rng = np.random.default_rng(0)
-    >>> n = 60
-    >>> week = np.arange(n)
-    >>> ad_spend = rng.normal(100, 5, size=n)
-    >>> sales = 2.0 * ad_spend + rng.normal(0, 3, size=n)
-    >>> sales[40:] += 15.0
-    >>> df = pd.DataFrame({'week': week, 'sales': sales,
-    ...                    'ad_spend': ad_spend})
-    >>> result = sp.causal_impact(df, y='sales', time='week',
-    ...                           intervention_time=40,
-    ...                           covariates=['ad_spend'])
-    >>> fig, axes = sp.impactplot(result, type='all')
-    >>> len(axes)
-    3
-    >>> fig.savefig('impact.png')  # doctest: +SKIP
-    """
-    try:
-        import matplotlib.pyplot as plt
-    except ImportError:
-        raise ImportError("matplotlib required.")
-
-    mi = result.model_info
-    detail = result.detail
-    if detail is None or "actual" not in detail.columns:
-        raise ValueError("No detail table. Use causal_impact() result.")
-
-    times = detail["time"].values
-    actual = detail["actual"].values
-    predicted = detail["predicted"].values
-    effect = detail["effect"].values
-    eff_lo = detail["effect_lower"].values
-    eff_hi = detail["effect_upper"].values
-    post = detail["post_intervention"].values
-    intervention_time = mi.get("intervention_time")
-    cum_raw = mi.get("cumulative_effect")
-    if cum_raw is not None and len(cum_raw) < len(times):
-        # cumulative_effect only covers post-period; pad pre with zeros
-        cumulative = np.zeros(len(times))
-        cumulative[post] = cum_raw
-    elif cum_raw is not None:
-        cumulative = cum_raw
-    else:
-        cumulative = np.cumsum(effect * post)
-
-    if type == "all":
-        fig, axes = plt.subplots(3, 1, figsize=figsize, sharex=True)
-        _original_panel(
-            axes[0], times, actual, predicted, intervention_time, result.alpha
-        )
-        _pointwise_panel(
-            axes[1], times, effect, eff_lo, eff_hi, post, intervention_time
-        )
-        _cumulative_panel(axes[2], times, cumulative, post, intervention_time)
-        fig.suptitle(title or "Causal Impact Analysis", fontsize=14, y=1.01)
-        fig.tight_layout()
-        return fig, axes
-
-    if ax is None:
-        fig, ax = plt.subplots(figsize=(figsize[0], figsize[1] // 3 + 1))
-    else:
-        fig = ax.get_figure()
-
-    if type == "pointwise":
-        _pointwise_panel(ax, times, effect, eff_lo, eff_hi, post, intervention_time)
-    elif type == "cumulative":
-        _cumulative_panel(ax, times, cumulative, post, intervention_time)
-    else:
-        _original_panel(ax, times, actual, predicted, intervention_time, result.alpha)
-
-    ax.set_title(title or f"Causal Impact: {type}", fontsize=13)
-    fig.tight_layout()
-    return fig, ax
-
-
-def _original_panel(
-    ax: Any,
-    times: np.ndarray,
-    actual: np.ndarray,
-    predicted: np.ndarray,
-    t0: Any,
-    alpha: float,
-) -> None:
-    ax.plot(times, actual, color="#2C3E50", linewidth=1.5, label="Observed")
-    ax.plot(
-        times,
-        predicted,
-        color="#3498DB",
-        linewidth=1.5,
-        linestyle="--",
-        label="Counterfactual",
-    )
-    if t0 is not None:
-        ax.axvline(
-            x=t0,
-            color="#E74C3C",
-            linestyle=":",
-            linewidth=1,
-            alpha=0.7,
-            label="Intervention",
-        )
-    ax.set_ylabel("Value", fontsize=11)
-    ax.legend(fontsize=9, frameon=False)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-
-
-def _pointwise_panel(
-    ax: Any,
-    times: np.ndarray,
-    effect: np.ndarray,
-    lo: np.ndarray,
-    hi: np.ndarray,
-    post: np.ndarray,
-    t0: Any,
-) -> None:
-    ax.plot(times, effect, color="#2C3E50", linewidth=1.5)
-    ax.fill_between(times, lo, hi, alpha=0.15, color="#3498DB")
-    ax.axhline(y=0, color="gray", linestyle="--", linewidth=0.8)
-    if t0 is not None:
-        ax.axvline(x=t0, color="#E74C3C", linestyle=":", linewidth=1, alpha=0.7)
-    ax.set_ylabel("Pointwise Effect", fontsize=11)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-
-
-def _cumulative_panel(
-    ax: Any,
-    times: np.ndarray,
-    cumulative: np.ndarray,
-    post: np.ndarray,
-    t0: Any,
-) -> None:
-    ax.plot(times, cumulative, color="#2C3E50", linewidth=1.5)
-    ax.fill_between(times, 0, cumulative, alpha=0.15, color="#3498DB")
-    ax.axhline(y=0, color="gray", linestyle="--", linewidth=0.8)
-    if t0 is not None:
-        ax.axvline(x=t0, color="#E74C3C", linestyle=":", linewidth=1, alpha=0.7)
-    ax.set_xlabel("Time", fontsize=11)
-    ax.set_ylabel("Cumulative Effect", fontsize=11)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
 
 
 # Citation

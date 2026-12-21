@@ -49,7 +49,12 @@ def _fit(df, n_pre):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return sp.causal_impact(
-            df, y="y", time="t", intervention_time=n_pre, covariates=cov
+            df,
+            y="y",
+            time="t",
+            intervention_time=n_pre,
+            covariates=cov,
+            method="plugin",
         )
 
 
@@ -122,7 +127,13 @@ def test_without_bootstrap_the_t_quantile_is_used():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         r = sp.causal_impact(
-            df, y="y", time="t", intervention_time=40, covariates=cov, n_boot=0
+            df,
+            y="y",
+            time="t",
+            intervention_time=40,
+            covariates=cov,
+            n_boot=0,
+            method="plugin",
         )
     mi = r.model_info
     crit = stats.t.ppf(0.975, mi["df"])

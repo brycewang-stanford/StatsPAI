@@ -811,8 +811,9 @@ R_GUIDANCE: Dict[str, Tuple[str, List[str]]] = {
         "CausalImpact(data, pre.period, post.period) takes a matrix with the "
         "response first; sp.causal_impact(data, y=, time=, "
         "intervention_time=, covariates=) takes the long data frame. The "
-        "models differ (bsts vs StatsPAI's structural model), so the "
-        "intervals are not expected to match.",
+        "default method='bsts' fits CausalImpact's model (model.args niter "
+        "and prior.level.sd are niter= and prior_level_sd=); R seeds bsts "
+        "with 1, so the numbers agree up to Monte Carlo error.",
         ["causal_impact"],
     ),
     "lagsarlm": (

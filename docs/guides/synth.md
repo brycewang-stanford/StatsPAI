@@ -103,6 +103,36 @@ the nested search of R `Synth`, which is slower (about two minutes here with
 the 38 placebos; `n_jobs=-1` fits them in parallel) and reaches the weights
 of the published paper.
 
+### One treated series: `sp.causal_impact`
+
+`sp.causal_impact` takes one series and its control series in long form
+(one row per period). Since 1.62 the default `method="bsts"` fits the model
+of R `CausalImpact` 1.4.1. It is a Bayesian local level plus a
+spike-and-slab regression on the controls, fitted by MCMC on data
+standardised with the pre-period moments, with the same priors, burn-in
+rule and summary table.
+
+```python
+res = sp.causal_impact(df, y="sales", time="week", intervention_time=40,
+                       covariates=["ad_spend", "traffic"])
+res.model_info["summary"]        # CausalImpact's table: Average, Cumulative
+res.model_info["coefficients"]   # inclusion probability, mean, sd per control
+```
+
+`estimate`, `se` and `ci` are the posterior mean, sd and interval of the
+average effect. `pvalue` is CausalImpact's one-sided posterior tail-area
+probability. `niter` (default 1000), `burnin` (default `SuggestBurn(0.1)`)
+and `prior_level_sd` (default 0.01) mean what they mean in R. R always
+seeds `bsts` with 1. Our `seed` drives our own stream, so digits differ from
+R by Monte Carlo error. The posterior was checked against R `bsts` by 20
+seeds per side (T3), and a run at the defaults lands within 0.06 posterior
+sd of `CausalImpact()`. There is no seasonal component and no dynamic
+regression.
+
+`method="plugin"` keeps the model that was the default up to 1.61, a
+regression with an AR(1) state and frequentist intervals. Its numbers are
+unchanged.
+
 ## Inference strategies
 
 | Strategy | Call | When |

@@ -260,7 +260,11 @@ class TestInputChecksOct20:
             (lambda d: d.assign(x=d.x.where(d.t != 5)), {}, "missing values"),
             (lambda d: d.assign(y=d.y.where(d.t != 80)), {}, "missing values"),
             (lambda d: pd.concat([d, d.iloc[[3]]]), {}, "unique"),
-            (lambda d: d.assign(x2=2 * d.x), {"covariates": ["x", "x2"]}, "collinear"),
+            (
+                lambda d: d.assign(x2=2 * d.x),
+                {"covariates": ["x", "x2"], "method": "plugin"},
+                "collinear",
+            ),
             (lambda d: d, {"intervention_time": "a"}, "cannot be compared"),
         ],
         ids=["nan-covariate", "nan-outcome", "duplicate-time", "collinear", "bad-time"],
@@ -272,3 +276,108 @@ class TestInputChecksOct20:
         it = kw.pop("intervention_time")
         with pytest.raises(MethodIncompatibility, match=match):
             causal_impact(mutate(self._df()), "y", "t", it, **kw)
+
+
+class TestBstsMethod:
+    """method="bsts" (default since 1.62): R CausalImpact's model. The
+    posterior is checked against R / Stata in
+    tests/reference_parity/test_causal_impact_bsts.py; these are the
+    behaviours around it."""
+
+    @staticmethod
+    def _df():
+        return TestInputChecksOct20._df()
+
+    def test_default_is_bsts_and_plugin_is_the_old_model(self):
+        d = self._df()
+        res = causal_impact(d, "y", "t", 70, covariates=["x"])
+        assert res.model_info["method"] == "bsts"
+        assert "CausalImpact" in res.method
+        old = causal_impact(d, "y", "t", 70, covariates=["x"], method="plugin")
+        assert old.model_info["method"] == "plugin"
+        est = CausalImpactEstimator(d, "y", "t", 70, covariates=["x"], method="plugin")
+        again = est._fit_plugin()
+        assert old.estimate == again.estimate and old.se == again.se
+
+    def test_result_is_the_summary_table(self):
+        res = causal_impact(self._df(), "y", "t", 70, covariates=["x"], seed=3)
+        s = res.model_info["summary"]
+        avg = s.loc["Average"]
+        assert res.estimate == avg["AbsEffect"]
+        assert res.se == avg["AbsEffect.sd"]
+        assert res.ci == (avg["AbsEffect.lower"], avg["AbsEffect.upper"])
+        assert res.pvalue == avg["p"]
+        # the cumulative row is n_post times the average one
+        n_post = res.model_info["n_post"]
+        assert np.isclose(s.loc["Cumulative", "AbsEffect"], n_post * avg["AbsEffect"])
+        assert np.isclose(
+            s.loc["Cumulative", "AbsEffect.sd"], n_post * avg["AbsEffect.sd"]
+        )
+        # the last cumulative effect is the cumulative row
+        assert np.isclose(
+            res.detail["cum_effect"].iloc[-1], s.loc["Cumulative", "AbsEffect"]
+        )
+        # p counts the observed sum: at least 1 / (draws + 1)
+        assert res.pvalue >= 1.0 / (res.model_info["n_draws"] + 1)
+
+    def test_seed_reproduces_and_moves(self):
+        d = self._df()
+        a = causal_impact(d, "y", "t", 70, covariates=["x"], seed=5)
+        b = causal_impact(d, "y", "t", 70, covariates=["x"], seed=5)
+        c = causal_impact(d, "y", "t", 70, covariates=["x"], seed=6)
+        assert a.estimate == b.estimate and a.ci == b.ci
+        assert a.estimate != c.estimate
+        # but only by Monte Carlo error
+        assert abs(a.estimate - c.estimate) < 0.5 * a.se
+
+    def test_burnin_and_niter(self):
+        d = self._df()
+        res = causal_impact(d, "y", "t", 70, covariates=["x"], niter=1200, burnin=200)
+        assert res.model_info["burnin"] == 200 and res.model_info["n_draws"] == 1000
+        auto = causal_impact(d, "y", "t", 70, covariates=["x"])
+        assert 1 <= auto.model_info["burnin"] < 1000
+        assert auto.model_info["burnin_rule"] == "SuggestBurn(0.1)"
+
+    def test_collinear_controls_are_allowed(self):
+        # the spike-and-slab prior is proper, so R CausalImpact fits these
+        d = self._df().assign(x2=lambda f: 2 * f.x)
+        res = causal_impact(d, "y", "t", 70, covariates=["x", "x2"])
+        assert np.isfinite(res.estimate) and res.se > 0
+
+    def test_recovers_a_known_effect(self):
+        rng = np.random.default_rng(8)
+        n = 120
+        x = np.cumsum(rng.normal(size=n))
+        y = 3 + 1.5 * x + rng.normal(0, 0.4, n)
+        y[90:] += 2.0
+        d = pd.DataFrame({"t": np.arange(n), "y": y, "x": x})
+        res = causal_impact(d, "y", "t", 90, covariates=["x"])
+        lo, hi = res.ci
+        assert lo < 2.0 < hi
+        assert abs(res.estimate - 2.0) < 3 * res.se
+
+    @pytest.mark.parametrize(
+        "kwargs, match",
+        [
+            ({"method": "mcmc"}, "method"),
+            ({"niter": 5}, "niter"),
+            ({"niter": 100.0}, "niter"),
+            ({"burnin": 1000}, "burnin"),
+            ({"burnin": -1}, "burnin"),
+            ({"prior_level_sd": 0.0}, "prior_level_sd"),
+        ],
+    )
+    def test_refused_arguments(self, kwargs, match):
+        from statspai.exceptions import MethodIncompatibility
+
+        with pytest.raises(MethodIncompatibility, match=match):
+            causal_impact(self._df(), "y", "t", 70, covariates=["x"], **kwargs)
+
+    def test_short_chain_warns_and_constant_outcome_refused(self):
+        from statspai.exceptions import MethodIncompatibility
+
+        d = self._df()
+        with pytest.warns(UserWarning, match="niter=200"):
+            causal_impact(d, "y", "t", 70, covariates=["x"], niter=200)
+        with pytest.raises(MethodIncompatibility, match="constant"):
+            causal_impact(d.assign(y=1.0), "y", "t", 70, covariates=["x"])

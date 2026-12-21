@@ -1,11 +1,4 @@
 {
- "causal_impact": {
-  "kind": "different_estimand",
-  "reason": "sp.causal_impact fits a regression on the control series with AR(1) errors by plug-in formulas and reports frequentist intervals. R CausalImpact and Stata causalimpact fit a Bayesian structural time-series model (local level, spike-and-slab regression) by MCMC and report posterior summaries: another model, so equal numbers are not expected.",
-  "checked": "CRAN metadata search for 'causal impact': CausalImpact 1.4.1 (BSTS), MarketMatching (wraps CausalImpact), SPORTSCausal, aihuman. `ssc describe causalimpact` r(0): 'a faithful Stata implementation of the R package CausalImpact 1.4.1' (BSTS). The fixture did_synth_misc_R.json records that CausalImpact's point estimate does not move with the R seed (bsts has a fixed seed), so a seed-replication study is not available either.",
-  "nearest_reference": "R CausalImpact 1.4.1 / Stata causalimpact: same estimand (average and cumulative effect on the treated series), Bayesian state-space model.",
-  "evidence": "tests/reference_parity/test_did_synth_misc_parity.py: the plug-in parameters against R lm / cor / sd and the Kalman filter and forecast against KFAS::KFS 1.6.0 at 1e-9, and the conditional variance by dense Gaussian conditioning. tests/reference_parity/test_causal_impact_uncertainty.py: two identities and a seeded coverage study."
- },
  "lisa_cluster_map": {
   "kind": "not_numeric",
   "reason": "A plot: it returns a matplotlib Axes. The cluster labels it colours come from sp.moran_local and a conditional-permutation p-value with a fixed NumPy seed.",
