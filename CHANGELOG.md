@@ -4,6 +4,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.61.0] — 2026-12-21
+
+`sp.parity_status(fn)` now explains which estimators have R or Stata
+comparisons and why some have none. This release corrects estimates and
+inference across several methods, including overlap-weighted DiD and
+regression discontinuity. Review `MIGRATION.md` before reusing earlier
+results. Polars users can now filter matched rows by positive weight
+without retaining unmatched controls.
+
 ### Added
 
 - `sp.from_stata` and `sp.stata` translate StataNow's `xtswitchdid` to
