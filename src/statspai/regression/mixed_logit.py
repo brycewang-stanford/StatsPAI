@@ -60,7 +60,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete
 from ..core._call_record import records_call
 from ..core._units import column_scales, unscale_matrix
 from ..core._validate import require_bool_flag
@@ -272,6 +272,14 @@ def mixlogit(
     >>> summary_text = result.summary()
     """
     robust = require_bool_flag(robust, argument="robust")
+    require_complete(
+        data,
+        [y, chid, *(x_fixed or []), *(x_random or []), panel_id],
+        function="mixlogit",
+        why="leaving out one alternative changes the choice set",
+        recovery_hint="Drop every choice situation with a missing value, as "
+        "Stata's cmmixlogit does by default.",
+    )
     fit = _MixedLogitFitter(
         data=data,
         y=y,

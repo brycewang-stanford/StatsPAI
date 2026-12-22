@@ -196,7 +196,13 @@ def conformal_ite_multidp(
             "y_per_stage / treat_per_stage / history_per_stage must "
             "all be the same length (K stages)."
         )
-    df = data.dropna().reset_index(drop=True)
+    used = list(
+        dict.fromkeys(
+            [*y_per_stage, *treat_per_stage, *(c for h in history_per_stage for c in h)]
+        )
+    )
+    # a missing value elsewhere in the frame is no reason to lose the row
+    df = data.dropna(subset=used).reset_index(drop=True)
     test_df = test_data if test_data is not None else df
     n_test = len(test_df)
     rng = np.random.default_rng(seed)

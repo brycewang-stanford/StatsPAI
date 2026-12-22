@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
 
 __all__ = [
@@ -345,6 +345,13 @@ def counterfactual_policy_optimization(
         {"state": state, "action": action, "reward": reward},
         function="sp.counterfactual_policy_optimization",
     )
+    require_complete(
+        data,
+        [state, action, reward],
+        function="counterfactual_policy_optimization",
+        why="every row is one trajectory of the result",
+        recovery_hint="Drop the incomplete rows before the call.",
+    )
     s = data[state].to_numpy(dtype=float)
     a = data[action].to_numpy(dtype=float)
     r = data[reward].to_numpy(dtype=float)
@@ -456,6 +463,14 @@ def structural_mdp(
             ),
         },
         function="sp.structural_mdp",
+    )
+    require_complete(
+        data,
+        [*state_cols, *action_cols, reward, *(next_state_cols or [])],
+        function="structural_mdp",
+        why="a missing step breaks the chain of states",
+        recovery_hint="Drop the incomplete trajectories, or give "
+        "next_state_cols= and drop the incomplete rows.",
     )
 
     df = data.copy()

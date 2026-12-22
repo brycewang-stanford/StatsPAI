@@ -73,6 +73,7 @@ class LowessResult(ResultProtocolMixin):
         y_name: str,
         x_name: str,
         robustness: Optional[np.ndarray] = None,
+        order: Optional[np.ndarray] = None,
     ) -> None:
         self.method = f"Lowess ({convention} convention)"
         self.fitted = fitted
@@ -85,6 +86,8 @@ class LowessResult(ResultProtocolMixin):
         self.x_name = x_name
         # robustness weights of the last pass, in the order of ``table``
         self._robustness = robustness
+        n = len(table)
+        self._order = np.arange(n) if order is None else np.asarray(order)
 
     @accepts_frames
     def predict(
@@ -172,8 +175,9 @@ class LowessResult(ResultProtocolMixin):
 
     def residuals(self) -> pd.Series:
         """``y`` minus the smoothed value, indexed like ``fitted``."""
-        resid = self.table["y"] - self.table["fitted"]
-        return resid.reindex(self.fitted.index)
+        resid = np.empty(len(self.table))
+        resid[self._order] = (self.table["y"] - self.table["fitted"]).to_numpy()
+        return pd.Series(resid, index=self.fitted.index)
 
     def summary(self) -> str:
         opts = ", ".join(f"{k}={v}" for k, v in self.options.items())
@@ -554,7 +558,9 @@ def lowess(
 
     index = frame.index[order]
     table = pd.DataFrame({"x": xs, "y": ys, "fitted": smooth}, index=index)
-    fitted = pd.Series(smooth, index=index, name="lowess").reindex(frame.index)
+    in_order = np.empty(len(order))  # by position: labels may repeat
+    in_order[order] = smooth
+    fitted = pd.Series(in_order, index=frame.index, name="lowess")
     return LowessResult(
         fitted=fitted,
         table=table,
@@ -564,4 +570,5 @@ def lowess(
         y_name=y,
         x_name=x,
         robustness=robustness,
+        order=order,
     )

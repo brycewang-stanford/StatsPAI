@@ -63,7 +63,7 @@ import pandas as pd
 from scipy import stats
 from scipy.special import expit, logit
 
-from .._input_validation import missing_named_columns
+from .._input_validation import missing_named_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
 from ..core._learners import clone_learner, positive_class_proba
 from ..exceptions import (
@@ -637,6 +637,14 @@ def ltmle(
         H = df[_hist_cols(k)].to_numpy(dtype=float)
         X_k = np.column_stack([np.ones(n), H])
         fit_rows = uncens_before[:, k]
+        require_complete(
+            df.loc[fit_rows],
+            [*_hist_cols(k), treatments[k]],
+            function="ltmle",
+            why="the history of a person still under observation must be known",
+            recovery_hint="Impute the history, or mark the person as censored from "
+            "that period on with censoring=.",
+        )
         prob_a1.append(
             _logit_fit_predict(X_k, A_obs[:, k], fit_rows, obs_w, g_learner, weighted)
         )

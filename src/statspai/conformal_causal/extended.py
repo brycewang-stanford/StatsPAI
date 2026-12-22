@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
 from .conformal_ite import _split_conformal_quantile
 
@@ -413,6 +413,14 @@ def conformal_interference(
             "covariates": list(covariates),
         },
         function="sp.conformal_interference",
+    )
+    require_complete(
+        data,
+        [y, treatment, cluster, *covariates],
+        function="conformal_interference",
+        why="a cluster's score is taken over all its members",
+        recovery_hint="Drop the incomplete rows before the call if they may be "
+        "ignored.",
     )
     clusters_all = data[cluster].unique()
     clusters_train_cal = [c for c in clusters_all if c not in set(test_clusters)]

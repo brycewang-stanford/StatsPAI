@@ -156,6 +156,8 @@ def nnest(
             f"nnest: the models explain different outcomes ({lhs1!r}, {lhs2!r}).",
         )
     env = patsy.EvalEnvironment([{"np": np}])
+    # the two samples are intersected by row, not by the caller's labels
+    data = data.reset_index(drop=True)
     try:
         y1, X1 = patsy.dmatrices(f1, data, eval_env=env, return_type="dataframe")
         _, X2 = patsy.dmatrices(f2, data, eval_env=env, return_type="dataframe")

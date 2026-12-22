@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._fit_rows import fit_rows
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 
@@ -164,10 +165,7 @@ def twoway_cluster(
 
     # The rows the fit kept (it drops missing values) and its analytic
     # weights: the scores are those of the weighted design, on those rows.
-    keys = data[[cluster1, cluster2]]
-    kept = result.data_info.get("sample_index")
-    if kept is not None and len(kept) == X.shape[0] and len(kept) != len(data):
-        keys = keys.loc[kept]
+    keys = fit_rows(result, data, X.shape[0], "twoway_cluster")[[cluster1, cluster2]]
     if len(keys) != X.shape[0]:
         raise MethodIncompatibility(
             f"twoway_cluster: {len(keys)} cluster keys for {X.shape[0]} fitted "

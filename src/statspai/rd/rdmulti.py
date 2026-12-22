@@ -35,6 +35,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
+from ..did._core import drop_unusable_rows
 from ..exceptions import MethodIncompatibility
 from ._core import _kernel_fn, _kernel_wls_hc1
 
@@ -428,8 +429,10 @@ def rdmc(
             "cutoff_var= (unit-specific cutoffs, the rdmulti::rdmc design)"
         )
 
-    y_data = data[y].values.astype(float)
-    x_data = data[x].values.astype(float)
+    # as rdrobust: rows without an outcome or a score are left out
+    used = drop_unusable_rows(data[[y, x]], columns=[y, x], function="rdmc")
+    y_data = used[y].values.astype(float)
+    x_data = used[x].values.astype(float)
 
     if bandwidth is None:
         bandwidth_value = float(1.06 * np.std(x_data) * len(x_data) ** (-1 / 5))

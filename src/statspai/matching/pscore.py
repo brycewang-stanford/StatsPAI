@@ -436,6 +436,9 @@ def pscore(
         )
 
     extra = [c for c in (weights, pscore) if c is not None]
+    # numbered rows; the caller's labels go back on the per-row results
+    labels = data.index
+    data = data.reset_index(drop=True)
     clean = data[list(dict.fromkeys([treat] + covariates + extra))].dropna()
     t_raw = clean[treat].to_numpy(dtype=float)
     if not set(np.unique(t_raw)) <= {0.0, 1.0}:
@@ -564,11 +567,16 @@ def pscore(
         )
     block_out = np.where(use, block.astype(float), np.nan)
     return PScoreResult(
-        pscore=pd.Series(score, index=clean.index, name="pscore").reindex(data.index),
-        block=pd.Series(block_out, index=clean.index, name="block").reindex(data.index),
+        pscore=pd.Series(score, index=clean.index, name="pscore")
+        .reindex(data.index)
+        .set_axis(labels),
+        block=pd.Series(block_out, index=clean.index, name="block")
+        .reindex(data.index)
+        .set_axis(labels),
         support=pd.Series(in_support, index=clean.index, name="comsup")
         .reindex(data.index, fill_value=False)
-        .astype(bool),
+        .astype(bool)
+        .set_axis(labels),
         support_range=(lo, hi),
         # the highest block that holds an observation, as Stata reports it
         n_blocks=int(block[use].max()),

@@ -34,6 +34,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import MethodIncompatibility
 
 
 @dataclass
@@ -190,6 +191,21 @@ def clone_censor_weight(
         censor_covariates = [
             c for c in data.columns if c not in {id_col, time_col, treatment_col}
         ]
+    unusable = [
+        c
+        for c in censor_covariates
+        if c in data.columns
+        and (not pd.api.types.is_numeric_dtype(data[c]) or data[c].isna().any())
+    ]
+    if unusable:
+        raise MethodIncompatibility(
+            f"clone_censor_weight: censoring covariate(s) {unusable} are not "
+            "numeric or have missing values.",
+            recovery_hint="Name the covariates of the censoring model in "
+            "censor_covariates= (the default is every column besides id, time "
+            "and treatment), or code and complete these columns.",
+            diagnostics={"columns": unusable},
+        )
 
     cloned = _compute_ipcw(
         cloned,

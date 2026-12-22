@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
 from .regime import Regime
 from .regime import regime as _regime
@@ -237,6 +237,17 @@ def analyze(
             n,
             n_periods,
         )
+    # Both paths below read one outcome per id, on its last row. The IPW path
+    # reads nothing else; the g-formula needs the whole history.
+    last = data.sort_values([id, time]).groupby(id).tail(1)
+    why = "a person's history must be known in every period"
+    require_complete(last, [outcome], function="longitudinal_analyze", why=why)
+    require_complete(
+        last if resolved == "ipw" else data,
+        [treatment, *time_varying, *baseline],
+        function="longitudinal_analyze",
+        why=why,
+    )
     if resolved == "g-formula":
         return _run_gformula(
             data,

@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._fit_rows import fit_rows
 from ..core.results import EconometricResults
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._psd import se_from_vcov
@@ -851,24 +852,8 @@ def _design_from_result(
     ):
         X = np.asarray(stored_x, dtype=float)
         y = np.asarray(stored_y, dtype=float).ravel()
-        cl_col = data[cluster]
-        # A fit that dropped rows records which rows it kept; the cluster
-        # key is then read on those rows rather than giving up on the
-        # stored design.
-        kept = di.get("sample_index")
-        if kept is not None and len(kept) == X.shape[0] and len(kept) != len(data):
-            try:
-                picked = cl_col.loc[kept]
-                # Only if those rows are the fitted ones: the outcome on
-                # them must be the stored outcome.
-                dep = di.get("dependent_var")
-                same = dep in data.columns and np.array_equal(
-                    np.asarray(data[dep].loc[kept], dtype=float), y
-                )
-            except (KeyError, TypeError, ValueError):
-                same = False
-            if same and len(picked) == X.shape[0]:
-                cl_col = picked
+        # The key is read on the rows of the fit, in the order of the fit.
+        cl_col = fit_rows(result, data, X.shape[0], "clustered inference")[cluster]
         # Trust the stored design only when it row-aligns to the cluster key
         # and the key is complete; otherwise the fitted sample was filtered
         # and the rows would not correspond.

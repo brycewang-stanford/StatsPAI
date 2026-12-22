@@ -5,6 +5,28 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.61.0 → next: ⚠️ results no longer depend on how the frame is laid out (2026-12-23)
+
+Nothing changes for a frame with a default index, no missing values and the row
+order of the fit. No argument gives the old numbers, because they came from
+the wrong rows.
+
+| Call | Before | Now |
+| --- | --- | --- |
+| `sp.twoway_cluster`, `sp.moulton`, `sp.conley`, `sp.cr2_se`, `sp.jackknife_se`, `sp.wild_cluster_boot`, `sp.iv_wild_bootstrap` with a frame in another order than the fit | residuals paired with the wrong rows; `sp.iv_wild_bootstrap` refused some of them | rows put back by index label, or `MethodIncompatibility` |
+| `sp.score_test(..., data=)` in another order | wrong rows | `MethodIncompatibility` |
+| `sp.bal_tab(weights=<weightit result>)`, sorted frame | weights by position | weights by index label |
+| `sp.ddd_heterogeneous`, a missing outcome | that cohort-period counted as an effect of zero | row left out, with a warning |
+| `sp.target_trial_emulate`, `sp.nnest`, `sp.model_average`, index labels that repeat | rows found by label, some of them wrong | rows found by position |
+| `sp.fracpoly`, `sp.lowess`, `sp.discrim`, `sp.balance_diagnostics`, repeated labels; `sp.pscore`, `sp.ps_balance`, `sp.fama_macbeth`, `sp.bayes_cox`, `sp.bayes_ordered_treatment`, `sp.match`, `sp.psmatch2`, repeated labels and a missing value | an error from pandas or NumPy | works |
+| `sp.multi_outcome_synth`, `sp.synth_survival`, an empty unit-period cell | equal donor weights, no warning | `DataInsufficient` |
+| `sp.longitudinal_analyze`, `sp.longitudinal_contrast`, missing values | g-formula filled them with 0 and warned; IPW returned NaN | `DataInsufficient`; a missing outcome before the last period is fine |
+| `sp.rdmc(cutoffs=)`, `sp.rdplacebo`, `sp.cgs_continuous_did`, missing values | NaN | row left out |
+| `sp.spillover_did`, a location missing in one row of a unit | the unit fell out of its ring | the location is read from another row; refused when there is none |
+| `sp.conformal_ite_multidp`, a missing value in a column the call does not use | row dropped (an error when none was left) | row kept |
+| `sp.ges`, `sp.panel_fgls`, missing values | `LinAlgError` | row left out, with a warning |
+| `sp.augsynth`, `sp.sequential_sdid`, `sp.ltmle`, `sp.ltmle_msm`, `sp.q_learning`, `sp.a_learning`, `sp.snmm`, `sp.snaft`, `sp.structural_mdp`, `sp.counterfactual_policy_optimization`, `sp.conformal_interference`, `sp.conley`, `sp.blp_test`, `sp.gate_test`, `sp.mixlogit`, `sp.gformula_ice_fn`, missing values | an error from NumPy or scikit-learn | `DataInsufficient` that names the columns and counts |
+
 ## 1.61.0 → next: ⚠️ the same answer on every platform (2026-12-22)
 
 Four results could differ between macOS, Linux and Windows. No argument

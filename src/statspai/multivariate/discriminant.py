@@ -575,10 +575,14 @@ def discrim(
             f"sp.discrim: k= applies to method='knn' only, not {method!r}.",
             recovery_hint="Drop k or use method='knn'.",
         )
+    # by position: index labels may repeat
+    labels = data.index
+    data = data.reset_index(drop=True)
     frame = _predictors(data, names, "sp.discrim")
     group = data.loc[frame.index, y]
     frame = frame[group.notna()]
     group = group[group.notna()]
+    frame.index = group.index = labels[frame.index]
     codes, uniques = pd.factorize(group, sort=True)
     groups = list(uniques)
     n_groups = len(groups)

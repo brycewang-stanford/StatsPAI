@@ -51,6 +51,8 @@ from scipy import stats
 from scipy.spatial import cKDTree
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_complete
+from ..core._fit_rows import fit_rows
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 from ._psd import se_from_vcov
@@ -593,6 +595,7 @@ def conley(
                 f"Column {col!r} is not in `data` (columns: "
                 f"{list(data.columns)[:20]})."
             )
+    data = fit_rows(result, data, n, "conley")
     if len(data) != n:
         raise MethodIncompatibility(
             f"`data` has {len(data)} rows but the fitted design matrix has {n}. "
@@ -600,6 +603,13 @@ def conley(
             "frame (post listwise-deletion) that produced `result`."
         )
 
+    require_complete(
+        data,
+        [lat, lon],
+        function="conley",
+        why="an observation without a location has no neighbours to pair with",
+        recovery_hint="Drop the rows without coordinates and fit the model again.",
+    )
     lat_vals = data[lat].values.astype(float)
     lon_vals = data[lon].values.astype(float)
 
@@ -962,6 +972,7 @@ def ols_conley_vcov(
     X = np.asarray(iv["X"], dtype=float)
     names = list(iv["var_names"])
     n, k = X.shape
+    data = fit_rows(result, data, n, "vce='conley'")
     for c in (lat, lon):
         if c not in data.columns or data[c].isna().any() or len(data[c]) != n:
             raise MethodIncompatibility(

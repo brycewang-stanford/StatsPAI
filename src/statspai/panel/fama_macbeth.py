@@ -116,6 +116,8 @@ def fama_macbeth(
         )
     lags = int(lags)
 
+    # numbered rows: the period of each design row is looked up by label
+    data = data.reset_index(drop=True)
     # one design for the whole panel, so every period has the same columns
     # (a factor level absent from one period is a collinear column there)
     y_df, X_df = create_design_matrices(formula, data)

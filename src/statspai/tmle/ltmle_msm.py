@@ -42,6 +42,7 @@ import pandas as pd
 from scipy import stats
 from scipy.special import expit, logit
 
+from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .ltmle import Regime, _logit_fit, _logit_fit_predict
@@ -403,6 +404,14 @@ def ltmle_msm(
     for k in range(K):
         X_k = np.column_stack([np.ones(n), df[hist_cols(k)].to_numpy(dtype=float)])
         rows = uncens_before[:, k]
+        require_complete(
+            df.loc[rows],
+            [*hist_cols(k), treatments[k]],
+            function="ltmle_msm",
+            why="the history of a person still under observation must be known",
+            recovery_hint="Impute the history, or mark the person as censored from "
+            "that period on with censoring=.",
+        )
         prob_a1.append(_logit_fit_predict(X_k, A_obs[:, k], rows, obs_w))
         if censoring:
             X_c = np.column_stack([X_k, A_obs[:, k]])

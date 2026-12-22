@@ -273,7 +273,15 @@ def cgs_continuous_did(
             extra_diagnostics={"context": context},
         )
 
-    df = data.copy()
+    from ._core import drop_unusable_rows
+
+    # the dose of an untreated unit is never read
+    unread = data[cohort].eq(0) & data[dose].isna()
+    df = drop_unusable_rows(
+        data.assign(**{dose: data[dose].mask(unread, 0)}),
+        columns=[y, dose, time, unit],
+        function=context,
+    )
     periods = sorted(df[time].unique())
     cohorts = [g for g in sorted(df[cohort].unique()) if g != 0]
     if not cohorts:

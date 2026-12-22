@@ -274,6 +274,8 @@ def model_average(
         )
 
     # one sample for all candidates: fit, then keep the rows every fit used
+    if not data.index.is_unique:  # the rows are compared by label
+        data = data.reset_index(drop=True)
     first = [regress(f, data=data) for f in formulas]
     outcomes = {fit.data_info.get("dependent_var") for fit in first}
     if len(outcomes) != 1:

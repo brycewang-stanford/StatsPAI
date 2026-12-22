@@ -186,7 +186,9 @@ def panel_fgls(
             diagnostics={"corr": corr_in, "valid": list(_CORR)},
         )
 
-    df = data.sort_values([id, time]).copy()
+    # as xtgls: rows with a missing value leave the sample (the input check
+    # has already reported them)
+    df = data.dropna(subset=[y, *x, id, time]).sort_values([id, time])
     unit_codes, units = pd.factorize(df[id], sort=False)
     time_codes, times = pd.factorize(df[time], sort=True)
     N = len(units)

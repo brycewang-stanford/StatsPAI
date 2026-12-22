@@ -554,6 +554,66 @@ def raise_on_missing(
     )
 
 
+def require_complete(
+    data: pd.DataFrame,
+    columns: Iterable[Any],
+    *,
+    function: str,
+    why: str,
+    recovery_hint: Optional[str] = None,
+) -> None:
+    """Refuse missing values where dropping the row would change the question.
+
+    For estimators whose rows belong together (the periods of a person, the
+    alternatives of a choice, the arms of a stage) and for rows that must line
+    up with an earlier fit. ``why`` is the end of the sentence "… and <why>".
+    A cross-section should drop its incomplete rows and say so instead.
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> from statspai._input_validation import require_complete
+    >>> from statspai.exceptions import DataInsufficient
+    >>> df = pd.DataFrame({"a": [1.0, np.nan], "b": [0.0, 1.0]})
+    >>> try:
+    ...     require_complete(df, ["a", "b"], function="demo", why="needs them all")
+    ... except DataInsufficient as e:
+    ...     print(e.diagnostics["missing_by_column"])
+    {'a': 1}
+    """
+    counts = missing_values_by_column(data, columns)
+    if not counts:
+        return
+    listing = ", ".join(f"{c!r} ({n})" for c, n in counts.items())
+    raise DataInsufficient(
+        f"{function}: missing values in {listing}, and {why}.",
+        recovery_hint=recovery_hint
+        or "Drop the units with a missing value, or impute it, before the call.",
+        diagnostics={"missing_by_column": counts, "n_missing": sum(counts.values())},
+    )
+
+
+def require_complete_panel(wide: pd.DataFrame, *, function: str, value: str) -> None:
+    """Refuse a unit-by-period table with an empty cell.
+
+    ``wide`` has one row per unit. An empty cell is a missing value or an
+    absent row of the long panel; synthetic-control weights cannot be solved
+    with either.
+    """
+    empty = wide.isna().to_numpy()
+    if not empty.any():
+        return
+    units = [wide.index[i] for i in range(len(wide)) if empty[i].any()]
+    raise DataInsufficient(
+        f"{function}: {value!r} is missing in {int(empty.sum())} unit-period "
+        f"cell(s), for unit(s) {units[:5]}{' ...' if len(units) > 5 else ''}. "
+        "The weights need every unit in every period.",
+        recovery_hint="Drop those units or periods, or fill the cells, before "
+        "the call.",
+        diagnostics={"n_missing": int(empty.sum()), "units": units[:50]},
+    )
+
+
 #: Parameters that select an option, never a column. Their values are not
 #: scanned for column names (``crit_dist="t"`` must not pick up a column
 #: called ``t``).

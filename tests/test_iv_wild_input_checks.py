@@ -40,11 +40,16 @@ def test_same_frame_runs_and_is_deterministic(fitted):
     assert a["p_boot"] == b["p_boot"]
 
 
-def test_reordered_rows_are_refused(fitted):
+def test_reordered_rows_are_put_back_or_refused(fitted):
+    """The labels say which row is which; without them the call is refused."""
     fit, df = fitted
+    other = df.sample(frac=1, random_state=1)
+    a = sp.iv_wild_bootstrap(fit, df, "firm", "d", n_boot=199, seed=1)
+    b = sp.iv_wild_bootstrap(fit, other, "firm", "d", n_boot=199, seed=1)
+    assert a["p_boot"] == b["p_boot"] and a["se_cluster"] == b["se_cluster"]
     with pytest.raises(MethodIncompatibility, match="rows of `data`"):
         sp.iv_wild_bootstrap(
-            fit, df.sample(frac=1, random_state=1), "firm", "d", n_boot=199, seed=1
+            fit, other.reset_index(drop=True), "firm", "d", n_boot=199, seed=1
         )
 
 

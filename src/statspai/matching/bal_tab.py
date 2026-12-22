@@ -200,7 +200,17 @@ def _resolve_weights(
             "focal": weights.focal,
             "treat_type": weights.treat_type,
         }
-        return weights.weights.to_numpy(dtype=float), meta
+        w = weights.weights
+        if (
+            not w.index.equals(data.index)
+            and w.index.is_unique
+            and data.index.is_unique
+            and len(w) == len(data)
+            and data.index.isin(w.index).all()
+        ):
+            # the same rows in another order, as after sort_values
+            w = w.reindex(data.index)
+        weights = w.to_numpy(dtype=float)
     if isinstance(weights, str):
         if weights not in data.columns:
             raise MethodIncompatibility(
@@ -212,6 +222,7 @@ def _resolve_weights(
             len(weights) == len(data)
             and weights.index.is_unique
             and data.index.is_unique
+            and data.index.isin(weights.index).all()
         ):
             weights = weights.reindex(data.index)
         else:

@@ -527,7 +527,8 @@ verbose, keep_burnin
     missing = [c for c in extra if c not in data.columns]
     if missing:
         raise _fail(f"columns {missing} are not in data.")
-    frame = data.dropna(subset=extra)
+    # numbered rows: the formula's own missing rows are matched back by label
+    frame = data.dropna(subset=extra).reset_index(drop=True)
     y_df, X_df = create_design_matrices(plain, frame)
     if "Intercept" not in X_df.columns:
         raise _fail("the baseline hazard absorbs the constant; drop '- 1'.")

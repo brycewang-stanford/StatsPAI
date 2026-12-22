@@ -58,9 +58,17 @@ def _bad(message: str, hint: str) -> MethodIncompatibility:
 
 
 def _aligned(
-    data: Optional[pd.DataFrame], cols: Sequence[str], index: pd.Index
+    data: Optional[pd.DataFrame],
+    cols: Sequence[str],
+    index: pd.Index,
+    state: Optional[Dict[str, Any]] = None,
 ) -> pd.DataFrame:
-    """Columns of the caller's frame on the rows of the estimation sample."""
+    """Columns of the caller's frame on the rows of the estimation sample.
+
+    With the ``state`` of a clogit fit the outcome and the case on those rows
+    must be those of the fit: a frame that was sorted and re-labelled has the
+    same labels on other rows.
+    """
     if data is None:
         raise _bad(
             f"{list(cols)} must be read from the data.",
@@ -82,6 +90,20 @@ def _aligned(
             "data= cannot be matched to the estimation sample by its index.",
             "Pass the frame the model was fitted on.",
         )
+    if state is not None:
+        for name, fitted in (("y_name", "y"), ("case_name", "case")):
+            column = state.get(name)
+            if column not in data.columns:
+                continue
+            values = data[column]
+            if data.index.is_unique:
+                values = values.loc[out.index]
+            if not np.array_equal(values.to_numpy(), np.asarray(state[fitted])):
+                raise _bad(
+                    "the rows of data= are not in the order of the fit.",
+                    "Pass the frame the model was fitted on, with the index "
+                    "labels it had then.",
+                )
     if out.isna().any().any():
         raise _bad(
             "a variable is missing on part of the estimation sample.",
@@ -242,7 +264,7 @@ def _clogit_evaluation(
     names = list(state["names"])
     alt = state["alt"]
     if opts["alt"] is not None:
-        alt = _aligned(data, [opts["alt"]], state["index"])[opts["alt"]]
+        alt = _aligned(data, [opts["alt"]], state["index"], state)[opts["alt"]]
     if (opts["heteroskedastic"] or opts["nests"] is not None) and alt is None:
         raise _bad(
             "this alternative needs to know which alternative each row is.",
@@ -250,7 +272,7 @@ def _clogit_evaluation(
         )
     cs = _clogit_cases(state, alt)
     if opts["add"] is not None:
-        Z = _aligned(data, opts["add"], state["index"]).to_numpy(dtype=float)
+        Z = _aligned(data, opts["add"], state["index"], state).to_numpy(dtype=float)
         n, J = cs.present.shape
         cube = to_cube(Z[cs.rows], cs.case, cs.slot, n, J)
         _, S, H = clogit_derivatives(
@@ -274,7 +296,7 @@ def _clogit_evaluation(
     n_cases = cs.X.shape[0]
     person = np.arange(n_cases)
     if opts["id"] is not None:
-        ids = _aligned(data, [opts["id"]], state["index"])[opts["id"]]
+        ids = _aligned(data, [opts["id"]], state["index"], state)[opts["id"]]
         codes = pd.factorize(ids.to_numpy()[cs.rows])[0]
         person[cs.case] = codes
         if np.any(person[cs.case] != codes):

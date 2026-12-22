@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete_panel
 from .._result_serialize import ResultProtocolMixin
 
 __all__ = ["synth_survival", "SyntheticSurvivalResult"]
@@ -236,6 +236,8 @@ def synth_survival(
             f"Treated unit '{treated_unit}' not found among units: "
             f"{list(wide.columns)}"
         )
+
+    require_complete_panel(wide.T, function="synth_survival", value=survival)
 
     # Transform to complementary log-log scale
     L_wide = wide.apply(_cloglog)

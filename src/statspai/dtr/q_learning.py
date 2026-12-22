@@ -41,6 +41,7 @@ import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
 
 
@@ -169,6 +170,12 @@ def q_learning(
     df = data.copy().reset_index(drop=True)
     n = len(df)
     baseline = list(baseline or [])
+    require_complete(
+        data,
+        [y, *actions, *baseline, *(c for cs in stage_covs for c in cs)],
+        function="q_learning",
+        why="every stage is fitted on the same people",
+    )
 
     stage_coefs: List[Dict[str, float]] = []
     optimal_actions = np.zeros((n, K), dtype=int)

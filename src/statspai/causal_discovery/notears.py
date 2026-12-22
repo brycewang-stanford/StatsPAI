@@ -27,6 +27,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..exceptions import DataInsufficient
 from ..utils._rng import preserve_global_rng
 
 # ======================================================================
@@ -225,6 +226,15 @@ class NOTEARS:
                     if dropped
                     else "."
                 )
+            )
+
+        if n < 2:
+            incomplete = [c for c in var_names if self.data[c].isna().any()]
+            raise DataInsufficient(
+                f"notears: {n} complete rows for {d} variables.",
+                recovery_hint="Columns with missing values: "
+                f"{incomplete[:6]}. Impute them, or leave them out of "
+                "variables=.",
             )
 
         # Standardise

@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._fit_rows import fit_rows
 from ..exceptions import MethodIncompatibility
 
 _SCORE_FAMILIES = {
@@ -58,13 +59,7 @@ def _cluster_codes(
         from ..exceptions import ColumnNotFound
 
         raise ColumnNotFound.from_missing({"cluster": cluster}, list(data.columns))
-    col = data[cluster]
-    kept = (getattr(result, "data_info", None) or {}).get("sample_index")
-    if kept is not None and len(kept) == n and len(col) != n:
-        try:
-            col = col.loc[kept]
-        except KeyError:
-            pass
+    col = fit_rows(result, data, n, who)[cluster]
     if len(col) != n or col.isna().any():
         raise MethodIncompatibility(
             f"{who}: the cluster column must be row-aligned with the fitted "

@@ -848,7 +848,10 @@ def ps_balance(
         ),
     }
     if not complete.all():
-        ps = ps.reindex(full_index)
+        # by position: the labels may repeat
+        scores = np.full(len(complete), np.nan)
+        scores[complete] = ps_vals
+        ps = pd.Series(scores, index=full_index, name=ps.name)
     return PSBalanceResult(table=table, ps=ps)
 
 
@@ -953,7 +956,8 @@ def balance_diagnostics(
         function="sp.balance_diagnostics",
     )
     cols = [treatment] + list(covariates)
-    df = data[cols].dropna().copy()
+    complete = data[cols].notna().all(axis=1).to_numpy()
+    df = data.loc[complete, cols].copy()
     if df.empty:
         raise ValueError("No complete observations for balance diagnostics.")
 
@@ -961,12 +965,12 @@ def balance_diagnostics(
     if not set(np.unique(D)).issubset({0, 1}):
         raise ValueError(f"Treatment '{treatment}' must be binary.")
 
-    ps_series = _coerce_vector(ps, data, df.index, "propensity_score")
+    ps_series = _coerce_vector(ps, data, complete, "propensity_score")
     if ps_series is None:
         ps_series = propensity_score(df, treatment, covariates, method=method)
     ps_vals = np.clip(ps_series.to_numpy(dtype=float), 1e-8, 1 - 1e-8)
 
-    w_series = _coerce_vector(weights, data, df.index, "weights")
+    w_series = _coerce_vector(weights, data, complete, "weights")
     if w_series is None:
         w_vals = np.where(D == 1, 1.0 / ps_vals, 1.0 / (1.0 - ps_vals))
         w_series = pd.Series(w_vals, index=df.index, name="weights")
@@ -1056,9 +1060,16 @@ def balance_diagnostics(
 def _coerce_vector(
     value: Optional[Union[np.ndarray, pd.Series, str]],
     data: pd.DataFrame,
-    index: pd.Index,
+    complete: np.ndarray,
     name: str,
 ) -> Optional[pd.Series]:
+    """The values on the ``complete`` rows of ``data``.
+
+    A Series is matched by its labels; one that carries the labels of
+    ``data`` or of the complete rows is taken by position, so repeated
+    labels do not multiply rows.
+    """
+    index = data.index[complete]
     if value is None:
         return None
     if isinstance(value, str):
@@ -1069,12 +1080,16 @@ def _coerce_vector(
             {label: value},
             message=f"Column {value!r} not found for {name}.",
         )
-        return data.loc[index, value].astype(float).rename(name)
+        return data.loc[complete, value].astype(float).rename(name)
     if isinstance(value, pd.Series):
+        if value.index.equals(data.index):
+            return value[complete].astype(float).rename(name)
+        if value.index.equals(index):
+            return value.astype(float).rename(name)
         return value.reindex(index).astype(float).rename(name)
     arr = np.asarray(value, dtype=float).ravel()
     if len(arr) == len(data):
-        return pd.Series(arr, index=data.index, name=name).loc[index]
+        return pd.Series(arr[complete], index=index, name=name)
     if len(arr) == len(index):
         return pd.Series(arr, index=index, name=name)
     raise ValueError(

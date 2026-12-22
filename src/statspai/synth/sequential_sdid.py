@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete_panel
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
 from .sdid import sdid as _sdid_base
@@ -193,6 +193,11 @@ def sequential_sdid(
         function="sp.sequential_sdid",
     )
 
+    require_complete_panel(
+        data.pivot_table(index=unit, columns=time, values=outcome, dropna=False),
+        function="sequential_sdid",
+        value=outcome,
+    )
     df = data.copy()
     # Treated cohorts (sorted in adoption order).
     treated_cohorts = sorted(

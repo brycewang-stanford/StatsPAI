@@ -36,7 +36,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete_panel
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._augsynth_r import _augsynth_r_backend, _find_rscript  # noqa: F401
@@ -238,7 +238,8 @@ def augsynth(
         raise ValueError(f"Treated unit(s) {missing!r} not found in '{unit}' column")
 
     # --- Reshape to wide format ---
-    panel = data.pivot_table(index=unit, columns=time, values=outcome)
+    panel = data.pivot_table(index=unit, columns=time, values=outcome, dropna=False)
+    require_complete_panel(panel, function="augsynth", value=outcome)
     all_times = sorted(panel.columns)
     pre_times = [t for t in all_times if t < treatment_time]
     post_times = [t for t in all_times if t >= treatment_time]

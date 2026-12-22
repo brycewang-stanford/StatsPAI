@@ -1134,15 +1134,21 @@ def build_stratum_matched_frame(
 def attach_matched_frame(
     data: pd.DataFrame,
     frame: pd.DataFrame,
+    kept: np.ndarray,
 ) -> pd.DataFrame:
     """Return a copy of ``data`` with the psmatch2 columns merged in.
+
+    ``kept`` marks the rows of ``data`` that ``frame`` holds, in order. They
+    are matched by position, because the labels of ``data`` may repeat.
 
     Rows of ``data`` that were dropped from the estimation sample (missing
     covariates / outcome) receive ``NaN`` in every appended column, mirroring
     how Stata leaves ``psmatch2`` variables missing outside ``e(sample)``.
     """
     out = data.copy()
-    aligned = frame.reindex(out.index)
+    row = np.full(len(out), -1)
+    row[np.flatnonzero(kept)] = np.arange(len(frame))
+    aligned = frame.reset_index(drop=True).reindex(row)
     for col in frame.columns:
         out[col] = aligned[col].values
     return out

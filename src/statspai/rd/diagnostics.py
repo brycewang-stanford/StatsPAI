@@ -412,7 +412,7 @@ def rdplacebo(
     X = data[x].values.astype(float)
 
     if placebo_cutoffs is None:
-        placebo_cutoffs = _auto_placebo_cutoffs(X, c, n_placebo, side)
+        placebo_cutoffs = _auto_placebo_cutoffs(X[~np.isnan(X)], c, n_placebo, side)
 
     # Always include the true cutoff for comparison
     all_cutoffs = sorted(set(list(placebo_cutoffs) + [c]))

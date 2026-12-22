@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_complete
 from ..core._call_record import records_call
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility
@@ -418,6 +418,14 @@ def _cddf_inputs(
         extra_hint="Pass the same data frame used to fit the CATE model.",
     )
     data = _align_rows(result, data, n, context)
+    require_complete(
+        data,
+        [y, treat, *covariates],
+        function="sp." + context.removesuffix("()"),
+        why="the rows must be those of the fitted effects",
+        recovery_hint="Drop the incomplete rows, fit the model on what is left "
+        "and pass the same frame here.",
+    )
     Y = data[y].to_numpy(dtype=float)
     D = data[treat].to_numpy(dtype=float)
     X = data[list(covariates)].to_numpy(dtype=float)

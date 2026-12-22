@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._fit_rows import fit_rows
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -99,17 +100,14 @@ def _fitted_design(
             f"sp.moulton: cluster='{cluster}' is not a column in the data.",
             recovery_hint="Pass the data the model was fitted on.",
         )
-    key = data[cluster]
-    kept = di.get("sample_index")
+    key = fit_rows(result, data, regs.shape[0], "sp.moulton")[cluster]
     if len(key) != regs.shape[0]:
-        if kept is None or len(kept) != regs.shape[0]:
-            raise DataInsufficient(
-                "sp.moulton: the data has "
-                f"{len(key)} rows and the fit used {regs.shape[0]}; the "
-                "cluster key cannot be aligned with the fitted sample.",
-                recovery_hint="Pass the data frame the model was fitted on.",
-            )
-        key = key.loc[kept]
+        raise DataInsufficient(
+            "sp.moulton: the data has "
+            f"{len(key)} rows and the fit used {regs.shape[0]}; the "
+            "cluster key cannot be aligned with the fitted sample.",
+            recovery_hint="Pass the data frame the model was fitted on.",
+        )
     if key.isna().any():
         raise DataInsufficient(
             f"sp.moulton: cluster='{cluster}' has missing values on the "

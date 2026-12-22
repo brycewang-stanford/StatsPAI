@@ -28,6 +28,7 @@ statistic is smallest, and inverts the test for the confidence set.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Union
 
@@ -35,6 +36,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -123,6 +125,12 @@ class SNAFTResult(ResultProtocolMixin):
         return self.summary()
 
 
+def _terms(covariates: Optional[Union[List[str], str]]) -> List[str]:
+    if isinstance(covariates, str):
+        return [c.strip() for c in covariates.split("+")]
+    return list(covariates or [])
+
+
 def _fit_propensity(data: pd.DataFrame, treat: str, covariates: List[str]) -> Any:
     from ..regression.logit_probit import logit
 
@@ -206,10 +214,12 @@ def snaft(
     if absent:
         raise MethodIncompatibility(f"{fn}: columns not found: {absent}.")
     df = data.reset_index(drop=True)
-    if df[cols].isna().any().any():
-        raise DataInsufficient(
-            f"{fn}: missing values in {cols}; drop or impute those rows first."
-        )
+    require_complete(
+        df,
+        cols + re.findall(r"[A-Za-z_]\w*", " ".join(_terms(covariates))),
+        function=fn,
+        why="every subject enters the estimating equation",
+    )
     K = float(horizon)
     T = df[duration].to_numpy(dtype=float)
     d = df[event].to_numpy(dtype=float)
@@ -234,12 +244,7 @@ def snaft(
     if propensity is not None:
         p = df[propensity].to_numpy(dtype=float)
     else:
-        cov = (
-            [c.strip() for c in covariates.split("+")]
-            if isinstance(covariates, str)
-            else list(covariates or [])
-        )
-        p = _fit_propensity(df, treat, cov)
+        p = _fit_propensity(df, treat, _terms(covariates))
     if np.any((p <= 0) | (p >= 1)):
         raise MethodIncompatibility(f"{fn}: propensities must lie in (0, 1).")
     n = len(df)

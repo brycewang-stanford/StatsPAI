@@ -47,6 +47,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
 from ._stacked import solve_blip
 from .g_estimation import _full_rank, _logit_fit_predict
@@ -162,6 +163,12 @@ def a_learning(
     df = data.copy().reset_index(drop=True)
     n = len(df)
     baseline = list(baseline or [])
+    require_complete(
+        data,
+        [y, *actions, *baseline, *(c for cs in stage_covs for c in cs)],
+        function="a_learning",
+        why="every stage is fitted on the same people",
+    )
 
     def build_hist(k: int) -> np.ndarray:
         hist = list(baseline)

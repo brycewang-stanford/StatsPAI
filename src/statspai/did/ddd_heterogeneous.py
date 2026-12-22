@@ -288,6 +288,13 @@ def ddd_heterogeneous(
             stacklevel=2,
         )
 
+    # A missing cohort is not a usable row either way (it is neither treated
+    # nor a control), so only the columns every cell reads are listed.
+    df = _dc.drop_unusable_rows(
+        df,
+        columns=[y, unit, time, subgroup, *covars],
+        function="ddd_heterogeneous",
+    )
     if not set(df[subgroup].dropna().unique()) <= {0, 1}:
         raise ValueError(f"subgroup column {subgroup!r} must be binary 0/1")
 
@@ -883,7 +890,7 @@ def _compute_ddd_gt(
     else:
         weights = np.full(len(cells), 1.0 / len(cells))
     ddd_vals = np.array([c["ddd"] for c in cells], dtype=float)
-    overall = float(np.nansum(weights * ddd_vals))
+    overall = float(np.sum(weights * ddd_vals))
 
     return {"ddd_overall": overall, "cell_estimates": cells}
 

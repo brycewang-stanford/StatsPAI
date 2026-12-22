@@ -68,7 +68,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import missing_named_columns
+from .._input_validation import missing_named_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
@@ -287,7 +287,15 @@ def spillover_did(
                 f"{next(iter(missing.values()))!r} not in data.",
                 extra_diagnostics={"context": context},
             )
-        dist = _pairwise_distances(first[coords].to_numpy(dtype=float))
+        # a unit is one place: any row that has the coordinates gives them
+        place = df.groupby(unit)[coords].first().reindex(units)
+        require_complete(
+            place,
+            coords,
+            function=context,
+            why="a unit without a location cannot be placed in a ring",
+        )
+        dist = _pairwise_distances(place.to_numpy(dtype=float))
 
     treated_mask = unit_cohort != never_value
     if not treated_mask.any():

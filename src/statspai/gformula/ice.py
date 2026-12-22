@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
 
 
@@ -183,6 +184,12 @@ def ice(
         seen.update(conf[k_])
 
     strategy = _resolve_strategy(treatment_strategy, K)
+    require_complete(
+        data,
+        [outcome_col, *treatment_cols, *(c for cs in conf for c in cs)],
+        function="gformula.ice",
+        why="every period is fitted on the same people",
+    )
 
     val = _ice_once(data, treatment_cols, conf, outcome_col, strategy)
 

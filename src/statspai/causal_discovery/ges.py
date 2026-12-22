@@ -30,6 +30,7 @@ References
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Dict, FrozenSet, Iterator, List, Set, Tuple, Union
@@ -38,6 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import DataInsufficient
 
 
 def _bic_score_local(data: np.ndarray, j: int, parents: List[int]) -> float:
@@ -319,6 +321,22 @@ def ges(
     else:
         X = np.asarray(data, dtype=float)
         names = [f"x{i}" for i in range(X.shape[1])]
+    complete = ~np.isnan(X).any(axis=1)
+    if not complete.all():
+        if complete.sum() <= X.shape[1] + 1:
+            raise DataInsufficient(
+                f"ges: {int(complete.sum())} of {len(X)} rows are complete, too "
+                f"few for {X.shape[1]} variables.",
+                recovery_hint="Leave out the columns with many missing values.",
+                diagnostics={"n_complete": int(complete.sum())},
+            )
+        warnings.warn(
+            f"ges: {int((~complete).sum())} of {len(X)} rows have a missing "
+            "value and are left out.",
+            UserWarning,
+            stacklevel=2,
+        )
+        X = X[complete]
 
     n, p = X.shape
     cache: Dict[Tuple[int, FrozenSet[int]], float] = {}

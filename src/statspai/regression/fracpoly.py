@@ -150,6 +150,8 @@ def fracpoly(
         raise MethodIncompatibility("fracpoly: powers must be distinct numbers.")
     if "~" not in formula:
         raise MethodIncompatibility(f"fracpoly: {formula!r} is not 'y ~ terms'.")
+    if not data.index.is_unique:  # rows are taken back from data by label
+        data = data.reset_index(drop=True)
     try:
         y_df, X_df = patsy.dmatrices(
             formula,

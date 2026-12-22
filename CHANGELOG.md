@@ -6,6 +6,37 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+**Results no longer depend on how the data frame is laid out.** Index labels,
+labels that repeat (as after `pd.concat`), columns the call does not name, and
+the order of columns and rows carry no information, and the frame you pass is
+never changed. The example of every function was run again with each of these
+changed, and with a few missing values. The functions below gave another
+number without a word.
+
+- **Standard errors computed after a fit** (`sp.twoway_cluster`, `sp.moulton`,
+  `sp.conley`, `sp.cr2_se`, `sp.jackknife_se`, `sp.wild_cluster_boot`,
+  `sp.iv_wild_bootstrap` and their relatives) read the rows of the
+  fit. When the frame was sorted between the fit and the call, each residual
+  was paired with another row's cluster or location. The rows are now put back
+  by their labels, and the call is refused when the labels cannot do it. `sp.score_test`
+  refuses a frame in another order, and `sp.bal_tab` follows the weights of
+  `sp.weightit` to a sorted frame.
+- `sp.ddd_heterogeneous`: a missing outcome set a whole cohort-period effect
+  to zero in the average (1.38 where the answer was 4.06). The row is now left
+  out, with a warning.
+- `sp.target_trial_emulate`, `sp.nnest` and `sp.model_average` looked rows up
+  by label and used wrong rows when labels repeat.
+- `sp.multi_outcome_synth` and `sp.synth_survival` returned equal donor
+  weights when a unit-period cell was empty. They now refuse, as do
+  `sp.augsynth` and `sp.sequential_sdid`, and name the units.
+- `sp.longitudinal_analyze(method="g-formula")` filled missing values with 0
+  behind a warning. It now refuses them. The IPW path returned NaN.
+- `sp.conformal_ite_multidp` dropped rows for a missing value in a column the
+  call does not use.
+- `sp.rdmc`, `sp.rdplacebo` and `sp.cgs_continuous_did` returned NaN when a
+  value was missing. They leave the row out. `sp.spillover_did` takes a unit's
+  location from any row that has it.
+
 **Results no longer depend on the units of the data.** Multiplying the
 outcome or a covariate by a constant must rescale the answer and change
 nothing else. The example of every function was run again with the

@@ -1946,6 +1946,7 @@ def clogit(
             "index": df.index,
             "theta": np.asarray(beta_hat, dtype=float),
             "case_name": group_name,
+            "y_name": y_name,
             "alt": (
                 None
                 if choice_state is None

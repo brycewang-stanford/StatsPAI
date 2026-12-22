@@ -1780,6 +1780,7 @@ class MatchEstimator:
         if self.strata_col is not None and self.strata_col not in cols:
             cols = cols + [self.strata_col]
             clean = self.data[cols].dropna()
+        self._kept = self.data[cols].notna().all(axis=1).to_numpy()
         if self.strata_col is not None:
             self._given_strata = clean[self.strata_col].to_numpy()
         if self.pscore_col is not None:
@@ -1792,7 +1793,7 @@ class MatchEstimator:
         self._treat_fit = T
         origin = None
         if self._origin is not None:
-            origin = np.asarray(self._origin)[self.data.index.get_indexer(clean.index)]
+            origin = np.asarray(self._origin)[self._kept]
         row_order = self._stable_index_order(clean.index)
 
         idx_t = np.where(T == 1)[0]
@@ -1919,7 +1920,7 @@ class MatchEstimator:
                 frame[COL_SUBCLASS] = matched_set_ids(
                     len(frame), a["idx_t"], a["idx_c"], a["matches"]
                 )
-            matched_data = attach_matched_frame(self.data, frame)
+            matched_data = attach_matched_frame(self.data, frame, self._kept)
             model_info["matched_columns"] = matched_columns(
                 neighbor_columns_in(frame) if emit_neighbors else self.n_matches,
                 with_outcome=True,
@@ -2089,7 +2090,7 @@ class MatchEstimator:
                 distances_tc=a.get("distances"),
                 distances_ct=getattr(self, "_ate_reverse_distances", None),
             )
-            matched_data = attach_matched_frame(self.data, frame)
+            matched_data = attach_matched_frame(self.data, frame, self._kept)
             model_info["matched_columns"] = matched_columns(
                 neighbor_columns_in(frame), with_outcome=True, neighbors=True
             )
@@ -2212,7 +2213,7 @@ class MatchEstimator:
                 keep=s["keep"],
                 outcome=s["outcome"],
             )
-            matched_data = attach_matched_frame(self.data, frame)
+            matched_data = attach_matched_frame(self.data, frame, self._kept)
             model_info["matched_columns"] = matched_columns(
                 self.n_matches, with_outcome=True, stratum=True
             )

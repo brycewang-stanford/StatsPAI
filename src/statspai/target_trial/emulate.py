@@ -200,8 +200,10 @@ def emulate(
     if time_zero_filter is not None:
         mask_values = np.asarray(time_zero_filter(data), dtype=bool)
     elif isinstance(protocol.eligibility, str):
-        subset = data.query(protocol.eligibility)
-        mask_values = data.index.isin(subset.index)
+        # by position: index labels may repeat (pd.concat of two waves)
+        rows = data.assign(_row_=np.arange(n_total)).query(protocol.eligibility)
+        mask_values = np.zeros(n_total, dtype=bool)
+        mask_values[rows["_row_"].to_numpy()] = True
     elif callable(protocol.eligibility):
         mask_values = data.apply(protocol.eligibility, axis=1).to_numpy(dtype=bool)
     else:

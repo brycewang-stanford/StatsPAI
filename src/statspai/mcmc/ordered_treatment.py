@@ -503,6 +503,8 @@ verbose, keep_burnin
     s0 = tuple(float(v) for v in sigma2_prior)
     if not (pv > 0 and cut_prior_var > 0 and len(s0) == 2 and min(s0) > 0):
         raise MethodIncompatibility(f"{_FN}: the prior variances must be positive.")
+    # numbered rows: the two designs are matched to each other by label
+    data = data.reset_index(drop=True)
     y_s, Xy = _design(formula, data)
     d_s, Xd = _design(treat_formula, data)
     y_name, d_name = str(y_s.name), str(d_s.name)
@@ -522,11 +524,6 @@ verbose, keep_burnin
     if len(Xy) == len(data) == len(Xd):
         ok = np.ones(len(data), dtype=bool)
     ok &= y_s.notna().to_numpy() & d_s.notna().to_numpy()
-    if not data.index.is_unique and not ok.all():
-        raise MethodIncompatibility(
-            f"{_FN}: data has missing values and a repeated index.",
-            recovery_hint="Call data.reset_index(drop=True) first.",
-        )
     keep = data.index[ok]
     if not ok.all():
         y_s, d_s = y_s[ok], d_s[ok]
