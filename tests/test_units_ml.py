@@ -307,12 +307,22 @@ TREES_ON_Y = {
 }
 
 
+# Nuisances fitted by an iterative solver that stops at its own tolerance.
+# Columns times 100 are rounded, the solver then stops at another point
+# within that tolerance, and the result moves by it: the propensity logit
+# (L-BFGS, tol 1e-10) of conformal_debiased_ml moved every interval by
+# 4.4e-8 relative on Linux with scikit-learn 1.7.2. The power-of-two check
+# (exact arithmetic) keeps RTOL.
+SOLVER_STOP = {"conformal_debiased_ml": 1e-6}
+
+
 @pytest.mark.parametrize("name", sorted(EFFECTS))
 def test_decimal_unit_changes(name):
     """Metres to centimetres: a factor of 100 rounds, a power of two does not."""
     fit = EFFECTS[name]
     base = _run(fit, DF)
-    np.testing.assert_allclose(_run(fit, _scaled(X, 100.0)), base, rtol=RTOL)
+    rtol = SOLVER_STOP.get(name, RTOL)
+    np.testing.assert_allclose(_run(fit, _scaled(X, 100.0)), base, rtol=rtol)
     if name not in TREES_ON_Y:
         np.testing.assert_allclose(
             _run(fit, _scaled(["y", "y2"], 100.0)), 100.0 * base, rtol=RTOL

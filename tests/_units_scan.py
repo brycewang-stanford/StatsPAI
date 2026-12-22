@@ -56,6 +56,24 @@ FACTORS = (2.0**10, 2.0**-10)
 RTOL = 1e-4
 #: timings, not results
 CLOCK = re.compile(r"seconds|elapsed|runtime")
+#: an entry this small next to the largest entry of its own array is a
+#: rounding zero (an SE that is 0 by construction comes out as 1e-16 on one
+#: BLAS and 0 on another), so it carries no units
+ROUNDING_ZERO = 1e-10
+_INDEX = re.compile(r"\[[^\]]*\]$")
+
+
+def _rounding_zeros(numbers: Dict[str, float]) -> set:
+    scale: Dict[str, float] = {}
+    for k, v in numbers.items():
+        g = _INDEX.sub("", k)
+        scale[g] = max(scale.get(g, 0.0), abs(v))
+    return {
+        k
+        for k, v in numbers.items()
+        if _INDEX.search(k) and abs(v) <= ROUNDING_ZERO * scale[_INDEX.sub("", k)]
+    }
+
 
 #: where a result object keeps its numbers
 ATTRIBUTES = (
@@ -302,6 +320,8 @@ def scan(
             for k, v in base.items()
             if v != 0.0 and abs(again.get(k, np.inf) - v) <= 1e-9 * abs(v)
         }
+        for k in _rounding_zeros(base):
+            del base[k]
         moves: List[Move] = []
         for what, where in targets.items():
             for c in factors:
