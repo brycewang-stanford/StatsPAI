@@ -301,7 +301,9 @@ def tvecm_test(
 
     References
     ----------
-    [@hansen2002testing] [@seo2006bootstrap]
+    [@hansen2002testing]
+
+    [@seo2006bootstrap]
     """
     fn = "tvecm_test"
     check_choice(null, "null", fn, ("linear", "no_cointegration"))

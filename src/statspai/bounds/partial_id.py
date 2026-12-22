@@ -1505,7 +1505,9 @@ def breakdown_frontier(
 
     References
     ----------
-    [@masten2020inference] [@diegert2022assessing]
+    [@masten2020inference]
+
+    [@diegert2022assessing]
     """
     if data is not None:
         return _breakdown_frontier_dmp(
