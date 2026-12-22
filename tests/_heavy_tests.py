@@ -31,6 +31,7 @@ def heavy_half(nodeid: str) -> str:
 HEAVY_TESTS = frozenset(
     {
         "tests/test_units_contract.py::test_an_example_in_other_units",
+        "tests/test_frame_contract.py::test_an_example_in_another_frame",
         "tests/agent_eval/test_agent_bench_harness.py::test_oracle_trial_scores_full_marks_in_the_statspai_cell",
         "tests/agent_eval/test_red_line_scenarios.py::test_forest_is_never_reported_as_same_byte_parity",
         "tests/coverage_monte_carlo/test_coverage.py::test_callaway_santanna_weighted_coverage",

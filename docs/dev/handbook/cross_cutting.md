@@ -37,6 +37,17 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - 和 R 对不上时，先把两边的目标函数值算出来。目标值更低的一边才是对的，差距才有资格叫「约定差异」。
 - `sp.honest_did` 的 C-LF 临界值用 10,000 次抽样。函数形式检验（`did/functional_form.py`）仍是原来的抽样，因为它的 p 值在 JSS 冻结产物里。
 
+## 结果不能随数据框的摆法变（2026-12-23，随 1.62.0）
+
+索引标签、重复的标签、没用到的列、列序、行序都不含信息，也不能改动用户传进来的表。`tests/test_frame_contract.py` 每晚把每个函数卡片上的例子换一种摆法重跑，再挖三个空值重跑。单个函数用 `python -m tests._frame_scan <名字>` 查。写估计器时：
+
+- **按行号选行，不按标签选行。** `data.index.isin(...)`、`data.loc[X.index]`、`a.index.intersection(b.index)`、`reindex(data.index)` 遇到 `pd.concat` 之后的重复标签，不是报错就是静默选错行。最简单的写法是开头 `data.reset_index(drop=True)`，返回逐行结果时再用 `.set_axis(原标签)` 放回去。
+- **拟合之后再读数据的函数用 `core/_fit_rows.py::fit_rows`。** 只比长度不够：用户在两次调用之间 `sort_values`，长度不变，每个残差却配上了别人的聚类。`fit_rows` 用拟合时存下的结果变量核对，能按标签放回就放回，放不回就拒绝。
+- **`dropna()` 要带 `subset=`**，否则没用到的列里有空值也会删行。
+- **缺失值分两种处理。** 横截面里删行，用 `did/_core.py::drop_unusable_rows`，它会提示删了几行、哪一列缺。同一个人的各期、同一次选择的各个备选项、合成控制的单位乘时期表，删一行就改变了问题，用 `_input_validation.py` 的 `require_complete` / `require_complete_panel` 拒绝，它会写明列名和个数。
+- **不要用 `nansum` / `nanmean` 汇总效应。** 权重不会跟着重新归一，缺的那格等于按 0 计入。`ddd_heterogeneous` 就这样把 4.06 报成 1.38。
+- 例外写在 `test_frame_contract.py::EXEMPT`，例如时间序列按行序读、把整张表当变量用、`psmatch2` 按标签打破并列。
+
 ## 结果不能随数据的单位变（2026-12-21，随 1.62.0）
 
 结果变量或协变量乘以一个常数，估计值只能按同一常数缩放。`tests/test_units_contract.py` 每晚把每个函数卡片上的例子乘以 2^10 和 2^-10 重跑一遍。单个函数用 `python -m tests._units_scan <名字>` 查。写估计器时：

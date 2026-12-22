@@ -229,13 +229,19 @@ def _targets(bound: Dict[str, Any]) -> Dict[str, Tuple[Optional[str], List[str]]
     return out
 
 
-def _numbers(result: Any) -> Dict[str, float]:
-    """The floating point numbers on a result, by a readable path."""
+def _numbers(result: Any, skip: int = -1) -> Dict[str, float]:
+    """The floating point numbers on a result, by a readable path.
+
+    Arrays and tables with ``skip`` rows are left out: one value per row of
+    the data, in the order of the rows."""
     out: Dict[str, float] = {}
 
     def add(path: str, v: Any, depth: int = 0) -> None:
         if depth > 3 or len(out) > 400 or isinstance(v, (bool, np.bool_, str)):
             return
+        if isinstance(v, (pd.Series, pd.DataFrame, np.ndarray, list, tuple)):
+            if getattr(v, "shape", True) != () and len(v) == skip:
+                return
         if isinstance(v, (float, np.floating)):
             if np.isfinite(v):
                 out[path] = float(v)
