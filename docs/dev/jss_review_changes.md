@@ -34,8 +34,10 @@ Rules:
 ### 2026-12-22 — re-anchor to 1.61.0
 
 The freeze is inactive (not submitted). The manuscript moves from 1.46.7 to
-1.61.0, the PyPI release built from `3845f06a4`. Tag `v1.61.0` does not exist
-yet; creating it needs the owner's go-ahead.
+1.61.0, the PyPI release built from `3845f06a4`. Tag `v1.61.0`
+(pushed 2026-12-22) is `1b053d8a9`, the same source plus two plugin lock files.
+The final build is archived in Paper-JSS (`3513380`), and the public
+replication snapshot is `7e5189d`.
 
 - **Re-derived on the 1.61.0 tree.** R 92/92 reproduce (with rdrobust 4.1.3
   from a private library; the site library had 4.0.0). Stata 88/88. Python 91,
