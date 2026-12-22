@@ -433,95 +433,72 @@ def _fit_ti_tvd(
         eta = float(theta[idx_eta]) if has_eta else 0.0
         a_vec = compute_a(eta)
         eps = y_vec - X_mat @ beta
-        w_sq = a_vec**2
-        C_i = np.bincount(group_idx, weights=w_sq, minlength=N)
-        A_i = np.bincount(group_idx, weights=a_vec * eps, minlength=N)
-        norm_eps = np.bincount(group_idx, weights=eps**2, minlength=N)
-        C_safe = np.where(C_i > 0, C_i, np.nan)
-        eps_tilde = A_i / C_safe
-        ssw_a = norm_eps - A_i**2 / C_safe
-        T_i = counts
-        denom = C_i * sigma_u**2 + sigma_v**2
-        sigma_star2 = sigma_v**2 * sigma_u**2 / denom
-        sigma_star = np.sqrt(sigma_star2)
-        mu_star = (sign * sigma_u**2 * A_i + sigma_v**2 * mu_scalar) / denom
-        if has_mu:
-            term_eps = -C_i * (eps_tilde - sign * mu_scalar) ** 2 / (2.0 * denom)
-            log_trunc = float(
-                _fc._log_phi_cdf(np.array([mu_scalar / sigma_u], dtype=float))[0]
-            )
-        else:
-            term_eps = -C_i * eps_tilde**2 / (2.0 * denom)
-            log_trunc = -np.log(2.0)
-        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-            ll_group = (
-                -T_i / 2.0 * np.log(2.0 * np.pi)
-                - T_i * np.log(sigma_v)
-                - ssw_a / (2.0 * sigma_v**2)
-                + np.log(sigma_star)
-                - np.log(sigma_u)
-                - log_trunc
-                + term_eps
-                + _fc._log_phi_cdf(mu_star / sigma_star)
-            )
-        return np.asarray(ll_group, dtype=float)
-
-    def neg_loglik(theta: np.ndarray) -> float:
-        if not np.all(np.isfinite(theta)):
-            return 1e20
-        beta = theta[:k_beta]
-        sigma_v = float(np.exp(theta[idx_ln_sv]))
-        sigma_u = float(np.exp(theta[idx_ln_su]))
-        if sigma_v <= 1e-8 or sigma_u <= 1e-8 or sigma_v > 1e6 or sigma_u > 1e6:
-            return 1e20
-        mu_scalar = float(theta[idx_mu]) if has_mu else 0.0
-        eta = float(theta[idx_eta]) if has_eta else 0.0
-        a_vec = compute_a(eta)
-
-        eps = y_vec - X_mat @ beta
         # Aggregates per group (using bincount for speed).
         # C_i = sum a_it^2 ; A_i = sum a_it * eps_it ; ||e_i||^2 = sum eps_it^2
         w_sq = a_vec**2
         C_i = np.bincount(group_idx, weights=w_sq, minlength=N)
         A_i = np.bincount(group_idx, weights=a_vec * eps, minlength=N)
         norm_eps = np.bincount(group_idx, weights=eps**2, minlength=N)
-
         # SSW_i^{(a)} = ||e_i||^2 - C_i * (A_i/C_i)^2 = ||e_i||^2 - A_i^2/C_i.
-        # Protect C_i>0.
         C_safe = np.where(C_i > 0, C_i, np.nan)
         eps_tilde = A_i / C_safe
         ssw_a = norm_eps - A_i**2 / C_safe
-
         T_i = counts
         # sigma_star^2 = sigma_v^2 sigma_u^2 / (C_i sigma_u^2 + sigma_v^2)
         denom = C_i * sigma_u**2 + sigma_v**2
         sigma_star2 = sigma_v**2 * sigma_u**2 / denom
         sigma_star = np.sqrt(sigma_star2)
         mu_star = (sign * sigma_u**2 * A_i + sigma_v**2 * mu_scalar) / denom
-
+        a = mu_star / sigma_star
         if has_mu:
             # truncated-normal prior on u_i
             # -log Phi(mu/sigma_u): normalization of truncation
-            # Contribution of ε̃ quadratic:  -C_i (ε̃ - sign mu)^2 / (2 denom)
+            # Contribution of eps-tilde quadratic: -C_i (eps~ - sign mu)^2 / (2 denom)
+            b = mu_scalar / sigma_u
             term_eps = -C_i * (eps_tilde - sign * mu_scalar) ** 2 / (2.0 * denom)
-            log_trunc = float(
-                _fc._log_phi_cdf(np.array([mu_scalar / sigma_u], dtype=float))[0]
-            )
+            log_trunc = float(_fc._log_phi_cdf(np.array([b], dtype=float))[0])
         else:
-            # Half-normal prior (mu=0): -log Phi(0) = log 2 → + log 2 in LL.
+            # Half-normal prior (mu=0): -log Phi(0) = log 2 -> + log 2 in LL.
+            b = 0.0
             term_eps = -C_i * eps_tilde**2 / (2.0 * denom)
             log_trunc = -np.log(2.0)  # so -log_trunc below adds +log 2
-
-        ll_group = (
+        common = (
             -T_i / 2.0 * np.log(2.0 * np.pi)
             - T_i * np.log(sigma_v)
-            - ssw_a / (2.0 * sigma_v**2)
             + np.log(sigma_star)
             - np.log(sigma_u)
-            - log_trunc
-            + term_eps
-            + _fc._log_phi_cdf(mu_star / sigma_star)
         )
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            plain = (
+                common
+                - ssw_a / (2.0 * sigma_v**2)
+                - log_trunc
+                + term_eps
+                + _fc._log_phi_cdf(a)
+            )
+            if not (has_mu and b < 0.0):
+                return np.asarray(plain, dtype=float)
+            # mu < 0 with a < 0: the squares inside log Phi(a) and
+            # log Phi(b) cancel term_eps exactly (term_eps - (a^2 - b^2)/2
+            # = -C_i eps~^2 / (2 sigma_v^2)), so they are left out instead
+            # of subtracted; the plain sum kept a few digits as sigma_u -> 0.
+            tail = a < 0.0
+            stable = (
+                common
+                - norm_eps / (2.0 * sigma_v**2)
+                + _fc._log_phi_cdf_scaled(np.where(tail, a, 0.0))
+                - float(_fc._log_phi_cdf_scaled(np.array([b], dtype=float))[0])
+            )
+        return np.asarray(np.where(tail, stable, plain), dtype=float)
+
+    def neg_loglik(theta: np.ndarray) -> float:
+        if not np.all(np.isfinite(theta)):
+            return 1e20
+        sigma_v = float(np.exp(theta[idx_ln_sv]))
+        sigma_u = float(np.exp(theta[idx_ln_su]))
+        if sigma_v <= 1e-8 or sigma_u <= 1e-8 or sigma_v > 1e6 or sigma_u > 1e6:
+            return 1e20
+        ll_group = per_group_loglik(theta)
         if not np.isfinite(ll_group).all():
             return 1e20
         return -float(ll_group.sum())
@@ -674,11 +651,7 @@ def _fit_ti_tvd(
     mu_star_obs = mu_star[group_idx]
     sigma_star_obs = sigma_star[group_idx]
     c = a_vec
-    log_num = _fc._log_phi_cdf(mu_star_obs / sigma_star_obs - c * sigma_star_obs)
-    log_den = _fc._log_phi_cdf(mu_star_obs / sigma_star_obs)
-    TE_bc_obs = np.exp(
-        -c * mu_star_obs + 0.5 * c**2 * sigma_star_obs**2 + log_num - log_den
-    )
+    TE_bc_obs = np.exp(_fc._log_truncnormal_exp_moment(mu_star_obs, sigma_star_obs, c))
     TE_bc_obs = np.clip(TE_bc_obs, 0.0, 1.0)
     # Conditional mode M[u_i|e_i] = max(0, mu*_i), scaled by a_it as Stata
     # ``predict, m`` does; and Stata's ``predict, te`` = E[exp(-s a_it u_i)],

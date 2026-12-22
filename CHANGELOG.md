@@ -181,6 +181,12 @@ Windows gave other answers than macOS in four places.
   `sigma_u = 0` the old form kept a few digits, so whether `sigma_u` was
   reported at the boundary depended on the platform. Interior fits are
   unchanged (Track A 28 and 29 reproduce to 1e-9).
+- `sp.frontier(dist="truncated-normal")`, `sp.xtfrontier(dist="truncated-normal")`
+  and the Battese-Coelli efficiencies had the same cancellation when
+  `mu < 0` and `sigma_u` is small: two `log Phi` terms of order
+  `(mu / sigma_u)^2` were subtracted. At `sigma_u = 1e-6` the density was
+  off by 8e-4; it now matches 60-digit arithmetic to 3e-15. Ordinary fits
+  move by at most 1e-11 (Track A 28 and 29 reproduce to 1e-9).
 - The lasso, ridge, logit, neural network and nearest-neighbour learners
   StatsPAI builds leave out a covariate that does not vary. scikit-learn
   before 1.8 gave `RidgeCV` another fit when a column was all zeros, which

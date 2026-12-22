@@ -1257,7 +1257,7 @@
    "result_sha256": "7ecc82a32f64eec8485063f79b809f45b79da33ff9de40e15a9ca034fdee2914"
   },
   "28_frontier": {
-   "seconds": 0.97,
+   "seconds": 4.58,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1273,7 +1273,7 @@
     "src/statspai/core/_units.py": "ddcaad1d62dc7f870c344b1b785b97143c5e1d3469f219f23cd8e744409d4550",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
-    "src/statspai/frontier/_core.py": "cfd0f50268eb84db2050bae5fb29f140406e1f3b3d0819a34c558f88b57b9e3c",
+    "src/statspai/frontier/_core.py": "71a3508956dc73e037b81e681fc72b5e1e0602593af364cae027b5f3ef4accce",
     "src/statspai/frontier/sfa.py": "949f922f7b6b489e03d148c1aa26ef96d3af33a85eafbef60282712e1a0f6259",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa"
@@ -1288,7 +1288,7 @@
    "result_sha256": "07173a64a8af27fb1f54130b0425228a6c07383283118c4cc945736948587acd"
   },
   "29_panel_sfa": {
-   "seconds": 1.0,
+   "seconds": 5.28,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1302,8 +1302,8 @@
     "src/statspai/core/_units.py": "ddcaad1d62dc7f870c344b1b785b97143c5e1d3469f219f23cd8e744409d4550",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
-    "src/statspai/frontier/_core.py": "cfd0f50268eb84db2050bae5fb29f140406e1f3b3d0819a34c558f88b57b9e3c",
-    "src/statspai/frontier/panel.py": "7d880411cc310153ac5d3b544ff2c4d20bd54274d446d33a81263056f41ea526",
+    "src/statspai/frontier/_core.py": "71a3508956dc73e037b81e681fc72b5e1e0602593af364cae027b5f3ef4accce",
+    "src/statspai/frontier/panel.py": "da8c38e47ed3e260cbc6a5fe398569ca6951ddcd97bb959403db0b6c9f7f302d",
     "src/statspai/frontier/sfa.py": "949f922f7b6b489e03d148c1aa26ef96d3af33a85eafbef60282712e1a0f6259",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa"

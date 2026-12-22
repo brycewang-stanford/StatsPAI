@@ -90,6 +90,18 @@ def _log_phi_cdf(x: np.ndarray) -> np.ndarray:
     return np.asarray(stats.norm.logcdf(x), dtype=float)
 
 
+def _log_phi_cdf_scaled(x: np.ndarray) -> np.ndarray:
+    """``log Phi(x) + x^2 / 2`` for ``x <= 0``, without forming ``x^2``.
+
+    ``log Phi(x) = log erfcx(-x / sqrt 2) - x^2 / 2 - log 2``. Where two
+    left-tail ``log Phi`` terms meet other terms of order ``x^2`` the
+    squares cancel algebraically; evaluating them separately keeps only a
+    few digits once ``|x|`` is large. Callers pass ``x <= 0`` only.
+    """
+    x = np.asarray(x, dtype=float)
+    return np.asarray(np.log(special.erfcx(-x / _SQRT2)) - _LOG_TWO, dtype=float)
+
+
 def _phi_over_Phi(x: np.ndarray) -> np.ndarray:
     """phi(x) / Phi(x), numerically stable via Mills ratio in the left tail.
 
@@ -228,15 +240,31 @@ def loglik_truncated_normal(
 
     mu_star = (mu * sigma_v**2 + sign * eps * sigma_u**2) / sigma2
     sigma_star = sigma_v * sigma_u / sigma
+    a = mu_star / sigma_star
+    b = mu / sigma_u
 
-    return np.asarray(
+    # With a < 0 and b < 0 both log Phi terms carry a square of order
+    # (mu / sigma_u)^2 that cancels against the other and against
+    # centered^2: centered^2 + a^2 - b^2 = eps^2 / sigma_v^2 exactly. The
+    # plain sum kept a few digits as sigma_u -> 0 with mu < 0, the same
+    # failure loglik_exponential had.
+    tail = (a < 0.0) & (b < 0.0)
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        stable = (
+            -0.5 * _LN_2PI
+            - np.log(sigma)
+            - 0.5 * (eps / sigma_v) ** 2
+            + _log_phi_cdf_scaled(np.where(tail, a, 0.0))
+            - _log_phi_cdf_scaled(np.where(tail, b, 0.0))
+        )
+    plain = (
         -0.5 * _LN_2PI
         - np.log(sigma)
         - 0.5 * centered**2
-        + _log_phi_cdf(mu_star / sigma_star)
-        - _log_phi_cdf(mu / sigma_u),
-        dtype=float,
+        + _log_phi_cdf(a)
+        - _log_phi_cdf(b)
     )
+    return np.asarray(np.where(tail, stable, plain), dtype=float)
 
 
 # ---------------------------------------------------------------------------
@@ -359,13 +387,27 @@ def truncnormal_exp_moment(
     mu = np.asarray(mu, dtype=float)
     sigma = np.asarray(sigma, dtype=float)
     c = np.asarray(c, dtype=float)
-    log_te = (
-        -c * mu
-        + 0.5 * c**2 * sigma**2
-        + _log_phi_cdf(mu / sigma - c * sigma)
-        - _log_phi_cdf(mu / sigma)
-    )
-    return np.asarray(np.exp(log_te), dtype=float)
+    return np.asarray(np.exp(_log_truncnormal_exp_moment(mu, sigma, c)), dtype=float)
+
+
+def _log_truncnormal_exp_moment(
+    mu: np.ndarray, sigma: np.ndarray, c: "float | np.ndarray"
+) -> np.ndarray:
+    """``log E[exp(-c X)]`` for ``X ~ N^+(mu, sigma^2)``.
+
+    When both ``mu/sigma - c sigma`` and ``mu/sigma`` are negative the
+    squares in the two ``log Phi`` terms cancel ``-c mu + c^2 sigma^2 / 2``
+    exactly, leaving the difference of the two scaled terms.
+    """
+    m = mu / sigma
+    x = m - c * sigma
+    tail = (x < 0.0) & (m < 0.0)
+    with np.errstate(over="ignore", invalid="ignore"):
+        stable = _log_phi_cdf_scaled(np.where(tail, x, 0.0)) - _log_phi_cdf_scaled(
+            np.where(tail, m, 0.0)
+        )
+        plain = -c * mu + 0.5 * c**2 * sigma**2 + _log_phi_cdf(x) - _log_phi_cdf(m)
+    return np.asarray(np.where(tail, stable, plain), dtype=float)
 
 
 def _posterior_truncnormal_mean(mu: np.ndarray, sigma: np.ndarray) -> np.ndarray:
@@ -393,10 +435,10 @@ def _battese_coelli_te(mu: np.ndarray, sigma: np.ndarray) -> np.ndarray:
     Bootstrap paths can feed extreme sigma values that slip past the
     optimizer's evaluate_sigma guards, so we stabilize here as well.
     """
-    log_numer = _log_phi_cdf(mu / sigma - sigma)
-    log_denom = _log_phi_cdf(mu / sigma)
     # log TE = -mu + 0.5 * sigma^2 + log Phi(mu/sigma - sigma) - log Phi(mu/sigma)
-    log_te = -mu + 0.5 * sigma**2 + log_numer - log_denom
+    log_te = _log_truncnormal_exp_moment(
+        np.asarray(mu, dtype=float), np.asarray(sigma, dtype=float), 1.0
+    )
     # log_te should be <= 0 analytically; clip at 0 before exp to prevent
     # any numerical drift above 1.0 from leaking past the final clip.
     log_te = np.minimum(log_te, 0.0)

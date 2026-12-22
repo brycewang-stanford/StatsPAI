@@ -1608,6 +1608,42 @@ class TestKernelMath:
         f = np.exp(_fc.loglik_truncated_normal(grid, sv, su, mu, sign=+1))
         assert abs(np.trapezoid(f, grid) - 1.0) < 0.01
 
+    @pytest.mark.parametrize("sign", [-1, 1])
+    def test_densities_tend_to_the_normal_as_sigma_u_vanishes(self, sign):
+        """Known limit: u -> 0, so f(eps) -> N(0, sigma_v^2).
+
+        Exponential u has mean sigma_u = 1e-9; truncated-normal u with
+        mu = -2 has mean about sigma_u^2 / |mu| = 5e-13, so each density
+        sits within a few times that of the normal. The plain truncated-
+        normal sum missed by 8e-4 here: its two log Phi terms are each of
+        order (mu / sigma_u)^2 = 4e12 and cancel.
+        """
+        eps = np.linspace(-1.5, 1.5, 13)
+        ref = sst.norm.logpdf(eps, scale=0.5)
+        ex = _fc.loglik_exponential(eps, 0.5, 1e-9, sign)
+        tn = _fc.loglik_truncated_normal(eps, 0.5, 1e-6, -2.0, sign)
+        assert np.max(np.abs(ex - ref)) < 1e-7
+        assert np.max(np.abs(tn - ref)) < 1e-10
+
+    def test_truncnormal_exp_moment_matches_quadrature(self):
+        """E[exp(-c X)], X ~ N+(mu, sigma^2), deep in the left tail."""
+        from scipy import integrate
+
+        for mu, sigma, c in [(-50.0, 30.0, 1.0), (-5.0, 0.5, 1.0), (-0.3, 3.0, -0.4)]:
+            a = -mu / sigma
+            val, _ = integrate.quad(
+                lambda x: np.exp(
+                    -c * x + sst.truncnorm.logpdf(x, a, np.inf, loc=mu, scale=sigma)
+                ),
+                0,
+                np.inf,
+                epsabs=0,
+                epsrel=1e-13,
+                limit=200,
+            )
+            got = _fc.truncnormal_exp_moment(np.array(mu), np.array(sigma), c)
+            assert abs(np.log(got) - np.log(val)) < 1e-12
+
 
 # ---------------------------------------------------------------------------
 # Result object API
