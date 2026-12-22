@@ -269,9 +269,10 @@ class LearnerScreener:
             model = tree_units(RandomForestRegressor(n_estimators=100, random_state=0))
         fit_one(model, X, y, w)
         last = _steps(model)[-1][1] if _steps(model) else model
-        if getattr(last, "_unit_free", False):
-            last = last.estimator_  # coefficients on standardised columns
-        for name in ("coef_", "feature_importances_"):
+        names: tuple = ("coef_", "feature_importances_")
+        if getattr(last, "_unit_free", False):  # coefficients on standardised columns
+            names = ("standardized_coef_", "feature_importances_")
+        for name in names:
             if hasattr(last, name):
                 val = np.abs(np.asarray(getattr(last, name), dtype=float))
                 val = val.max(axis=0) if val.ndim == 2 else val

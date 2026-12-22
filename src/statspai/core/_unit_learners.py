@@ -70,8 +70,11 @@ class _UnitFree(BaseEstimator):
     estimator : scikit-learn estimator
     binary : bool
         ``False``: subtract the mean and divide by the standard deviation
-        (weighted when ``fit`` gets ``sample_weight``). ``True``: only divide
-        by a power of two.
+        (weighted when ``fit`` gets ``sample_weight``), and leave out a column
+        that does not vary: it carries no information, and scikit-learn
+        before 1.8 gives ``RidgeCV`` another fit when one of its columns is
+        all zeros. ``True``: only divide by a power of two (a tree never
+        splits on a constant column).
     """
 
     _unit_free = True  # read by core/_learners.py::bare_learner
@@ -93,18 +96,37 @@ class _UnitFree(BaseEstimator):
         X = np.asarray(X, dtype=float)
         w = None if sample_weight is None else np.asarray(sample_weight, dtype=float)
         self.x_center_, self.x_scale_ = self._fit_units(X, w)
+        keep = np.ones(X.shape[1], dtype=bool)
+        if not self.binary:
+            varies = np.asarray(_center_and_spread(X, w)[1] > 0)
+            if varies.any():
+                keep = varies
+        self.keep_ = keep
         self.estimator_ = clone(self.estimator)
         kwargs = {} if w is None else {"sample_weight": w}
         self.estimator_.fit(self._scaled(X), y, **kwargs)
         self.n_features_in_ = X.shape[1]
 
     def _scaled(self, X: Any) -> np.ndarray:
-        return np.asarray((np.asarray(X, dtype=float) - self.x_center_) / self.x_scale_)
+        Z = (np.asarray(X, dtype=float) - self.x_center_) / self.x_scale_
+        return np.asarray(Z[:, self.keep_])
+
+    def _expand(self, values: Any) -> np.ndarray:
+        """Per-column values of the fitted learner, 0 for a left-out column."""
+        values = np.asarray(values, dtype=float)
+        out = np.zeros(values.shape[:-1] + (self.keep_.size,))
+        out[..., self.keep_] = values
+        return out
+
+    @property
+    def standardized_coef_(self) -> np.ndarray:
+        """Coefficients on the standardised columns, one per input column."""
+        return self._expand(self.estimator_.coef_)
 
     @property
     def feature_importances_(self) -> np.ndarray:
         """Importances of the fitted learner (no units to convert)."""
-        return np.asarray(self.estimator_.feature_importances_)
+        return self._expand(self.estimator_.feature_importances_)
 
 
 class UnitFreeRegressor(RegressorMixin, _UnitFree):
@@ -127,7 +149,7 @@ class UnitFreeRegressor(RegressorMixin, _UnitFree):
     @property
     def coef_(self) -> np.ndarray:
         """Coefficients of a linear learner on the raw columns."""
-        return np.asarray(self.estimator_.coef_ * self.y_scale_ / self.x_scale_)
+        return np.asarray(self.standardized_coef_ * self.y_scale_ / self.x_scale_)
 
     @property
     def intercept_(self) -> float:
@@ -156,7 +178,7 @@ class UnitFreeClassifier(ClassifierMixin, _UnitFree):
     @property
     def coef_(self) -> np.ndarray:
         """Coefficients of a linear learner on the raw columns."""
-        return np.asarray(self.estimator_.coef_ / self.x_scale_)
+        return np.asarray(self.standardized_coef_ / self.x_scale_)
 
     @property
     def intercept_(self) -> np.ndarray:
