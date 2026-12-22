@@ -64,7 +64,7 @@ from typing import Callable, Collection, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy import special, stats
 from scipy.optimize import minimize
 
 from ..core import _units
@@ -74,6 +74,7 @@ from ..exceptions import ConvergenceWarning
 
 _LN_2PI = np.log(2.0 * np.pi)
 _LOG_TWO = np.log(2.0)
+_SQRT2 = np.sqrt(2.0)
 _LOG_EPS = 1e-300  # floor for log(Phi) to avoid -inf
 _PHI_FLOOR = 1e-300  # floor for Phi denominator in Jondrow
 
@@ -162,17 +163,37 @@ def loglik_exponential(
     Unified form:
         log f(eps) = -log sigma_u - sign*eps/sigma_u + (sigma_v/sigma_u)^2/2
                      + log Phi(sign*eps/sigma_v - sigma_v/sigma_u).
+
+    With ``a = sigma_v/sigma_u - sign*eps/sigma_v`` and ``a >= 0`` the same
+    density is evaluated as::
+
+        -log sigma_u - eps^2 / (2 sigma_v^2) + log erfcx(a / sqrt 2) - log 2
+
+    because ``log Phi(-a) = log erfcx(a/sqrt 2) - a^2/2 - log 2``. The plain
+    form adds two terms of order ``(sigma_v/sigma_u)^2`` that cancel: near
+    ``sigma_u = 0`` it kept a few digits, the optimiser's finite-difference
+    gradients were noise, and whether ``sigma_u`` was found at the boundary
+    depended on the platform.
     """
     sigma_v = np.asarray(sigma_v, dtype=float)
     sigma_u = np.asarray(sigma_u, dtype=float)
-    arg = sign * eps / sigma_v - sigma_v / sigma_u
-    return np.asarray(
-        -np.log(sigma_u)
-        - sign * eps / sigma_u
-        + 0.5 * (sigma_v / sigma_u) ** 2
-        + _log_phi_cdf(arg),
-        dtype=float,
-    )
+    eps = np.asarray(eps, dtype=float)
+    a = sigma_v / sigma_u - sign * eps / sigma_v
+    tail = a >= 0.0
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        stable = (
+            -np.log(sigma_u)
+            - 0.5 * (eps / sigma_v) ** 2
+            + np.log(special.erfcx(np.where(tail, a, 0.0) / _SQRT2))
+            - _LOG_TWO
+        )
+        plain = (
+            -np.log(sigma_u)
+            - sign * eps / sigma_u
+            + 0.5 * (sigma_v / sigma_u) ** 2
+            + _log_phi_cdf(-np.where(tail, 0.0, a))
+        )
+    return np.asarray(np.where(tail, stable, plain), dtype=float)
 
 
 def loglik_truncated_normal(
