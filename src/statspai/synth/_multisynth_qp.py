@@ -75,6 +75,25 @@ def solve_multisynth_qp(
     return [z[cuts[j] : cuts[j + 1]] for j in range(J)]
 
 
+def _lstsq(K: np.ndarray, rhs: np.ndarray) -> tuple:
+    """Minimum-norm least squares solution and the rank of ``K``.
+
+    NumPy's driver (gelsd, a divide-and-conquer SVD) now and then reports
+    that the SVD did not converge on a small, well-conditioned KKT matrix
+    under OpenBLAS (seen on Linux and Windows, not under Accelerate). The
+    QR-based driver gelsy gives the same minimum-norm solution.
+    """
+    try:
+        sol, _, rank, _ = np.linalg.lstsq(K, rhs, rcond=None)
+    except np.linalg.LinAlgError:
+        if not (np.isfinite(K).all() and np.isfinite(rhs).all()):
+            raise
+        from scipy.linalg import lstsq
+
+        sol, _, rank, _ = lstsq(K, rhs, lapack_driver="gelsy")
+    return sol, int(rank)
+
+
 class _Block:
     """Cached KKT solution of one block's free-set subproblem.
 
@@ -113,7 +132,7 @@ class _Block:
         rhs[nF, 0] = b
         if coupled:
             rhs[:nF, 1:] = MF.T
-        sol, _, rank, _ = np.linalg.lstsq(K, rhs, rcond=None)
+        sol, rank = _lstsq(K, rhs)
         self.F = F
         self.z0 = sol[:nF, 0]
         self.mu0 = float(sol[nF, 0])

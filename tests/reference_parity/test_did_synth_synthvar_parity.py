@@ -314,8 +314,7 @@ def test_staggered_default_donors_exclude_eventually_treated():
     assert np.all(W.loc[treated_units].to_numpy() == 0.0)
 
 
-def test_staggered_recovers_exact_effect():
-    """Treated units are exact convex combinations of never-treated units."""
+def _exact_staggered_panel():
     rng = np.random.default_rng(5)
     T = 16
     ctrl = {f"c{j}": np.cumsum(rng.normal(0, 1, T)) + 3 * j for j in range(6)}
@@ -327,8 +326,27 @@ def test_staggered_recovers_exact_effect():
     for u, g in adopt.items():
         base = sum(m * ctrl[f"c{k}"] for k, m in enumerate(mix[u]))
         rows += [(u, t, base[t] + 1.5 * (t >= g), int(t >= g)) for t in range(T)]
-    df = pd.DataFrame(rows, columns=["unit", "time", "y", "d"])
+    return pd.DataFrame(rows, columns=["unit", "time", "y", "d"])
+
+
+def test_staggered_recovers_exact_effect():
+    """Treated units are exact convex combinations of never-treated units."""
+    df = _exact_staggered_panel()
     r = sp.staggered_synth(df, "y", "unit", "time", "d", placebo=False)
+    assert abs(r.estimate - 1.5) < 1e-8
+
+
+def test_staggered_qp_survives_an_svd_that_does_not_converge(monkeypatch):
+    """NumPy's least squares driver failed on this panel under OpenBLAS
+    (Linux, Windows); the QR-based fallback reaches the same solution."""
+
+    def fails(*args, **kwargs):
+        raise np.linalg.LinAlgError("SVD did not converge in Linear Least Squares")
+
+    monkeypatch.setattr(np.linalg, "lstsq", fails)
+    r = sp.staggered_synth(
+        _exact_staggered_panel(), "y", "unit", "time", "d", placebo=False
+    )
     assert abs(r.estimate - 1.5) < 1e-8
 
 
