@@ -159597,7 +159597,7 @@
       "tests": [],
       "tolerance": ""
     },
-    "example": "fig, ax, info = sp.panel_view(df, unit=\"id\", time=\"t\", treat=\"d\") # doctest: +SKIP",
+    "example": "fig, ax, info = sp.panel_view(df, unit=\"id\", time=\"t\", treat=\"d\")",
     "failure_modes": [
       {
         "alternative": "sp.panel",
@@ -174418,7 +174418,7 @@
       ],
       "tolerance": "1e-9 rel"
     },
-    "example": "res = sp.ancova(df, outcome='post', group='treated',\n covariates=['baseline', 'age']) # doctest: +SKIP",
+    "example": "res = sp.ancova(df, outcome='post', group='treated',\n covariates=['baseline'])",
     "failure_modes": [
       {
         "alternative": "sp.vif",
@@ -174870,7 +174870,7 @@
       ],
       "tolerance": "ATT and incremental outcome 1e-8 relative against GeoLift (observed 5e-10: GeoLift's OSQP weights are 1e-7 from the optimum); weights 1e-10 absolute, ATT and percent lift 1e-9 relative against quadprog (observed 9e-14)"
     },
-    "example": "res = sp.geolift( # doctest: +SKIP\n df, outcome='sales', geo='dma', time='week',\n treated_geos=['NYC', 'LA'], treatment_time=40,\n)",
+    "example": "res = sp.geolift(\n df, outcome='sales', geo='dma', time='week',\n treated_geos=['dma3', 'dma4'], treatment_time=20,\n)",
     "failure_modes": [
       {
         "alternative": "sp.synth",
@@ -175077,7 +175077,7 @@
       ],
       "tolerance": "1e-9 rel"
     },
-    "example": "res = sp.negd( # doctest: +SKIP\n df, group='treated', pre='score0', post='score1',\n)",
+    "example": "res = sp.negd(df, group='treated', pre='score0', post='score1')",
     "failure_modes": [],
     "inherits_from": null,
     "limitations": [],
@@ -237221,7 +237221,7 @@
       ],
       "tolerance": "Point estimate (AUTOC, QINI) and TOC curve on q = 0.1..1 exact at 1e-10 rel (observed 4.6e-15), including a 30-group tied-priority case against rank_average_treatment_effect.fit. SE is T3: the analytic rank-corrected influence-function SE is compared with grf's half-sample bootstrap (R = 2000) at 6% rel (observed 2.6% AUTOC, 1.7% QINI)."
     },
-    "example": "sp.cate_eval(tau_hat, Y, T, X=X).summary() # doctest: +SKIP",
+    "example": "res = sp.cate_eval(X[:, 0], Y, T, X=X, e_hat=np.full(600, 0.5))",
     "failure_modes": [
       {
         "alternative": "sp.dml",

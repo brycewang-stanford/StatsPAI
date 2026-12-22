@@ -360,11 +360,18 @@ def cate_eval(
 
     Examples
     --------
-    >>> # Meta-learner CATE → RATE evaluation:
-    >>> ml = sp.metalearner(df, y="y", treat="d",     # doctest: +SKIP
-    ...                     covariates=covs, learner="dr")
-    >>> tau_hat = ml.model_info["cate"]               # doctest: +SKIP
-    >>> sp.cate_eval(tau_hat, Y, T, X=X).summary()    # doctest: +SKIP
+    Score a ranking of the units on data it was not fitted on. Here the
+    effect rises with the first covariate, and the ranking uses it.
+
+    >>> import numpy as np
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> X = rng.normal(size=(600, 2))
+    >>> T = rng.integers(0, 2, 600)
+    >>> Y = X[:, 1] + 2 * X[:, 0] * T + rng.normal(size=600)
+    >>> res = sp.cate_eval(X[:, 0], Y, T, X=X, e_hat=np.full(600, 0.5))
+    >>> bool(res.autoc > 3 * res.autoc_se)
+    True
     """
     if str(target).upper() not in ("AUTOC", "QINI"):
         from ..exceptions import MethodIncompatibility

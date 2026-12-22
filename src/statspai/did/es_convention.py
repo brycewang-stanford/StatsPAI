@@ -499,12 +499,18 @@ def compare_event_study_conventions(
 
     Examples
     --------
+    >>> import numpy as np, pandas as pd
     >>> import statspai as sp
-    >>> panel = sp.datasets  # doctest: +SKIP
-    >>> res = sp.compare_event_study_conventions(  # doctest: +SKIP
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"unit": np.repeat(np.arange(60), 8),
+    ...                    "time": np.tile(np.arange(1, 9), 60)})
+    >>> df["g"] = np.where(df["unit"] < 30, 5, 0)
+    >>> df["y"] = (0.2 * df["time"] + 1.0 * ((df["g"] > 0) & (df["time"] >= 5))
+    ...            + rng.normal(0, 0.5, len(df)))
+    >>> res = sp.compare_event_study_conventions(
     ...     df, y="y", unit="unit", time="time", first_treat="g"
     ... )
-    >>> print(res.summary())  # doctest: +SKIP
+    >>> text = res.summary()
     """
     cohorts = pd.to_numeric(data[first_treat], errors="coerce")
     treated_cohorts = sorted({float(g) for g in cohorts.dropna().unique() if g > 0})

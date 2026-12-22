@@ -225,10 +225,17 @@ def ancova(
 
     Examples
     --------
-    >>> import statspai as sp  # doctest: +SKIP
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({'treated': np.arange(400) % 2,
+    ...                    'baseline': rng.normal(50, 10, 400)})
+    >>> df['post'] = (5 + 0.8 * df['baseline'] + 3 * df['treated']
+    ...               + rng.normal(0, 4, 400))
     >>> res = sp.ancova(df, outcome='post', group='treated',
-    ...                 covariates=['baseline', 'age'])  # doctest: +SKIP
-    >>> res.estimate  # doctest: +SKIP
+    ...                 covariates=['baseline'])
+    >>> bool(abs(res.estimate - 3) < 1)
+    True
     """
     if group_value is None and group in getattr(data, "columns", ()):
         if pd.unique(data[group].dropna()).size > 2:
@@ -320,10 +327,16 @@ def negd(
 
     Examples
     --------
-    >>> import statspai as sp  # doctest: +SKIP
-    >>> res = sp.negd(  # doctest: +SKIP
-    ...     df, group='treated', pre='score0', post='score1',
-    ... )
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({'treated': np.arange(400) % 2})
+    >>> df['score0'] = 50 + 4 * df['treated'] + rng.normal(0, 10, 400)
+    >>> df['score1'] = (5 + 0.8 * df['score0'] + 3 * df['treated']
+    ...                 + rng.normal(0, 4, 400))
+    >>> res = sp.negd(df, group='treated', pre='score0', post='score1')
+    >>> bool(abs(res.estimate - 3) < 1)
+    True
     """
     if method not in ("ancova", "change_score"):
         raise ValueError(f"method must be 'ancova' or 'change_score'; got {method!r}.")

@@ -1981,9 +1981,15 @@ def panel_view(
 
     Examples
     --------
+    >>> import numpy as np, pandas as pd
     >>> import statspai as sp
-    >>> fig, ax, info = sp.panel_view(df, unit="id", time="t", treat="d")  # doctest: +SKIP
-    >>> info["staggered"], info["has_reversals"]  # doctest: +SKIP
+    >>> df = pd.DataFrame({"id": np.repeat(np.arange(9), 6),
+    ...                    "t": np.tile(np.arange(6), 9)})
+    >>> start = np.array([99, 2, 4])[df["id"] % 3]  # never, period 2, period 4
+    >>> df["d"] = (df["t"] >= start).astype(int)
+    >>> fig, ax, info = sp.panel_view(df, unit="id", time="t", treat="d")
+    >>> bool(info["staggered"]), bool(info["has_reversals"])
+    (True, False)
 
     References
     ----------

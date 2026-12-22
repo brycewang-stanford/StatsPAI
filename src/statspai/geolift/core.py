@@ -77,12 +77,20 @@ def geolift(
 
     Examples
     --------
-    >>> import statspai as sp  # doctest: +SKIP
-    >>> res = sp.geolift(  # doctest: +SKIP
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> trend = np.cumsum(rng.normal(0.5, 1, 30))
+    >>> rows = [(f'dma{g}', w, 100 + g + (1 + 0.05 * g) * trend[w]
+    ...          + 8 * (g in (3, 4) and w >= 20) + rng.normal(0, 0.3))
+    ...         for g in range(12) for w in range(30)]
+    >>> df = pd.DataFrame(rows, columns=['dma', 'week', 'sales'])
+    >>> res = sp.geolift(
     ...     df, outcome='sales', geo='dma', time='week',
-    ...     treated_geos=['NYC', 'LA'], treatment_time=40,
+    ...     treated_geos=['dma3', 'dma4'], treatment_time=20,
     ... )
-    >>> res.estimate, res.model_info['relative_lift_pct']  # doctest: +SKIP
+    >>> bool(abs(res.estimate - 8) < 1)
+    True
     """
     if agg not in ("mean", "sum"):
         raise ValueError(f"agg must be 'mean' or 'sum'; got {agg!r}.")
