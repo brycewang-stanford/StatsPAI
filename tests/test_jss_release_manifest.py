@@ -866,11 +866,11 @@ def test_submission_package_verifier_pins_page_and_claim_guards() -> None:
 
     verifier_source = VERIFY_PACKAGE.read_text()
     for snippet in (
-        "local conservative 35-page screening ceiling",
+        "local conservative {page_ceiling}-page screening ceiling",
         "does not report the live main.pdf page count",
         "claim_lint.json validation-status tier counts do not sum to registry",
         "certified + validated does not equal",
-        "cover letter lacks a complete 2026 submission date",
+        "cover letter carries a submission date; leave it undated",
         "formal compliance audit did not inspect the final archive",
         "formal compliance install/import probe is not passing",
         "extracted archive pip install failed",
@@ -896,8 +896,8 @@ def test_submission_package_verifier_pins_page_and_claim_guards() -> None:
         "manifest active external-review exclusions do not match verifier allow-list",
         "manifest active external-review exclusion reasons do not match verifier",
         "missing_related_tokens=[]",
-        "Track B B=1000 nominal artifact count is not seven rows",
-        "active manuscript does not state the seven-row Track B",
+        "Track B B=1000 nominal artifact has an unexpected row count",
+        "active manuscript does not state the {track_b_word}-row",
         "active manuscript does not report Track B nominal",
         "active manuscript contains stale Track B artifact",
         "archive root README lacks JSS boundary note",
@@ -916,7 +916,7 @@ def test_submission_package_verifier_pins_page_and_claim_guards() -> None:
         "jss_full_audit.json does not expose a no-R/no-Stata Tier-1",
         "does not prove the Tier-1",
         "R/Stata dependency markers",
-        "checked_files=8",
+        "checked_files={len(boundary_scope)}",
         "release_boundary_audit.json",
         "release_boundary_audit.md does not report the JSS/JOSS",
         "release_boundary_audit.json has unexpected checked file count",
