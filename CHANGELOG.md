@@ -169,6 +169,27 @@ package that defines the method. The old numbers stay one argument away.
   `seed=`, and `sigma=`, `event_times=`, `num_pre_periods=` for raw
   coefficients.
 
+**Results no longer depend on the platform.** The nightly run on Linux and
+Windows gave other answers than macOS in four places.
+
+- `sp.mr_clust`: when EM drove a share to exactly 0 at K - 1 (Python 3.10
+  with SciPy 1.15 did, newer SciPy stopped at 1e-38), no split of a cluster
+  was tried at K. On the test data K = 4 now reaches the better fit (BIC
+  -84.59, not mrclust's -84.04) on every platform.
+- `sp.frontier(dist="exponential")` and `sp.xtfrontier` evaluate the
+  normal-exponential density without two large terms that cancel. Near
+  `sigma_u = 0` the old form kept a few digits, so whether `sigma_u` was
+  reported at the boundary depended on the platform. Interior fits are
+  unchanged (Track A 28 and 29 reproduce to 1e-9).
+- The lasso, ridge, logit, neural network and nearest-neighbour learners
+  StatsPAI builds leave out a covariate that does not vary. scikit-learn
+  before 1.8 gave `RidgeCV` another fit when a column was all zeros, which
+  moved the default `sp.dml` stack by 1e-4 when a constant covariate was
+  passed.
+- `sp.staggered_synth`: NumPy's least squares in the weight solver can stop
+  with "SVD did not converge" under OpenBLAS. The solver then uses the
+  QR-based LAPACK driver, which gives the same minimum-norm solution.
+
 ### Added
 
 - `sp.rd_interference(neighbors=, exposure=, contrasts=)` runs the boundary

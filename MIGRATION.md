@@ -5,6 +5,18 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.61.0 → next: ⚠️ the same answer on every platform (2026-12-22)
+
+Four results could differ between macOS, Linux and Windows. No argument
+gives the old behaviour, because the old answer depended on the machine.
+
+| Call | Before | Now |
+| --- | --- | --- |
+| `sp.mr_clust(...)` | no split start at K when a share at K - 1 was exactly 0 | split starts at every K |
+| `sp.frontier(dist="exponential")`, `sp.xtfrontier` | density lost digits near `sigma_u = 0`; boundary flag depended on the platform | stable form, same density in exact arithmetic |
+| learners StatsPAI builds on standardised columns | a constant covariate stayed in (old scikit-learn's `RidgeCV` fitted otherwise) | a constant covariate is left out |
+| `sp.staggered_synth(...)` | `LinAlgError: SVD did not converge` under OpenBLAS | QR-based fallback |
+
 ## 1.61.0 → next: ⚠️ four defaults follow the R reference (2026-12-22)
 
 | Call | Before | Now | How to get the old number |
