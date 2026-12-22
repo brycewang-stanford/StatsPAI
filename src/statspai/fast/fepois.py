@@ -976,6 +976,17 @@ def _fepois_fit(
             try:
                 beta = np.linalg.solve(XtWX, XtWz)
             except np.linalg.LinAlgError as exc:
+                # name the redundant columns when the residualised design
+                # shows them, as the compiled path does
+                if np.isfinite(X_tilde).all() and np.isfinite(w).all():
+                    _require_identified_regressors(
+                        X,
+                        X_tilde,
+                        coef_names_full,
+                        context="fepois",
+                        weights=w,
+                        tol_rel=fe_tol,
+                    )
                 raise NumericalInstability(
                     f"WLS step failed at iter {it}: {exc}. Check for "
                     "perfect collinearity or all-zero weights."

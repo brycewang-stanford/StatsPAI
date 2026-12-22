@@ -235,6 +235,15 @@ Windows gave other answers than macOS in four places.
 
 ### Changed
 
+- `sp.feglm` leaves out a regressor the fixed effects absorb, a constant, or
+  the later copy of a collinear set, and says so, when nothing else can fit
+  the call: without pyfixest, with `family="negbin"` and with
+  `bias_correction=True`. It raised before. `sp.feols` and `sp.fepois`
+  already did this, and fixest does the same; the fit equals the fit without
+  the column. `sp.fepois` without fixed effects now names the redundant
+  column too. `backend="native"` still refuses, and the refusal names the
+  columns from the residualised design, not from whichever pivot LAPACK
+  found singular.
 - `sp.bcf_longitudinal` says in its docstring, summary and agent card that it
   approximates the BCFLong model. BCFLong puts soft-tree priors on both
   forests, which the tree engine here does not have. Numbers are unchanged.

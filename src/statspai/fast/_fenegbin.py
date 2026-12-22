@@ -265,10 +265,16 @@ def fenegbin_fit(
         try:
             beta = np.linalg.solve(XtW @ Xt, XtW @ zt)
         except np.linalg.LinAlgError as exc:
+            # name the redundant columns when the residualised design shows
+            # them; the solve only says that some column is
+            if np.isfinite(Xt).all() and np.isfinite(W).all():
+                _require_identified(
+                    X, Xt, names, context="feglm", weights=W, tol_rel=1e-9
+                )
             raise NumericalInstability(
                 f"feglm(family='negbin'): singular normal equations ({exc}).",
                 recovery_hint="Drop regressors the fixed effects absorb.",
-                diagnostics={"collinear": names},
+                diagnostics={"regressors": names},
             ) from exc
         eta = np.clip(z - (zt - Xt @ beta), -700.0, 700.0)
         mu = np.exp(eta)

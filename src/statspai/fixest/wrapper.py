@@ -735,23 +735,24 @@ def _native_feglm(
                 ),
             )
         return None
-    try:
+
+    def fit(q: Any) -> EconometricResults:
         if negbin:
             from ._native_negbin import fit_fenegbin
 
-            out = fit_fenegbin(p, fml)
-        else:
-            out = _native.fit_feglm(p, fml, family=fam, bias_correction=bias_correction)
+            return fit_fenegbin(q, fml)
+        return _native.fit_feglm(q, fml, family=fam, bias_correction=bias_correction)
+
+    try:
+        out = fit(p)
     except Exception as exc:
-        if (
-            strict
-            or negbin
-            or bias_correction
-            or not _native.refused(exc)
-            or not _pyfixest_installed()
-        ):
+        if strict or not _native.refused(exc):
             raise
-        return None
+        if not (negbin or bias_correction) and _pyfixest_installed():
+            return None
+        # Nothing to delegate to: leave the redundant columns out here, as
+        # sp.feols and sp.fepois do without pyfixest.
+        p, out = _fit_without_redundant(p, exc, fit, "sp.feglm")
     _note_multiway_adjustment(
         out,
         _native_vcov(p),

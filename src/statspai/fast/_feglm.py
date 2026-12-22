@@ -180,11 +180,18 @@ def feglm_fit(
             family,
         )
         if bool(res["singular"]):
+            _name_redundant_columns(
+                X,
+                np.asarray(res["x_tilde_flat"], dtype=np.float64).reshape(p, n).T,
+                np.asarray(res["w"], dtype=np.float64),
+                names,
+                fe_tol,
+            )
             raise NumericalInstability(
                 "feglm: the weighted normal equations are singular: a regressor "
                 "is collinear with the fixed effects or with the other regressors.",
                 recovery_hint="Drop regressors the fixed effects absorb.",
-                diagnostics={"collinear": names},
+                diagnostics={"regressors": names},
             )
         if not bool(res["fe_converged"]):
             warnings.warn(
@@ -235,6 +242,22 @@ def feglm_fit(
         fe_tol,
         tol,
     )
+
+
+def _name_redundant_columns(
+    X: np.ndarray, Xt: np.ndarray, W: np.ndarray, names: List[str], fe_tol: float
+) -> None:
+    """Raise naming the absorbed or collinear columns, when the design shows them.
+
+    A singular solve says only that some column is redundant. Which one
+    depends on rounding (an exactly singular matrix raises on one LAPACK
+    and not another), so the columns are named from the residualised
+    design instead; ``sp.feglm`` can then leave them out, as fixest does.
+    """
+    if np.isfinite(Xt).all() and np.isfinite(W).all():
+        _require_identified_regressors(
+            X, Xt, names, context="feglm", weights=W, tol_rel=fe_tol
+        )
 
 
 def _irls_python(
@@ -300,10 +323,11 @@ def _irls_python(
         try:
             beta_new = np.linalg.solve(XtW @ Xt, XtW @ zt)
         except np.linalg.LinAlgError as exc:
+            _name_redundant_columns(X, Xt, W, names, fe_tol)
             raise NumericalInstability(
                 f"feglm: the weighted normal equations are singular ({exc}).",
                 recovery_hint="Drop regressors the fixed effects absorb.",
-                diagnostics={"collinear": names},
+                diagnostics={"regressors": names},
             ) from exc
         eta_new = np.clip(z - (zt - Xt @ beta_new), -clip, clip)
         dev_new = _deviance(y, _mean(family, eta_new)[0], w)
