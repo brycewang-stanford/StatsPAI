@@ -52,7 +52,10 @@ for (nm in setdiff(names(inp), "_provenance")) {
         betahat = b, sigma = S, numPrePeriods = cs$npre,
         numPostPeriods = cs$npost, Mvec = Mv[j], method = meth, l_vec = l,
         alpha = 0.05, parallel = FALSE)), error = function(e) conditionMessage(e))
-      if (is.character(r)) err[j] <- r else { lb[j] <- r$lb; ub[j] <- r$ub }
+      # ASCII only: the JSS archive checks every fixture byte (cli's messages
+      # start with a U+2139 information sign)
+      if (is.character(r)) err[j] <- iconv(r, "UTF-8", "ASCII", sub = "")
+      else { lb[j] <- r$lb; ub[j] <- r$ub }
     }
     out[[paste(nm, "smoothness", meth, sep = "|")]] <- list(
       case = nm, restriction = "smoothness", method = meth,

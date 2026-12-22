@@ -124,7 +124,7 @@
     "M": [0, 0.0023848480035423645, 0.004769696007084729, 0.011924240017711821, 0.023848480035423641],
     "lb": [0.073526845354459303, "NA", "NA", "NA", "NA"],
     "ub": [0.33134825114282296, "NA", "NA", "NA", "NA"],
-    "error": ["", "task 1 failed - \"ℹ In index: 606.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\"", "task 1 failed - \"ℹ In index: 605.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\"", "task 1 failed - \"ℹ In index: 602.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\"", "task 1 failed - \"ℹ In index: 597.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\""]
+    "error": ["", "task 1 failed - \" In index: 606.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\"", "task 1 failed - \" In index: 605.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\"", "task 1 failed - \" In index: 602.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\"", "task 1 failed - \" In index: 597.\nCaused by error in `solve.default()`:\n! Lapack routine dgesv: system is exactly singular: U[1,1] = 0\""]
   },
   "corr42|smoothness|FLCI": {
     "case": "corr42",

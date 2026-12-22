@@ -533,7 +533,9 @@ CROSS_LANGUAGE_STATUSES: Tuple[str, ...] = ("bit-exact", "aligned")
 #: The evidence is therefore cross-*package* but not cross-*language*, and
 #: any prose claiming "every certified symbol links to an R or Stata module"
 #: has to name them. Pinned so the set cannot grow without the claim being
-#: revisited (``tests/test_parity_index.py``).
+#: revisited (``tests/test_parity_index.py``). One row, semiparametric_bayes,
+#: has neither an R nor a Python reference: its authors' code is Matlab, run
+#: under GNU Octave. It is pinned here for the same reason.
 PYTHON_REFERENCE_ROWS: Dict[str, str] = {
     "metalearner": "econml.metalearners (SLearner / TLearner)",
     "dml_sensitivity": "doubleml (Python) DoubleML.sensitivity_analysis",
@@ -568,6 +570,10 @@ PYTHON_REFERENCE_ROWS: Dict[str, str] = {
     "pmt": "numpy-financial (Python) 1.0.0 pmt",
     "ppmt": "numpy-financial (Python) 1.0.0 ppmt",
     "pv": "numpy-financial (Python) 1.0.0 pv",
+    "semiparametric_bayes": (
+        "Mueller and Norets's replication package (Matlab, Zenodo 18929290) "
+        "under GNU Octave 11.3.0"
+    ),
 }
 
 #: Parity grades backed by an artifact that is *not* an external software
