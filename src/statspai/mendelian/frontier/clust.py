@@ -332,7 +332,10 @@ def _split_starts(
     out = []
     for c in range(len(pis)):
         x = np.sort(r[lab == c])
-        if x.size < 2:
+        # the component that is split needs weight; another one may have none
+        # (a junk share that EM drove to exactly 0 on one platform and to
+        # 1e-38 on another must not decide whether K is tried from a split)
+        if x.size < 2 or not pis[c] > 0:
             continue
         half = x.size // 2
         if n0 <= c < n0 + m:
@@ -353,8 +356,7 @@ def _split_starts(
                 for part in (x, x[:half], x[half:])
             ]
         for new_means, new_pis in cands:
-            if np.all(new_pis > 0):
-                out.append((new_means, new_pis / new_pis.sum()))
+            out.append((new_means, new_pis / new_pis.sum()))
     return out
 
 
