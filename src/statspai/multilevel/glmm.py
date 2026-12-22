@@ -73,6 +73,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._units import unscale_matrix
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..regression._nb_loglik import nb_log_pmf
 from . import _glmm_ri as _ri
 from ._core import (
     _block_units,
@@ -569,16 +570,9 @@ class _NegBin(_Family):
             # Poisson limit
             mu_c = np.clip(mu, 1e-300, None)
             return w * (y * np.log(mu_c) - mu_c - special.gammaln(y + 1))
-        inv_a = 1.0 / alpha
-        am = alpha * np.clip(mu, _EPS, None)
-        ll = (
-            special.gammaln(y + inv_a)
-            - special.gammaln(inv_a)
-            - special.gammaln(y + 1.0)
-            - inv_a * np.log1p(am)
-            + y * (np.log(am) - np.log1p(am))
+        return np.asarray(
+            w * nb_log_pmf(y, np.clip(mu, _EPS, None), 1.0 / alpha), dtype=float
         )
-        return w * ll
 
 
 _FAMILIES: Dict[str, _Family] = {

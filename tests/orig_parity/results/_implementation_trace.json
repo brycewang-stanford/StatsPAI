@@ -688,7 +688,7 @@
    "result_sha256": "86a99865f15cd2f4723e15c576379680dbd305bf4516735203aa734aea7b2feb"
   },
   "10_nhefs_ch17_survival": {
-   "seconds": 3.46,
+   "seconds": 3.31,
    "error": null,
    "boundary_calls": [
     {
@@ -793,7 +793,7 @@
     "src/statspai/regression/_design_rows.py": "0a456ae5f5702238d60cc8aa16fefd5021af2230c1a626f1066c452e26895c10",
     "src/statspai/regression/_glm_fit.py": "54a5dd3ce4dd9fea9f1e9f88c08f919c30ed34f13471a869d9ade9821089c5df",
     "src/statspai/regression/_glm_hac.py": "21cdaf910879c04f12bdd4d99b9cfbd9c7d7e76e54f8b8f718e23f1906af951d",
-    "src/statspai/regression/glm.py": "cf5a8d8cdd53816021eb49bcef7dc158267263be8c24f94f6f3f6825b631f0cb",
+    "src/statspai/regression/glm.py": "66dbb3db99a6fbccfc3a84d7db4d714bda9522ce8ce92092042151e35776ca80",
     "src/statspai/regression/logit_probit.py": "cf17b305810854c49e5a067fd143a3ef97b829833041b4e76128e5ef48ff33f3",
     "src/statspai/survival/__init__.py": "6685ccdcd509223e3beba8d346586bc0902e80c25cab5d1c5ee2d5bcf50eb922",
     "src/statspai/survival/_cox_core.py": "34973aa083b43cf5f16a4f15cdc67aa5e71fa5f9422967227827d5b9067afa94",

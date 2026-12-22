@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy import linalg, special
 
+from ..regression._nb_loglik import lgamma_ratio_excess
 from ._chains import as_array
 from ._core import find_mode, log_gamma, rinvwishart, rmvnorm_prec
 
@@ -49,11 +50,9 @@ def glm_loglik_obs(
     if family == "negbin":
         r = float(np.exp(log_size))  # type: ignore[arg-type]
         return np.asarray(
-            special.gammaln(y + r)
-            - special.gammaln(r)
-            + r * float(log_size)  # type: ignore[arg-type]
+            lgamma_ratio_excess(y, r)
             + y * eta
-            - (y + r) * np.logaddexp(float(log_size), eta)  # type: ignore[arg-type]
+            - (y + r) * np.logaddexp(0.0, eta - float(log_size))  # type: ignore[arg-type]
         )
     with np.errstate(over="ignore"):
         return np.asarray(y * eta - np.exp(eta))

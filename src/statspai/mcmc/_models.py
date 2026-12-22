@@ -29,6 +29,7 @@ import numpy as np
 from scipy import linalg, special
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..regression._nb_loglik import lgamma_ratio_excess
 from ._core import (
     find_mode,
     log_gamma,
@@ -682,12 +683,10 @@ class NegBinModel(_RWModel):
             mu = np.exp(eta)
         y = self.y
         val = (
-            special.gammaln(y + r).sum()
-            - self.n * special.gammaln(r)
+            lgamma_ratio_excess(y, r).sum()
             - self._lgam
-            + self.n * r * np.log(r)
             + y @ eta
-            - ((y + r) * np.log(r + mu)).sum()
+            - ((y + r) * np.log1p(mu / r)).sum()
         )
         return float(val)
 

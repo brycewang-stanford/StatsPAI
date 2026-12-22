@@ -34,6 +34,7 @@ from ..output._lineage import records_provenance
 from ._design_rows import design_frame, design_rows
 from ._glm_fit import glm_log_likelihood, irls, nb_alpha_newton, null_mean, opg_glm_cov
 from ._glm_residuals import GLMResults
+from ._nb_loglik import nb_log_pmf
 
 
 def _require_string(value: Any, name: str) -> str:
@@ -742,15 +743,7 @@ class NegativeBinomial(Family):
     ) -> float:
         mu = np.clip(mu, 1e-20, None)
         alpha = self.alpha
-        inv_alpha = 1.0 / alpha
-        ll = (
-            special.gammaln(y + inv_alpha)
-            - special.gammaln(inv_alpha)
-            - special.gammaln(y + 1)
-            + inv_alpha * np.log(inv_alpha / (inv_alpha + mu))
-            + y * np.log(mu / (inv_alpha + mu))
-        )
-        return float(np.sum(weights * ll))
+        return float(np.sum(weights * nb_log_pmf(y, mu, 1.0 / alpha)))
 
     def initialize_mu(self, y: np.ndarray) -> np.ndarray:
         return np.clip(y, 0.1, None)
@@ -1658,19 +1651,7 @@ class GLMEstimator(BaseEstimator):
         """Profile MLE for NB2 overdispersion parameter alpha."""
 
         def neg_ll(log_alpha: float) -> float:
-            alpha = np.exp(log_alpha)
-            inv_a = 1.0 / alpha
-            ll = np.sum(
-                weights
-                * (
-                    special.gammaln(y + inv_a)
-                    - special.gammaln(inv_a)
-                    - special.gammaln(y + 1)
-                    + inv_a * np.log(inv_a / (inv_a + mu))
-                    + y * np.log(mu / (inv_a + mu))
-                )
-            )
-            return float(-ll)
+            return -float(np.sum(weights * nb_log_pmf(y, mu, np.exp(-log_alpha))))
 
         try:
             res = optimize.minimize_scalar(

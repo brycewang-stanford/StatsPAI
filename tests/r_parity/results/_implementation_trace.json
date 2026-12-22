@@ -1127,7 +1127,7 @@
    "result_sha256": "f5b9d22b827e44d4316e568571f35e297850e3a7db927db91c411e894a05398d"
   },
   "25_lmm": {
-   "seconds": 0.97,
+   "seconds": 0.9,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1152,10 +1152,10 @@
     "src/statspai/multilevel/_ordinal_model.py": "28cb4abd899f09cf4ab38e977f53b974142a5af179cdba34904c9f74d39f0ef5",
     "src/statspai/multilevel/_ranef_system.py": "baf627fce4b62126d22b140f6bc790a059f2970fec48c626e4d12e15b8bab411",
     "src/statspai/multilevel/_term_synonyms.py": "c09bd4124ee6acac7cab6e89ad7e3b1f8fb39b1bd18f992f3623f725fe982b5f",
-    "src/statspai/multilevel/_xtpoisson_re.py": "ea56db9ed3781da5e57f8953059516def5cc714241711162511b1de288936039",
+    "src/statspai/multilevel/_xtpoisson_re.py": "d1f9baf15de77737a49361b843b01c19eca1204b42a304f2de165ca8bde7f814",
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "9ad63ef4c32a65ea8a64c000c1d18e2d61955bf2476b90040a40461b1e1abc76",
-    "src/statspai/multilevel/glmm.py": "6869a42ee349e2028b544ff05821f109ea51dfe20c2b3a4d867704b8f250fcd3",
+    "src/statspai/multilevel/glmm.py": "4b5e907dddf07bc43f15fa9ab87c8295f0a9b56c0b6a3b1c0bffb97e637d64d6",
     "src/statspai/multilevel/lmm.py": "8d5b7a81727d29767d7cbe8db63ee7ea171fbee9904b916d90b65b0850e8072e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
@@ -1169,7 +1169,7 @@
    "result_sha256": "a4bc2c81a543e4d4b865eca09d3115a35f66f56e2d2f708a652e7154d0bf7cbc"
   },
   "26_glmm_logit": {
-   "seconds": 1.02,
+   "seconds": 0.94,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1196,10 +1196,10 @@
     "src/statspai/multilevel/_ordinal_model.py": "28cb4abd899f09cf4ab38e977f53b974142a5af179cdba34904c9f74d39f0ef5",
     "src/statspai/multilevel/_ranef_system.py": "baf627fce4b62126d22b140f6bc790a059f2970fec48c626e4d12e15b8bab411",
     "src/statspai/multilevel/_term_synonyms.py": "c09bd4124ee6acac7cab6e89ad7e3b1f8fb39b1bd18f992f3623f725fe982b5f",
-    "src/statspai/multilevel/_xtpoisson_re.py": "ea56db9ed3781da5e57f8953059516def5cc714241711162511b1de288936039",
+    "src/statspai/multilevel/_xtpoisson_re.py": "d1f9baf15de77737a49361b843b01c19eca1204b42a304f2de165ca8bde7f814",
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "9ad63ef4c32a65ea8a64c000c1d18e2d61955bf2476b90040a40461b1e1abc76",
-    "src/statspai/multilevel/glmm.py": "6869a42ee349e2028b544ff05821f109ea51dfe20c2b3a4d867704b8f250fcd3",
+    "src/statspai/multilevel/glmm.py": "4b5e907dddf07bc43f15fa9ab87c8295f0a9b56c0b6a3b1c0bffb97e637d64d6",
     "src/statspai/multilevel/lmm.py": "8d5b7a81727d29767d7cbe8db63ee7ea171fbee9904b916d90b65b0850e8072e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
@@ -1213,7 +1213,7 @@
    "result_sha256": "a1fac22fe13d5786122f5e0e899e02e48ae5083a02b7ee447328d101d36b4686"
   },
   "27_glmm_aghq": {
-   "seconds": 1.04,
+   "seconds": 0.96,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1240,10 +1240,10 @@
     "src/statspai/multilevel/_ordinal_model.py": "28cb4abd899f09cf4ab38e977f53b974142a5af179cdba34904c9f74d39f0ef5",
     "src/statspai/multilevel/_ranef_system.py": "baf627fce4b62126d22b140f6bc790a059f2970fec48c626e4d12e15b8bab411",
     "src/statspai/multilevel/_term_synonyms.py": "c09bd4124ee6acac7cab6e89ad7e3b1f8fb39b1bd18f992f3623f725fe982b5f",
-    "src/statspai/multilevel/_xtpoisson_re.py": "ea56db9ed3781da5e57f8953059516def5cc714241711162511b1de288936039",
+    "src/statspai/multilevel/_xtpoisson_re.py": "d1f9baf15de77737a49361b843b01c19eca1204b42a304f2de165ca8bde7f814",
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "9ad63ef4c32a65ea8a64c000c1d18e2d61955bf2476b90040a40461b1e1abc76",
-    "src/statspai/multilevel/glmm.py": "6869a42ee349e2028b544ff05821f109ea51dfe20c2b3a4d867704b8f250fcd3",
+    "src/statspai/multilevel/glmm.py": "4b5e907dddf07bc43f15fa9ab87c8295f0a9b56c0b6a3b1c0bffb97e637d64d6",
     "src/statspai/multilevel/lmm.py": "8d5b7a81727d29767d7cbe8db63ee7ea171fbee9904b916d90b65b0850e8072e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },

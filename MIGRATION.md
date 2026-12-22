@@ -23,6 +23,7 @@ the wrong rows.
 | `sp.longitudinal_analyze`, `sp.longitudinal_contrast`, missing values | g-formula filled them with 0 and warned; IPW returned NaN | `DataInsufficient`; a missing outcome before the last period is fine |
 | `sp.rdmc(cutoffs=)`, `sp.rdplacebo`, `sp.cgs_continuous_did`, missing values | NaN | row left out |
 | `sp.spillover_did`, a location missing in one row of a unit | the unit fell out of its ring | the location is read from another row; refused when there is none |
+| `sp.menbreg`, dispersion near zero | coefficients depended on the row order (1e-3) | the `sp.mepoisson` limit |
 | `sp.conformal_ite_multidp`, a missing value in a column the call does not use | row dropped (an error when none was left) | row kept |
 | `sp.ges`, `sp.panel_fgls`, missing values | `LinAlgError` | row left out, with a warning |
 | `sp.augsynth`, `sp.sequential_sdid`, `sp.ltmle`, `sp.ltmle_msm`, `sp.q_learning`, `sp.a_learning`, `sp.snmm`, `sp.snaft`, `sp.structural_mdp`, `sp.counterfactual_policy_optimization`, `sp.conformal_interference`, `sp.conley`, `sp.blp_test`, `sp.gate_test`, `sp.mixlogit`, `sp.gformula_ice_fn`, missing values | an error from NumPy or scikit-learn | `DataInsufficient` that names the columns and counts |

@@ -31,6 +31,12 @@ number without a word.
   `sp.augsynth` and `sp.sequential_sdid`, and name the units.
 - `sp.longitudinal_analyze(method="g-formula")` filled missing values with 0
   behind a warning. It now refuses them. The IPW path returned NaN.
+- `sp.menbreg` on data without overdispersion stopped at a point that depended
+  on the order of the rows and on the platform (coefficients off by 1e-3, log
+  likelihood by up to 0.1), because its likelihood subtracted two huge numbers. It now
+  reaches the Poisson limit, as it should. The same form is replaced in
+  `sp.glm(family="negative_binomial")`, `sp.xtpoisson` and the Bayesian
+  negative binomial models.
 - `sp.conformal_ite_multidp` dropped rows for a missing value in a column the
   call does not use.
 - `sp.rdmc`, `sp.rdplacebo` and `sp.cgs_continuous_did` returned NaN when a

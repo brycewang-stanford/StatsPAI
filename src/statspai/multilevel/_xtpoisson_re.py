@@ -27,6 +27,7 @@ from scipy import optimize, special, stats
 
 from ..core._units import column_scales, unscale_matrix
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..regression._nb_loglik import lgamma_ratio_excess, nb2_size_derivatives
 
 __all__ = ["xtpoisson"]
 
@@ -50,10 +51,9 @@ def _loglik_parts(
         + const
         + float(
             np.sum(
-                r * np.log(r)
-                - special.gammaln(r)
-                + special.gammaln(Y + r)
-                - (Y + r) * np.log(M + r)
+                # r log r - lgamma(r) + lgamma(Y + r) - (Y + r) log(M + r)
+                lgamma_ratio_excess(Y, r)
+                - (Y + r) * np.log1p(M / r)
             )
         )
     )
@@ -72,14 +72,7 @@ def _score(
     _, mu, r, M = _loglik_parts(theta, X, y, off, g, Y, const)
     ratio = ((Y + r) / (M + r))[g]
     gb = X.T @ (y - ratio * mu)
-    dr = (
-        np.log(r)
-        + 1.0
-        - special.digamma(r)
-        + special.digamma(Y + r)
-        - np.log(M + r)
-        - (Y + r) / (M + r)
-    )
+    dr, _ = nb2_size_derivatives(Y, M, np.asarray(r))
     # d/d ln(alpha) = -r d/dr
     return np.append(gb, -r * float(np.sum(dr)))
 

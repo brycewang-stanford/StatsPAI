@@ -13,6 +13,7 @@ import numpy as np
 from scipy import special, stats
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..regression._nb_loglik import lgamma_ratio_excess
 from . import _models as M
 from ._core import rinvgamma, rmvnorm_prec
 
@@ -309,12 +310,10 @@ def pointwise_log_lik(
         with np.errstate(over="ignore"):
             mu = np.exp(eta)
         return np.asarray(
-            special.gammaln(y + r)
-            - special.gammaln(r)
+            lgamma_ratio_excess(y, r)
             - special.gammaln(y + 1.0)
-            + r * np.log(r)
             + y * eta
-            - (y + r) * np.log(r + mu)
+            - (y + r) * np.log1p(mu / r)
         )
     raise MethodIncompatibility(f"model='{name}' has no pointwise log-likelihood here.")
 
