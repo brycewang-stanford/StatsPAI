@@ -132,3 +132,4 @@
 - **有记录的约定差异**（没有改默认）：`sp.ddd` 聚类时用 t(N-K)，Stata 与 fixest 用 t(G-1)；`sp.lp_did` 用正态，Stata `lpdid` 用 t(G-1)；`triplediff` 两期时方差除以 n-1，多期时除以 n，我们一律除以 n；`DRDID::twfe_did_panel` 只在没有协变量时换成按个体聚类的标准误，`cluster=<个体>` 能复现。
 - **gsynth 的因子数交叉验证是随机的**：R 在自带例子上换种子会选出 0 到 3 个因子，所以严格对照只用固定因子数。
 - **`sp.metalearner` 只有线性 / logit 冗余函数有跨语言对照**，参考是 lm / glm / sandwich 拼成的脚本。scikit-learn 默认的 `LogisticRegression()` 带惩罚，映射读作 `other`。
+- **`did_2x2` / `ddd` 的 `treat` 必须标记处理组（2026-12-23 起）**：传「组 × 事后」列时，它等于自己的交互项，伪逆会把效应平分成两半，过去静默报出一半。现在由 `_core.py::full_rank_design` 抛 `DataInsufficient`，`sp.did(method="twfe")` 走同一路径。用户手里只有开关型处理列时，写 `df.groupby(unit)[d].transform("max")`。
