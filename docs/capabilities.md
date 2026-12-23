@@ -29,7 +29,7 @@ Options and evidence for the flagship estimators, read from their signatures and
 | function | weights | clustering | variance options | backend | support tier | evidence tier | config map | limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sp.iv` | `weights` | via `**kwargs` | via `**kwargs` | native | core | certified | yes | — |
-| `sp.liml` | — | `cluster` | `robust='nonrobust'` | native | core | certified | — | — |
+| `sp.liml` | — | `cluster` | `robust='nonrobust'` | native | core | certified | yes | — |
 
 ## DiD / event study
 
@@ -81,8 +81,8 @@ Options and evidence for the flagship estimators, read from their signatures and
 
 | function | weights | clustering | variance options | backend | support tier | evidence tier | config map | limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sp.margins` | — | — | `vce='delta'`, `vcov=True` | native | core | certified | — | — |
+| `sp.margins` | — | — | `vce='delta'`, `vcov=True` | native | core | certified | yes | — |
 | `sp.margins_at` | — | — | `vcov=True` | native | core | certified | — | — |
-| `sp.contrast` | — | — | — | native | core | certified | — | — |
+| `sp.contrast` | — | — | — | native | core | certified | yes | — |
 
 Limitations are listed in full by `sp.describe_function(name)['limitations']` and in every MCP tool description.

@@ -54,6 +54,11 @@ registry-evidence source files.
 The current source snapshot also tracks 1263 registry-evidence source files
 in the live validation-note inventory.
 
+The JSS manuscript describes release 1.61.0 and is not updated with every
+change here. That release has
+1216 `certified`, 171 `validated`, 887 `api_stable`, and 4 `experimental` registry symbols,
+backed by 1251 registry-evidence source files.
+
 ## Reproducible Audit Artifacts
 
 The submission archive carries the generated audit outputs:

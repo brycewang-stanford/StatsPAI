@@ -6700,16 +6700,13 @@ def _function_of(result: Any) -> Optional[str]:
     if record is not None and record.function in SCOPES:
         return record.function
     if type(result).__name__ == "DataFrame":
-        # sp.honest_did returns its sensitivity table, labelled in attrs.
-        at = getattr(result, "attrs", None) or {}
-        return "honest_did" if at.get("function") == "honest_did" else None
+        # sp.honest_did and sp.rdbwselect return tables, labelled in attrs.
+        fn = (getattr(result, "attrs", None) or {}).get("function")
+        return fn if fn in ("honest_did", "rdbwselect") else None
     if type(result).__name__ == "SensemakrResult":
         return "sensemakr"
     if type(result).__name__ == "EValueResult":
         return "evalue"
-        # sp.honest_did and sp.rdbwselect return tables, labelled in attrs.
-        fn = (getattr(result, "attrs", None) or {}).get("function")
-        return fn if fn in ("honest_did", "rdbwselect") else None
     if type(result).__name__ == "BaconDecompositionResult":
         return "bacon_decomposition"
     if type(result).__name__ == "CausalForest":

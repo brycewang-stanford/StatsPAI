@@ -183,7 +183,9 @@ def test_oaxaca_decomposition_result():
     # class), so the card carries a real evidence tier and next steps exist.
     card = res.result_card()
     assert card["function"] == "oaxaca"
-    assert card["evidence"]["function_tier"] is not None
+    # sp.oaxaca has an option-level evidence map, finer than a function tier
+    assert card["evidence"]["level"] == "configuration"
+    assert card["evidence"]["artifacts"]
     assert card["provenance"]["result_class"].endswith("OaxacaResult")
     assert agent["next_steps"]
 

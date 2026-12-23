@@ -126,6 +126,8 @@ python Paper-JSS/replication/scripts/validation_evidence_audit.py
 
 The JSS packager also extracts Python source paths from registry evidence notes. The current submission manifest includes 1263 such registry evidence files, and `Paper-JSS/replication/scripts/verify_submission_package.py` fails if any referenced evidence file is absent from the archive.
 
+The JSS manuscript describes release 1.61.0 and is not updated with every change here. That release has 1216 `certified`, 171 `validated`, 887 `api_stable`, and 4 `experimental` registry symbols, and its archive includes 1251 such registry evidence files.
+
 Programmatic evidence summaries:
 
 ```python
