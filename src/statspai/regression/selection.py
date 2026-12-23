@@ -145,6 +145,19 @@ def biprobit(
     )
     n = len(df)
 
+    # A dependent regressor has no coefficient: the optimiser returned
+    # offsetting values of order 1e4 with NaN standard errors. Omitted with a
+    # note, as Stata's biprobit does.
+    from ..core._collinear import drop_collinear_names
+
+    x1, om1 = drop_collinear_names(df, x1, "biprobit (equation 1)", stacklevel=5)
+    x2_names, om2 = drop_collinear_names(
+        df, x2_names, "biprobit (equation 2)", stacklevel=5
+    )
+    omitted = [{**o, "variable": f"eq1:{o['variable']}"} for o in om1] + [
+        {**o, "variable": f"eq2:{o['variable']}"} for o in om2
+    ]
+
     y1_data = df[y1].values.astype(float)
     y2_data = df[y2].values.astype(float)
     X1 = np.column_stack([np.ones(n), df[x1].values.astype(float)])
@@ -247,6 +260,9 @@ def biprobit(
         model_info={
             "alpha": alpha,
             "model_type": "Bivariate Probit",
+            "robust": robust,
+            "cluster": cluster,
+            "omitted": omitted,
             "converged": converged,
             "gradient_norm": grad_norm,
             "rho": rho,

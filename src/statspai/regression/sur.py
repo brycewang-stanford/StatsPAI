@@ -26,8 +26,14 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, aliased, aliased_frame
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import (
+    ConvergenceWarning,
+    DataInsufficient,
+    MethodIncompatibility,
+    warn,
+)
 
 #: each equation's constant before 1.48 (Stata's spelling)
 _RETIRED_CONSTANT = "_cons"
@@ -248,6 +254,7 @@ class SURResult(ResultProtocolMixin):
             "dfk": self.dfk,
             "df_resid": self.df_resid,
             "constraints": list(getattr(self, "constraints", []) or []),
+            "omitted": list(getattr(self, "omitted", []) or []),
         }
 
     def summary(self) -> str:
@@ -307,6 +314,29 @@ def _resid_cov(E: np.ndarray, k_list: List[int], dfk: bool) -> np.ndarray:
         )
     S_dfk: np.ndarray = (E.T @ E) / np.sqrt(np.outer(dof, dof))
     return S_dfk
+
+
+def _sigma_settled(new: np.ndarray, old: np.ndarray, tol: float) -> bool:
+    """Whether the residual covariance stopped moving, in correlation units.
+
+    The change of element ``(i, j)`` is divided by ``sd_i sd_j``. An absolute
+    rule depends on the units of the outcomes: with outcomes of order 1e-5
+    the first change was already below ``tol``, and ``method='iterative'``
+    returned the two-step estimate.
+    """
+    sd = np.sqrt(np.diag(new))
+    return bool(np.all(np.abs(new - old) <= tol * np.outer(sd, sd)))
+
+
+def _warn_not_settled(maxiter: int) -> None:
+    warn(
+        ConvergenceWarning,
+        f"sureg: the residual covariance did not settle in {maxiter} "
+        "iterations; the estimates are the last iterate.",
+        recovery_hint="Raise maxiter=, or loosen tol=.",
+        diagnostics={"maxiter": maxiter},
+        stacklevel=4,
+    )
 
 
 def _constraint_matrix(
@@ -385,6 +415,7 @@ def _check_bool(value: Any, name: str) -> bool:
     return bool(value)
 
 
+@records_call("sureg")
 def sureg(
     equations: Dict[str, Tuple[str, List[str]]],
     data: pd.DataFrame,
@@ -489,6 +520,13 @@ def sureg(
     """
     dfk = _check_bool(dfk, "dfk")
     small = _check_bool(small, "small")
+    if method not in ("ols", "fgls", "iterative"):
+        # any other string used to run the two-step estimator
+        raise MethodIncompatibility(
+            f"sureg: method={method!r} is not recognised.",
+            recovery_hint="Use 'ols', 'fgls' or 'iterative' (Stata's isure).",
+            diagnostics={"method": method, "valid": ["ols", "fgls", "iterative"]},
+        )
     eq_names = list(equations.keys())
     M = len(eq_names)
 
@@ -500,6 +538,23 @@ def sureg(
 
     df = data.dropna(subset=list(all_vars))
     n = len(df)
+
+    # A dependent regressor leaves the system singular: the coefficients
+    # silently fell back to equation-by-equation OLS and every standard
+    # error of every equation was NaN. Omitted with a note, as Stata does.
+    from ..core._collinear import drop_collinear_names
+
+    omitted_all: List[Dict[str, str]] = []
+    kept_equations: Dict[str, Tuple[str, List[str]]] = {}
+    for eq_name, (dep, indep) in equations.items():
+        kept, omitted = drop_collinear_names(
+            df, list(indep), f"sureg (equation {eq_name!r})", stacklevel=5
+        )
+        kept_equations[eq_name] = (dep, kept)
+        omitted_all += [
+            {**o, "variable": f"{eq_name}:{o['variable']}"} for o in omitted
+        ]
+    equations = kept_equations
 
     Y_list = []
     X_list = []
@@ -525,7 +580,7 @@ def sureg(
             )
         names = [f"{eq}:{v}" for eq, vs in zip(eq_names, var_names_list) for v in vs]
         R_c, q_c = _constraint_matrix(list(constraints), names)
-        return _sureg_constrained(
+        fit = _sureg_constrained(
             equations,
             eq_names,
             X_list,
@@ -543,6 +598,8 @@ def sureg(
             small,
             n,
         )
+        fit.omitted = omitted_all  # type: ignore[attr-defined]
+        return fit
 
     # Step 1: OLS for each equation
     beta_ols = []
@@ -615,12 +672,14 @@ def sureg(
             if method == "iterative":
                 E_new = np.column_stack(resid_new)
                 Sigma_new = _resid_cov(E_new, k_list, dfk)
-                if np.max(np.abs(Sigma_new - Sigma)) < tol:
-                    Sigma = Sigma_new
-                    Sigma_inv = np.linalg.inv(Sigma)
-                    break
+                settled = _sigma_settled(Sigma_new, Sigma, tol)
                 Sigma = Sigma_new
                 Sigma_inv = np.linalg.inv(Sigma)
+                if settled:
+                    break
+        else:
+            if method == "iterative":
+                _warn_not_settled(maxiter)
 
         # SE from GLS
         try:
@@ -675,6 +734,7 @@ def sureg(
         df_resid=M * n - k_total,
     )
     _out.alpha = alpha  # type: ignore[attr-defined]
+    _out.omitted = omitted_all  # type: ignore[attr-defined]
     return _out
 
 
@@ -756,15 +816,21 @@ def _sureg_constrained(
         if method != "iterative":
             break
         Sigma_new = _resid_cov(resid(b), k_list, dfk)
-        done = np.max(np.abs(Sigma_new - Sigma)) < tol
+        done = _sigma_settled(Sigma_new, Sigma, tol)
         Sigma = Sigma_new
         if done:
             A, c = _system_info(X_list, Y_list, np.linalg.inv(Sigma), Z_list)
             b, V = _constrained_gls(A, c, R, q)
             break
+    else:
+        if method == "iterative":
+            _warn_not_settled(maxiter)
     se = np.sqrt(np.clip(np.diag(V), 0.0, None))
-    sd = np.sqrt(np.diag(Sigma_first))
-    Rc = Sigma_first / np.outer(sd, sd)
+    # Stata's e(chi2_bp): the first-step residuals for the two-step
+    # estimator, the last iterate under isure
+    Sigma_bp = Sigma if method == "iterative" else Sigma_first
+    sd = np.sqrt(np.diag(Sigma_bp))
+    Rc = Sigma_bp / np.outer(sd, sd)
     bp_stat = n * np.sum(np.triu(Rc, k=1) ** 2)
     bp_df = M * (M - 1) // 2
     out = SURResult(

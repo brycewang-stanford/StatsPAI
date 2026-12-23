@@ -456,6 +456,18 @@ def betareg(
             "outcomes that take the values 0 or 1."
         )
 
+    # A dependent regressor has no coefficient, and got an arbitrary one with
+    # a NaN standard error (and 0 for the precision constant's). Omitted with
+    # a note, as Stata's betareg does.
+    from ..core._collinear import drop_collinear_names
+
+    x_names, omitted = drop_collinear_names(df, x_names, "betareg", stacklevel=5)
+    if z_names:
+        z_names, om_z = drop_collinear_names(
+            df, z_names, "betareg (precision equation)", stacklevel=5
+        )
+        omitted = omitted + [{**o, "variable": f"phi_{o['variable']}"} for o in om_z]
+
     X_mean = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
     k_mean = X_mean.shape[1]
     mean_names = [INTERCEPT] + x_names
@@ -563,6 +575,7 @@ def betareg(
             "robust": robust,
             "cluster": cluster,
             "information": information,
+            "omitted": omitted,
         },
         data_info={
             "n_obs": n,

@@ -213,7 +213,8 @@ def liml(
         Small-sample statistics, as Stata's ``ivregress liml ..., small``
         and as ``sp.iv(method="liml")``: the classical variance divides the
         residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster
-        variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t.
+        variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t with
+        ``N - K`` degrees of freedom (``G - 1`` with ``cluster=``).
         ``small=False`` gives ``ivregress liml``'s default large-sample
         statistics: ``N`` divisor, HC0 for ``robust`` / ``hc1``, no cluster
         factor, and z inference. The coefficients do not change. Not
@@ -473,8 +474,10 @@ def liml(
             "df_resid": n - k,
             "dep_var": y,
             "var_cov": var_cov_out,
-            # ``ivregress liml`` without ``small`` reports z statistics
+            # ``ivregress liml`` without ``small`` reports z statistics; with
+            # ``small`` and vce(cluster) t(G - 1), as sp.iv(method="liml")
             **({} if small else {"inference": "z"}),
+            **({"df_inference": n_cl - 1} if small and robust == "cluster" else {}),
         },
         diagnostics={
             "r_squared": r2,

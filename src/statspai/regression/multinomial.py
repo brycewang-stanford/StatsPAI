@@ -1497,6 +1497,53 @@ def oprobit(
 # ====================================================================
 
 
+def _omit_clogit_columns(
+    X: np.ndarray, names: List[str], codes: np.ndarray, used: np.ndarray
+) -> Tuple[np.ndarray, List[str], List[Dict[str, str]]]:
+    """Leave out the regressors the conditional likelihood cannot identify.
+
+    Only variation within the groups that carry information counts: a
+    regressor constant within every one of them, or a combination of the
+    others there, has no coefficient. The information matrix was inverted
+    with ``pinv``, which split the coefficient between the columns and gave
+    each a finite, much too small standard error. Stata's ``clogit`` omits
+    such a variable with a note.
+    """
+    from ..core._collinear import independent_columns
+
+    c = pd.factorize(codes[used])[0]
+    Xu = X[used]
+    size = np.bincount(c)
+    means = np.column_stack(
+        [np.bincount(c, weights=Xu[:, j]) / size for j in range(X.shape[1])]
+    )
+    within = Xu - means[c]
+    # what is left of a within-group constant is rounding of its level
+    flat = np.linalg.norm(within, axis=0) <= 1e-9 * np.linalg.norm(Xu, axis=0)
+    within[:, flat] = 0.0
+    keep, omitted = independent_columns(within, names)
+    if not omitted:
+        return X, names, []
+    for o in omitted:
+        if o["reason"] == "zero column":
+            o["reason"] = "no within-group variation"
+    notes = "; ".join(f"note: {o['variable']} omitted ({o['reason']})" for o in omitted)
+    if not keep:
+        raise MethodIncompatibility(
+            f"clogit: no regressor varies within the groups ({notes}).",
+            recovery_hint="A conditional logit needs a regressor that differs "
+            "between the rows of a group.",
+            diagnostics={"omitted": omitted},
+        )
+    warnings.warn(
+        f"clogit: {notes}. The remaining coefficients are identified; the "
+        "omitted one is not.",
+        UserWarning,
+        stacklevel=external_stacklevel(),
+    )
+    return X[:, keep], [names[j] for j in keep], omitted
+
+
 @records_call("clogit")
 @accepts_aliases(vce="robust")
 @markout_clusters
@@ -1699,6 +1746,13 @@ def clogit(
             UserWarning,
             stacklevel=2,
         )
+    X, var_names, omitted = _omit_clogit_columns(
+        X, var_names, codes_all, single_rows | multi_rows
+    )
+    k = X.shape[1]
+    if choice_state is not None and omitted:
+        choice_state["omitted"] = [o["variable"] for o in omitted]
+        choice_state["names"] = list(var_names)
     rows = np.flatnonzero(single_rows)
     rows = rows[np.argsort(codes_all[rows], kind="stable")]
     Xs, Ys = X[rows], Y[rows]
@@ -1887,6 +1941,7 @@ def clogit(
         "bic": float(bic),
         "converged": robust_convergence(res)[0],
         "robust": robust if cluster is None else f"cluster({cluster})",
+        "omitted": omitted,
     }
 
     data_info = {

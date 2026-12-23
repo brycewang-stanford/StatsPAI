@@ -288,6 +288,13 @@ def truncreg(
         df = df[inside]
     n = len(df)
 
+    # Among the rows kept: a dependent regressor has no coefficient, and got
+    # an arbitrary one with a NaN standard error. Omitted with a note, as
+    # Stata's truncreg does.
+    from ..core._collinear import drop_collinear_names
+
+    x_names, omitted = drop_collinear_names(df, x_names, "truncreg", stacklevel=6)
+
     y_data = df[y].values.astype(float)
     X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
     k = X_data.shape[1]
@@ -368,6 +375,7 @@ def truncreg(
                 "robust": robust,
                 "cluster": cluster,
                 "n_truncated": n_truncated,
+                "omitted": omitted,
             },
             data_info={
                 "n_obs": n,

@@ -191,3 +191,11 @@
 - cross_cutting：`residuals()` / `predict()` 默认仍返回数组；对齐数据用 `as_series=True`。数组形式的结果（`sp.rlasso`）用 `CallableArray` 让 `fit.residuals()` 也能调用，切片后不再带行标签，`as_series` 会拒绝。
 - panel_multilevel.md：`mixlogit` 与 Stata `cmxtmixlogit` 逐位对齐的写法是 `intmethod(halton) intpoints(R) intburn(b)` 对 `n_draws=R, halton_burn=b, halton_shift=False, robust=False`；Stata 默认的 Hammersley 序列没有实现。
 - **期望 vs 观测信息矩阵（2026-12-15）**：`sp.probit` / `sp.cloglog` / `sp.betareg` 加 `information='expected'`，默认仍是 `'observed'`（Stata 口径）。R `glm` 和 R `betareg` 默认报期望（Fisher）信息，非规范连接下两者不同（logit 两者相同）。betareg 的 Fisher 信息在 `fracreg._beta_expected_information` 里从对数似然自己推导（log 精度连接），对 R betareg 3.2.4 的四种均值连接、可变精度都到 2e-11；probit / cloglog 对 R glm 到 1e-7，剩下的是 glm IRLS 停在 score 5e-7 处，不是公式差。`'expected'` 只配 `robust='nonrobust'`（betareg），稳健 SE 的 bread 用哪个信息矩阵没有验证过，先拒绝。
+
+## 离散选择、计数与方程组的选项对照（2026-12-23，`tests/reference_parity/test_ldv2_options_parity.py`）
+
+- 覆盖 `ologit` / `oprobit` / `mlogit` / `clogit` / `zip_model` / `zinb` / `hurdle` / `truncreg` / `betareg` / `biprobit` / `liml` / `sureg` 的日常选项，每个系数的估计、标准误、p 值和置信限都与 Stata 18 比较；证据映射在 `_validation_scope_ldv2.py`。
+- **`sp.sureg` 迭代的停止规则按相关系数单位判断**（`_sigma_settled`）。不要改回对 Sigma 的绝对变化：结果变量单位很小时第一步就满足，返回的是两步估计。迭代用完发 `ConvergenceWarning`。
+- **共线列的剔除扩到 `sureg`、`biprobit`、`truncreg`、`betareg`（均值与精度两个方程）和 `clogit`**，按方程各自处理，写入 `model_info['omitted']`。`clogit` 看的是组内变异，组内不变的列也剔除（同 Stata）。
+- `sp.liml(small=True, cluster=)` 的 t 自由度是 `G - 1`（同 `ivregress liml, small vce(cluster)` 与 `sp.iv(method="liml")`）。
+- 已知的约定差异，不要当缺陷改：`hurdle` 的 robust 因子 `N/(N-1)` 按全部行计，Stata 的 `tpoisson` / `tnbreg` 只数正值；`biprobit` 的 `rho` 置信限是对 `rho` 本身的 Wald 限（`nlcom`），Stata 表里是 `athrho` 限的 tanh；`sureg(method='ols', small=True)` 用合并的自由度，`regress` 用各方程自己的。

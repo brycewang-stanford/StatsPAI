@@ -50,6 +50,10 @@ def build_choice_columns(
         if state["constants"]:
             cols.append(dummy)
             names.append(f"{lev}:{INTERCEPT}")
+    gone = set(state.get("omitted", ()))  # collinear terms the fit left out
+    if gone:
+        cols = [c for c, nm in zip(cols, names) if nm not in gone]
+        names = [nm for nm in names if nm not in gone]
     X = np.column_stack(cols) if cols else np.zeros((len(frame), 0))
     return X, names
 
