@@ -25,6 +25,7 @@ never carry a numerical grade (`sp.parity_summary()['denominators']`).
 | Registered estimators | 1,355 | 100% |
 | With numerical evidence of any kind | 1,353 | 99.9% |
 | Compared on the same data with an R / Stata / author reference | 1,224 | 90.3% |
+| of which with an R or a Stata reference | 1,203 | 88.8% |
 | of which the same numbers (T2) | 1,164 | 85.9% |
 | of which seed-replicated equivalence of a random estimator (T3) | 59 | 4.4% |
 | of which a documented disagreement with the reference (T4) | 1 | 0.1% |

@@ -76,9 +76,9 @@ dml bit-exact DoubleML::DoubleMLPLR
 ```
 
 Not every StatsPAI function has that evidence. `sp.parity_summary()` gives
-the honest totals (as of 1.43.1: 576 functions compared against R or Stata,
-452 checked against known truths or published results, 652 with no numerical
-evidence yet), and the [evidence scorecard](../scorecard.md) reports interval
+the honest totals (2026-12-23: of 1,355 estimators, 1,203 compared with R or
+Stata, 21 only with a Python package or Matlab code, 129 checked against known
+truths or published results only, 2 with no numerical evidence), and the [evidence scorecard](../scorecard.md) reports interval
 coverage and speed, including failures.
 
 ## How to choose

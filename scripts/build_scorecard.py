@@ -183,6 +183,10 @@ def _correctness(rows: List[Dict[str, Any]]) -> List[str]:
         values = [v for v in (gap or {}).values() if isinstance(v, (int, float))]
         return max(values) if values else None
 
+    import statspai as sp
+
+    lang = sp.parity_summary()["estimators_by_reference_language"]
+
     est = sorted(v for v in (_worst(r["est_rel"]) for r in track_a) if v is not None)
     se = sorted(v for v in (_worst(r["se_rel"]) for r in track_a) if v is not None)
 
@@ -203,6 +207,7 @@ def _correctness(rows: List[Dict[str, Any]]) -> List[str]:
         f"| Registered estimators | {total:,} | 100% |",
         f"| With numerical evidence of any kind | {verified:,} | {_pct(verified, total)} |",
         f"| Compared on the same data with an R / Stata / author reference | {cross:,} | {_pct(cross, total)} |",
+        f"| of which with an R or a Stata reference | {lang['R_or_Stata']:,} | {_pct(lang['R_or_Stata'], total)} |",
         f"| of which the same numbers (T2) | {same:,} | {_pct(same, total)} |",
         f"| of which seed-replicated equivalence of a random estimator (T3) | {seeded:,} | {_pct(seeded, total)} |",
         f"| of which a documented disagreement with the reference (T4) | {disputed:,} | {_pct(disputed, total)} |",

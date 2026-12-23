@@ -60,6 +60,11 @@ def test_correctness_counts_equal_the_estimator_stratum(scorecard):
     disputed = _cell(page, "of which a documented disagreement with the reference (T4)")
     assert disputed == grades.count("T4")
     assert same + seeded + disputed == compared
+    # The authors' Python package is not R or Stata.
+    lang = sp.parity_summary()["estimators_by_reference_language"]
+    in_r_or_stata = _cell(page, "of which with an R or a Stata reference")
+    assert in_r_or_stata == lang["R_or_Stata"]
+    assert in_r_or_stata + lang["other_only"] == compared
 
 
 def test_unverified_list_is_every_unverified_estimator(scorecard):

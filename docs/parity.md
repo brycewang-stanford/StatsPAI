@@ -23,11 +23,11 @@ sp.parity_summary()           # honest coverage counts
 
 ## Coverage at a glance
 
-Read the two evidence kinds separately. Only the first answers "does StatsPAI agree with Stata/R"; the second answers "does StatsPAI recover the right answer", which is a different — and for methods with no Stata/R sibling, the only available — question. Summing them into one "verified" figure would let the smaller claim borrow the authority of the larger one, so this page does not print that total.
+Read the two evidence kinds separately. Only the first answers "does StatsPAI agree with other software"; the second answers "does StatsPAI recover the right answer", which is a different — and for methods with no Stata/R sibling, the only available — question. Summing them into one "verified" figure would let the smaller claim borrow the authority of the larger one, so this page does not print that total.
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against R/Stata** | bit-exact | 839 |
+| **Compared against an external implementation** | bit-exact | 839 |
 | | aligned | 396 |
 | | **subtotal** | **1235** |
 | | of which the same numbers (T2) | 1175 |
@@ -53,6 +53,18 @@ The all-registered denominator understates coverage: it counts result and except
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 9 | 656 | 0.0% |
 | **all registered** | 1235 | 1390 | 2278 | 54.2% |
+
+### Which software the estimators are compared with
+
+An estimator with both an R and a Stata reference is in both of the first two rows and once in the total. The last row holds methods whose only reference is a Python package or Octave code: a comparison with other software, but not with R or Stata.
+
+| reference | estimators | share |
+| --- | ---: | ---: |
+| R | 1002 | 73.9% |
+| Stata | 496 | 36.6% |
+| both R and Stata | 295 | 21.8% |
+| **R or Stata** | 1203 | 88.8% |
+| only another reference (Python, Octave) | 21 | 1.5% |
 
 ### Coverage by estimator family
 

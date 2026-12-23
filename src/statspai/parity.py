@@ -45,6 +45,7 @@ from ._parity_taxonomy import (
     INFRASTRUCTURE_CATEGORIES,
     INTERNAL_EVIDENCE_STATUSES,
     NON_NUMERIC_CALLABLES,
+    count_reference_languages,
 )
 
 _SNAPSHOT = Path(__file__).resolve().parent / "_parity_index.json"
@@ -323,6 +324,23 @@ def parity_matrix(
     raise ValueError("fmt must be one of 'records', 'dataframe', or 'markdown'")
 
 
+def _stratum(name: str) -> str:
+    """``estimator``, ``infrastructure`` or ``classes``."""
+    import inspect
+
+    import statspai as sp
+    from statspai import registry as _registry
+
+    if inspect.isclass(getattr(sp, name, None)):
+        return "classes"
+    spec = _registry._REGISTRY.get(name)
+    if (spec is not None and spec.category in INFRASTRUCTURE_CATEGORIES) or (
+        name in NON_NUMERIC_CALLABLES
+    ):
+        return "infrastructure"
+    return "estimator"
+
+
 def _denominator_strata(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
     """Split the registered surface into parity-applicable strata.
 
@@ -337,15 +355,6 @@ def _denominator_strata(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]
     fraction — the number worth driving release over release — visible next
     to the diluted one instead of leaving readers to recompute it.
     """
-    import inspect
-
-    try:
-        import statspai as sp
-        from statspai import registry as _registry
-    except ImportError:  # pragma: no cover - defensive
-        return {}
-
-    infra_categories = INFRASTRUCTURE_CATEGORIES
     strata = {
         key: {"cross_language": 0, "verified": 0, "total": 0}
         for key in ("estimator", "infrastructure", "classes", "all")
@@ -353,16 +362,7 @@ def _denominator_strata(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]
     for row in rows:
         name = row.get("function", "")
         status = row.get("status", "unverified")
-        spec = _registry._REGISTRY.get(name)
-        obj = getattr(sp, name, None)
-        if inspect.isclass(obj):
-            key = "classes"
-        elif (
-            spec is not None and spec.category in infra_categories
-        ) or name in NON_NUMERIC_CALLABLES:
-            key = "infrastructure"
-        else:
-            key = "estimator"
+        key = _stratum(name)
         for target in (key, "all"):
             strata[target]["total"] += 1
             if status != "unverified":
@@ -397,6 +397,10 @@ def parity_summary() -> Dict[str, Any]:
     splits the registered surface into estimators, infrastructure and result
     classes, because the all-registered fraction dilutes coverage with
     symbols that can never carry a parity grade.
+    ``estimators_by_reference_language`` says which language the reference
+    of a compared estimator is in: ``R`` and ``Stata`` overlap in ``both``,
+    and ``other_only`` were compared only with a Python package (or
+    Octave code), which says nothing about agreement with R or Stata.
     ``cross_language_composed_reference`` counts the cross-language rows
     whose reference is a script of standard R / Stata commands rather than a
     package that ships the estimator.
@@ -417,6 +421,9 @@ def parity_summary() -> Dict[str, Any]:
     >>> s["by_evidence_kind"]["cross_language"] >= 100
     True
     >>> s["denominators"]["estimator"]["total"] < s["total_functions"]
+    True
+    >>> lang = s["estimators_by_reference_language"]
+    >>> lang["R_or_Stata"] == lang["R"] + lang["Stata"] - lang["both"]
     True
     """
     rows = parity_matrix(fmt="records")
@@ -445,6 +452,12 @@ def parity_summary() -> Dict[str, Any]:
             1 for r in rows if r.get("reference_kind") == "composed"
         ),
         "denominators": _denominator_strata(rows),
+        "estimators_by_reference_language": count_reference_languages(
+            r.get("sides") or ()
+            for r in rows
+            if r.get("status") in CROSS_LANGUAGE_STATUSES
+            and _stratum(r.get("function", "")) == "estimator"
+        ),
         "no_cross_language_by_kind": _ceiling_kind_counts(),
         "by_status": dict(sorted(by_status.items())),
         "by_source": dict(sorted(by_source.items())),

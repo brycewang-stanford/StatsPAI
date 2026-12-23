@@ -70,10 +70,10 @@ StatsPAI 1.56.0 or later.
 
 At a glance: 2,278 registered functions across 99 submodules (live count:
 `python scripts/registry_stats.py`). StatsPAI is broad, and its evidence is
-uneven across that breadth: 576
-functions have been compared with R or Stata, 452 checked against known
-truths or published results, and 652 have no numerical evidence attached
-yet (`sp.parity_summary()`). If you need one method only, a focused library
+uneven across that breadth. Of the 1,355 estimators, 1,203 have been compared
+with R or Stata and 21 only with a Python package or Matlab code; 129 are
+checked against known truths or published results only, and 2 have no
+numerical evidence (`sp.parity_summary()`, 2026-12-23). If you need one method only, a focused library
 with a longer track record may suit you better; the
 [library comparison](tasks/python-econometrics-libraries.md) says which. What
 StatsPAI claims about itself, and how to check each claim, is in

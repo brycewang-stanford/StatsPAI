@@ -69,6 +69,7 @@ from statspai._parity_taxonomy import (  # noqa: E402
     NON_NUMERIC_CALLABLES,
     SUBNAMESPACE_LEAF_PROOFS,
     TRACK_A_ALIASES,
+    count_reference_languages,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -11065,7 +11066,7 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     w("")
     w(
         "Read the two evidence kinds separately. Only the first answers "
-        '"does StatsPAI agree with Stata/R"; the second answers "does '
+        '"does StatsPAI agree with other software"; the second answers "does '
         'StatsPAI recover the right answer", which is a different — and for '
         "methods with no Stata/R sibling, the only available — question. "
         'Summing them into one "verified" figure would let the smaller '
@@ -11076,7 +11077,7 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     w("| evidence kind | grade | functions |")
     w("| --- | --- | ---: |")
     w(
-        f"| **Compared against R/Stata** | bit-exact | "
+        f"| **Compared against an external implementation** | bit-exact | "
         f"{counts.get('bit-exact', 0)} |"
     )
     w(f"| | aligned | {counts.get('aligned', 0)} |")
@@ -11150,6 +11151,36 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
         d = denom[key]
         share = f"{d['cross'] / d['total'] * 100:.1f}%" if d["total"] else "—"
         w(f"| {label} | {d['cross']} | {d['verified']} | {d['total']} " f"| {share} |")
+    w("")
+
+    from statspai.parity import _stratum
+
+    lang = count_reference_languages(
+        r["sides"]
+        for r in index["records"]
+        if r["status"] in CROSS_LANGUAGE_STATUSES
+        and _stratum(r["function"]) == "estimator"
+    )
+    w("### Which software the estimators are compared with")
+    w("")
+    w(
+        "An estimator with both an R and a Stata reference is in both of the "
+        "first two rows and once in the total. The last row holds methods "
+        "whose only reference is a Python package or Octave code: "
+        "a comparison with other software, but not with R or Stata."
+    )
+    w("")
+    w("| reference | estimators | share |")
+    w("| --- | ---: | ---: |")
+    n_est = denom["estimator"]["total"]
+    for label, key in (
+        ("R", "R"),
+        ("Stata", "Stata"),
+        ("both R and Stata", "both"),
+        ("**R or Stata**", "R_or_Stata"),
+        ("only another reference (Python, Octave)", "other_only"),
+    ):
+        w(f"| {label} | {lang[key]} | {lang[key] / n_est * 100:.1f}% |")
     w("")
 
     w("### Coverage by estimator family")

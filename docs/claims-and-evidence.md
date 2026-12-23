@@ -34,16 +34,17 @@ release; the commands give the live values.
 ## Numerical evidence
 
 "Validation-tiered" means each function carries a grade saying what its
-numbers have been checked against. Only the first row is a claim of agreement
-with Stata or R.
+numbers have been checked against. The first two rows are comparisons with
+other software: R or Stata for 1,203 estimators, only a Python package or
+Matlab code for 21.
 
-| Grade | Meaning | Functions (1.43.1) |
+| Grade | Meaning | Estimators (2026-12-23) |
 | --- | --- | ---: |
-| `bit-exact` (T2) | matches a named R / Stata reference on identical data, estimate and SE relative error ≤ 1e-6 | 501 |
-| `aligned` | matches within a documented, looser tolerance | 75 |
-| `analytical-only` | recovers a known true value on a deterministic design | 395 |
-| `external-replication` | reproduces numbers from a published paper | 57 |
-| `unverified` | registered API with no numerical evidence attached yet | 652 |
+| `bit-exact` (T2) | matches a named reference on identical data, estimate and SE relative error ≤ 1e-6 | 839 |
+| `aligned` | matches within a documented, looser tolerance, or in distribution over seeds for a random estimator | 385 |
+| `analytical-only` | recovers a known true value on a deterministic design | 125 |
+| `external-replication` | reproduces numbers from a published paper | 4 |
+| `unverified` | registered API with no numerical evidence attached yet | 2 |
 
 Re-check with `sp.parity_summary()`, or for one function
 `sp.parity_status("feols")` (reference, tolerance, test file). The full table

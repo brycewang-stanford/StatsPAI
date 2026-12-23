@@ -24,7 +24,7 @@ certified module" is an auditable claim rather than an assertion.
 
 from __future__ import annotations
 
-from typing import Dict, FrozenSet, Tuple
+from typing import Dict, FrozenSet, Iterable, Tuple
 
 #: pytest that runs every entry of :data:`TRACK_A_ALIASES` against its
 #: canonical entry point on the committed Track A CSV bytes.
@@ -583,6 +583,27 @@ INTERNAL_EVIDENCE_STATUSES: Tuple[str, ...] = (
     "analytical-only",
     "external-replication",
 )
+
+
+def count_reference_languages(sides: Iterable[Iterable[str]]) -> Dict[str, int]:
+    """How many compared functions have an R and how many a Stata reference.
+
+    ``sides`` holds the ``sides`` field of each cross-language record. ``R``
+    and ``Stata`` overlap in ``both``; ``R_or_Stata`` counts a function once.
+    ``other_only`` rows were compared only with a Python package or
+    another language, and are not evidence of agreement with R or Stata.
+    """
+    langs = [set(s) for s in sides]
+    r = sum("R" in s for s in langs)
+    stata = sum("Stata" in s for s in langs)
+    both = sum({"R", "Stata"} <= s for s in langs)
+    return {
+        "R": r,
+        "Stata": stata,
+        "both": both,
+        "R_or_Stata": r + stata - both,
+        "other_only": len(langs) - (r + stata - both),
+    }
 
 
 def validation_tier_for(status: str) -> str:
