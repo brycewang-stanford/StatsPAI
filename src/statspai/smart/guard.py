@@ -105,6 +105,8 @@ _LOCK = threading.Lock()
 _LOCAL = threading.local()
 _STATE: Dict[str, Any] = {"mode": "off", "quiet": False, "installed": False}
 _MARK = "_statspai_guard_wrapper"
+#: (namespace, name, estimator, wrapper) for every name the guard replaced
+_ORIGINALS: List[Tuple[Dict[str, Any], str, Callable[..., Any], Any]] = []
 
 
 # --------------------------------------------------------------------------
@@ -436,7 +438,9 @@ def _depth() -> int:
     return getattr(_LOCAL, "depth", 0)
 
 
-def _wrap(name: str, fn: Callable[..., Any]) -> Callable[..., Any]:
+def _wrap(
+    name: str, fn: Callable[..., Any], module: str = "statspai", attr: str = ""
+) -> Callable[..., Any]:
     @functools.wraps(fn)
     def guarded(*args: Any, **kwargs: Any) -> Any:
         mode = _STATE["mode"]
@@ -471,6 +475,10 @@ def _wrap(name: str, fn: Callable[..., Any]) -> Callable[..., Any]:
         return result
 
     setattr(guarded, _MARK, True)
+    # pickle looks a function up as module.qualname: name the place where the
+    # wrapper sits, or joblib and process pools cannot send sp.regress.
+    guarded.__module__ = module
+    guarded.__qualname__ = attr or name
     return guarded
 
 
@@ -480,8 +488,7 @@ def _wrap(name: str, fn: Callable[..., Any]) -> Callable[..., Any]:
 
 
 def _install() -> None:
-    """Wrap the guarded estimators. Idempotent; the wrappers stay in place
-    after the guard is switched off and pass straight through."""
+    """Wrap the guarded estimators. Idempotent."""
     import statspai
 
     with _LOCK:
@@ -495,6 +502,7 @@ def _install() -> None:
                 continue
             if callable(fn) and not getattr(fn, _MARK, False):
                 namespace[name] = _wrap(name, fn)
+                _ORIGINALS.append((namespace, name, fn, namespace[name]))
         for (module_name, attr), (name, _table) in _DISPATCHERS.items():
             try:
                 module = importlib.import_module(module_name)
@@ -502,8 +510,24 @@ def _install() -> None:
                 continue
             fn = module.__dict__.get(attr)
             if callable(fn) and not getattr(fn, _MARK, False):
-                module.__dict__[attr] = _wrap(name, fn)
+                place = module.__dict__
+                place[attr] = _wrap(name, fn, module_name, attr)
+                _ORIGINALS.append((place, attr, fn, place[attr]))
         _STATE["installed"] = True
+
+
+def _uninstall() -> None:
+    """Put the estimators back, so that ``sp.bjs is sp.did_imputation`` again.
+
+    A wrapper someone imported while the guard was on keeps working and
+    passes straight through. A name that was rebound since is left alone.
+    """
+    with _LOCK:
+        for place, attr, fn, wrapper in _ORIGINALS:
+            if place.get(attr) is wrapper:
+                place[attr] = fn
+        _ORIGINALS.clear()
+        _STATE["installed"] = False
 
 
 class GuardSwitch:
@@ -537,6 +561,8 @@ class GuardSwitch:
 def _set(mode: str, quiet: bool) -> None:
     if mode != "off":
         _install()
+    else:
+        _uninstall()
     _STATE["mode"] = mode
     _STATE["quiet"] = quiet
 
