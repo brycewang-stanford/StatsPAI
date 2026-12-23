@@ -109,13 +109,18 @@ def _svd_factors(Z: np.ndarray, n_factors: int) -> tuple:
     """PCA via SVD: return (scores, loadings, explained_var_ratio).
 
     ``scores`` is (n, K); ``loadings`` is (p, K); columns are orthonormal
-    in the sense of SVD's V.
+    in the sense of SVD's V. The sign of a principal component is arbitrary
+    (the LAPACK build and the order of the rows decide it), and the total
+    mixture effect adds effects of the factors, so the sign is fixed: the
+    largest loading of each factor is positive.
     """
+    from ..timeseries.factor_models import _fix_signs
+
     Z_c = Z - Z.mean(axis=0, keepdims=True)
     U, s, Vt = np.linalg.svd(Z_c, full_matrices=False)
     K = min(n_factors, len(s))
     scores = U[:, :K] * s[:K]  # n × K
-    loadings = Vt[:K].T  # p × K
+    loadings, scores = _fix_signs(Vt[:K].T, scores)  # p × K
     total_var = float((s**2).sum())
     if total_var > 0:
         evr = (s[:K] ** 2) / total_var
@@ -181,6 +186,15 @@ def bcf_factor_exposure(
     aggregated under a local independence assumption across factors —
     which is exact when factors come from an orthonormal SVD but is only
     an approximation under user-supplied (non-orthogonal) loadings.
+
+    The sign of a principal component is arbitrary. Each factor is oriented
+    so that its largest loading is positive; the per-factor effects and
+    their sum are effects of raising the factors in that direction.
+
+    .. versionchanged:: 1.62.0
+        The orientation is fixed. Before, the linear algebra library chose
+        it, and an effect could come out with the other sign when the rows
+        were in another order.
 
     Examples
     --------

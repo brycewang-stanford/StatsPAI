@@ -23,6 +23,8 @@ The design is deterministic (fixed RNG + ``random_state``).
 
 from __future__ import annotations
 
+import importlib
+
 import numpy as np
 import pandas as pd
 
@@ -83,3 +85,20 @@ def test_bcf_factor_exposure_recovers_planted_effects():
     assert abs(float(ate.loc["F2"]) - d1) <= 0.3
     # Total mixture ATE recovers the sum of planted effects.
     assert abs(res.total_mixture_ate - (d0 + d1)) <= 0.4
+
+
+def test_factor_signs_do_not_depend_on_the_rows():
+    """A principal component has no sign of its own, and the total mixture
+    effect adds the factors, so the orientation has to be a rule."""
+    module = importlib.import_module("statspai.bcf.factor_exposure")
+    rng = np.random.default_rng(1)
+    Z = rng.normal(size=(200, 4)) @ rng.normal(size=(4, 4))
+    scores, loadings, _ = module._svd_factors(Z, 3)
+    big = np.abs(loadings).argmax(axis=0)
+    assert (loadings[big, range(3)] > 0).all()
+    np.testing.assert_allclose(scores, (Z - Z.mean(axis=0)) @ loadings, atol=1e-10)
+    for seed in range(8):
+        order = np.random.default_rng(seed).permutation(200)
+        other, same, _ = module._svd_factors(Z[order], 3)
+        np.testing.assert_allclose(same, loadings, atol=1e-10)
+        np.testing.assert_allclose(other, scores[order], atol=1e-9)

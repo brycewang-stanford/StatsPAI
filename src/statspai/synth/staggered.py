@@ -450,7 +450,15 @@ def _fit_multisynth(
         nu_val = float(glbl / avg_l2) if avg_l2 > 0 else 0.0
     else:
         nu_val = float(nu)
-    gam = _solve_qp(xs, Ms, n1, ndims, nu_val, lam, n_lags, global_l2**2, ind_l2**2)
+    if _fits_exactly(imb, Ms, n1):
+        # Both parts of the objective are divided by the imbalance of the
+        # separate fit. When that is zero (or rounding noise) the ratio is
+        # 0/0 or decided by the last bits, and the separate weights already
+        # attain the minimum of both parts.
+        gam = sep
+        nu_val = 0.0 if nu == "auto" else nu_val
+    else:
+        gam = _solve_qp(xs, Ms, n1, ndims, nu_val, lam, n_lags, global_l2**2, ind_l2**2)
     imb_f = _imbalance(xs, Ms, gam, d, max_dim)
     g_l2, _, i_l2 = _imbalance_norms(imb_f, d, n_lags)
 
@@ -517,6 +525,16 @@ def _imbalance(
     return np.column_stack(cols)
 
 
+def _fits_exactly(
+    imb: np.ndarray, Ms: List[np.ndarray], n1: List[int], rtol: float = 1e-12
+) -> bool:
+    """Whether every group is matched up to rounding by its own weights."""
+    return all(
+        bool(np.abs(imb[:, j]).max() <= rtol * n1[j] * np.abs(M).max())
+        for j, M in enumerate(Ms)
+    )
+
+
 def _imbalance_norms(
     imb: np.ndarray, d: int, n_lags: int
 ) -> Tuple[float, float, float]:
@@ -526,9 +544,9 @@ def _imbalance_norms(
     global_l2 = float(np.sqrt(avg @ avg) / np.sqrt(d))
     col_ss = np.sum(last**2, axis=0)
     avg_l2 = float(np.mean(np.sqrt(col_ss)))
-    nnz = np.sum(last != 0, axis=0)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        ind_l2 = float(np.sqrt(np.mean(col_ss / nnz)))
+    # a group matched exactly has no non-zero entry: its imbalance is 0, not 0/0
+    nnz = np.maximum(np.sum(last != 0, axis=0), 1)
+    ind_l2 = float(np.sqrt(np.mean(col_ss / nnz)))
     return global_l2, avg_l2, ind_l2
 
 

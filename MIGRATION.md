@@ -23,6 +23,7 @@ the wrong rows.
 | `sp.longitudinal_analyze`, `sp.longitudinal_contrast`, missing values | g-formula filled them with 0 and warned; IPW returned NaN | `DataInsufficient`; a missing outcome before the last period is fine |
 | `sp.rdmc(cutoffs=)`, `sp.rdplacebo`, `sp.cgs_continuous_did`, missing values | NaN | row left out |
 | `sp.spillover_did`, a location missing in one row of a unit | the unit fell out of its ring | the location is read from another row; refused when there is none |
+| `sp.bcf_factor_exposure`, sign of a factor, its effect and the total | arbitrary, could change with the row order | the largest loading of each factor is positive |
 | `sp.menbreg`, dispersion near zero | coefficients depended on the row order (1e-3) | the `sp.mepoisson` limit |
 | `sp.conformal_ite_multidp`, a missing value in a column the call does not use | row dropped (an error when none was left) | row kept |
 | `sp.ges`, `sp.panel_fgls`, missing values | `LinAlgError` | row left out, with a warning |
@@ -30,7 +31,7 @@ the wrong rows.
 
 ## 1.61.0 → next: ⚠️ the same answer on every platform (2026-12-22)
 
-Four results could differ between macOS, Linux and Windows. No argument
+Some results could differ between macOS, Linux and Windows. No argument
 gives the old behaviour, because the old answer depended on the machine.
 
 | Call | Before | Now |
@@ -39,7 +40,8 @@ gives the old behaviour, because the old answer depended on the machine.
 | `sp.frontier(dist="exponential")`, `sp.xtfrontier` | density lost digits near `sigma_u = 0`; boundary flag depended on the platform | stable form, same density in exact arithmetic |
 | `sp.frontier` / `sp.xtfrontier` with `dist="truncated-normal"` | density lost digits when `mu < 0` and `sigma_u` is small | stable form, same density in exact arithmetic |
 | learners StatsPAI builds on standardised columns | a constant covariate stayed in (old scikit-learn's `RidgeCV` fitted otherwise) | a constant covariate is left out |
-| `sp.staggered_synth(...)` | `LinAlgError: SVD did not converge` under OpenBLAS | QR-based fallback |
+| `sp.staggered_synth(...)`, treated units matched exactly by the donors | 0/0, reported as `SVD did not converge` on some processors | the weights of the separate fit, which are optimal |
+| `sp.gp_regress(...)` | stopped within about 1e-4 of the maximum, depending on the row order | the maximum itself |
 
 ## 1.61.0 → next: ⚠️ four defaults follow the R reference (2026-12-22)
 

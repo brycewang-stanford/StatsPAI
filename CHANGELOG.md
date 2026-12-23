@@ -24,6 +24,10 @@ number without a word.
 - `sp.ddd_heterogeneous`: a missing outcome set a whole cohort-period effect
   to zero in the average (1.38 where the answer was 4.06). The row is now left
   out, with a warning.
+- `sp.bcf_factor_exposure`: the sign of each factor, and so of its effect and
+  the total mixture effect, was whatever the linear algebra library returned.
+  It could change with the order of the rows. The largest loading of
+  each factor is now positive.
 - `sp.target_trial_emulate`, `sp.nnest` and `sp.model_average` looked rows up
   by label and used wrong rows when labels repeat.
 - `sp.multi_outcome_synth` and `sp.synth_survival` returned equal donor
@@ -229,12 +233,22 @@ Windows gave other answers than macOS in four places.
   before 1.8 gave `RidgeCV` another fit when a column was all zeros, which
   moved the default `sp.dml` stack by 1e-4 when a constant covariate was
   passed.
-- `sp.staggered_synth`: NumPy's least squares in the weight solver can stop
-  with "SVD did not converge" under OpenBLAS. The solver then uses the
-  QR-based LAPACK driver, which gives the same minimum-norm solution.
+- `sp.staggered_synth`: when the donors match every treated unit exactly, the
+  second step divided zero by zero, and on some processors the call stopped
+  with "SVD did not converge". The weights of the first step, which are
+  already optimal, are now returned.
+- `sp.gp_regress`: the search for the hyperparameters stopped within about
+  1e-4 of the maximum, at a point that depended on the order of the rows. It
+  now ends with Newton steps on the exact gradient, so the estimates move by up to
+  about 1e-4 and no longer depend on the order (1e-11).
 
 ### Added
 
+- `sp.parity_summary()["estimators_by_reference_language"]`, and a table in
+  `docs/parity.md`, say how many estimators have an R reference and how many a
+  Stata reference: 1,002 and 496, with 295 in both, so 1,203 of 1,355 with
+  either. Another 21 were compared only with a Python package or Matlab
+  code. The 1.61.0 note below counted such rows as "compared with R or Stata".
 - `sp.rd_interference(neighbors=, exposure=, contrasts=)` runs the boundary
   estimator for networks of Dal Torrione, Arduini and Forastiere (2024),
   ported from their MIT-licensed R package `rddinterf` 0.1.0. Estimates,

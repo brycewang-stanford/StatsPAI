@@ -89,6 +89,47 @@ def _fit_pieces(
     return {"chol": chol, "mean": m, "w": w, "lml": float(lml), "ki1": ki1, "s11": s11}
 
 
+def _gradient(
+    kind: str,
+    X: np.ndarray,
+    length: np.ndarray,
+    signal_var: float,
+    noise_var: float,
+    pieces: Dict[str, Any],
+    reml: bool,
+    ard: bool,
+    interpolate: bool,
+) -> np.ndarray:
+    """Gradient of minus the log marginal likelihood in the logarithms of
+    the length scales, the signal variance and the noise variance."""
+    n, k = X.shape
+    Q = linalg.cho_solve((pieces["chol"], True), np.eye(n))
+    if reml and pieces["ki1"] is not None:
+        Q = Q - np.outer(pieces["ki1"], pieces["ki1"]) / pieces["s11"]
+    # minus dlml = 0.5 * sum(G * dK)
+    G = Q - np.outer(pieces["w"], pieces["w"])
+    Kf = _kernel(kind, X, X, length, signal_var)
+    A = X / length
+    if kind == "rbf":
+        slope = Kf
+    else:
+        d2 = (A * A).sum(axis=1)[:, None] + (A * A).sum(axis=1)[None, :]
+        d = np.sqrt(np.maximum(d2 - 2.0 * A @ A.T, 0.0))
+        if kind == "matern32":
+            slope = 3.0 * signal_var * np.exp(-np.sqrt(3.0) * d)
+        else:
+            s = np.sqrt(5.0) * d
+            slope = 5.0 / 3.0 * signal_var * (1.0 + s) * np.exp(-s)
+    H = G * slope
+    by_length = np.array(
+        [0.5 * float((H * np.subtract.outer(a, a) ** 2).sum()) for a in A.T]
+    )
+    if not ard:
+        by_length = np.array([by_length.sum()])
+    by_noise = 0.0 if interpolate else 0.5 * noise_var * float(np.trace(G))
+    return np.r_[by_length, 0.5 * float((G * Kf).sum()), by_noise]
+
+
 @dataclass
 class GPResult(ResultProtocolMixin):
     """Result of :func:`gp_regress`.
@@ -344,8 +385,9 @@ def gp_regress(
 
     .. versionchanged:: 1.62.0
         The search for the hyperparameters runs in rescaled units, so where
-        it stops does not depend on the units of the data (it moved the
-        estimates by about 1e-5).
+        it stops does not depend on the units of the data, and it ends with
+        Newton steps on the exact gradient, so it does not depend on the
+        order of the rows either (this moved the estimates by up to 1e-4).
 
     Examples
     --------
@@ -466,6 +508,20 @@ def gp_regress(
             return 1e25
         return -out["lml"] if np.isfinite(out["lml"]) else 1e25
 
+    def neg_and_gradient(theta: np.ndarray) -> Any:
+        lengths = expand(np.exp(theta[:n_len]))
+        sf_s = float(np.exp(theta[n_len]))
+        sn_s = jitter_s if interpolate else float(np.exp(theta[n_len + 1]))
+        try:
+            out = _fit_pieces(kind, X_s, y_s, lengths, sf_s, sn_s, mean_s, reml)
+        except linalg.LinAlgError:
+            return 1e25, np.zeros(theta.size)
+        if not np.isfinite(out["lml"]):
+            return 1e25, np.zeros(theta.size)
+        return -out["lml"], _gradient(
+            kind, X_s, lengths, sf_s, sn_s, out, reml, ard, interpolate
+        )
+
     estimation = "fixed by the user"
     length, sf, sn = len0, sf0, sn0
     if optimize_hyper:
@@ -499,6 +555,40 @@ def gp_regress(
         typical = np.r_[len0 / x_unit, vy_s, vy_s]
         lo = np.log(np.r_[np.full(n_len, 1e-3), 1e-6, 1e-10] * typical)
         hi = np.log(np.r_[np.full(n_len, 1e4), 1e6, 1e3] * typical)
+
+        def _polish(theta: np.ndarray, value: float) -> np.ndarray:
+            """Newton steps on the gradient, away from the bounds."""
+            free = np.flatnonzero((theta > lo + 1e-6) & (theta < hi - 1e-6))
+            if interpolate:
+                free = free[free != n_len + 1]
+            grad = neg_and_gradient(theta)[1]
+            for _ in range(20):
+                size = np.abs(grad[free]).max(initial=0.0)
+                if size <= 1e-11 * max(1.0, abs(value)):
+                    break
+                hess = np.empty((free.size, free.size))
+                for i, j in enumerate(free):
+                    h = np.zeros(theta.size)
+                    h[j] = 1e-4
+                    up, down = neg_and_gradient(theta + h), neg_and_gradient(theta - h)
+                    hess[i] = (up[1][free] - down[1][free]) / 2e-4
+                hess = 0.5 * (hess + hess.T)
+                ev = np.linalg.eigvalsh(hess) if np.isfinite(hess).all() else [0.0]
+                if ev[0] <= 1e-10 * max(abs(ev[-1]), 1.0):
+                    break  # flat or not a maximum: keep what the search found
+                step = np.zeros(theta.size)
+                step[free] = np.linalg.solve(hess, grad[free])
+                new = theta - step
+                if np.abs(step).max() > 0.1 or (new <= lo).any() or (new >= hi).any():
+                    break
+                val_new, grad_new = neg_and_gradient(new)
+                if val_new > value + 1e-9 * max(1.0, abs(value)):
+                    break
+                if np.abs(grad_new[free]).max() >= size:
+                    break  # rounding level reached
+                theta, grad = new, grad_new
+            return theta
+
         best = None
         for s0 in starts:
             sol = optimize.minimize(
@@ -513,7 +603,11 @@ def gp_regress(
                 "matrix is numerically singular. Check for duplicated rows "
                 "with different outcomes and no noise."
             )
-        th = best.x
+        # Around the maximum the likelihood changes by less than the finite
+        # differences can see, so the search above stops within about 1e-4
+        # of it, at a point that depends on the order of the rows. The exact
+        # gradient finds the maximum itself.
+        th = _polish(best.x, float(best.fun))
         length, sf, sn = (
             np.exp(th[:n_len]) * x_unit,
             float(np.exp(th[n_len])) * y_unit**2,

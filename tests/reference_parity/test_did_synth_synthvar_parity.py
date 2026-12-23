@@ -55,6 +55,7 @@ p-values.
 
 from __future__ import annotations
 
+import importlib
 import json
 import warnings
 from pathlib import Path
@@ -336,18 +337,31 @@ def test_staggered_recovers_exact_effect():
     assert abs(r.estimate - 1.5) < 1e-8
 
 
-def test_staggered_qp_survives_an_svd_that_does_not_converge(monkeypatch):
-    """NumPy's least squares driver failed on this panel under OpenBLAS
-    (Linux, Windows); the QR-based fallback reaches the same solution."""
+def test_staggered_groups_matched_without_any_rounding_error():
+    """Every treated path equals the average of two donors in binary
+    fractions, so the imbalance of the separate fit can be exactly zero. The
+    pooled step divides by it, and 0/0 reached the solver as NaN (reported
+    as an SVD that does not converge, on some processors only)."""
+    path = np.array([0.0, 1.0, -1.0, 2.0, 0.5, 3.0, 1.5, 4.0])
+    rows = []
+    for j in range(4):
+        v = path * (j + 1)
+        rows += [(f"c{j}", t, v[t], 0) for t in range(8)]
+    for u, g in {"a": 5, "b": 6}.items():
+        v = path * (2.0 if u == "a" else 3.0)
+        rows += [(u, t, v[t] + 1.5 * (t >= g), int(t >= g)) for t in range(8)]
+    df = pd.DataFrame(rows, columns=["unit", "time", "y", "d"])
+    for nu in ("auto", 0.5, 1.0):
+        r = sp.staggered_synth(df, "y", "unit", "time", "d", nu=nu, placebo=False)
+        assert abs(r.estimate - 1.5) < 1e-8
 
-    def fails(*args, **kwargs):
-        raise np.linalg.LinAlgError("SVD did not converge in Linear Least Squares")
 
-    monkeypatch.setattr(np.linalg, "lstsq", fails)
-    r = sp.staggered_synth(
-        _exact_staggered_panel(), "y", "unit", "time", "d", placebo=False
-    )
-    assert abs(r.estimate - 1.5) < 1e-8
+def test_multisynth_imbalance_of_an_exactly_matched_group_is_zero():
+    staggered = importlib.import_module("statspai.synth.staggered")
+    imb = np.array([[0.0, 3.0], [0.0, 4.0]])
+    _, _, ind = staggered._imbalance_norms(imb, 2, 2)
+    assert ind == pytest.approx(np.sqrt((0.0 + 25.0 / 2.0) / 2.0), rel=1e-14)
+    assert staggered._imbalance_norms(np.zeros((2, 2)), 2, 2) == (0.0, 0.0, 0.0)
 
 
 # --------------------------------------------------------------------------

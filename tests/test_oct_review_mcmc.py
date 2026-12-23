@@ -9,6 +9,7 @@ purpose: nothing here is about the posterior itself.
 
 from __future__ import annotations
 
+import importlib
 import warnings
 
 import numpy as np
@@ -514,3 +515,43 @@ def test_savage_dickey_far_tail_is_finite_in_logs(df):
         np.log(near["posterior_density"]) - np.log(near["prior_density"]), abs=1e-12
     )
     assert near["bf01"] == pytest.approx(np.exp(near["log_bf01"]), rel=1e-12)
+
+
+@pytest.mark.parametrize("kernel", ["rbf", "matern32", "matern52"])
+@pytest.mark.parametrize("ard", [True, False])
+def test_gp_gradient_and_maximum(kernel, ard):
+    """The exact gradient equals differences of the likelihood, and the fit
+    sits where it is zero, whatever the order of the rows."""
+    gp = importlib.import_module("statspai.mcmc.gp")
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(60, 2))
+    y = np.sin(2 * X[:, 0]) + 0.5 * X[:, 1] ** 2 + 0.3 * rng.normal(size=60)
+    k = 2 if ard else 1
+
+    def pieces(theta, reml):
+        length = np.broadcast_to(np.exp(theta[:k]), (2,))
+        sf, sn = np.exp(theta[k:])
+        fit = gp._fit_pieces(kernel, X, y, length, sf, sn, None, reml)
+        return fit, length, sf, sn
+
+    def gradient(theta, reml):
+        fit, length, sf, sn = pieces(theta, reml)
+        return gp._gradient(kernel, X, length, sf, sn, fit, reml, ard, False)
+
+    theta = np.r_[np.log([0.8, 1.7])[:k], 0.2, -1.5]
+    for reml in (True, False):
+        num = [
+            (pieces(theta - h, reml)[0]["lml"] - pieces(theta + h, reml)[0]["lml"])
+            / 2e-5
+            for h in 1e-5 * np.eye(k + 2)
+        ]
+        # central differences: truncation and rounding are both about 1e-9
+        np.testing.assert_allclose(gradient(theta, reml), num, atol=1e-7)
+
+    df = pd.DataFrame({"a": X[:, 0], "b": X[:, 1], "y": y})
+    kw = dict(kernel=kernel, ard=ard, seed=0)
+    fit = sp.gp_regress("y ~ a + b", df, **kw)
+    at = np.log(fit.params.to_numpy()[: k + 2])
+    assert np.abs(gradient(at, True)).max() < 1e-7
+    other = sp.gp_regress("y ~ a + b", df.sample(frac=1, random_state=1), **kw)
+    np.testing.assert_allclose(other.params, fit.params, rtol=1e-8)
