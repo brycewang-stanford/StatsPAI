@@ -29,6 +29,15 @@ nobody had compared found the errors below.
   out collinear regressors with a note, as Stata does. `sp.clogit` split the
   coefficient between them (0.161 where Stata reports 0.807), and the others
   gave missing standard errors.
+- `sp.ddd(cluster=)` and `sp.lp_did` take p-values and limits from
+  `t(G - 1)`, `G` the number of clusters, as Stata `regress`, R `fixest` and
+  Stata `lpdid` do. `sp.ddd` used `t(N - K)` and `sp.lp_did` the normal
+  distribution, so with few clusters the limits were too narrow. Estimates and
+  standard errors are unchanged. `sp.lp_did(reweight=True)` with covariates
+  stays normal, which is what `lpdid` does there. The new argument
+  `crit_dist=` gives the old rule: `"residual"` for `sp.ddd`, `"normal"` for
+  `sp.lp_did`. `sp.did(method="ddd")` forwards it. `sp.ddd` refuses a
+  `cluster=` with a single level.
 - `sp.liml(small=True, cluster=)` uses `t(G - 1)`. It used `t(N - K)`, so the
   limits were too narrow.
 - `sp.sureg(method="iterative")` stopped early for outcomes in small units.

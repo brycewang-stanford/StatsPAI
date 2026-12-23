@@ -324,9 +324,11 @@ _PARITY_METHODS = frozenset(
 )
 
 #: sp.did methods whose estimator takes ``crit_dist=``, with the value that
-#: ``crit_dist='legacy'`` stands for there (the pre-1.41 default).
+#: ``crit_dist='legacy'`` stands for there (the default before 1.41, for
+#: ``ddd`` before 1.62).
 _CRIT_LEGACY = {
     "2x2": "residual",
+    "ddd": "residual",
     "sun_abraham": "normal",
     "sa": "normal",
     "sunab": "normal",
@@ -540,13 +542,14 @@ def did(
         .. versionadded:: 1.40.1
     crit_dist : {'t', 'residual', 'normal', 'legacy'}, optional
         Critical-value rule, forwarded to :func:`did_2x2` (``'t'`` /
-        ``'residual'``) or :func:`sun_abraham` (``'t'`` / ``'normal'``)
-        when ``method`` resolves to one of them; ``sp.did(...,
+        ``'residual'``), :func:`ddd` (the same two) or
+        :func:`sun_abraham` (``'t'`` / ``'normal'``) when ``method``
+        resolves to one of them; ``sp.did(...,
         crit_dist=c)`` is then the same call as the estimator's. Left
-        unset, both use ``'t'``, the Stata / fixest rule (the default
-        since 1.41). ``'legacy'`` keeps the pre-1.41 rule of whichever
-        estimator runs (``'residual'`` / ``'normal'``) and is a no-op for
-        the methods without the option and under ``parity=``, so it can be
+        unset, all use ``'t'``, the Stata / fixest rule (the default
+        since 1.41, for ``ddd`` since 1.62). ``'legacy'`` keeps the older
+        rule of whichever estimator runs (``'residual'`` / ``'normal'``) and
+        is a no-op for the methods without the option and under ``parity=``, so it can be
         passed before the method is known. Any other value with a method that has no
         ``crit_dist`` raises (Callaway-Sant'Anna uses normal critical
         values).
@@ -884,24 +887,24 @@ def did(
     _parity_kw: Dict[str, Any] = {} if parity is None else {"parity": parity}
     _explicit = _conv.explicit_args()
 
-    # ── crit_dist= goes to the 2x2 and Sun-Abraham estimators ─────── #
+    # ── crit_dist= goes to the 2x2, DDD and Sun-Abraham estimators ── #
     _crit_kw: Dict[str, Any] = {}
     if crit_dist is not None:
         _crit = crit_dist.strip().lower() if isinstance(crit_dist, str) else crit_dist
         if _crit == "legacy":
-            # Each estimator's pre-1.41 rule; parity= sets its own.
+            # Each estimator's older rule; parity= sets its own.
             if method in _CRIT_LEGACY and parity is None:
                 _crit_kw["crit_dist"] = _CRIT_LEGACY[method]
         elif method in _CRIT_LEGACY:
             _crit_kw["crit_dist"] = crit_dist
         else:
             raise MethodIncompatibility(
-                f"sp.did: crit_dist={crit_dist!r} is implemented by the 2x2 "
-                f"and Sun-Abraham estimators; method={method!r} has no "
+                f"sp.did: crit_dist={crit_dist!r} is implemented by the 2x2, "
+                f"DDD and Sun-Abraham estimators; method={method!r} has no "
                 "crit_dist option (Callaway-Sant'Anna uses normal critical "
                 "values).",
                 recovery_hint=(
-                    "Use method='2x2' or 'sun_abraham' with crit_dist=, drop "
+                    "Use method='2x2', 'ddd' or 'sun_abraham' with crit_dist=, drop "
                     "crit_dist=, or pass crit_dist='legacy' to keep each "
                     "estimator's current rule whatever the method."
                 ),
@@ -1035,6 +1038,7 @@ def did(
             robust=robust,
             alpha=alpha,
             weights=weights,
+            **_crit_kw,
         )
 
     if method in ("callaway_santanna", "cs"):

@@ -185,6 +185,8 @@ noisy (`lpdid`'s `pmd`). With `nonabsorbing=L` those periods must be clean too.
 `y_lags=k` the leads down to -k are fitted exactly and come back as NaN, so
 look at deeper leads.
 
+P-values and limits use Student t with G − 1 degrees of freedom, G the number
+of clusters, as `lpdid` does (`crit_dist="normal"` gives normal ones).
 With few clusters, or few treated ones, add `n_boot=9999` for wild cluster
 bootstrap p-values and intervals (`lpdid`'s `bootstrap()`).
 

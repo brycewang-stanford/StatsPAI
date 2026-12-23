@@ -1,4 +1,4 @@
-"""Critical-value conventions for the regression-based event studies.
+"""Critical-value conventions for the regression-based DiD estimators.
 
 ``sp.event_study``, ``sp.sun_abraham`` and ``sp.did_2x2`` report the same
 standard errors as Stata and R, but each program turns a standard error
@@ -21,6 +21,12 @@ two event studies, t with ``N - K`` also under clustering for
 ``did_2x2``. The convention used is recorded in
 ``model_info['conventions']`` (keys ``parity``, ``crit_dist``,
 ``crit_df``).
+
+``sp.ddd`` and ``sp.lp_did`` follow the same rule since 1.62 (owner
+decision 2026-12-23). ``crit_dist='residual'`` keeps t(N - K) under
+``cluster=`` for the first and ``crit_dist='normal'`` the normal
+distribution for the second. ``lpdid`` itself is normal in one case,
+regression adjustment (``rw`` with covariates), and so is ``sp.lp_did``.
 
 Callaway-Sant'Anna is not affected: R ``did`` and Stata ``csdid`` both
 use the normal distribution.
@@ -48,12 +54,13 @@ def check_crit_dist(
     *,
     function: str,
     legacy: str,
+    since: str = "1.41",
 ) -> Optional[str]:
     """Validate ``crit_dist=`` against the function's values and ``parity``.
 
-    ``legacy`` is the value that reproduces the function's pre-1.41
-    default (``'normal'`` for the event studies, ``'residual'`` for
-    ``did_2x2``). Returns ``None`` (not given, which the estimators read
+    ``legacy`` is the value that reproduces the function's default before
+    version ``since`` (``'normal'`` for the event studies, ``'residual'``
+    for ``did_2x2`` and ``ddd``). Returns ``None`` (not given, which the estimators read
     as ``'t'``), ``'t'`` or ``legacy``.
     """
     if crit_dist is None:
@@ -66,7 +73,7 @@ def check_crit_dist(
             recovery_hint=(
                 f"Pass crit_dist='t' (t(G-1) with clustered SEs, t(N-K) "
                 f"otherwise, as Stata and fixest) or crit_dist={legacy!r} "
-                "(the pre-1.41 default)."
+                f"(the default before {since})."
             ),
             diagnostics={"crit_dist": repr(crit_dist), "allowed": list(allowed)},
         )

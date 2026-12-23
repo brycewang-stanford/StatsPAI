@@ -11,7 +11,7 @@ References: ``_fixtures/scope_did2_R.json`` and ``_fixtures/scope_did2_Stata.csv
 from ``_generate_scope_did2_R.R`` / ``_generate_scope_did2_Stata.do``.
 
 Where the reference uses another convention the difference is asserted, not
-tolerated: DRDID's 1.96, the t(G-1) of ``lpdid`` and of clustered ``regress``,
+tolerated: DRDID's 1.96,
 and the n - 1 in ``triplediff``'s two-period SE.
 """
 
@@ -159,14 +159,40 @@ def test_ddd_weights_covariates_and_vce(two_period, key):
     )
     assert fit.estimate == close(ref["b"])
     assert fit.se == close(ref["se"])
-    if vce == "cluster":
-        # fixest and Stata: t(G - 1), G = 24. sp.ddd: t(N - K).
-        assert ref["p"] == close(2 * stats.t.sf(abs(fit.estimate / fit.se), 23))
-        assert fit.pvalue < ref["p"]
-    else:
-        assert fit.pvalue == close(ref["p"])
-        assert fit.ci[0] == close(ref["lo"])
-        assert fit.ci[1] == close(ref["hi"])
+    # Under cluster= the limits were t(N - K) through 1.61.
+    assert fit.pvalue == close(ref["p"])
+    assert fit.ci[0] == close(ref["lo"])
+    assert fit.ci[1] == close(ref["hi"])
+
+
+def test_ddd_critical_value_rules(two_period):
+    args = (two_period, "y", "treat", "post", "sub")
+    fit = sp.ddd(*args, cluster="cl")
+    old = sp.ddd(*args, cluster="cl", crit_dist="residual")
+    assert (old.estimate, old.se) == (fit.estimate, fit.se)
+    t = abs(fit.estimate / fit.se)
+    for r, df in ((fit, two_period.cl.nunique() - 1), (old, len(two_period) - 8)):
+        assert r.model_info["conventions"]["crit_df"] == df
+        assert r.pvalue == close(2 * stats.t.sf(t, df), 1e-10)
+        assert r.ci[1] == close(r.estimate + stats.t.ppf(0.975, df) * r.se, 1e-12)
+        assert r.detail.pvalue.iloc[-1] == close(r.pvalue, 1e-10)
+    by_did = sp.did(
+        two_period,
+        y="y",
+        treat="treat",
+        time="post",
+        subgroup="sub",
+        method="ddd",
+        cluster="cl",
+        crit_dist="legacy",
+    )
+    assert by_did.pvalue == old.pvalue
+    with pytest.raises(sp.MethodIncompatibility, match="3wfe"):
+        sp.ddd(*args, id="id", method="dr", crit_dist="t")
+    with pytest.raises(sp.MethodIncompatibility, match="crit_dist"):
+        sp.ddd(*args, crit_dist="normal")
+    with pytest.raises(sp.MethodIncompatibility, match="single level"):
+        sp.ddd(two_period.assign(one=1), *args[1:], cluster="one")
 
 
 @pytest.mark.parametrize("method", ["dr", "ipw", "reg"])
@@ -208,6 +234,8 @@ def test_ddd_missing_values_and_redundant_covariates_vs_stata(two_period, spec, 
     fit = sp.ddd(d, "y", time="post", subgroup="sub", **kw)
     assert fit.estimate == close(ref.b)
     assert fit.se == close(ref.se)
+    assert fit.pvalue == close(ref.p)
+    assert (fit.ci[0], fit.ci[1]) == (close(ref.lo), close(ref.hi))
     assert fit.n_obs == ref.n
 
 
@@ -283,18 +311,28 @@ LPDID = {
         treatment="d", nonabsorbing=4, controls=["x"], cluster="st"
     ),
     "first": dict(treatment="d", first_treatment=True),
+    "rw": dict(treatment="entered", reweight=True),
+    "rw_x": dict(treatment="entered", reweight=True, controls=["x"]),
+    "rw_x_cluster": dict(
+        treatment="entered", reweight=True, controls=["x"], cluster="st"
+    ),
 }
-LPDID_DF = dict(cluster=39, stab4_x_cluster=39)
 
 
-@pytest.mark.parametrize("spec", LPDID)
-def test_lp_did_controls_weights_cluster_vs_lpdid(spec):
+def _lpdid_panel():
     p = pd.read_csv(FIX / "lp_did_nonabsorbing_panel.csv")
     p = p.sort_values(["unit", "time"])
     p["entered"] = p.groupby("unit").d.cummax()
     p["w"] = 1 + (p.unit * 5 + p.time * 3) % 7 / 2
     p["x"] = ((p.unit * 7) % 11) / 11 + p.time * (p.unit % 3) / 30
-    fit = sp.lp_did(p, "y", "unit", "time", horizons=(-4, 6), **LPDID[spec])
+    return p
+
+
+@pytest.mark.parametrize("spec", LPDID)
+def test_lp_did_controls_weights_cluster_vs_lpdid(spec):
+    fit = sp.lp_did(
+        _lpdid_panel(), "y", "unit", "time", horizons=(-4, 6), **LPDID[spec]
+    )
     table = fit.model_info["event_study"].set_index("relative_time")
     refs = STATA.loc[("lpdid", spec)]
     assert len(refs) == 12
@@ -305,21 +343,40 @@ def test_lp_did_controls_weights_cluster_vs_lpdid(spec):
         else:
             row = table.loc[int(term.replace("pre", "-").replace("tau", ""))]
             estimate = row["att"]
-        assert estimate == close(ref.b)
+        # lpdid's rw weights carry about 1e-7 of rounding, which shows in a
+        # lead near zero, so there the unit is the standard error.
+        tol = 1e-6 * ref.se if spec == "rw" else 0.0
+        assert estimate == pytest.approx(ref.b, rel=RTOL, abs=tol)
         assert row["se"] == close(ref.se)
         assert row["n_obs"] == ref.n
-        # lpdid's limits are t(G - 1), G the clusters of that horizon's
-        # sample (fewer than 240 units only for the first-entry variant);
-        # sp.lp_did reports the normal ones.
-        df = LPDID_DF.get(spec, 239)
-        if spec == "first":
-            width = (ref.hi - ref.lo) / 2 / ref.se
-            grid = np.arange(200, 240)
-            df = grid[np.argmin(abs(stats.t.ppf(0.975, grid) - width))]
-        crit = stats.t.ppf(0.975, df)
-        assert ref.hi == close(estimate + crit * row["se"])
-        z = stats.norm.ppf(0.975)
-        assert row["ci_upper"] == close(estimate + z * row["se"], 1e-9)
+        # t(G - 1) with the clusters of that horizon's sample, and normal
+        # after regression adjustment (rw with covariates), as lpdid.
+        # lpdid stores its p-values rounded to four decimals.
+        assert row["pvalue"] == pytest.approx(ref.p, abs=5.1e-5)
+        assert row["ci_lower"] == pytest.approx(ref.lo, rel=RTOL, abs=tol)
+        assert row["ci_upper"] == pytest.approx(ref.hi, rel=RTOL, abs=tol)
+    crit = fit.model_info["conventions"]["crit_dist"]
+    assert crit == ("normal" if spec.startswith("rw_x") else "t")
+
+
+def test_lp_did_critical_value_rules():
+    p = _lpdid_panel()
+    args = dict(y="y", unit="unit", time="time", treatment="entered", cluster="st")
+    fit = sp.lp_did(p, **args)
+    old = sp.lp_did(p, **args, crit_dist="normal")
+    assert (old.estimate, old.se) == (fit.estimate, fit.se)
+    assert fit.model_info["conventions"]["crit_df"] == p.st.nunique() - 1
+    assert old.pvalue == close(2 * stats.norm.sf(abs(fit.estimate / fit.se)), 1e-10)
+    post = old.model_info["pooled"]["post"]
+    half = stats.norm.ppf(0.975) * post["se"]
+    assert post["ci_upper"] == close(post["estimate"] + half, 1e-12)
+    adjusted = dict(args, controls=["x"], reweight=True)
+    asked = sp.lp_did(p, **adjusted, crit_dist="t")
+    assert asked.ci[1] == close(asked.estimate + stats.t.ppf(0.975, 39) * asked.se)
+    with pytest.raises(sp.MethodIncompatibility, match="n_boot"):
+        sp.lp_did(p, **args, crit_dist="t", n_boot=99)
+    with pytest.raises(sp.MethodIncompatibility, match="crit_dist"):
+        sp.lp_did(p, **args, crit_dist="residual")
 
 
 # --------------------------------------------------------------------------- #

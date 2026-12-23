@@ -6749,6 +6749,11 @@
         "weights": [
           "none",
           "set"
+        ],
+        "crit_dist": [
+          "t_resid",
+          "t_cluster",
+          "normal"
         ]
       },
       "primary_outputs": [
@@ -6756,26 +6761,25 @@
         "se"
       ],
       "invariant": {},
-      "cells": 80,
+      "cells": 240,
       "overall": {
-        "covered": 12,
+        "covered": 16,
         "estimate_only": 6,
-        "not_covered": 62
+        "not_covered": 218
       },
       "by_output": {
         "estimate": {
-          "reference": 18,
-          "not_covered": 62
+          "reference": 22,
+          "not_covered": 218
         },
         "se": {
-          "reference": 12,
+          "reference": 16,
           "disclosure": 3,
-          "not_covered": 65
+          "not_covered": 221
         },
         "interval": {
-          "reference": 8,
-          "disclosure": 4,
-          "not_covered": 68
+          "reference": 12,
+          "not_covered": 228
         }
       },
       "rows": [
@@ -6799,6 +6803,9 @@
             ],
             "weights": [
               "set"
+            ],
+            "crit_dist": [
+              "t_resid"
             ]
           },
           "compares": "analytic weights with robust=True vs Stata regress [aw=w], robust"
@@ -6827,6 +6834,9 @@
             "weights": [
               "none",
               "set"
+            ],
+            "crit_dist": [
+              "t_resid"
             ]
           },
           "compares": "the triple interaction: estimate, SE, p-value and limits vs R fixest::feols, iid and hetero"
@@ -6853,12 +6863,16 @@
             "weights": [
               "none",
               "set"
+            ],
+            "crit_dist": [
+              "t_cluster",
+              "t_resid"
             ]
           },
           "compares": "cluster=: estimate and SE vs R fixest::feols and Stata regress, vce(cluster)"
         },
         {
-          "kind": "T4",
+          "kind": "T2",
           "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
           "entry_point": "sp.ddd(",
           "outputs": [
@@ -6878,9 +6892,12 @@
             "weights": [
               "none",
               "set"
+            ],
+            "crit_dist": [
+              "t_cluster"
             ]
           },
-          "compares": "under cluster= sp.ddd uses t(N - K), fixest and Stata t(G - 1)"
+          "compares": "cluster=: p-value and limits, t(G - 1), vs R fixest::feols and Stata regress, vce(cluster)"
         },
         {
           "kind": "T2",
@@ -6903,6 +6920,9 @@
             ],
             "weights": [
               "none"
+            ],
+            "crit_dist": [
+              "normal"
             ]
           },
           "compares": "two periods, covariates: the ATT vs R triplediff::ddd"
@@ -6928,6 +6948,9 @@
             ],
             "weights": [
               "none"
+            ],
+            "crit_dist": [
+              "normal"
             ]
           },
           "compares": "two periods, covariates: triplediff divides the variance by n - 1 here and by n with more periods, sp.ddd by n always; the SEs agree after that factor"
@@ -6953,6 +6976,9 @@
             ],
             "weights": [
               "none"
+            ],
+            "crit_dist": [
+              "normal"
             ]
           },
           "compares": "two periods, no covariates: the ATT vs R triplediff::ddd (the SE is a bootstrap one, triplediff's analytic)"
@@ -20553,6 +20579,11 @@
         "inference": [
           "analytic",
           "bootstrap"
+        ],
+        "crit_dist": [
+          "t",
+          "normal",
+          "bootstrap"
         ]
       },
       "primary_outputs": [
@@ -20568,25 +20599,25 @@
           "reason": "the wild bootstrap replaces the p-values and limits only (asserted in test_lp_did_bootstrap_stata.py)"
         }
       },
-      "cells": 9600,
+      "cells": 28800,
       "overall": {
-        "covered": 126,
-        "stochastic_only": 3,
-        "not_covered": 9471
+        "covered": 384,
+        "stochastic_only": 9,
+        "not_covered": 28407
       },
       "by_output": {
         "estimate": {
-          "reference": 126,
-          "not_covered": 9474
+          "reference": 384,
+          "not_covered": 28416
         },
         "se": {
-          "reference": 126,
-          "not_covered": 9474
+          "reference": 384,
+          "not_covered": 28416
         },
         "interval": {
-          "stochastic_screen": 5,
-          "disclosure": 6,
-          "not_covered": 9589
+          "reference": 9,
+          "stochastic_screen": 15,
+          "not_covered": 28776
         }
       },
       "rows": [
@@ -20628,6 +20659,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "event-time ATTs and SEs vs Stata lpdid"
@@ -20670,6 +20706,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "treatment that switches off, stabilization window: event-time ATTs and SEs vs Stata lpdid"
@@ -20714,6 +20755,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: stabilization windows, the three control rules"
@@ -20757,6 +20803,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: effects of the first entry"
@@ -20799,6 +20850,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: first entry with a stabilization window"
@@ -20841,6 +20897,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: clustered above the unit"
@@ -20883,6 +20944,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: controls()"
@@ -20925,6 +20991,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: controls()"
@@ -20967,6 +21038,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: controls()"
@@ -21009,6 +21085,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: ylags() / dylags()"
@@ -21051,6 +21132,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: ylags() / dylags()"
@@ -21093,6 +21179,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: ylags() / dylags()"
@@ -21135,6 +21226,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: absorb()"
@@ -21177,6 +21273,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: absorb()"
@@ -21219,6 +21320,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: absorb()"
@@ -21261,6 +21367,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: controls, lags and absorb()"
@@ -21303,6 +21414,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: controls, lags and absorb()"
@@ -21345,6 +21461,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: controls, lags and absorb()"
@@ -21387,6 +21508,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with ylags()"
@@ -21429,6 +21555,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with ylags()"
@@ -21471,6 +21602,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with ylags()"
@@ -21513,6 +21649,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with absorb()"
@@ -21555,6 +21696,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with absorb()"
@@ -21597,6 +21743,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with absorb()"
@@ -21639,6 +21790,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with absorb() and controls()"
@@ -21681,6 +21837,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with absorb() and controls()"
@@ -21723,6 +21884,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw with absorb() and controls()"
@@ -21765,6 +21931,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: pmd() with ylags()"
@@ -21807,6 +21978,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: weights()"
@@ -21849,6 +22025,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: weights()"
@@ -21891,6 +22072,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: weights() with controls()"
@@ -21933,6 +22119,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: weights() with controls()"
@@ -21975,6 +22166,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: weights(), controls() and rw"
@@ -22017,6 +22213,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: weights(), controls() and rw"
@@ -22060,6 +22261,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: nocomp (one sample for every horizon)"
@@ -22103,6 +22309,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: nocomp (one sample for every horizon)"
@@ -22145,6 +22356,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: nocomp (one sample for every horizon)"
@@ -22189,6 +22405,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: nocomp (one sample for every horizon)"
@@ -22231,6 +22452,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: pmd() (mean of the pre-periods as the baseline)"
@@ -22273,6 +22499,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: pmd() (mean of the pre-periods as the baseline)"
@@ -22315,6 +22546,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: pmd() (mean of the pre-periods as the baseline)"
@@ -22358,6 +22594,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: pmd() (mean of the pre-periods as the baseline)"
@@ -22401,6 +22642,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw (equally weighted effect), to 5e-7"
@@ -22443,6 +22689,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw (equally weighted effect), to 5e-7"
@@ -22486,6 +22737,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw (equally weighted effect), to 5e-7"
@@ -22528,6 +22784,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw (equally weighted effect), to 5e-7"
@@ -22570,6 +22831,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: rw (equally weighted effect), to 5e-7"
@@ -22614,6 +22880,11 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "every lead, lag and the two pooled windows vs Stata lpdid: oneoff treatment"
@@ -22657,12 +22928,17 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
-          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster"
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
         },
         {
-          "kind": "T4",
+          "kind": "T2",
           "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
           "entry_point": "sp.lp_did(",
           "outputs": [
@@ -22699,9 +22975,12 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "t"
             ]
           },
-          "compares": "lpdid's p-values and limits are t(G - 1), sp.lp_did's are normal; the estimates and SEs behind them agree"
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, t(G - 1)"
         },
         {
           "kind": "T2",
@@ -22741,12 +23020,17 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
-          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster"
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
         },
         {
-          "kind": "T4",
+          "kind": "T2",
           "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
           "entry_point": "sp.lp_did(",
           "outputs": [
@@ -22782,9 +23066,12 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "t"
             ]
           },
-          "compares": "lpdid's p-values and limits are t(G - 1), sp.lp_did's are normal; the estimates and SEs behind them agree"
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, t(G - 1)"
         },
         {
           "kind": "T2",
@@ -22824,12 +23111,17 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
-          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster"
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
         },
         {
-          "kind": "T4",
+          "kind": "T2",
           "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
           "entry_point": "sp.lp_did(",
           "outputs": [
@@ -22865,9 +23157,12 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "t"
             ]
           },
-          "compares": "lpdid's p-values and limits are t(G - 1), sp.lp_did's are normal; the estimates and SEs behind them agree"
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, t(G - 1)"
         },
         {
           "kind": "T2",
@@ -22907,12 +23202,17 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
-          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster"
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
         },
         {
-          "kind": "T4",
+          "kind": "T2",
           "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
           "entry_point": "sp.lp_did(",
           "outputs": [
@@ -22948,9 +23248,12 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "t"
             ]
           },
-          "compares": "lpdid's p-values and limits are t(G - 1), sp.lp_did's are normal; the estimates and SEs behind them agree"
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, t(G - 1)"
         },
         {
           "kind": "T2",
@@ -22990,12 +23293,17 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
-          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster"
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
         },
         {
-          "kind": "T4",
+          "kind": "T2",
           "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
           "entry_point": "sp.lp_did(",
           "outputs": [
@@ -23031,9 +23339,196 @@
             ],
             "inference": [
               "analytic"
+            ],
+            "crit_dist": [
+              "t"
             ]
           },
-          "compares": "lpdid's p-values and limits are t(G - 1), sp.lp_did's are normal; the estimates and SEs behind them agree"
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, t(G - 1)"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
+          "entry_point": "sp.lp_did(",
+          "outputs": [
+            "estimate",
+            "se"
+          ],
+          "configuration": {
+            "design": [
+              "absorbing"
+            ],
+            "clean_controls": [
+              "not_yet_treated"
+            ],
+            "covariates": [
+              "none"
+            ],
+            "reweight": [
+              "true"
+            ],
+            "weights": [
+              "none"
+            ],
+            "baseline": [
+              "last"
+            ],
+            "fixed_sample": [
+              "false"
+            ],
+            "cluster": [
+              "unit"
+            ],
+            "time_fe": [
+              "true"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
+            ]
+          },
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
+          "entry_point": "sp.lp_did(",
+          "outputs": [
+            "interval"
+          ],
+          "configuration": {
+            "design": [
+              "absorbing"
+            ],
+            "clean_controls": [
+              "not_yet_treated"
+            ],
+            "covariates": [
+              "none"
+            ],
+            "reweight": [
+              "true"
+            ],
+            "weights": [
+              "none"
+            ],
+            "baseline": [
+              "last"
+            ],
+            "fixed_sample": [
+              "false"
+            ],
+            "cluster": [
+              "unit"
+            ],
+            "time_fe": [
+              "true"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "crit_dist": [
+              "t"
+            ]
+          },
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, t(G - 1)"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
+          "entry_point": "sp.lp_did(",
+          "outputs": [
+            "estimate",
+            "se"
+          ],
+          "configuration": {
+            "design": [
+              "absorbing"
+            ],
+            "clean_controls": [
+              "not_yet_treated"
+            ],
+            "covariates": [
+              "controls"
+            ],
+            "reweight": [
+              "true"
+            ],
+            "weights": [
+              "none"
+            ],
+            "baseline": [
+              "last"
+            ],
+            "fixed_sample": [
+              "false"
+            ],
+            "cluster": [
+              "other",
+              "unit"
+            ],
+            "time_fe": [
+              "true"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
+            ]
+          },
+          "compares": "every lead, lag and the two pooled windows vs Stata lpdid: control rule, weights, cluster, rw"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_scope_did2_options_parity.py",
+          "entry_point": "sp.lp_did(",
+          "outputs": [
+            "interval"
+          ],
+          "configuration": {
+            "design": [
+              "absorbing"
+            ],
+            "clean_controls": [
+              "not_yet_treated"
+            ],
+            "covariates": [
+              "controls"
+            ],
+            "reweight": [
+              "true"
+            ],
+            "weights": [
+              "none"
+            ],
+            "baseline": [
+              "last"
+            ],
+            "fixed_sample": [
+              "false"
+            ],
+            "cluster": [
+              "other",
+              "unit"
+            ],
+            "time_fe": [
+              "true"
+            ],
+            "inference": [
+              "analytic"
+            ],
+            "crit_dist": [
+              "normal"
+            ]
+          },
+          "compares": "p-values and limits of every lead, lag and pooled window vs Stata lpdid, normal there"
         },
         {
           "kind": "S",
@@ -23072,6 +23567,11 @@
             ],
             "inference": [
               "bootstrap"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "wild cluster bootstrap p-values and limits (9,999 draws, one seed) vs lpdid, bootstrap()"
@@ -23113,6 +23613,11 @@
             ],
             "inference": [
               "bootstrap"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "wild cluster bootstrap p-values and limits (9,999 draws, one seed) vs lpdid, bootstrap()"
@@ -23154,6 +23659,11 @@
             ],
             "inference": [
               "bootstrap"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "wild cluster bootstrap p-values and limits (9,999 draws, one seed) vs lpdid, bootstrap()"
@@ -23195,6 +23705,11 @@
             ],
             "inference": [
               "bootstrap"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "wild cluster bootstrap p-values and limits (9,999 draws, one seed) vs lpdid, bootstrap()"
@@ -23236,6 +23751,11 @@
             ],
             "inference": [
               "bootstrap"
+            ],
+            "crit_dist": [
+              "bootstrap",
+              "normal",
+              "t"
             ]
           },
           "compares": "wild cluster bootstrap p-values and limits (9,999 draws, one seed) vs lpdid, bootstrap()"
@@ -42608,17 +43128,17 @@
   },
   "totals_by_output": {
     "estimate": {
-      "reference": 9288,
+      "reference": 9550,
       "seed_equivalence": 3,
       "stochastic_screen": 3,
       "disclosure": 5,
-      "not_covered": 33247507
+      "not_covered": 33266605
     },
     "se": {
-      "reference": 6128,
+      "reference": 6390,
       "stochastic_screen": 22,
       "disclosure": 52,
-      "not_covered": 31425392
+      "not_covered": 31444490
     },
     "coverage": {
       "coverage_simulation": 14,
@@ -42640,10 +43160,10 @@
       "not_covered": 94099
     },
     "interval": {
-      "reference": 1763,
-      "stochastic_screen": 5,
-      "disclosure": 17,
-      "not_covered": 31127526
+      "reference": 1776,
+      "stochastic_screen": 15,
+      "disclosure": 7,
+      "not_covered": 31146873
     }
   },
   "option_fixtures": [

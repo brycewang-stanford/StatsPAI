@@ -3037,12 +3037,12 @@ def _build_registry() -> None:
                     "str",
                     False,
                     None,
-                    "Critical-value rule, forwarded to did_2x2 ('t' / "
+                    "Critical-value rule, forwarded to did_2x2 or ddd ('t' / "
                     "'residual') or sun_abraham ('t' / 'normal') when method "
-                    "resolves to one of them; unset, both use 't' (the "
-                    "default since 1.41). 't' is "
+                    "resolves to one of them; unset, all use 't' (the "
+                    "default since 1.41, for ddd since 1.62). 't' is "
                     "t(G-1) clustered / t(N-K) otherwise (Stata, fixest). "
-                    "'legacy' keeps the pre-1.41 rule of whichever estimator "
+                    "'legacy' keeps the older rule of whichever estimator "
                     "runs and is a no-op for methods without the option; any "
                     "other value with such a method raises.",
                     ["t", "residual", "normal", "legacy"],
@@ -3208,6 +3208,17 @@ def _build_registry() -> None:
                     "whose covariate adjustment identifies the DDD ATT under "
                     "conditional parallel trends",
                     ["3wfe", "dr", "reg", "ipw"],
+                ),
+                ParamSpec(
+                    "crit_dist",
+                    "str",
+                    False,
+                    None,
+                    "Critical-value rule of method='3wfe'; estimates and SEs "
+                    "unchanged. 't' (the default): t(G-1) with cluster=, "
+                    "t(N-K) otherwise, as Stata and fixest. 'residual': "
+                    "t(N-K) always (the default through 1.61).",
+                    ["t", "residual"],
                 ),
             ],
             returns="CausalResult",
@@ -41217,6 +41228,18 @@ def _build_registry() -> None:
                     None,
                     "Event-time window of the pooled pre estimate, e.g. (-4, -3); "
                     "default (h_min, -2)",
+                ),
+                ParamSpec(
+                    "crit_dist",
+                    "str",
+                    False,
+                    None,
+                    "Critical-value rule; estimates and SEs unchanged. 't': "
+                    "t(G-1), G the clusters of each regression's sample. "
+                    "'normal': the rule through 1.61. Default as Stata lpdid: "
+                    "'t', but 'normal' for reweight=True with covariates. Not "
+                    "with n_boot.",
+                    ["t", "normal"],
                 ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",

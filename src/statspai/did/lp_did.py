@@ -59,11 +59,10 @@ from __future__ import annotations
 
 import warnings
 from functools import partial
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
@@ -73,6 +72,7 @@ from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _core as _dc
+from . import _crit
 from ._lp_did_checks import (
     _check_lags,
     _check_n_boot,
@@ -126,6 +126,7 @@ def lp_did(
     weights: Optional[str] = None,
     pooled_post: Optional[Tuple[int, int]] = None,
     pooled_pre: Optional[Tuple[int, int]] = None,
+    crit_dist: Optional[Literal["t", "normal"]] = None,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -231,7 +232,7 @@ def lp_did(
         Take p-values and confidence intervals from a wild cluster bootstrap
         with this many draws (``lpdid``'s ``bootstrap()``), for every horizon
         and both pooled windows. Use it with few clusters, or few treated
-        ones, where the normal approximation rejects too often. Rademacher
+        ones, where the t approximation can still reject too often. Rademacher
         weights, null imposed; the interval inverts the test and need not be
         symmetric. With G clusters and ``2**G <= n_boot`` all sign vectors are
         used once and the result does not depend on ``seed``. ``se`` stays the
@@ -266,6 +267,17 @@ def lp_did(
         ``pooled_pre=(-4, -3)``. The defaults are ``(0, h_max)`` and
         ``(h_min, -2)``. The sample is the one that is clean over the whole
         window.
+    crit_dist : {'t', 'normal'}, optional
+        Distribution behind the p-values and confidence limits. ``'t'`` is
+        Student t with G − 1 degrees of freedom, G the clusters in that
+        horizon's (or pooled window's) own sample; ``'normal'`` was the only
+        rule through 1.61. The default is ``lpdid``'s choice: ``'t'``, except
+        for regression adjustment (``reweight=True`` with ``controls``,
+        outcome lags or ``absorb``), where it is ``'normal'``. Estimates and
+        standard errors do not depend on it. Not used with ``n_boot``, whose
+        p-values come from the draws.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -292,7 +304,8 @@ def lp_did(
         stabilization window), ``y_lags`` or ``dy_lags`` is not a positive
         integer, ``weights`` holds a negative value, a pooled window is not
         ordered or on the wrong side of t, ``n_boot`` is below 99 or meets ``reweight=True`` with
-        covariates, or a non-absorbing mode meets duplicate unit-period rows.
+        covariates, ``crit_dist`` is unknown or given with ``n_boot``, or a
+        non-absorbing mode meets duplicate unit-period rows.
 
     Examples
     --------
@@ -409,7 +422,20 @@ def lp_did(
     _check_lags(y_lags=y_lags, dy_lags=dy_lags)
     effects = [absorb] if isinstance(absorb, str) else list(absorb or [])
     effects = [c for c in dict.fromkeys(effects) if not (time_fe and c == time)]
-    _check_n_boot(n_boot, bool(reweight and (controls or y_lags or dy_lags or effects)))
+    adjusted = bool(reweight and (controls or y_lags or dy_lags or effects))
+    _check_n_boot(n_boot, adjusted)
+    crit_arg = _crit.check_crit_dist(
+        crit_dist, None, function="lp_did", legacy="normal", since="1.62"
+    )
+    if crit_arg is not None and n_boot is not None:
+        raise MethodIncompatibility(
+            "crit_dist= has no effect with n_boot=: the p-values and limits "
+            "come from the bootstrap draws.",
+            recovery_hint="Drop crit_dist= or n_boot=.",
+            diagnostics={"crit_dist": crit_arg, "n_boot": int(n_boot)},
+        )
+    # lpdid: t(G - 1) after a regression, normal after regression adjustment.
+    dist = crit_arg or ("normal" if adjusted else "t")
 
     _check_window("pooled_post", pooled_post, 0, None)
     _check_window("pooled_pre", pooled_pre, None, -2 if pre_mean is None else -1)
@@ -646,8 +672,9 @@ def lp_did(
         )
 
         z = beta_h / se_h if (se_h is not None and se_h > 0) else np.nan
-        p = float(2 * stats.norm.sf(abs(z))) if np.isfinite(z) else np.nan
-        z_crit = stats.norm.ppf(1 - alpha / 2)
+        df_h = len(horizon_scores[h]) - 1
+        p = _crit.two_sided_p(z, dist, df_h) if np.isfinite(z) else np.nan
+        z_crit = _crit.crit_value(alpha, dist, df_h)
         es_rows.append(
             {
                 "relative_time": h,
@@ -768,9 +795,11 @@ def lp_did(
             pre_mean=pre_mean,
             bootstrap=_bootstrap,
             spanned=_spanned,
+            dist=dist,
         )
 
     # Headline estimate: ATT at horizon 0.
+    n_clusters = len(horizon_scores.get(0, {}))
     h0_row = next((r for r in es_rows if r["relative_time"] == 0), None)
     if h0_row is None:
         headline_est = np.nan
@@ -822,6 +851,13 @@ def lp_did(
                 else "wild cluster bootstrap (restricted, Rademacher)"
             ),
             "n_boot": None if n_boot is None else int(n_boot),
+            # Horizon 0. The other horizons use the clusters of their sample.
+            "n_clusters": n_clusters,
+            "conventions": _crit.conventions(
+                None,
+                dist if n_boot is None else "bootstrap",
+                n_clusters - 1 if n_boot is None and dist == "t" else None,
+            ),
             "time_fe": time_fe,
             "cluster_var": cluster_var,
             "unit_var": unit,
@@ -877,6 +913,7 @@ def _pooled_lp_did(
     pre_mean: Optional[Union[int, str]],
     bootstrap: Any,
     spanned: Any,
+    dist: str,
 ) -> Dict[str, Any]:
     """One pooled LP-DiD regression over the horizons ``hs``.
 
@@ -915,6 +952,7 @@ def _pooled_lp_did(
         return empty
     if not _has_comparison(merged, time, time_fe) or spanned(merged, "_dy_pooled"):
         return {**empty, "n_obs": int(len(merged))}
+    scores: Dict[Any, float] = {}
     beta, se, n_obs = estimator(
         merged,
         y_col="_dy_pooled",
@@ -922,6 +960,7 @@ def _pooled_lp_did(
         time_col=time,
         cluster_col=cluster_var,
         time_fe=time_fe,
+        scores_out=scores,
     )
     if se is None or not np.isfinite(se) or se <= 0:
         return {
@@ -929,10 +968,10 @@ def _pooled_lp_did(
             "estimate": float(beta) if np.isfinite(beta) else np.nan,
             "n_obs": int(n_obs),
         }
-    z_crit = stats.norm.ppf(1 - alpha / 2)
-    z = beta / se
+    df_crit = len(scores) - 1
+    z_crit = _crit.crit_value(alpha, dist, df_crit)
     pvalue, lower, upper = bootstrap(merged, "_dy_pooled", se) or (
-        2 * (1 - stats.norm.cdf(abs(z))),
+        _crit.two_sided_p(beta / se, dist, df_crit),
         beta - z_crit * se,
         beta + z_crit * se,
     )

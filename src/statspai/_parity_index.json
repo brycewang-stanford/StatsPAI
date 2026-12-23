@@ -10557,6 +10557,7 @@
       "additional_tests": [
         "tests/reference_parity/test_cs_weighted_parity.py",
         "tests/reference_parity/test_did2x2_wild_parity.py",
+        "tests/reference_parity/test_scope_did2_options_parity.py",
         "tests/reference_parity/test_sunab_weighted_parity.py",
         "tests/reference_parity/test_survey_did_parity.py",
         "tests/reference_parity/test_survey_replicate_parity.py"

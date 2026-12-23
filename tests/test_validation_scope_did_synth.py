@@ -247,15 +247,22 @@ def test_status_of_a_fit(case):
 @pytest.mark.parametrize(
     "fit",
     [
-        lambda: lp(),
-        lambda: two(sp.ddd, "sub", cluster="cl"),
+        lambda: lp(crit_dist="normal"),
+        lambda: two(sp.ddd, "sub", cluster="cl", crit_dist="residual"),
         lambda: two(sp.drdid, ["x1"], id="id", est_method="ipw"),
     ],
 )
 def test_intervals_without_a_reference_are_not_claimed(fit):
-    """t(G - 1) in Stata / fixest, normal or t(N - K) here."""
+    """t(G - 1) in Stata / fixest, normal or t(N - K) in these calls."""
     interval = sp.validation_scope(fit())["outputs"].get("interval")
     assert interval is None or interval["status"] != "reference"
+
+
+@pytest.mark.parametrize(
+    "fit", [lambda: lp(), lambda: two(sp.ddd, "sub", cluster="cl")]
+)
+def test_default_intervals_have_a_reference(fit):
+    assert sp.validation_scope(fit())["outputs"]["interval"]["status"] == "reference"
 
 
 def test_synth_front_end_reaches_the_estimators_own_map():

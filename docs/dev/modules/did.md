@@ -129,7 +129,8 @@
 - **多余的协变量（⚠️）**：`_core.full_rank_design` 在饱和设计里丢掉共线列并告警，自由度不再多扣。`sp.drdid` 用 `independent_covariates`，以前直接抛线性代数错误。
 - **处理变量写成「处理后才为 1」（⚠️）**：`sp.did_2x2` / `sp.ddd` 里组别列与交互列变成同一列，广义逆给两者各一半效应，报告的 ATT 只有真值的一半。现在抛 `DataInsufficient`，提示处理列要在所有时期标记处理组。不要改回静默的广义逆。
 - **`sp.cic` 的因子协变量（⚠️）**：第一步加回来的必须是设计单元的效应，不是 `y - Xb` 的单元均值，后者混进了固定效应在各单元里的不同构成。`_cell_effects` 只取固定效应识别得了的对比；固定效应嵌套在组内时，组间差异不可识别，让固定效应沿该方向均值为零（等于旧结果）。对照 Stata `cic dci` 到 1e-14。
-- **有记录的约定差异**（没有改默认）：`sp.ddd` 聚类时用 t(N-K)，Stata 与 fixest 用 t(G-1)；`sp.lp_did` 用正态，Stata `lpdid` 用 t(G-1)；`triplediff` 两期时方差除以 n-1，多期时除以 n，我们一律除以 n；`DRDID::twfe_did_panel` 只在没有协变量时换成按个体聚类的标准误，`cluster=<个体>` 能复现。
+- **`sp.ddd` / `sp.lp_did` 的临界值（⚠️，2026-12-23 所有者决定，1.62 起）**：默认 `crit_dist='t'`。`sp.ddd(cluster=)` 用 t(G-1)，同 Stata `regress` 与 fixest，`'residual'` 保留旧的 t(N-K)。`sp.lp_did` 用 t(G-1)，G 是**该 horizon（或该合并窗口）自己样本**的聚类数，同 `lpdid`；例外是 `reweight=True` 加协变量 / 滞后 / `absorb`，`lpdid` 在那里做回归调整并用正态，我们也用正态，不要统一成 t。`n_boot=` 与 `crit_dist=` 同传会拒绝。`lpdid` 存的 p 值只有 4 位小数，对照时按 4 位比，区间按 1e-6 比。
+- **有记录的约定差异**（没有改默认）：`triplediff` 两期时方差除以 n-1，多期时除以 n，我们一律除以 n；`DRDID::twfe_did_panel` 只在没有协变量时换成按个体聚类的标准误，`cluster=<个体>` 能复现。
 - **gsynth 的因子数交叉验证是随机的**：R 在自带例子上换种子会选出 0 到 3 个因子，所以严格对照只用固定因子数。
 - **`sp.metalearner` 只有线性 / logit 冗余函数有跨语言对照**，参考是 lm / glm / sandwich 拼成的脚本。scikit-learn 默认的 `LogisticRegression()` 带惩罚，映射读作 `other`。
 - **`did_2x2` / `ddd` 的 `treat` 必须标记处理组（2026-12-23 起）**：传「组 × 事后」列时，它等于自己的交互项，伪逆会把效应平分成两半，过去静默报出一半。现在由 `_core.py::full_rank_design` 抛 `DataInsufficient`，`sp.did(method="twfe")` 走同一路径。用户手里只有开关型处理列时，写 `df.groupby(unit)[d].transform("max")`。

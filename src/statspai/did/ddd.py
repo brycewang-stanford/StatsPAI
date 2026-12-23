@@ -28,7 +28,7 @@ Olden, A. and Møen, J. (2022).
 """
 
 import warnings
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -39,6 +39,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
+from . import _crit
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import full_rank_design as _full_rank_design
 from ._core import require_bool
@@ -160,6 +161,7 @@ def ddd(
     *,
     id: Optional[str] = None,
     method: str = "3wfe",
+    crit_dist: Optional[Literal["t", "residual"]] = None,
 ) -> CausalResult:
     """
     Triple Differences (DDD) estimator.
@@ -224,6 +226,17 @@ def ddd(
         treats the two periods as independent cross-sections.
 
         .. versionadded:: 1.31.0
+    crit_dist : {'t', 'residual'}, optional
+        Distribution behind the p-values and confidence limits of the
+        ``'3wfe'`` regression. ``'t'`` (the default) is the rule of Stata
+        ``regress`` and R ``fixest``: Student t with G − 1 degrees of
+        freedom under ``cluster=`` (G clusters) and N − K otherwise.
+        ``'residual'`` uses N − K under ``cluster=`` too, the default
+        through 1.61, which rejects too often with few clusters. Estimates
+        and standard errors do not depend on it. The other methods report
+        normal limits and refuse this argument.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -269,7 +282,17 @@ def ddd(
             f"method must be one of {_METHODS}; got {method!r}.",
             diagnostics={"method": method},
         )
+    crit_arg = _crit.check_crit_dist(
+        crit_dist, None, function="ddd", legacy="residual", since="1.62"
+    )
     if method != "3wfe":
+        if crit_arg is not None:
+            raise MethodIncompatibility(
+                f"crit_dist= belongs to method='3wfe'; method={method!r} rests "
+                "on influence functions and reports normal limits.",
+                recovery_hint="Drop crit_dist=, or use method='3wfe'.",
+                diagnostics={"method": method, "crit_dist": crit_arg},
+            )
         return _delegate_to_heterogeneous(
             data,
             y=y,
@@ -422,6 +445,13 @@ def ddd(
         )
         unique_cl = np.unique(cl)
         n_cl = len(unique_cl)
+        if n_cl < 2:
+            raise MethodIncompatibility(
+                f"ddd: cluster={cluster!r} has a single level in the sample, so "
+                "a cluster-robust variance is not defined.",
+                recovery_hint="Cluster on a variable with two or more levels.",
+                diagnostics={"cluster": cluster, "n_clusters": n_cl},
+            )
         meat = np.zeros((k, k))
         for c_val in unique_cl:
             idx = cl == c_val
@@ -459,8 +489,11 @@ def ddd(
     est_se = float(se[ddd_idx])
     t_stat = estimate / est_se if est_se > 0 else np.nan
     df_resid = n - k
-    pvalue = float(2 * stats.t.sf(abs(t_stat), df_resid))
-    t_crit = stats.t.ppf(1 - alpha / 2, df_resid)
+    # t(G - 1) under cluster=, as Stata regress and fixest (default since
+    # 1.62; crit_dist='residual' keeps t(N - K)).
+    df_crit = n_cl - 1 if cluster is not None and crit_arg != "residual" else df_resid
+    pvalue = float(2 * stats.t.sf(abs(t_stat), df_crit))
+    t_crit = stats.t.ppf(1 - alpha / 2, df_crit)
     ci = (estimate - t_crit * est_se, estimate + t_crit * est_se)
 
     # Also extract the DID coefficient (for comparison)
@@ -469,7 +502,7 @@ def ddd(
 
     # Full coefficient table
     t_stats_all = beta / se
-    pvals_all = 2 * stats.t.sf(np.abs(t_stats_all), df_resid)
+    pvals_all = 2 * stats.t.sf(np.abs(t_stats_all), df_crit)
     detail = pd.DataFrame(
         {
             "variable": X_names,
@@ -504,8 +537,8 @@ def ddd(
         "covariates": list(covariates) if covariates else None,
         "omitted": omitted,
         "ddd_method": "3wfe",
-        # t(N - K) in every case, also under cluster=
-        "conventions": {"crit_dist": "t", "crit_df": int(df_resid)},
+        "n_clusters": n_cl if cluster is not None else None,
+        "conventions": _crit.conventions(None, "t", df_crit),
         "diagnostics": diagnostics,
     }
 
@@ -538,6 +571,7 @@ def ddd(
                 "robust": robust,
                 "alpha": alpha,
                 "weights": weights,
+                **({"crit_dist": crit_arg} if crit_arg is not None else {}),
             },
             data=data,
             overwrite=False,

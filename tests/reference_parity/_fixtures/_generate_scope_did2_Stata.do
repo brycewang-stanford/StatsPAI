@@ -34,13 +34,19 @@ local o3 "treat(entered) weights(w)"
 local o4 "treat(entered) cluster(st)"
 local o5 "treat(d) nonabsorbing(4) controls(x) cluster(st)"
 local o6 "treat(d) nonabsorbing(, firsttreat notyet)"
+local o7 "treat(entered) rw"
+local o8 "treat(entered) rw controls(x)"
+local o9 "treat(entered) rw controls(x) cluster(st)"
 local n1 absorbing
 local n2 never
 local n3 weights
 local n4 cluster
 local n5 stab4_x_cluster
 local n6 first
-forvalues s = 1/6 {
+local n7 rw
+local n8 rw_x
+local n9 rw_x_cluster
+forvalues s = 1/9 {
     quietly `base' `o`s''
     matrix R = e(results)
     matrix P = e(pooled_results)

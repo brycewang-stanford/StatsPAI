@@ -13,6 +13,8 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.did_2x2`, `sp.ddd`, `sp.drdid`, `sp.rdbwselect` with a missing treatment, period or cluster | the row is dropped | none |
 | `sp.cic` with factor covariates | the estimate | none |
 | collinear regressors in `sp.clogit`, `sp.sureg`, `sp.biprobit`, `sp.truncreg`, `sp.betareg` | left out of `params`, listed in `model_info["omitted"]` | none |
+| `sp.ddd(cluster=)` | p-values and limits from t(G-1); it was t(N-K) | `crit_dist="residual"` |
+| `sp.lp_did` | p-values and limits from t(G-1); they were normal. With `reweight=True` and covariates they stay normal | `crit_dist="normal"` |
 | `sp.liml(small=True, cluster=)` | wider limits, larger p-values | none |
 | `sp.sureg(method="iterative")` | estimates for outcomes in small units | none |
 | `sp.sureg(method=)` with a name that is not `"ols"`, `"fgls"` or `"iterative"` | refused; it ran the two-step fit | `method="fgls"` |

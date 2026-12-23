@@ -13064,6 +13064,14 @@
           ],
           "x-statspai-role": "columns"
         },
+        "crit_dist": {
+          "description": "Critical-value rule of method='3wfe'; estimates and SEs unchanged. 't' (the default): t(G-1) with cluster=, t(N-K) otherwise, as Stata and fixest. 'residual': t(N-K) always (the default through 1.61).",
+          "enum": [
+            "t",
+            "residual"
+          ],
+          "type": "string"
+        },
         "id": {
           "description": "Unit identifier; required by every method other than '3wfe', which pairs each unit's two periods",
           "type": "string",
@@ -32920,6 +32928,14 @@
           ],
           "x-canonical": "covariates",
           "x-statspai-role": "columns"
+        },
+        "crit_dist": {
+          "description": "Critical-value rule; estimates and SEs unchanged. 't': t(G-1), G the clusters of each regression's sample. 'normal': the rule through 1.61. Default as Stata lpdid: 't', but 'normal' for reweight=True with covariates. Not with n_boot.",
+          "enum": [
+            "t",
+            "normal"
+          ],
+          "type": "string"
         },
         "dy_lags": {
           "description": "Control for this many outcome changes before t (lpdid dylags)",

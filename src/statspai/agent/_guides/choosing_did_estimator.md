@@ -441,7 +441,7 @@ and "checked against the reference" are different claims.
 | Randomised adoption timing | `sp.staggered_rollout`, `sp.staggered_cs`, `sp.staggered_sa` | matches R `staggered` 1.2.2 at 1e-9 on three panels — every estimand × `beta` × comparison group, both standard errors, every feasible event time and the joint event-study covariance; the randomisation test is pinned draw-for-draw on R-generated permutations |
 | Pre-test power / detectable trend | `sp.pretrends_power`, `sp.pretrends_slope_for_power` | match Roth's `pretrends` 0.1.0 within its own Monte-Carlo noise (Track A 76) |
 | Spatial spillovers, heterogeneity-robust | `sp.spillover_did` | **no reference implementation exists**; design-recovery evidence only |
-| LP-DiD | `sp.lp_did` | implemented, but not verified against the published paper and carries no parity test |
+| LP-DiD | `sp.lp_did` | compared with Stata `lpdid` option by option (estimates, standard errors and intervals); not checked against the published paper's own numbers |
 | Time-varying covariates / bad controls | `sp.did_timevarying_covariates` | approach 1 of Caetano, Callaway, Payne & Sant'Anna (2026); the regression cell matches R `ptetools` / `did`, and the DR, IPW, not-yet-treated and analytic-SE paths are checked on a design where the treatment moves the covariate by a known amount |
 
 Covariates that the treatment itself moves are the case to be careful with.

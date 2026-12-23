@@ -214,6 +214,7 @@ def _lp_did(vs: Any) -> Any:
             ),
             "time_fe": _FLAG.get(mi.get("time_fe")),
             "inference": "analytic" if mi.get("n_boot") is None else "bootstrap",
+            "crit_dist": (mi.get("conventions") or {}).get("crit_dist"),
         }
 
     row = _rows(
@@ -229,6 +230,7 @@ def _lp_did(vs: Any) -> Any:
             cluster=["unit"],
             time_fe=["true"],
             inference=["analytic"],
+            crit_dist=["t", "normal", "bootstrap"],
         ),
     )
     call = "sp.lp_did("
@@ -240,10 +242,7 @@ def _lp_did(vs: Any) -> Any:
     BOOT = RP + "test_lp_did_bootstrap_stata.py"
     es = "every lead, lag and the two pooled windows vs Stata lpdid: "
     stab, notyet, never = ["stabilized"], ["not_yet_treated"], ["never_treated"]
-    limits = (
-        "lpdid's p-values and limits are t(G - 1), sp.lp_did's are normal; the "
-        "estimates and SEs behind them agree"
-    )
+    limits = "p-values and limits of every lead, lag and pooled window vs Stata lpdid"
     everything = {
         "design": ["absorbing", "spells", "spells_first", "first", "one_off"],
     }
@@ -430,18 +429,31 @@ def _lp_did(vs: Any) -> Any:
             covariates=["controls"],
             cluster=["other"],
         ),
+        dict(reweight=["true"]),
+        dict(reweight=["true"], covariates=["controls"], cluster=["unit", "other"]),
     ):
+        adjusted = "reweight" in dims and "covariates" in dims
         rows.append(
             row(
                 "T2",
                 SCOPE,
                 EST_SE,
-                es + "control rule, weights, cluster",
+                es + "control rule, weights, cluster, rw",
                 call,
                 **dims,
             )
         )
-        rows.append(row("T4", SCOPE, ("interval",), limits, call, **dims))
+        rows.append(
+            row(
+                "T2",
+                SCOPE,
+                ("interval",),
+                limits + (", normal there" if adjusted else ", t(G - 1)"),
+                call,
+                crit_dist=["normal" if adjusted else "t"],
+                **dims,
+            )
+        )
     for dims in (
         {},
         dict(weights=["set"]),
@@ -479,6 +491,7 @@ def _lp_did(vs: Any) -> Any:
             "cluster": ("unit", "other"),
             "time_fe": ("true", "false"),
             "inference": ("analytic", "bootstrap"),
+            "crit_dist": ("t", "normal", "bootstrap"),
         },
         extract,
         tuple(rows),
@@ -492,9 +505,10 @@ def _lp_did(vs: Any) -> Any:
         note="design 'spells' is nonabsorbing=L, 'first' is "
         "first_treatment=True, 'spells_first' both, 'one_off' one_off=True. "
         "covariates 'lags' is y_lags= or dy_lags=, 'mixed' more than one kind. "
-        "The interval is the normal one; Stata lpdid uses t(G - 1), so with few "
-        "clusters its limits are wider. time_fe=False has no reference: lpdid "
-        "always keeps the period effects.",
+        "crit_dist is the distribution behind p-values and limits: t(G - 1) by "
+        "default, normal for reweight=True with covariates, as in lpdid; the "
+        "other choice of each pair has no reference. time_fe=False has no "
+        "reference: lpdid always keeps the period effects.",
     )
 
 
@@ -873,7 +887,14 @@ def _ddd(vs: Any) -> Any:
                 vce = "hc1" if mi.get("robust_se") else "classical"
         else:
             vce = mi.get("se_method")
+        if method != "3wfe":
+            crit = "normal"
+        else:
+            df = (mi.get("conventions") or {}).get("crit_df")
+            g = mi.get("n_clusters")
+            crit = "t_cluster" if g is not None and df == g - 1 else "t_resid"
         return {
+            "crit_dist": crit,
             "method": method,
             "vce": vce,
             "covariates": vs._set(mi.get("covariates")),
@@ -887,6 +908,7 @@ def _ddd(vs: Any) -> Any:
             vce=["classical", "hc1"],
             covariates=["none", "set"],
             weights=["none", "set"],
+            crit_dist=["t_resid"],
         ),
     )
     call = "sp.ddd("
@@ -898,6 +920,7 @@ def _ddd(vs: Any) -> Any:
             "vce": ("classical", "hc1", "cluster", "analytic", "bootstrap"),
             "covariates": ("none", "set"),
             "weights": ("none", "set"),
+            "crit_dist": ("t_resid", "t_cluster", "normal"),
         },
         extract,
         (
@@ -927,14 +950,17 @@ def _ddd(vs: Any) -> Any:
                 "vce(cluster)",
                 call,
                 vce=["cluster"],
+                crit_dist=["t_cluster", "t_resid"],
             ),
             row(
-                "T4",
+                "T2",
                 SCOPE,
                 ("interval",),
-                "under cluster= sp.ddd uses t(N - K), fixest and Stata t(G - 1)",
+                "cluster=: p-value and limits, t(G - 1), vs R fixest::feols and "
+                "Stata regress, vce(cluster)",
                 call,
                 vce=["cluster"],
+                crit_dist=["t_cluster"],
             ),
             row(
                 "T2",
@@ -943,6 +969,7 @@ def _ddd(vs: Any) -> Any:
                 "two periods, covariates: the ATT vs R triplediff::ddd",
                 call,
                 method=delegated,
+                crit_dist=["normal"],
                 vce=["analytic"],
                 covariates=["set"],
                 weights=["none"],
@@ -956,6 +983,7 @@ def _ddd(vs: Any) -> Any:
                 "SEs agree after that factor",
                 call,
                 method=delegated,
+                crit_dist=["normal"],
                 vce=["analytic"],
                 covariates=["set"],
                 weights=["none"],
@@ -968,14 +996,17 @@ def _ddd(vs: Any) -> Any:
                 "SE is a bootstrap one, triplediff's analytic)",
                 call,
                 method=delegated,
+                crit_dist=["normal"],
                 vce=["bootstrap"],
                 covariates=["none"],
                 weights=["none"],
             ),
         ),
         note="method='3wfe' is the triple-interaction regression; 'dr', 'reg' "
-        "and 'ipw' run sp.ddd_heterogeneous. Under cluster= the p-value and "
-        "limits of '3wfe' are t(N - K), as sp.did_2x2's were before 1.41.",
+        "and 'ipw' run sp.ddd_heterogeneous. crit_dist 't_cluster' is "
+        "t(G - 1), the default under cluster=; 't_resid' there is "
+        "crit_dist='residual' (the default through 1.61), which neither "
+        "program reports.",
     )
 
 
