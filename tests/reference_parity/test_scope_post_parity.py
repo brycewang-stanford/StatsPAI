@@ -280,6 +280,25 @@ def test_absorbed_glm_uses_the_normal_reference(key, backend):
             r = sp.feglm(
                 "yb ~ x1 + x2 | h", d, family="logit", vcov=vcov, backend=backend
             )
+    if backend == "pyfixest":
+        # The numbers are pyfixest's, whose IRLS stops earlier in some releases
+        # (standard errors 8e-6 from fixest in 0.60). What is ours is the
+        # reference distribution of the limits and tests built on them.
+        b, se = r.params["x1"], r.std_errors["x1"]
+        exact = dict(rtol=1e-10)
+        for level, ci in ((0.05, r.conf_int()), (0.10, r.conf_int(0.10))):
+            z = stats.norm.isf(level / 2)
+            np.testing.assert_allclose(ci.loc["x1"], [b - z * se, b + z * se], **exact)
+        np.testing.assert_allclose(r.pvalues["x1"], 2 * stats.norm.sf(abs(b / se)))
+        out = sp.lincom(r, "x1 - 2*x2")
+        assert out["distribution"] == "z"
+        half = stats.norm.isf(0.025) * out["se"]
+        np.testing.assert_allclose(
+            out["ci"], [out["estimate"] - half, out["estimate"] + half], **exact
+        )
+        wald = ref["wald"]
+        assert sp.test(r, "x1 x2")["df"] == (wald["df1"], wald["df2"])
+        return
     # both sides stop their IRLS at a finite tolerance (largest gap 1.1e-7)
     close = dict(rtol=RTOL)
     np.testing.assert_allclose(r.params["x1"], ref["b"], **close)

@@ -70,7 +70,9 @@ def _nuisance_label(model: Any) -> str:
     if name == "LinearRegression" and not params.get("positive", False):
         return "linear"
     if name == "LogisticRegression" and params.get("class_weight") is None:
-        if params.get("C") == np.inf or params.get("penalty", "l2") is None:
+        from ..core._sklearn_compat import is_unpenalized
+
+        if is_unpenalized(params):
             return "logit"
     return name
 

@@ -56,6 +56,20 @@ def logistic_regression(*, C: float = 1.0, l1: bool = False, **kwargs: Any) -> A
     return LogisticRegression(**_penalty_kwargs(params, C=C, l1=l1), **kwargs)
 
 
+def is_unpenalized(params: Dict[str, Any]) -> bool:
+    """Whether the ``get_params()`` of a ``LogisticRegression`` have no penalty.
+
+    ``C=inf`` or ``penalty=None``, and ``alpha=0`` from scikit-learn 1.10,
+    where ``C`` reads ``'deprecated'``.
+    """
+    inverse = params.get("C")
+    if isinstance(inverse, (int, float)) and np.isinf(inverse):
+        return True
+    if params.get("penalty", "l2") is None:
+        return True
+    return bool(params.get("alpha", 1.0) == 0)
+
+
 def logistic_regression_cv(*, l1: bool = False, **kwargs: Any) -> Any:
     """``LogisticRegressionCV`` over scikit-learn's 10 default penalties
     (``1e-4`` to ``1e4``), chosen by cross-validated accuracy."""
