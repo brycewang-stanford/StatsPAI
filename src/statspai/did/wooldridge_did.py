@@ -2674,6 +2674,13 @@ def drdid(
     if len(t_vals) != 2:
         raise MethodIncompatibility(f"'{time}' must be binary, got values: {t_vals}")
 
+    if covariates and set(covariates) <= set(df.columns):
+        # x2 = 2 * x1 made the propensity score's information matrix singular
+        from ._core import independent_covariates
+
+        used = df[[y, group, time, *covariates]].replace([np.inf, -np.inf], np.nan)
+        covariates = independent_covariates(used.dropna(), covariates, function="drdid")
+
     if id is not None:
         if id not in df.columns:
             raise ColumnNotFound.from_missing(
@@ -2865,6 +2872,8 @@ def drdid(
             "se_method": "influence_function",
             "n_boot": n_boot,
             "covariates": covariates_list,
+            "weights": weights,
+            "trim_level": float(trim_level),
         }
         if n_clusters is not None:
             panel_model_info.update(cluster=cluster, n_clusters=n_clusters)
@@ -2926,7 +2935,9 @@ def drdid(
         X = np.ones((len(Y), 1))
 
     # Drop NaN rows
+    # (a missing group or period compares unequal to 1 above: it is not a 0)
     valid = np.isfinite(Y) & np.isfinite(w_vec)
+    valid &= df[[group, time]].notna().all(axis=1).to_numpy()
     for j in range(X.shape[1]):
         valid &= np.isfinite(X[:, j])
     G, T, Y, X, w_vec = G[valid], T[valid], Y[valid], X[valid], w_vec[valid]
@@ -3056,6 +3067,8 @@ def drdid(
         "ps_mean_treated": float(ps_full[G == 1].mean()),
         "ps_mean_control": float(ps_full[G == 0].mean()),
         "covariates": covariates or [],
+        "weights": weights,
+        "trim_level": float(trim_level),
         "variance_convention": (
             variance_convention if (est_method == "dr" and method == "trad") else None
         ),

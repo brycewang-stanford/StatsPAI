@@ -418,6 +418,7 @@ def gsynth_multi(
         "n_factors_source": "cross-validation" if n_factors is None else "user",
         "cv_table": cv_table,
         "beta": pd.Series(fit["beta"], index=covariates, dtype=float),
+        "covariates": list(covariates) if covariates else [],
         "treated_units": unit_ids,
         "n_treated_units": n_tr,
         "n_donors": n_co,

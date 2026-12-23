@@ -276,6 +276,7 @@ def gsynth(
         raise ValueError("Unknown backend. Use 'native', 'gsynth', or 'r'.")
 
     rng = np.random.default_rng(seed)
+    factor_source = "cross-validation" if n_factors is None else "user"
 
     # --- Panel completeness: a missing cell used to crash the SVD
     # ("did not converge") or return NaN; inf likewise ---
@@ -437,6 +438,9 @@ def gsynth(
         "backend": "native",
         "native_convention": "gsynth/fect two-way FE on full never-treated controls",
         "n_factors": n_factors,
+        "n_factors_source": factor_source,
+        "covariates": list(covariates) if covariates else [],
+        "inference": "placebo" if placebo_atts else "effect_dispersion",
         "n_donors": J,
         "n_pre_periods": T0,
         "n_post_periods": T1,

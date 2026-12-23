@@ -824,6 +824,7 @@ def lp_did(
             "n_boot": None if n_boot is None else int(n_boot),
             "time_fe": time_fe,
             "cluster_var": cluster_var,
+            "unit_var": unit,
             "controls": controls,
             # ``pooled['post']`` / ``pooled['pre']``: the lpdid pooled
             # regressions over the post window [0, h_max] and the pre window

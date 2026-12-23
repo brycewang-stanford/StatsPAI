@@ -360,7 +360,7 @@ def bacon_decomposition(
 
     if covariates:
         return _decompose_with_controls(
-            df, y, treat, time, id, list(covariates), dropped_units, weights
+            df, y, treat, time, id, list(covariates), dropped_units, weights, balance
         )
 
     # Overall TWFE estimate (for reference)
@@ -473,6 +473,8 @@ def bacon_decomposition(
             "n_units": int(df[id].nunique()),
             "dropped_units": dropped_units,
             "weights": weights,
+            "covariates": None,
+            "balance": balance,
         }
     )
 
@@ -561,6 +563,7 @@ def _decompose_with_controls(
     covariates: List[str],
     dropped_units: list,
     unit_weights: Optional[str] = None,
+    balance: str = "error",
 ) -> "BaconDecompositionResult":
     from ._bacon_controls import bacon_with_controls, twfe_with_controls
 
@@ -603,6 +606,7 @@ def _decompose_with_controls(
             "n_units": int(df[id].nunique()),
             "dropped_units": dropped_units,
             "weights": unit_weights,
+            "balance": balance,
         }
     )
 

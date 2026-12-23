@@ -39,6 +39,8 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
+from ._core import drop_unusable_rows as _drop_unusable_rows
+from ._core import full_rank_design as _full_rank_design
 from ._core import require_bool
 from ._core import scaled_pinv as _scaled_pinv
 
@@ -299,6 +301,22 @@ def ddd(
             {"check": "ddd_additive_covariates", "status": "warn", "message": msg}
         )
 
+    # A missing treatment, period or subgroup is not a 0, and a row with no
+    # cluster cannot enter the variance: all leave the sample, as in Stata.
+    df = _drop_unusable_rows(
+        df,
+        columns=[
+            y,
+            treat,
+            time,
+            subgroup,
+            *(covariates or []),
+            *([weights] if weights else []),
+            *([cluster] if cluster else []),
+        ],
+        function="ddd",
+    )
+
     # Validate binary variables
     for col, label in [(treat, "Treatment"), (time, "Time"), (subgroup, "Subgroup")]:
         vals = sorted(df[col].dropna().unique())
@@ -362,6 +380,10 @@ def ddd(
             X_names.append(cov)
 
     X = np.column_stack(X_parts)
+    # A redundant covariate must not use up a residual degree of freedom.
+    X, X_names, omitted = _full_rank_design(
+        X, X_names, f"{treat}x{time}x{subgroup}", function="ddd"
+    )
     n, k = X.shape
 
     # --- Analytical weights (WLS) ---
@@ -479,6 +501,11 @@ def ddd(
         "robust_se": robust,
         "cluster": cluster,
         "weights": weights,
+        "covariates": list(covariates) if covariates else None,
+        "omitted": omitted,
+        "ddd_method": "3wfe",
+        # t(N - K) in every case, also under cluster=
+        "conventions": {"crit_dist": "t", "crit_df": int(df_resid)},
         "diagnostics": diagnostics,
     }
 

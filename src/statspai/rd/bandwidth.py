@@ -350,6 +350,8 @@ def rdbwselect(
 
     if cluster is not None:
         cluster_vals = data[cluster].values
+        # A row with no cluster is dropped, as in R and sp.rdrobust.
+        valid &= pd.notna(data[cluster]).to_numpy()
     else:
         cluster_vals = None
 
@@ -449,4 +451,23 @@ def rdbwselect(
         )
     out = pd.DataFrame(rows)
     out.attrs.update(mass)
+    # The options behind the numbers, for sp.validation_scope.
+    out.attrs["function"] = "rdbwselect"
+    out.attrs["options"] = {
+        "p": int(p),
+        "q": int(q),
+        "deriv": int(deriv),
+        "kernel": kernel,
+        "vce": vce,
+        "cluster": cluster,
+        "covs": list(covs) if covs is not None else None,
+        "fuzzy": fuzzy,
+        "masspoints": masspoints,
+        "nnmatch": int(nnmatch),
+        "scaleregul": float(scaleregul),
+        "bwcheck": None if bwcheck is None else int(bwcheck),
+        "bwrestrict": bool(bwrestrict),
+        "stdvars": bool(stdvars),
+        "rdrobust_version": release,
+    }
     return out

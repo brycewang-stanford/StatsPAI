@@ -313,6 +313,7 @@ def augsynth(
     )
     gamma = weight_fit["weights"]
     syn_weights = weight_fit["synthetic_weights"]
+    lambda_source = "user" if ridge_lambda is not None else "cross-validation"
     ridge_lambda = weight_fit["ridge_lambda"]
     if ridge_lambda is not None:
         ridge_lambda = float(ridge_lambda)
@@ -454,6 +455,8 @@ def augsynth(
             "fixedeff": bool(fixedeff),
             "covariates": list(covariates) if covariates else [],
             "ridge_lambda": ridge_lambda,
+            # None for progfunc='none' (no ridge term).
+            "ridge_lambda_source": None if ridge_lambda is None else lambda_source,
             "effects_by_period": effects_df,
             "gap_table": gap_df,
             "times": all_times_arr,

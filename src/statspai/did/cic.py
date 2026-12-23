@@ -387,16 +387,49 @@ def _first_stage_residuals(
 
     # Add the design-dummy effects back in. Because the cell is absorbed,
     # the HDFE residuals are exactly orthogonal to the cell dummies, so
-    # the cell means of ``y - X b`` are precisely the fitted cell effects.
+    # without other fixed effects the cell means of ``y - X b`` are
+    # precisely the fitted cell effects. With them, those means also carry
+    # each cell's own mix of fixed effects, which must stay out.
     yk = yv[keep_mask]
     cell_k = cell[keep_mask]
     partial = yk - (X[keep_mask] @ coef if coef.size else 0.0)
     cell_dense, _ = pd.factorize(cell_k, sort=True)
-    counts = np.bincount(cell_dense)
-    sums = np.bincount(cell_dense, weights=partial)
-    y_adj = resid + (sums / counts)[cell_dense]
+    if fe_terms:
+        effects = _cell_effects(
+            partial - resid, cell_dense, fe.loc[keep_mask, fe_terms]
+        )
+    else:
+        counts = np.bincount(cell_dense)
+        effects = np.bincount(cell_dense, weights=partial) / counts
+    y_adj = resid + effects[cell_dense]
 
     return y_adj, keep_mask, coef
+
+
+def _cell_effects(fitted: np.ndarray, cell: np.ndarray, fe: pd.DataFrame) -> np.ndarray:
+    """Design-cell effects of ``fitted = cell effect + fixed effects``.
+
+    The contrasts the fixed effects leave identified come from the
+    regression on the cell dummies with the fixed effects partialled out. A
+    direction they do not identify (the overall level always; the gap
+    between the groups when, say, state effects are nested in the group) is
+    set so that the fixed effects average zero along it. ``k(y)`` is
+    equivariant to a common shift, so with every contrast identified this
+    is Stata ``cic``'s estimate whatever level its omitted dummy sets.
+    """
+    from ..panel.hdfe import Absorber
+
+    dummies = np.eye(int(cell.max()) + 1)[cell]
+    absorber = Absorber(fe, drop_singletons=False)
+    within = absorber.demean(np.column_stack([dummies, fitted]))
+    z, target = within[:, :-1], within[:, -1]
+    _, sv, vt = np.linalg.svd(z, full_matrices=False)
+    identified = sv > 1e-6 * np.sqrt(len(cell))
+    u = z @ vt[identified].T / sv[identified]
+    effects = vt[identified].T @ (u.T @ target / sv[identified])
+    free = dummies @ vt[~identified].T
+    level = np.linalg.lstsq(free, fitted - dummies @ effects, rcond=None)[0]
+    return np.asarray(effects + vt[~identified].T @ level, dtype=float)
 
 
 def _cell_arrays(

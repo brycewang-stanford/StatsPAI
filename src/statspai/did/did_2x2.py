@@ -27,6 +27,7 @@ from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from . import _crit
 from ._core import drop_unusable_rows as _drop_unusable_rows
+from ._core import full_rank_design as _full_rank_design
 from ._core import require_bool
 from ._core import scaled_pinv as _scaled_pinv
 
@@ -287,7 +288,8 @@ def did_2x2(
     # so a wiped outcome surfaces as an error instead of an ATT of exactly 0.0.
     df = _drop_unusable_rows(
         df,
-        columns=[y, treat, time, *(covariates or [])],
+        # a row with no cluster leaves the sample, as in Stata and fixest
+        columns=[y, treat, time, *(covariates or []), *([cluster] if cluster else [])],
         function="did_2x2",
     )
 
@@ -380,6 +382,10 @@ def did_2x2(
             X_names.append(cov)
 
     X = np.column_stack(X_parts)
+    # A redundant covariate must not use up a residual degree of freedom.
+    X, X_names, omitted = _full_rank_design(
+        X, X_names, f"{treat}x{time}", function="did_2x2"
+    )
     n, k = X.shape
 
     # --- Analytical weights (WLS) ---
@@ -565,6 +571,7 @@ def did_2x2(
         "robust_se": robust,
         "cluster": cluster,
         "weights": weights,
+        "omitted": omitted,
     }
     if svy is not None:
         from ..survey.linearization import design_info

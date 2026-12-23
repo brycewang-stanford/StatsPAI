@@ -444,6 +444,8 @@ def mccrary_test(
             recovery_hint="Pass a cutoff inside the range of the running variable.",
         )
 
+    bw_source = "rule" if bw is None else "user"
+    bin_source = "rule" if bin_width is None and n_bins is None else "user"
     if bin_width is not None:
         b = float(bin_width)
     elif n_bins is not None:
@@ -546,7 +548,9 @@ def mccrary_test(
         "log_density_ratio": theta,
         "z": z,
         "bandwidth": bw,
+        "bandwidth_source": bw_source,
         "bin_width": b,
+        "bin_width_source": bin_source,
         "n_bins": j,
         "cutoff": c,
         "n_left": int((X < c).sum()),

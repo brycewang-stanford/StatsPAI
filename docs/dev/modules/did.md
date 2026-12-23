@@ -120,3 +120,14 @@
 - **联合 Wald 检验的稳定项是相对的（2026-12-20）**：`_core.joint_wald` 的 `ridge` 乘以平均方差，不要改回绝对的 1e-10（结果变量单位是 1e-5 时统计量从 0.497 变成 0.044）。`sp.bjs_pretrend_joint` 的重抽样按 `result.model_info` 里的 `pretrend_method` / `weights` / `shift` 重估，并先在原数据上重估一次核对超前项，对不上就抛 `MethodIncompatibility`；给 `did_imputation` 加新的建模选项时，要么写进 `model_info` 让它照做，要么保证这道核对拦得住。
 - **数据单位（2026-12-20，⚠️）**：结果或协变量换单位不得改变结论。`_core.varying_columns` 判断协变量是否为常数（相对于它自己的大小），`_core.scaled_pinv` 在列缩放后求广义逆，不要写 `var < 1e-12` 或直接 `pinv(X'X)`。`_flci.py` 的优化在标准误单位里解再换回来；`callaway_santanna` 的 logit 只在协变量极小或极大时按 2 的幂缩放，普通单位逐位不变。`tests/test_units_synth.py` 守着。
 - **`sp.sensitivity_rr` 改为 Rambachan-Roth 集合（2026-12-22，⚠️）**：默认 `method="relative_magnitude"`，由 `did/_sensitivity_rr_sets.py` 调用原生 `honest_did`（不是 R 后端），目标默认是事后各期平均（`sp.event_study` 的 ATT）。`honestdid_method="Conditional"` 与 HonestDiD 0.2.8 `createSensitivityResults_relativeMagnitudes` / `createSensitivityResults` 逐格点一致（1e-12，`test_sensitivity_rr_R_parity.py`）；C-LF 差一个格点步长（模拟临界值），FLCI 差 HonestDiD 自己的模拟分位数（半长 1.2e-3）。集合碰到网格端点时 HonestDiD 报端点，我们扩网格，测试里写明。旧的线性外推带留在 `method="C-LF"`（名字与 HonestDiD 的 C-LF 混合法撞车，文档已注明），不要再把它当默认。`corr42` 在平滑性约束、`M > 0` 下 HonestDiD 的条件检验奇异报错；`_arp.py` 在同一退化处除以零（NumPy RuntimeWarning，结论等于 `eta > 0` 的极限），待定：是否显式处理。
+
+## 选项级证据：did2 线（2026-12-23）
+
+对照在 `tests/reference_parity/test_scope_did2_options_parity.py`（R 与 Stata 夹具 `scope_did2_*`），配置映射在 `src/statspai/_validation_scope_did_synth.py`。映射里每一行列出的配置都实际跑过；改映射时不要写没跑过的组合。
+
+- **缺失值（⚠️）**：`sp.ddd` 的处理、时期、子组缺失，`sp.drdid` 截面路径的处理、时期缺失，以前按 0 计入对照；现在整行剔除。`sp.ddd` / `sp.did_2x2` 给了 `cluster=` 时，聚类变量缺失的行也剔除，与 Stata `regress, vce(cluster)` 的样本一致。
+- **多余的协变量（⚠️）**：`_core.full_rank_design` 在饱和设计里丢掉共线列并告警，自由度不再多扣。`sp.drdid` 用 `independent_covariates`，以前直接抛线性代数错误。
+- **`sp.cic` 的因子协变量（⚠️）**：第一步加回来的必须是设计单元的效应，不是 `y - Xb` 的单元均值，后者混进了固定效应在各单元里的不同构成。`_cell_effects` 只取固定效应识别得了的对比；固定效应嵌套在组内时，组间差异不可识别，让固定效应沿该方向均值为零（等于旧结果）。对照 Stata `cic dci` 到 1e-14。
+- **有记录的约定差异**（没有改默认）：`sp.ddd` 聚类时用 t(N-K)，Stata 与 fixest 用 t(G-1)；`sp.lp_did` 用正态，Stata `lpdid` 用 t(G-1)；`triplediff` 两期时方差除以 n-1，多期时除以 n，我们一律除以 n；`DRDID::twfe_did_panel` 只在没有协变量时换成按个体聚类的标准误，`cluster=<个体>` 能复现。
+- **gsynth 的因子数交叉验证是随机的**：R 在自带例子上换种子会选出 0 到 3 个因子，所以严格对照只用固定因子数。
+- **`sp.metalearner` 只有线性 / logit 冗余函数有跨语言对照**，参考是 lm / glm / sandwich 拼成的脚本。scikit-learn 默认的 `LogisticRegression()` 带惩罚，映射读作 `other`。

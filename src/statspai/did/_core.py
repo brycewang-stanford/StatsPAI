@@ -733,6 +733,38 @@ def long_difference(
 # ----------------------------------------------------------------------
 
 
+def full_rank_design(
+    X: np.ndarray, names: List[str], effect: str, *, function: str
+) -> Tuple[np.ndarray, List[str], List[Dict[str, str]]]:
+    """Drop redundant columns of a saturated DiD design, later ones first.
+
+    ``effect`` names the interaction being estimated; losing it means a cell
+    of the design is empty.
+    """
+    from ..core._collinear import independent_columns
+
+    keep, omitted = independent_columns(X, names)
+    if not omitted:
+        return X, names, []
+    if effect not in [names[j] for j in keep]:
+        raise DataInsufficient(
+            f"{function}: {effect!r} is not identified; a cell of the design "
+            "has no observations.",
+            recovery_hint="Cross-tabulate the group and period columns.",
+            diagnostics={"function": function, "omitted": omitted},
+        )
+    warnings.warn(
+        f"{function}: "
+        + "; ".join(
+            f"note: {o['variable']} omitted because of collinearity ({o['reason']})"
+            for o in omitted
+        ),
+        UserWarning,
+        stacklevel=4,
+    )
+    return X[:, keep], [names[j] for j in keep], omitted
+
+
 def independent_covariates(
     data: pd.DataFrame,
     covariates: Optional[Sequence[str]],

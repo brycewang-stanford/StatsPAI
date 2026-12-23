@@ -48,6 +48,33 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 # ======================================================================
 
 
+def _nuisance_label(model: Any) -> str:
+    """What a nuisance learner is, for ``model_info['nuisance_learners']``.
+
+    ``'default'`` (none given), ``'linear'`` (least squares with an
+    intercept), ``'logit'`` (unpenalized logistic regression), else the
+    class name. A penalized ``LogisticRegression`` (scikit-learn's own
+    default) is not a logit fit and keeps its class name.
+    """
+    if model is None:
+        return "default"
+    if isinstance(model, tuple):
+        return "+".join(dict.fromkeys(_nuisance_label(m) for m in model))
+    from ..core._learners import bare_learner
+
+    name = learner_class_name(model)
+    bare = bare_learner(model)
+    params = bare.get_params(deep=False) if hasattr(bare, "get_params") else {}
+    if not params.get("fit_intercept", False):
+        return name
+    if name == "LinearRegression" and not params.get("positive", False):
+        return "linear"
+    if name == "LogisticRegression" and params.get("class_weight") is None:
+        if params.get("C") == np.inf or params.get("penalty", "l2") is None:
+            return "logit"
+    return name
+
+
 def _default_outcome_model() -> Any:
     from sklearn.ensemble import GradientBoostingRegressor
 
@@ -1476,10 +1503,18 @@ def metalearner(
         "learner": learner_names[learner],
         "n_covariates": len(covariates),
         "n_folds": n_folds if learner in ("r", "dr") else None,
+        # ``outcome`` and ``propensity`` enter the estimate and its SE;
+        # ``cate`` only the effect function.
+        "nuisance_learners": {
+            "outcome": _nuisance_label(outcome_model),
+            "propensity": _nuisance_label(propensity_model),
+            "cate": _nuisance_label(cate_model),
+        },
         "cross_fit_partition": (
             "fold_indices"
-            if folds is not None
+            if fold_indices is not None
             else f"KFold(n_splits={n_folds}, shuffle=True, random_state=42)"
+            + ("" if cluster is None else " over clusters")
         ),
         # All learners now use AIPW (DR pseudo-outcome) for ATE + SE —
         # the chosen learner only governs CATE prediction. See the
