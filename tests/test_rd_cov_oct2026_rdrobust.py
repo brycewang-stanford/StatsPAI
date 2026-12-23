@@ -471,3 +471,22 @@ def test_lpdensity_returns_nan_where_the_window_is_empty():
         # uniform grid on [0, 1]: density 1 in the interior, exactly, because
         # the ECDF of an equally spaced sample is linear
         assert res["f_p"][0] == pytest.approx(1.0, rel=0.03)
+
+
+def test_rdplot_leaves_out_a_row_with_a_missing_cluster():
+    rng = np.random.default_rng(0)
+    x = rng.uniform(-1, 1, 400)
+    df = pd.DataFrame({"x": x, "y": x + (x > 0) + rng.normal(size=400)})
+    df["g"] = rng.integers(0, 40, 400).astype(float)
+    df.loc[::17, "g"] = np.nan
+
+    def bands(d):
+        fig, ax = sp.rdplot(d, "y", "x", cluster="g")
+        out = [p.vertices for c in ax.collections for p in c.get_paths()]
+        plt.close(fig)
+        return out
+
+    got, want = bands(df), bands(df.dropna())
+    assert len(got) == len(want) > 0
+    for a, b in zip(got, want):
+        np.testing.assert_allclose(a, b, rtol=1e-10)

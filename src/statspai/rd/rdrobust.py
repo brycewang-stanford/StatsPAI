@@ -2124,12 +2124,12 @@ def rdplot(
         hl, hr = res["h"]
         left = X < c
         ok = np.isfinite(X) & np.isfinite(Y)
+        if Cl is not None:  # before the weights, which are read at these rows
+            ok &= ~pd.isna(Cl)
         wl = _kweight(X[left & ok], c, hl, kernel)
         wr = _kweight(X[~left & ok], c, hr, kernel)
         if Wo is not None:
             wl, wr = wl * Wo[left & ok], wr * Wo[~left & ok]
-        if Cl is not None:
-            ok &= ~pd.isna(Cl)
         _, lo_l, hi_l = _weighted_poly_fit_ci(
             X[left & ok],
             Y[left & ok],
