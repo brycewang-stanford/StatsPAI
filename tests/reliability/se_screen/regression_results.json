@@ -3636,33 +3636,33 @@
    "mechanism": ""
   },
   {
-   "name": "sureg/mle",
+   "name": "sureg/iterative",
    "estimator": "sureg",
-   "call": "sureg({eq1, eq2}, method=\"mle\")",
+   "call": "sureg({eq1, eq2}, method=\"iterative\")",
    "design": "",
    "n": 1000,
    "B": 400,
    "truth": 0.5,
    "n_failed": 0,
    "first_error": "",
-   "seconds": 0.7,
-   "coverage": 0.9425,
-   "se_over_sd": 0.9622,
-   "bias_over_sd": -0.0214,
-   "mean_estimate": 0.4994357567172079,
-   "sd_estimate": 0.026320499879700775,
-   "mean_se": 0.02532575067975971,
-   "median_se_over_mad": 0.9666,
-   "median_bias_over_mad": -0.0696,
-   "coverage_wald_z": 0.9425,
+   "seconds": 4.3,
+   "coverage": 0.96,
+   "se_over_sd": 1.0712,
+   "bias_over_sd": 0.0501,
+   "mean_estimate": 0.5011818292610237,
+   "sd_estimate": 0.02358470557821971,
+   "mean_se": 0.025263031712184743,
+   "median_se_over_mad": 1.1855,
+   "median_bias_over_mad": 0.0402,
+   "coverage_wald_z": 0.96,
    "prefix": {
     "draws": 20,
     "ok": 20,
-    "sum_estimate": 10.045770833583608,
-    "sum_se": 0.49767053757331575
+    "sum_estimate": 10.121877922604572,
+    "sum_se": 0.5043498282440707
    },
    "flagged": false,
-   "statspai_version": "1.43.1",
+   "statspai_version": "1.61.0",
    "mechanism": ""
   }
  ]

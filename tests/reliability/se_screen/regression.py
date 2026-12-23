@@ -1727,13 +1727,15 @@ OPTION_ROWS = [
     ),
     R("gam/robust", "gam", 'gam(..., vce="robust")', d_gam, fit_gam_kw(vce="robust")),
     R(
-        "sureg/mle",
+        "sureg/iterative",
         "sureg",
-        'sureg({eq1, eq2}, method="mle")',
+        'sureg({eq1, eq2}, method="iterative")',
         d_sur,
         lambda df: _sys(
             _sp().sureg(
-                {"eq1": ("y1", ["x1"]), "eq2": ("y2", ["x2", "x3"])}, df, method="mle"
+                {"eq1": ("y1", ["x1"]), "eq2": ("y2", ["x2", "x3"])},
+                df,
+                method="iterative",
             ),
             "x1",
         ),

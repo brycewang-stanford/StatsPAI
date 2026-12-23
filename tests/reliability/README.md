@@ -1171,7 +1171,7 @@ estimators.
 | `robreg/mm-contaminated` | `robreg("y ~ x1 + x2")` | 1000 | 400 | 0.955 | 1.03 | -0.03 |  |
 | `robreg/m` | `robreg(..., method="m")` | 1000 | 400 | 0.945 | 1.03 | -0.11 |  |
 | `gam/robust` | `gam(..., vce="robust")` | 1000 | 400 | 0.953 | 1.00 | -0.04 |  |
-| `sureg/mle` | `sureg({eq1, eq2}, method="mle")` | 1000 | 400 | 0.943 | 0.96 | -0.02 |  |
+| `sureg/iterative` | `sureg({eq1, eq2}, method="iterative")` | 1000 | 400 | 0.960 | 1.07 | +0.05 |  |
 
 121 rows, 1 flagged. What the table says:
 
