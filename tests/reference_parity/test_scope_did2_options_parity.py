@@ -223,6 +223,14 @@ def test_did_2x2_missing_cluster_and_redundant_covariate(two_period):
     assert twice.se == close(once.se, 1e-10)
 
 
+def test_treatment_that_is_on_only_after_the_change_is_refused(two_period):
+    """treat = treat x post left the group effect and the interaction the same
+    column, and the pseudo-inverse gave each half of the effect."""
+    d = two_period.assign(on=two_period.treat * two_period.post)
+    with pytest.raises(sp.DataInsufficient, match="not identified"):
+        sp.did_2x2(d, "y", "on", "post")
+
+
 # --------------------------------------------------------------------------- #
 #  sp.stacked_did
 # --------------------------------------------------------------------------- #

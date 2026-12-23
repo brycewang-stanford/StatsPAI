@@ -126,6 +126,7 @@ def test_aggte_bad_boottype_raises(cs_result):
 def test_aggte_non_cs_result_raises():
     # A plain DiD result has no ATT(g,t) grid -> aggte must reject it.
     df = sp.dgp_did(n_units=40, n_periods=6, effect=1.0, seed=0)
-    r = sp.did(df, y="y", treat="treated", time="time", id="unit", method="twfe")
+    df["ever"] = df.groupby("unit")["treated"].transform("max")
+    r = sp.did(df, y="y", treat="ever", time="time", id="unit", method="twfe")
     with pytest.raises((ValueError, AttributeError, TypeError)):
         sp.aggte(r, type="simple")

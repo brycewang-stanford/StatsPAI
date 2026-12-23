@@ -162,7 +162,14 @@ def test_refusals():
         )
     with pytest.raises(DataInsufficient, match="drops every row"):
         sp.drdid(df, "y", "d", "t", ["x"], est_method="ipw_cells", trim_level=0.01)
-    with pytest.raises(MethodIncompatibility, match="singular"):
-        sp.drdid(
+
+
+def test_redundant_covariate_is_omitted_with_a_note():
+    df = _rows()
+    with pytest.warns(UserWarning, match="omitted because of collinearity"):
+        both = sp.drdid(
             df.assign(x2=2 * df.x), "y", "d", "t", ["x", "x2"], est_method="ipw_cells"
         )
+    one = sp.drdid(df, "y", "d", "t", ["x"], est_method="ipw_cells")
+    assert both.estimate == pytest.approx(one.estimate, rel=1e-9)
+    assert both.se == pytest.approx(one.se, rel=1e-9)

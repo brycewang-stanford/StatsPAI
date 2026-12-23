@@ -78,7 +78,8 @@ def test_honest_did_invalid_m_grid_raises(cs_result):
 def test_honest_did_no_event_study_raises():
     # A frame with no event-study table cannot be honest-DiD'd.
     df = sp.dgp_did(n_units=40, n_periods=6, effect=1.0, seed=0)
-    r = sp.did(df, y="y", treat="treated", time="time", id="unit", method="twfe")
+    df["ever"] = df.groupby("unit")["treated"].transform("max")
+    r = sp.did(df, y="y", treat="ever", time="time", id="unit", method="twfe")
     with pytest.raises((MethodIncompatibility, AttributeError, TypeError)):
         sp.honest_did(r, e=0)
 

@@ -750,7 +750,9 @@ def full_rank_design(
         raise DataInsufficient(
             f"{function}: {effect!r} is not identified; a cell of the design "
             "has no observations.",
-            recovery_hint="Cross-tabulate the group and period columns.",
+            recovery_hint="Cross-tabulate the group and period columns. The "
+            "treatment column must mark the treated group in every period, not "
+            "only the periods after treatment.",
             diagnostics={"function": function, "omitted": omitted},
         )
     warnings.warn(
