@@ -393,7 +393,8 @@ def fit_conditional(
         elif vce == "opg":
             cov = np.linalg.inv(B)
         else:
-            cov = A_inv @ B @ A_inv
+            # Stata's vce(robust): N/(N - 1), N the differenced series
+            cov = A_inv @ B @ A_inv * (n_w / (n_w - 1.0))
     except np.linalg.LinAlgError as exc:
         raise MethodIncompatibility(
             "arima: the information matrix of the conditional fit is "
@@ -465,6 +466,7 @@ def build_result(
     moduli = _lag_root_moduli(params, period)
     info: Dict[str, Any] = {
         "vce": vce,
+        "method": convention,
         "omitted": omitted,
         "root_moduli": {key: round(v, 10) for key, v in moduli.items()},
         "estimator": convention,

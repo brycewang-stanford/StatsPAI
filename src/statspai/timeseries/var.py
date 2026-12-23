@@ -112,6 +112,8 @@ class VARResult(ResultProtocolMixin):
         #: constrained coefficient covariance
         self._constraints: Optional[List[str]] = None
         self._vcov_full: Optional[np.ndarray] = None
+        #: significance level of :meth:`conf_int`
+        self.alpha: float = 0.05
         #: final prediction error, |Sigma_ml| ((T + m) / (T - m))^K
         self.fpe: float = float("nan")
 
@@ -179,6 +181,23 @@ class VARResult(ResultProtocolMixin):
         else:
             p = 2.0 * stats.norm.sf(ratio)
         return pd.Series(p, index=self.params.index)
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Confidence limits of :attr:`params`, columns ``lower`` / ``upper``.
+
+        The critical value is the one of :attr:`pvalues`: standard normal
+        with ``se_df='stata'`` (Stata ``var``), ``t(T - m)`` with
+        ``se_df='r'`` (Stata ``var, dfk small``). ``alpha`` defaults to the
+        level given to :func:`var`.
+        """
+        level = self.alpha if alpha is None else float(alpha)
+        if self._small:
+            m = int(self.coefs[self.var_names[0]].shape[0])
+            crit = float(stats.t.ppf(1.0 - level / 2.0, self.n_obs - m))
+        else:
+            crit = float(stats.norm.ppf(1.0 - level / 2.0))
+        half = crit * self.std_errors
+        return pd.DataFrame({"lower": self.params - half, "upper": self.params + half})
 
     def summary(self) -> str:
         k = len(self.var_names)
@@ -1069,6 +1088,7 @@ def var(
     result._k = k
     result._lags = lags
     result._trend = trend
+    result.alpha = float(alpha)
     result._exog = exog_names
     result._exog_base, result._exog_lags = exog_base, int(exog_lags)
     start = sample_start(data, variables, exog_names, lags)

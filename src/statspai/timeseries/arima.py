@@ -958,7 +958,9 @@ def arima(
         the observed information (the numerical Hessian of the
         log-likelihood), what R's ``stats::arima`` /
         ``forecast::Arima`` report and Stata's ``arima, vce(oim)``.
-        ``'robust'``: the sandwich of the two. The two estimates of the
+        ``'robust'``: the sandwich of the two times ``N / (N - 1)``, ``N``
+        the observations after differencing (Stata's ``vce(robust)``; the
+        factor was missing through 1.61.0). The two estimates of the
         information agree in large samples under a correct model; in a
         short series they can differ by a third (a moving-average
         coefficient near the invertibility boundary is the usual case),
@@ -2312,6 +2314,12 @@ def arima(
                 _vcov = pd.DataFrame(_cov, index=_param_index, columns=_param_index)
     except (AttributeError, ValueError, np.linalg.LinAlgError):
         _vcov = None
+    if vce_norm == "robust" and fit_.n_eff > 1:
+        # N/(N - 1) as in Stata's vce(robust) and every other likelihood
+        # estimator here; statsmodels' sandwich carries no factor
+        _factor = float(fit_.n_eff) / (float(fit_.n_eff) - 1.0)
+        _se = _se * np.sqrt(_factor)
+        _vcov = None if _vcov is None else _vcov * _factor
 
     # Lag polynomials near the unit circle. The automatic search never
     # returns such a model; a fixed order is fitted as asked and flagged.
@@ -2319,6 +2327,7 @@ def arima(
     _moduli = _lag_root_moduli(_params, _season)
     _model_info: Dict[str, Any] = {
         "vce": vce_norm,
+        "method": method_norm,
         "omitted": list(omitted_exog),
         "root_moduli": {k: round(v, 10) for k, v in _moduli.items()},
     }
