@@ -130,6 +130,9 @@ def _pyfixest_to_econometric_results(
     }
     class_name = type(fit).__name__
     model_type = model_type_map.get(class_name, f"{class_name} (pyfixest)")
+    # without the link sp.margins read these fits as linear and reported the
+    # index coefficient as dy/dx
+    link = {"Fepois": "log", "Felogit": "logit", "Feprobit": "probit"}.get(class_name)
 
     # --- estimation method label ---
     method = (
@@ -150,6 +153,9 @@ def _pyfixest_to_econometric_results(
         "backend_version": _pyfixest_version(),
         "implementation": "delegate",
     }
+
+    if link is not None:
+        model_info["link"] = link
 
     # Regressors pyfixest dropped as collinear (fixest's rule: the later
     # column goes). Recorded under the key sp.regress / sp.panel use.
@@ -210,6 +216,10 @@ def _pyfixest_to_econometric_results(
     # used the residual df: a clustered CI came out too narrow.
     if model_info.get("n_clusters") and str(vcov_type).upper().startswith("CRV"):
         data_info["df_inference"] = int(model_info["n_clusters"]) - 1
+    if class_name not in ("Feols", "Feiv", "Fegaussian") and df_resid > 0:
+        from ._native import use_normal_reference
+
+        use_normal_reference(data_info)
 
     # Try to attach residuals and fitted values. A failure here silently
     # disables the standalone SE menu (`cr2_se`, `wild_cluster_boot`, ...)

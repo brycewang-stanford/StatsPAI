@@ -25,6 +25,7 @@ from ._native import (
     _model_info,
     _names_user_columns,
     _psd_two_way,
+    use_normal_reference,
 )
 
 
@@ -101,6 +102,7 @@ def fit_fenegbin(p: Plan, fml: str) -> EconometricResults:
     }
     if G:
         data_info["df_inference"] = G - 1
+    use_normal_reference(data_info)
     out = EconometricResults(
         params=params,
         std_errors=se,

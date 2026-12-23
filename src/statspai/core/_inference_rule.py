@@ -85,17 +85,19 @@ def inference_rule(result: Any) -> Dict[str, Any]:
     ``n_obs``; when recorded, ``n_clusters``, ``small`` (IV),
     ``ssc`` (panel), ``n_rows`` / ``n_groups`` (panel), and ``notes``.
     """
-    from ..postestimation._covariance import inference_df
+    from ..postestimation._covariance import inference_df, joint_test_df
 
     mi = getattr(result, "model_info", None) or {}
     di = getattr(result, "data_info", None) or {}
     df = inference_df(result, stores=("data_info",))
     z = not np.isfinite(df)
+    df_joint = joint_test_df(result) if "df_joint_test" in di else df
+    joint_chi2 = not np.isfinite(df_joint)
     rule: Dict[str, Any] = {
         "vcov": _vcov_label(mi),
         "distribution": "z" if z else "t",
         "df": None if z else _df_value(df),
-        "joint_test": "chi2(q)" if z else f"F(q, {_df_value(df)})",
+        "joint_test": "chi2(q)" if joint_chi2 else f"F(q, {_df_value(df_joint)})",
         "n_obs": di.get("nobs"),
     }
     if mi.get("inference") == "unavailable":

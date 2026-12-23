@@ -29,7 +29,12 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from ..exceptions import MethodIncompatibility
-from ._covariance import coefficient_scale, inference_df, require_covariance
+from ._covariance import (
+    coefficient_scale,
+    inference_df,
+    joint_test_df,
+    require_covariance,
+)
 from ._mtest import MTEST, separate_tests
 
 
@@ -179,7 +184,7 @@ def test(
         ) from exc
 
     extra: Dict[str, Any] = {"omitted_dropped": list(skipped)} if skipped else {}
-    df_resid = inference_df(result)
+    df_resid = joint_test_df(result)
     if mtest is not None:
         # one restriction at a time, so Hotelling's F is the F(1, B) itself
         extra["mtest"] = separate_tests(

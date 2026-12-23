@@ -46,6 +46,7 @@ __all__ = [
     "coefficient_covariance",
     "coefficient_scale",
     "inference_df",
+    "joint_test_df",
     "require_covariance",
 ]
 
@@ -338,3 +339,14 @@ def inference_df(
                     continue
                 return df if np.isfinite(df) and df > 0 else float("inf")
     return float("inf")
+
+
+def joint_test_df(result: Any) -> float:
+    """Denominator degrees of freedom of a joint test; ``inf`` = chi-squared.
+
+    :func:`inference_df`, except after ``sp.fepois`` / ``sp.feglm``: their
+    coefficients are referred to N(0, 1) but ``fixest::wald`` refers the
+    joint statistic to F(q, df), recorded as ``data_info['df_joint_test']``.
+    """
+    df = (getattr(result, "data_info", None) or {}).get("df_joint_test")
+    return inference_df(result) if df is None else float(df)

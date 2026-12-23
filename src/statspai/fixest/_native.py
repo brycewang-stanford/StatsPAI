@@ -843,6 +843,19 @@ def _inference(
     return se, t, pd.Series(pv, index=params.index)
 
 
+def use_normal_reference(data_info: Dict[str, Any]) -> None:
+    """Refer a non-OLS fixed-effects fit to N(0, 1), as its p-values are.
+
+    ``fixest`` reports z statistics, normal p-values and normal limits after
+    ``fepois`` / ``feglm`` / ``fenegbin`` (Stata ``ppmlhdfe`` too). The fits
+    recorded only residual degrees of freedom, so ``conf_int()``,
+    ``sp.lincom`` and ``sp.margins`` used t while the p-values used z. The
+    joint test keeps the F(q, df) of ``fixest::wald``.
+    """
+    data_info["df_joint_test"] = data_info.get("df_inference", data_info["df_resid"])
+    data_info["inference"] = "z"
+
+
 def _attach_fe(
     out: EconometricResults,
     p: Plan,
@@ -1427,6 +1440,7 @@ def fit_fepois(p: Plan, fml: str, *, tol: float, maxiter: int) -> EconometricRes
     }
     if G:
         data_info["df_inference"] = G - 1
+    use_normal_reference(data_info)
     if not res.converged:
         import warnings
 
@@ -1531,6 +1545,7 @@ def fit_feglm(
     }
     if G:
         data_info["df_inference"] = G - 1
+    use_normal_reference(data_info)
     out = EconometricResults(
         params=params,
         std_errors=se,

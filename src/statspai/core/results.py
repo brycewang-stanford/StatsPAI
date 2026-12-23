@@ -997,7 +997,9 @@ class EconometricResults:
         out = _copy.copy(self)
         out.model_info = dict(self.model_info or {})
         out.data_info = {
-            k: v for k, v in (self.data_info or {}).items() if k != "df_by_coefficient"
+            k: v
+            for k, v in (self.data_info or {}).items()
+            if k not in ("df_by_coefficient", "df_joint_test")
         }
         out.data_info["inference"] = "z"
         out._compute_statistics()

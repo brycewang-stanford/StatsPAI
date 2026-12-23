@@ -160,7 +160,7 @@ def bias_correct(
 def apply(out: Any, p: Any, keep: np.ndarray, eta: np.ndarray, family: str) -> Any:
     """Replace the slopes, standard errors and tests of a native feglm fit
     ``out`` by their bias-corrected versions."""
-    from ._native import _attach_fe, _inference
+    from ._native import _attach_fe, _inference, use_normal_reference
 
     if not p.fe:
         raise MethodIncompatibility(
@@ -198,6 +198,11 @@ def apply(out: Any, p: Any, keep: np.ndarray, eta: np.ndarray, family: str) -> A
     out.data_info["fitted_values"] = info["mu"]
     out.data_info["residuals"] = y - info["mu"]
     out.data_info.pop("df_inference", None)
+    use_normal_reference(out.data_info)
+    # the limits stored at construction belong to the uncorrected fit
+    crit = float(stats.norm.ppf(1 - out.alpha / 2))
+    out.conf_int_lower = params - crit * se
+    out.conf_int_upper = params + crit * se
     out.model_info["bias_correction"] = info["bias_correction"]
     out.model_info["coef_uncorrected"] = dict(
         zip(params.index, info["coef_uncorrected"])
