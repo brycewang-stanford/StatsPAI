@@ -131,6 +131,7 @@ class RIFResult(DecompResultMixin, ResultProtocolMixin):
     statistic: str
     tau: float
     nobs: int
+    quantile_convention: str = "statspai"
 
     def summary(self) -> str:
         lines = [
@@ -216,6 +217,7 @@ def rifreg(
         statistic=statistic,
         tau=tau,
         nobs=len(df),
+        quantile_convention=quantile_convention,
     )
 
 
