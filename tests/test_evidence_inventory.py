@@ -93,12 +93,17 @@ def test_counts_agree_with_direct_queries(built):
 
 def test_no_function_is_fully_covered_on_its_whole_grid(built):
     """The inventory exists because a function tier overstates this."""
-    partial = [
+    full = {
         name
         for name, inv in built["functions"].items()
-        if inv["overall"].get("covered", 0) < inv["cells"]
-    ]
-    assert len(partial) == len(built["functions"]) >= 14
+        if inv["overall"].get("covered", 0) == inv["cells"]
+    }
+    # Estimate and SE are compared for every covariance option of these four
+    # (one or two dimensions); their intervals still are not under hc0 / hc1.
+    assert full == {"biprobit", "ologit", "oprobit", "zip_model"}
+    for name in full:
+        assert built["functions"][name]["by_output"]["interval"]["not_covered"] > 0
+    assert len(built["functions"]) >= 14
 
 
 def test_joint_covariance_evidence_is_counted_where_it_exists(built):
@@ -120,6 +125,8 @@ def test_joint_covariance_evidence_is_counted_where_it_exists(built):
         # kernel and cluster covariance vs Stata qreg2 e(V), element by element
         "qreg": 2,
         "sun_abraham": 2 * 3,
+        # left truncation, three covariances vs Stata e(V)
+        "truncreg": 3,
     }
 
 

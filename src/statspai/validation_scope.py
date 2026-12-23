@@ -6354,10 +6354,12 @@ def _register_satellite_maps() -> None:
         _validation_scope_dynpanel,
         _validation_scope_fe,
         _validation_scope_ldv,
+        _validation_scope_ldv2,
         _validation_scope_te,
     )
 
     _validation_scope_ldv.register(_add, sys.modules[__name__])
+    _validation_scope_ldv2.register(_add, sys.modules[__name__])
     _validation_scope_fe.register(_add, sys.modules[__name__])
     _validation_scope_te.register(_add, sys.modules[__name__])
     _validation_scope_dynpanel.register(_add, sys.modules[__name__])
