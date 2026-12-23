@@ -144,3 +144,4 @@
 - **它抽 `S` 时只用了 `a_21` 的第一个增量**，其余增量对抽出来的 `S` 没有影响，这不是文档里的满条件分布。对照时两边都用 `pS = 1e6` 把 `S` 固定在先验值，所以等价结论不覆盖 `S` 的更新。
 
 换算写在 `_fixtures/_generate_seed1_py.py::tvp_prior`。不要为了贴 `bvarsv` 去改默认先验。
+- **`sp.arima(vce='robust')` 的 `N/(N-1)`（2026-12-23，⚠️）**：Stata `arima, vce(robust)` 的三明治乘 `N/(N-1)`，`N` 是差分后的有效观测数；四种 `method` 都已补上，之前缺这个因子（N = 200 时标准误小 0.25%）。选项网格的证据在 `tests/reference_parity/test_scope_timeseries_parity.py`。`sp.statespace(vce='robust')` 也没有这个因子，还没有对 Stata `sspace` 核过。

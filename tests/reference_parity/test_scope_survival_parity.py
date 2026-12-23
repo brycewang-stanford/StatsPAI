@@ -37,6 +37,14 @@ STS = pd.read_csv(FIX / "scope_surv_sts_Stata.csv")
 X = ["x1", "x2"]
 
 
+def _cox(**k):
+    return sp.cox(**k)
+
+
+def _survreg(**k):
+    return sp.survreg(**k)
+
+
 def _quiet(fn, *a, **k):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -77,7 +85,7 @@ def cox(form="plain", weights="none", vce="model", **kw):
     elif vce == "cluster":
         kw["cluster"] = "cl"
     kw.update(_FORM[form])
-    return _quiet(sp.cox, data=D, duration="time", event="event", x=X, **kw)
+    return _quiet(_cox, data=D, duration="time", event="event", x=X, **kw)
 
 
 @pytest.mark.parametrize("case", sorted(k for k in R["cox"] if not k.endswith(".90")))
@@ -198,7 +206,7 @@ def test_kaplan_meier_matches_sts(case):
 def test_survreg_matches_R(case):
     dist, _ = case.split(".")
     r = R["survreg"][case]
-    fit = _quiet(sp.survreg, data=D, duration="time", event="event", x=X, dist=dist)
+    fit = _quiet(_survreg, data=D, duration="time", event="event", x=X, dist=dist)
     names = ["_cons"] + X
     want = {k: np.array(r[k][:3], dtype=float) for k in ("se", "p", "lo", "hi")}
     want["b"] = np.array(r["coef"][:3])
@@ -231,7 +239,7 @@ def test_survreg_matches_streg(case):
     if entry == "entry":
         kw["start"] = "entry"
     fit = _quiet(
-        sp.survreg,
+        _survreg,
         data=D,
         duration="time",
         event="event",
@@ -257,11 +265,11 @@ def test_declared_frequency_weights_are_duplicated_rows():
     long = D.loc[D.index.repeat(D["fw"])].reset_index(drop=True)
     kw = dict(duration="time", event="event", x=X, ties="breslow", robust="hc0")
     for extra in ({}, {"ssc": "stata"}, {"tvc": "x2", "ssc": "stata"}):
-        a = _quiet(sp.cox, data=D, weights="fw", weights_as="frequency", **kw, **extra)
-        b = _quiet(sp.cox, data=long, **kw, **extra)
+        a = _quiet(_cox, data=D, weights="fw", weights_as="frequency", **kw, **extra)
+        b = _quiet(_cox, data=long, **kw, **extra)
         np.testing.assert_allclose(a.std_errors, b.std_errors, rtol=1e-9)
     # not declared: the row is the unit, as in R coxph(weights=, robust=TRUE)
-    c = _quiet(sp.cox, data=D, weights="fw", **kw)
-    d = _quiet(sp.cox, data=D, weights="fw", weights_as="sampling", **kw)
+    c = _quiet(_cox, data=D, weights="fw", **kw)
+    d = _quiet(_cox, data=D, weights="fw", weights_as="sampling", **kw)
     np.testing.assert_array_equal(c.std_errors, d.std_errors)
     assert c.std_errors["x1"] > 1.4 * a.std_errors["x1"]

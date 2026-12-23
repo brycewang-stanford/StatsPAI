@@ -295,3 +295,19 @@ def test_local_projection_matches_lpirf(case):
     half = ref["se"].to_numpy()
     np.testing.assert_allclose((fit.ci_lower - ref["lo"]) / half, 0, atol=1e-8)
     np.testing.assert_allclose((fit.ci_upper - ref["hi"]) / half, 0, atol=1e-8)
+
+
+LPR = json.loads((FIX / "scope_lp_default_R.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "case, kw",
+    [("default", {}), ("nw2", {"nw_lags": 2}), ("control", {"controls": ["w"]})],
+)
+def test_default_local_projection_matches_lpirfs(case, kw):
+    """No design option given: one automatic lag of outcome and shock, and
+    Newey-West with round(1.5 H) lags at every horizon."""
+    fit = sp.local_projections(D, "y1", "g", horizons=4, **kw)
+    assert fit.method == "direct"
+    np.testing.assert_allclose(fit.irf, LPR[case]["irf"], rtol=1e-9)
+    np.testing.assert_allclose(fit.se, LPR[case]["se"], rtol=1e-9)

@@ -86,7 +86,7 @@ from ._core import (
     _rescale_blocks,
     _unpack_G,
 )
-from ._formula import formula_interface, require_column_call
+from ._formula import formula_interface, records_options, require_column_call
 from ._glmm_robust import check_vce, refuse_crossed_robust
 from ._term_synonyms import with_synonyms
 
@@ -1781,6 +1781,9 @@ def _irls_init(
 
 @records_call("meglm")
 @formula_interface
+@records_options(
+    "trials", "offset", "nAGQ", "curvature", "link", "crossed", "noconstant"
+)
 def meglm(
     data: pd.DataFrame,
     y: str,

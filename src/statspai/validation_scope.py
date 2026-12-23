@@ -6356,6 +6356,7 @@ def _register_satellite_maps() -> None:
         _validation_scope_ldv,
         _validation_scope_ldv2,
         _validation_scope_te,
+        _validation_scope_tsml,
     )
 
     _validation_scope_ldv.register(_add, sys.modules[__name__])
@@ -6364,6 +6365,7 @@ def _register_satellite_maps() -> None:
     _validation_scope_te.register(_add, sys.modules[__name__])
     _validation_scope_dynpanel.register(_add, sys.modules[__name__])
     _validation_scope_did2x2.register(_add, sys.modules[__name__])
+    _validation_scope_tsml.register(_add, sys.modules[__name__])
 
 
 _register_satellite_maps()
@@ -6645,6 +6647,13 @@ def validation_scope(
     )
 
 
+#: Result classes only one estimator returns (no call record on them).
+_TYPE_TO_FUNCTION = {
+    "KMResult": "kaplan_meier",
+    "VARResult": "var",
+    "OaxacaResult": "oaxaca",
+    "RIFResult": "rifreg",
+}
 _METHOD_TO_FUNCTION = (
     ("did_multiplegt_dyn", "did_multiplegt_dyn"),
     ("callaway and sant'anna", "callaway_santanna"),
@@ -6689,6 +6698,8 @@ def _function_of(result: Any) -> Optional[str]:
         return "fast.feols"
     if type(result).__name__ == "PanelResults":
         return "panel"
+    if type(result).__name__ in _TYPE_TO_FUNCTION:
+        return _TYPE_TO_FUNCTION[type(result).__name__]
     mi = _mi(result)
     model_type = _lower(mi.get("model_type")) or ""
     if model_type.startswith("iv") or "2sls" in model_type:

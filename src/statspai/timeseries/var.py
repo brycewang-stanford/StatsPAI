@@ -111,6 +111,7 @@ class VARResult(ResultProtocolMixin):
         #: constraints of ``sp.var(..., constraints=)`` as given, and the
         #: constrained coefficient covariance
         self._constraints: Optional[List[str]] = None
+        self._isure: Optional[bool] = None
         self._vcov_full: Optional[np.ndarray] = None
         #: significance level of :meth:`conf_int`
         self.alpha: float = 0.05
@@ -1104,6 +1105,7 @@ def var(
     if constraint_text is not None:
         result._XtX_inv = None
         result._constraints = constraint_text
+        result._isure = bool(isure)
         result._vcov_full = vcov_full
 
     return result

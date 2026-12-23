@@ -21,6 +21,7 @@ Slopes are numeric columns of the data.
 from __future__ import annotations
 
 import functools
+import inspect
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TypeVar, cast
@@ -387,6 +388,29 @@ def formula_interface(func: _F) -> _F:
         return result
 
     return cast(_F, wrapper)
+
+
+def records_options(*names: str) -> Callable[[_F], _F]:
+    """Keep the resolved value of the options ``names`` on the result.
+
+    Applied below :func:`formula_interface`, so a formula and a column-name
+    call record the same thing. Read by ``sp.validation_scope``.
+    """
+
+    def deco(func: _F) -> _F:
+        sig = inspect.signature(func)
+
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            result = func(*args, **kwargs)
+            bound = sig.bind(*args, **kwargs)
+            bound.apply_defaults()
+            result._options = {k: bound.arguments[k] for k in names}
+            return result
+
+        return cast(_F, wrapper)
+
+    return deco
 
 
 def require_column_call(func: str, x_fixed: Any, group: Any) -> None:

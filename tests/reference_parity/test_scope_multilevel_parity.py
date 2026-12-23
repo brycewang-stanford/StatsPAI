@@ -46,6 +46,14 @@ SPEC = {
 }
 
 
+def _mixed(*a, **k):
+    return sp.mixed(*a, **k)
+
+
+def _melogit(*a, **k):
+    return sp.melogit(*a, **k)
+
+
 def _fit(fn, y, spec, vce="oim", **kw):
     if vce == "robust":
         kw["vce"] = "robust"
@@ -91,7 +99,7 @@ _VC = {
 def test_mixed_matches_stata(case):
     _, spec, method, vce = case.split(".")
     kroger = {"dfmethod": "kroger"} if vce == "kroger" else {}
-    fit = _fit(sp.mixed, "y", spec, vce, method=method, **kroger)
+    fit = _fit(_mixed, "y", spec, vce, method=method, **kroger)
     ref = S[case]
     fixed = ref.loc[[f"y:{n}" for n in NAMES]]
     # crossed factors: Stata stops 5e-11 short in the log-likelihood, 2e-6 in
@@ -111,7 +119,7 @@ def test_mixed_matches_stata(case):
 
 
 def test_mixed_ninety_percent_interval():
-    fit = _fit(sp.mixed, "y", "ri", alpha=0.10)
+    fit = _fit(_mixed, "y", "ri", alpha=0.10)
     _check(fit, S["mixed90.ri.reml.oim"].loc[[f"y:{n}" for n in NAMES]])
 
 
@@ -119,7 +127,7 @@ def test_mixed_ninety_percent_interval():
 def test_mixed_matches_lmer(case):
     _, spec, method, vce = case.split(".")
     kroger = {"dfmethod": "kroger"} if vce == "kroger" else {}
-    fit = _fit(sp.mixed, "y", spec, method=method, **kroger)
+    fit = _fit(_mixed, "y", spec, method=method, **kroger)
     r = {k: np.asarray(v, dtype=float) for k, v in R[case].items() if k != "vcname"}
     order = [1, 2, 0]  # (Intercept), x, z in R
     _check(fit, {k: r[k][order] for k in ("b", "se", "p", "lo", "hi")})
@@ -136,7 +144,7 @@ def test_melogit_matches_stata(case):
     head, spec, quad, vce = case.split(".")
     y, binomial = ("k", {"trials": "m"}) if head == "melogitbin" else ("yb", {})
     q = 1 if quad == "laplace" else int(quad[1:])
-    fit = _fit(sp.melogit, y, spec, vce, nAGQ=q, **binomial)
+    fit = _fit(_melogit, y, spec, vce, nAGQ=q, **binomial)
     ref = S[case]
     # 7 points: a screen only, the T2 evidence at few points is glmer's below
     _check(fit, ref.loc[[f"{y}:{n}" for n in NAMES]], 1e-4 if quad == "q7" else RTOL)
@@ -154,7 +162,7 @@ def test_melogit_matches_stata(case):
 @pytest.mark.parametrize("spec", ["ri", "un"])
 def test_melogit_is_converged_in_the_points_from_fifteen_on(spec):
     """25 points against Stata at 15: the quadrature error is below the gate."""
-    fit = _fit(sp.melogit, "yb", spec, nAGQ=25)
+    fit = _fit(_melogit, "yb", spec, nAGQ=25)
     _check(fit, S[f"melogit.{spec}.q15.oim"].loc[[f"yb:{n}" for n in NAMES]])
 
 
@@ -167,7 +175,7 @@ def test_melogit_matches_glmer(case):
     """
     _, spec, quad, _ = case.split(".")
     q = 1 if quad == "laplace" else int(quad[1:])
-    fit = _fit(sp.melogit, "yb", spec, nAGQ=q)
+    fit = _fit(_melogit, "yb", spec, nAGQ=q)
     r = {k: np.asarray(v, dtype=float) for k, v in R[case].items()}
     order = [1, 2, 0]
     b, se = fit.params[NAMES].to_numpy(), fit.std_errors[NAMES].to_numpy()

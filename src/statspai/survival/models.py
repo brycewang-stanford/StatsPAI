@@ -745,6 +745,8 @@ class KMResult(ResultProtocolMixin):
         self._alpha = alpha
         self._conf_type = conf_type
         self._delayed_entry = delayed_entry
+        #: options that change the numbers, set by ``sp.kaplan_meier``
+        self.model_info: Dict[str, Any] = {}
 
     @property
     def survival_table(self) -> pd.DataFrame:
@@ -2159,6 +2161,7 @@ def cox(
         info_inv = np.linalg.pinv(neg_H)
 
     svy_df: Optional[float] = None
+    n_robust: Optional[float] = None
     if svy is not None:
         from ..survey.linearization import design_df, design_vcov
 
@@ -2171,7 +2174,6 @@ def cox(
         from ._cox_inputs import cox_robust_vcov
 
         score_i = kern.score_residuals(beta)
-        n_robust: Optional[float] = None
         if w_arr is not None:
             if (
                 weights_as == "frequency"
@@ -2235,6 +2237,8 @@ def cox(
         model_info["weights"] = weights
         model_info["weights_as"] = weights_as or "frequency"
         model_info["weights_declared"] = weights_as is not None
+        if n_robust is not None:
+            model_info["weights_unit"] = "copy"
     if start is not None:
         model_info["start"] = start
     if ssc is not None:

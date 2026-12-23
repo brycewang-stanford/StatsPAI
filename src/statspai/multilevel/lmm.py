@@ -65,7 +65,7 @@ from ._core import (
     _prepare_frame,
     _unpack_G,
 )
-from ._formula import formula_interface, require_column_call
+from ._formula import formula_interface, records_options, require_column_call
 from ._lmm_optim import lmm_bounded_finish, lmm_certified, lmm_snap_zero_variances
 from ._lmm_resid import check_residual_options
 from ._term_synonyms import constant_name, with_synonyms
@@ -1417,6 +1417,14 @@ def _singular_G_polish(
 
 @records_call("mixed")
 @formula_interface
+@records_options(
+    "crossed",
+    "noconstant",
+    "residuals",
+    "residuals_by",
+    "residual_covariates",
+    "dfmethod",
+)
 def mixed(
     data: pd.DataFrame,
     y: str,

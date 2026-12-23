@@ -36,3 +36,4 @@
 - **`stintreg(dist='ggamma')` 的 kappa 可能发散**：把行政删失的行误写成区间（如 5 处删失写成 (5, 6]）时似然单调上升，kappa 跑到 25 以上，函数报 `ConvergenceWarning` 并给出 `converged=False`。删失行的上界应为缺失。
 - **速度**（负载约 45 的机器，1 万行）：`stintreg` Weibull 2 秒、ggamma 28 秒；`mestreg` 1,000 组随机截距 4 秒、加随机斜率 67 秒；`discrete_hazard` gamma 3 秒、两个质点 14 秒。
 - `survreg` 的非共享结果带 `_cm_design`（纯数组，可 pickle），`cmtest` 用它；加新分布时两处都走 `_families`。
+- **`sp.cox` 声明的频数权重（2026-12-23，⚠️）**：`weights_as='frequency'` 且权重为整数时，`robust='hc0'` 等于把每行复制 `w` 份再算（`sum w s s'`，`N = sum(w)`），即 Stata `stset [fw=]` + `vce(robust)`。此前忽略这个声明，返回抽样权重的三明治（`scope_surv_data` 上 x1 为 0.0625，Stata 0.0426）。没有声明时行仍是单位，与 R `coxph(weights=, robust=TRUE)` 一致，不要改。整数权重配 Efron 走 R 的加权 Efron，不等于复制行；Stata 拒绝 efron 加权。
