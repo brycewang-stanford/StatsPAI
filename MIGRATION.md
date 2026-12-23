@@ -5,6 +5,25 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.61.0 → next: ⚠️ options compared with Stata and R one by one (2026-12-23)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.did_2x2`, `sp.ddd` with a treatment column that is 1 only after the change | refused; it reported half the effect | none; pass the column that marks the treated group |
+| `sp.did_2x2`, `sp.ddd`, `sp.drdid`, `sp.rdbwselect` with a missing treatment, period or cluster | the row is dropped | none |
+| `sp.cic` with factor covariates | the estimate | none |
+| collinear regressors in `sp.clogit`, `sp.sureg`, `sp.biprobit`, `sp.truncreg`, `sp.betareg` | left out of `params`, listed in `model_info["omitted"]` | none |
+| `sp.liml(small=True, cluster=)` | wider limits, larger p-values | none |
+| `sp.sureg(method="iterative")` | estimates for outcomes in small units | none |
+| `sp.sureg(method=)` with a name that is not `"ols"`, `"fgls"` or `"iterative"` | refused; it ran the two-step fit | `method="fgls"` |
+| `sp.margins(alpha=)` after index models | limits at levels other than 95% | `alpha=0.05` |
+| `sp.margins(method="mem")` with an offset or exposure | the effect | none |
+| `sp.fepois`, `sp.feglm`: `conf_int`, `sp.lincom`, `sp.margins` | slightly narrower limits (normal, not t); joint tests keep F | none |
+| `sp.arima(vce="robust")`, `sp.statespace(vce="robust")` | standard errors times `sqrt(N / (N - 1))` | divide by that factor |
+| `sp.cox(weights_as="frequency", robust="hc0")` | standard errors | `weights_as="sampling"` |
+
+Estimates and standard errors not named here are unchanged.
+
 ## 1.61.0 → next: ⚠️ results no longer depend on how the frame is laid out (2026-12-23)
 
 Nothing changes for a frame with a default index, no missing values and the row

@@ -12,45 +12,85 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | Function | Cells | estimate | se | vcov | joint_test | diagnostic | interval | Fully covered |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `aipw` | 512 | 32 / 512 | 17 / 512 | -- | -- | -- | -- | 17 / 512 |
+| `arima` | 3072 | 66 / 3072 | 52 / 3072 | -- | -- | -- | 33 / 3072 | 52 / 3072 |
+| `augsynth` | 96 | 14 / 96 | 0 / 96 | -- | -- | -- | -- | 0 / 96 |
+| `bacon_decomposition` | 12 | 6 / 12 | -- | -- | -- | -- | -- | 6 / 12 |
+| `betareg` | 80 | 80 / 80 | 45 / 80 | -- | -- | -- | 24 / 80 | 45 / 80 |
+| `biprobit` | 5 | 5 / 5 | 5 / 5 | -- | -- | -- | 3 / 5 | 5 / 5 |
 | `callaway_santanna` | 69120 | 1380 / 69120 | 686 / 69120 | 1 / 69120 | 257 / 69120 | -- | -- | 686 / 69120 |
 | `causal_forest` | 96 | 0 / 96 | 0 / 96 | -- | -- | -- | -- | 0 / 96 |
+| `cic` | 3 | 3 / 3 | 0 / 3 | -- | -- | -- | -- | 0 / 3 |
+| `clogit` | 40 | 25 / 40 | 23 / 40 | -- | -- | -- | 15 / 40 | 23 / 40 |
+| `contrast` | 544320 | 429 / 544320 | 429 / 544320 | -- | -- | -- | 186 / 544320 | 186 / 544320 |
+| `cox` | 864 | 396 / 864 | 94 / 864 | -- | 50 / 864 | -- | 84 / 864 | 94 / 864 |
+| `ddd` | 80 | 18 / 80 | 12 / 80 | -- | -- | -- | 8 / 80 | 12 / 80 |
 | `did_2x2` | 80 | 20 / 80 | 20 / 80 | -- | -- | -- | 3 / 80 | 20 / 80 |
 | `did_imputation` | 240 | 36 / 240 | 13 / 240 | 1 / 240 | -- | -- | -- | 12 / 240 |
 | `did_multiplegt_dyn` | 18432 | 136 / 18432 | 37 / 18432 | 26 / 18432 | 36 / 18432 | -- | -- | 37 / 18432 |
 | `dml` | 15200 | 33 / 15200 | 30 / 15200 | -- | -- | -- | -- | 30 / 15200 |
+| `drdid` | 864 | 70 / 864 | 66 / 864 | -- | -- | -- | 1 / 864 | 66 / 864 |
 | `ebalance` | 16 | 10 / 16 | 3 / 16 | -- | -- | -- | -- | 3 / 16 |
 | `etwfe` | 128 | 16 / 128 | 16 / 128 | 3 / 128 | -- | -- | -- | 16 / 128 |
 | `etwfe_glm` | 2880 | 51 / 2880 | 36 / 2880 | -- | -- | -- | -- | 36 / 2880 |
+| `evalue` | 432 | 144 / 432 | -- | -- | -- | -- | 18 / 432 | 18 / 432 |
 | `event_study` | 1536 | 138 / 1536 | 138 / 1536 | 3 / 1536 | -- | -- | 3 / 1536 | 138 / 1536 |
 | `fast.feols` | 12 | 12 / 12 | 6 / 12 | -- | -- | -- | -- | 6 / 12 |
 | `feols` | 144 | 72 / 144 | 29 / 144 | -- | -- | -- | -- | 27 / 144 |
 | `g_computation` | 48 | 16 / 48 | 5 / 48 | -- | -- | -- | -- | 5 / 48 |
 | `gardner_did` | 64 | 24 / 64 | 7 / 64 | 1 / 64 | -- | -- | -- | 7 / 64 |
 | `glm` | 320 | 144 / 320 | 32 / 320 | -- | -- | -- | -- | 32 / 320 |
+| `gsynth` | 72 | 21 / 72 | 0 / 72 | -- | -- | -- | -- | 0 / 72 |
 | `heckman` | 12 | 9 / 12 | 6 / 12 | -- | -- | -- | -- | 6 / 12 |
 | `honest_did` | 116640 | -- | -- | -- | -- | 159 / 116640 | -- | 159 / 116640 |
+| `hurdle` | 30 | 15 / 30 | 15 / 30 | -- | -- | -- | 6 / 30 | 15 / 30 |
 | `ipw` | 480 | 28 / 480 | 12 / 480 | -- | -- | -- | -- | 12 / 480 |
 | `iv` | 448 | 224 / 448 | 63 / 448 | -- | 3 / 448 | 3 / 448 | -- | 63 / 448 |
 | `ivreg` | 448 | 224 / 448 | 63 / 448 | -- | 3 / 448 | 3 / 448 | -- | 63 / 448 |
+| `kaplan_meier` | 128 | 128 / 128 | 36 / 128 | -- | -- | -- | 18 / 128 | 36 / 128 |
+| `liml` | 40 | 30 / 40 | 21 / 40 | -- | -- | -- | 18 / 40 | 21 / 40 |
+| `lincom` | 1512 | 159 / 1512 | 159 / 1512 | -- | -- | -- | 98 / 1512 | 98 / 1512 |
+| `local_projections` | 16200 | 225 / 16200 | 23 / 16200 | -- | -- | -- | 6 / 16200 | 23 / 16200 |
 | `logit` | 20 | 10 / 20 | 10 / 20 | -- | 3 / 20 | -- | -- | 10 / 20 |
+| `lp_did` | 9600 | 126 / 9600 | 126 / 9600 | -- | -- | -- | 0 / 9600 | 126 / 9600 |
+| `margins` | 30523392 | 2613 / 30523392 | 2595 / 30523392 | -- | -- | -- | 957 / 30523392 | 957 / 30523392 |
+| `mccrary_test` | 4 | 2 / 4 | 2 / 4 | -- | -- | -- | -- | 2 / 4 |
+| `melogit` | 756 | 39 / 756 | 18 / 756 | -- | -- | -- | 15 / 756 | 18 / 756 |
+| `metalearner` | 240 | 48 / 240 | 48 / 240 | -- | -- | -- | -- | 48 / 240 |
+| `mixed` | 13608 | 243 / 13608 | 46 / 13608 | -- | -- | -- | 28 / 13608 | 43 / 13608 |
+| `mlogit` | 40 | 20 / 40 | 20 / 40 | -- | -- | -- | 12 / 40 | 20 / 40 |
 | `nbreg` | 12 | 9 / 12 | 7 / 12 | -- | -- | -- | -- | 7 / 12 |
+| `nlcom` | 1512 | 147 / 1512 | 147 / 1512 | -- | -- | -- | 49 / 1512 | 49 / 1512 |
 | `nnmatch` | 1920 | 17 / 1920 | 17 / 1920 | -- | -- | -- | -- | 17 / 1920 |
+| `oaxaca` | 20 | 20 / 20 | 16 / 20 | -- | -- | -- | 16 / 20 | 16 / 20 |
+| `ologit` | 5 | 5 / 5 | 5 / 5 | -- | -- | -- | 3 / 5 | 5 / 5 |
+| `oprobit` | 5 | 5 / 5 | 5 / 5 | -- | -- | -- | 3 / 5 | 5 / 5 |
 | `panel` | 144 | 99 / 144 | 46 / 144 | -- | 5 / 144 | -- | -- | 46 / 144 |
 | `poisson` | 20 | 15 / 20 | 12 / 20 | -- | 2 / 20 | -- | -- | 12 / 20 |
 | `ppmlhdfe` | 72 | 54 / 72 | 9 / 72 | -- | -- | -- | -- | 9 / 72 |
 | `probit` | 20 | 10 / 20 | 6 / 20 | -- | 2 / 20 | -- | -- | 6 / 20 |
 | `psm` | 3200 | 100 / 3200 | 29 / 3200 | -- | -- | -- | -- | 29 / 3200 |
 | `qreg` | 14 | 14 / 14 | 9 / 14 | 2 / 14 | -- | -- | -- | 9 / 14 |
+| `rdbwselect` | 1824768 | 294 / 1824768 | -- | -- | -- | -- | -- | 294 / 1824768 |
 | `rddensity` | 2 | 1 / 2 | 1 / 2 | -- | -- | 1 / 2 | -- | 1 / 2 |
 | `rdrobust` | 25920 | 159 / 25920 | 159 / 25920 | -- | -- | -- | -- | 159 / 25920 |
 | `regress` | 28 | 28 / 28 | 26 / 28 | -- | 5 / 28 | 1 / 28 | -- | 26 / 28 |
+| `rifreg` | 40 | 11 / 40 | 11 / 40 | -- | -- | -- | -- | 11 / 40 |
 | `sdid` | 288 | 60 / 288 | 27 / 288 | -- | -- | -- | -- | 27 / 288 |
+| `sensemakr` | 144 | 108 / 144 | 108 / 144 | -- | -- | 24 / 144 | 9 / 144 | 9 / 144 |
+| `stacked_did` | 9216 | 116 / 9216 | 116 / 9216 | -- | -- | -- | 48 / 9216 | 116 / 9216 |
 | `sun_abraham` | 108 | 63 / 108 | 63 / 108 | 6 / 108 | -- | -- | 4 / 108 | 63 / 108 |
+| `sureg` | 24 | 18 / 24 | 18 / 24 | -- | -- | 4 / 24 | 16 / 24 | 18 / 24 |
+| `survreg` | 1440 | 170 / 1440 | 68 / 1440 | -- | -- | -- | 48 / 1440 | 68 / 1440 |
 | `synth` | 12 | 3 / 12 | 1 / 12 | -- | -- | -- | -- | 3 / 12 |
+| `test` | 5040 | -- | -- | -- | 118 / 5040 | -- | -- | 118 / 5040 |
 | `tmle` | 672 | 41 / 672 | 37 / 672 | -- | -- | -- | -- | 37 / 672 |
 | `tobit` | 36 | 18 / 36 | 13 / 36 | -- | -- | -- | -- | 13 / 36 |
+| `truncreg` | 20 | 15 / 20 | 15 / 20 | 3 / 20 | -- | -- | 9 / 20 | 15 / 20 |
+| `var` | 108 | 24 / 108 | 13 / 108 | -- | -- | -- | 10 / 108 | 13 / 108 |
 | `xtabond` | 88704 | 74 / 88704 | 42 / 88704 | -- | -- | 20 / 88704 | -- | 42 / 88704 |
 | `xtdpdsys` | 72576 | 30 / 72576 | 18 / 72576 | -- | -- | 8 / 72576 | -- | 18 / 72576 |
+| `zinb` | 20 | 10 / 20 | 10 / 20 | -- | -- | -- | 6 / 20 | 10 / 20 |
+| `zip_model` | 10 | 10 / 10 | 10 / 10 | -- | -- | -- | 6 / 10 | 10 / 10 |
 
 `--` means no artifact compares that output for the function at all. `Fully covered` counts cells whose primary outputs all have reference evidence.
 
@@ -62,6 +102,18 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | `aipw` | estimate | 0 | 0 | 0 | 0 | 480 |
 | `aipw` | se | 0 | 0 | 0 | 0 | 495 |
+| `arima` | estimate | 0 | 0 | 0 | 0 | 3006 |
+| `arima` | se | 0 | 0 | 0 | 0 | 3020 |
+| `arima` | interval | 0 | 0 | 0 | 0 | 3039 |
+| `augsynth` | estimate | 0 | 0 | 0 | 0 | 82 |
+| `augsynth` | se | 0 | 0 | 0 | 0 | 96 |
+| `bacon_decomposition` | estimate | 0 | 0 | 0 | 0 | 6 |
+| `betareg` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `betareg` | se | 0 | 0 | 0 | 0 | 35 |
+| `betareg` | interval | 0 | 0 | 0 | 0 | 56 |
+| `biprobit` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `biprobit` | se | 0 | 0 | 0 | 0 | 0 |
+| `biprobit` | interval | 0 | 0 | 0 | 0 | 2 |
 | `callaway_santanna` | estimate | 0 | 0 | 0 | 0 | 67740 |
 | `callaway_santanna` | se | 0 | 4 | 0 | 0 | 68430 |
 | `callaway_santanna` | coverage | 0 | 0 | 1 | 0 | 69119 |
@@ -70,6 +122,21 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `causal_forest` | estimate | 3 | 0 | 0 | 0 | 93 |
 | `causal_forest` | se | 0 | 1 | 0 | 0 | 95 |
 | `causal_forest` | coverage | 0 | 0 | 1 | 0 | 95 |
+| `cic` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `cic` | se | 0 | 2 | 0 | 0 | 1 |
+| `clogit` | estimate | 0 | 0 | 0 | 0 | 15 |
+| `clogit` | se | 0 | 0 | 0 | 0 | 17 |
+| `clogit` | interval | 0 | 0 | 0 | 0 | 25 |
+| `contrast` | estimate | 0 | 0 | 0 | 0 | 543891 |
+| `contrast` | se | 0 | 0 | 0 | 0 | 543891 |
+| `contrast` | interval | 0 | 0 | 0 | 0 | 544134 |
+| `cox` | estimate | 0 | 0 | 0 | 0 | 468 |
+| `cox` | se | 0 | 0 | 0 | 0 | 770 |
+| `cox` | joint_test | 0 | 0 | 0 | 0 | 814 |
+| `cox` | interval | 0 | 0 | 0 | 0 | 780 |
+| `ddd` | estimate | 0 | 0 | 0 | 0 | 62 |
+| `ddd` | se | 0 | 0 | 0 | 3 | 65 |
+| `ddd` | interval | 0 | 0 | 0 | 4 | 68 |
 | `did_2x2` | estimate | 0 | 0 | 0 | 0 | 60 |
 | `did_2x2` | se | 0 | 0 | 0 | 0 | 60 |
 | `did_2x2` | interval | 0 | 0 | 0 | 0 | 77 |
@@ -83,6 +150,9 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `dml` | estimate | 0 | 0 | 0 | 0 | 15167 |
 | `dml` | se | 0 | 0 | 0 | 3 | 15167 |
 | `dml` | coverage | 0 | 0 | 3 | 0 | 15197 |
+| `drdid` | estimate | 0 | 0 | 0 | 0 | 794 |
+| `drdid` | se | 0 | 2 | 0 | 2 | 794 |
+| `drdid` | interval | 0 | 0 | 0 | 0 | 863 |
 | `ebalance` | estimate | 0 | 0 | 0 | 0 | 6 |
 | `ebalance` | se | 0 | 0 | 0 | 3 | 10 |
 | `etwfe` | estimate | 0 | 0 | 0 | 0 | 112 |
@@ -90,6 +160,8 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `etwfe` | vcov | 0 | 0 | 0 | 0 | 125 |
 | `etwfe_glm` | estimate | 0 | 0 | 0 | 0 | 2829 |
 | `etwfe_glm` | se | 0 | 0 | 0 | 4 | 2840 |
+| `evalue` | estimate | 0 | 0 | 0 | 0 | 288 |
+| `evalue` | interval | 0 | 0 | 0 | 0 | 414 |
 | `event_study` | estimate | 0 | 0 | 0 | 0 | 1398 |
 | `event_study` | se | 0 | 0 | 0 | 0 | 1398 |
 | `event_study` | vcov | 0 | 0 | 0 | 0 | 1533 |
@@ -106,9 +178,14 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `gardner_did` | vcov | 0 | 0 | 0 | 0 | 63 |
 | `glm` | estimate | 0 | 0 | 0 | 0 | 176 |
 | `glm` | se | 0 | 0 | 0 | 0 | 288 |
+| `gsynth` | estimate | 0 | 3 | 0 | 0 | 48 |
+| `gsynth` | se | 0 | 1 | 0 | 0 | 71 |
 | `heckman` | estimate | 0 | 0 | 0 | 0 | 3 |
 | `heckman` | se | 0 | 0 | 0 | 0 | 6 |
 | `honest_did` | diagnostic | 0 | 30 | 0 | 105 | 116346 |
+| `hurdle` | estimate | 0 | 0 | 0 | 0 | 15 |
+| `hurdle` | se | 0 | 0 | 0 | 0 | 15 |
+| `hurdle` | interval | 0 | 0 | 0 | 3 | 21 |
 | `ipw` | estimate | 0 | 0 | 0 | 0 | 452 |
 | `ipw` | se | 0 | 0 | 0 | 0 | 468 |
 | `iv` | estimate | 0 | 0 | 0 | 0 | 224 |
@@ -121,13 +198,57 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `ivreg` | coverage | 0 | 0 | 1 | 0 | 447 |
 | `ivreg` | diagnostic | 0 | 0 | 0 | 0 | 445 |
 | `ivreg` | joint_test | 0 | 0 | 0 | 0 | 445 |
+| `kaplan_meier` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `kaplan_meier` | se | 0 | 0 | 0 | 0 | 92 |
+| `kaplan_meier` | interval | 0 | 0 | 0 | 0 | 110 |
+| `liml` | estimate | 0 | 0 | 0 | 0 | 10 |
+| `liml` | se | 0 | 0 | 0 | 2 | 17 |
+| `liml` | coverage | 0 | 0 | 1 | 0 | 39 |
+| `liml` | interval | 0 | 0 | 0 | 0 | 22 |
+| `lincom` | estimate | 0 | 0 | 0 | 0 | 1353 |
+| `lincom` | se | 0 | 0 | 0 | 0 | 1353 |
+| `lincom` | interval | 0 | 0 | 0 | 4 | 1410 |
+| `local_projections` | estimate | 0 | 0 | 0 | 0 | 15975 |
+| `local_projections` | se | 0 | 0 | 0 | 0 | 16177 |
+| `local_projections` | interval | 0 | 0 | 0 | 0 | 16194 |
 | `logit` | estimate | 0 | 0 | 0 | 0 | 10 |
 | `logit` | se | 0 | 0 | 0 | 0 | 10 |
 | `logit` | joint_test | 0 | 0 | 0 | 0 | 17 |
+| `lp_did` | estimate | 0 | 0 | 0 | 0 | 9474 |
+| `lp_did` | se | 0 | 0 | 0 | 0 | 9474 |
+| `lp_did` | interval | 0 | 5 | 0 | 6 | 9589 |
+| `margins` | estimate | 0 | 0 | 0 | 0 | 30520779 |
+| `margins` | se | 0 | 0 | 0 | 12 | 30520785 |
+| `margins` | interval | 0 | 0 | 0 | 0 | 30522435 |
+| `mccrary_test` | estimate | 0 | 0 | 0 | 0 | 2 |
+| `mccrary_test` | se | 0 | 0 | 0 | 0 | 2 |
+| `melogit` | estimate | 0 | 0 | 0 | 0 | 717 |
+| `melogit` | se | 0 | 0 | 0 | 0 | 738 |
+| `melogit` | interval | 0 | 0 | 0 | 0 | 741 |
+| `metalearner` | estimate | 0 | 0 | 0 | 0 | 192 |
+| `metalearner` | se | 0 | 0 | 0 | 0 | 192 |
+| `mixed` | estimate | 0 | 0 | 0 | 0 | 13365 |
+| `mixed` | se | 0 | 0 | 0 | 0 | 13562 |
+| `mixed` | interval | 0 | 0 | 0 | 0 | 13580 |
+| `mlogit` | estimate | 0 | 0 | 0 | 0 | 20 |
+| `mlogit` | se | 0 | 0 | 0 | 0 | 20 |
+| `mlogit` | interval | 0 | 0 | 0 | 0 | 28 |
 | `nbreg` | estimate | 0 | 0 | 0 | 0 | 3 |
 | `nbreg` | se | 0 | 0 | 0 | 0 | 5 |
+| `nlcom` | estimate | 0 | 0 | 0 | 0 | 1365 |
+| `nlcom` | se | 0 | 0 | 0 | 0 | 1365 |
+| `nlcom` | interval | 0 | 0 | 0 | 0 | 1463 |
 | `nnmatch` | estimate | 0 | 0 | 0 | 0 | 1903 |
 | `nnmatch` | se | 0 | 0 | 0 | 0 | 1903 |
+| `oaxaca` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `oaxaca` | se | 0 | 0 | 0 | 0 | 4 |
+| `oaxaca` | interval | 0 | 0 | 0 | 0 | 4 |
+| `ologit` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `ologit` | se | 0 | 0 | 0 | 0 | 0 |
+| `ologit` | interval | 0 | 0 | 0 | 0 | 2 |
+| `oprobit` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `oprobit` | se | 0 | 0 | 0 | 0 | 0 |
+| `oprobit` | interval | 0 | 0 | 0 | 0 | 2 |
 | `panel` | estimate | 0 | 0 | 0 | 0 | 45 |
 | `panel` | se | 0 | 0 | 0 | 0 | 98 |
 | `panel` | joint_test | 0 | 0 | 0 | 1 | 138 |
@@ -144,6 +265,7 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `qreg` | estimate | 0 | 0 | 0 | 0 | 0 |
 | `qreg` | se | 0 | 0 | 0 | 0 | 5 |
 | `qreg` | vcov | 0 | 0 | 0 | 0 | 12 |
+| `rdbwselect` | estimate | 0 | 0 | 0 | 0 | 1824474 |
 | `rddensity` | estimate | 0 | 0 | 0 | 0 | 1 |
 | `rddensity` | se | 0 | 0 | 0 | 0 | 1 |
 | `rddensity` | diagnostic | 0 | 0 | 0 | 0 | 1 |
@@ -155,26 +277,56 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `regress` | coverage | 0 | 0 | 1 | 0 | 27 |
 | `regress` | diagnostic | 0 | 0 | 0 | 0 | 27 |
 | `regress` | joint_test | 0 | 0 | 0 | 0 | 23 |
+| `rifreg` | estimate | 0 | 0 | 0 | 1 | 28 |
+| `rifreg` | se | 0 | 0 | 0 | 1 | 28 |
 | `sdid` | estimate | 0 | 0 | 0 | 0 | 228 |
 | `sdid` | se | 0 | 11 | 0 | 0 | 250 |
 | `sdid` | coverage | 0 | 0 | 1 | 0 | 287 |
+| `sensemakr` | estimate | 0 | 0 | 0 | 0 | 36 |
+| `sensemakr` | se | 0 | 0 | 0 | 0 | 36 |
+| `sensemakr` | diagnostic | 0 | 0 | 0 | 0 | 120 |
+| `sensemakr` | interval | 0 | 0 | 0 | 0 | 135 |
+| `stacked_did` | estimate | 0 | 0 | 0 | 0 | 9100 |
+| `stacked_did` | se | 0 | 0 | 0 | 0 | 9100 |
+| `stacked_did` | interval | 0 | 0 | 0 | 0 | 9168 |
 | `sun_abraham` | estimate | 0 | 0 | 0 | 0 | 45 |
 | `sun_abraham` | se | 0 | 0 | 0 | 0 | 45 |
 | `sun_abraham` | coverage | 0 | 0 | 2 | 0 | 106 |
 | `sun_abraham` | vcov | 0 | 0 | 0 | 0 | 102 |
 | `sun_abraham` | interval | 0 | 0 | 0 | 0 | 104 |
+| `sureg` | estimate | 0 | 0 | 0 | 0 | 6 |
+| `sureg` | se | 0 | 0 | 0 | 0 | 6 |
+| `sureg` | diagnostic | 0 | 0 | 0 | 0 | 20 |
+| `sureg` | interval | 0 | 0 | 0 | 0 | 8 |
+| `survreg` | estimate | 0 | 0 | 0 | 0 | 1270 |
+| `survreg` | se | 0 | 0 | 0 | 0 | 1372 |
+| `survreg` | interval | 0 | 0 | 0 | 0 | 1392 |
 | `synth` | estimate | 0 | 0 | 0 | 1 | 8 |
 | `synth` | se | 0 | 0 | 0 | 0 | 11 |
+| `test` | joint_test | 0 | 0 | 0 | 0 | 4922 |
 | `tmle` | estimate | 0 | 0 | 0 | 0 | 631 |
 | `tmle` | se | 0 | 0 | 0 | 2 | 633 |
 | `tobit` | estimate | 0 | 0 | 0 | 0 | 18 |
 | `tobit` | se | 0 | 0 | 0 | 0 | 23 |
+| `truncreg` | estimate | 0 | 0 | 0 | 0 | 5 |
+| `truncreg` | se | 0 | 0 | 0 | 0 | 5 |
+| `truncreg` | vcov | 0 | 0 | 0 | 0 | 17 |
+| `truncreg` | interval | 0 | 0 | 0 | 0 | 11 |
+| `var` | estimate | 0 | 0 | 0 | 0 | 84 |
+| `var` | se | 0 | 0 | 0 | 0 | 95 |
+| `var` | interval | 0 | 0 | 0 | 0 | 98 |
 | `xtabond` | estimate | 0 | 0 | 0 | 0 | 88630 |
 | `xtabond` | se | 0 | 0 | 0 | 0 | 88662 |
 | `xtabond` | diagnostic | 0 | 0 | 0 | 0 | 88684 |
 | `xtdpdsys` | estimate | 0 | 0 | 0 | 0 | 72546 |
 | `xtdpdsys` | se | 0 | 0 | 0 | 0 | 72558 |
 | `xtdpdsys` | diagnostic | 0 | 0 | 0 | 0 | 72568 |
+| `zinb` | estimate | 0 | 0 | 0 | 0 | 10 |
+| `zinb` | se | 0 | 0 | 0 | 0 | 10 |
+| `zinb` | interval | 0 | 0 | 0 | 0 | 14 |
+| `zip_model` | estimate | 0 | 0 | 0 | 0 | 0 |
+| `zip_model` | se | 0 | 0 | 0 | 0 | 0 |
+| `zip_model` | interval | 0 | 0 | 0 | 0 | 4 |
 
 ## Artifacts per function
 
@@ -193,6 +345,101 @@ Dimensions: `estimand` in {ate, att}; `cross_fit` in {true, false}; `se_method` 
 | T2 | estimate, se | estimand=ate; cross_fit=false; se_method=influence; outcome_model=linear; propensity=logit; trim=inactive; weights=none; cluster=none | `tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py` | `sp.aipw(...)` |
 
 `se_method` is ignored for estimate: the point estimate is computed before, and independently of, the variance estimator
+
+### `arima`
+
+Dimensions: `method` in {statespace, innovations_mle, css, condition}; `vce` in {opg, oim, robust}; `seasonal` in {none, set}; `differenced` in {false, true}; `deterministic` in {none, const, drift, other}; `exog` in {none, set}; `order` in {fixed, selected}; `boxcox` in {none, set}; `boundary` in {interior, adopt}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=none; differenced=false; deterministic=const; exog=none/set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=statespace; vce=oim; seasonal=none; differenced=false; deterministic=const; exog=none/set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=css; vce=oim; seasonal=none; differenced=false; deterministic=const; exog=none/set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=condition; vce=oim/opg/robust; seasonal=none; differenced=false; deterministic=const; exog=none/set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=innovations_mle; vce=oim/opg/robust; seasonal=none; differenced=false; deterministic=const; exog=none/set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=none; differenced=false; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=statespace; vce=oim; seasonal=none; differenced=false; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=css; vce=oim; seasonal=none; differenced=false; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=condition; vce=oim/opg/robust; seasonal=none; differenced=false; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=innovations_mle; vce=oim/opg/robust; seasonal=none; differenced=false; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=none; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=statespace; vce=oim; seasonal=none; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=css; vce=oim; seasonal=none; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=condition; vce=oim/opg/robust; seasonal=none; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=none; differenced=true; deterministic=drift; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=set; differenced=false; deterministic=const; exog=set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=statespace; vce=oim; seasonal=set; differenced=false; deterministic=const; exog=set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=css; vce=oim; seasonal=set; differenced=false; deterministic=const; exog=set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=set; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=statespace; vce=oim; seasonal=set; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=css; vce=oim; seasonal=set; differenced=true; deterministic=none; exog=none; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se, interval | method=statespace; vce=oim/opg/robust; seasonal=none; differenced=true; deterministic=none; exog=set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=statespace; vce=oim; seasonal=none; differenced=true; deterministic=none; exog=set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+| T2 | estimate, se | method=css; vce=oim; seasonal=none; differenced=true; deterministic=none; exog=set; order=fixed; boxcox=none; boundary=interior | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.arima(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+### `augsynth`
+
+Dimensions: `ridge` in {cv, fixed, none}; `scm` in {true, false}; `fixedeff` in {false, true}; `covariates` in {none, set}; `treated` in {one, several}; `code_path` in {native, r}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate | ridge=cv; scm=true; fixedeff=false; covariates=none; treated=one; code_path=native | `tests/r_parity/18_augsynth.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=cv/fixed/none; scm=true; fixedeff=false; covariates=none; treated=several; code_path=native | `tests/reference_parity/test_synth_family_R_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=cv; scm=true; fixedeff=true; covariates=none; treated=one; code_path=native | `tests/reference_parity/test_synth_family_R_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=fixed; scm=true; fixedeff=false; covariates=set; treated=one; code_path=native | `tests/reference_parity/test_synth_family_R_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=cv; scm=true; fixedeff=false; covariates=set; treated=several; code_path=native | `tests/reference_parity/test_synth_family_R_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=none; scm=true; fixedeff=true; covariates=set; treated=several; code_path=native | `tests/reference_parity/test_synth_family_R_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=cv/fixed/none; scm=true; fixedeff=false; covariates=none; treated=one; code_path=native | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=none; scm=true; fixedeff=true; covariates=none; treated=one; code_path=native | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=cv; scm=true; fixedeff=true; covariates=none; treated=several; code_path=native | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.augsynth(` |
+| T2 | estimate | ridge=cv; scm=true; fixedeff=false/true; covariates=set; treated=one; code_path=native | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.augsynth(` |
+
+### `bacon_decomposition`
+
+Dimensions: `panel` in {balanced, drop_units, observed_rows}; `covariates` in {none, set}; `weights` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate | panel=balanced; covariates=none; weights=none | `tests/r_parity/20_bacon.py` | `sp.bacon_decomposition(` |
+| T2 | estimate | panel=balanced; covariates=set; weights=none | `tests/reference_parity/test_bacon_controls_R_parity.py` | `sp.bacon_decomposition(` |
+| T2 | estimate | panel=balanced; covariates=none/set; weights=set | `tests/reference_parity/test_bacon_weights_Stata_parity.py` | `sp.bacon_decomposition(` |
+| T2 | estimate | panel=observed_rows; covariates=none; weights=none | `tests/reference_parity/test_bacon_ddtiming_Stata_parity.py` | `sp.bacon_decomposition(` |
+| T2 | estimate | panel=drop_units; covariates=none; weights=none | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.bacon_decomposition(` |
+
+### `betareg`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `link` in {logit, probit, cloglog, loglog}; `precision` in {constant, modelled}; `information` in {observed, expected}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; link=logit; precision=constant; information=observed | `tests/r_parity/61_betareg.py` | `sp.betareg(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust; link=logit; precision=constant; information=observed | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.betareg(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; link=cloglog/logit/loglog/probit; precision=constant/modelled; information=observed | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.betareg(...)` |
+| T2 | estimate, se | vce=hc0/hc1; link=cloglog/logit/loglog/probit; precision=constant/modelled; information=observed | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.betareg(...)` |
+| T2 | estimate, se | vce=classical; link=cloglog/logit; precision=modelled; information=expected | `tests/reference_parity/test_betareg_information_parity.py` | `sp.betareg(...)` |
+| T2 | estimate, se | vce=classical; link=loglog/probit; precision=constant; information=expected | `tests/reference_parity/test_betareg_information_parity.py` | `sp.betareg(...)` |
+| T2 | se | vce=classical; link=cloglog/logit; precision=modelled; information=observed | `tests/reference_parity/test_betareg_information_parity.py` | `sp.betareg(...)` |
+| T2 | se | vce=classical; link=loglog/probit; precision=constant; information=observed | `tests/reference_parity/test_betareg_information_parity.py` | `sp.betareg(...)` |
+| T2 | estimate, se | vce=classical; link=logit; precision=constant; information=expected | `tests/reference_parity/test_betareg_information_parity.py` | `sp.betareg(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+`information` is ignored for estimate: the information matrix enters the covariance only
+
+### `biprobit`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical | `tests/r_parity/91_biprobit.py` | `sp.biprobit(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.biprobit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.biprobit(...)` |
+| T2 | estimate, se | vce=hc0/hc1 | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.biprobit(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
 ### `callaway_santanna`
 
@@ -253,6 +500,113 @@ Dimensions: `treatment` in {binary, continuous}; `trees` in {100, 200, 300, 500,
 | T3 | estimate | treatment=binary; trees=2000/500/8000; tuning=grf_defaults; design=iid | `tests/reference_parity/test_grf_seed_mc_equivalence.py` | `sp.causal_forest(...).average_treatment_effect()` |
 | S | estimate, se | treatment=binary; trees=2000; tuning=grf_defaults; design=iid | `tests/r_parity/13_causal_forest.py` | `sp.causal_forest(n_estimators=2000)` |
 | B | coverage | treatment=binary; trees=2000; tuning=grf_defaults; design=iid | `tests/coverage_monte_carlo/results_b1000/coverage_b1000.json` | `sp.causal_question(design='causal_forest')` |
+
+### `cic`
+
+Dimensions: `covariates` in {none, linear, factor}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate | covariates=none | `tests/r_parity/74_cic.py` | `sp.cic(` |
+| T2 | estimate | covariates=none | `tests/reference_parity/test_cic_qte_parity.py` | `sp.cic(` |
+| T2 | estimate | covariates=factor/linear/none | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.cic(` |
+| S | se | covariates=linear/none | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.cic(` |
+
+### `clogit`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `layout` in {long, alternatives}; `positives` in {one, several}; `dropped_groups` in {none, some}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; layout=long; positives=one; dropped_groups=none | `tests/r_parity/46_clogit.py` | `sp.clogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; layout=long; positives=one; dropped_groups=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; layout=long; positives=one; dropped_groups=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; layout=long; positives=one; dropped_groups=some | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; layout=long; positives=one; dropped_groups=some | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; layout=long; positives=several; dropped_groups=some | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; layout=long; positives=several; dropped_groups=some | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; layout=alternatives; positives=one; dropped_groups=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; layout=alternatives; positives=one; dropped_groups=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; layout=long; positives=several; dropped_groups=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+| T2 | estimate, se | vce=classical; layout=long; positives=several; dropped_groups=some | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.clogit(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+### `contrast`
+
+Dimensions: `fit` in {ols, iv, iv_large, logit, probit, poisson, nbreg, glm_logit, glm_poisson, panel_fe, feols, fepois, feglm_logit, other}; `vce` in {classical, robust, hc2, hc3, cluster, twoway, twoway_per_term, cr2, other}; `weights` in {none, analytic, sampling, frequency}; `offset` in {none, exposure, offset}; `operator` in {reference, other_reference, adjacent, grand_mean, other}; `effect` in {difference, ratio, odds_ratio, other}; `within` in {none, within, interaction}; `subset` in {none, set}; `level` in {95, 90, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; operator=reference; effect=difference; within=none; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; operator=adjacent/grand_mean; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.contrast(` |
+| T2 | estimate, se | fit=ols; vce=classical/cluster/robust; weights=none; offset=none; operator=adjacent/reference; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_r2_postest_parity.py` | `sp.contrast(` |
+| T2 | estimate, se | fit=ols; vce=classical; weights=none; offset=none; operator=other_reference; effect=difference; within=none; subset=none; level=95 | `tests/reference_parity/test_r2_postest_parity.py` | `sp.contrast(` |
+| T2 | estimate, se | fit=logit/ols; vce=classical; weights=none; offset=none; operator=reference; effect=difference; within=none; subset=none/set; level=95 | `tests/reference_parity/test_barrett_causal_inference_in_r_parity.py` | `sp.contrast(` |
+| T2 | estimate, se, interval | fit=logit; vce=classical; weights=none; offset=none; operator=reference; effect=odds_ratio/ratio; within=none; subset=none; level=95 | `tests/reference_parity/test_barrett_causal_inference_in_r_parity.py` | `sp.contrast(` |
+
+`level` is ignored for estimate, se: alpha only sets the critical value of the limits (the p-value does not depend on it either)
+
+### `cox`
+
+Dimensions: `ties` in {efron, breslow, exact}; `strata` in {none, set}; `entry` in {none, set}; `vce` in {model, robust, cluster, survey}; `ssc` in {none, r, stata}; `weights` in {none, frequency, sampling}; `tvc` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval, joint_test | ties=breslow/efron; strata=none/set; entry=none/set; vce=model; ssc=none; weights=none; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval, joint_test | ties=breslow/efron; strata=none/set; entry=none/set; vce=model; ssc=none; weights=frequency; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval, joint_test | ties=breslow/efron; strata=none/set; entry=none/set; vce=cluster/robust; ssc=r; weights=none/sampling; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval, joint_test | ties=exact; strata=none/set; entry=none; vce=model; ssc=none; weights=none; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval | ties=exact; strata=none/set; entry=none/set; vce=model; ssc=none; weights=none; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval | ties=breslow/efron; strata=none/set; entry=none/set; vce=model; ssc=none; weights=none; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval | ties=breslow/efron; strata=none/set; entry=none/set; vce=cluster/robust; ssc=stata; weights=none; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval | ties=breslow; strata=none/set; entry=none/set; vce=model; ssc=none; weights=frequency; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval | ties=breslow; strata=none/set; entry=none/set; vce=cluster/robust; ssc=stata; weights=frequency/sampling; tvc=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=breslow/efron; strata=none; entry=none; vce=cluster/robust; ssc=r; weights=sampling; tvc=none | `tests/reference_parity/test_survival_weighted_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=exact; strata=none; entry=none; vce=model; ssc=none; weights=none; tvc=none | `tests/reference_parity/test_gaps_epi_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=efron; strata=none; entry=none; vce=survey; ssc=none; weights=none; tvc=none | `tests/reference_parity/test_survey_causal_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=breslow/efron; strata=none; entry=none; vce=model; ssc=none; weights=none; tvc=set | `tests/reference_parity/test_cox_tvc_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=efron; strata=none; entry=set; vce=model; ssc=none; weights=none; tvc=set | `tests/reference_parity/test_cox_tvc_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=breslow/efron; strata=none; entry=none; vce=robust; ssc=stata; weights=none; tvc=set | `tests/reference_parity/test_cox_tvc_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=breslow; strata=none; entry=none; vce=robust; ssc=r; weights=none; tvc=set | `tests/reference_parity/test_cox_tvc_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=efron; strata=set; entry=none; vce=cluster; ssc=r/stata; weights=none; tvc=set | `tests/reference_parity/test_cox_tvc_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se | ties=breslow; strata=none; entry=none; vce=robust; ssc=stata; weights=sampling; tvc=set | `tests/reference_parity/test_cox_tvc_parity.py` | `sp.cox(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+`ssc` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+### `ddd`
+
+Dimensions: `method` in {3wfe, dr, reg, ipw}; `vce` in {classical, hc1, cluster, analytic, bootstrap}; `covariates` in {none, set}; `weights` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | method=3wfe; vce=hc1; covariates=none; weights=set | `tests/reference_parity/test_did2x2_ddd_weighted_robust_parity.py` | `sp.ddd(` |
+| T2 | estimate, se, interval | method=3wfe; vce=classical/hc1; covariates=none/set; weights=none/set | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.ddd(` |
+| T2 | estimate, se | method=3wfe; vce=cluster; covariates=none/set; weights=none/set | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.ddd(` |
+| T4 | interval | method=3wfe; vce=cluster; covariates=none/set; weights=none/set | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.ddd(` |
+| T2 | estimate | method=dr/ipw/reg; vce=analytic; covariates=set; weights=none | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.ddd(` |
+| T4 | se | method=dr/ipw/reg; vce=analytic; covariates=set; weights=none | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.ddd(` |
+| T2 | estimate | method=dr/ipw/reg; vce=bootstrap; covariates=none; weights=none | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.ddd(` |
 
 ### `did_2x2`
 
@@ -367,6 +721,30 @@ Dimensions: `model` in {plr, irm, pliv, iivm}; `score` in {partialling out, iv-t
 | T4 | se | model=plr; score=iv-type/partialling out; learners=linear; n_folds=5; n_rep=>1; ipw=n/a | `tests/reference_parity/test_dml_options_doubleml_parity.py` | `sp.dml(df, model='plr', n_rep=3)` |
 | T4 | se | model=irm; score=ate; learners=linear; n_folds=5; n_rep=>1; ipw=trim0.01 | `tests/reference_parity/test_dml_options_doubleml_parity.py` | `sp.dml(df, model='irm', n_rep=3)` |
 
+### `drdid`
+
+Dimensions: `estimator` in {dr_imp, dr_trad, dr_imp_1, dr_trad_1, ipw_std, ipw, ipw_cells, reg, twfe}; `data` in {panel, rc}; `covariates` in {none, set}; `weights` in {none, set}; `vce` in {influence, cluster}; `variance_convention` in {none, delta, reference}; `trimming` in {default, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | estimator=dr_imp; data=panel; covariates=set; weights=none; vce=influence; variance_convention=none; trimming=default | `tests/r_parity/38_drdid.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_imp/dr_trad/ipw/ipw_std/reg/twfe; data=panel; covariates=set; weights=none; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_drdid_family_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_imp/dr_imp_1/ipw/ipw_std/reg/twfe; data=rc; covariates=set; weights=none; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_drdid_family_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_trad/dr_trad_1; data=rc; covariates=set; weights=none; vce=influence; variance_convention=reference; trimming=default | `tests/reference_parity/test_drdid_family_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_imp/dr_trad/ipw/ipw_std/reg; data=panel; covariates=none/set; weights=none/set; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=twfe; data=panel; covariates=set; weights=none/set; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T2 | estimate | estimator=twfe; data=panel; covariates=none; weights=none/set; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T4 | se | estimator=twfe; data=panel; covariates=none; weights=none/set; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=twfe; data=panel; covariates=none; weights=none/set; vce=cluster; variance_convention=none; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_imp/dr_imp_1/ipw/ipw_std/reg/twfe; data=rc; covariates=none/set; weights=none/set; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_trad/dr_trad_1; data=rc; covariates=none/set; weights=none/set; vce=influence; variance_convention=reference; trimming=default | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_imp/dr_trad/ipw/ipw_std/reg; data=panel; covariates=set; weights=none; vce=cluster/influence; variance_convention=none; trimming=default | `tests/reference_parity/test_drdid_cluster_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_imp/ipw/ipw_std/reg; data=rc; covariates=set; weights=none; vce=cluster/influence; variance_convention=none; trimming=default | `tests/reference_parity/test_drdid_cluster_parity.py` | `sp.drdid(` |
+| T2 | estimate, se | estimator=dr_trad; data=rc; covariates=set; weights=none; vce=cluster/influence; variance_convention=reference; trimming=default | `tests/reference_parity/test_drdid_cluster_parity.py` | `sp.drdid(` |
+| T2 | estimate | estimator=ipw_cells; data=rc; covariates=set; weights=none; vce=influence; variance_convention=none; trimming=other | `tests/reference_parity/test_drdid_cluster_parity.py` | `sp.drdid(` |
+| T2 | estimate | estimator=ipw_cells; data=rc; covariates=none; weights=none; vce=influence; variance_convention=none; trimming=default | `tests/reference_parity/test_drdid_cluster_parity.py` | `sp.drdid(` |
+| S | se | estimator=ipw_cells; data=rc; covariates=set; weights=none; vce=cluster/influence; variance_convention=none; trimming=other | `tests/reference_parity/test_drdid_cluster_parity.py` | `sp.drdid(` |
+
 ### `ebalance`
 
 Dimensions: `moments` in {1, 2, 3, mixed}; `dof_adjust` in {true, false}; `vce` in {mestimation, naive}.
@@ -432,6 +810,33 @@ Dimensions: `family` in {poisson, logit, gaussian}; `cgroup` in {notyet, nevertr
 | T2 | estimate, se | family=poisson; cgroup=notyet; fe=unit; hettype=event/timecohort; scale=link; response_se=profile; controls=none; xvar=set; weights=none | `tests/reference_parity/test_etwfe_poisson_jwdid_parity.py` | `sp.etwfe(df, family='poisson', fe='unit', scale='link', ...)` |
 | T2 | estimate, se | family=poisson; cgroup=nevertreated; fe=unit; hettype=timecohort; scale=link; response_se=profile; controls=none; xvar=set; weights=none | `tests/reference_parity/test_etwfe_poisson_jwdid_parity.py` | `sp.etwfe(df, family='poisson', fe='unit', scale='link', ...)` |
 | T2 | estimate, se | family=gaussian; cgroup=nevertreated/notyet; fe=unit; hettype=timecohort; scale=link; response_se=profile; controls=set; xvar=none; weights=none | `tests/reference_parity/test_etwfe_linear_jwdid_parity.py` | `sp.etwfe(df, y, group, time, first_treat, fe='unit' | hettype=...)` |
+
+### `evalue`
+
+Dimensions: `measure` in {rr, or, hr, md, ols, diff}; `rare` in {na, true, false}; `limits` in {ci, se, none}; `true` in {null, set}; `level` in {na, 95, 90, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate | measure=rr; rare=na; limits=none; true=null; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=rr; rare=na; limits=se; true=null; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=rr; rare=na; limits=ci; true=set; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=or; rare=false/true; limits=se; true=null; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=or; rare=false; limits=ci; true=null/set; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate | measure=or; rare=false; limits=none; true=null; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=hr; rare=false/true; limits=se; true=null; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=hr; rare=false; limits=ci; true=null/set; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate | measure=hr; rare=false; limits=none; true=null; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=md; rare=na; limits=se; true=null/set; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate | measure=md; rare=na; limits=none; true=null; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=ols; rare=na; limits=se; true=null/set; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate | measure=ols; rare=na; limits=none; true=null; level=na | `tests/reference_parity/test_scope_post_parity.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=rr; rare=na; limits=ci; true=null/set; level=na | `tests/r_parity/23_evalue.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=hr/or; rare=false/true; limits=ci; true=null; level=na | `tests/r_parity/23_evalue.py` | `sp.evalue(` |
+| T2 | estimate, interval | measure=md/ols; rare=na; limits=se; true=null; level=na | `tests/r_parity/23_evalue.py` | `sp.evalue(` |
+
+`limits` is ignored for estimate: the point E-value does not use the standard error or the interval
+
+`level` is ignored for estimate: nor the level of the interval
 
 ### `event_study`
 
@@ -536,6 +941,20 @@ Dimensions: `family_link` in {gaussian_identity, gaussian_log, binomial_logit, b
 
 `information` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
+### `gsynth`
+
+Dimensions: `treated` in {one, several, staggered}; `factors` in {cv, fixed}; `covariates` in {none, set}; `inference` in {none, placebo, bootstrap}; `code_path` in {native, r}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate | treated=one; factors=cv; covariates=none; inference=placebo; code_path=native | `tests/r_parity/19_gsynth.py` | `sp.gsynth(` |
+| T2 | estimate | treated=several; factors=fixed; covariates=none/set; inference=none; code_path=native | `tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py` | `sp.gsynth(` |
+| T2 | estimate | treated=one/staggered; factors=fixed; covariates=set; inference=none; code_path=native | `tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py` | `sp.gsynth(` |
+| S | estimate, se | treated=several; factors=cv; covariates=set; inference=bootstrap; code_path=native | `tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py` | `sp.gsynth(` |
+| T2 | estimate | treated=one/staggered; factors=fixed; covariates=none; inference=none; code_path=native | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.gsynth(` |
+
+`inference` is ignored for estimate: the ATT is computed before the placebo or bootstrap draws
+
 ### `heckman`
 
 Dimensions: `method` in {twostep, ml}; `vce` in {classical, robust, cluster}; `weights` in {none, set}.
@@ -574,6 +993,21 @@ Dimensions: `restriction` in {smoothness, relative_magnitude, smoothness_relativ
 | T2 | diagnostic | restriction=relative_magnitude/smoothness_relative_magnitude; shape=monotone/none/sign; interval=arp_conditional; code_path=native; target=average/single; window=full; alpha=0.05; m_grid=positive/zero/zero_only; rm_grid=honestdid; source=moments | `tests/reference_parity/test_honest_restrictions_R_parity.py` | `sp.honest_did_from_moments(` |
 | T4 | diagnostic | restriction=smoothness; shape=monotone/none/sign; interval=arp_c_f; code_path=native; target=single; window=full; alpha=0.05; m_grid=positive/zero/zero_only; rm_grid=honestdid; source=moments | `tests/reference_parity/test_honest_restrictions_R_parity.py` | `sp.honest_did_from_moments(` |
 | S | diagnostic | restriction=relative_magnitude/smoothness/smoothness_relative_magnitude; shape=none/sign; interval=arp_c_lf; code_path=native; target=single; window=full; alpha=0.05; m_grid=positive/zero/zero_only; rm_grid=honestdid; source=moments | `tests/reference_parity/test_honest_restrictions_R_parity.py` | `sp.honest_did_from_moments(` |
+
+### `hurdle`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `count_model` in {poisson, negbin, nb1}; `dispersion` in {interior, boundary}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | vce=classical/cluster; count_model=nb1/negbin/poisson; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.hurdle(...)` |
+| T2 | estimate, se | vce=hc0/hc1/robust; count_model=nb1/negbin/poisson; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.hurdle(...)` |
+| T4 | interval | vce=robust; count_model=nb1/negbin/poisson; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.hurdle(...)` |
+| T2 | estimate, se | vce=classical/cluster/hc0/hc1; count_model=poisson; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.hurdle(...)` |
+| T2 | estimate, se | vce=classical; count_model=negbin; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.hurdle(...)` |
+| T2 | estimate | vce=classical; count_model=poisson; dispersion=interior | `tests/reference_parity/test_glm_ext_parity.py` | `sp.hurdle(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
 ### `ipw`
 
@@ -664,6 +1098,98 @@ Dimensions: `estimator` in {2sls, liml, fuller, gmm}; `vce` in {classical, hc0, 
 
 `vce` is ignored for estimate: the least-squares / k-class point estimate is computed before, and independently of, the covariance estimator
 
+### `kaplan_meier`
+
+Dimensions: `vce` in {greenwood, ij, xie_liu, survey}; `conf_type` in {plain, log, log-log, none}; `entry` in {none, set}; `weights` in {none, set}; `cluster` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | vce=greenwood; conf_type=log/log-log/plain; entry=none/set; weights=none; cluster=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=greenwood; conf_type=log/log-log/plain; entry=none; weights=set; cluster=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=ij; conf_type=log/log-log/plain; entry=none; weights=set; cluster=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=ij; conf_type=log/log-log/plain; entry=none; weights=none; cluster=set | `tests/reference_parity/test_scope_survival_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=greenwood; conf_type=log-log; entry=none/set; weights=none; cluster=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=greenwood; conf_type=log-log; entry=none; weights=set; cluster=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=ij; conf_type=plain; entry=none; weights=none; cluster=none | `tests/reference_parity/test_survival_weighted_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se, interval | vce=ij; conf_type=log-log; entry=none/set; weights=set; cluster=set | `tests/reference_parity/test_survival_weighted_parity.py` | `sp.kaplan_meier(...)` |
+| T2 | estimate, se | vce=survey; conf_type=log; entry=none; weights=none; cluster=none | `tests/reference_parity/test_survey_causal_parity.py` | `sp.kaplan_meier(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+`cluster` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+`conf_type` is ignored for estimate, se: the transformation enters the limits only; std_err is the standard error of S(t) for every conf_type
+
+### `liml`
+
+Dimensions: `vce` in {classical, hc0, hc1, cluster, many_weak}; `fuller` in {none, set}; `small` in {true, false}; `identification` in {just, over}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; fuller=none; small=true; identification=over | `tests/r_parity/59_liml.py` | `sp.liml(...)` |
+| T2 | estimate, se | vce=classical/cluster/hc1; fuller=none; small=true; identification=over | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/hc1; small=true; fuller=none; identification=just/over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/hc0; small=false; fuller=none; identification=just/over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se | vce=hc0; small=true; fuller=none; identification=just/over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/hc1; small=true; fuller=set; identification=over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/hc0; small=false; fuller=set; identification=over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se | vce=hc0; small=true; fuller=set; identification=over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se | vce=classical; fuller=set; small=true; identification=over | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.liml(...)` |
+| T2 | estimate, se | vce=classical; fuller=none/set; small=true; identification=over | `tests/test_liml_many_weak_se.py` | `sp.liml(...)` |
+| T4 | se | vce=many_weak; fuller=none/set; small=true; identification=over | `tests/test_liml_many_weak_se.py` | `sp.liml(...)` |
+| B | coverage | vce=many_weak; fuller=none; small=true; identification=over | `tests/test_liml_many_weak_se.py` | `sp.liml(...)` |
+
+`vce` is ignored for estimate: the k-class estimate does not use the covariance estimator
+
+`small` is ignored for estimate: small changes divisors and reference distributions only
+
+### `lincom`
+
+Dimensions: `fit` in {ols, iv, iv_large, logit, probit, poisson, nbreg, glm_logit, glm_poisson, panel_fe, feols, fepois, feglm_logit, other}; `vce` in {classical, robust, hc2, hc3, cluster, twoway, twoway_per_term, cr2, other}; `weights` in {none, analytic, sampling, frequency}; `level` in {95, 90, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=panel_fe; vce=classical/cluster; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=feols; vce=classical/cluster/robust; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se | fit=ols; vce=cr2/twoway_per_term; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T4 | interval | fit=ols; vce=cr2/twoway_per_term; weights=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+| T2 | estimate, se, interval | fit=feglm_logit/fepois; vce=classical/cluster; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.lincom(` |
+
+`level` is ignored for estimate, se: alpha only sets the critical value of the limits (the p-value does not depend on it either)
+
+### `local_projections`
+
+Dimensions: `design` in {direct, direct_no_auto_lag, linear, iv, cholesky, state_direct, state_cholesky, panel, panel_iv}; `vce` in {hac, robust, ols, cluster, driscoll_kraay}; `dfk` in {unset, true, false}; `common_sample` in {false, true}; `cumulative` in {false, true}; `trend` in {0, 1, 2}; `panel_effect` in {not_a_panel, individual, time, twoways, none}; `diff_shock` in {false, true}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | design=direct; vce=hac; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se, interval | design=linear; vce=hac/ols/robust; dfk=false/true; common_sample=true; cumulative=false; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=linear; vce=hac/robust; dfk=unset; common_sample=true; cumulative=false; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=linear; vce=hac; dfk=unset; common_sample=false; cumulative=false/true; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=iv; vce=hac; dfk=unset; common_sample=false; cumulative=false; trend=0/1; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=iv; vce=ols; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=cholesky; vce=hac; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/r_parity/34_lp.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=state_direct; vce=hac; dfk=unset; common_sample=false; cumulative=false; trend=0/1; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=state_cholesky; vce=hac; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=not_a_panel; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=panel; vce=ols; dfk=unset; common_sample=false; cumulative=true; trend=0; panel_effect=individual; diff_shock=true | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=panel; vce=cluster; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=individual/none; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=panel; vce=driscoll_kraay; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=twoways; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+| T2 | estimate, se | design=panel_iv; vce=ols; dfk=unset; common_sample=false; cumulative=false; trend=0; panel_effect=individual; diff_shock=false | `tests/reference_parity/test_ts_causal_parity.py` | `sp.local_projections(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+`dfk` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
 ### `logit`
 
 Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `weights` in {none, set}; `perfect_prediction` in {drop, keep}.
@@ -682,6 +1208,256 @@ Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `weights` in {none,
 
 `vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
+### `lp_did`
+
+Dimensions: `design` in {absorbing, spells, spells_first, first, one_off}; `clean_controls` in {not_yet_treated, never_treated, stabilized}; `covariates` in {none, controls, lags, absorb, mixed}; `reweight` in {false, true}; `weights` in {none, set}; `baseline` in {last, mean}; `fixed_sample` in {false, true}; `cluster` in {unit, other}; `time_fe` in {true, false}; `inference` in {analytic, bootstrap}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/r_parity/83_lpdid.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/r_parity/92_lpdid_nonabsorbing.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=never_treated/not_yet_treated/stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_nonabsorbing_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=never_treated/not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_nonabsorbing_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells_first; clean_controls=stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_nonabsorbing_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_nonabsorbing_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=controls; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=controls; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=controls; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=lags; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=lags; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=lags; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=absorb; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=absorb; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=absorb; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=mixed; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=mixed; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=mixed; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=lags; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=lags; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=lags; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=absorb; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=absorb; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=absorb; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=mixed; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=mixed; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=mixed; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=lags; reweight=false; weights=none; baseline=mean; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=none; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=controls; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=controls; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=controls; reweight=true; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=controls; reweight=true; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_covariates_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=never_treated/not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=true; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_fixed_sample_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=never_treated/not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=true; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_fixed_sample_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells_first; clean_controls=stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=true; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_fixed_sample_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=one_off; clean_controls=never_treated/not_yet_treated/stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=true; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_fixed_sample_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=mean; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_pre_mean_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=none; reweight=false; weights=none; baseline=mean; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_pre_mean_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=mean; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_pre_mean_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=one_off; clean_controls=not_yet_treated/stabilized; covariates=none; reweight=false; weights=none; baseline=mean; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_pre_mean_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=never_treated/not_yet_treated; covariates=none; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_reweight_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=controls; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_reweight_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=none; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=other/unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_reweight_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=none; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_reweight_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=one_off; clean_controls=stabilized; covariates=none; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_reweight_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=one_off; clean_controls=never_treated/not_yet_treated/stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_lp_did_one_off_stata.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=never_treated/not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T4 | interval | design=absorbing; clean_controls=never_treated/not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T4 | interval | design=absorbing; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=absorbing; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T4 | interval | design=absorbing; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=first; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T4 | interval | design=first; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=unit; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T2 | estimate, se | design=spells; clean_controls=stabilized; covariates=controls; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| T4 | interval | design=spells; clean_controls=stabilized; covariates=controls; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=analytic | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.lp_did(` |
+| S | interval | design=spells; clean_controls=stabilized; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=bootstrap | `tests/reference_parity/test_lp_did_bootstrap_stata.py` | `sp.lp_did(` |
+| S | interval | design=spells; clean_controls=stabilized; covariates=none; reweight=false; weights=set; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=bootstrap | `tests/reference_parity/test_lp_did_bootstrap_stata.py` | `sp.lp_did(` |
+| S | interval | design=spells; clean_controls=stabilized; covariates=lags; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=bootstrap | `tests/reference_parity/test_lp_did_bootstrap_stata.py` | `sp.lp_did(` |
+| S | interval | design=spells; clean_controls=stabilized; covariates=none; reweight=true; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=bootstrap | `tests/reference_parity/test_lp_did_bootstrap_stata.py` | `sp.lp_did(` |
+| S | interval | design=first; clean_controls=not_yet_treated; covariates=none; reweight=false; weights=none; baseline=last; fixed_sample=false; cluster=other; time_fe=true; inference=bootstrap | `tests/reference_parity/test_lp_did_bootstrap_stata.py` | `sp.lp_did(` |
+
+`inference` is ignored for estimate, se: the wild bootstrap replaces the p-values and limits only (asserted in test_lp_did_bootstrap_stata.py)
+
+### `margins`
+
+Dimensions: `fit` in {ols, iv, iv_large, logit, probit, poisson, nbreg, glm_logit, glm_poisson, panel_fe, feols, fepois, feglm_logit, mlogit, ologit, oprobit, tobit, heckman, ivprobit, heckprobit, svy_logit, svy_poisson, other}; `vce` in {classical, robust, hc2, hc3, cluster, twoway, twoway_per_term, cr2, other}; `weights` in {none, analytic, sampling, frequency}; `offset` in {none, exposure, offset}; `slope` in {dydx, eyex, eydx, dyex}; `method` in {ame, mem}; `at` in {none, set}; `term` in {continuous, interacted, transformed, factor}; `predict` in {default, xb, e, ystar, pr, pr_fixedasf, ycond, yexpected, psel, pcond, p11, p10, p01, p00, expression, other}; `variance` in {delta, unconditional}; `subset` in {none, set}; `level` in {95, 90, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; slope=dydx; method=ame; at=set; term=interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; offset=exposure/offset; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; slope=dydx; method=ame; at=set; term=interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; offset=offset; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=mem; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=set; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; slope=dyex/eydx/eyex; method=ame; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; slope=eyex; method=mem; at=none; term=continuous/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; offset=none; slope=eydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=panel_fe; vce=classical/cluster; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=feols; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/ols/poisson/probit; vce=cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=unconditional; subset=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=logit/probit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_postestimation_stata_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=logit/ols; vce=classical; weights=none; offset=none; slope=dydx; method=ame/mem; at=none; term=transformed; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_margins_ext_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=ols; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=set; term=transformed; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_margins_ext_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=glm_poisson; vce=classical; weights=none; offset=exposure; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_margins_ext_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=logit/probit; vce=classical; weights=none; offset=none; slope=dydx; method=mem; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_r2_postest_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=logit/ols/probit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=set; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/reference_parity/test_r2_postest_parity.py` | `sp.margins(` |
+| T2 | estimate, se | fit=logit; vce=robust; weights=none; offset=none; slope=eydx; method=mem; at=none; term=factor; predict=default; variance=delta; subset=none; level=95 | `tests/test_b6_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=ols; vce=robust; weights=none; offset=none; slope=eydx; method=ame; at=set; term=factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/test_b6_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=svy_logit/svy_poisson; vce=other; weights=sampling; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor/interacted; predict=default; variance=delta; subset=none; level=95 | `tests/test_b6_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=svy_logit/svy_poisson; vce=other; weights=sampling; offset=none; slope=dydx; method=ame; at=set; term=interacted; predict=default; variance=delta; subset=none; level=95 | `tests/test_b6_margins_stata.py` | `sp.margins(` |
+| T2 | estimate | fit=ols; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=factor; predict=default; variance=delta; subset=set; level=95 | `tests/reference_parity/test_barrett_causal_inference_in_r_parity.py` | `sp.margins(` |
+| T2 | estimate | fit=fepois; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/test_margins_fe_delta.py` | `sp.margins(` |
+| T2 | estimate | fit=fepois; vce=cluster; weights=sampling; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/test_margins_fe_delta.py` | `sp.margins(` |
+| T4 | se | fit=fepois; vce=classical/cluster/robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/test_margins_fe_delta.py` | `sp.margins(` |
+| T4 | se | fit=fepois; vce=cluster; weights=sampling; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default; variance=delta; subset=none; level=95 | `tests/test_margins_fe_delta.py` | `sp.margins(` |
+| T2 | estimate, se | fit=mlogit; vce=classical; weights=none; offset=none; slope=dydx; method=ame/mem; at=none; term=continuous/factor; predict=default; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=ologit/oprobit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor; predict=default; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=tobit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor; predict=default/e/pr/ystar; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=heckman; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default/psel/ycond/yexpected; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=ivprobit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default/pr_fixedasf/xb; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate | fit=ivprobit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=pr; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=heckprobit; vce=classical; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous; predict=default/p00/p01/p10/p11/pcond/psel; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=tobit; vce=robust; weights=none; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor; predict=e; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+| T2 | estimate, se | fit=tobit; vce=robust; weights=sampling; offset=none; slope=dydx; method=ame; at=none; term=continuous/factor; predict=e; variance=delta; subset=none; level=95 | `tests/test_ldv_margins_stata.py` | `sp.margins(` |
+
+`level` is ignored for estimate, se: alpha only sets the critical value of the limits (the p-value does not depend on it either)
+
+### `mccrary_test`
+
+Dimensions: `bandwidth` in {rule, user}; `bin_width` in {rule, user}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | bandwidth=rule; bin_width=rule | `tests/reference_parity/test_rd_iv_rd_R_parity.py` | `sp.mccrary_test(` |
+| T2 | estimate, se | bandwidth=user; bin_width=user | `tests/reference_parity/test_rd_iv_rd_R_parity.py` | `sp.mccrary_test(` |
+
+### `melogit`
+
+Dimensions: `layout` in {one_level, nested, crossed}; `random` in {intercept, unstructured, diagonal, identity, slopes_only, none, other}; `vce` in {oim, robust, cluster}; `integration` in {laplace, agq_2_to_14, agq_15_up}; `outcome` in {binary, binomial}; `offset` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | layout=one_level; random=diagonal/intercept/unstructured; vce=cluster/oim/robust; integration=agq_15_up; outcome=binary; offset=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate, se, interval | layout=one_level; random=diagonal/intercept/unstructured; vce=oim; integration=agq_15_up; outcome=binomial; offset=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate, se, interval | layout=one_level; random=diagonal/intercept/unstructured; vce=oim; integration=laplace; outcome=binary; offset=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate, se | layout=one_level; random=diagonal/intercept/unstructured; vce=oim; integration=laplace; outcome=binary; offset=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate, se | layout=one_level; random=intercept; vce=oim; integration=agq_2_to_14; outcome=binary; offset=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate, se | layout=nested; random=intercept; vce=oim; integration=agq_15_up; outcome=binary; offset=none | `tests/reference_parity/test_glmm_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate, se | layout=nested; random=intercept; vce=oim; integration=laplace; outcome=binary; offset=none | `tests/reference_parity/test_glmm_multilevel_parity.py` | `sp.melogit(...)` |
+| T2 | estimate | layout=crossed; random=intercept; vce=oim; integration=laplace; outcome=binary; offset=none | `tests/reference_parity/test_glmm_multilevel_parity.py` | `sp.melogit(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+### `metalearner`
+
+Dimensions: `learner` in {s, t, x, r, dr}; `treatment` in {binary, continuous}; `nuisance` in {default, linear, other}; `folds` in {default, supplied}; `weights` in {none, set}; `vce` in {iid, cluster}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | learner=dr/r/s/t/x; treatment=binary; nuisance=linear; folds=default/supplied; weights=none/set; vce=cluster/iid | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.metalearner(` |
+| T2 | estimate, se | learner=r; treatment=continuous; nuisance=linear; folds=default/supplied; weights=none/set; vce=cluster/iid | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.metalearner(` |
+
+### `mixed`
+
+Dimensions: `method` in {reml, ml}; `layout` in {one_level, nested, crossed}; `random` in {intercept, unstructured, diagonal, identity, slopes_only, none, other}; `vce` in {oim, robust, cluster}; `df` in {normal, kroger, kroger_firstorder}; `residuals` in {independent, exchangeable, ar1, ar, ma, banded, toeplitz, exponential, unstructured}; `residuals_by` in {none, set}; `residual_covariates` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | method=ml/reml; layout=one_level; random=diagonal/identity/intercept/unstructured; vce=oim; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=ml/reml; layout=crossed/nested; random=intercept; vce=oim; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=ml; layout=one_level; random=diagonal/identity/intercept/unstructured; vce=cluster/robust; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=ml; layout=nested; random=intercept; vce=cluster/robust; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=reml; layout=one_level; random=diagonal/identity/intercept/unstructured; vce=oim; df=kroger; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=reml; layout=crossed/nested; random=intercept; vce=oim; df=kroger; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=ml/reml; layout=one_level; random=diagonal/intercept/unstructured; vce=oim; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=ml/reml; layout=crossed/nested; random=intercept; vce=oim; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se, interval | method=reml; layout=one_level; random=diagonal/intercept/unstructured; vce=oim; df=kroger; residuals=independent; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_scope_multilevel_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=reml; layout=one_level; random=intercept; vce=oim; df=normal; residuals=independent; residuals_by=none; residual_covariates=none | `tests/r_parity/25_lmm.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=ml; layout=one_level; random=intercept; vce=oim; df=normal; residuals=ar/exponential/ma; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=reml; layout=one_level; random=intercept; vce=oim; df=normal; residuals=ar; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=ml; layout=one_level; random=none; vce=oim; df=normal; residuals=ar/banded/exponential/toeplitz; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=ml; layout=one_level; random=intercept; vce=cluster/robust; df=normal; residuals=ar1; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=ml; layout=one_level; random=none; vce=robust; df=normal; residuals=exchangeable/ma/unstructured; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | estimate, se | method=ml; layout=one_level; random=unstructured; vce=robust; df=normal; residuals=independent; residuals_by=set; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | se | method=reml; layout=one_level; random=intercept; vce=oim; df=kroger_firstorder; residuals=ar/exponential/ma/toeplitz; residuals_by=none; residual_covariates=none | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+| T2 | estimate | method=ml/reml; layout=one_level; random=intercept; vce=oim; df=normal; residuals=independent; residuals_by=none; residual_covariates=set | `tests/reference_parity/test_mixed_residuals_parity.py` | `sp.mixed(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+`df` is ignored for estimate: degrees of freedom enter after the fit
+
+### `mlogit`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `base` in {first, other}; `scale` in {coefficient, rrr}; `constraints` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; base=first; scale=coefficient; constraints=none | `tests/r_parity/44_mlogit.py` | `sp.mlogit(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust; base=first; scale=coefficient; constraints=none | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; base=first/other; scale=coefficient; constraints=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; base=first/other; scale=coefficient; constraints=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; base=first; scale=rrr; constraints=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; base=first; scale=rrr; constraints=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; base=first; scale=coefficient; constraints=set | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se | vce=hc0/hc1; base=first; scale=coefficient; constraints=set | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.mlogit(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust; base=first; scale=coefficient; constraints=set | `tests/reference_parity/test_discrete_choice_parity.py` | `sp.mlogit(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
 ### `nbreg`
 
 Dimensions: `vce` in {classical, robust, cluster}; `weights` in {none, set}; `dispersion` in {nb2, nb1}.
@@ -694,6 +1470,28 @@ Dimensions: `vce` in {classical, robust, cluster}; `weights` in {none, set}; `di
 | T1 | estimate, se | vce=classical; weights=set; dispersion=nb2 | `tests/reference_parity/test_count_weights_stata_parity.py` | `sp.nbreg(...)` |
 
 `vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+### `nlcom`
+
+Dimensions: `fit` in {ols, iv, iv_large, logit, probit, poisson, nbreg, glm_logit, glm_poisson, panel_fe, feols, fepois, feglm_logit, other}; `vce` in {classical, robust, hc2, hc3, cluster, twoway, twoway_per_term, cr2, other}; `weights` in {none, analytic, sampling, frequency}; `level` in {95, 90, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=ols; vce=classical/robust; weights=analytic/frequency; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=ols; vce=cluster/robust; weights=sampling; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=ols; vce=cr2/twoway_per_term; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=poisson; vce=classical; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=glm_logit; vce=classical; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=panel_fe; vce=classical/cluster; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=feols; vce=classical/cluster/robust; weights=none; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.nlcom(` |
+| T2 | estimate, se, interval | fit=logit/ols; vce=classical; weights=none; level=95 | `tests/reference_parity/test_design2_postest_parity.py` | `sp.nlcom(` |
+
+`level` is ignored for estimate, se: alpha only sets the critical value of the limits (the p-value does not depend on it either)
 
 ### `nnmatch`
 
@@ -716,6 +1514,50 @@ Dimensions: `estimand` in {att, ate}; `metric` in {mahalanobis, ivariance, eucli
 | T2 | estimate, se | estimand=ate; metric=mahalanobis; n_matches=4; exact=none; bias_adjust=none; vce=robust; vce_nn=3; caliper=none | `tests/reference_parity/test_psm_options_parity.py` | `sp.match(df, ..., method='nnmatch', vce_nn=3)` |
 | T2 | estimate, se | estimand=att; metric=mahalanobis; n_matches=4; exact=none; bias_adjust=none; vce=robust; vce_nn=2; caliper=set | `tests/reference_parity/test_psm_options_parity.py` | `sp.match(df, ..., method='nnmatch', caliper=3.0)` |
 | T2 | estimate, se | estimand=ate; metric=mahalanobis; n_matches=1; exact=none; bias_adjust=none; vce=robust; vce_nn=2; caliper=set | `tests/reference_parity/test_psm_options_parity.py` | `sp.match(df, ..., method='nnmatch', caliper=3.0)` |
+
+### `oaxaca`
+
+Dimensions: `reference` in {0, 1, pooled, cotton, reimers}; `means` in {fixed, stochastic}; `vce` in {robust, analytic}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | reference=0/1/cotton/reimers; means=fixed/stochastic; vce=analytic/robust | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.oaxaca(...)` |
+| T2 | estimate, se | reference=0/1/cotton/reimers; means=stochastic; vce=analytic | `tests/reference_parity/test_oaxaca_analytic_parity.py` | `sp.oaxaca(...)` |
+| T2 | estimate, se | reference=0/1/cotton/reimers; means=stochastic; vce=robust | `tests/reference_parity/test_gaps_econ_parity.py` | `sp.oaxaca(...)` |
+| T2 | estimate | reference=pooled; means=fixed; vce=robust | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.oaxaca(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+`means` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
+### `ologit`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical | `tests/r_parity/45_ologit.py` | `sp.ologit(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.ologit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.ologit(...)` |
+| T2 | estimate, se | vce=hc0/hc1 | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.ologit(...)` |
+| T2 | estimate, se | vce=classical/cluster/hc0/hc1 | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.ologit(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+### `oprobit`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical | `tests/r_parity/49_oprobit.py` | `sp.oprobit(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.oprobit(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.oprobit(...)` |
+| T2 | estimate, se | vce=hc0/hc1 | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.oprobit(...)` |
+| T2 | estimate, se | vce=classical/cluster/hc0/hc1 | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.oprobit(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust | `tests/reference_parity/test_oprobit_dummies_Stata_parity.py` | `sp.oprobit(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
 ### `panel`
 
@@ -831,6 +1673,37 @@ Dimensions: `vce` in {iid, robust, nid, kernel, ker, cluster, powell}; `weights`
 
 `vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
+### `rdbwselect`
+
+Dimensions: `bwselect` in {mserd, msetwo, msesum, msecomb1, msecomb2, cerrd, certwo, cersum, cercomb1, cercomb2, all}; `design` in {sharp, fuzzy}; `deriv` in {0, 1, 2}; `p` in {1, 2, 3, 4}; `kernel` in {triangular, epanechnikov, uniform}; `vce` in {nn, hc0, hc1, hc2, hc3, cr1, cr2, cr3}; `cluster` in {none, set}; `covariates` in {none, set}; `masspoints` in {adjust, check, off}; `tuning` in {default, q, nnmatch, scaleregul, stdvars, bwcheck, bwrestrict, several}; `release` in {4.0.0, 4.1.0, 4.1.1}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate | bwselect=cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=2/3; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=epanechnikov/uniform; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=set; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=cr1; cluster=set; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=1; p=2; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rdbwselect_iqr_pilot.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=cerrd/cersum/certwo/mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=cr1; cluster=set; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rd_cluster_cer_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=fuzzy/sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rdrobust_fuzzy_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=cerrd/mserd/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust/check/off; tuning=default; release=4.0.0 | `tests/reference_parity/test_rd_masspoints_R_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rd_nn_score_scale_R_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rd_nn_score_scale_R_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=stdvars; release=4.0.0 | `tests/reference_parity/test_rd_stdvars_ties_R_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=fuzzy; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=stdvars; release=4.0.0 | `tests/reference_parity/test_rd_stdvars_ties_R_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=epanechnikov/triangular/uniform; vce=cr1; cluster=set; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=2; kernel=epanechnikov/triangular/uniform; vce=nn; cluster=none; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=fuzzy; deriv=0; p=1; kernel=epanechnikov/triangular/uniform; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=hc0/hc1/hc2/hc3; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=cr1/cr2/cr3; cluster=set; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=fuzzy; deriv=0; p=1; kernel=triangular; vce=cr1; cluster=set; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=fuzzy/sharp; deriv=1; p=2; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=cr1; cluster=set; covariates=none; masspoints=off; tuning=default; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=all/cercomb1/cercomb2/cerrd/cersum/certwo/msecomb1/msecomb2/mserd/msesum/msetwo; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=nnmatch/q/scaleregul; release=4.0.0 | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.rdbwselect(` |
+
 ### `rddensity`
 
 Dimensions: `code_path` in {native, rddensity}.
@@ -908,6 +1781,18 @@ Dimensions: `vce` in {classical, hc0, hc1, hc2, hc3, hc4, cr1, cr2, cr3, cluster
 
 `vce` is ignored for estimate: the least-squares / k-class point estimate is computed before, and independently of, the covariance estimator
 
+### `rifreg`
+
+Dimensions: `statistic` in {quantile, mean, variance, std, log_var, iqr, gini, theil_t, theil_l, atkinson}; `quantile_convention` in {statspai, dineq, rifreg, not_used}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | statistic=atkinson/gini/log_var/mean/std/theil_l/theil_t/variance; quantile_convention=not_used | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.rifreg(...)` |
+| T2 | estimate, se | statistic=gini/variance; quantile_convention=not_used | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.rifreg(...)` |
+| T2 | estimate, se | statistic=quantile; quantile_convention=dineq/rifreg | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.rifreg(...)` |
+| T2 | estimate, se | statistic=iqr; quantile_convention=dineq | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.rifreg(...)` |
+| T4 | estimate, se | statistic=quantile; quantile_convention=statspai | `tests/reference_parity/test_scope_decomposition_parity.py` | `sp.rifreg(...)` |
+
 ### `sdid`
 
 Dimensions: `method` in {sdid, sc, did}; `se_method` in {placebo, bootstrap, jackknife, noinference}; `code_path` in {native, synthdid, r}; `interface` in {treated_unit, treat}; `design` in {block, staggered}; `covariates` in {none, projected}.
@@ -924,6 +1809,44 @@ Dimensions: `method` in {sdid, sc, did}; `se_method` in {placebo, bootstrap, jac
 | S | se | method=sdid; se_method=bootstrap/placebo; code_path=native; interface=treat; design=staggered; covariates=none | `tests/reference_parity/test_sdid_resampling_screen.py` | `sp.sdid(treat=...)` |
 
 `se_method` is ignored for estimate: the SE method resamples after the unit and time weights are solved; the ATT is unchanged
+
+### `sensemakr`
+
+Dimensions: `controls` in {numeric, factor, collinear, factor_collinear}; `benchmark` in {single, group, none}; `strength` in {one, multiple, ky}; `level` in {95, 90, 99, other}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, diagnostic, interval | controls=numeric; benchmark=single; strength=one; level=95/99 | `tests/reference_parity/test_scope_post_parity.py` | `sp.sensemakr(` |
+| T2 | estimate, se, diagnostic, interval | controls=numeric; benchmark=single; strength=multiple; level=90/95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.sensemakr(` |
+| T2 | estimate, se, diagnostic, interval | controls=numeric; benchmark=single; strength=ky; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.sensemakr(` |
+| T2 | estimate, se, diagnostic, interval | controls=numeric; benchmark=group; strength=multiple; level=90 | `tests/reference_parity/test_scope_post_parity.py` | `sp.sensemakr(` |
+| T2 | estimate, se, diagnostic, interval | controls=factor; benchmark=single; strength=multiple; level=90 | `tests/reference_parity/test_scope_post_parity.py` | `sp.sensemakr(` |
+| T2 | estimate, se, diagnostic, interval | controls=collinear; benchmark=single; strength=one; level=95 | `tests/reference_parity/test_scope_post_parity.py` | `sp.sensemakr(` |
+| T2 | diagnostic, interval | controls=factor; benchmark=single; strength=multiple; level=95 | `tests/reference_parity/test_sensemakr_factor_parity.py` | `sp.sensemakr(` |
+| T2 | estimate, se, diagnostic, interval | controls=numeric; benchmark=single; strength=one; level=95 | `tests/r_parity/22_sensemakr.py` | `sp.sensemakr(` |
+
+`level` is ignored for estimate, se, diagnostic: alpha enters the robustness value at alpha and the adjusted limits only
+
+`benchmark` is ignored for estimate, se: the treatment coefficient and its SE come from the regression, before any benchmark is read
+
+`strength` is ignored for estimate, se: as for benchmark
+
+### `stacked_did`
+
+Dimensions: `stack` in {cohorts, events, prebuilt}; `control_group` in {none, nevertreated, notyettreated, notyettreated_rows}; `spec` in {event_study, pooled}; `family` in {gaussian, poisson}; `controls` in {none, set}; `absorb` in {none, set}; `weights` in {none, set}; `cluster` in {unit, other, stack_x_unit, stack_x_other}; `aggregation` in {none, event_time, treated_obs}; `crit_dist` in {t, normal}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | stack=cohorts; control_group=nevertreated/notyettreated; spec=event_study; family=gaussian; controls=none; absorb=none; weights=none; cluster=unit; aggregation=event_time; crit_dist=t | `tests/r_parity/75_stacked.py` | `sp.stacked_did(` |
+| T2 | estimate, se, interval | stack=cohorts; control_group=nevertreated/notyettreated/notyettreated_rows; spec=event_study; family=gaussian; controls=none/set; absorb=none; weights=none/set; cluster=other/unit; aggregation=event_time; crit_dist=t | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.stacked_did(` |
+| T2 | estimate, se, interval | stack=cohorts; control_group=nevertreated/notyettreated/notyettreated_rows; spec=pooled; family=gaussian; controls=none/set; absorb=none; weights=none/set; cluster=other/unit; aggregation=none; crit_dist=t | `tests/reference_parity/test_scope_did2_options_parity.py` | `sp.stacked_did(` |
+| T2 | estimate, se | stack=cohorts; control_group=nevertreated; spec=event_study; family=gaussian; controls=set; absorb=none; weights=none; cluster=stack_x_unit/unit; aggregation=event_time/treated_obs; crit_dist=t | `tests/reference_parity/test_stacked_did_stackedev_Stata_parity.py` | `sp.stacked_did(` |
+| T2 | estimate, se | stack=prebuilt; control_group=none; spec=event_study; family=gaussian; controls=none; absorb=none; weights=none/set; cluster=unit; aggregation=event_time; crit_dist=t | `tests/reference_parity/test_stacked_did_prebuilt_weights_Stata_parity.py` | `sp.stacked_did(` |
+| T2 | estimate, se | stack=events; control_group=none; spec=event_study; family=gaussian; controls=none; absorb=none; weights=none/set; cluster=unit; aggregation=event_time; crit_dist=t | `tests/reference_parity/test_stacked_did_events_Stata_parity.py` | `sp.stacked_did(` |
+| T2 | estimate, se | stack=cohorts; control_group=notyettreated_rows; spec=pooled; family=poisson; controls=set; absorb=none/set; weights=none; cluster=other; aggregation=none; crit_dist=normal | `tests/reference_parity/test_stacked_ppml_Stata_parity.py` | `sp.stacked_did(` |
+| T2 | estimate, se | stack=cohorts; control_group=notyettreated_rows; spec=event_study; family=poisson; controls=set; absorb=none; weights=none; cluster=other; aggregation=event_time; crit_dist=normal | `tests/reference_parity/test_stacked_ppml_Stata_parity.py` | `sp.stacked_did(` |
+
+`crit_dist` is ignored for estimate, se: the critical value turns the SE into a p-value and limits; the coefficients and SEs are computed before it is chosen
 
 ### `sun_abraham`
 
@@ -946,6 +1869,43 @@ Dimensions: `control_group` in {nevertreated, lastcohort, control_cohort}; `aggr
 
 `crit_dist` is ignored for estimate, se, vcov: the critical value turns an SE into a p-value and an interval; coefficients and SEs are computed before it is chosen (asserted equal across parity= in tests/reference_parity/test_es_crit_parity.py)
 
+### `sureg`
+
+Dimensions: `method` in {fgls, iterative, ols}; `dfk` in {true, false}; `small` in {true, false}; `constraints` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | method=fgls; dfk=false; small=false; constraints=none | `tests/r_parity/60_sureg.py` | `sp.sureg(...)` |
+| T2 | estimate, se, interval | method=fgls/iterative; dfk=false/true; small=false/true; constraints=none/set | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.sureg(...)` |
+| T2 | diagnostic | method=fgls/iterative; dfk=false; small=false; constraints=none/set | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.sureg(...)` |
+| T2 | estimate, se | method=fgls/iterative; dfk=false/true; small=false; constraints=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.sureg(...)` |
+| T2 | estimate, se | method=ols; dfk=false; small=false; constraints=none | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.sureg(...)` |
+
+`small` is ignored for estimate, se: small replaces the normal distribution by t; coefficients and covariance stay
+
+### `survreg`
+
+Dimensions: `dist` in {weibull, exponential, lognormal, loglogistic, gompertz, ggamma}; `metric` in {aft, ph}; `vce` in {model, robust, cluster, streg, opg}; `entry` in {none, set}; `frailty` in {none, gamma, invgaussian}; `shared` in {none, set}; `ancillary` in {none, set}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | dist=exponential/weibull; metric=aft/ph; vce=cluster/model/robust; entry=none/set; frailty=none; shared=none; ancillary=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se, interval | dist=ggamma/loglogistic/lognormal; metric=aft; vce=cluster/model/robust; entry=none/set; frailty=none; shared=none; ancillary=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se, interval | dist=gompertz; metric=ph; vce=cluster/model/robust; entry=none/set; frailty=none; shared=none; ancillary=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se, interval | dist=exponential/loglogistic/lognormal/weibull; metric=aft; vce=model; entry=none; frailty=none; shared=none; ancillary=none | `tests/reference_parity/test_scope_survival_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=weibull; metric=aft; vce=model/robust; entry=none; frailty=gamma; shared=none; ancillary=none | `tests/reference_parity/test_survreg_streg_stata_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=weibull; metric=ph; vce=model; entry=none; frailty=gamma/invgaussian; shared=none; ancillary=none | `tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=weibull; metric=aft; vce=model; entry=none; frailty=invgaussian; shared=none; ancillary=none | `tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=exponential; metric=ph; vce=robust; entry=none; frailty=invgaussian; shared=none; ancillary=none | `tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=exponential; metric=ph; vce=model; entry=none; frailty=gamma; shared=set; ancillary=none | `tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py` | `sp.survreg(...)` |
+| T2 | estimate | dist=weibull; metric=ph; vce=model; entry=none; frailty=gamma/invgaussian; shared=set; ancillary=none | `tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=exponential/gompertz/weibull; metric=ph; vce=streg; entry=none; frailty=gamma/invgaussian; shared=set; ancillary=none | `tests/reference_parity/test_survreg_shared_streg_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=loglogistic/lognormal; metric=aft; vce=streg; entry=none; frailty=gamma; shared=set; ancillary=none | `tests/reference_parity/test_survreg_shared_streg_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=ggamma/lognormal/weibull; metric=aft; vce=model; entry=none; frailty=none; shared=none; ancillary=set | `tests/reference_parity/test_survreg_ggamma_parity.py` | `sp.survreg(...)` |
+| T2 | estimate, se | dist=gompertz/weibull; metric=ph; vce=model; entry=none; frailty=none; shared=none; ancillary=set | `tests/reference_parity/test_survreg_ggamma_parity.py` | `sp.survreg(...)` |
+
+`vce` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
+
 ### `synth`
 
 Dimensions: `v_method` in {equal, nested, regression}; `weights` in {unique, nonunique}; `code_path` in {native, synth}.
@@ -959,6 +1919,29 @@ Dimensions: `v_method` in {equal, nested, regression}; `weights` in {unique, non
 | T2 | estimate, se | v_method=equal; weights=unique; code_path=native | `tests/reference_parity/test_synth_basque_equal_v_parity.py` | `sp.synth(method='classic')` |
 | T4 | estimate | v_method=regression; weights=unique; code_path=native | `tests/reference_parity/test_synth_regression_v_stata.py` | `sp.synth(v_method='regression')` |
 | T4 | estimate | v_method=regression; weights=unique; code_path=native | `tests/reference_parity/test_synth2_stata_parity.py` | `sp.synth(method='classic', v_method='regression')` |
+
+### `test`
+
+Dimensions: `fit` in {ols, iv, iv_large, logit, probit, poisson, nbreg, glm_logit, glm_poisson, panel_fe, feols, fepois, feglm_logit, other}; `vce` in {classical, robust, hc2, hc3, cluster, twoway, twoway_per_term, cr2, other}; `weights` in {none, analytic, sampling, frequency}; `restriction` in {single, joint}; `mtest` in {none, noadjust, bonferroni, holm, sidak}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | joint_test | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=ols; vce=classical/robust; weights=analytic/frequency; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=ols; vce=cluster/robust; weights=sampling; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=ols; vce=cr2/twoway_per_term; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=logit/nbreg/poisson/probit; vce=classical/cluster/robust; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=logit/nbreg/poisson/probit; vce=classical; weights=frequency; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=logit/nbreg/poisson/probit; vce=cluster/robust; weights=sampling; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=poisson; vce=classical; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=glm_logit; vce=classical; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=iv/iv_large; vce=classical/cluster/robust; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=panel_fe; vce=classical/cluster; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=feols; vce=classical/cluster/robust; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=feglm_logit/fepois; vce=classical/cluster; weights=none; restriction=joint; mtest=none | `tests/reference_parity/test_scope_post_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=ols; vce=classical/cluster/hc2/hc3/robust; weights=none; restriction=joint/single; mtest=none | `tests/reference_parity/test_joint_wald_stata_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=logit/probit; vce=classical; weights=none; restriction=joint; mtest=none | `tests/reference_parity/test_r2_postest_parity.py` | `sp.test(` |
+| T2 | joint_test | fit=logit/ols; vce=classical; weights=none; restriction=joint/single; mtest=bonferroni/holm/noadjust/sidak | `tests/reference_parity/test_stata_mtest_stepwise_parity.py` | `sp.test(` |
 
 ### `tmle`
 
@@ -991,6 +1974,37 @@ Dimensions: `method` in {mle, scls}; `vce` in {classical, robust, cluster}; `wei
 | T2 | estimate | method=scls; vce=classical; weights=none; censoring=left | `tests/reference_parity/test_binary_r2_and_scls_parity.py` | `sp.tobit(...)` |
 
 `vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+### `truncreg`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `truncation` in {left, right, both, none}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; truncation=left | `tests/r_parity/62_truncreg.py` | `sp.truncreg(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust; truncation=left | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.truncreg(...)` |
+| T2 | estimate, se, vcov | vce=classical/cluster/robust; truncation=left | `tests/reference_parity/test_truncreg_vce_parity.py` | `sp.truncreg(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; truncation=left/right | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.truncreg(...)` |
+| T2 | estimate, se | vce=hc0/hc1; truncation=left/right | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.truncreg(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; truncation=both | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.truncreg(...)` |
+| T2 | estimate, se | vce=hc0/hc1; truncation=both | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.truncreg(...)` |
+| T1 | estimate, se | vce=classical; truncation=both | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.truncreg(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+### `var`
+
+Dimensions: `trend` in {c, n, ct}; `exog` in {none, contemporaneous, lagged}; `constraints` in {none, isure, noisure}; `se_df` in {stata, ml, r, unbiased}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se, interval | trend=c/ct/n; exog=none; constraints=none; se_df=stata/unbiased | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.var(...)` |
+| T2 | estimate, se, interval | trend=c; exog=contemporaneous; constraints=none; se_df=stata/unbiased | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.var(...)` |
+| T2 | estimate, se, interval | trend=c; exog=none; constraints=isure/noisure; se_df=stata | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.var(...)` |
+| T2 | estimate, se | trend=c/ct/n; exog=none; constraints=none; se_df=r | `tests/reference_parity/test_scope_timeseries_parity.py` | `sp.var(...)` |
+| T2 | estimate, se | trend=c; exog=none; constraints=none; se_df=r/stata | `tests/r_parity/33_var.py` | `sp.var(...)` |
+
+`se_df` is ignored for estimate: the point estimate is computed before, and independently of, the covariance estimator
 
 ### `xtabond`
 
@@ -1061,6 +2075,33 @@ Dimensions: `model` in {system_h3_iv_both, system_h3_iv_diff, system_h3_no_iv, s
 | T1 | estimate | model=system_h3_iv_both; steps=onestep; robust=true; cluster=unit; transform=fd; collapse=false; gmm_window=default; regressors=x; lags=1; panel=gap_free | `tests/reference_parity/test_dynpanel_abdata_parity.py` | `sp.xtdpdsys(...)` |
 
 `robust` is ignored for estimate: the coefficients are solved before, and independently of, the choice between the classical and the robust / Windmeijer variance (robust= only switches the reported VCE)
+
+### `zinb`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `inflate` in {covariates, constant}; `dispersion` in {interior, boundary}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; inflate=covariates; dispersion=interior | `tests/r_parity/64_zinb.py` | `sp.zinb(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust; inflate=covariates; dispersion=interior | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.zinb(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; inflate=constant/covariates; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.zinb(...)` |
+| T2 | estimate, se | vce=hc0/hc1; inflate=constant/covariates; dispersion=interior | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.zinb(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
+
+### `zip_model`
+
+Dimensions: `vce` in {classical, robust, hc0, hc1, cluster}; `inflate` in {covariates, constant}.
+
+| Kind | Outputs | Configuration run | Artifact | Entry point |
+| --- | --- | --- | --- | --- |
+| T2 | estimate, se | vce=classical; inflate=covariates | `tests/r_parity/63_zip.py` | `sp.zip_model(...)` |
+| T2 | estimate, se | vce=classical/cluster/robust; inflate=covariates | `tests/reference_parity/test_vce_grammar_stata_parity.py` | `sp.zip_model(...)` |
+| T2 | estimate, se, interval | vce=classical/cluster/robust; inflate=constant/covariates | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.zip_model(...)` |
+| T2 | estimate, se | vce=hc0/hc1; inflate=constant/covariates | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.zip_model(...)` |
+| T2 | estimate, se | vce=classical/cluster/hc0/hc1; inflate=covariates | `tests/reference_parity/test_ldv2_options_parity.py` | `sp.zip_model(...)` |
+
+`vce` is ignored for estimate: the maximum-likelihood point estimate is computed before, and independently of, the covariance estimator
 
 ## Option-level Stata fixtures
 

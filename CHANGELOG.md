@@ -6,6 +6,46 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+**Everyday options compared with Stata and R one by one.** `sp.validation_scope`
+says which option combinations of an estimator have been compared, and for
+which outputs. It covered 40 estimators and covers 80 now. Running the options
+nobody had compared found the errors below.
+
+- `sp.did_2x2` and `sp.ddd`: a treatment column that is 1 only after the
+  change (group times period) equals its own interaction, and half the effect
+  was reported. The call is refused with the reason. The column must mark the
+  treated group in every period.
+- `sp.ddd` and `sp.drdid` on repeated cross-sections counted a row with a
+  missing treatment as a control. `sp.did_2x2`, `sp.ddd` and `sp.rdbwselect`
+  kept rows without a cluster. These rows leave the sample. A redundant
+  covariate no longer uses up a degree of freedom.
+- `sp.rdplot(cluster=)` stopped with a shape error when a cluster was missing.
+  It leaves the row out.
+- `sp.cic` with factor covariates left the fixed effects of each cell in the
+  adjusted outcome.
+- `sp.clogit`, `sp.sureg`, `sp.biprobit`, `sp.truncreg` and `sp.betareg` leave
+  out collinear regressors with a note, as Stata does. `sp.clogit` split the
+  coefficient between them (0.161 where Stata reports 0.807), and the others
+  gave missing standard errors.
+- `sp.liml(small=True, cluster=)` uses `t(G - 1)`. It used `t(N - K)`, so the
+  limits were too narrow.
+- `sp.sureg(method="iterative")` stopped early for outcomes in small units.
+  With constraints, its Breusch-Pagan test uses the final covariance. It warns
+  when it does not converge, and an unknown `method=` is refused.
+- `sp.margins(alpha=)` was ignored after index models: the limits were always
+  95%. `method="mem"` and `sp.mchange(atmeans=True)` keep `offset=` and
+  `exposure=` at the observed values, as Stata's `atmeans` does.
+- `sp.fepois` and `sp.feglm`: `conf_int`, `sp.lincom` and `sp.margins` use the
+  normal distribution, as the p-values and R `fixest` do. They used t.
+  `sp.margins` after a Poisson, logit or probit fit by pyfixest returned the
+  coefficient and is on the response scale now. The stored limits of a
+  bias-corrected `sp.feglm` belong to the corrected estimate.
+- `sp.arima(vce="robust")` and `sp.statespace(vce="robust")` carry the factor
+  `N / (N - 1)`, as in Stata and in the other likelihood estimators here.
+- `sp.cox(weights_as="frequency", robust="hc0")` gives the covariance of the
+  duplicated rows, as Stata `[fw=]`. The declaration was ignored (standard
+  error 0.0625 where Stata reports 0.0426).
+
 **Results no longer depend on how the data frame is laid out.** Index labels,
 labels that repeat (as after `pd.concat`), columns the call does not name, and
 the order of columns and rows carry no information, and the frame you pass is
@@ -244,6 +284,12 @@ Windows gave other answers than macOS in four places.
 
 ### Added
 
+- `sp.validation_scope` maps for 40 more estimators: post-estimation (`test`,
+  `lincom`, `nlcom`, `margins`, `contrast`, `sensemakr`, `evalue`), choice and
+  count models, survival, multilevel, time series, decomposition, and eleven
+  difference-in-differences, synthetic-control and discontinuity functions.
+- `sp.margins` and `sp.contrast` after `sp.iv(small=False)`, and
+  `VARResult.conf_int()`.
 - `sp.parity_summary()["estimators_by_reference_language"]`, and a table in
   `docs/parity.md`, say how many estimators have an R reference and how many a
   Stata reference: 1,002 and 496, with 295 in both, so 1,203 of 1,355 with
@@ -286,6 +332,8 @@ Windows gave other answers than macOS in four places.
 
 ### Changed
 
+- The warning of `sp.match(ties="first")` and `sp.psmatch2` says that tied
+  controls are ranked by row label. It said data order.
 - `sp.feglm` leaves out a regressor the fixed effects absorb, a constant, or
   the later copy of a collinear set, and says so, when nothing else can fit
   the call: without pyfixest, with `family="negbin"` and with

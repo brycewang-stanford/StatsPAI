@@ -31656,7 +31656,7 @@
         },
         "vce": {
           "default": "hessian",
-          "description": "Covariance of the estimates: inverse of the numerical Hessian of the negative log-likelihood, inverse of the outer product of the per-date scores, or the sandwich of the two.",
+          "description": "Covariance of the estimates: inverse of the numerical Hessian of the negative log-likelihood, inverse of the outer product of the per-date scores, or the sandwich of the two times ``N / (N - 1)``, ``N`` the dates in the likelihood, as Stata's ``sspace, vce(robust)`` (statsmodels has no factor, and neither had this function through 1.61.0).",
           "enum": [
             "hessian",
             "opg",
@@ -92811,7 +92811,7 @@
         },
         "small": {
           "default": true,
-          "description": "Small-sample statistics, as Stata's ``ivregress liml ..., small`` and as ``sp.iv(method=\"liml\")``: the classical variance divides the residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t. ``small=False`` gives ``ivregress liml``'s default large-sample",
+          "description": "Small-sample statistics, as Stata's ``ivregress liml ..., small`` and as ``sp.iv(method=\"liml\")``: the classical variance divides the residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t with ``N - K`` degrees of freedom (``G - 1`` with ``cluster=``). ``small=False`` gives ``ivregress liml``'s default large-sample",
           "type": "boolean"
         },
         "x_endog": {
@@ -93970,7 +93970,7 @@
           "x-statspai-role": "column"
         },
         "weights_as": {
-          "description": "How to read ``weights=``. ``'frequency'`` keeps the model-based variance; ``'sampling'`` (Stata ``[pw=]``) asks for the robust one when neither ``robust=`` nor ``cluster=`` chose a variance.",
+          "description": "How to read ``weights=``. ``'frequency'`` keeps the model-based variance; ``'sampling'`` (Stata ``[pw=]``) asks for the robust one when neither ``robust=`` nor ``cluster=`` chose a variance. With ``robust='hc0'``, whole-number weights declared ``'frequency'`` are Stata's ``[fw=]``: ``w`` copies of the row, each its own unit (the variance of the duplicated data). Undeclared or ``'sampling'``, the row is the unit, as in R ``coxph(weights=, robust=TRUE)``. Through 1.61.0 the declaration was ignored here.",
           "enum": [
             "frequency",
             "sampling"
@@ -107982,7 +107982,7 @@
         },
         "vce": {
           "default": "opg",
-          "description": "Covariance of the estimates. ``'opg'``: outer product of the scores, the default of Stata's ``arima``. ``'oim'``: inverse of the observed information (the numerical Hessian of the log-likelihood), what R's ``stats::arima`` / ``forecast::Arima`` report and Stata's ``arima, vce(oim)``. ``'robust'``: the sandwich of the two. The two estimates of the information agree in large samples under a correct model; in a short series they can differ by a third (a moving-average coefficient near the invertibility boundary is the usual case), so name the one you report. ``result.model_info['vce']`` records the choice.",
+          "description": "Covariance of the estimates. ``'opg'``: outer product of the scores, the default of Stata's ``arima``. ``'oim'``: inverse of the observed information (the numerical Hessian of the log-likelihood), what R's ``stats::arima`` / ``forecast::Arima`` report and Stata's ``arima, vce(oim)``. ``'robust'``: the sandwich of the two times ``N / (N - 1)``, ``N`` the observations after differencing (Stata's ``vce(robust)``; the factor was missing through 1.61.0). The two estimates of the information agree in large samples under a correct model; in a short series they can differ by a third (a moving-average coefficient near the invertibility boundary is the usual case), so name the one you report. ``result.model_info['vce']`` records the choice.",
           "enum": [
             "opg",
             "oim",

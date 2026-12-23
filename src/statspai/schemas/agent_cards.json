@@ -4301,6 +4301,7 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP regress [aw=w], robust (aweight HC1) [Stata 18 MP]; tolerance b / se 1e-12 abs (observed <= 3e-15) -- tests/reference_parity/test_did2x2_ddd_weighted_robust_parity.py",
+      "tests/reference_parity/test_scope_did2_options_parity.py",
       "API/unit contract evidence: tests/test_cov95_did_ddd.py"
     ],
     "validation_status": "certified"
@@ -42365,6 +42366,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata nlcom after regress / regress, vce(cluster) / logit; R car::deltaMethod on lm, glm, lm with sandwich::vcovHC(type = 'HC1'), and on a named vector with vcov. [R version 4.5.2 (2025-10-31), car 3.1.5, sandwich 3.1.1, stata 18]; tolerance estimates 1e-10 relative (1e-9 after Stata's logit); standard errors 1e-11 against car (observed 7e-16) and 1e-8 against Stata (observed up to 3e-10); p-values 1e-6 (observed 1.2e-7 at p = 1e-88); interval ends 1e-8 -- tests/reference_parity/test_design2_postest_parity.py",
       "tests/reference_parity/test_hansen_methods_stata_parity.py",
+      "tests/reference_parity/test_scope_post_parity.py",
       "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
     ],
     "validation_status": "certified"
@@ -49571,6 +49573,7 @@
       "R parity module 22_sensemakr",
       "Stata parity module 22_sensemakr",
       "Cross-language parity (bit-exact) vs sensemakr::sensemakr [R version 4.5.2 (2025-10-31), sensemakr 0.1.6]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 22_sensemakr -- tests/r_parity/22_sensemakr.py",
+      "tests/reference_parity/test_scope_post_parity.py",
       "tests/reference_parity/test_sensemakr_factor_parity.py",
       "tests/reference_parity/test_sensemakr_parity.py",
       "tests/reference_parity/test_the_effect_stata_parity.py"
@@ -51074,6 +51077,7 @@
       "R parity module 18_augsynth",
       "Stata parity module 18_augsynth",
       "Cross-language parity (aligned) vs augsynth::augsynth [R version 4.5.2 (2025-10-31), augsynth 0.2.0]; tolerance rel_est<=2e-05, rel_se<=1e-06; parity module 18_augsynth -- tests/r_parity/18_augsynth.py",
+      "tests/reference_parity/test_scope_did2_options_parity.py",
       "tests/reference_parity/test_synth_family_R_parity.py"
     ],
     "validation_status": "certified"
@@ -70804,7 +70808,7 @@
           },
           "vce": {
             "default": "hessian",
-            "description": "Covariance of the estimates: inverse of the numerical Hessian of the negative log-likelihood, inverse of the outer product of the per-date scores, or the sandwich of the two.",
+            "description": "Covariance of the estimates: inverse of the numerical Hessian of the negative log-likelihood, inverse of the outer product of the per-date scores, or the sandwich of the two times ``N / (N - 1)``, ``N`` the dates in the likelihood, as Stata's ``sspace, vce(robust)`` (statsmodels has no factor, and neither had this function through 1.61.0).",
             "enum": [
               "hessian",
               "opg",
@@ -92600,8 +92604,8 @@
       "Cross-language parity (bit-exact) vs Stata 18 MP regress [aw=w], robust (aweight HC1) [Stata 18 MP]; tolerance b / se 1e-12 abs (observed <= 3e-16) -- tests/reference_parity/test_did2x2_ddd_weighted_robust_parity.py",
       "tests/reference_parity/test_es_crit_default.py",
       "tests/reference_parity/test_es_crit_parity.py",
+      "tests/reference_parity/test_scope_did2_options_parity.py",
       "tests/reference_parity/test_survey_did_parity.py",
-      "tests/reference_parity/test_survey_replicate_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_did_parity.py",
       "API/unit contract evidence: tests/coverage_monte_carlo/test_coverage.py"
     ],
@@ -95529,6 +95533,7 @@
       "tests/reference_parity/test_cic_exact_rank_parity.py",
       "tests/reference_parity/test_cic_qte_parity.py",
       "tests/reference_parity/test_qdid_parity.py",
+      "tests/reference_parity/test_scope_did2_options_parity.py",
       "API/unit contract evidence: tests/test_cov95_did_cic.py",
       "API/unit contract evidence: tests/test_cic_covariates.py"
     ],
@@ -95819,10 +95824,10 @@
       "R parity module 75_stacked",
       "Stata parity module 75_stacked",
       "Cross-language parity (bit-exact) vs hand-written stack + fixest::feols [R version 4.5.2 (2025-10-31), fixest 0.14.0]; tolerance rel_est<=1e-06; parity module 75_stacked -- tests/r_parity/75_stacked.py",
+      "tests/reference_parity/test_scope_did2_options_parity.py",
       "tests/reference_parity/test_stacked_did_events_Stata_parity.py",
       "tests/reference_parity/test_stacked_did_parity.py",
       "tests/reference_parity/test_stacked_did_prebuilt_weights_Stata_parity.py",
-      "tests/reference_parity/test_stacked_did_stackedev_Stata_parity.py",
       "API/unit contract evidence: tests/test_cov95_did_r3_stacked.py",
       "API/unit contract evidence: tests/test_cov95_did_estimators_extra.py"
     ],
@@ -112456,6 +112461,7 @@
     "validation_notes": [
       "Matches SPost13 mchange 4.0.0 in Stata 18 after logit, ologit, poisson and zinb: estimates, standard errors, intervals and end points, averaged, at the means and over a trimmed range.",
       "Cross-language parity (aligned) vs SPost13 mchange [Stata 18, mchange 4.0.0]; tolerance 5e-7 rel or 1e-7 abs on changes, standard errors, statistics, p-values, confidence limits and end points (observed 1.5e-7) -- tests/reference_parity/test_spost_parity.py",
+      "tests/reference_parity/test_scope_post_parity.py",
       "API/unit contract evidence: tests/test_mchange.py",
       "API/unit contract evidence: tests/reference_parity/test_spost_parity.py"
     ],
@@ -114550,6 +114556,7 @@
       "Coefficients, standard errors and log-likelihoods against Stata 18 and the user-written commands for every distribution and mechanism: tests/reference_parity/test_count_models_b7_parity.py.",
       "Intentional differences from nbregw, nbregf, heapcr and the two-limit cpoisson are listed in the docstring.",
       "Cross-language parity (aligned) vs Stata gnbreg, cpoisson, tpoisson, tnbreg; nbregp, gpoisson, zigp, zignbreg, zinbregp, nbregf, nbregw, zinbregf, zinbregw, pigreg, heapr, heapcr (user-written) [Stata 18.0 MP, heapr/heapcr st0388, nbregf/nbregw st0351_1, nbregp/gpoisson st0279_2]; tolerance coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs; Famoye constant 1e-5 of a standard error after its change of parameter, Waring ln(rho-2) standard error 1e-5 rel after the delta method; tnbreg with ll(1) standard errors 1e-4 rel (finite-difference Hessian in Stata) -- tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/test_scope_post_parity.py",
       "API/unit contract evidence: tests/test_count_reg.py",
       "API/unit contract evidence: tests/reference_parity/test_count_models_b7_parity.py"
     ],
@@ -130489,6 +130496,7 @@
       "description": "MFVARResult",
       "fields": {
         "aic": "float",
+        "alpha": "Any",
         "bic": "float",
         "coefs": "Dict[str, pandas.DataFrame]",
         "det_sigma": "float",
@@ -166272,6 +166280,7 @@
       "R parity module 19_gsynth",
       "Stata parity module 19_gsynth",
       "Cross-language parity (bit-exact) vs gsynth::gsynth [R version 4.5.2 (2025-10-31), gsynth 1.4.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 19_gsynth -- tests/r_parity/19_gsynth.py",
+      "tests/reference_parity/test_scope_did2_options_parity.py",
       "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
     ],
     "validation_status": "certified"
@@ -178411,7 +178420,7 @@
       "tests/reference_parity/test_panel_ssc_stata_parity.py",
       "tests/reference_parity/test_postestimation_parity.py",
       "tests/reference_parity/test_rrr_tables_b7_parity.py",
-      "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
+      "tests/reference_parity/test_scope_post_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -195786,7 +195795,7 @@
       "tests/external_parity/test_ding_linear_model.py",
       "tests/external_parity/test_gelman_ros_examples.py",
       "tests/reference_parity/test_fitstat_spost_parity.py",
-      "tests/reference_parity/test_ordinal_gof_parity.py"
+      "tests/reference_parity/test_ldv2_options_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -195955,9 +195964,9 @@
       "Stata parity module 49_oprobit",
       "Cross-language parity (bit-exact) vs MASS::polr(method=\"probit\") [MASS 7.3.65, R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 49_oprobit -- tests/r_parity/49_oprobit.py",
       "tests/external_parity/test_ramirez_hassan_bayes.py",
+      "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_oprobit_dummies_Stata_parity.py",
-      "tests/reference_parity/test_positive_correlation_ordered_stata_parity.py",
-      "tests/reference_parity/test_vce_grammar_stata_parity.py"
+      "tests/reference_parity/test_positive_correlation_ordered_stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -196154,7 +196163,7 @@
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_choice_margins_at_parity.py",
       "tests/reference_parity/test_choice_models_parity.py",
-      "tests/reference_parity/test_stata_translation_p28_parity.py"
+      "tests/reference_parity/test_ldv2_options_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -196792,8 +196801,8 @@
       "Cross-language parity (bit-exact) vs pscl::zeroinfl(dist=\"poisson\") [R version 4.5.2 (2025-10-31), pscl 1.5.9]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 63_zip -- tests/r_parity/63_zip.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_count_quantile_parity.py",
-      "tests/reference_parity/test_linear_model_extensions_parity.py",
-      "tests/reference_parity/test_spost_parity.py"
+      "tests/reference_parity/test_ldv2_options_parity.py",
+      "tests/reference_parity/test_linear_model_extensions_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -196963,8 +196972,8 @@
       "Cross-language parity (aligned) vs pscl::zeroinfl(dist=\"negbin\") [R version 4.5.2 (2025-10-31), pscl 1.5.9]; tolerance rel_est<=3e-06, rel_se<=1e-06; parity module 64_zinb -- tests/r_parity/64_zinb.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_count_quantile_parity.py",
-      "tests/reference_parity/test_linear_model_extensions_parity.py",
-      "tests/reference_parity/test_spost_parity.py"
+      "tests/reference_parity/test_ldv2_options_parity.py",
+      "tests/reference_parity/test_linear_model_extensions_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -197144,6 +197153,7 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs pscl::hurdle(dist='poisson', zero.dist='binomial') [R version 4.5.2 (2025-10-31), pscl 1.5.9]; tolerance count + zero coefficients 1e-6 abs (observed ~2e-8) -- tests/reference_parity/test_glm_ext_parity.py",
+      "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_linear_model_extensions_parity.py",
       "tests/reference_parity/test_twopart_margins_parity.py",
       "tests/reference_parity/test_vuong_pscl_parity.py"
@@ -197318,7 +197328,7 @@
           },
           "small": {
             "default": true,
-            "description": "Small-sample statistics, as Stata's ``ivregress liml ..., small`` and as ``sp.iv(method=\"liml\")``: the classical variance divides the residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t. ``small=False`` gives ``ivregress liml``'s default large-sample",
+            "description": "Small-sample statistics, as Stata's ``ivregress liml ..., small`` and as ``sp.iv(method=\"liml\")``: the classical variance divides the residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t with ``N - K`` degrees of freedom (``G - 1`` with ``cluster=``). ``small=False`` gives ``ivregress liml``'s default large-sample",
             "type": "boolean"
           },
           "x_endog": {
@@ -197358,6 +197368,7 @@
       "R parity module 59_liml",
       "Stata parity module 59_liml",
       "Cross-language parity (bit-exact) vs ivmodel::LIML [R version 4.5.2 (2025-10-31), ivmodel 1.9.1]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 59_liml -- tests/r_parity/59_liml.py",
+      "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_liml_se_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py"
     ],
@@ -199756,7 +199767,7 @@
             "x-statspai-role": "column"
           },
           "weights_as": {
-            "description": "How to read ``weights=``. ``'frequency'`` keeps the model-based variance; ``'sampling'`` (Stata ``[pw=]``) asks for the robust one when neither ``robust=`` nor ``cluster=`` chose a variance.",
+            "description": "How to read ``weights=``. ``'frequency'`` keeps the model-based variance; ``'sampling'`` (Stata ``[pw=]``) asks for the robust one when neither ``robust=`` nor ``cluster=`` chose a variance. With ``robust='hc0'``, whole-number weights declared ``'frequency'`` are Stata's ``[fw=]``: ``w`` copies of the row, each its own unit (the variance of the duplicated data). Undeclared or ``'sampling'``, the row is the unit, as in R ``coxph(weights=, robust=TRUE)``. Through 1.61.0 the declaration was ignored here.",
             "enum": [
               "frequency",
               "sampling"
@@ -199863,6 +199874,7 @@
       "description": "KMResult: Object with .survival_table, .median_survival, .plot(), .summary(). The table also carries the Nelson-Aalen cumulative hazard cumhaz = sum n_event / n_risk (Stata sts generate h = na, R survfit()$cumhaz) and,",
       "fields": {
         "median_survival": "Any",
+        "model_info": "Any",
         "survival_table": "Any"
       }
     },
@@ -199948,8 +199960,8 @@
       "Cross-language parity (bit-exact) vs survival::survfit [R version 4.5.2 (2025-10-31), survival 3.8.3]; tolerance S(t) at every event time 1e-12 (observed ~3e-17); median exact -- tests/reference_parity/test_survival_km_parity.py",
       "tests/reference_parity/test_linear_model_extensions_parity.py",
       "tests/reference_parity/test_probe_epi_parity.py",
-      "tests/reference_parity/test_survey_causal_parity.py",
-      "tests/reference_parity/test_survey_replicate_parity.py"
+      "tests/reference_parity/test_scope_survival_parity.py",
+      "tests/reference_parity/test_survey_causal_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -200156,9 +200168,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP `streg ..., time` (four distributions, vce(oim), vce(robust), vce(cluster), frailty(gamma)); survival::survreg (Weibull AFT) [R version 4.5.2 (2025-10-31), Stata 18 MP, survival 3.8.3]; tolerance Stata: every block at 1e-6; observed 3e-10 or better on coefficients, standard errors and the frailty variance, 5e-12 on the log-likelihood, with ml's stopping rule tightened in the do-file. R: coefficients and log-scale 5e-5 abs against a frozen fixture. -- tests/reference_parity/test_survreg_streg_stata_parity.py",
       "tests/reference_parity/test_cmtest_reset_parity.py",
+      "tests/reference_parity/test_scope_survival_parity.py",
       "tests/reference_parity/test_stata_translation_p28_parity.py",
-      "tests/reference_parity/test_survreg_aft_parity.py",
-      "tests/reference_parity/test_survreg_ggamma_parity.py"
+      "tests/reference_parity/test_survreg_aft_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -202646,6 +202658,7 @@
       "description": "VARResult: VAR estimation results with .irf(), .granger_test(), .plot_irf().",
       "fields": {
         "aic": "float",
+        "alpha": "Any",
         "bic": "float",
         "coefs": "Dict[str, pandas.DataFrame]",
         "det_sigma": "float",
@@ -203044,7 +203057,7 @@
       "tests/external_parity/test_neusser_time_series.py",
       "tests/reference_parity/test_hansen_methods_stata_parity.py",
       "tests/reference_parity/test_irf_bands_stata_parity.py",
-      "tests/reference_parity/test_timeseries_parity.py"
+      "tests/reference_parity/test_scope_timeseries_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -208363,6 +208376,7 @@
       "Stata parity module 61_betareg",
       "Cross-language parity (bit-exact) vs betareg::betareg(link.phi=\"log\") [R version 4.5.2 (2025-10-31), betareg 3.2.4]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 61_betareg -- tests/r_parity/61_betareg.py",
       "tests/reference_parity/test_betareg_information_parity.py",
+      "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py"
     ],
     "validation_status": "certified"
@@ -208552,8 +208566,8 @@
       "Cross-language parity (bit-exact) vs GJRM::gjrm(margins = c(\"probit\", \"probit\"), model = \"B\", copula = \"N\"); Stata side is the built-in biprobit (canonical). GJRM's bivariate normal CDF (VGAM::pbinorm) is accurate to about 1e-7, which is the size of the R gap [GJRM 0.2.6.9, R version 4.5.2 (2025-10-31), VGAM 1.1.14]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 91_biprobit -- tests/r_parity/91_biprobit.py",
       "tests/reference_parity/test_biprobit_parity.py",
       "tests/reference_parity/_fixtures/biprobit_R.json",
-      "tests/reference_parity/test_stata_default_options_parity.py",
-      "tests/reference_parity/test_vce_grammar_stata_parity.py"
+      "tests/reference_parity/test_ldv2_options_parity.py",
+      "tests/reference_parity/test_stata_default_options_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -209705,6 +209719,7 @@
       "R parity module 62_truncreg",
       "Stata parity module 62_truncreg",
       "Cross-language parity (bit-exact) vs truncreg::truncreg(method=\"NR\") [R version 4.5.2 (2025-10-31), truncreg 0.2.5]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 62_truncreg -- tests/r_parity/62_truncreg.py",
+      "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
       "tests/reference_parity/test_truncreg_vce_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py"
@@ -209899,6 +209914,7 @@
       "R parity module 60_sureg",
       "Stata parity module 60_sureg",
       "Cross-language parity (bit-exact) vs systemfit::systemfit(method=\"SUR\", noDfCor) [R version 4.5.2 (2025-10-31), systemfit 1.1.30]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 60_sureg -- tests/r_parity/60_sureg.py",
+      "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_stata_default_options_parity.py"
     ],
     "validation_status": "certified"
@@ -223558,6 +223574,7 @@
       "fields": {
         "nobs": "int",
         "params": "pd.Series",
+        "quantile_convention": "str",
         "statistic": "str",
         "std_errors": "pd.Series",
         "tau": "float"
@@ -223615,7 +223632,8 @@
     "typical_n_min": 200,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rifreg::rifreg (variance, quantiles) and dineq::rif + lm (Gini) [ddecompose 1.0.0, dineq 0.1.0, rifreg 1.1.0]; tolerance Coefficients at 1e-10 for the variance and the 10th/50th/90th percentiles (quantile_convention='rifreg') and for the Gini against dineq's exact RIF; the stock rifreg Gini, which integrates the Lorenz curve numerically, agrees to 1e-4. -- tests/reference_parity/test_decomp_R_parity.py",
-      "tests/reference_parity/test_decomposition_family_parity.py"
+      "tests/reference_parity/test_decomposition_family_parity.py",
+      "tests/reference_parity/test_scope_decomposition_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -226712,6 +226730,7 @@
       "Stata parity module 34_lp",
       "Cross-language parity (bit-exact) vs lpirfs::lp_lin [R version 4.5.2 (2025-10-31), lpirfs 0.2.5]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 34_lp -- tests/r_parity/34_lp.py",
       "tests/reference_parity/test_local_projections_parity.py",
+      "tests/reference_parity/test_scope_timeseries_parity.py",
       "tests/reference_parity/test_ts_causal_parity.py"
     ],
     "validation_status": "certified"
@@ -228425,7 +228444,7 @@
           },
           "vce": {
             "default": "opg",
-            "description": "Covariance of the estimates. ``'opg'``: outer product of the scores, the default of Stata's ``arima``. ``'oim'``: inverse of the observed information (the numerical Hessian of the log-likelihood), what R's ``stats::arima`` / ``forecast::Arima`` report and Stata's ``arima, vce(oim)``. ``'robust'``: the sandwich of the two. The two estimates of the information agree in large samples under a correct model; in a short series they can differ by a third (a moving-average coefficient near the invertibility boundary is the usual case), so name the one you report. ``result.model_info['vce']`` records the choice.",
+            "description": "Covariance of the estimates. ``'opg'``: outer product of the scores, the default of Stata's ``arima``. ``'oim'``: inverse of the observed information (the numerical Hessian of the log-likelihood), what R's ``stats::arima`` / ``forecast::Arima`` report and Stata's ``arima, vce(oim)``. ``'robust'``: the sandwich of the two times ``N / (N - 1)``, ``N`` the observations after differencing (Stata's ``vce(robust)``; the factor was missing through 1.61.0). The two estimates of the information agree in large samples under a correct model; in a short series they can differ by a third (a moving-average coefficient near the invertibility boundary is the usual case), so name the one you report. ``result.model_info['vce']`` records the choice.",
             "enum": [
               "opg",
               "oim",
