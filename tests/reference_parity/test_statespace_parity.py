@@ -284,9 +284,37 @@ def test_maximum_likelihood_matches_statsmodels(df):
     ):
         mine = statespace(y, build, fit.params.to_numpy(), vce=vce)
         theirs = ref_model.smooth(fit.params.to_numpy(), cov_type=cov_type)
-        assert gap(mine.se.to_numpy(), theirs.bse) < 1e-4, vce
+        # ours carries N / (N - 1), statsmodels no factor; the Stata test
+        # below compares it
+        n = mine.filter.n_dates
+        factor = np.sqrt(n / (n - 1)) if vce == "robust" else 1.0
+        assert gap(mine.se.to_numpy(), theirs.bse * factor) < 1e-4, vce
     assert gap(fit.aic, ref.aic) < 1e-9
     assert gap(fit.bic, ref.bic) < 1e-9
+
+
+@pytest.mark.parametrize("vce, stata", [("hessian", "oim"), ("robust", "robust")])
+def test_covariance_matches_stata_sspace(vce, stata):
+    """AR(1) plus noise against Stata 18 ``sspace``, N / (N - 1) included.
+
+    ``statespace_robust_Stata.csv`` from ``_generate_statespace_robust_Stata.do``.
+    Our Hessian and scores are finite differences: 1e-5 on the standard
+    errors, against a factor of 3.4e-3.
+    """
+    y = pd.read_csv(FIX / "statespace_robust.csv")["y"].to_numpy()
+    ref = pd.read_csv(FIX / "statespace_robust_Stata.csv")
+    ref = ref[ref["vce"] == stata].set_index("name")
+    fit = statespace(
+        y,
+        lambda th: {"F": th[0], "G": 1.0, "Q": np.exp(th[1]), "R": np.exp(th[2])},
+        [0.5, 0.0, -0.5],
+        vce=vce,
+        tol=1e-9,
+        transform=lambda th: {"phi": th[0], "q": np.exp(th[1]), "r": np.exp(th[2])},
+    )
+    t = fit.transformed.loc[["phi", "q", "r"]]
+    assert gap(t["estimate"].to_numpy(), ref.loc[t.index, "b"].to_numpy()) < 1e-6
+    assert gap(t["se"].to_numpy(), ref.loc[t.index, "se"].to_numpy()) < 1e-5
 
 
 # --- exact diffuse initial state ---------------------------------------------

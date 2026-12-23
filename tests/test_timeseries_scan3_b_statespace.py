@@ -402,8 +402,11 @@ class TestStatespaceEstimation:
         opg = np.linalg.inv(fits["opg"].cov.to_numpy())
         # 1e-4: each piece is a finite-difference approximation at an
         # optimum found separately.
+        n = fits["robust"].filter.n_dates
         np.testing.assert_allclose(
-            fits["robust"].cov.to_numpy(), H_inv @ opg @ H_inv, rtol=1e-4
+            fits["robust"].cov.to_numpy(),
+            H_inv @ opg @ H_inv * n / (n - 1),
+            rtol=1e-4,
         )
         np.testing.assert_allclose(
             fits["robust"].params, fits["hessian"].params, atol=1e-8

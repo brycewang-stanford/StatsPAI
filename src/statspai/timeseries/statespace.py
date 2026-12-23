@@ -459,7 +459,10 @@ def statespace(
     vce : {'hessian', 'opg', 'robust'}, default 'hessian'
         Covariance of the estimates: inverse of the numerical Hessian of
         the negative log-likelihood, inverse of the outer product of the
-        per-date scores, or the sandwich of the two.
+        per-date scores, or the sandwich of the two times ``N / (N - 1)``,
+        ``N`` the dates in the likelihood, as Stata's ``sspace,
+        vce(robust)`` (statsmodels has no factor, and neither had this
+        function through 1.61.0).
     maxiter : int, default 1000
         Iteration limit of each optimiser run.
     tol : float, default 1e-5
@@ -658,6 +661,9 @@ def statespace(
     except np.linalg.LinAlgError as exc:  # pragma: no cover - guarded by nll
         raise _singular(exc) from exc
     filt = package(res, names, index, burn, state_names, kappa)
+    if vce == "robust" and filt.n_dates > 1:
+        # the factor of every other likelihood estimator here, sp.arima too
+        cov = cov * (filt.n_dates / (filt.n_dates - 1.0))
     table = inference(best, cov, pnames, alpha)
     transformed = None
     if transform is not None:
