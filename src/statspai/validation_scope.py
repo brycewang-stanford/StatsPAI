@@ -6351,6 +6351,7 @@ def _register_satellite_maps() -> None:
 
     from . import (
         _validation_scope_did2x2,
+        _validation_scope_did_synth,
         _validation_scope_dynpanel,
         _validation_scope_fe,
         _validation_scope_ldv,
@@ -6368,6 +6369,7 @@ def _register_satellite_maps() -> None:
     _validation_scope_did2x2.register(_add, sys.modules[__name__])
     _validation_scope_tsml.register(_add, sys.modules[__name__])
     _validation_scope_post.register(_add, sys.modules[__name__])
+    _validation_scope_did_synth.register(_add, sys.modules[__name__])
 
 
 _register_satellite_maps()
@@ -6662,12 +6664,19 @@ _METHOD_TO_FUNCTION = (
     ("sun and abraham", "sun_abraham"),
     ("sun-abraham", "sun_abraham"),
     ("rd estimation", "rdrobust"),
+    ("mccrary", "mccrary_test"),
     ("density test", "rddensity"),
     ("ols event study (twfe)", "event_study"),
     ("etwfe", "etwfe"),
     ("gardner", "gardner_did"),
     ("imputation estimator", "did_imputation"),
     ("bjs imputation", "did_imputation"),
+    ("via drdid::", "drdid"),
+    ("one propensity model per cell", "drdid"),
+    ("changes-in-changes", "cic"),
+    # sp.synth(method='gsynth' / 'augmented') returns these results too.
+    ("generalized synthetic control", "gsynth"),
+    ("augmented synthetic control", "augsynth"),
     ("synthetic control", "synth"),
     ("synthetic difference", "sdid"),
     ("double ml", "dml"),
@@ -6698,6 +6707,11 @@ def _function_of(result: Any) -> Optional[str]:
         return "sensemakr"
     if type(result).__name__ == "EValueResult":
         return "evalue"
+        # sp.honest_did and sp.rdbwselect return tables, labelled in attrs.
+        fn = (getattr(result, "attrs", None) or {}).get("function")
+        return fn if fn in ("honest_did", "rdbwselect") else None
+    if type(result).__name__ == "BaconDecompositionResult":
+        return "bacon_decomposition"
     if type(result).__name__ == "CausalForest":
         return "causal_forest"
     if type(result).__name__ == "FeolsResult":
