@@ -175,7 +175,7 @@ class _Ldv(_Engine):
         return self.ctx.at_means(Xs) if self.atmeans else Xs
 
     def _average(self, unit: np.ndarray) -> np.ndarray:
-        return np.asarray(unit[0] if self.atmeans else self.ctx.mean(unit))
+        return np.asarray(self.ctx.average(unit))
 
     def mean_prediction(self, setting: Dict[str, Any]) -> np.ndarray:
         Xs = self._designs(setting)

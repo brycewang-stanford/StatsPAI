@@ -27,6 +27,7 @@ class _OffsetDesign:
     """``offset + ln(exposure)`` as a one-column design without variables."""
 
     backend = "terms"
+    is_offset = True
     variables: List[str] = []
     factors: dict = {}
 

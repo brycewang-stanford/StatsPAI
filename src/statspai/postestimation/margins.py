@@ -394,6 +394,7 @@ def margins(
         result,
         data,
         at=at,
+        alpha=alpha,
         subset=subset,
         vcov=vcov,
         expression=expression,
@@ -673,10 +674,15 @@ class _MarginsContext:
     # -- designs ---------------------------------------------------------
     def offset(self, method: str = "ame", frame: Optional[pd.DataFrame] = None) -> Any:
         fr = self.frame if frame is None else frame
-        off = _offset(self.result, fr)
-        if method == "mem":
-            return np.array([self.mean(off)])
-        return off
+        if method != "mem":
+            return _offset(self.result, fr)
+        # Stata's ``atmeans`` sets the covariates to their means and leaves
+        # offset() / exposure() at the observed values: one index per row,
+        # averaged on the response scale. Absorbed effects are covariates
+        # there (i.g at its shares), hence enter at their mean.
+        off = _offset_without_fe(self.result, fr)
+        fixed = np.array([self.mean(_offset(self.result, fr) - off)])
+        return fixed + off if np.any(off) else fixed
 
     def index_at(
         self, setting: Dict[str, Any], method: str = "ame"
@@ -1087,8 +1093,14 @@ def _response_link(result: Any) -> str:
         link = getattr(link_obj, "name", link)
     if isinstance(link, str) and link.lower() in _LINKS_SUPPORTED:
         return link.lower()
+    # z inference without a recorded link is a likelihood fit we cannot read,
+    # except after sp.iv(small=False): linear, with ivregress's large-sample z
+    # (the nonlinear IV models are labelled "IV probit", "IV Poisson (GMM)" ...)
+    linear_iv = str(model_info.get("model_type") or "").startswith("IV-")
     likelihood_fit = (
-        data_info.get("inference") == "z" and model_info.get("vcov_type") is None
+        data_info.get("inference") == "z"
+        and model_info.get("vcov_type") is None
+        and not linear_iv
     )
     # a GLM family other than the Gaussian is not linear in the index: a
     # fit that records its family but no link we can read must not fall

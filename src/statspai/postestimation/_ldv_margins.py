@@ -200,7 +200,28 @@ class _Context:
         return out
 
     def at_means(self, Xs: List[np.ndarray]) -> List[np.ndarray]:
-        return [self.mean(X)[None, :] for X in Xs]
+        """Every design at its (weighted) means, one row. An offset() or
+        exposure() is not a covariate: Stata's ``atmeans`` leaves it at the
+        observed values and averages the prediction, so there the means are
+        repeated on every row."""
+        means = [self.mean(X)[None, :] for X in Xs]
+        observed = [
+            getattr(d, "is_offset", False) and bool(np.any(X))
+            for d, X in zip(self.designs, Xs)
+        ]
+        if not any(observed):
+            return means
+        n = len(self.frame)
+        return [
+            X if keep else np.repeat(m, n, axis=0)
+            for X, m, keep in zip(Xs, means, observed)
+        ]
+
+    def average(self, rows: np.ndarray) -> np.ndarray:
+        """Average over the sample; the single row of ``at_means`` as it is."""
+        if rows.shape[0] == 1:
+            return np.asarray(rows[0])
+        return self.mean(rows)
 
     def indices(self, theta: np.ndarray, Xs: List[np.ndarray]) -> List[np.ndarray]:
         return [X @ theta[p] for X, p in zip(Xs, self.model.eq_pos)]
@@ -409,7 +430,7 @@ def ldv_margins(
 
                 def f_disc(th: np.ndarray, _r: Any = r_disc) -> np.ndarray:
                     diff = _r(th)
-                    return diff[0] if method == "mem" else ctx.mean(diff)
+                    return ctx.average(diff)
 
                 est, se, J = ctx.inference(f_disc)
                 emit(f"{_level_label(lev)}.{var}", est, se, J, r_disc)
@@ -427,7 +448,7 @@ def ldv_margins(
 
         def f_cont(th: np.ndarray, _r: Any = r_cont) -> np.ndarray:
             unit = _r(th)
-            return unit[0] if method == "mem" else ctx.mean(unit)
+            return ctx.average(unit)
 
         est, se, J = ctx.inference(f_cont)
         emit(var, est, se, J, r_cont)
