@@ -422,6 +422,7 @@ class CausalWorkflow:
                 y=self.y,
                 treat=self.treatment,
                 time=self.time,
+                id=self.id,
                 **self._with_cluster(sp.did, "estimate fallback"),
             )
         if d == "rd" and self.running_var:
@@ -981,6 +982,7 @@ class CausalWorkflow:
                         y=self.y,
                         treat=treat_col,
                         time=time_col,
+                        id=self.id,
                         **_ck(sp.did),
                     ),
                     sp.did,

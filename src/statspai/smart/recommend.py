@@ -1258,6 +1258,23 @@ def recommend(
                     _pooled_rcs_did_card(data, y, treatment, str(time), treat_time)
                 )
             else:
+                # The 2x2 needs the treated group. A column that is 1 only
+                # after the change is group x post, which sp.did_2x2 refuses:
+                # the unit id says who the treated are.
+                did_frame, group_col, frame_code = data, treatment, "df"
+                if (
+                    id
+                    and id in data.columns
+                    and (data.groupby(id)[treatment].nunique() > 1).any()
+                ):
+                    group_col = f"_ever_{treatment}"
+                    did_frame = data.assign(
+                        **{group_col: data.groupby(id)[treatment].transform("max")}
+                    )
+                    frame_code = (
+                        f"df.assign({group_col}=df.groupby('{id}')"
+                        f"['{treatment}'].transform('max'))"
+                    )
                 recommendations.append(
                     {
                         "method": "Classic 2×2 DID",
@@ -1265,12 +1282,12 @@ def recommend(
                         "reason": "Two groups, two periods — classic DID is "
                         "appropriate.",
                         "assumptions": ["Parallel trends", "No anticipation", "SUTVA"],
-                        "code": f"sp.did(df, y='{y}', treat='{treatment}', "
-                        f"time='{time}')",
+                        "code": f"sp.did({frame_code}, y='{y}', "
+                        f"treat='{group_col}', time='{time}')",
                         "params": {
-                            "data": data,
+                            "data": did_frame,
                             "y": y,
-                            "treat": treatment,
+                            "treat": group_col,
                             "time": time,
                         },
                     }

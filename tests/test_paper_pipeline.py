@@ -444,3 +444,26 @@ def test_paper_did_methods_appendix_has_formula():
     body = draft.sections.get("Methods and Formulas", "")
     assert "Estimand" in body
     assert "$$" in body  # display math present
+
+
+def test_two_period_did_reads_the_group_from_an_on_off_treatment():
+    """group x post and the group column are the same design.
+
+    The draft and the recommendation used the on/off column as the group and
+    reported half the effect.
+    """
+    rng = np.random.default_rng(7)
+    unit = np.repeat(np.arange(400), 2)
+    year = np.tile([0, 1], 400)
+    group = (unit < 200).astype(int)
+    df = pd.DataFrame({"id": unit, "year": year, "g": group, "d": group * year})
+    df["y"] = 1 + 0.2 * year + 2.0 * df["d"] + rng.normal(0, 0.3, 800)
+    cells = df.groupby(["g", "year"])["y"].mean()
+    want = (cells[1, 1] - cells[1, 0]) - (cells[0, 1] - cells[0, 0])
+    for treatment in ("d", "g"):
+        kw = dict(y="y", treatment=treatment, time="year", id="id", design="did")
+        best = sp.recommend(df, **kw).recommendations[0]
+        fit = eval(best["code"], {"sp": sp, "df": df})
+        assert fit.estimate == pytest.approx(want, rel=1e-10)
+        workflow = sp.causal(df, **kw)
+        assert workflow.result.estimate == pytest.approx(want, rel=1e-10)

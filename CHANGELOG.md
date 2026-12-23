@@ -14,7 +14,9 @@ nobody had compared found the errors below.
 - `sp.did_2x2` and `sp.ddd`: a treatment column that is 1 only after the
   change (group times period) equals its own interaction, and half the effect
   was reported. The call is refused with the reason. The column must mark the
-  treated group in every period.
+  treated group in every period. `sp.paper`, `sp.causal` and `sp.recommend` on
+  a two-period panel passed such a column on and wrote half the effect into
+  the draft. They now find the treated group from `id=`.
 - `sp.ddd` and `sp.drdid` on repeated cross-sections counted a row with a
   missing treatment as a control. `sp.did_2x2`, `sp.ddd` and `sp.rdbwselect`
   kept rows without a cluster. These rows leave the sample. A redundant
@@ -332,6 +334,9 @@ Windows gave other answers than macOS in four places.
 
 ### Changed
 
+- `sp.guard("off")`, and leaving a `with sp.guard(...)` block, puts the original
+  functions back. While the guard is on, guarded functions can be pickled, so
+  joblib and process pools accept `sp.regress`. They raised `PicklingError`.
 - The warning of `sp.match(ties="first")` and `sp.psmatch2` says that tied
   controls are ranked by row label. It said data order.
 - `sp.feglm` leaves out a regressor the fixed effects absorb, a constant, or
