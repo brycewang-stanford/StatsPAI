@@ -108,14 +108,16 @@ def cox_robust_vcov(
     scores: np.ndarray,
     clusters: Optional[np.ndarray],
     ssc: Optional[str],
+    n_obs: Optional[float] = None,
 ) -> np.ndarray:
     """Sandwich ``I^-1 (sum s s') I^-1`` of the (weighted) score residuals.
 
     With ``clusters`` the residuals are summed within cluster first. The
     factor is ``G/(G-1)`` clustered unless ``ssc='r'``, and ``N/(N-1)``
-    unclustered only when ``ssc='stata'``.
+    unclustered only when ``ssc='stata'``; ``n_obs`` is that ``N`` when it
+    is not the number of rows (frequency weights).
     """
-    n = scores.shape[0]
+    n = scores.shape[0] if n_obs is None else n_obs
     if clusters is not None:
         codes, uniq = pd.factorize(pd.Series(clusters), sort=False)
         G = len(uniq)

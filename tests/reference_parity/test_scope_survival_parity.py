@@ -248,3 +248,20 @@ def test_survreg_matches_streg(case):
     assert fit.model_info["ll_log_time"] == pytest.approx(
         S[case].loc["_ll", "b"], rel=1e-9
     )
+
+
+def test_declared_frequency_weights_are_duplicated_rows():
+    """``weights_as='frequency'`` with ``robust=`` ignored the declaration
+    through 1.61.0 and gave the sampling-weight sandwich (0.0625 for x1; Stata
+    ``[fw=]`` with ``vce(robust)`` 0.0426)."""
+    long = D.loc[D.index.repeat(D["fw"])].reset_index(drop=True)
+    kw = dict(duration="time", event="event", x=X, ties="breslow", robust="hc0")
+    for extra in ({}, {"ssc": "stata"}, {"tvc": "x2", "ssc": "stata"}):
+        a = _quiet(sp.cox, data=D, weights="fw", weights_as="frequency", **kw, **extra)
+        b = _quiet(sp.cox, data=long, **kw, **extra)
+        np.testing.assert_allclose(a.std_errors, b.std_errors, rtol=1e-9)
+    # not declared: the row is the unit, as in R coxph(weights=, robust=TRUE)
+    c = _quiet(sp.cox, data=D, weights="fw", **kw)
+    d = _quiet(sp.cox, data=D, weights="fw", weights_as="sampling", **kw)
+    np.testing.assert_array_equal(c.std_errors, d.std_errors)
+    assert c.std_errors["x1"] > 1.4 * a.std_errors["x1"]

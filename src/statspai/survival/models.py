@@ -1269,6 +1269,15 @@ def kaplan_meier(
         delayed_entry=start is not None,
         group_values=group_values,
     )
+    _result.model_info = {
+        "se_method": se_kind,
+        "conf_type": conf_type,
+        "weights": weights,
+        "start": start,
+        "cluster": cluster,
+        "group": group,
+        "alpha": alpha,
+    }
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
@@ -1774,7 +1783,12 @@ def cox(
     weights_as : {'frequency', 'sampling'}, optional
         How to read ``weights=``. ``'frequency'`` keeps the model-based
         variance; ``'sampling'`` (Stata ``[pw=]``) asks for the robust one
-        when neither ``robust=`` nor ``cluster=`` chose a variance.
+        when neither ``robust=`` nor ``cluster=`` chose a variance. With
+        ``robust='hc0'``, whole-number weights declared ``'frequency'`` are
+        Stata's ``[fw=]``: ``w`` copies of the row, each its own unit (the
+        variance of the duplicated data). Undeclared or ``'sampling'``, the
+        row is the unit, as in R ``coxph(weights=, robust=TRUE)``.
+        Through 1.61.0 the declaration was ignored here.
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
         ``data`` (same rows). The partial likelihood is weighted by the
@@ -2157,15 +2171,29 @@ def cox(
         from ._cox_inputs import cox_robust_vcov
 
         score_i = kern.score_residuals(beta)
+        n_robust: Optional[float] = None
         if w_arr is not None:
-            score_i = score_i * w_arr[:, None]
+            if (
+                weights_as == "frequency"
+                and cluster_arr is None
+                and np.all(w_arr == np.round(w_arr))
+            ):
+                # declared [fw=]: w copies of the row, each its own unit, so
+                # the meat is sum w s s' and N is the sum of the weights
+                score_i = score_i * np.sqrt(w_arr)[:, None]
+                if tvc_origin is None:
+                    n_robust = float(w_arr.sum())
+                else:  # one weight per input row, not per episode
+                    n_robust = float(pd.Series(w_arr).groupby(tvc_origin).first().sum())
+            else:
+                score_i = score_i * w_arr[:, None]
         if tvc_origin is not None and cluster_arr is None:
             # the unit of the robust variance is the input row, not the
             # episode: sum each row's pieces (N in N/(N-1) counts rows)
             by_row = np.zeros((n_input, score_i.shape[1]))
             np.add.at(by_row, tvc_origin, score_i)
             score_i = by_row
-        var_beta = cox_robust_vcov(info_inv, score_i, cluster_arr, ssc)
+        var_beta = cox_robust_vcov(info_inv, score_i, cluster_arr, ssc, n_robust)
     else:
         var_beta = info_inv
 
@@ -2206,6 +2234,7 @@ def cox(
     if weights is not None:
         model_info["weights"] = weights
         model_info["weights_as"] = weights_as or "frequency"
+        model_info["weights_declared"] = weights_as is not None
     if start is not None:
         model_info["start"] = start
     if ssc is not None:
@@ -3196,6 +3225,8 @@ def survreg(
         "non_concave_params": flat,
         "delayed_entry": bool(truncated.any()),
         "start": start,
+        "ancillary": anc1 or None,
+        "ancillary2": anc2 or None,
         **frailty_info,
     }
     if groups is not None:

@@ -39,7 +39,6 @@ foreach en in "" "enter(time entry)" {
                     local vn : word 1 of `v'
                     if "`ties'" == "exactp" & ("`vn'" != "oim" | "`w'" != "none") continue
                     if "`w'" == "pw" & ("`vn'" == "oim" | "`ties'" == "efron") continue
-                    if "`w'" == "fw" & "`vn'" != "oim" continue
                     capture noisily stcox x1 x2, nohr `ties' `s' vce(`v') `tight'
                     if _rc == 0 wr `h' cox.`ties'.`sn'.`e'.`w'.`vn'
                 }
