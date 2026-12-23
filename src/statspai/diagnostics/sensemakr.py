@@ -360,6 +360,15 @@ def sensemakr(
             "alpha": float(alpha),
             "n_obs": int(n),
             "df_resid": int(df_resid),
+            "controls": list(controls),
+            "factor_controls": [
+                c
+                for c in controls
+                if not pd.api.types.is_numeric_dtype(data[c])
+                and not pd.api.types.is_bool_dtype(data[c])
+            ],
+            "omitted_columns": int(Z_full.shape[1] - k_full),
+            "benchmark_groups": groups,
         }
     )
 

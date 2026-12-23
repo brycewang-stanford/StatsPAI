@@ -6355,6 +6355,7 @@ def _register_satellite_maps() -> None:
         _validation_scope_fe,
         _validation_scope_ldv,
         _validation_scope_ldv2,
+        _validation_scope_post,
         _validation_scope_te,
         _validation_scope_tsml,
     )
@@ -6366,6 +6367,7 @@ def _register_satellite_maps() -> None:
     _validation_scope_dynpanel.register(_add, sys.modules[__name__])
     _validation_scope_did2x2.register(_add, sys.modules[__name__])
     _validation_scope_tsml.register(_add, sys.modules[__name__])
+    _validation_scope_post.register(_add, sys.modules[__name__])
 
 
 _register_satellite_maps()
@@ -6692,6 +6694,10 @@ def _function_of(result: Any) -> Optional[str]:
         # sp.honest_did returns its sensitivity table, labelled in attrs.
         at = getattr(result, "attrs", None) or {}
         return "honest_did" if at.get("function") == "honest_did" else None
+    if type(result).__name__ == "SensemakrResult":
+        return "sensemakr"
+    if type(result).__name__ == "EValueResult":
+        return "evalue"
     if type(result).__name__ == "CausalForest":
         return "causal_forest"
     if type(result).__name__ == "FeolsResult":

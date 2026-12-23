@@ -244,6 +244,12 @@ def evalue(
     alpha = _open_unit_float(alpha, "alpha", context)
     delta = _finite_float(delta, "delta", context)
 
+    # Limits: a CI wins over an SE, except on the difference scales.
+    if measure in ("MD", "SMD", "OLS"):
+        limits_from = "se" if se is not None else "ci" if ci is not None else "none"
+    else:
+        limits_from = "ci" if ci is not None else "se" if se is not None else "none"
+
     # Default reference (null) value on the native scale.
     null_value = 0.0 if measure in _DIFF_MEASURES else 1.0
     true_native = null_value if true is None else _finite_float(true, "true", context)
@@ -347,6 +353,12 @@ def evalue(
     }
     if ci is not None:
         result["ci"] = ci
+    # What the numbers depend on, for sp.validation_scope
+    result["limits_from"] = limits_from
+    if limits_from == "se" and measure not in ("MD", "SMD", "OLS"):
+        result["alpha"] = alpha
+    if measure in ("OR", "HR"):
+        result["rare"] = bool(rare)
     return EValueResult(result)
 
 

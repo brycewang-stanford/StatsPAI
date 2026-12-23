@@ -96,8 +96,10 @@ def _compare_dydx(table, tag, categories=None):
     assert set(ref) <= set(ours), sorted(set(ref) - set(ours))
     got = np.array([ours[k] for k in ref])
     want = np.array(list(ref.values()))
-    np.testing.assert_allclose(got[:, 0], want[:, 0], rtol=RTOL, atol=1e-9)
-    np.testing.assert_allclose(got[:, 1], want[:, 1], rtol=RTOL)
+    np.testing.assert_allclose(got[:, 0], want[:, 0], rtol=1e-6, atol=1e-9)
+    # only Stata's numerical derivative of ivprobit's pr is above 1e-6 (1.3e-6)
+    se_rtol = RTOL if tag == "ivprobit_pr" else 1e-6
+    np.testing.assert_allclose(got[:, 1], want[:, 1], rtol=se_rtol)
     # every row Stata does not report (z under predict(xb), the base
     # level) is an exact zero
     for k, (b, _) in ours.items():
