@@ -1294,6 +1294,11 @@ def psmatch2(
         Stata ``ties``: every control at the minimal propensity-score
         distance is a match, each receiving ``1/m`` of the treated unit
         (instead of one arbitrary control). One nearest neighbour only.
+        With ``False``, controls at the same distance are ranked by their
+        row label in ``data.index``, lowest first. Sorting the rows keeps the
+        answer, but ``reset_index`` after a sort can change it. A score with
+        few distinct values has many such ties, and ``ties=True`` does not
+        depend on the labels.
     ate : bool, default False
         Stata ``ate``: also match controls to treated units and report the
         ATU and ATE (``model_info['atu']`` / ``['ate']``). Common support
@@ -1668,10 +1673,10 @@ def psmatch2(
         warnings.warn(
             f"psmatch2: {n_tied} treated units had more equally close "
             f"controls than the neighbor={k} requested; without `ties` the "
-            "first in data order was kept (as Stata psmatch2 does) and "
+            "one with the lowest row label in data.index was kept and "
             f"{int(model_info.get('n_tied_matches_left_out', 0) or 0)} tied "
             "controls were left out, so the estimate depends on the row "
-            "order. Pass ties=True (Stata's `ties` option) to use every "
+            "labels. Pass ties=True (Stata's `ties` option) to use every "
             "tied control.",
             UserWarning,
             stacklevel=2,

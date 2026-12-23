@@ -357,12 +357,14 @@ def match(
         exactly as close as the ``n_matches``-th nearest. ``'all'`` keeps
         every one of them and splits the weight, as Stata ``teffects`` and
         R ``Matching::Match`` do, so the estimate does not depend on the
-        order of the rows. ``'first'`` keeps the first in data order, the
+        order of the rows. ``'first'`` keeps the lowest row label in
+        ``data.index`` (the first in data order on a frame with a fresh
+        index, also when the rows are sorted afterwards), the
         rule of Stata ``psmatch2`` without its ``ties`` option; a warning
         then says how many units were affected. With continuous covariates
         there are no exact ties and the two agree. Before 1.39 the default
         was ``'first'``. Without replacement both take the first free
-        control in data order; that is also the rule of ``arm::matching``
+        control in that order; it is also the rule of ``arm::matching``
         (with ``m_order='data'``) and of ``MatchIt`` on a distance matrix.
         ``'matchit'`` picks the control that R ``MatchIt::matchit(method =
         "nearest")`` picks on a propensity score, with or without
@@ -2722,8 +2724,8 @@ class MatchEstimator:
 
         With discrete covariates, or a propensity score that takes few
         distinct values, many units sit at exactly the same distance. The
-        default keeps the one that comes first in the data, so the estimate
-        is a function of the row order and every unit with that score is
+        default keeps the one with the lowest row label, so the estimate
+        is a function of the labels and every unit with that score is
         matched to the same partner. Nothing in the returned number shows
         it; the count does.
         """
@@ -2743,14 +2745,14 @@ class MatchEstimator:
             f"sp.match: {n_tied} of {n_target} matched units "
             f"({100.0 * n_tied / max(n_target, 1):.0f}%) had more equally "
             f"close matches than the n_matches={self.n_matches} requested; "
-            f"ties='first' kept the first in data order and left out "
+            f"ties='first' kept the lowest row label in data.index and left out "
             f"{stats['left_out']} tied candidates"
             + (
                 f", so the ATT rests on {len(used)} distinct control units"
                 if self.estimand == "ATT"
                 else ""
             )
-            + ". The estimate therefore depends on the order of the rows. "
+            + ". The estimate therefore depends on the row labels. "
             "Pass ties='all' to average over every tied match (what Stata "
             "`teffects` and R `Matching::Match` do), or match on a distance "
             "that separates the units.",

@@ -203,7 +203,7 @@ class TestTies:
         assert got.model_info["n_tied_matches_left_out"] == 0
 
     def test_first_keeps_the_first_in_index_order_and_says_so(self):
-        with pytest.warns(UserWarning, match="ties='first' kept the first"):
+        with pytest.warns(UserWarning, match="ties='first' kept the lowest row label"):
             got = sp.match(
                 self._tied(),
                 y="y",
@@ -214,6 +214,17 @@ class TestTies:
             )
         assert got.estimate == pytest.approx(((10 - 1) + (20 - 5)) / 2, abs=1e-12)
         assert got.model_info["n_tied_matches_left_out"] == 2
+        # the label decides, not the position: reversing the rows changes nothing
+        with pytest.warns(UserWarning, match="depends on the row labels"):
+            rev = sp.match(
+                self._tied().iloc[::-1],
+                y="y",
+                treat="d",
+                covariates=["x1"],
+                pscore="ps",
+                ties="first",
+            )
+        assert rev.estimate == pytest.approx(got.estimate, abs=1e-12)
 
     def test_all_does_not_depend_on_the_order_of_the_rows(self):
         df = self._tied()
