@@ -134,7 +134,8 @@ def test_inefficiency_effects_gap_is_where_sfpanel_stopped(panel):
     exact = np.sqrt(np.diag(V))
     _close(se, exact)
     away = [np.max(np.abs(V @ ed.gradient(loglik, t)) / exact) for t in (ours, theirs)]
-    assert away[0] < 1e-8 and 1e-5 < away[1] < 3e-5
+    # (ours: 1e-9 to 1.5e-8, by the platform's rounding)
+    assert away[0] < 1e-7 and 1e-5 < away[1] < 3e-5
     # a Newton step from sfpanel's numbers (up to 8e-5 away) leads to ours
     moved = theirs - np.linalg.solve(
         ed.hessian(loglik, theirs, scale=se / 3), ed.gradient(loglik, theirs)
