@@ -4,6 +4,21 @@
     "ivmte": "1.4.0",
     "lpSolveAPI": "5.5.2.0.17.15"
   },
+  "cubic_fine": {
+    "id": "cubic_fine",
+    "design": "zb",
+    "outcome": "y",
+    "degree": 3,
+    "target": "ate",
+    "lb": 0,
+    "ub": 1,
+    "decreasing": false,
+    "criterion_tol": 0.0001,
+    "late": null,
+    "lower": -0.09059900988261467,
+    "upper": 0.42392339026535686,
+    "criterion_min": 0
+  },
   "cases": [
     {
       "id": "c01",

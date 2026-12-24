@@ -12,7 +12,7 @@ import pandas as pd
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._forecast_common import read_series
-from ._nlts_common import check_int
+from ._nlts_common import check_choice, check_int
 from ._spectral_longmemory import GPHResult
 
 __all__ = [
@@ -147,6 +147,7 @@ def rescaled_range_test(
     *,
     data: Optional[pd.DataFrame] = None,
     alpha: float = 0.05,
+    convention: str = "article",
 ) -> RescaledRangeResult:
     """Lo's modified rescaled-range (R/S) test for long memory.
 
@@ -170,6 +171,10 @@ def rescaled_range_test(
     data : pandas.DataFrame, optional
     alpha : float, default 0.05
         Level of ``reject`` and of ``critical_values``.
+    convention : {"article", "stata"}, default "article"
+        Sample of the statistic. ``"article"``: all ``n`` observations.
+        ``"stata"``: the last ``n - q``, as the Stata command ``lomodrs``
+        (see Notes).
 
     Returns
     -------
@@ -191,7 +196,8 @@ def rescaled_range_test(
     covariances over the same dates, each centred at its own mean and
     divided by ``n - q - 1``; it scales by ``sqrt(n - q)``. Its statistic
     therefore differs in short samples, by up to several per cent when the
-    partial sums peak in the first ``q`` dates.
+    partial sums peak in the first ``q`` dates. ``convention="stata"``
+    returns that statistic, with ``nobs`` equal to ``n - q``.
 
     The outcome depends on ``q``: a long window absorbs genuine long memory
     into the variance and the test loses its power
@@ -220,6 +226,7 @@ def rescaled_range_test(
             f"{fn}: alpha={alpha!r} is not between 0 and 1.",
             recovery_hint="Use alpha=0.05.",
         )
+    check_choice(convention, "convention", fn, ("article", "stata"))
     n = x.size
     z = x - x.mean()
     if lags == "auto":
@@ -238,10 +245,27 @@ def rescaled_range_test(
                 f"{fn}: lags={q} with {n} observations.",
                 recovery_hint="Use fewer lags than observations.",
             )
-    gamma = np.array([z[: n - j] @ z[j:] for j in range(q + 1)]) / n
     weights = 1.0 - np.arange(1, q + 1) / (q + 1.0)
-    sd = float(np.sqrt(gamma[0] + 2.0 * weights @ gamma[1:]))
     path = np.cumsum(z)
+    if convention == "article":
+        gamma = np.array([z[: n - j] @ z[j:] for j in range(q + 1)]) / n
+    else:
+        if n - q < 3:
+            raise DataInsufficient(
+                f"{fn}: convention='stata' leaves {n - q} observations at " f"q={q}.",
+                recovery_hint="Use fewer lags.",
+            )
+        late = z[q:] - z[q:].mean()  # each lag centred at its own mean
+        gamma = np.array([late @ z[q - j : n - j] for j in range(q + 1)])
+        gamma = gamma / (n - q - 1.0)
+        path, n = path[q:], n - q
+    lrv = float(gamma[0] + 2.0 * weights @ gamma[1:])
+    if not lrv > 0.0:
+        raise DataInsufficient(
+            f"{fn}: the long-run variance estimate is not positive at q={q}.",
+            recovery_hint="Use fewer lags, or convention='article'.",
+        )
+    sd = float(np.sqrt(lrv))
     width = float(path.max() - path.min())
     stat = float(width / (sd * np.sqrt(n)))
     below = range_cdf(stat)

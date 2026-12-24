@@ -147,6 +147,34 @@ def _splits_to_fold_labels(
     return labels
 
 
+_SE_AGGREGATIONS = ("median", "doubleml_r", "doubleml_py")
+
+
+def _aggregate_reps(
+    thetas: Sequence[float], ses: Sequence[float], n: int, rule: str
+) -> Tuple[float, float]:
+    """Median estimate over repeated splits and its standard error.
+
+    With ``dev_r`` the distance of repetition ``r`` from the median:
+
+    * ``'median'``: ``se^2 = median(se_r^2 + dev_r^2)``;
+    * ``'doubleml_r'``: ``se^2 = median(n se_r^2 + dev_r^2) / n``, which
+      gives the dispersion across splits a weight of ``1 / n``;
+    * ``'doubleml_py'``: ``(median(theta_r + 1.96 se_r) - theta) / 1.96``.
+    """
+    theta_r = np.asarray(thetas, dtype=float)
+    se_r = np.asarray(ses, dtype=float)
+    theta = float(np.median(theta_r))
+    dev2 = (theta_r - theta) ** 2
+    if rule == "doubleml_r":
+        se = np.sqrt(np.median(n * se_r**2 + dev2) / n)
+    elif rule == "doubleml_py":
+        se = (np.median(theta_r + 1.96 * se_r) - theta) / 1.96
+    else:
+        se = np.sqrt(np.median(se_r**2 + dev2))
+    return theta, float(se)
+
+
 class _DoubleMLBase:
     """Abstract base: common plumbing for all DML estimators."""
 
@@ -203,6 +231,7 @@ class _DoubleMLBase:
         trimming_threshold: float = 1e-2,
         cluster: Optional[Union[str, Sequence[str]]] = None,
         design: Optional[Any] = None,
+        se_aggregation: str = "median",
     ):
         context = f"dml.{self._MODEL_TAG.lower() or 'base'}"
         if not isinstance(data, pd.DataFrame):
@@ -234,6 +263,13 @@ class _DoubleMLBase:
             )
         self.n_folds = _positive_int(n_folds, name="n_folds", context=context)
         self.n_rep = _positive_int(n_rep, name="n_rep", context=context)
+        if se_aggregation not in _SE_AGGREGATIONS:
+            raise MethodIncompatibility(
+                f"{context}: se_aggregation must be one of "
+                f"{list(_SE_AGGREGATIONS)}, got {se_aggregation!r}.",
+                diagnostics={"valid": list(_SE_AGGREGATIONS)},
+            )
+        self.se_aggregation = se_aggregation
         self.alpha = _open_unit_float(alpha, name="alpha", context=context)
         try:
             self.random_state = int(random_state)
@@ -1473,13 +1509,13 @@ class _DoubleMLBase:
         if len(thetas) == 1:
             theta, se = thetas[0], ses[0]
         else:
-            # Median estimate with within-rep variance and split dispersion:
-            #     σ̂² = median_r ( se_r² + (θ̂_r − θ̂_med)² )
-            thetas_arr = np.asarray(thetas, dtype=float)
-            ses_arr = np.asarray(ses, dtype=float)
-            theta = float(np.median(thetas_arr))
-            s2 = ses_arr**2 + (thetas_arr - theta) ** 2
-            se = float(np.sqrt(np.median(s2)))
+            theta, se = _aggregate_reps(thetas, ses, n, self.se_aggregation)
+        if collector is not None and self.n_rep > 1 and self.se_aggregation != "median":
+            raise MethodIncompatibility(
+                "dml: retained out-of-fold records are defined for "
+                "se_aggregation='median' only.",
+                recovery_hint="Drop store_oof, or use se_aggregation='median'.",
+            )
         retained_bundle = collector and collector.build(theta, se)
         t_stat = theta / se if se > 0 else 0.0
         pvalue = float(2 * stats.norm.sf(abs(t_stat)))
@@ -1542,6 +1578,7 @@ class _DoubleMLBase:
         if self.n_rep > 1:
             model_info["theta_all_reps"] = thetas
             model_info["se_all_reps"] = ses
+            model_info["se_aggregation"] = self.se_aggregation
         if per_rep_diags:
             model_info["diagnostics"] = self._aggregate_diagnostics(per_rep_diags)
             self._warn_propensity_clipping(model_info["diagnostics"], n)

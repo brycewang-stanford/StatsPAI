@@ -34,6 +34,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import clusters, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(sun_abraham=clusters("i", "id", "unit"))
+
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 REF = json.loads(
     (pathlib.Path(__file__).parent / "_fixtures" / "sunab_event_time_R.json").read_text(
@@ -54,7 +59,6 @@ def _fit(**kw):
             t="year",
             i="countyreal",
             aggregation="event_time",
-            crit_dist="normal",
             **kw,
         )
 

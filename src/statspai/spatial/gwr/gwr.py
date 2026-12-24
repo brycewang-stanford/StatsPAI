@@ -25,7 +25,7 @@ from scipy.spatial import cKDTree
 from ..._result_serialize import ResultProtocolMixin
 from ...exceptions import MethodIncompatibility, NumericalInstability
 
-KernelName = Literal["gaussian", "bisquare", "exponential"]
+KernelName = Literal["gaussian", "bisquare", "exponential", "gaussian_unscaled"]
 
 
 # --------------------------------------------------------------------- #
@@ -40,10 +40,14 @@ def _kernel(u: np.ndarray, kernel: KernelName) -> np.ndarray:
     support; bisquare ``(1-u^2)^2`` is truncated to zero at ``u >= 1``.
     These are the kernel definitions of ``GWmodel::gw.weight`` and of
     PySAL ``mgwr``'s ``Kernel``; both leave the exponential untruncated.
+    ``gaussian_unscaled`` is ``exp(-u^2)``, the Gaussian of Stata's ``gwr``
+    (STB sg95).
     """
     u = np.asarray(u, dtype=float)
     if kernel == "gaussian":
         return np.asarray(np.exp(-0.5 * u * u), dtype=float)
+    if kernel == "gaussian_unscaled":
+        return np.asarray(np.exp(-u * u), dtype=float)
     if kernel == "bisquare":
         return np.asarray(np.where(u < 1.0, (1.0 - u * u) ** 2, 0.0), dtype=float)
     if kernel == "exponential":
@@ -192,10 +196,13 @@ def gwr(
           (``GWmodel::gw.weight`` and ``mgwr`` both floor); ``bw > n``
           extrapolates the scale to ``(bw / n) * max distance`` as
           ``GWmodel`` does.
-    kernel : {"bisquare", "gaussian", "exponential"}
+    kernel : {"bisquare", "gaussian", "exponential", "gaussian_unscaled"}
         Bisquare is mgwr's default. Gaussian and exponential have infinite
         support under both fixed and adaptive bandwidths; only the
-        bisquare is truncated at the bandwidth.
+        bisquare is truncated at the bandwidth. ``"gaussian"`` is
+        ``exp(-(d / bw)^2 / 2)``; ``"gaussian_unscaled"`` is
+        ``exp(-(d / bw)^2)``, the kernel of Stata's ``gwr`` (STB sg95), whose
+        bandwidths are ``sqrt(2)`` times those of ``"gaussian"``.
     fixed : bool, default False
     add_constant : bool, default True
         Prepend a column of ones to ``X``.

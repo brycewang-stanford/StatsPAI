@@ -28,11 +28,13 @@ keep_first <- t(replicate(B, {
   est(stats::arima(u + coef(f)[2], order = c(1, 0, 0)))
 }))
 y_arma <- round(as.numeric(arima.sim(list(ar = .7, ma = .4), n = 60)) + 10, 6)
-g <- stats::arima(y_arma, order = c(1, 0, 1))
+# the defaults of optim stop 5e-6 short of the maximum
+tight <- function(k) list(reltol = 1e-14, maxit = 2000, ndeps = rep(1e-5, k))
+g <- stats::arima(y_arma, order = c(1, 0, 1), optim.control = tight(3))
 y_s <- round(as.numeric(arima.sim(list(ar = c(0, 0, 0, .6), ma = .5), n = 60)), 6)
 h <- stats::arima(y_s, order = c(0, 0, 1),
                   seasonal = list(order = c(1, 0, 0), period = 4),
-                  include.mean = FALSE)
+                  include.mean = FALSE, optim.control = tight(2))
 simulate <- function(ar, ma, mean, s2, refit) {
   out <- matrix(NA_real_, B, length(refit(y_arma)))
   for (i in seq_len(B)) {

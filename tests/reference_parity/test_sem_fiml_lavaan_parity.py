@@ -7,11 +7,10 @@ the reference, lavaan 0.6-21). Four models: a saturated path model, a
 two-factor CFA, a structural model with an exogenous covariate, a growth
 curve; two to sixteen patterns of missing values.
 
-Tolerance 1e-5 (relative, floor of one). As in the complete-data file the
-bound is lavaan's optimiser, which stops at a relative change near 1e-6;
-the saturated path model, where the solution is unique and the engine here
-has a gradient below 1e-9, shows the largest gap (5.5e-6). Standard errors
-on both sides come from the observed information.
+Tolerance 1e-6 (relative). The reference runs BFGS down to rounding and the
+EM algorithm for the saturated moments to 1e-13; lavaan's defaults stop up to
+5.5e-6 short of the maximum. Standard errors on both sides come from the
+observed information.
 """
 
 import json
@@ -26,7 +25,7 @@ from statspai.exceptions import MethodIncompatibility
 
 FIX = Path(__file__).parent / "_fixtures"
 REF = json.loads((FIX / "sem_fiml_lavaan_R.json").read_text(encoding="utf-8"))["cases"]
-TOL = 1e-5
+TOL = 1e-6
 FIT_NAMES = {
     "chisq": "chisq", "df": "df", "pvalue": "pvalue",
     "baseline.chisq": "baseline_chisq", "baseline.df": "baseline_df",
@@ -42,7 +41,7 @@ def data():
 
 
 def _close(ours, theirs):
-    return abs(ours - theirs) <= TOL * max(1.0, abs(theirs))
+    return abs(ours - theirs) <= TOL * abs(theirs) + 1e-7
 
 
 def _fit(data, case):

@@ -720,6 +720,74 @@ def sig_stars(pval: float) -> str:
 # ════════════════════════════════════════════════════════════════════════
 
 
+def _stata_pctile(y: np.ndarray, p: float, w: np.ndarray) -> float:
+    """Stata's ``_pctile``: the first value whose weight share exceeds ``p``.
+
+    When the running share equals ``p`` exactly, the value is averaged with
+    the next one ([D] pctile, Methods and formulas).
+    """
+    order = np.argsort(y, kind="stable")
+    ys = y[order]
+    cum = np.cumsum(w[order])
+    target = p * cum[-1]
+    slack = 1e-12 * cum[-1]
+    i = int(np.searchsorted(cum, target - slack, side="left"))
+    i = min(i, len(ys) - 1)
+    if abs(cum[i] - target) <= slack and i + 1 < len(ys):
+        return float(0.5 * (ys[i] + ys[i + 1]))
+    return float(ys[i])
+
+
+# Plug-in constant of the Gaussian kernel: 1.3643 times the kernel's
+# canonical bandwidth (4 pi)^(-1/10).
+_RIFHDREG_BW = 1.3643 * (4.0 * np.pi) ** (-0.1)
+
+
+def _rif_quantile_rifhdreg(
+    y: np.ndarray, tau: float, w: np.ndarray, normal_iqr: float
+) -> np.ndarray:
+    """Quantile RIF of Stata's ``rifhdreg`` / ``rifvar`` (Rios-Avila).
+
+    ``q`` is Stata's percentile, the indicator is ``y < q``, and the density
+    is the Gaussian kernel sum at ``q`` (no grid) with bandwidth
+    ``1.3643 (4 pi)^(-1/10) min(sd, IQR / 1.349) n^(-1/5)``. Read off the
+    program's output, not its source. With weights, ``n`` is the number of
+    rows and the variance divides by ``sum(w) - 1`` for every weight type, so
+    the bandwidth depends (slightly) on the scale of the weights, as it does
+    in Stata. ``normal_iqr`` is the 1.349: the program uses
+    ``2 invnormal(.75)`` for a quantile and the rounded 1.349 for an
+    interquantile range.
+    """
+    total = float(w.sum())
+    if total <= 1.0:
+        raise MethodIncompatibility(
+            "quantile_convention='rifhdreg' needs weights that sum to more than 1",
+            recovery_hint=(
+                "Rescale the weights so that they average one; Stata's bandwidth "
+                "divides the weighted variance by sum(w) - 1."
+            ),
+            diagnostics={"sum_of_weights": total},
+        )
+    q = _stata_pctile(y, tau, w)
+    mu = float(w @ y) / total
+    sd = float(np.sqrt(w @ (y - mu) ** 2 / (total - 1.0)))
+    iqr = _stata_pctile(y, 0.75, w) - _stata_pctile(y, 0.25, w)
+    spread = min(sd, iqr / normal_iqr) if iqr > 0 else sd
+    h = _RIFHDREG_BW * spread * int(np.count_nonzero(w > 0)) ** (-0.2)
+    if not h > 0:
+        raise DataInsufficient(
+            "the outcome has no spread, so its density at the quantile is undefined",
+            recovery_hint="Use an outcome that varies.",
+        )
+    f_q = float(w @ np.exp(-0.5 * ((y - q) / h) ** 2))
+    f_q /= total * h * np.sqrt(2.0 * np.pi)
+    return cast(np.ndarray, q + (tau - (y < q).astype(float)) / f_q)
+
+
+# Interquartile range of the standard normal, 2 * invnormal(.75).
+_NORMAL_IQR = 1.3489795003921634
+
+
 def influence_function(
     y: np.ndarray,
     stat: str,
@@ -776,9 +844,13 @@ def influence_function(
             f_q = max(kde_at_dineq(y, q, w=w), 1e-12)
             below = (y < q) if quantile_convention == "dineq" else (y <= q)
             return q + (tau - below.astype(float)) / f_q
+        if quantile_convention == "rifhdreg":
+            return _rif_quantile_rifhdreg(y, tau, w, _NORMAL_IQR)
         raise MethodIncompatibility(
-            "quantile_convention must be 'statspai', 'dineq' or 'rifreg'",
-            recovery_hint=("Use quantile_convention='statspai', 'dineq' or 'rifreg'."),
+            "quantile_convention must be 'statspai', 'dineq', 'rifreg' or 'rifhdreg'",
+            recovery_hint=(
+                "Use quantile_convention='statspai', 'dineq', 'rifreg' or 'rifhdreg'."
+            ),
             diagnostics={"quantile_convention": quantile_convention},
         )
     if stat == "mean":
@@ -796,6 +868,10 @@ def influence_function(
         mu = float(np.average(ly, weights=w))
         return cast(np.ndarray, (ly - mu) ** 2)
     if stat == "iqr":
+        if quantile_convention == "rifhdreg":
+            upper = _rif_quantile_rifhdreg(y, 0.75, w, 1.349)
+            lower = _rif_quantile_rifhdreg(y, 0.25, w, 1.349)
+            return cast(np.ndarray, upper - lower)
         return cast(
             np.ndarray,
             influence_function(
@@ -940,3 +1016,44 @@ def averaged_inverse_cdf(sample: np.ndarray, taus: np.ndarray) -> np.ndarray:
     hi = np.clip(k, 0, N - 1)  # X_(k+1) in 1-based order
     lo = np.clip(k - 1, 0, N - 1)  # X_(k)
     return np.where(tie, 0.5 * (s[lo] + s[hi]), s[hi])
+
+
+#: Quantile rules of the simulated / pooled counterfactual distributions.
+POOL_CONVENTIONS = ("statspai", "counterfactual")
+_COUNTERFACTUAL_TRIMMING = 0.005
+
+
+def check_pool_convention(value: str, function: str) -> None:
+    if value not in POOL_CONVENTIONS:
+        raise MethodIncompatibility(
+            f"{function}: quantile_convention must be one of "
+            f"{list(POOL_CONVENTIONS)}, got {value!r}."
+        )
+
+
+def counterfactual_quantile(
+    pool: np.ndarray, taus: np.ndarray, weight: float
+) -> np.ndarray:
+    """Quantiles as R ``Counterfactual`` (``method = "qr"``) reports them.
+
+    Found by experiment (1.1, unequal groups, several ``nreg`` and
+    ``trimming``): the package adds its ``trimming`` constant to every fitted
+    value and gives each of them ``weight``, one over the number of rows of
+    both groups. The weights then sum to ``n``, are read as counts, and the
+    ``p``-quantile is interpolated at position ``1 + (n - 1) p``. A position
+    is found in the running sum of the weights; that sum is taken in the same
+    order here, so that it falls on the same side of an integer.
+    """
+    v = np.sort(np.asarray(pool, dtype=float)) + _COUNTERFACTUAL_TRIMMING
+    cum = np.cumsum(np.full(len(v), weight))
+    n = cum[-1]
+    order = 1.0 + (n - 1.0) * np.asarray(taus, dtype=float)
+    low = np.maximum(np.floor(order), 1.0)
+    high = np.minimum(low + 1.0, n)
+    frac = order % 1.0
+
+    def at(position: np.ndarray) -> np.ndarray:
+        idx = np.searchsorted(cum, position, side="left")
+        return np.asarray(v[np.minimum(idx, len(v) - 1)])
+
+    return np.asarray((1.0 - frac) * at(low) + frac * at(high))

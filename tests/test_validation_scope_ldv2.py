@@ -66,7 +66,7 @@ CASES = [
         "ologit",
         lambda d: _scope(sp.ologit, "yo ~ x1 + x2", d, robust="hc1"),
         {"vce": "hc1"},
-        (REF, REF, NONE),
+        (REF, REF, REF),
     ),
     (
         "oprobit",
@@ -138,7 +138,7 @@ CASES = [
         "zinb",
         lambda d: _scope(sp.zinb, "yzn ~ x1 + x2", d, inflate=["z1"], robust="hc0"),
         {"vce": "hc0", "inflate": "covariates", "dispersion": "interior"},
-        (REF, REF, NONE),
+        (REF, REF, REF),
     ),
     (
         "hurdle",
@@ -152,7 +152,7 @@ CASES = [
         "hurdle",
         lambda d: _hurdle(d, "yz", vce="robust"),
         {"vce": "robust", "count_model": "poisson"},
-        (REF, REF, "disclosure"),
+        (REF, REF, REF),
     ),
     (
         "truncreg",
@@ -176,7 +176,7 @@ CASES = [
         "betareg",
         lambda d: _beta(d, z=["z1"], information="expected"),
         {"precision": "modelled", "information": "expected"},
-        (REF, REF, NONE),
+        (REF, REF, REF),
     ),
     # R was not run on this link and precision pair with expected information
     (
@@ -207,7 +207,7 @@ CASES = [
         "liml",
         lambda d: _liml(d, robust="hc0"),
         {"vce": "hc0", "small": "true"},
-        (REF, REF, NONE),
+        (REF, REF, REF),
     ),
     # Fuller's correction on a just-identified equation
     (
@@ -238,7 +238,7 @@ CASES = [
         "sureg",
         lambda d: _scope(sp.sureg, EQ, d, method="ols"),
         {"method": "ols"},
-        (REF, REF, NONE),
+        (REF, REF, REF),
     ),
 ]
 IDS = [f"{i}-{c[0]}" for i, c in enumerate(CASES)]
@@ -273,7 +273,7 @@ def test_the_configurations_the_map_leaves_out_by_name():
         ("zinb", dict(vce="robust", inflate="constant", dispersion="boundary")),
         (
             "sureg",
-            dict(method="ols", dfk="true", small="false", constraints="none"),
+            dict(method="ols", dfk="true", small="true", constraints="none"),
         ),
         (
             "clogit",

@@ -512,7 +512,13 @@ def vcov_from_scores(
         pair = pd.factorize(pd.Series(lo.astype(np.int64) * n_nodes + hi))[0]
         pairs = np.zeros((int(pair.max()) + 1, S.shape[1]))
         np.add.at(pairs, pair, S)
-        return np.asarray(node.T @ node - pairs.T @ pairs)
+        V = np.asarray(node.T @ node - pairs.T @ pairs)
+        # When every row of a target shares one member (a member's own mean)
+        # the difference is zero up to rounding, of either sign; it must not
+        # come out as a tiny positive variance.
+        at_rounding = np.abs(np.diag(V)) <= 1e-12 * np.einsum("ij,ij->j", node, node)
+        V[at_rounding, at_rounding] = 0.0
+        return V
     if clusters is None:
         return np.asarray(S.T @ S)
     G = int(clusters.max()) + 1

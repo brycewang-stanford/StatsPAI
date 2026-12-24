@@ -64,7 +64,7 @@ class _Fit:
 
         self.opts = opts
         self.shape = (opts["treat_degree"], opts["gps_degree"], opts["interaction"])
-        self.gps = NormalGPS(t, X, opts["transform"])
+        self.gps = NormalGPS(t, X, opts["transform"], opts.get("density_sd", "ml"))
         self.t, self.y = t, y
         self.r = self.gps.density(t)
         F = _design(t, self.r, *self.shape)
@@ -96,7 +96,7 @@ class _Fit:
         """Influence values of the treatment coefficients and of sigma."""
         e, s, A = self.gps.resid, self.gps.sigma, self.gps.A
         beta = (A * e[:, None]) @ np.linalg.inv(A.T @ A / len(e))
-        return np.column_stack([beta, (e**2 - s**2) / (2 * s)])
+        return np.column_stack([beta, (self.gps.inflate * e**2 - s**2) / (2 * s)])
 
     def _density_gradient(self, dose: np.ndarray, r: np.ndarray) -> np.ndarray:
         """Derivative of the score at ``dose`` in those parameters."""
@@ -139,6 +139,11 @@ def _check(opts: Dict[str, Any], y: np.ndarray) -> None:
         raise MethodIncompatibility(
             f"{who}: transform must be one of {list(TRANSFORMS)}; got "
             f"{opts['transform']!r}."
+        )
+    if opts.get("density_sd", "ml") not in ("ml", "unbiased"):
+        raise MethodIncompatibility(
+            f"{who}: density_sd must be 'ml' or 'unbiased'; got "
+            f"{opts['density_sd']!r}."
         )
     for name in ("treat_degree", "gps_degree"):
         if opts[name] not in (1, 2, 3):
@@ -258,6 +263,7 @@ def hirano_imbens_curve(
         outcome_coefficients=dict(zip(terms, (fit.gamma / fit.scale).tolist())),
         treatment_coefficients=dict(zip(["Intercept", *names], fit.gps.beta.tolist())),
         sigma=fit.gps.sigma,
+        density_sd=opts.get("density_sd", "ml"),
         transform=opts["transform"],
         transform_params=fit.gps.transform_params,
         outcome_type=opts["outcome_type"],

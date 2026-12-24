@@ -4,7 +4,7 @@
 * Writes bayes_special_stata.csv: model, parameter, mean, sd, mcse, median,
 * lower, upper, ess.
 version 18
-set processors 2
+set processors 1
 set more off
 cap file close h
 file open h using bayes_special_stata.csv, write replace
@@ -42,12 +42,14 @@ put mvn {S_3_2} S23
 put mvn {S_3_3} S33
 
 * 2. selection model: the prior of (rho, sigma) is that of sp.bayes_heckman,
-* w = sigma^2 / cosh(athrho)^2 ~ IG(2, 1) and sinh(athrho) ~ N(0, 1)
+* w = sigma^2 / cosh(athrho)^2 ~ IG(2, 1) and sinh(athrho) ~ N(0, 1).
+* bayesmh adds the logdensity of a joint prior once for every parameter it
+* names, two here, so the expression carries a factor of one half.
 import delimited bayes_heckman_data.csv, clear
 bayes, prior({y:} {s:}, normal(0, 100)) ///
-    prior({athrho} {lnsigma}, logdensity(-0.5*sinh({athrho})^2 ///
+    prior({athrho} {lnsigma}, logdensity(0.5*(-0.5*sinh({athrho})^2 ///
         + ln(cosh({athrho})) - 2*(2*{lnsigma} - 2*ln(cosh({athrho}))) ///
-        - cosh({athrho})^2*exp(-2*{lnsigma}))) ///
+        - cosh({athrho})^2*exp(-2*{lnsigma})))) ///
     mcmcsize(40000) burnin(5000) thinning(5) rseed(18): heckman y x, select(s = x z)
 put heckman {y:_cons} Intercept
 put heckman {y:x} x

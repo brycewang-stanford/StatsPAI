@@ -261,9 +261,10 @@ def ffl_decompose(
     n_boot : int
     alpha : float
     seed : int or None
-    quantile_convention : {'statspai', 'dineq', 'rifreg'}
+    quantile_convention : {'statspai', 'dineq', 'rifreg', 'rifhdreg'}
         Quantile RIF convention (``stat='quantile'`` / ``'iqr'``).
-        ``'rifreg'`` reproduces ``ddecompose`` / ``rifreg``.
+        ``'rifreg'`` reproduces ``ddecompose`` / ``rifreg``;
+        ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``.
 
     Examples
     --------

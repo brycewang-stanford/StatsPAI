@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from scipy import optimize, stats
 
+import statspai as sp
 from statspai.exceptions import (
     DataInsufficient,
     IdentificationFailure,
@@ -378,3 +379,43 @@ def test_opinion_pooling_imposes_the_view_distribution(returns):
         copula_opinion_pooling(returns, P, [0.02])
     with pytest.raises(IdentificationFailure):
         copula_opinion_pooling(returns, [P[0], P[0]], [view, view])
+
+
+def test_strict_tail_rule_is_the_mean_loss_beyond_the_sample_quantile():
+    r = np.arange(1.0, 21.0) / 100 - 0.10  # -0.09, -0.08, ..., 0.10
+    X = pd.DataFrame({"a": r, "b": r[::-1] / 2})
+    for type, k in ((1, 1), (2, 2), (6, 2), (7, 2)):
+        # alpha * T = 2: type 1 is the second order statistic, left out
+        fit = sp.performance_measures(r, alpha=0.1, es_rule="strict", type=type)
+        assert fit["es_historical"] == pytest.approx(-r[:k].mean(), rel=1e-14)
+        q = float(sp.sample_quantile(r, 0.1, type=type))
+        assert fit["var_historical"] == pytest.approx(-q, rel=1e-14)
+        own = sp.portfolio_risk(
+            [1, 0], X, measure="es", method="historical", alpha=0.1,
+            es_rule="strict", type=type,
+        )  # fmt: skip
+        assert own.risk == pytest.approx(-r[:k].mean(), rel=1e-14)
+        assert own.table["component"].sum() == pytest.approx(own.risk, rel=1e-14)
+        var = sp.portfolio_risk(
+            [1, 0], X, measure="var", method="historical", alpha=0.1, type=type
+        )
+        assert var.risk == pytest.approx(-q, rel=1e-12)
+
+
+def test_strict_tail_rule_refusals():
+    r = np.random.default_rng(0).normal(size=(30, 2)) / 100
+    w = [0.5, 0.5]
+    hist = dict(measure="es", method="historical")
+    with pytest.raises(sp.MethodIncompatibility):
+        sp.portfolio_risk(w, r, es_rule="half", **hist)
+    with pytest.raises(sp.MethodIncompatibility):
+        sp.portfolio_risk(w, r, es_rule="strict", type=10, **hist)
+    with pytest.raises(sp.MethodIncompatibility):
+        sp.portfolio_risk(w, r, measure="es", es_rule="strict")
+    with pytest.raises(sp.MethodIncompatibility):
+        sp.portfolio_risk(w, r, type=1, **hist)  # type= without a quantile
+    with pytest.raises(sp.DataInsufficient):
+        # the smallest value is the 1% quantile itself
+        sp.portfolio_risk(w, r, alpha=0.01, es_rule="strict", type=1, **hist)
+    with pytest.raises(sp.DataInsufficient):
+        sp.performance_measures(r[:, 0], alpha=0.01, es_rule="strict", type=1)

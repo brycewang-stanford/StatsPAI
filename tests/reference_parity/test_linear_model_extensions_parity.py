@@ -32,6 +32,19 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import coefficients, every_fit, residual
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    regress=residual,
+    logit=None,
+    probit=None,
+    poisson=None,
+    nbreg=None,
+    glm=None,
+    qreg=coefficients,
+)
+
 FIX = Path(__file__).parent / "_fixtures"
 EXACT = 1e-9
 ITER = 1e-6
@@ -386,7 +399,7 @@ def test_boxcox_matches_stata(df, stata):
             stata["boxcox", f"ll_{tag}"], rel=1e-8
         )
         assert tests.loc[null, "chi2"] == pytest.approx(
-            stata["boxcox", f"chi2_{tag}"], rel=1e-4, abs=1e-6
+            stata["boxcox", f"chi2_{tag}"], rel=1e-6, abs=1e-8
         )
 
 
@@ -805,12 +818,10 @@ def test_gam_selected_smoothing_parameters_match_mgcv(df, R, key, formula, kw):
         ),
     )
     fit = sp.gam(formula, data, **kw)
-    # two optimisers on a smooth criterion: the optimum to 1e-4 in lambda,
-    # which moves the fit in the sixth digit
-    close(fit.smooth_terms["lambda"] * 16.0, ref["sp"], 1e-4)
-    close(fit.smooth_terms["edf"], ref["edf"], 1e-5)
-    close(fit.params, ref["par"], 1e-5)
-    close(fit.fitted_values, ref["fitted"], 1e-5)
+    close(fit.smooth_terms["lambda"] * 16.0, ref["sp"], 1e-6)
+    close(fit.smooth_terms["edf"], ref["edf"], 1e-6)
+    close(fit.params, ref["par"], 1e-6)
+    close(fit.fitted_values, ref["fitted"], 1e-6)
     if "family" not in kw:
         close(fit.scale, ref["scale"], 1e-6)
 
@@ -997,11 +1008,11 @@ def test_gam_random_effect_tensor_and_thin_plate_terms_match_mgcv(gdf, R, key):
 @pytest.mark.parametrize(
     "key,formula,rtol",
     [
-        ("te_reml", "nl2 ~ treat + te(x1, x3, k=6)", 1e-5),
-        ("tp_reml", "nl2 ~ treat + s(x1, bs='tp', k=12)", 1e-5),
+        ("te_reml", "nl2 ~ treat + te(x1, x3, k=6)", 1e-6),
+        ("tp_reml", "nl2 ~ treat + s(x1, bs='tp', k=12)", 1e-6),
         # the P-spline in this model is pushed to a line by both programs,
-        # each to its own very large penalty, which leaves 1e-3 between them
-        ("re_reml", "ly ~ treat + s(x1, k=8) + s(idf, bs='re')", 2e-3),
+        # each to its own very large penalty: that one is not compared
+        ("re_reml", "ly ~ treat + s(x1, k=8) + s(idf, bs='re')", 1e-6),
     ],
 )
 def test_gam_reml_selection_with_the_new_terms_matches_mgcv(gdf, R, key, formula, rtol):
@@ -1012,16 +1023,27 @@ def test_gam_reml_selection_with_the_new_terms_matches_mgcv(gdf, R, key, formula
     close(fit.scale, ref["scale"], rtol)
     theirs = np.atleast_1d(ref["sp"]) / np.atleast_1d(ref["s_scale"])
     if key == "re_reml":
-        assert fit.lambdas[1] == pytest.approx(theirs[1], rel=1e-3)
+        assert min(fit.lambdas[0], theirs[0]) > 1e8
+        assert fit.lambdas[1] == pytest.approx(theirs[1], rel=1e-8)
         # lambda is residual variance over random-effect variance
         sd = np.sqrt(fit.scale / fit.lambdas[1])
         assert 0.25 < sd < 0.40  # mgcv: 0.306, interval 0.239 to 0.391
     else:
-        close(fit.lambdas, theirs, 1e-3)
+        close(fit.lambdas, theirs, 1e-6)
         close(fit.fitted_values, ref["fitted"], rtol)
 
 
-def test_gam_term_tests_match_summary_gam(df, R):
+def test_gam_term_tests_match_summary_gam(df, R, monkeypatch):
+    from statspai.regression import _gam_terms
+
+    tails = []
+    original = _gam_terms.mixture_tail
+
+    def spy(weights, dfs, t):
+        tails.append((list(weights), list(dfs), t))
+        return original(weights, dfs, t)
+
+    monkeypatch.setattr(_gam_terms, "mixture_tail", spy)
     ref = R["gam"]["tests"]
     cases = {
         "gaussian": sp.gam(
@@ -1039,14 +1061,34 @@ def test_gam_term_tests_match_summary_gam(df, R):
             tol=1e-13,
         ),
     }
+    calls = {"gaussian": tails[:6], "poisson": tails[6:]}
     for key, fit in cases.items():
         table = fit.smooth_terms
         theirs = ref[key]
         close(table["ref_df"], theirs["ref_df"], EXACT)
-        # mgcv evaluates the mixture tail by an approximation of its own
+        for j in range(len(table)):
+            pair, stats_ = [], []
+            for w, h, t in calls[key][2 * j : 2 * j + 2]:
+                if key == "gaussian":
+                    # the ratio form: weight -Q / m on a chi2(m), at zero.
+                    # mgcv rounds the residual degrees of freedom m
+                    q = -w[-1] * h[-1]
+                    m = round(h[-1])
+                    w, h = w[:-1] + [-q / m], h[:-1] + [m]
+                else:
+                    q = t
+                stats_.append(q / (table["ref_df"][j] if key == "gaussian" else 1))
+                pair.append(original(w, h, t))
+            # the tail itself, evaluated by mgcv's psum.chisq at 1e-10 (1e-7
+            # for Poisson, the finest it reaches there)
+            tight = theirs["p_tight"][j]
+            tol = 1e-9 if key == "gaussian" else 3e-6
+            assert np.mean(pair) == pytest.approx(tight, rel=tol)
+            # summary.gam prints one of the two sign choices of the
+            # statistic; the p-value averages them, and so does ours
+            assert min(abs(s / theirs["stat"][j] - 1) for s in stats_) < 1e-9
+        # summary.gam calls psum.chisq at its default accuracy of 2e-5
         np.testing.assert_allclose(table["pvalue"], theirs["p"], atol=5e-6)
-        # its printed statistic is one of two sign choices; ours is their mean
-        np.testing.assert_allclose(table["statistic"], theirs["stat"], rtol=0.12)
 
 
 def test_gam_term_test_has_its_size_under_the_null():

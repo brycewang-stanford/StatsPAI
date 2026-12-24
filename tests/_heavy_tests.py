@@ -159,7 +159,7 @@ HEAVY_TESTS = frozenset(
         "tests/reference_parity/test_linear_model_extensions_parity.py::test_gam_term_test_has_its_size_under_the_null",
         "tests/reference_parity/test_lm_lin_estimatr_parity.py::test_superpopulation_variance_covers_the_population_effect",
         "tests/reference_parity/test_matching_recovery_parity.py::test_genmatch_recovers_known_att",
-        "tests/reference_parity/test_me_binary_ordinal_links_parity.py::test_meoprobit_aghq_matches_stata_and_clmm",
+        "tests/reference_parity/test_me_binary_ordinal_links_parity.py::test_meoprobit_aghq_matches_stata",
         "tests/reference_parity/test_ml_causal_recovery_parity.py::test_auto_cate_selects_a_learner_and_recovers_the_average",
         "tests/reference_parity/test_ml_causal_recovery_parity.py::test_cate_eval_detects_true_heterogeneity_and_rejects_none",
         "tests/reference_parity/test_ml_causal_recovery_parity.py::test_model_averaging_dml_recovers_the_truth",

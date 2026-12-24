@@ -35,6 +35,8 @@ import pytest
 import statspai as sp
 from statspai.did._lp_did_nonabsorbing import NonabsorbingDesign
 
+from ._intervals import check_lpdid_limits
+
 FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 HORIZONS = (-4, 6)
 
@@ -93,6 +95,7 @@ def test_event_study_and_pooled_match_lpdid(stata, panel, spec):
         assert got["n_obs"] == int(r.n)
         assert got["estimate"] == pytest.approx(r.estimate, rel=1e-9, abs=1e-11)
         assert got["se"] == pytest.approx(r.se, rel=1e-9)
+    assert check_lpdid_limits(fit, ref.to_dict("records")) >= 27
 
 
 @pytest.mark.parametrize(

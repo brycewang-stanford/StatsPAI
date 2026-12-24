@@ -297,6 +297,22 @@ def test_raps_robust_fit_solves_its_equation_tighter_than_r(loss):
     _close(r.tau2, ref["tau2"], rtol=1.5e-3)
 
 
+@pytest.mark.parametrize("loss", ["huber", "tukey"])
+def test_raps_robust_equals_mr_raps_when_its_routines_converge(loss):
+    """mr.raps with the ``uniroot`` / ``integrate`` / ``optim`` it calls run at
+    tight tolerances (``_generate_mr_tight_R.R``; the package itself is
+    untouched) gives StatsPAI's numbers. Observed: 6e-13."""
+    ref = json.loads((_FIX / "mr_tight_R.json").read_text(encoding="utf-8"))
+    ref = ref["raps"][loss]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = sp.mr_raps(BX, BY, SX, SY, loss=loss, over_dispersion=True)
+    _close(r.estimate, ref["est"], rtol=1e-9)
+    _close(r.se, ref["se"], rtol=1e-9)
+    _close(r.tau2, ref["tau2"], rtol=1e-9)
+    _close(r.tau2_se, ref["tau2_se"], rtol=1e-9)
+
+
 # --------------------------------------------------------------------------
 # Radial, Steiger, PRESSO
 # --------------------------------------------------------------------------

@@ -87,7 +87,8 @@ def test_each_artifact_calls_the_entry_point_it_is_credited_to(name):
         else:
             src = (ROOT / row.artifact).read_text(encoding="utf-8")
         call = re.match(r"(sp(?:\.\w+)+)\(", row.entry_point).group(1)
-        assert call + "(" in src, (name, row.artifact, call)
+        # called, or handed to a wrapper that calls it: _quiet(sp.xtabond, ...)
+        assert re.search(re.escape(call) + r"[(,]", src), (name, row.artifact, call)
 
 
 def test_coverage_rows_exist_in_the_coverage_artifact():
@@ -191,7 +192,11 @@ def test_unknown_function_and_dimension_raise():
 
 def test_regress_hc1_is_covered_and_names_its_coverage_row(card):
     scope = sp.validation_scope(sp.regress("lwage ~ educ", data=card, robust="hc1"))
-    assert scope["configuration"] == {"vce": "hc1", "weights": "none"}
+    assert scope["configuration"] == {
+        "vce": "hc1",
+        "weights": "none",
+        "convention": "default",
+    }
     assert scope["status"] == "covered"
     assert scope["outputs"]["coverage"]["status"] == "coverage_simulation"
 
@@ -1464,9 +1469,7 @@ def test_crit_dist_is_read_and_grades_only_the_interval(castle_crit):
         # the reference intervals are t's: the pre-1.41 rules have none
         assert a["outputs"]["interval"]["status"] == "not_covered", name
         assert b["outputs"]["interval"]["status"] == "reference", name
-        assert {e["artifact"] for e in b["outputs"]["interval"]["evidence"]} == {
-            _ES_CRIT
-        }
+        assert _ES_CRIT in {e["artifact"] for e in b["outputs"]["interval"]["evidence"]}
         # the 1.41 default (crit_dist='t') lands on the same referenced cell
         c = sp.validation_scope(default[name])
         assert c["configuration"]["crit_dist"] == new, name
@@ -1499,3 +1502,22 @@ def test_did_2x2_map_reads_the_variance_and_the_design():
     )
     assert cov["configuration"]["covariates"] == "set"
     assert cov["status"] == "not_covered"
+
+
+def test_every_file_credited_with_limits_checks_them():
+    """``_validation_scope_intervals.CHECKED`` credits the interval of whole
+    files: each one has to compare p-values and limits."""
+    from statspai._validation_scope_intervals import CHECKED
+
+    checks = re.compile(
+        r"every_fit\(|follows\(|check_\w+\(|conf_int|\.ci\b|ci_low|conf_low"
+    )
+    for artifact, functions in CHECKED.items():
+        src = (ROOT / artifact).read_text(encoding="utf-8")
+        assert checks.search(src), artifact
+        assert any(
+            "interval" in r.outputs
+            for name in functions
+            for r in SCOPES[name].rows
+            if r.artifact == artifact
+        ), artifact

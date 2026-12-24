@@ -184,7 +184,10 @@ def aggte_from_influence(
     **aggte_kwargs
         Any other :func:`statspai.aggte` options — ``min_e`` / ``max_e``,
         ``balance_e``, ``bstrap``, ``n_boot``, ``cband``, ``alpha``,
-        ``random_state``.
+        ``random_state``, ``share_variance``. With ``type='group'``,
+        ``share_variance=False`` takes the cohort shares as known and gives
+        the standard error of Stata's ``GAverage`` (``csdid_stats group``,
+        ``csdid_estat group``); the default is R ``did``'s.
 
     Returns
     -------

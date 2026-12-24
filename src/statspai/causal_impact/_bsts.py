@@ -1,8 +1,8 @@
 """Bayesian structural time series of R ``CausalImpact`` 1.4.1.
 
-The model ``CausalImpact`` builds and hands to ``bsts`` (static regression,
-no seasonal component), on data standardised with the pre-period mean and
-standard deviation of every column:
+The model ``CausalImpact`` builds and hands to ``bsts`` (static regression;
+the seasonal component is in ``_bsts_seasonal.py``), on data standardised with
+the pre-period mean and standard deviation of every column:
 
     y_t = mu_t + x_t' beta + eps_t,       eps_t ~ N(0, sigma_obs^2)
     mu_{t+1} = mu_t + eta_t,              eta_t ~ N(0, sigma_level^2)
@@ -290,10 +290,22 @@ def sample(
     pr: Dict[str, Any],
     niter: int,
     rng: np.random.Generator,
+    n_seasons: int = 1,
+    season_duration: int = 1,
 ) -> Dict[str, np.ndarray]:
     """Run the chain on standardised data. ``X`` covers all dates (pre
     first), ``None`` without regressors. Returns the draws of every
     iteration (no burn-in removed)."""
+    from . import _bsts_seasonal as seasonal
+
+    S, dur = int(n_seasons), int(season_duration)
+    ks = seasonal.kernels() if S > 1 else {}
+    n_new = (y_pre.shape[0] - 1) // dur  # seasons begun after the first date
+    sea_guess = seasonal.SEASON_SIGMA_GUESS * pr["sdy"]
+    sea_a = 0.5 * (seasonal.SEASON_PRIOR_DF + n_new)
+    sea_ss0 = seasonal.SEASON_PRIOR_DF * sea_guess**2
+    sea_lo = 1.0 / pr["sdy"] ** 2
+    pg, sg = pr["sdy"] ** 2, sea_guess
     k = kernels()
     n0 = y_pre.shape[0]
     p = 0 if X is None else X.shape[1]
@@ -322,14 +334,27 @@ def sample(
         "beta": np.empty((niter, p)),
         "level": np.empty((niter, n0 + n_post)),
     }
+    if S > 1:
+        out["season"] = np.empty((niter, n0 + n_post))
+        out["sigma_season"] = np.empty(niter)
     for it in range(niter):
         z = y_pre - Xpre @ beta
-        q = np.full(n0, sl * sl)
-        q[0] = p1
-        mu = k["level"](rng, z, ones * (so * so), q, a1, 0.0)
-        d = np.diff(mu)
+        if S > 1:
+            path, sea, q_lev, q_sea = ks["draw"](
+                rng, z, so * so, sl * sl, sg * sg, S, dur, a1, p1, pg, n_post
+            )
+            mu = (path + sea)[:n0]
+            sg = 1.0 / np.sqrt(
+                _upper_prec_draw(rng, sea_a, 0.5 * (sea_ss0 + q_sea), sea_lo)
+            )
+        else:
+            q = np.full(n0, sl * sl)
+            q[0] = p1
+            mu = k["level"](rng, z, ones * (so * so), q, a1, 0.0)
+            d = np.diff(mu)
+            q_lev = float(d @ d)
         sl = 1.0 / np.sqrt(
-            _upper_prec_draw(rng, lev_a, 0.5 * (lev_ss0 + float(d @ d)), lev_lo)
+            _upper_prec_draw(rng, lev_a, 0.5 * (lev_ss0 + q_lev), lev_lo)
         )
         if reg is not None:
             beta, g, so = reg.draw(rng, y_pre - mu, g)
@@ -339,11 +364,21 @@ def sample(
                 _upper_prec_draw(rng, obs_a, 0.5 * (obs_ss0 + float(e @ e)), obs_lo)
             )
         z = y_pre - Xpre @ beta
-        out["loglik"][it] = k["loglik"](z, so * so, sl * sl, a1, p1)
+        if S > 1:
+            out["loglik"][it] = ks["loglik"](
+                z, so * so, sl * sl, sg * sg, S, dur, a1, p1, pg
+            )
+            out["sigma_season"][it] = sg
+            out["season"][it] = sea
+        else:
+            out["loglik"][it] = k["loglik"](z, so * so, sl * sl, a1, p1)
         out["sigma_obs"][it] = so
         out["sigma_level"][it] = sl
         out["beta"][it] = beta
         lev = out["level"][it]
+        if S > 1:
+            lev[:] = path
+            continue
         lev[:n0] = mu
         if n_post:
             lev[n0:] = mu[-1] + np.cumsum(sl * rng.standard_normal(n_post))
@@ -359,6 +394,8 @@ def fit(
     burnin: Optional[int],
     prior_level_sd: float,
     seed: Any,
+    n_seasons: int = 1,
+    season_duration: int = 1,
 ) -> Dict[str, Any]:
     """Standardise, run the chain and compile ``CausalImpact``'s outputs.
     The first ``n_pre`` rows are the pre-period, the rest the post-period."""
@@ -377,13 +414,16 @@ def fit(
         X = np.column_stack(cols)
     pr = priors(ys[:n_pre], X, prior_level_sd)
     rng = np.random.default_rng(seed)
-    draws = sample(ys[:n_pre], X, n - n_pre, pr, niter, rng)
+    draws = sample(ys[:n_pre], X, n - n_pre, pr, niter, rng, n_seasons, season_duration)
     burn = suggest_burn(draws["loglik"]) if burnin is None else int(burnin)
     keep = slice(burn, None)
     level = draws["level"][keep]
     beta = draws["beta"][keep]
     sig = draws["sigma_obs"][keep]
+    season = draws["season"][keep] if n_seasons > 1 else None
     state = level + (beta @ X.T if X is not None else 0.0)
+    if season is not None:
+        state = state + season
     noise = rng.standard_normal(state.shape) * sig[:, None]
 
     def unstd(v: np.ndarray) -> np.ndarray:
@@ -420,6 +460,11 @@ def fit(
         "n_kept": int(sig.size),
         "sigma_obs": draws["sigma_obs"],
         "sigma_level": draws["sigma_level"],
+        "sigma_season": draws.get("sigma_season"),
+        # posterior mean of the seasonal component, in the units of y
+        "season": (
+            None if season is None else season.mean(axis=0) * (y_sd if y_sd > 0 else 1)
+        ),
         "loglik": draws["loglik"],
         "beta": draws["beta"],
         "beta_names": names if X is not None else [],

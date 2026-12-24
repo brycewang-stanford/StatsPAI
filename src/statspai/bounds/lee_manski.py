@@ -137,6 +137,7 @@ def lee_bounds(
     se_method: str = "bootstrap",
     trimming: str = "quantile",
     weights: Optional[str] = None,
+    quantile_type: int = 2,
 ) -> CausalResult:
     """
     Compute Lee (2009) bounds for ATE under sample selection.
@@ -205,6 +206,11 @@ def lee_bounds(
         here that variance is weighted for both bounds
         (``tests/reference_parity/test_lee_bounds_weights_Stata_parity.py``
         rebuilds Stata's number).
+    quantile_type : {2, 7}, default 2
+        Definition of the trimming quantile under ``trimming='quantile'``:
+        2 is Stata's ``_pctile``, 7 the interpolated default of R
+        ``quantile()``, the threshold of the R script ``basic_lee_bound``
+        (package leebounds). The two differ by one observation at most.
 
     Notes
     -----
@@ -273,6 +279,7 @@ def lee_bounds(
         raise MethodIncompatibility(
             "trimming must be 'quantile', 'exact' or 'leebounds', got " f"{trimming!r}"
         )
+    rule = _trimming_rule(trimming, quantile_type, "lee_bounds")
 
     from ._lee_sample import lee_estimation_sample
 
@@ -374,7 +381,7 @@ def lee_bounds(
             cells = cell_codes(df, covariates)
             Y_all = df[y].to_numpy(dtype=float)
             tight = tightened_lee_bounds(
-                Y_all, D, S, cells, trimming, analytic=(se_method == "analytic")
+                Y_all, D, S, cells, rule, analytic=(se_method == "analytic")
             )
             lb, ub = tight["lower"], tight["upper"]
             if tight["hetero"]:
@@ -392,7 +399,7 @@ def lee_bounds(
                     stacklevel=2,
                 )
         else:
-            lb, ub = _compute_lee_bounds(Y1, Y0, p1, p0, trimming)
+            lb, ub = _compute_lee_bounds(Y1, Y0, p1, p0, rule)
             if trimming == "quantile" and p1 != p0:
                 _warn_quantile_ties(
                     "lee_bounds", Y1 if p1 > p0 else Y0, abs(p1 - p0) / max(p1, p0)
@@ -403,7 +410,7 @@ def lee_bounds(
                 np.sqrt(tight["var_upper"])
             )
         elif se_method == "analytic":
-            se_lb, se_ub = _lee_analytic_se(Y_obs, D_obs, D, S, trimming)
+            se_lb, se_ub = _lee_analytic_se(Y_obs, D_obs, D, S, rule)
         else:
             rng = np.random.RandomState(random_state)
             n = len(D)
@@ -433,7 +440,7 @@ def lee_bounds(
                             D_b,
                             S_b,
                             cells[idx],
-                            trimming,
+                            rule,
                         )
                         boot_lb[b], boot_ub[b] = tb["lower"], tb["upper"]
                     except MethodIncompatibility:
@@ -441,7 +448,7 @@ def lee_bounds(
                         boot_lb[b] = boot_ub[b] = np.nan
                 elif len(Y1_b) > 0 and len(Y0_b) > 0 and p1_b > 0 and p0_b > 0:
                     boot_lb[b], boot_ub[b] = _compute_lee_bounds(
-                        Y1_b, Y0_b, p1_b, p0_b, trimming
+                        Y1_b, Y0_b, p1_b, p0_b, rule
                     )
                 else:
                     boot_lb[b], boot_ub[b] = lb, ub
@@ -496,6 +503,7 @@ def lee_bounds(
         "imbens_manski_cn": float(c_n),
         "se_method": se_method,
         "trimming": trimming,
+        "quantile_type": int(quantile_type),
         "weights": weights,
     }
     if weights is not None:
@@ -545,6 +553,7 @@ def lee_bounds(
                 "se_method": se_method,
                 "trimming": trimming,
                 "weights": weights,
+                "quantile_type": quantile_type,
             },
             data=data,
             overwrite=False,
@@ -552,6 +561,34 @@ def lee_bounds(
     except Exception:  # pragma: no cover
         pass
     return _result
+
+
+def _trimming_rule(trimming: str, quantile_type: int, context: str) -> str:
+    """The rule ``_lee_trimmed`` reads: ``trimming``, or ``'quantile7'``."""
+    if quantile_type not in (2, 7):
+        raise MethodIncompatibility(
+            f"{context}: quantile_type must be 2 or 7, got {quantile_type!r}.",
+            recovery_hint="2 is Stata's _pctile, 7 the default of R quantile().",
+        )
+    if quantile_type == 2:
+        return trimming
+    if trimming != "quantile":
+        raise MethodIncompatibility(
+            f"{context}: quantile_type=7 applies to trimming='quantile' only.",
+            recovery_hint="Drop quantile_type, or use trimming='quantile'.",
+        )
+    return "quantile7"
+
+
+def _r_quantile7(y_sorted: np.ndarray, prop: float) -> float:
+    """Type-7 sample quantile as R ``quantile()`` interpolates it."""
+    n = len(y_sorted)
+    at = (n - 1) * min(max(prop, 0.0), 1.0)
+    lo = int(np.floor(at + 4 * np.finfo(float).eps))
+    frac = at - lo
+    if abs(frac) < 4 * np.finfo(float).eps * max(at, 1.0) or lo >= n - 1:
+        return float(y_sorted[min(lo, n - 1)])
+    return float(y_sorted[lo] + frac * (y_sorted[lo + 1] - y_sorted[lo]))
 
 
 def _sample_quantile(y_sorted: np.ndarray, prop: float) -> float:
@@ -575,7 +612,8 @@ def _lee_trimmed(y: np.ndarray, p_trim: float, top: bool, trimming: str) -> tupl
     quantile. ``trimming='exact'`` keeps exactly ``(1 - p_trim) n`` units
     of mass, giving the observations tied at the quantile the fractional
     weight that makes the kept mass exact. ``trimming='leebounds'`` is
-    Stata ``leebounds`` (``_leebounds_trimmed``).
+    Stata ``leebounds`` (``_leebounds_trimmed``). ``trimming='floor'`` keeps
+    the ``floor((1 - p_trim) n)`` outermost units (at least one).
 
     Returns ``(mean, threshold, kept_values, kept_weights)``; the threshold
     is the sample quantile.
@@ -586,8 +624,13 @@ def _lee_trimmed(y: np.ndarray, p_trim: float, top: bool, trimming: str) -> tupl
     n = len(y)
     if n == 0:
         return float("nan"), float("nan"), y, np.ones(0)
-    quantile = _sample_quantile(y, p_trim if top else 1.0 - p_trim)
-    if trimming == "exact" and np.any(y == quantile):
+    find = _r_quantile7 if trimming == "quantile7" else _sample_quantile
+    quantile = find(y, p_trim if top else 1.0 - p_trim)
+    if trimming == "floor":
+        k = min(max(int(np.floor((1.0 - p_trim) * n + 1e-9)), 1), n)
+        vals = y[n - k :] if top else y[:k]
+        wts = np.ones(k)
+    elif trimming == "exact" and np.any(y == quantile):
         vals, wts = _share_tied_mass(y, quantile, (1.0 - p_trim) * n, top)
     else:
         vals = y[y >= quantile] if top else y[y <= quantile]

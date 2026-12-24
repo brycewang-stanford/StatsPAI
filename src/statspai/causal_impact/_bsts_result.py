@@ -28,6 +28,8 @@ def fit_bsts(est: "CausalImpactEstimator") -> CausalResult:
         est.burnin,
         est.prior_level_sd,
         est.seed,
+        est.n_seasons,
+        est.season_duration,
     )
     summary: pd.DataFrame = fit["summary"]
     avg = summary.loc["Average"]
@@ -55,6 +57,9 @@ def fit_bsts(est: "CausalImpactEstimator") -> CausalResult:
             "post_intervention": post,
         }
     )
+
+    if fit["season"] is not None:
+        detail.insert(6, "season", fit["season"])
 
     beta = fit["beta"][burn:]
     coef = pd.DataFrame(
@@ -111,6 +116,11 @@ def fit_bsts(est: "CausalImpactEstimator") -> CausalResult:
         "post_mask": post,
         "cumulative_effect": fit["cum_effect"][post],
     }
+    if fit["season"] is not None:
+        model_info["n_seasons"] = est.n_seasons
+        model_info["season_duration"] = est.season_duration
+        model_info["sigma_season"] = float(fit["sigma_season"][burn:].mean())
+        model_info["draws"]["sigma_season"] = fit["sigma_season"]
     return CausalResult(
         method=METHOD_LABEL,
         estimand="Average Causal Effect",

@@ -241,7 +241,11 @@ def _quantile(x: np.ndarray, q: float, axis: int = 0) -> np.ndarray:
 
 
 def _out_of_sample(
-    res: np.ndarray, De: np.ndarray, De_post: np.ndarray, alpha: float
+    res: np.ndarray,
+    De: np.ndarray,
+    De_post: np.ndarray,
+    alpha: float,
+    quantiles: str = "restricted",
 ) -> Dict[str, Any]:
     """Moments and bounds of the post-treatment error.
 
@@ -254,6 +258,7 @@ def _out_of_sample(
     Bounds: sub-Gaussian
     ``mean -/+ sqrt(2 var log(2/alpha))``; location-scale with the empirical
     quantiles of the standardised residuals; and regression quantiles.
+    ``quantiles="unrestricted"`` fits each regression quantile by itself.
     """
     fit, mean_post = _sv.lm_fitted(De, res, De_post)
     dev2 = (res - fit) ** 2
@@ -262,7 +267,11 @@ def _out_of_sample(
     lfit, lpost = _sv.lm_fitted(De, log_dev2, De_post)
     var_exp_post, var_exp_in = np.exp(np.asarray(lpost)), np.exp(lfit)
     taus = [0.25, 0.75, alpha / 2, 1 - alpha / 2]
-    qpost = De_post @ _sv.rrq(De, res, taus)
+    if quantiles == "unrestricted":
+        coef = np.column_stack([_sv.rq_fit(De, res, t) for t in taus])
+    else:
+        coef = _sv.rrq(De, res, taus)
+    qpost = De_post @ coef
     var_iqr = ((qpost[:, 1] - qpost[:, 0]) / IQR_TO_SD) ** 2
     if De.shape[1] == 1:  # constant design: bounds at the sample (type-7) quantiles
         qpost[:, 2:4] = np.quantile(res, taus[2:4])
@@ -349,6 +358,7 @@ def scpi_inference(
     rho: Optional[Any] = None,
     rho_max: float = 0.2,
     aggregate: bool = False,
+    e_quantiles: str = "restricted",
 ) -> Dict[str, Any]:
     """Prediction-interval ingredients and bounds for given data and weights.
 
@@ -454,7 +464,7 @@ def scpi_inference(
     De_post = (
         np.column_stack([Pk, np.ones(T1)]) if e_order_used >= 1 else np.ones((T1, 1))
     )
-    oos = _out_of_sample(res, De, De_post, a2)
+    oos = _out_of_sample(res, De, De_post, a2, e_quantiles)
     e_bounds = {"subgaussian": oos["subgaussian"], "ls": oos["ls"], "qreg": oos["qreg"]}
     bounds = {"insample": insample}
     for k, eb in e_bounds.items():
@@ -503,7 +513,7 @@ def scpi_inference(
         a_lo, a_hi = lower_all[:, T1], upper_all[:, T1]
         agg_in = np.array([_quantile(a_lo, a1 / 2), _quantile(a_hi, 1 - a1 / 2)])
         row = De_post.mean(axis=0, keepdims=True)
-        agg_oos = _out_of_sample(res, De, row, a2)
+        agg_oos = _out_of_sample(res, De, row, a2, e_quantiles)
         agg: Dict[str, Any] = {"insample": agg_in}
         for k in ("subgaussian", "ls", "qreg"):
             eb = agg_oos[k][0]

@@ -33,6 +33,6 @@ def test_power_and_sample_size_match_webpower(row):
     else:
         got = sp.power_logistic(power=row["power"], **common)
         # its uniroot() stops at 1.2e-4 observations
-        assert got.params["n_exact"] == pytest.approx(row["n"], rel=1e-5)
+        assert got.params["n_exact"] == pytest.approx(row["n"], rel=1e-6)
         assert got.power >= row["power"]
         assert sp.power_logistic(n=got.n - 1, **common).power < row["power"]

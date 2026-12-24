@@ -138,7 +138,7 @@ def gwr_bandwidth(
         Outcome.
     X : (n, p) array-like
         Regressors (without a constant unless ``add_constant=False``).
-    kernel : {'bisquare', 'gaussian', 'exponential'}
+    kernel : {'bisquare', 'gaussian', 'exponential', 'gaussian_unscaled'}
         Kernel passed to :func:`gwr`.
     fixed : bool, default False
         ``False``: adaptive bandwidth, a number of nearest neighbours
@@ -197,7 +197,8 @@ def gwr_bandwidth(
     if kernel not in get_args(KernelName):
         raise MethodIncompatibility(
             f"kernel must be one of {list(get_args(KernelName))}, got {kernel!r}",
-            recovery_hint="Use kernel='bisquare', 'gaussian' or 'exponential'.",
+            recovery_hint="Use kernel='bisquare', 'gaussian', 'exponential' "
+            "or 'gaussian_unscaled'.",
             diagnostics={"kernel": kernel},
         )
     coords_arr = np.asarray(coords, dtype=float)

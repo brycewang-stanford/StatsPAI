@@ -1,0 +1,8 @@
+{
+ "inla": {
+  "kind": "reference_numerics",
+  "worst": 0.067,
+  "reason": "Both programs approximate. At fixed hyperparameters the Gaussian approximation is the same (sds 5e-6, means 6e-6 sd, ratios of the marginal likelihood 1e-7; R-INLA's default adds 1e-4 to the diagonal of an intrinsic precision, set to 1e-8 for this). The gaps of 1 to 3 percent of an sd come after that, and an exact referee (importance sampling of the joint density with 4 x 2^15 Sobol points at each point of a hyperparameter grid, no Laplace step) sides with sp.inla in all four models: simplified Laplace means are 0.004 to 0.008 sd from the exact ones against 0.023 to 0.067 for R-INLA, full Laplace sds of the coefficients 0.04 to 0.2 percent against 0.5 to 1.4 percent. A finer and wider grid of R-INLA (dz = 0.15, diff.logdens = 15) does not move it; tolerance = 1e-8 makes its optimiser stop far from the mode.",
+  "evidence": "tests/reference_parity/test_parts_m2_inla_parity.py::test_gaussian_approximation_is_the_same; tests/reference_parity/test_parts_m2_inla_parity.py::test_posterior_of_the_hyperparameters_is_the_same; tests/reference_parity/test_parts_m2_inla_parity.py::test_exact_marginals_given_the_hyperparameters; tests/reference_parity/test_parts_m2_inla_parity.py::test_exact_posterior_of_the_field"
+ }
+}

@@ -21,9 +21,11 @@ __all__ = ["check_zeroinflation"]
 
 
 def _zero_probabilities(result: Any) -> np.ndarray:
-    """``P(y_i = 0)`` at the fitted means of a Poisson or NB fit."""
+    """``P(y_i = 0)`` of a fitted count model."""
     info = getattr(result, "model_info", None) or {}
     data = getattr(result, "data_info", None) or {}
+    if data.get("zi_kind") is not None:  # zip, zinb and hurdle fits
+        return np.asarray(result.predict(what="pr0"), dtype=float).reshape(-1)
     mu_raw = data.get("fitted_values")
     if mu_raw is None:
         raise MethodIncompatibility(
@@ -61,13 +63,16 @@ def check_zeroinflation(result: Any, tolerance: float = 0.05) -> Dict[str, Any]:
 
     The predicted count is ``sum_i P(y_i = 0)`` at the fitted means:
     ``exp(-mu_i)`` after a Poisson fit, ``(1 + alpha mu_i)^(-1/alpha)``
-    after an NB2 fit and ``(1 + delta)^(-mu_i / delta)`` after an NB1 fit.
+    after an NB2 fit and ``(1 + delta)^(-mu_i / delta)`` after an NB1 fit; after
+    the zero-inflated and hurdle models the zeros of both equations count.
 
     Parameters
     ----------
     result
-        A fit from :func:`statspai.poisson`, :func:`statspai.nbreg` or
-        :func:`statspai.glm` with ``family='poisson'``, without weights.
+        A fit from :func:`statspai.poisson`, :func:`statspai.nbreg`,
+        :func:`statspai.glm` with ``family='poisson'``,
+        :func:`statspai.zip_model`, :func:`statspai.zinb` or
+        :func:`statspai.hurdle`, without weights.
     tolerance : float, default 0.05
         Half-width of the band around a ratio of one inside which the zeros
         are taken as fitted (R ``performance``'s default for Poisson).
@@ -78,7 +83,8 @@ def check_zeroinflation(result: Any, tolerance: float = 0.05) -> Dict[str, Any]:
         ``observed_zeros`` (int), ``predicted_zeros`` (float, not rounded),
         ``ratio`` (predicted over observed), ``tolerance``, ``verdict``
         (``'underfitting zeros'``, ``'overfitting zeros'`` or ``'ok'``),
-        ``model`` (``'Poisson'``, ``'NB2'`` or ``'NB1'``) and ``n``.
+        ``model`` (``'Poisson'``, ``'NB2'``, ``'NB1'`` or the name of the
+        two-part model) and ``n``.
 
     Notes
     -----
@@ -148,7 +154,10 @@ def check_zeroinflation(result: Any, tolerance: float = 0.05) -> Dict[str, Any]:
     else:
         verdict = "ok"
     family = str(info.get("family", "")).lower()
-    model = "Poisson" if family == "poisson" else str(info.get("dispersion_type"))
+    if data.get("zi_kind") is not None:
+        model = str(info.get("model_type"))
+    else:
+        model = "Poisson" if family == "poisson" else str(info.get("dispersion_type"))
     return {
         "observed_zeros": observed,
         "predicted_zeros": predicted,

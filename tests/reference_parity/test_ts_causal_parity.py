@@ -35,6 +35,11 @@ from statspai.exceptions import (
     MethodIncompatibility,
 )
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(local_projections=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((FIX / "ts_causal_R.json").read_text(encoding="utf-8"))
 SERIES = pd.read_csv(FIX / "ts_causal_series.csv")

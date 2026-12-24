@@ -8,7 +8,7 @@
       "nbregf/nbregw": "st0351_1",
       "heapr/heapcr": "st0388"
     },
-    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs; Famoye constant 1e-5 of a standard error after its change of parameter, Waring ln(rho-2) standard error 1e-5 rel after the delta method; tnbreg with ll(1) standard errors 1e-4 rel (finite-difference Hessian in Stata)",
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 1e-6 rel, log-likelihood 1e-7 abs, against fits run with tight criteria (observed 9.1e-7 rel at worst); tnbreg with ll(1) standard errors 1e-4 rel, the finite-difference Hessian of Stata (shown by a test)",
     "sides": [
       "py",
       "Stata"
@@ -25,7 +25,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs",
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 1e-6 rel (observed 9.0e-07 rel at worst), log-likelihood 1e-7 abs, against fits run with tight criteria",
     "sides": [
       "py",
       "Stata"
@@ -43,7 +43,7 @@
       "Stata": "18.0 MP",
       "gpoisson": "st0279_2"
     },
-    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs",
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 1e-6 rel (observed 7.1e-07 rel at worst), log-likelihood 1e-7 abs, against fits run with tight criteria",
     "sides": [
       "py",
       "Stata"
@@ -60,7 +60,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs",
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 1e-6 rel (observed 3.6e-08 rel at worst), log-likelihood 1e-7 abs, against fits run with tight criteria",
     "sides": [
       "py",
       "Stata"
@@ -78,7 +78,7 @@
       "Stata": "18.0 MP",
       "bivcnto": "st0433"
     },
-    "tolerance": "coefficients 3e-4 of a standard error, standard errors 1e-4 rel (bivcnto's default ml tolerance), log-likelihood 1e-7 abs",
+    "tolerance": "coefficients 2e-5 of a standard error and standard errors 2e-6 rel, 1e-4 for both with the Frank copula: bivcnto differentiates numerically, one exact Newton step from its estimates lands on ours and its Frank standard errors miss a 40-digit Hessian that ours match (shown by tests)",
     "sides": [
       "py",
       "Stata"
@@ -95,7 +95,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "coefficients 3e-4 of a standard error, standard errors 1e-4 rel, log-likelihood 1e-7 abs",
+    "tolerance": "coefficients 1e-6 of a standard error and standard errors 1e-6 rel against mybipoisson run with tight criteria (observed 7e-13)",
     "sides": [
       "py",
       "Stata"

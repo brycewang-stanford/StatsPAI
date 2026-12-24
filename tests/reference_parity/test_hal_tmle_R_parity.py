@@ -77,14 +77,35 @@ def test_initial_fits_match_hal9001_and_liblinear(ref, data):
     assert ref["basis_enumerated"] == 2 + sum(data[c].nunique() for c in COV)
     q = sp.HALRegressor(lambda_=ref["lambda"], max_anchors_per_col=n)
     q.fit(np.column_stack([A, W]), scaled)
-    # Two coordinate-descent lassos with more columns than rows: the fitted
-    # values are unique, the solvers stop at about 1e-6 (observed 5.8e-7).
+    # The fitted values of the lasso are unique; glmnet stops 5.8e-7 short of
+    # them (test_glmnet_stops_short_of_the_lasso_optimum), hence 1e-6.
     for arm, name in ((1.0, "Q1_scaled"), (0.0, "Q0_scaled")):
         ours = q.predict(np.column_stack([np.full(n, arm), W]))
-        np.testing.assert_allclose(ours, ref[name], rtol=0, atol=5e-6)
+        np.testing.assert_allclose(ours, ref[name], rtol=0, atol=1e-6)
     g = sp.HALClassifier(C=1.0, max_anchors_per_col=n).fit(W, A)
     # The same LIBLINEAR problem through two interfaces (observed 5e-9).
     np.testing.assert_allclose(g.predict_proba(W)[:, 1], ref["g"], rtol=0, atol=1e-6)
+
+
+def test_glmnet_stops_short_of_the_lasso_optimum(ref, data):
+    """The 5.8e-7 between the two outcome fits is glmnet's: at its fitted
+    values the optimality conditions |B'(y - f)/n| <= lambda are violated by
+    2.5e-9, at ours by rounding only."""
+    from statspai.tmle.hal_tmle import _hal_basis
+
+    W, A = data[COV].to_numpy(), data["d"].to_numpy()
+    y, n = data["y"].to_numpy(), len(data)
+    z = (y - y.min()) / (y.max() - y.min() + 1e-10)
+    X = np.column_stack([A, W])
+    B, _ = _hal_basis(X, anchors=None, max_anchors_per_col=n)
+    q = sp.HALRegressor(lambda_=ref["lambda"], max_anchors_per_col=n).fit(X, z)
+    theirs = np.where(A == 1, ref["Q1_scaled"], ref["Q0_scaled"])
+
+    def violation(f):
+        return float(np.max(np.abs(B.T @ (z - f) / n)) - ref["lambda"])
+
+    assert violation(q.predict(X)) < 1e-14
+    assert violation(theirs) > 1e-9
 
 
 def test_bounds_are_inactive_in_the_fixture(ref):

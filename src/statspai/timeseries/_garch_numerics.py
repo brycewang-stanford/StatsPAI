@@ -52,6 +52,7 @@ def numeric_hessian(
     theta: np.ndarray,
     scale: np.ndarray,
     richardson: bool = False,
+    rel_step: float = _H_STEP,
 ) -> np.ndarray:
     """Hessian of the scalar ``fun`` by central second differences.
 
@@ -62,12 +63,12 @@ def numeric_hessian(
     with ARCH errors (Hamilton's federal funds ARCH(2), where Stata's
     numerical Hessian agrees with the extrapolated one to 3e-7). When the
     wider steps leave the region where the likelihood is defined, the
-    plain ``H(h)`` is returned.
+    plain ``H(h)`` is returned. ``rel_step`` is the relative step ``h``.
     """
-    H1 = _second_differences(fun, theta, steps(theta, scale, _H_STEP))
+    H1 = _second_differences(fun, theta, steps(theta, scale, rel_step))
     if not richardson:
         return H1
-    H2 = _second_differences(fun, theta, steps(theta, scale, 2.0 * _H_STEP))
+    H2 = _second_differences(fun, theta, steps(theta, scale, 2.0 * rel_step))
     if not (np.all(np.isfinite(H1)) and np.all(np.isfinite(H2))):
         return H1
     out: np.ndarray = (4.0 * H1 - H2) / 3.0

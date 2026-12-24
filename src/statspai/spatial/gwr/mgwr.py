@@ -351,7 +351,8 @@ def mgwr(
         ``mgwr``'s documentation standardises ``y`` and ``X`` (mean 0,
         variance 1) before fitting, so that the bandwidths are comparable;
         this function does not standardise.
-    kernel : {"bisquare", "gaussian", "exponential"}, default "bisquare"
+    kernel : {"bisquare", "gaussian", "exponential", "gaussian_unscaled"}
+        Default ``"bisquare"``; definitions in :func:`gwr`.
     fixed : bool, default False
         False: bandwidths are nearest-neighbour counts (integer search).
     add_constant : bool, default True

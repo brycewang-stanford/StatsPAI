@@ -115,9 +115,14 @@ def test_marginal_likelihood_matches_r_inla_for_a_proper_prior(ref, data):
     assert f.log_marginal_likelihood == pytest.approx(
         ref["A"]["simplified.laplace"]["mlik"], abs=0.01
     )
+    # on a finer grid, as R-INLA's here (dz = 0.3, diff.logdens = 11)
+    f = _fit(data, "A", step=0.3, cutoff=15.0)
+    assert f.log_marginal_likelihood == pytest.approx(
+        ref["A"]["simplified.laplace"]["mlik"], abs=1e-5
+    )
 
 
-def test_ar1_gaussian_model_against_brute_force_integration(data):
+def test_ar1_gaussian_model_against_brute_force_integration(ref, data):
     """R-INLA's log marginal likelihood is 2.4 higher here and its sd of the
     state precision is 0.567. The model is gaussian, so the integral over the
     three parameters can be done exactly: it sides with ``sp.inla``."""
@@ -131,6 +136,7 @@ def test_ar1_gaussian_model_against_brute_force_integration(data):
     B = np.linspace(-2.5, 2.5, 18)
     C = np.linspace(-1.5, 6.5, 19)
     lp = np.empty((len(A), len(B), len(C)))
+    b_mean, b_var = np.empty((*lp.shape, 2)), np.empty((*lp.shape, 2))
     for k, c in enumerate(C):
         rho = np.tanh(c / 2) ** dist
         for j, b in enumerate(B):
@@ -138,9 +144,12 @@ def test_ar1_gaussian_model_against_brute_force_integration(data):
             # coefficients' prior, so each cell gets its own factor
             S0 = np.exp(-b) * rho + base
             ev, U = np.linalg.eigh(S0)
-            z = (U.T @ y) ** 2
+            Uy, UX = U.T @ y, U.T @ X
+            z = Uy**2
             for i, a in enumerate(A):
                 v = ev + np.exp(-a)
+                b_mean[i, j, k] = 1000.0 * (Uy / v) @ UX
+                b_var[i, j, k] = 1000.0 - 1e6 * (UX**2 / v[:, None]).sum(axis=0)
                 lp[i, j, k] = (
                     -0.5 * (z / v).sum()
                     - 0.5 * np.log(v).sum()
@@ -166,6 +175,77 @@ def test_ar1_gaussian_model_against_brute_force_integration(data):
         mean = p @ g
         assert row[0] == pytest.approx(mean, rel=0.005)
         assert row[1] == pytest.approx(np.sqrt(p @ (g - mean) ** 2), rel=0.02)
+    # the coefficients: R-INLA's sd of the constant is 4.4% too small
+    mean = np.einsum("ijk,ijkl->l", w, b_mean)
+    second = np.einsum("ijk,ijkl->l", w, b_var + b_mean**2)
+    sd = np.sqrt(second - mean**2)
+    r = np.array(ref["C"]["simplified.laplace"]["fixed"])
+    assert r[0, 1] / sd[0] - 1 < -0.04
+    assert np.abs(f.std_errors / sd - 1).max() < 0.01
+    assert np.abs((f.params - mean) / sd).max() < 0.003
+    # what is left is the edge of our grid
+    wide = _fit(data, "C", step=0.75, cutoff=15.0)
+    assert np.abs(wide.std_errors / sd - 1).max() < 0.003
+
+
+def test_refined_grid_reaches_the_exact_integral():
+    """Gaussian groups with two precisions: everything but their integral is
+    closed form. The grid converges to it with the square of its step, so
+    two steps extrapolate to the exact numbers; ``cutoff`` removes the edge."""
+    rng = np.random.default_rng(4)
+    g, x = np.repeat(np.arange(8), 4), rng.normal(size=32)
+    y = 1 + 0.5 * x + 0.6 * rng.normal(size=8)[g] + 0.7 * rng.normal(size=32)
+    y, x = y.round(6), x.round(6)
+    X = np.column_stack([np.ones(32), x])
+    A, B = np.linspace(-3, 5, 61), np.linspace(-6, 14, 121)
+    lp, m, v = np.empty((61, 121)), np.empty((61, 121, 2)), np.empty((61, 121, 2))
+    prior = stats.gamma(1, scale=1 / 0.05)
+    for j, b in enumerate(B):
+        ev, U = np.linalg.eigh((g[:, None] == g) * np.exp(-b))
+        Uy, UX = U.T @ y, U.T @ X
+        for i, a in enumerate(A):
+            s = ev + np.exp(-a)
+            P = UX.T @ (UX / s[:, None]) + np.eye(2) / 1000
+            C = np.linalg.inv(P)
+            r = UX.T @ (Uy / s)
+            m[i, j], v[i, j] = C @ r, np.diag(C)
+            lp[i, j] = (
+                -0.5 * ((Uy**2 / s).sum() - r @ C @ r)
+                - 0.5 * (np.log(s).sum() + np.linalg.slogdet(1000 * P)[1])
+                - 16 * np.log(2 * np.pi)
+                + prior.logpdf(np.exp(a))
+                + a
+                + prior.logpdf(np.exp(b))
+                + b
+            )
+    w = np.exp(lp - lp.max())
+    log_ml = lp.max() + np.log(w.sum() * (A[1] - A[0]) * (B[1] - B[0]))
+    w /= w.sum()
+    mean = np.einsum("ij,ijl->l", w, m)
+    sd = np.sqrt(np.einsum("ij,ijl->l", w, v + m**2) - mean**2)
+    exact = np.r_[
+        log_ml, mean, sd, w.sum(axis=1) @ np.exp(A), w.sum(axis=0) @ np.exp(B)
+    ]
+
+    def take(step):
+        f = sp.inla(
+            "y ~ x",
+            pd.DataFrame({"y": y, "x": x, "g": g}),
+            effects={"g": {"model": "iid", "prior": ("gamma", 1, 0.05)}},
+            family_prior=("gamma", 1, 0.05),
+            intercept_prior_var=1000.0,
+            step=step,
+            cutoff=30.0,
+        )
+        h = f.hyper["mean"][[k for k in f.hyper.index if not k.startswith("sd")]]
+        return np.r_[f.log_marginal_likelihood, f.params, f.std_errors, h]
+
+    coarse, fine = take(0.4), take(0.2)
+    assert np.abs(fine / exact - 1).max() < 1e-4
+    best = (4 * fine - coarse) / 3
+    np.testing.assert_allclose(best[:-1], exact[:-1], rtol=1e-6)
+    # the long upper tail of the group precision
+    assert best[-1] == pytest.approx(exact[-1], rel=2e-5)
 
 
 def test_poisson_groups_against_exact_integration(ref, data):

@@ -34,6 +34,7 @@ from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _garch_numerics as _gn
 from . import _garch_pocket as _gp
+from . import _smooth_derivs as _sd
 from ._forecast_common import require_time_order
 
 
@@ -790,9 +791,11 @@ def _egarch_loop(
     beta: np.ndarray,
     log_m: float,
     kappa: float,
+    signs: np.ndarray,
 ) -> np.ndarray:
     """Log variances of an EGARCH model. Pre-sample log variances equal
-    ``log_m`` and pre-sample shocks contribute nothing."""
+    ``log_m`` and pre-sample shocks contribute nothing. ``signs``: the signs
+    of the shocks held fixed, or an empty array to take them from ``eps``."""
     n = eps.shape[0]
     q = th.shape[0]
     p = beta.shape[0]
@@ -803,7 +806,8 @@ def _egarch_loop(
         for i in range(q):
             k = t - 1 - i
             if k >= 0:
-                v += th[i] * z[k] + ga[i] * (abs(z[k]) - kappa)
+                size = abs(z[k]) if signs.shape[0] == 0 else signs[k] * z[k]
+                v += th[i] * z[k] + ga[i] * (size - kappa)
         for j in range(p):
             k = t - 1 - j
             v += beta[j] * (ls[k] if k >= 0 else log_m)
@@ -829,6 +833,7 @@ def _inmean_loop(
     m: float,
     code: int,
     kappa: float,
+    signs: np.ndarray,
 ) -> tuple:
     """Variances and innovations when the variance enters the mean.
 
@@ -841,7 +846,8 @@ def _inmean_loop(
     negative shocks, 2: EGARCH (``alpha`` on the signed standardised
     shock, ``gamma`` on its magnitude). Pre-sample squared shocks and
     variances equal ``m``; pre-sample threshold and EGARCH shock terms are
-    zero, pre-sample disturbances are zero.
+    zero, pre-sample disturbances are zero. ``signs`` as in
+    :func:`_egarch_loop`.
     """
     n = w.shape[0]
     q = alpha.shape[0]
@@ -859,7 +865,8 @@ def _inmean_loop(
                 k = t - 1 - i
                 if k >= 0:
                     z = eps[k] / np.sqrt(s2[k])
-                    v += alpha[i] * z + gamma[i] * (abs(z) - kappa)
+                    size = abs(z) if signs.shape[0] == 0 else signs[k] * z
+                    v += alpha[i] * z + gamma[i] * (size - kappa)
             for j in range(p):
                 k = t - 1 - j
                 v += beta[j] * (np.log(s2[k]) if k >= 0 else log_m)
@@ -874,8 +881,10 @@ def _inmean_loop(
                 v += alpha[i] * (eps[k] * eps[k] if k >= 0 else m)
             for i in range(g):
                 k = t - 1 - i
-                if k >= 0 and eps[k] < 0.0:
-                    v += gamma[i] * eps[k] * eps[k]
+                if k >= 0:
+                    side = eps[k] if signs.shape[0] == 0 else signs[k]
+                    if side < 0.0:
+                        v += gamma[i] * eps[k] * eps[k]
             for j in range(p):
                 k = t - 1 - j
                 v += beta[j] * (s2[k] if k >= 0 else m)
@@ -952,6 +961,7 @@ def _general_filter(
     n_g: Optional[int] = None,
     in_mean: Any = False,
     m_fixed: Optional[float] = None,
+    signs: Optional[np.ndarray] = None,
 ) -> Any:
     """Variances, innovations, disturbances and log-likelihood terms of the
     model with AR(``n_ar``) disturbances and normal or Student t errors.
@@ -961,11 +971,13 @@ def _general_filter(
     ``alpha`` block holds the coefficients of the signed shock. The
     disturbance ``u_t = y_t - mu - sum_k psi_k g(sigma2_{t - lag_k})``
     follows ``u_t = sum rho_k u_{t-k} + eps_t`` with pre-sample ``u`` equal
-    to 0.
+    to 0. ``signs`` holds the sign of each shock where the variance has a
+    kink or a jump of its slope at zero (``'gjr'``, ``'egarch'``).
     """
     from scipy.signal import lfilter
     from scipy.special import gammaln
 
+    fixed_signs = np.zeros(0) if signs is None else np.asarray(signs, dtype=float)
     j = int(mean)
     mu = float(theta[0]) if mean else 0.0
     # in_mean: False, or (transform code, lags of the variance in the mean)
@@ -1006,7 +1018,7 @@ def _general_filter(
         for _ in range(200 if m_fixed is None else 1):
             if not (np.isfinite(m) and m > 0):
                 break
-            s2, eps, u = kernel(w, *args, m, code, kappa)
+            s2, eps, u = kernel(w, *args, m, code, kappa, fixed_signs)
             with np.errstate(over="ignore", invalid="ignore"):
                 # an explosive trial point; the caller rejects it
                 m_new = float(np.mean(eps * eps))
@@ -1043,13 +1055,14 @@ def _general_filter(
             np.ascontiguousarray(beta, dtype=float),
             log_m,
             float(np.sqrt(2.0 / np.pi)),
+            fixed_signs,
         )
         s2 = np.exp(ls)
     elif model == "gjr":
         # the threshold term is one more "news" series; before the sample
         # it is zero (Stata's tarch, written on positive shocks, starts
         # from the full pre-sample value, which is the same thing)
-        neg2 = np.where(eps < 0, e2, 0.0)
+        neg2 = np.where((eps if signs is None else fixed_signs) < 0, e2, 0.0)
         s2 = _variance_path(omega, alpha, beta, e2, presample, gamma, neg2)
     else:
         s2 = _variance_path(omega, alpha, beta, e2, presample)
@@ -1380,9 +1393,8 @@ def garch(
         ``'exact'`` holds the sign of each shock at the estimate, which is
         the one-sided second derivative: smooth, the same for every step,
         and consistent, since the jump terms have expectation zero.
-        ``'auto'`` takes the numerical matrix where no shock is that close
-        to zero, where the two agree, and the exact one otherwise; the
-        number of such shocks is in ``diagnostics['shocks_at_kink']``. In
+        ``'auto'`` is ``'exact'`` and counts the shocks close enough to zero
+        to spoil the numerical matrix in ``diagnostics['shocks_at_kink']``. In
         300 simulated EGARCH(1,1) samples of 1,000 observations the two
         differed by more than 5% in one sample out of ten, the numerical
         standard error of ``mu`` ranging from zero to four times the exact
@@ -1812,12 +1824,12 @@ def garch(
 
     # in_mean: the pre-sample value held fixed during a round of the
     # optimisation (None: recomputed as the model's own fixed point)
-    held: dict = {"m": None}
+    held: dict = {"m": None, "signs": None}
 
     def _filter(theta: np.ndarray) -> Any:
         return _general_filter(
             theta, y, p, q, mean, n_ar, dist, presample, model, n_g, in_mean,
-            held["m"],
+            held["m"], held["signs"],
         )  # fmt: skip
 
     def _terms(theta: np.ndarray) -> np.ndarray:
@@ -2118,7 +2130,10 @@ def garch(
                     th = np.asarray(simplex.x, float)
             # quasi-Newton and simplex stop short of the optimum (gradient
             # about 1e-4 with Student t errors); Newton steps finish it
-            return _gn.newton_polish(_fast_neg_ll, _raw_neg_ll, _terms, th, scale)
+            th = _gn.newton_polish(_fast_neg_ll, _raw_neg_ll, _terms, th, scale)
+            if model == "egarch":  # kinks: no smooth step to take
+                return th
+            return _sd.polish(_fast_neg_ll, _raw_neg_ll, _terms, th, scale)
 
         theta = _polish(theta)
         if n_psi:
@@ -2189,7 +2204,13 @@ def garch(
                 )  # fmt: skip
                 return exact
             _gn.warn_kinked(kinked, stacklevel=2)
-        H = _gn.numeric_hessian(_raw_neg_ll, theta, scale, richardson=True)
+        if model == "egarch" and hessian == "numeric":
+            H = _gn.numeric_hessian(_raw_neg_ll, theta, scale, richardson=True)
+        else:
+            if model != "garch":
+                held["signs"] = np.where(eps < 0.0, -1.0, 1.0)
+            H = _sd.information(_raw_neg_ll, theta, scale)
+            held["signs"] = None
     else:
         s2, eps, ll_t, scores = _garch_filter(theta, y, p, q, mean, presample, True)
         u = eps

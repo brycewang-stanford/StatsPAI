@@ -56,6 +56,12 @@ __all__ = [
 # ══════════════════════════════════════════════════════════════════════
 
 
+# A level that the ECDF attains exactly (tau = k / n with equal weights) must
+# select that order statistic. The running sum of n weights is off by a few
+# ulp there, and a strict comparison then returned the next one.
+CDF_FUZZ = 1e-12
+
+
 def weighted_quantile(
     values: np.ndarray,
     taus: np.ndarray,
@@ -100,7 +106,7 @@ def weighted_quantile(
         return np.full(taus.shape, np.nan)
     cdf = np.cumsum(w) / total
     # inf{y : F(y) >= tau}  ->  first index whose running CDF reaches tau
-    idx = np.searchsorted(cdf, taus, side="left")
+    idx = np.searchsorted(cdf, taus - CDF_FUZZ, side="left")
     idx = np.clip(idx, 0, len(v) - 1)
     return np.asarray(v[idx])
 
@@ -173,7 +179,7 @@ def invert_cdf(grid: np.ndarray, cdf: np.ndarray, taus: np.ndarray) -> np.ndarra
     taus = np.atleast_1d(np.asarray(taus, dtype=float))
     if grid.size == 0:
         return np.full(taus.shape, np.nan)
-    idx = np.searchsorted(cdf, taus, side="left")
+    idx = np.searchsorted(cdf, taus - CDF_FUZZ, side="left")
     idx = np.clip(idx, 0, len(grid) - 1)
     return np.asarray(grid[idx])
 

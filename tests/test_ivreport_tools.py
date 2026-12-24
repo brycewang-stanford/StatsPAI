@@ -117,19 +117,34 @@ def test_constant_outcome_and_unknown_variable_are_refused(geo):
     )
 
 
-def test_fit_without_covariance_matrix_reports_no_intercept_se(geo):
-    """sp.iv(vce='conley') replaces the SEs without storing V: slopes still
-    scale exactly, the centred intercept needs covariances and is NaN with
-    a warning naming the reason."""
-    fit = _quiet(
+def _conley(data):
+    return _quiet(
         sp.iv,
         "y ~ (x ~ z) + w",
-        data=geo,
+        data=data,
         vce="conley",
         conley_lat="lat",
         conley_lon="lon",
         conley_cutoff=50,
     )
+
+
+def test_conley_fit_scales_like_the_regression_on_standardized_data(geo):
+    """Slopes and the centred intercept, whose SE needs the covariances."""
+    out = sp.standardize_coefs(_conley(geo))
+    scaled = geo.copy()
+    for name in ("y", "x", "w"):
+        scaled[name] = (geo[name] - geo[name].mean()) / geo[name].std()
+    direct = _conley(scaled)
+    for name in ("Intercept", "x", "w"):
+        assert out.std_errors[name] == pytest.approx(direct.std_errors[name], rel=1e-8)
+
+
+def test_fit_without_covariance_matrix_reports_no_intercept_se(geo):
+    """Without V the slopes still scale exactly; the centred intercept needs
+    covariances and is NaN with a warning naming the reason."""
+    fit = _conley(geo)
+    fit.data_info = {k: v for k, v in fit.data_info.items() if k != "var_cov"}
     with pytest.warns(UserWarning, match="no standard error for the centred"):
         out = sp.standardize_coefs(fit)
     assert np.isnan(out.std_errors["Intercept"])

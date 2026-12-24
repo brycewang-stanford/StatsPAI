@@ -27,14 +27,15 @@ whatever weights come out of the optimisation.
 
 Optimisation
 ------------
-By minimax duality the optimal weights are proportional to the values
-of a least favourable function: among pairs ``(f_1, f_0)`` with a unit
-jump at the cutoff and ``|f_w''| <= kappa``, the one with the smallest
-``sum_i f(x_i)^2 / sigma^2``. Writing ``f`` through its level, slope and
-a piecewise constant second derivative makes this a least-squares
-problem with box constraints. The ratio ``kappa`` of curvature to jump
-traces the bias-variance frontier and is chosen by a one-dimensional
-search on the exact criterion.
+For a multiplier ``rho`` on the bias the problem separates by side and is
+solved exactly, with no grid for the curvature: see
+:mod:`statspai.rd._optimized_solver`. Writing the criterion as
+``phi(b, s)``, with ``b`` the worst-case bias and ``s`` the standard
+deviation, the optimum satisfies ``rho = M r`` with
+``r = s phi_b / phi_s`` (``r = b`` for the mean squared error). That
+equation has one root, found to rounding error; the value of the
+criterion is flat there, so searching on it would leave the weights
+accurate only to the square root of the search tolerance.
 
 The running variable may be discrete: nothing here needs a density at
 the cutoff.
@@ -57,7 +58,14 @@ from .._input_validation import check_columns
 from ..core._units import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
-from ._rdhonest import cv_bias, honest_bandwidth, m_rule_of_thumb, sigma_nn
+from ._optimized_solver import SideSolver
+from ._rdhonest import (
+    cv_bias,
+    honest_bandwidth,
+    honest_weights,
+    m_rule_of_thumb,
+    sigma_nn,
+)
 
 # --------------------------------------------------------------------
 # Exact worst-case bias of arbitrary weights
@@ -147,82 +155,24 @@ def _nn_deviation(x: np.ndarray, y: np.ndarray, J: int = 3) -> np.ndarray:
 
 
 # --------------------------------------------------------------------
-# Least favourable function on one side
+# Optimality conditions
 # --------------------------------------------------------------------
 
 
-def _side_design(u: np.ndarray, n_cells: int) -> Tuple[np.ndarray, np.ndarray]:
-    """Design of ``f(u) = a + b u + sum_k g_k psi_k(u)`` at support ``u``.
+def _criterion_ratio(bias: float, sd: float, alpha: Optional[float]) -> float:
+    """``r = s phi_b / phi_s`` at worst-case bias ``bias`` and s.d. ``sd``.
 
-    ``psi_k`` is the double integral of the indicator of cell ``k``, so
-    that ``g_k`` is the second derivative of ``f`` on that cell. Cells
-    subdivide the gaps between consecutive support points.
+    ``alpha`` is None for the mean squared error ``b^2 + s^2``; otherwise the
+    criterion is the half-length ``cv(b / s) s`` of the interval.
     """
-    knots = np.unique(np.concatenate([[0.0], u]))
-    if knots.size < 2:
-        knots = np.array([0.0, 1.0])
-    per_gap = max(1, int(np.ceil(n_cells / (knots.size - 1))))
-    edges = np.unique(
-        np.concatenate(
-            [
-                np.linspace(knots[k], knots[k + 1], per_gap + 1)
-                for k in range(knots.size - 1)
-            ]
-        )
-    )
-    lo, hi = edges[:-1], edges[1:]
-    d_lo = np.clip(u[:, None] - lo[None, :], 0.0, None)
-    d_hi = np.clip(u[:, None] - hi[None, :], 0.0, None)
-    psi = 0.5 * (d_lo**2 - d_hi**2)
-    return np.column_stack([np.ones_like(u), u, psi]), edges
-
-
-def _solve_least_favourable(
-    designs: Tuple[np.ndarray, np.ndarray],
-    weights: Tuple[np.ndarray, np.ndarray],
-    kappa: float,
-) -> Tuple[np.ndarray, np.ndarray, bool]:
-    """Least favourable function with a unit jump and curvature ``kappa``.
-
-    Minimises ``sum_j w_j f(x_j)^2`` over pairs ``(f_1, f_0)`` with
-    ``f_1(c) - f_0(c) = 1`` and ``|f_w''| <= kappa``. A function with
-    jump ``v`` and curvature bound ``M`` is ``v`` times such a pair with
-    ``kappa = M / v``, so varying ``kappa`` traces the bias-variance
-    frontier. With the jump substituted out this is a least-squares
-    problem with box constraints, solved by an active-set method.
-
-    Returns the values of ``f_1`` and ``f_0`` at the support points.
-    """
-    D1, D0 = designs
-    w1, w0 = weights
-    j1, j0 = D1.shape[0], D0.shape[0]
-    k1, k0 = D1.shape[1] - 2, D0.shape[1] - 2
-    # Unknowns: f_1(c), slope and scaled curvatures on the treated side,
-    # then slope and scaled curvatures on the control side, whose level
-    # is f_1(c) - 1.
-    A = np.zeros((j1 + j0, 3 + k1 + k0))
-    A[:j1, 0] = 1.0
-    A[:j1, 1] = D1[:, 1]
-    A[:j1, 2 : 2 + k1] = D1[:, 2:] * kappa
-    A[j1:, 0] = 1.0
-    A[j1:, 2 + k1] = D0[:, 1]
-    A[j1:, 3 + k1 :] = D0[:, 2:] * kappa
-    target = np.concatenate([np.zeros(j1), np.ones(j0)])
-    root = np.sqrt(np.concatenate([w1, w0]))
-    lower = np.full(A.shape[1], -1.0)
-    upper = np.full(A.shape[1], 1.0)
-    for col in (0, 1, 2 + k1):
-        lower[col], upper[col] = -np.inf, np.inf
-    res = optimize.lsq_linear(
-        A * root[:, None],
-        target * root,
-        bounds=(lower, upper),
-        method="bvls",
-        tol=1e-13,
-        max_iter=20 * A.shape[1],
-    )
-    fitted = A @ res.x - target
-    return fitted[:j1], fitted[j1:], bool(res.status > 0)
+    if alpha is None:
+        return bias
+    t = bias / sd
+    cv = cv_bias(t, alpha)
+    # slope of cv(t), from Phi(cv - t) - Phi(-cv - t) = 1 - alpha;
+    # pdf(cv + t) / pdf(cv - t) = exp(-2 cv t)
+    slope = float(np.tanh(cv * t))
+    return sd * slope / (cv - t * slope)
 
 
 def _project(xc: np.ndarray, n: np.ndarray, gamma: np.ndarray) -> np.ndarray:
@@ -247,7 +197,7 @@ def _project(xc: np.ndarray, n: np.ndarray, gamma: np.ndarray) -> np.ndarray:
         r = np.array([target, 0.0]) - X.T @ (nn * gamma[act])
         coef = np.linalg.solve(X.T @ (X * nn[:, None]), r)
         out[act] = gamma[act] + X @ coef
-    return out
+    return np.asarray(out)
 
 
 # --------------------------------------------------------------------
@@ -267,8 +217,8 @@ def rd_optimized(
     criterion: str = "mse",
     h: Optional[float] = None,
     sigma2: Optional[float] = None,
-    num_bins: int = 120,
-    n_cells: int = 120,
+    num_bins: Optional[int] = 1000,
+    n_cells: Optional[int] = None,
     alpha: float = 0.05,
 ) -> CausalResult:
     """
@@ -311,14 +261,14 @@ def rd_optimized(
         nearest-neighbour variance estimates on each side of the
         cutoff. The standard error always uses the unit-level
         estimates.
-    num_bins : int, default 120
+    num_bins : int, default 1000
         If a side has more distinct values of ``x`` than this, they are
         grouped into that many equal-width bins and units in a bin share
-        a weight. The reported bias and standard error are computed from
-        the unit-level data in either case.
-    n_cells : int, default 120
-        Approximate number of pieces, per side, of the piecewise
-        constant second derivative of the least favourable function.
+        a weight (``None``: never). The reported bias and standard error are
+        computed from the unit-level data in either case.
+    n_cells : int, optional
+        Ignored since 1.62.0 (with a ``DeprecationWarning``): the least
+        favourable curvature is no longer approximated on a mesh.
     alpha : float, default 0.05
 
     Returns
@@ -380,6 +330,13 @@ def rd_optimized(
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
             f"sp.rd_optimized: alpha must be in (0, 1); got {alpha!r}."
+        )
+    if n_cells is not None:
+        warnings.warn(
+            "rd_optimized: n_cells has no effect since 1.62.0 (the curvature "
+            "is not discretised) and will be removed.",
+            DeprecationWarning,
+            stacklevel=2,
         )
     cols = [y, x] + ([fuzzy] if fuzzy is not None else [])
     check_columns(data, {"y": y, "x": x, "fuzzy": fuzzy}, function="sp.rd_optimized")
@@ -460,7 +417,7 @@ def rd_optimized(
     def bins(mask: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         u = np.abs(xc[mask])
         vals = np.unique(u)
-        if vals.size <= num_bins:
+        if num_bins is None or vals.size <= num_bins:
             code = np.searchsorted(vals, u)
         else:
             edges = np.linspace(0.0, u.max(), num_bins + 1)
@@ -472,94 +429,68 @@ def rd_optimized(
 
     code1, n1, u1 = bins(right)
     code0, n0, u0 = bins(~right)
-    # The solver stops on absolute tolerances, so it is given distances of
-    # order one (in units of ``unit``) and an outcome with variance of order
-    # one. Both are powers of two: the solution is the same function.
+    # The solver is given distances and a variance of order one. Both scales
+    # are powers of two: the solution is the same function.
     unit = float(binary_scale(h_ll))
     level = float(binary_scale(min(var_side)))
-    D1, _ = _side_design(u1 / unit, n_cells)
-    D0, _ = _side_design(u0 / unit, n_cells)
-    w1, w0 = n1 / (var_side[0] / level), n0 / (var_side[1] / level)
-
+    sides = [
+        SideSolver(u1 / unit, n1, var_side[0] / level),
+        SideSolver(u0 / unit, n0, var_side[1] / level),
+    ]
     xc_bin = np.concatenate([u1, -u0])
     n_bin = np.concatenate([n1, n0])
+    M_unit = M * unit**2 / np.sqrt(level)
+    alpha_crit = None if criterion == "mse" else alpha
+    found: Dict[str, Any] = {}
 
-    def evaluate(kappa: float) -> Dict[str, Any]:
-        f1, f0, ok = _solve_least_favourable((D1, D0), (w1, w0), kappa * unit**2)
-        # Weights are proportional to f / sigma^2 and sum to one on the
-        # treated side; the first-order conditions give the rest.
-        total = float(w1 @ f1) / level
-        if not np.isfinite(total) or total <= 0:
-            return {"value": np.inf, "ok": False}
-        g_bin = np.concatenate([f1 / var_side[0], f0 / var_side[1]]) / total
-        # Weights the solver left at numerical zero stay zero.
-        tiny = 1e-9 * np.abs(g_bin).max()
-        g_bin = np.where(np.abs(g_bin) > tiny, g_bin, 0.0)
-        g_bin = _project(xc_bin, n_bin, g_bin)
-        gamma = np.empty_like(xc)
-        gamma[right] = g_bin[: u1.size][code1]
-        gamma[~right] = g_bin[u1.size :][code0]
-        bias = worst_case_bias(xc, gamma, M)
-        var_h = float(
-            np.sum(gamma[right] ** 2) * var_side[0]
-            + np.sum(gamma[~right] ** 2) * var_side[1]
+    def gap_rho(log_rho: float) -> float:
+        """``log(M r) - log rho``, decreasing in ``rho``."""
+        (g1, a1), (g0, a0) = (side.solve(float(np.exp(log_rho))) for side in sides)
+        bias = M_unit * (a1 + a0)
+        var = float(n1 @ g1**2 * sides[0].var + n0 @ g0**2 * sides[1].var)  # variance
+        r = _criterion_ratio(bias, float(np.sqrt(var)), alpha_crit)
+        found.update(
+            g=np.concatenate([g1, -g0]),
+            kappa=M * r * np.sqrt(level) / (level * (var + bias * r)),
         )
-        sd_h = np.sqrt(var_h)
-        if criterion == "mse":
-            value = bias**2 + var_h
-        else:
-            value = cv_bias(bias / sd_h, alpha) * sd_h
-        return {"gamma": gamma, "bias": bias, "value": value, "ok": ok}
+        return float(np.log(M_unit * r) - log_rho)
 
-    # A unit jump with curvature kappa has a bandwidth of about
-    # kappa ** -0.5, which gives the scale of the search.
-    kappa0 = 1.0 / h_ll**2
-    grid = kappa0 * 10.0 ** np.linspace(-1.0, 1.0, 9)
-    fits = [evaluate(float(kap)) for kap in grid]
-    values = np.array([f["value"] for f in fits])
-    k = int(np.argmin(values))
-    lo = float(grid[max(k - 1, 0)])
-    hi = float(grid[min(k + 1, grid.size - 1)])
-    best = fits[k]
-    best_kappa = float(grid[k])
-    cache: Dict[float, Dict[str, Any]] = {}
-
-    def objective(log_kappa: float) -> float:
-        fit = evaluate(float(np.exp(log_kappa)))
-        cache[log_kappa] = fit
-        return float(fit["value"])
-
-    res = optimize.minimize_scalar(
-        objective,
-        bounds=(np.log(lo), np.log(hi)),
-        method="bounded",
-        options={"xatol": 5e-3, "maxiter": 25},
-    )
-    if res.fun < best["value"]:
-        best = cache[float(res.x)]
-        best_kappa = float(np.exp(res.x))
-    if not np.isfinite(best["value"]):
+    # Local linear regression with a triangular kernel, same M and data.
+    w_ll = honest_weights(xc, 0.0, h_ll, "triangular")
+    ll_bias = worst_case_bias(xc, w_ll, M)
+    start = float(np.log(M_unit * max(ll_bias, 1e-300) / np.sqrt(level)))
+    lo = hi = start
+    value = gap_rho(start)
+    step = 0.25 if value > 0 else -0.25
+    for _ in range(60):
+        if value == 0:
+            break
+        lo, hi = hi, hi + step
+        after = gap_rho(hi)
+        if after * value <= 0:
+            break
+        value, step = after, 2.0 * step
+    else:  # pragma: no cover - the gap changes sign on any data that got here
         raise DataInsufficient(
             "no admissible weights were found; widen the window h or check "
             "the running variable"
         )
-    if k in (0, grid.size - 1):
+    if lo != hi:
+        lo, hi = min(lo, hi), max(lo, hi)
+        gap_rho(float(optimize.brentq(gap_rho, lo, hi, xtol=1e-13, rtol=1e-14)))
+    if not (sides[0].converged and sides[1].converged):
         warnings.warn(
-            "the search over the bias-variance trade-off ended at the edge "
-            "of its range; the weights are valid but may not be optimal",
+            "the optimality conditions of the weights were not met; the "
+            "weights are valid but may not be optimal",
             ConvergenceWarning,
             stacklevel=2,
         )
-    if not best["ok"]:
-        warnings.warn(
-            "the least favourable function did not converge; the weights "
-            "are valid but may not be optimal",
-            ConvergenceWarning,
-            stacklevel=2,
-        )
-
-    gamma = best["gamma"]
-    max_bias = float(best["bias"])
+    best_kappa = float(found["kappa"])
+    g_bin = _project(xc_bin, n_bin, found["g"])
+    gamma = np.empty_like(xc)
+    gamma[right] = g_bin[: u1.size][code1]
+    gamma[~right] = g_bin[u1.size :][code0]
+    max_bias = float(worst_case_bias(xc, gamma, M))
     estimate = float(gamma @ yy)
     se = float(np.sqrt(np.sum(gamma**2 * sig2)))
     crit = cv_bias(max_bias / se, alpha)
@@ -578,11 +509,6 @@ def rd_optimized(
             stacklevel=2,
         )
 
-    # Local linear regression with a triangular kernel, same M and data.
-    from ._rdhonest import honest_weights
-
-    w_ll = honest_weights(xc, 0.0, h_ll, "triangular")
-    ll_bias = worst_case_bias(xc, w_ll, M)
     ll_se = float(np.sqrt(np.sum(w_ll**2 * sig2)))
     ll_half = cv_bias(ll_bias / ll_se, alpha) * ll_se
 

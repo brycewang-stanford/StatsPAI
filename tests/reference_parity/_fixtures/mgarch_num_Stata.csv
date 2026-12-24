@@ -1,0 +1,23 @@
+case,kind,name,value
+dcc2,b,"r1:_cons",     .096208808977611554
+dcc2,se_num,"r1:_cons",     .036688015073354799
+dcc2,b,"ARCH_r1:L.arch",      .13218794703055364
+dcc2,se_num,"ARCH_r1:L.arch",     .031208040293822972
+dcc2,b,"ARCH_r1:L.garch",       .7941072640054887
+dcc2,se_num,"ARCH_r1:L.garch",     .048280121645463657
+dcc2,b,"ARCH_r1:_cons",      .10677616740249093
+dcc2,se_num,"ARCH_r1:_cons",     .034471178918084718
+dcc2,b,"r2:_cons",      .15952239590150002
+dcc2,se_num,"r2:_cons",     .029794721256693982
+dcc2,b,"ARCH_r2:L.arch",      .10653490163569912
+dcc2,se_num,"ARCH_r2:L.arch",      .02556852623644424
+dcc2,b,"ARCH_r2:L.garch",      .81012573844751268
+dcc2,se_num,"ARCH_r2:L.garch",     .044611426000721426
+dcc2,b,"ARCH_r2:_cons",     .072956711722695494
+dcc2,se_num,"ARCH_r2:_cons",     .024780918616696089
+dcc2,b,"/corr(r1;r2)",       .5154171609246776
+dcc2,se_num,"/corr(r1;r2)",     .041700750890343995
+dcc2,b,"/Adjustment:lambda1",     .050821670361249155
+dcc2,se_num,"/Adjustment:lambda1",     .017322393951983074
+dcc2,b,"/Adjustment:lambda2",      .86368001919587067
+dcc2,se_num,"/Adjustment:lambda2",     .050292245450821359

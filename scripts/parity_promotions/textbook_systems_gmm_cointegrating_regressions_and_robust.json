@@ -36,9 +36,12 @@
       "tests/reference_parity/test_cointreg_parity.py",
       "tests/reference_parity/_fixtures/cointreg_data.csv",
       "tests/reference_parity/_fixtures/cointreg_stata.csv",
-      "tests/reference_parity/_fixtures/model_tools_R.json"
+      "tests/reference_parity/_fixtures/model_tools_R.json",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "FMOLS and CCR with fixed, nwfixed and Andrews bandwidths, constant, trend and no deterministic terms; DOLS with leads and lags, rescaled and HAC standard errors. Not covered by this claim: prewhitened coefficients (st0272 uses another one-sided covariance; ours is checked against the fitted VAR), the Newey-West automatic bandwidth, and the FMOLS coefficients of R cointRegFM, which multiply the one-sided covariance by T instead of T - 1 (a test reproduces R's numbers with that factor; its standard errors, long-run variance and bandwidth are equal at 1e-8)."
+    "note": "FMOLS and CCR with fixed, nwfixed and Andrews bandwidths, constant, trend and no deterministic terms; DOLS with leads and lags, rescaled and HAC standard errors. Not covered by this claim: prewhitened coefficients (st0272 uses another one-sided covariance; ours is checked against the fitted VAR) and the FMOLS coefficients of R cointRegFM, which multiply the one-sided covariance by T instead of T - 1 (a test reproduces R's numbers with that factor; its standard errors, long-run variance and bandwidth are equal at 1e-8). Options compared on 2026-12-24: The Newey-West automatic bandwidth equals R cointReg's under first_step_sample='all'; the default drops the first observation from the first-step residuals."
   },
   "ltsreg": {
     "status": "aligned",
@@ -244,7 +247,7 @@
       "R": "4.5.2",
       "MASS": "7.3.65"
     },
-    "tolerance": "log-likelihood 1e-10 rel; estimates 3e-6 and standard errors 1e-5 rel, the tolerance of fitdistr's optimiser and numerical Hessian",
+    "tolerance": "log-likelihood 1e-10 rel; estimates and standard errors 1e-6 against fitdistr with a converged optimiser (6e-6 as it stops)",
     "sides": [
       "py",
       "R"

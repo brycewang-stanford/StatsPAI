@@ -15,7 +15,7 @@ import warnings
 from typing import List, Optional
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
@@ -99,6 +99,7 @@ def optimal_design(
     cost_per_unit: Optional[float] = None,
     r2: float = 0.0,
     n: Optional[int] = None,
+    both_tails: bool = False,
 ) -> OptimalDesignResult:
     """
     Compute optimal sample size and design parameters.
@@ -143,6 +144,15 @@ def optimal_design(
             ``baseline_mean=`` (deprecated in 1.42, never used by any
             formula) is removed, so ``n`` moves up one place. For a binary
             outcome pass ``sigma=sqrt(p (1 - p))``.
+    both_tails : bool, default False
+        Count a rejection in the wrong direction as power, as Stata's
+        ``power twomeans, knownsds`` does for a two-sided test. The factor
+        ``z_{1-alpha/2} + z_{power}`` is replaced by the ``z`` that solves
+        ``Phi(z - c) + Phi(-z - c) = power``, ``c = z_{1-alpha/2}``. The
+        default is the textbook closed form; at power 0.8 and level 0.05
+        the two differ by 1e-6 relative in ``mde``.
+
+        .. versionadded:: 1.62
 
     Returns
     -------
@@ -188,6 +198,8 @@ def optimal_design(
         design, mde, n, n_clusters, cost_per_cluster, cost_per_unit
     )
     z = stats.norm.ppf(1 - alpha / 2) + stats.norm.ppf(power)
+    if both_tails:
+        z = _two_tailed_multiplier(alpha, power)
     variance_factor = 1 - r2  # variance reduction from baseline covariates
 
     if design != "cluster":
@@ -288,6 +300,22 @@ def optimal_design(
         alpha=alpha,
         design_type="Cluster RCT",
     )
+
+
+def _two_tailed_multiplier(alpha: float, power: float) -> float:
+    """``effect / se`` at which a two-sided z test rejects with ``power``."""
+    if not alpha < power < 1:
+        raise MethodIncompatibility(
+            "optimal_design(both_tails=True) needs alpha < power < 1: a two-sided "
+            f"test rejects with probability alpha at no effect; got alpha={alpha}, "
+            f"power={power}."
+        )
+    c = stats.norm.ppf(1 - alpha / 2)
+
+    def gap(z: float) -> float:
+        return float(stats.norm.cdf(z - c) + stats.norm.cdf(-z - c) - power)
+
+    return float(optimize.brentq(gap, 0.0, c + stats.norm.ppf(power) + 40, xtol=1e-14))
 
 
 def _refuse_unused_arguments(

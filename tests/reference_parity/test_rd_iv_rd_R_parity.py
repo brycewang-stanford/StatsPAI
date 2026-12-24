@@ -80,6 +80,11 @@ import pytest  # noqa: E402
 
 import statspai as sp  # noqa: E402
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(rdrobust=None, mccrary_test=None)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 
 

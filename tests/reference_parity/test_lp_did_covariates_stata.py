@@ -22,6 +22,8 @@ import pytest
 import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
+from ._intervals import check_lpdid_limits
+
 FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 MODES = {
     "stab4": dict(treatment="d", nonabsorbing=4),
@@ -92,6 +94,7 @@ def test_matches_lpdid(panel, spec):
             continue
         assert got[0] == pytest.approx(r["estimate"], rel=1e-9, abs=1e-11)
         assert got[1] == pytest.approx(r["se"], rel=1e-9)
+    assert check_lpdid_limits(fit, ref) >= 27
 
 
 def test_leads_fitted_by_outcome_lags_warn():

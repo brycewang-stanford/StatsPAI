@@ -488,9 +488,13 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
         "side": "R", "quantity": "est|se", "rows": r"^beta_",
         "kind": "reference_numerics",
         "pinned_by": r"^beta_", "pin_side": "Stata",
-        "note": "lme4's Laplace optimum sits 1.5e-4 away in beta with a "
-                "logLik 2.8e-7 lower; Stata melogit, laplace agrees with "
-                "StatsPAI to 1.4e-8 (estimate) and 1.6e-7 (SE).",
+        "note": "lme4's inner penalised IRLS stops at tolPwrss = 1e-7, which "
+                "leaves its Laplace optimum 1.7e-4 away in beta with a lower "
+                "logLik; with tolPwrss = 1e-13 and a tight bobyqa it agrees "
+                "with StatsPAI to 1e-7 in beta and 1.6e-6 in the SEs "
+                "(finite-difference Hessian; test_parts_c1_track_a_causes.py). "
+                "Stata melogit, laplace agrees to 1.4e-8 (estimate) and "
+                "1.6e-7 (SE).",
     }],
     "27_glmm_aghq": [{
         "side": "Stata", "quantity": "se", "rows": r"^beta_intercept$",
@@ -503,7 +507,9 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
         "side": "R", "quantity": "est|se", "rows": r"^(beta_|sigma_u$)",
         "kind": "reference_numerics",
         "pinned_by": r"^(beta_|sigma_u$)", "pin_side": "Stata",
-        "note": "frontier::sfa stops ~1e-6 from the optimum and reports "
+        "note": "frontier::sfa stops ~1e-6 from the optimum, at a lower "
+                "logLik; started at StatsPAI's optimum it stays there "
+                "(test_parts_c1_track_a_causes.py). It reports "
                 "FRONTIER 4.1's approximate covariance (0.1-1.8%); Stata "
                 "xtfrontier, ti with mu = 0 agrees with StatsPAI to 2e-10 "
                 "(estimates) and 8e-10 (SEs).",
@@ -979,10 +985,14 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # budget carried until 1.31 was bound by legacy forced-h diagnostic
     # rows that have agreed to 2e-15 since the 1.24 selector port.
     "07_scm": {
-        "rel_est": 1.0,  # A/T4: Basque weight non-uniqueness; R Synth and
-        # Stata synth land on different local optima (donor weights rel
-        # gap up to 1.78 vs R); native tracks Stata; exact-recovery
-        # counterpart is module 52.
+        "rel_est": 1.0,  # A/T4: R Synth and Stata synth disagree. The
+        # predictors are the pre-period outcomes, so the nested search has
+        # one optimum, the equal-V fit; native reaches it, Stata synth is
+        # 1e-6 above it in RMSE and R Synth stops 0.2% above it, with donor
+        # weights up to 1.78 (rel) away
+        # (reference_parity/test_parts_c1_track_a_causes.py). The value is
+        # the T4 grade, not an achieved gap; headline 2.4e-2 vs R, 4.2e-4 vs
+        # Stata. Exact-recovery counterpart is module 52.
         "rel_se": 1e-6,  # sentinel: all rows are point-only (se=None)
     },  # native classical SCM: T4 R/Stata reference-disagreement disclosure
     "08_dml": {
@@ -1021,17 +1031,16 @@ TOLERANCES: dict[str, dict[str, float]] = {
         # within 0.1 sampling SE at 500-8,000 trees on two designs); this budget only bounds
         # the one draw. Since 1.29 sp.causal_forest runs its
         # own GRF engine (gradient splits, OOB nuisances, little bags);
-        # observed ATE 0.03% / ATT 0.26% (3.9x margin) since 1.31's engine
+        # observed ATE 0.08% / ATT 0.34% (3.0x margin) since 1.31's engine
         # seeding fix (independent per-group seeds and nuisance streams;
         # before it: 0.24% / 0.38%). The engine's
         # statistical parity with grf (RMSE, pointwise variances, coverage)
         # is gated in tests/reference_parity/test_grf_engine_statistical_parity.py.
-        "rel_se": 0.05,  # B: the AIPW *operator* is pinned exactly (see
+        "rel_se": 0.025,  # B: the AIPW *operator* is pinned exactly (see
         # tests/reference_parity/test_grf_aipw_operator_parity.py and the
         # clustered operator parity), so this band covers forest RNG only.
-        # Tightened from 0.25 in 1.29: with the GRF engine the observed
-        # worst is 0.68% (ATT; ATE 0.16%) after 1.31's seeding fix (0.63%
-        # before; 7.7% under the pre-1.29 engine), a 7.3x margin.
+        # Tightened from 0.25 in 1.29 and from 0.05 on 2026-12-24: the
+        # observed worst is 0.72% (ATT; ATE 0.17%), a 3.5x margin.
     },  # clean-overlap AIPW vs grf (post-nuisance-regularisation MC gap)
     "14_ols_cluster": {
         "rel_est": 1e-6,
@@ -1061,10 +1070,10 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # 1e-13 augsynth returns -0.36277067318038575, which agrees with the
     # exact active-set simplex QP used by StatsPAI (1.7e-8) and by the
     # audited Stata/Mata bridge (18_augsynth.do, same lambda path and
-    # 1-SE rule recomputed in Mata) to 1e-11. Budget kept at 2e-5
-    # (2.5x margin on the OSQP-limited R row); rel_se sentinel (was 1.0):
+    # 1-SE rule recomputed in Mata) to 1e-11. Budget 1e-5 (2e-5 until
+    # 2026-12-24) on the OSQP-limited R row; rel_se sentinel (was 1.0):
     # the R augsynth fixture emits no joinable SE.
-    "18_augsynth": {"rel_est": 2e-5, "rel_se": 1e-6},
+    "18_augsynth": {"rel_est": 1e-5, "rel_se": 1e-6},
     "19_gsynth": {
         "rel_est": 1e-6,
         "rel_se": 1e-6,  # sentinel (was 1.0): no SE row joins.
@@ -1109,14 +1118,14 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # (Nelder-Mead) around bobyqa on this fixture, and Stata melogit's
     # mvaghermite lands 2e-8 from StatsPAI while its logLik differs by
     # 5e-6 (a different quadrature grid at 8 points; all sides agree to
-    # 3e-8 at 30 points). The budget is therefore optimiser noise on the
-    # reference side, measured, not a convention: 5e-6 = ~3x the widest
-    # lme4-vs-lme4 spread that still reproduces the deviance to 1e-10.
+    # 3e-8 at 30 points). The budget was 5e-6 for that optimiser noise until
+    # 2026-12-24; the committed rows are at 1.7e-7 (R) and 9.8e-7 (Stata),
+    # so it is back at 1e-6.
     # SE: 4.8e-7 against R; the 4.2e-6 Stata row is the quadrature-grid
     # convention above, registered in ROW_GAP_NOTES (budget 2e-5 until
     # 2026-10).
     "27_glmm_aghq": {
-        "rel_est": 5e-6,
+        "rel_est": 1e-6,
         "rel_se": 1e-6,
     },  # AGHQ tight optimiser, full OIM covariance
     "28_frontier": {
@@ -1129,10 +1138,11 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # 0; before 2026-09 the Stata rows were a different likelihood and
     # were mislabelled as a "scale" difference). Since 2026-10 (Newton
     # polish + Richardson Hessian) py == Stata to 2e-10 / 8e-10.
-    # frontier::sfa stops ~1e-6 from the optimum (point budget 5e-6) and its
-    # mleCov (Coelli's FRONTIER 4.1 routine) is 0.1%-1.8% off; those R SE
-    # rows are registered reference numerics pinned by Stata.
-    "29_panel_sfa": {"rel_est": 5e-6, "rel_se": 1e-6},
+    # frontier::sfa stops ~1e-6 from the optimum (slopes 9.7e-7, sigma_u
+    # 1.3e-6; point budget 5e-6 until 2026-12-24) and its mleCov (Coelli's
+    # FRONTIER 4.1 routine) is 0.1%-1.8% off; the sigma_u and SE rows are
+    # registered reference numerics pinned by Stata.
+    "29_panel_sfa": {"rel_est": 1e-6, "rel_se": 1e-6},
     # sp reports delta-method SEs (HC1 regressions, covariate means fixed).
     # oaxaca::oaxaca bootstraps (R=100): a stochastic-reference row. Stata
     # oaxaca's default (classical, stochastic means) differs by convention,
@@ -1167,7 +1177,7 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # Stata glm/ppmlhdfe vce(robust)) against Stata; beta_*__fixestK rows
     # use ssc="fixest" (N/(N-K), K = slopes + absorbed FE levels) against
     # fixest::fepois. Obs 1.3e-11 (Stata) / 4.6e-7 (R).
-    "37_ppmlhdfe": {"rel_est": 1e-6, "rel_se": 2e-6},
+    "37_ppmlhdfe": {"rel_est": 1e-6, "rel_se": 1e-6},
     "38_drdid": {"rel_est": 1e-6, "rel_se": 1e-6},  # panel DRDID calibrated PS
     # rel_se sentinel (was 1e-2): no SE row joins on this fixture.
     "39_arima": {"rel_est": 1e-6, "rel_se": 1e-6},  # innovations-MLE exact convention
@@ -1270,11 +1280,11 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # Zero-inflated Poisson (logit inflation). zeroinfl runs at
     # reltol=1e-14; worst observed gap 1.2e-7 est / 2.4e-7 SE.
     "63_zip": {"rel_est": 1e-6, "rel_se": 1e-6},
-    # Zero-inflated negative binomial. The ZINB likelihood is flat near
-    # the optimum (R EM vs BFGS refinements move coefficients ~3e-7 at
-    # identical logLik to 1e-10), so the point budget is 3e-6 instead of
-    # machine; worst observed gap is 9.5e-7 est / 3.3e-7 SE.
-    "64_zinb": {"rel_est": 3e-6, "rel_se": 1e-6},
+    # Zero-inflated negative binomial. Worst observed gap 9.5e-7 est /
+    # 3.3e-7 SE against R (zeroinfl's BFGS; R EM vs BFGS refinements move
+    # coefficients ~3e-7 at identical logLik to 1e-10), 4.5e-11 / 2.0e-10
+    # against Stata. Point budget 3e-6 until 2026-12-24.
+    "64_zinb": {"rel_est": 1e-6, "rel_se": 1e-6},
     # Spatial ML: SAR/SEM/SDM coefficients, spatial parameter (rho/lambda),
     # and full-information asymptotic SEs vs spatialreg::lagsarlm /
     # errorsarlm / lagsarlm(Durbin=TRUE) on a 12x12 row-standardised rook

@@ -1,0 +1,709 @@
+[
+ {
+  "functions": [
+   "regress"
+  ],
+  "topic": "p-values, 95% and 90% limits: classical, HC, cluster, two-way, jackknife, CR2, Newey-West, Conley, weights",
+  "kind": "within",
+  "worst": 3.4e-14,
+  "reason": "Stata regress and lmtest: t(N - K), t(G - 1) with clusters; acreg (Conley) and newey keep their own normal and t.",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_regress_matches_stata; tests/reference_parity/test_intervals_linear_parity.py::test_regress_two_way_distribution_is_stata_and_fixest; tests/reference_parity/test_intervals_linear_parity.py::test_regress_matches_lmtest; tests/reference_parity/test_intervals_linear_parity.py::test_regress_conley_matches_acreg; tests/reference_parity/test_intervals_linear_parity.py::test_regress_newey_matches_stata"
+ },
+ {
+  "functions": [
+   "regress",
+   "iv",
+   "ivreg"
+  ],
+  "topic": "p-values, 95% and 90% limits: wild cluster bootstrap",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "The bootstrap p-value and limits are a random draw of ours; no T2 row credits them. The other terms of ivreg(vce='wild') use t(G - 1).",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_ivreg_wild_keeps_the_cluster_distribution_elsewhere"
+ },
+ {
+  "functions": [
+   "iv",
+   "ivreg"
+  ],
+  "topic": "p-values, 95% and 90% limits: 2SLS, LIML, GMM, Fuller, absorbed effects, Conley",
+  "kind": "within",
+  "worst": 7.7e-10,
+  "reason": "ivregress and ivreg2 with and without small, ivreghdfe, acreg: normal without small, t(N - K) or t(G - 1) with it.",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_iv_matches_ivregress; tests/reference_parity/test_intervals_linear_parity.py::test_iv_gmm_matches_ivregress_gmm; tests/reference_parity/test_intervals_linear_parity.py::test_absorbed_iv_matches_ivreghdfe; tests/reference_parity/test_intervals_linear_parity.py::test_fuller_matches_ivreg2"
+ },
+ {
+  "functions": [
+   "ivreg"
+  ],
+  "topic": "two-way clusters: distribution",
+  "kind": "convention",
+  "worst": 3.6e-15,
+  "reason": "The default is t(min(G) - 1), as fixest; ivreg2 without small is normal.",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_ivreg_two_way_matches_ivreg2; tests/reference_parity/test_intervals_linear_parity.py::test_iv_two_way_matches_fixest",
+  "switch": "ivreg(crit_dist='normal')"
+ },
+ {
+  "functions": [
+   "liml"
+  ],
+  "topic": "p-values, 95% and 90% limits: every vce",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "ivregress liml with and without small.",
+  "evidence": "tests/reference_parity/test_ldv2_options_parity.py::test_table_matches_stata"
+ },
+ {
+  "functions": [
+   "feols",
+   "fast.feols"
+  ],
+  "topic": "p-values, 95% and 90% limits: iid, hetero, cluster, two-way, weights, IV, presets",
+  "kind": "within",
+  "worst": 1.8e-09,
+  "reason": "fixest: t(N - K) or t(min(G) - 1); reghdfe through the ssc presets.",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_feols_matches_fixest; tests/reference_parity/test_intervals_linear_parity.py::test_fast_feols_matches_fixest; tests/reference_parity/test_intervals_linear_parity.py::test_feols_ssc_presets_match_stata"
+ },
+ {
+  "functions": [
+   "panel"
+  ],
+  "topic": "p-values, 95% and 90% limits: fe, re, be, fd, Mundlak, Chamberlain",
+  "kind": "within",
+  "worst": 8.3e-10,
+  "reason": "xtreg and fixest: t for fe / be / fd, normal for re.",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_panel_matches_stata; tests/reference_parity/test_intervals_linear_parity.py::test_panel_matches_fixest"
+ },
+ {
+  "functions": [
+   "sureg"
+  ],
+  "topic": "method='ols': distribution",
+  "kind": "convention",
+  "worst": 4.7e-15,
+  "reason": "reg3, ols uses t with the pooled residual degrees of freedom, now the default; the normal of the feasible GLS fits remains available.",
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_sureg_matches_stata",
+  "switch": "sureg(method='ols', small=False)"
+ },
+ {
+  "functions": [
+   "logit",
+   "probit",
+   "poisson",
+   "nbreg",
+   "glm"
+  ],
+  "topic": "p-values, 95% and 90% limits: classical, robust, cluster, weights, exposure",
+  "kind": "within",
+  "worst": 3.7e-10,
+  "reason": "Stata's likelihood commands and lmtest with sandwich: normal.",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_index_models_match_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_weighted_index_models_match_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_index_models_match_lmtest; tests/reference_parity/test_intervals_ldv_parity.py::test_glm_matches_stata"
+ },
+ {
+  "functions": [
+   "glm"
+  ],
+  "topic": "distribution with an estimated dispersion",
+  "kind": "convention",
+  "worst": 1.7e-07,
+  "reason": "Stata glm is normal, our default; summary.glm uses t(N - K).",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_glm_estimated_dispersion_stata_normal_r_t; tests/reference_parity/test_intervals_ldv_parity.py::test_glm_gaussian_crit_dist_t_is_summary_glm",
+  "switch": "glm(crit_dist='t')"
+ },
+ {
+  "functions": [
+   "tobit"
+  ],
+  "topic": "distribution",
+  "kind": "convention",
+  "worst": 1.5e-08,
+  "reason": "censReg and AER are normal, our default; Stata tobit uses t(N - number of slopes).",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_tobit_crit_dist_t_matches_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_tobit_default_matches_r",
+  "switch": "tobit(crit_dist='t')"
+ },
+ {
+  "functions": [
+   "heckman"
+  ],
+  "topic": "distribution",
+  "kind": "convention",
+  "worst": 2.4e-09,
+  "reason": "Stata heckman is normal, our default; sampleSelection uses t(N - parameters).",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_heckman_ml_matches_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_heckman_twostep_matches_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_heckman_crit_dist_t_matches_sample_selection",
+  "switch": "heckman(crit_dist='t')"
+ },
+ {
+  "functions": [
+   "ologit",
+   "oprobit",
+   "mlogit",
+   "clogit",
+   "zip_model",
+   "zinb",
+   "hurdle",
+   "truncreg",
+   "biprobit"
+  ],
+  "topic": "p-values, 95% and 90% limits: classical, robust, cluster",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata prints normal limits after each; hurdle(ssc='stata') gives tpoisson's count part.",
+  "evidence": "tests/reference_parity/test_ldv2_options_parity.py::test_table_matches_stata"
+ },
+ {
+  "functions": [
+   "betareg"
+  ],
+  "topic": "p-values, 95% and 90% limits: observed and expected information, links",
+  "kind": "within",
+  "worst": 1.5e-13,
+  "reason": "betareg and Stata betareg: normal.",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_betareg_expected_information_matches_r"
+ },
+ {
+  "functions": [
+   "qreg"
+  ],
+  "topic": "p-values, 95% and 90% limits: iid, robust, cluster, weights",
+  "kind": "within",
+  "worst": 1.3e-14,
+  "reason": "qreg, qreg2 and quantreg: t(N - K), also with clusters. summary.rq gives no limits for se = 'nid' or 'ker'; its p-values are compared.",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_qreg_matches_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_qreg_matches_qreg2; tests/reference_parity/test_intervals_ldv_parity.py::test_qreg_matches_quantreg"
+ },
+ {
+  "functions": [
+   "ppmlhdfe"
+  ],
+  "topic": "p-values, 95% and 90% limits: robust, cluster, weights",
+  "kind": "within",
+  "worst": 7.4e-07,
+  "reason": "ppmlhdfe and fixest::fepois: normal.",
+  "evidence": "tests/reference_parity/test_intervals_ldv_parity.py::test_ppmlhdfe_matches_stata; tests/reference_parity/test_intervals_ldv_parity.py::test_ppmlhdfe_matches_fepois"
+ },
+ {
+  "functions": [
+   "callaway_santanna"
+  ],
+  "topic": "p-values, 95% and 90% limits: cells and aggregates, cluster",
+  "kind": "within",
+  "worst": 5e-13,
+  "reason": "csdid with estat, and R did: normal pointwise limits.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_callaway_santanna_cells_match_csdid; tests/reference_parity/test_intervals_did_parity.py::test_aggte_matches_csdid_estat; tests/reference_parity/test_intervals_did_parity.py::test_callaway_santanna_matches_r_did"
+ },
+ {
+  "functions": [
+   "sun_abraham"
+  ],
+  "topic": "p-values, 95% and 90% limits: event times and the average",
+  "kind": "within",
+  "worst": 1.3e-13,
+  "reason": "fixest::sunab with agg = 'att' and eventstudyinteract: t(G - 1).",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_sun_abraham_average_limits; tests/reference_parity/test_es_crit_parity.py::test_sun_abraham_stata"
+ },
+ {
+  "functions": [
+   "event_study",
+   "did_2x2"
+  ],
+  "topic": "p-values, 95% and 90% limits: cluster",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "fixest and reghdfe: t(G - 1).",
+  "evidence": "tests/reference_parity/test_es_crit_parity.py::test_event_study_matches_reference; tests/reference_parity/test_es_crit_parity.py::test_did_2x2_matches_reference"
+ },
+ {
+  "functions": [
+   "did_imputation"
+  ],
+  "topic": "p-values, 95% and 90% limits: ATT and horizons",
+  "kind": "within",
+  "worst": 2.6e-08,
+  "reason": "Stata did_imputation is normal; R didimputation prints the same limits with the multiplier rounded to 1.96.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_did_imputation_matches_stata_and_r"
+ },
+ {
+  "functions": [
+   "gardner_did"
+  ],
+  "topic": "distribution",
+  "kind": "convention",
+  "worst": 1.5e-07,
+  "reason": "Stata did2s is normal, our default; R did2s uses t with the residual degrees of freedom of the second stage.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_gardner_did_both_distributions",
+  "switch": "gardner_did(crit_dist='t')"
+ },
+ {
+  "functions": [
+   "etwfe",
+   "etwfe_glm"
+  ],
+  "topic": "p-values, 95% and 90% limits: marginal effects",
+  "kind": "within",
+  "worst": 3.3e-09,
+  "reason": "R etwfe::emfx and Stata jwdid with estat: normal, for linear models too.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_etwfe_matches_emfx; tests/reference_parity/test_intervals_did_parity.py::test_etwfe_unit_effects_match_jwdid"
+ },
+ {
+  "functions": [
+   "did_multiplegt_dyn"
+  ],
+  "topic": "p-values, 95% and 90% limits: effects and placebos, cluster",
+  "kind": "within",
+  "worst": 4.1e-07,
+  "reason": "The command prints normal limits with seven digits and no p-value.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_did_multiplegt_dyn_limits"
+ },
+ {
+  "functions": [
+   "drdid"
+  ],
+  "topic": "p-values, 95% and 90% limits: every estimator, cluster, weights",
+  "kind": "within",
+  "worst": 4.8e-14,
+  "reason": "Stata drdid: normal. R DRDID uses 1.96.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_drdid_matches_stata"
+ },
+ {
+  "functions": [
+   "ddd"
+  ],
+  "topic": "p-values, 95% and 90% limits: cluster and influence-function methods",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "t(G - 1) for the regression, as Stata didregress; normal for the influence-function methods, as triplediff.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py::test_ddd_critical_value_rules"
+ },
+ {
+  "functions": [
+   "lp_did"
+  ],
+  "topic": "p-values, 95% and 90% limits: every option of lpdid",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "lpdid: t(G - 1) with the clusters of each horizon's sample; normal with rw and covariates. lpdid rounds p-values to four decimals.",
+  "evidence": "tests/reference_parity/test_lp_did_covariates_stata.py::test_matches_lpdid"
+ },
+ {
+  "functions": [
+   "stacked_did"
+  ],
+  "topic": "p-values, 95% and 90% limits: cluster",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "stackedev and reghdfe: t(G - 1).",
+  "evidence": "tests/reference_parity/test_stacked_did_stackedev_Stata_parity.py::test_matches_stata"
+ },
+ {
+  "functions": [
+   "design_robust_event_study",
+   "spatial_did"
+  ],
+  "topic": "distribution",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "The default is t(G - 1) with clusters and t(N - K) for the robust variance of spatial_did, as fixest and reghdfe; it was normal. Conley stays normal, as acreg.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_design_robust_parity_is_the_default_of_feols; tests/reference_parity/test_parts_m2_did_parity.py::test_spatial_did_parity_is_the_default_of_feols",
+  "switch": "crit_dist='normal'"
+ },
+ {
+  "functions": [
+   "rdrobust"
+  ],
+  "topic": "p-values, 95% and 90% limits: nn, hc, cluster, weights, covariates, fuzzy, kink, manual bandwidth",
+  "kind": "within",
+  "worst": 1.8e-08,
+  "reason": "R rdrobust and Stata rdrobust: normal, robust bias-corrected row.",
+  "evidence": "tests/reference_parity/test_intervals_rd_parity.py::test_rdrobust_limits"
+ },
+ {
+  "functions": [
+   "dml"
+  ],
+  "topic": "p-values, 95% and 90% limits: plr, pliv, irm, iivm; 2, 3 and 5 folds, repetitions",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "doubleml-for-py 0.11.5: normal.",
+  "evidence": "tests/reference_parity/test_dml_options_doubleml_parity.py::test_p_value_and_limits_match_doubleml"
+ },
+ {
+  "functions": [
+   "dml"
+  ],
+  "topic": "normalised weights of the interactive IV model",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "normalize_ipw now normalises over the instrument, as DoubleML; it normalised over the treatment.",
+  "evidence": "tests/reference_parity/test_dml_options_doubleml_parity.py::test_normalized_iivm_weights_are_normalized_over_the_instrument"
+ },
+ {
+  "functions": [
+   "psm",
+   "nnmatch"
+  ],
+  "topic": "p-values, 95% and 90% limits: Abadie-Imbens",
+  "kind": "within",
+  "worst": 3.2e-14,
+  "reason": "teffects psmatch and nnmatch: normal. psmatch2 and atts print a t-statistic only.",
+  "evidence": "tests/reference_parity/test_intervals_te_parity.py::test_psm_matches_teffects_psmatch; tests/reference_parity/test_intervals_te_parity.py::test_nnmatch_matches_teffects_nnmatch; tests/reference_parity/test_intervals_te_parity.py::test_other_matching_variances_are_normal_too"
+ },
+ {
+  "functions": [
+   "aipw"
+  ],
+  "topic": "p-values, 95% and 90% limits: outcome models, weights, cluster",
+  "kind": "within",
+  "worst": 3.2e-11,
+  "reason": "teffects aipw: normal; R AIPW rounds the multiplier to 1.96.",
+  "evidence": "tests/reference_parity/test_intervals_te_parity.py::test_aipw_matches_teffects; tests/reference_parity/test_intervals_te_parity.py::test_aipw_outcome_models_match_teffects"
+ },
+ {
+  "functions": [
+   "ipw"
+  ],
+  "topic": "p-values, 95% and 90% limits: ATE, ATT, weights, cluster",
+  "kind": "within",
+  "worst": 9.4e-11,
+  "reason": "teffects ipw and propensity::ipw: normal.",
+  "evidence": "tests/reference_parity/test_intervals_te_parity.py::test_ipw_matches_teffects; tests/reference_parity/test_intervals_te_parity.py::test_ipw_matches_propensity_ipw"
+ },
+ {
+  "functions": [
+   "tmle"
+  ],
+  "topic": "p-values, 95% and 90% limits: differences and ratios",
+  "kind": "within",
+  "worst": 1.9e-09,
+  "reason": "R tmle: normal; ratios are tested and bounded on the log scale at every level.",
+  "evidence": "tests/reference_parity/test_intervals_te_parity.py::test_tmle_matches_r"
+ },
+ {
+  "functions": [
+   "ebalance"
+  ],
+  "topic": "p-values, 95% and 90% limits: ATT",
+  "kind": "within",
+  "worst": 4.4e-09,
+  "reason": "WeightIt lm_weightit: normal.",
+  "evidence": "tests/reference_parity/test_intervals_te_parity.py::test_ebalance_matches_weightit"
+ },
+ {
+  "functions": [
+   "xtabond",
+   "xtdpdsys"
+  ],
+  "topic": "p-values, 95% and 90% limits: one-step, two-step, robust",
+  "kind": "within",
+  "worst": 9.2e-13,
+  "reason": "xtabond, xtdpdsys and xtabond2: normal, t with small.",
+  "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_xtabond_limits; tests/reference_parity/test_intervals_misc_parity.py::test_xtabond_limits_with_a_regressor; tests/reference_parity/test_intervals_misc_parity.py::test_xtdpdsys_limits"
+ },
+ {
+  "functions": [
+   "cox"
+  ],
+  "topic": "distribution with a survey design",
+  "kind": "convention",
+  "worst": 5.5e-13,
+  "reason": "svy: stcox uses t with the design degrees of freedom, our default; svycoxph is normal.",
+  "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_cox_design_matches_svy_stcox_and_svycoxph",
+  "switch": "cox(crit_dist='normal')"
+ },
+ {
+  "functions": [
+   "survreg"
+  ],
+  "topic": "p-values, 95% and 90% limits: distributions, frailty, robust, cluster",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "streg: normal.",
+  "evidence": "tests/reference_parity/test_survreg_streg_stata_parity.py::test_matches_stata"
+ },
+ {
+  "functions": [
+   "mixed",
+   "melogit"
+  ],
+  "topic": "p-values, 95% and 90% limits: mixed models",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "mixed and melogit: normal; lme4 prints the same z.",
+  "evidence": "tests/reference_parity/test_scope_multilevel_parity.py::test_mixed_ninety_percent_interval; tests/reference_parity/test_scope_multilevel_parity.py::test_melogit_matches_stata"
+ },
+ {
+  "functions": [
+   "arima"
+  ],
+  "topic": "p-values, 95% and 90% limits: ML, conditional, OPG and OIM",
+  "kind": "within",
+  "worst": 4.9e-07,
+  "reason": "Stata arima and confint() in R: normal. tidy() reported no limits before.",
+  "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_conditional_arima_limits"
+ },
+ {
+  "functions": [
+   "var"
+  ],
+  "topic": "limits with se_df='r'",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "confint() on the equations of vars::VAR: t with the residual degrees of freedom.",
+  "evidence": "tests/reference_parity/test_scope_timeseries_parity.py::test_var_matches_vars"
+ },
+ {
+  "functions": [
+   "local_projections"
+  ],
+  "topic": "p-values, 95% and 90% limits: direct and IV projections",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata lpirf is normal. lpirfs takes the multiplier from the user, so the Cholesky row credits no interval.",
+  "evidence": "tests/reference_parity/test_scope_timeseries_parity.py::test_local_projection_matches_lpirf"
+ },
+ {
+  "functions": [
+   "rifreg"
+  ],
+  "topic": "p-values, 95% and 90% limits: variance, quantile, Gini; robust",
+  "kind": "within",
+  "worst": 3.4e-13,
+  "reason": "rifhdreg: t(N - K). rifreg reported no p-value or limits before.",
+  "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_rifreg_limits"
+ },
+ {
+  "functions": [
+   "margins"
+  ],
+  "topic": "p-values, 95% and 90% limits: after likelihood, survey, tobit and selection models",
+  "kind": "within",
+  "worst": 3.3e-07,
+  "reason": "Stata margins keeps the distribution of the fit.",
+  "evidence": "tests/reference_parity/test_intervals_margins_parity.py::test_margins_after_choice_models; tests/reference_parity/test_intervals_margins_parity.py::test_margins_after_tobit; tests/reference_parity/test_intervals_margins_parity.py::test_margins_after_survey_models; tests/reference_parity/test_intervals_margins_parity.py::test_margins_elasticities"
+ },
+ {
+  "functions": [
+   "margins"
+  ],
+  "topic": "after ivregress small, xtreg fe and reghdfe",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Ours keeps the t of the fit, Stata's margins, df(e(df_r)); plain margins uses z after these commands.",
+  "evidence": "tests/reference_parity/test_scope_post_parity.py::test_margins_keeps_the_reference_distribution_of_the_fit",
+  "switch": "margins(crit_dist='normal')"
+ },
+ {
+  "functions": [
+   "svyglm"
+  ],
+  "topic": "residual degrees of freedom",
+  "kind": "convention",
+  "worst": 1.7e-15,
+  "reason": "Stata svy uses the design degrees of freedom, our default; R svyglm subtracts the regressors.",
+  "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_svyglm_residual_dof_is_r",
+  "switch": "svyglm(dof='residual')"
+ },
+ {
+  "functions": [
+   "gardner_did"
+  ],
+  "topic": "limits of vce='stage2'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "t(G - 1), as regress, vce(cluster) on the imputed outcome; normal through 1.61.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_gardner_stage2_is_the_hand_run_regression"
+ },
+ {
+  "functions": [
+   "wooldridge_did"
+  ],
+  "topic": "p-values, 95% and 90% limits: cohort ATTs and the average",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "reghdfe with lincom: t(G - 1); t(N - K) through 1.61, crit_dist='residual'.",
+  "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_wooldridge_did_matches_reghdfe_and_lincom"
+ },
+ {
+  "functions": [
+   "margins_at",
+   "contrast",
+   "pwcompare"
+  ],
+  "topic": "distribution after ivregress, small",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Ours keep the t of the fit; Stata's margins prints z, also for contrasts and pairwise comparisons.",
+  "evidence": "tests/reference_parity/test_intervals_margins_parity.py::test_normal_margins_after_ivregress_small",
+  "switch": "crit_dist='normal'"
+ },
+ {
+  "functions": [
+   "kaplan_meier"
+  ],
+  "topic": "limits under a survey design",
+  "kind": "convention",
+  "worst": 1e-10,
+  "reason": "R confint(svykm) is symmetric on the log scale with normal quantiles; our default is log-log with t(design df). svykm(se = TRUE) has a curve of its own, so its confint() is applied to the product-limit curve and its svyrecvar variance.",
+  "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_kaplan_meier_design_limits_are_svykm",
+  "switch": "kaplan_meier(conf_type='log', crit_dist='normal')"
+ },
+ {
+  "functions": [
+   "rdrobust"
+  ],
+  "topic": "rows with zero weight, Stata",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Stata removes rows of zero weight before anything else; R and ours keep them in the unweighted steps of the bandwidth selector (5e-5 on the estimate with 53 such rows of 1,500). Without them Stata, R and ours agree.",
+  "evidence": "tests/reference_parity/test_intervals_rd_parity.py::test_stata_drops_the_rows_of_zero_weight",
+  "switch": "rdrobust(df[df[w] > 0], weights=w)"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "p-value: nearest neighbour on the score, with and without bias adjustment",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "summary() of Matching::Match prints a normal p-value and no limits.",
+  "evidence": "tests/reference_parity/test_intervals_te_parity.py::test_psm_p_value_matches_matching"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: neighbor(k) with ai(), k = 2 to 10",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "psmatch2 prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal, as teffects psmatch.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_estimate_and_se_match_stata; tests/reference_parity/test_intervals_te_parity.py::test_other_matching_variances_are_normal_too"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: neighbor(1) with psmatch2's own SE, with and without a caliper",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "psmatch2 prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal, as teffects psmatch.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_estimate_and_se_match_stata; tests/reference_parity/test_intervals_te_parity.py::test_other_matching_variances_are_normal_too"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: mahalanobis() with ai()",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "psmatch2 prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal, as teffects psmatch.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_estimate_and_se_match_stata; tests/reference_parity/test_intervals_te_parity.py::test_other_matching_variances_are_normal_too"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: kernel, five kernels",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "psmatch2 prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal, as teffects psmatch.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_estimate_and_se_match_stata; tests/reference_parity/test_intervals_te_parity.py::test_other_matching_variances_are_normal_too"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: radius",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "psmatch2 prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal, as teffects psmatch.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_estimate_and_se_match_stata; tests/reference_parity/test_intervals_te_parity.py::test_other_matching_variances_are_normal_too"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: stratification on five classes of the score",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "atts prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_estimate_and_se_match_stata"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "interval: stratification on the blocks of pscore",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "atts prints a t-statistic, no p-value and no limits: no comparable interval. Estimate and SE agree; ours is normal.",
+  "evidence": "tests/reference_parity/test_qiu_jiaping_methods_stata.py::test_stratification_on_the_blocks_and_kernel_on_the_score"
+ },
+ {
+  "functions": [
+   "synth"
+  ],
+  "topic": "interval: placebo SD on the simulated panel",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "R Synth reports no standard error, p-value or limits: no comparable interval. The SD is taken over its placebo effects.",
+  "evidence": "tests/reference_parity/test_synth_unique_options_parity.py::test_se_is_the_population_sd_of_the_placebo_effects"
+ },
+ {
+  "functions": [
+   "synth"
+  ],
+  "topic": "interval: placebo SD on the Basque panel",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "R Synth reports no standard error, p-value or limits: no comparable interval. The SD is taken over its placebo effects.",
+  "evidence": "tests/reference_parity/test_synth_basque_equal_v_parity.py::test_se_is_the_placebo_sd_and_matches_r"
+ },
+ {
+  "functions": [
+   "sdid"
+  ],
+  "topic": "interval: jackknife, R synthdid",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "synthdid prints an estimate and a standard error: no comparable interval. Stata sdid prints normal limits, which are compared.",
+  "evidence": "tests/reference_parity/test_sdid_staggered_parity.py::test_jackknife_matches_stata"
+ },
+ {
+  "functions": [
+   "rddensity"
+  ],
+  "topic": "interval",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "rddensity prints a statistic and its p-value, both compared: no comparable interval for the density difference.",
+  "evidence": "tests/reference_parity/test_rddensity_bandwidth_regimes.py::test_default_test_matches_rddensity"
+ },
+ {
+  "functions": [
+   "mccrary_test"
+  ],
+  "topic": "interval",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "DCdensity returns a statistic and its p-value, both compared: no comparable interval.",
+  "evidence": "tests/reference_parity/test_rd_iv_rd_R_parity.py::test_mccrary_matches_dcdensity"
+ },
+ {
+  "functions": [
+   "metalearner"
+  ],
+  "topic": "interval: average effect of the S, T, X, R and DR learners, binary treatment",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "The reference is a script of lm, glm and sandwich calls, which prints no p-value or limits for the average: no comparable interval. Estimate and SE agree; ours is normal.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py::test_metalearner_linear_nuisances_vs_composed_r"
+ },
+ {
+  "functions": [
+   "metalearner"
+  ],
+  "topic": "interval: R-learner coefficient of a continuous treatment",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "The reference is a script of lm, glm and sandwich calls, which prints no p-value or limits for the average: no comparable interval. Estimate and SE agree; ours is normal.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py::test_metalearner_linear_nuisances_vs_composed_r"
+ }
+]

@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from scipy.linalg import solve_triangular
 
 from ..core._collinear import independent_columns
@@ -361,3 +362,25 @@ def as_float_columns(data: pd.DataFrame, cols: Sequence[str]) -> Dict[str, np.nd
                 column=c,
             ) from None
     return out
+
+
+def response_table(
+    terms: List[str], irf: np.ndarray, se: np.ndarray, alpha: float
+) -> pd.DataFrame:
+    """Broom-style rows of impulse responses: z statistics, normal p-values
+    and limits, as Stata ``lpirf`` prints them with and without ``dfk``."""
+    irf, se = np.asarray(irf, dtype=float), np.asarray(se, dtype=float)
+    z = np.full(irf.shape, np.nan)
+    np.divide(irf, se, out=z, where=se > 0)
+    half = stats.norm.ppf(1 - alpha / 2) * se
+    return pd.DataFrame(
+        {
+            "term": terms,
+            "estimate": irf,
+            "std_error": se,
+            "statistic": z,
+            "p_value": 2 * stats.norm.sf(np.abs(z)),
+            "conf_low": irf - half,
+            "conf_high": irf + half,
+        }
+    )

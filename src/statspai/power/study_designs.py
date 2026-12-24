@@ -325,6 +325,7 @@ def power_logrank(
     alpha: float = 0.05,
     alternative: str = "two-sided",
     power_target: Optional[float] = None,
+    strict: bool = True,
 ) -> PowerResult:
     """Power (or sample size) for a two-arm log-rank / survival comparison.
 
@@ -347,6 +348,13 @@ def power_logrank(
     alternative : {"two-sided", "one-sided"}
     power_target : float, optional
         Desired power; solve for ``n`` when supplied with ``n=None``.
+    strict : bool, default True
+        Two-sided tests: count the rejections in the wrong direction as well
+        (the meaning ``strict`` has in R's ``power.t.test``; Stata's
+        ``power twomeans`` counts them too). ``False`` leaves them out, as
+        Stata's ``power logrank, schoenfeld`` does.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -376,6 +384,8 @@ def power_logrank(
     if hazard_ratio <= 0 or hazard_ratio == 1:
         raise ValueError("hazard_ratio must be > 0 and != 1.")
     alternative = _alternative(alternative)
+    if not isinstance(strict, (bool, np.bool_)):
+        raise MethodIncompatibility(f"strict must be True or False, got {strict!r}.")
     z_a = _z_alpha(alpha, alternative)
     p = ratio / (1.0 + ratio)
     log_hr = abs(np.log(hazard_ratio))
@@ -386,9 +396,12 @@ def power_logrank(
         alpha=alpha,
         alternative=alternative,
     )
+    if not strict:
+        params["strict"] = False
+    tails = alternative if strict else "one-sided"
 
     def _power_for_events(d: np.ndarray) -> np.ndarray:
-        return _wald_power(np.sqrt(d * p * (1 - p)) * log_hr, z_a, alternative)
+        return _wald_power(np.sqrt(d * p * (1 - p)) * log_hr, z_a, tails)
 
     if n is None:
         if power_target is None:

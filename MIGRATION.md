@@ -5,6 +5,34 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.61.0 → next: ⚠️ every comparison looser than 1e-6 taken apart (2026-12-24)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.design_robust_event_study`, `sp.gardner_did(vce="stage2")`, `sp.ivreg` with two cluster variables | p-values and limits from t(G-1); they were normal | `crit_dist="normal"` |
+| `sp.spatial_did` | limits from t; Conley standard errors keep the normal | `crit_dist="normal"` |
+| `sp.wooldridge_did` | limits from t(G-1); they were t(N-K) | `crit_dist="residual"` |
+| `sp.sureg(method="ols")` | limits from t; they were normal | `small=False` |
+| `sp.simple_forecast(method="mean")` | limits from t; they were normal | `.forecast(dist="normal")` |
+| linear `sp.etwfe`, `sp.etwfe_emfx` | limits from the normal; they were t | none |
+| `conf_int`, `tidy`, `summary` at a level other than 95% | the distribution of the fit; often it was the normal | none |
+| `sp.xtfrontier(model="tfe")` | `vce="oim"` is no longer clustered by unit | `vce="robust"` |
+| `sp.rd_optimized` | estimates by up to 0.01 standard errors; `num_bins` defaults to 1000, `n_cells` is deprecated | none |
+| `sp.rdit` without a donut | the period at the cutoff is used | a donut just above 0 |
+| `sp.binscatter(method="binsreg")` | the number of bins with mass points | `n_bins=` |
+| `sp.did_had(dynamic=True)` | the estimate; the first placebo with `trends_lin=True` | none |
+| `sp.did_multiplegt_stat(se_scale="sample")` | standard errors by up to 0.2% | none |
+| `sp.distributional_te(method="cic")` | the estimate | none |
+| `sp.dml` with an interactive IV model and `normalize_ipw=True` | the estimate | none |
+| `sp.subgroup_decompose` | between and overlap parts of the Gini, within parts of Atkinson and generalised entropy | none |
+| `sp.stabilized_weights` | weights in the order of the rows | sort by unit and time |
+| `sp.identify_transport` | fewer effects are called transportable | none |
+| `sp.rlassologit(intercept=False)`, `sp.anova(type=3)` with empty cells | the selection; the tests | none |
+| `sp.sqreg(cluster=)` without `reps=` | clustered standard errors | leave out `cluster=` |
+| `sp.qte` at a level attained exactly, `sp.ivqreg` | the quantile; the root | none |
+| `sp.causal_impact(n_seasons=)` | the seasonal component is fitted | leave out `n_seasons=` |
+| fits with a numerical search or numerical derivatives (list in the CHANGELOG) | the fourth to the seventh digit | none |
+
 ## 1.61.0 → next: ⚠️ options compared with Stata and R one by one (2026-12-23)
 
 | Call | What changes | For the old numbers |

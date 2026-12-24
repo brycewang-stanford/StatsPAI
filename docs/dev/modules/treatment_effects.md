@@ -95,7 +95,7 @@
 ### DiD, IV, synthetic control, RD, QTE
 
 - `qte(parity="stata")`：权重平移量 `c = mean(D/p - (1-D)/(1-p))`。
-- `dist_iv(method="aai")` 的标准误用线性权重步的影响函数。ivqte 的公式是非参数权重步的，协变量系数的标准误约为 bootstrap 的两倍。不要改回 2002 年论文的方差。
+- `dist_iv(method="aai")` 的标准误用线性权重步的影响函数。ivqte 的公式是非参数权重步的，协变量系数的标准误约为 bootstrap 的两倍。不要改回 2002 年论文的方差。`se="ivqte"`（1.62 起）给出 ivqte 的数字：只用投影权重为正的行，双权核，带宽 `sd(u)·N^(-1/5)`（论文没写，从 `phat()` / `what()` 喂入自定权重后的 `e(V)` 反推，吻合到 1e-14）；残差恰为零的观测算不算负由 ivqte 的舍入决定，差 0.03% 到 2%。
 
 ### Treatment effects, matching, sensitivity, designs
 
@@ -177,3 +177,4 @@
 - 有限 `rybar`（定理 2、4 的四维优化）、`rybar = rxbar`、Oster 分析没有做。Oster 用 `sp.oster_delta` / `sp.oster_bounds`。
 - 估计值模式（`estimate=`, `se=`）的算术没变。
 - Stata `tesensitivity`（Masten-Poirier-Zhang 的条件 c-dependence）没有接：它的界由 100 个 Chebyshev 节点上的分位数回归加 PCHIP 积分算出，breakdown 点用二分、默认容差 1e-3（`tol(1e-8)` 时 0.0806578，默认 0.0810547）。要到 1e-6 得复刻它没有写进帮助文件的数值积分细节；只读帮助文件和论文、不读源码，做不到。
+- **`Matching::Match(caliper=)` 的标准误不要去对齐（2026-12-24，`test_psm_options_parity.py`）。** 它的方差是 Y 的二次型，喂单位向量就能把整个矩阵读出来：卡尺也用在同组邻居的搜索上，卡尺内没有同组邻居的单位 sigma^2 取 0，被卡尺丢掉的处理单位仍留在求和与分母里。所以改动一个不在估计量里的结果值，估计不变而 SE 会变（11 个单位的例子里从 0.99 到 16.0）。测试用我们的配对重建它到 1e-9；`sp.match` 只数配上的单位。

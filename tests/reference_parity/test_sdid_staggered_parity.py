@@ -30,6 +30,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(sdid=None)
+
 FIX = Path(__file__).parent / "_fixtures" / "sdid_staggered"
 REF = json.loads((FIX / "sdid_stata.json").read_text(encoding="utf-8"))
 RTOL_FULL = 1e-10

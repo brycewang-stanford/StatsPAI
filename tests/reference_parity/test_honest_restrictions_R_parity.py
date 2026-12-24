@@ -17,8 +17,9 @@ the smallest and largest accepted grid point, so:
   level ``alpha/10`` FLCI, whose centre the two FLCI solvers agree on only
   to ~1e-5 (``test_honest_did_options_R_parity.py``). Against HonestDiD with
   the exact folded-normal quantile the grid ends agree to 1e-4 and the
-  bounds to one grid step; against the shipped package (simulated
-  quantile) to two. T4.
+  accepted grid points are the same ones, so the bounds differ by the offset
+  of the grid only; against the shipped package (simulated quantile) they
+  are within two grid steps. T4.
 * ``C-LF`` simulates its first-stage critical value with each side's own
   RNG (10,000 draws here, 1,000 there): HonestDiD's bound lies inside the
   spread of the native bound over ten seeds, plus one grid step. A stochastic screen (S).
@@ -154,6 +155,23 @@ def test_cf_hybrid_within_grid_steps_of_honestdid(key):
             )
         assert abs(lo - lb[i]) <= steps * step * (1 + 1e-6) + 1e-9, (key, i)
         assert abs(hi - ub[i]) <= steps * step * (1 + 1e-6) + 1e-9, (key, i)
+
+
+@pytest.mark.parametrize("key", _keys("C-F"))
+def test_cf_hybrid_accepts_the_grid_points_honestdid_accepts(key):
+    """The whole C-F gap is the position of the grid.
+
+    With the exact folded-normal quantile both sides accept the same grid
+    points: a bound's place within its own grid is identical, and what is left
+    is the offset of the grid, the first-stage FLCI's centre."""
+    c, out = _run(key)
+    lb, ub = np.atleast_1d(c["lb"]), np.atleast_1d(c["ub"])
+    r_lo, r_hi = np.atleast_1d(c["grid_lo"]), np.atleast_1d(c["grid_hi"])
+    for i, (lo, hi, grid, _) in enumerate(out):
+        for ours, theirs in ((lo, lb[i]), (hi, ub[i])):
+            place = (ours - grid[0]) / (grid[-1] - grid[0])
+            place_r = (theirs - r_lo[i]) / (r_hi[i] - r_lo[i])
+            assert place == pytest.approx(place_r, abs=1e-8), (key, i)
 
 
 @pytest.mark.parametrize("key", _keys("C-LF"))

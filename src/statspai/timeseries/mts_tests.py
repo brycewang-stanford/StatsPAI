@@ -7,7 +7,7 @@ take any ``T x K`` array (residuals of another model, squared returns).
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -73,7 +73,25 @@ def _qk_terms(x: np.ndarray, lags: int) -> np.ndarray:
     return out
 
 
-def mq(x: Any, lags: int = 24, adj: int = 0) -> pd.DataFrame:
+def _raw_terms(x: np.ndarray, lags: int) -> np.ndarray:
+    """``T (T + 2) tr(C_l' C_0^{-1} C_l C_0^{-1}) / (T - l)`` with the
+    uncentred ``C_l = sum_t x_t x_{t-l}' / T`` (Stata ``wntstmvq``)."""
+    T = x.shape[0]
+    c0_inv = np.linalg.inv(x.T @ x / T)
+    out = np.empty(lags)
+    for lag in range(1, lags + 1):
+        c = x[lag:].T @ x[:-lag] / T
+        out[lag - 1] = T * (T + 2) * np.trace(c.T @ c0_inv @ c @ c0_inv) / (T - lag)
+    return out
+
+
+def mq(
+    x: Any,
+    lags: int = 24,
+    adj: int = 0,
+    *,
+    variant: Literal["mts", "ljung_box"] = "mts",
+) -> pd.DataFrame:
     """Multivariate Ljung-Box statistics ``Q_k(m)``, ``m = 1 .. lags``
     (Tsay's ``MTS::mq``; Hosking 1980, Li and McLeod 1981).
 
@@ -93,6 +111,10 @@ def mq(x: Any, lags: int = 24, adj: int = 0) -> pd.DataFrame:
         Degrees of freedom to subtract for estimated parameters (``K^2
         p`` for the residuals of a VAR(p), ``K^2 (p + q)`` for a
         VARMA(p, q)).
+    variant : {'mts', 'ljung_box'}, default 'mts'
+        ``'mts'`` is the statistic above. ``'ljung_box'`` replaces ``T^2``
+        by ``T (T + 2)`` and does not centre the series, so it is meant for
+        mean-zero residuals (Stata ``wntstmvq``).
 
     Returns
     -------
@@ -126,7 +148,12 @@ def mq(x: Any, lags: int = 24, adj: int = 0) -> pd.DataFrame:
     T, k = X.shape
     h = _lags_arg(lags, T, "mq")
     adj = int(adj)
-    Q = np.cumsum(_qk_terms(X, h))
+    if variant not in ("mts", "ljung_box"):
+        raise MethodIncompatibility(
+            f"mq: variant must be 'mts' or 'ljung_box', got {variant!r}.",
+            recovery_hint="variant='mts' is R MTS::mq, 'ljung_box' Stata wntstmvq.",
+        )
+    Q = np.cumsum((_qk_terms if variant == "mts" else _raw_terms)(X, h))
     m = np.arange(1, h + 1)
     df = k * k * m - adj
     p = np.where(df > k * k - 1, stats.chi2.sf(Q, np.maximum(df, 1)), 1.0)

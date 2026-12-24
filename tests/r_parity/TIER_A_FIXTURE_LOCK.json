@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "91620bceddc6ddc37d04a0716b68fa1d3a4b32c6a7e190d7b39caa750642c62d",
+  "aggregate_sha256": "47c9a8849ba507d53aa748b1bb2045ba66068b6b84ee3d3d24d2b43199fb1826",
   "counts": {
     "files": 658,
     "input_csvs": 91,
@@ -968,9 +968,9 @@
       "sha256": "04c36c161c6e73da21b5428632be472695713d966cf73cc7169270c0904dc3b0"
     },
     {
-      "bytes": 135514,
+      "bytes": 136180,
       "path": "tests/r_parity/compare.py",
-      "sha256": "a8cca3695dcc4dc3a851e9ba052ce7c1a77b3a0f16bb33373bfcaf50ec8cce98"
+      "sha256": "18ac0f16c1932fb1f9bc7ac2b3d66d819e926dc52fd93a4aabcb848b5a681bdc"
     },
     {
       "bytes": 104713,
@@ -1598,9 +1598,9 @@
       "sha256": "941407e60ec2be15389e775064da9dbc362772926e70f6e88ea0c7365343135c"
     },
     {
-      "bytes": 4990,
+      "bytes": 4991,
       "path": "tests/r_parity/results/17_etwfe_py.json",
-      "sha256": "4917af1feb1792f391f58ea29afa5f1bd039a5b66c2815ab2b52192c74f385ca"
+      "sha256": "01f0dbd9b8a282d9274decbe322c65ebb3c8cbdf658e7619b565fb64f94a3870"
     },
     {
       "bytes": 1645,
@@ -2358,9 +2358,9 @@
       "sha256": "8b583ed1f3757abecc3a02274210ac1e6feb69bdb4bd6af75a5d222ebe07c062"
     },
     {
-      "bytes": 141945,
+      "bytes": 141944,
       "path": "tests/r_parity/results/parity_table.md",
-      "sha256": "7d19bb1dc7d80dca49924a22c85eb71f8884b526c6891c30ca814402f55ea47c"
+      "sha256": "163039ca317a00a92d5fb1a65e52713eb3aa074346ca05965053f7efd5e0319d"
     },
     {
       "bytes": 15372,
@@ -2368,14 +2368,14 @@
       "sha256": "8e28863d4e6b589e7c0726da3b4cda44581eaffb83a761372d64c117b2ee98eb"
     },
     {
-      "bytes": 185514,
+      "bytes": 185532,
       "path": "tests/r_parity/results/parity_table_3way.md",
-      "sha256": "63bb07d29e84d8ed213e11afea6f41abcf8b6f65be0ac073b5f460f3cce7d6d0"
+      "sha256": "89c0049dffdf6ed59ba9880221507083f23ecbc20e84fb1e35cb148e407c35ec"
     },
     {
       "bytes": 18387,
       "path": "tests/r_parity/results/parity_table_3way.tex",
-      "sha256": "8c414c09fedf12ddcf9b54669c3f18e96a74263d4083b8d7ddadc89b1e954d3f"
+      "sha256": "a1d358139e1846363183404756096499324729106cb2b27cdb55a145ff306e9b"
     },
     {
       "bytes": 13260,

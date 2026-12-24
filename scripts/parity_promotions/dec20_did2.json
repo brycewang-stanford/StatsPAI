@@ -37,9 +37,12 @@
    "tests/reference_parity/test_xtevent_extensions_Stata_parity.py",
    "tests/reference_parity/_fixtures/xtevent_extensions_Stata.json",
    "tests/reference_parity/test_xtevent_omitted_Stata_parity.py",
-   "tests/reference_parity/_fixtures/xtevent_omitted_Stata.json"
+   "tests/reference_parity/_fixtures/xtevent_omitted_Stata.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "Continuous policy that changes several times per unit (xtevent_continuous.csv) and binary staggered adoption with a confound, two proxies and an instrument (xtevent_binary.csv): default areg and reghdfe engines, clustered asymmetric windows, another normalisation with robust standard errors, the static model, trend adjustment by GMM and by OLS, the proxy-IV estimator (selected and given leads, two proxies, an external instrument, clustering), and collinear endpoints that Stata omits (xtevent_omitted.csv). One departure is pinned instead of matched: with trend() later than the window start Stata's adjusted covariance attaches the trend weights to the coefficient at the window start; StatsPAI follows the delta-method formula and reproduces Stata's standard errors exactly when given the misplaced weights. reghdfe with clustering is not compared in the omitted-endpoint case (its own small-sample factor). The smoothest path (xteventplot, smpath) belongs to sp.xtevent_smpath."
+  "note": "Continuous policy that changes several times per unit (xtevent_continuous.csv) and binary staggered adoption with a confound, two proxies and an instrument (xtevent_binary.csv): default areg and reghdfe engines, clustered asymmetric windows, another normalisation with robust standard errors, the static model, trend adjustment by GMM and by OLS, the proxy-IV estimator (selected and given leads, two proxies, an external instrument, clustering), and collinear endpoints that Stata omits (xtevent_omitted.csv). One departure is pinned instead of matched: with trend() later than the window start Stata's adjusted covariance attaches the trend weights to the coefficient at the window start; StatsPAI follows the delta-method formula and reproduces Stata's standard errors exactly when given the misplaced weights. The smoothest path (xteventplot, smpath) belongs to sp.xtevent_smpath. Options compared on 2026-12-24: reghdfe with clustering is compared with and without omitted endpoints."
  },
  "fuzzy_did": {
   "status": "aligned",
@@ -73,9 +76,12 @@
   ],
   "test": [
    "tests/reference_parity/test_cs_influence_R_parity.py",
-   "tests/reference_parity/_fixtures/cs_influence_R.json"
+   "tests/reference_parity/_fixtures/cs_influence_R.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "Bundled Cheng-Hoekstra castle panel (50 states, 2000-2010, five cohorts), never-treated controls, doubly robust, base_period='universal', no covariates. R lists the base period t = g - 1 as a cell with ATT 0 and a zero influence function; StatsPAI leaves it out (50 of R's 55 columns are compared, the other five are checked to be zero). R's rows follow its preprocessed data (sorted by cohort, then unit), so the fixture carries the unit of each row. Not covered: covariates, repeated cross-sections, clustering above the unit. Stata csdid's saverif() file was not compared (R did is the authors' implementation)."
+  "note": "Bundled Cheng-Hoekstra castle panel (50 states, 2000-2010, five cohorts), never-treated controls, doubly robust, base_period='universal', no covariates. R lists the base period t = g - 1 as a cell with ATT 0 and a zero influence function; StatsPAI leaves it out (50 of R's 55 columns are compared, the other five are checked to be zero). R's rows follow its preprocessed data (sorted by cohort, then unit), so the fixture carries the unit of each row. Options compared on 2026-12-24: Covariates (dr, reg, ipw), repeated cross-sections and clusters above the unit equal did::att_gt; doubly robust repeated cross-sections with covariates need variance_convention='reference'. The columns of Stata csdid's saverif() file are ATT(g, t) plus our entries."
  },
  "aggte_from_influence": {
   "status": "bit-exact",
@@ -92,9 +98,12 @@
   "test": [
    "tests/reference_parity/test_cs_influence_R_parity.py",
    "tests/reference_parity/_fixtures/cs_influence_R.json",
-   "tests/reference_parity/test_aggte_r_did_parity.py"
+   "tests/reference_parity/test_aggte_r_did_parity.py",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "sp.aggte_from_influence on the frame written by sp.influence_functions, both in memory and after a CSV round trip, against did::aggte with bstrap = FALSE on the same castle panel. The standard errors include the estimated cohort-share term (did's wif), which the export keeps through the unit_cohort column. R reports the base event time -1 as 0 with no standard error; StatsPAI has no such row. Not covered: the multiplier bootstrap and uniform bands (stochastic), balance_e, covariates."
+  "note": "sp.aggte_from_influence on the frame written by sp.influence_functions, both in memory and after a CSV round trip, against did::aggte with bstrap = FALSE on the same castle panel. The standard errors include the estimated cohort-share term (did's wif), which the export keeps through the unit_cohort column. R reports the base event time -1 as 0 with no standard error; StatsPAI has no such row. Not covered: the multiplier bootstrap and uniform bands (stochastic). Options compared on 2026-12-24: balance_e, covariates, repeated cross-sections and clusters above the unit equal did::aggte."
  },
  "pretrends_test": {
   "status": "bit-exact",
@@ -111,9 +120,13 @@
   ],
   "test": [
    "tests/reference_parity/test_pretrends_test_Stata_parity.py",
-   "tests/reference_parity/_fixtures/pretrends_test_Stata.json"
+   "tests/reference_parity/_fixtures/pretrends_test_Stata.json",
+   "tests/reference_parity/test_cs_parity_switch.py",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "sp.pretrends_test on sp.event_study results (event_study_grid.csv: staggered adoption; a sub-window of the leads through window=; one adoption date with a covariate; reference period -2 with unit weights) and on sp.did_imputation(pretrends=3) (Track A module 05's CSV). The chi-squared form (type='wald') is K times the same F by definition and is asserted against the reference F with the chi-squared tail computed in the test. Fix made in this round: on a did_imputation result the F test used n_obs - K denominator degrees of freedom instead of the estimator's own (Stata's e(pre_df)). Not covered: the Wald test on a Callaway-Sant'Anna event study (csdid's estat pretrend tests all pre-treatment ATT(g, t), a different hypothesis, compared in test_cs_parity_switch.py against model_info['pretrend_test']); the sigma= / event_times= input, which is the same quadratic form on user-supplied moments."
+  "note": "sp.pretrends_test on sp.event_study results (event_study_grid.csv: staggered adoption; a sub-window of the leads through window=; one adoption date with a covariate; reference period -2 with unit weights) and on sp.did_imputation(pretrends=3) (Track A module 05's CSV). The chi-squared form (type='wald') is K times the same F by definition and is asserted against the reference F with the chi-squared tail computed in the test. Fix made in this round: on a did_imputation result the F test used n_obs - K denominator degrees of freedom instead of the estimator's own (Stata's e(pre_df)). Options compared on 2026-12-24: csdid's estat pretrend tests all pre-treatment ATT(g, t) of a Callaway-Sant'Anna study: that is model_info['pretrend_test'], compared with Stata and with did's Wald test. The Wald test on the event-study leads equals the quadratic form of did::aggte's influence functions."
  },
  "twowayfeweights": {
   "status": "bit-exact",
@@ -134,8 +147,11 @@
    "tests/reference_parity/test_twowayfeweights_R_parity.py",
    "tests/reference_parity/_fixtures/did_synth_twfew_R.json",
    "tests/reference_parity/test_dcdh_textbook_stata_parity.py",
-   "tests/reference_parity/_fixtures/dcdh_textbook_Stata.json"
+   "tests/reference_parity/_fixtures/dcdh_textbook_Stata.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "R side: mpdta, and an unbalanced grouped panel with and without sampling weights, type feTR; the R reference is run with fixest's demeaning tolerance at 1e-11. Stata side (dcdh_textbook_data.csv): feTR with a covariate, observation weights and the random-weights test; fdTR with treat_level and controls; other_treatments. The Stata command holds its working variables in single precision, which is the whole of the gap to 1e-6. The standard error of the coefficient is not a reference output on either side; it equals sp.feols' clustered standard error by an identity test. Not covered: feS / fdS (refused), the R package's fdTR path."
+  "note": "R side: mpdta, and an unbalanced grouped panel with and without sampling weights, type feTR; the R reference is run with fixest's demeaning tolerance at 1e-11. Stata side (dcdh_textbook_data.csv): feTR with a covariate, observation weights and the random-weights test; fdTR with treat_level and controls; other_treatments. The Stata command holds its working variables in single precision, which is the whole of the gap to 1e-6. The standard error of the coefficient is not a reference output on either side; it equals sp.feols' clustered standard error by an identity test. Not covered: feS / fdS (refused). Options compared on 2026-12-24: type='fdTR' equals the R package as well."
  }
 }

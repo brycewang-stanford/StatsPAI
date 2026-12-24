@@ -537,7 +537,14 @@ def maximise(
             break
         step = np.linalg.solve(-hess, grad)
         if float(grad @ step) < tol:
+            # the step is known and costs nothing: a decrement of 1e-9 is
+            # still 3e-5 standard errors away, one step later it is 1e-9
             converged = True
+            trial = theta.copy()
+            trial[free] += step
+            ll_trial = loglik(spec, data, trial)
+            if np.isfinite(ll_trial) and ll_trial >= ll - 1e-12 * abs(ll):
+                theta, ll = trial, ll_trial
             break
         scale = 1.0
         moved = False

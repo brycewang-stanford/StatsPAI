@@ -25,6 +25,11 @@ from sklearn.linear_model import LinearRegression
 
 from statspai.core._sklearn_compat import logistic_regression
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None, match=None)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp

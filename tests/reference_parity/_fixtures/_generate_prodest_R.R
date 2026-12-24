@@ -62,6 +62,12 @@ out$wrdg <- list(
   se = unname(wrdg@Estimates$std.errors)
 )
 
+# the default BFGS stops 1e-6 to 6e-6 short of the minimum; solnp does not
+out$op$solnp <- unname(prodestOP(d$y, fX = d$l, sX = d$k, pX = d$lninv,
+  idvar = d$id, timevar = d$year, R = 2, opt = "solnp")@Estimates$pars[2])
+out$lp$solnp <- unname(prodestLP(d$y, fX = d$l, sX = d$k, pX = d$m,
+  idvar = d$id, timevar = d$year, R = 2, opt = "solnp")@Estimates$pars[2])
+
 out$`_meta` <- list(
   generator = "_generate_prodest_R.R",
   prodest = as.character(packageVersion("prodest")),

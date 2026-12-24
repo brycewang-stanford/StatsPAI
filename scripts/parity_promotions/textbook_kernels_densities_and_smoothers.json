@@ -7,7 +7,7 @@
       "np": "0.70-5",
       "Stata": "18"
     },
-    "tolerance": "at given bandwidths 1e-11 rel on fits, 1e-9 on derivatives (2e-6 with np's 4th-order Epanechnikov, whose constant is rounded), 1e-12 on R-squared and criteria; Stata fits, averages, derivatives 1e-11; cross-validated bandwidths 2e-5 vs Stata, 1e-3 vs np (its search tolerance)",
+    "tolerance": "at given bandwidths 1e-11 rel on fits, 1e-9 on derivatives (1e-7 with np's 4th-order Epanechnikov, whose constant is rounded), 1e-12 on R-squared and criteria; Stata fits, averages, derivatives 1e-11; cross-validated bandwidths 1e-6 at the minimum of np's criterion (2e-5 vs Stata, 1e-3 vs np as their searches stop)",
     "sides": [
       "py",
       "R",
@@ -48,7 +48,7 @@
       "R": "4.5.2",
       "np": "0.70-5"
     },
-    "tolerance": "densities 1e-11 rel; distribution function 1e-9; cv.ml criterion 1e-12 at np's bandwidths; cv_cdf criterion not worse by 1e-10, bandwidths 1e-3; quantiles 5e-4 abs (npqreg's search)",
+    "tolerance": "densities 1e-11 rel; distribution function 1e-9; cv.ml criterion 1e-12 at np's bandwidths; cv_cdf bandwidths 1e-6 at the minimum of np's criterion and quantiles 1e-6 with a tight npqreg (1e-3 and 5e-4 at np's default search)",
     "sides": [
       "py",
       "R"
@@ -66,7 +66,7 @@
     "reference_versions": {
       "R": "4.5.2"
     },
-    "tolerance": "convention='r': lambda 1e-10, df, criteria, predictions, derivatives 1e-9 rel (leave-one-out criterion 1e-8; all.knots 1e-6); GCV-selected lambda 1e-5, fit 1e-6",
+    "tolerance": "convention='r': lambda 1e-10, df, criteria, predictions, derivatives 1e-9 rel (leave-one-out criterion 1e-8; all.knots 1e-6); GCV-selected lambda 1e-6 at the minimum of R's criterion (1e-5 as R's search stops)",
     "sides": [
       "py",
       "R"

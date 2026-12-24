@@ -247,6 +247,7 @@ def inla(
     step: Optional[float] = None,
     laplace_effects: bool = False,
     alpha: float = 0.05,
+    cutoff: float = 7.5,
 ) -> INLAResult:
     """Integrated nested Laplace approximation for latent Gaussian models.
 
@@ -335,6 +336,11 @@ def inla(
         variable, grid value and hyperparameter point.
     alpha : float
         One minus the mass of the credible intervals.
+    cutoff : float, default 7.5
+        The grid leaves out points whose log posterior is this much below
+        the mode (``diff.logdens`` in R-INLA). The default loses about
+        ``5e-4`` of the mass; ``cutoff=25`` with ``step=0.25`` integrates to
+        about ``1e-6``, at the price of many more points.
 
     Returns
     -------
@@ -380,6 +386,11 @@ def inla(
         raise MethodIncompatibility(
             "sp.inla: strategy must be 'gaussian', 'simplified' or 'laplace'; "
             f"got {strategy!r}."
+        )
+    if not np.isfinite(cutoff) or cutoff < 2:
+        raise MethodIncompatibility(
+            f"sp.inla: cutoff must be at least 2; got {cutoff!r}.",
+            recovery_hint="It is a difference of log densities; the default is 7.5.",
         )
     if integration not in ("auto", "grid", "ccd", "eb"):
         raise MethodIncompatibility(
@@ -485,7 +496,7 @@ def inla(
             recovery_hint="Use integration='ccd'.",
         )
     ex = Explorer(model)
-    grid = ex.explore(how, step)
+    grid = ex.explore(how, step, float(cutoff))
     idx = np.arange(model.p if laplace_effects else model.k)
     fit = latent_marginals(ex, grid, strategy, idx)
     probs = [alpha / 2, 0.5, 1 - alpha / 2]

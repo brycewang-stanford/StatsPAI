@@ -284,9 +284,11 @@ def dist_iv(
     quantiles : array-like, optional
         Defaults to ``(0.1, 0.25, 0.5, 0.75, 0.9)``.
     alpha : float, default 0.05
-    se : {'auto', 'analytic', 'bootstrap', 'none'}, default 'auto'
+    se : {'auto', 'analytic', 'bootstrap', 'none', 'ivqte'}, default 'auto'
         ``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'``
         with them (the analytic influence function treats ``pi(X)`` as known).
+        ``method='aai'`` always defaults to ``'analytic'``; there ``'ivqte'``
+        gives the standard errors of Stata ``ivqte, aai variance`` (see Notes).
     n_boot : int, default 200
         Bootstrap replications when ``se='bootstrap'``.
     seed : int
@@ -324,6 +326,11 @@ def dist_iv(
     estimates. ``ivqte, variance`` applies the formula for a weight step
     without functional form, which is larger: for a covariate of the parity
     fixture at the median .124, against .062 here and from the bootstrap.
+    ``se='ivqte'`` evaluates that formula with ivqte's kernel and bandwidth. The
+    regression passes through as many observations as it has coefficients;
+    ivqte counts those residuals as negative or not according to rounding,
+    here they count as not negative, which moves its standard errors by .03
+    percent to 2 percent in the parity fixture (800 rows).
 
     Requires a binary instrument satisfying the standard LATE assumptions
     (random assignment, exclusion, monotonicity, non-zero first stage).
@@ -397,9 +404,16 @@ def dist_iv(
 
     if se == "auto" and method != "aai":
         se = "bootstrap" if cov else "analytic"
-    if se not in ("auto", "analytic", "bootstrap", "none"):
+    if se not in ("auto", "analytic", "bootstrap", "none", "ivqte"):
         raise ValueError(
-            f"se must be 'auto', 'analytic', 'bootstrap' or 'none', got {se!r}"
+            "se must be 'auto', 'analytic', 'bootstrap', 'none' or 'ivqte', got "
+            f"{se!r}"
+        )
+    if se == "ivqte" and method != "aai":
+        raise MethodIncompatibility(
+            "dist_iv: se='ivqte' is the variance of Stata's ivqte, aai and needs "
+            "method='aai'.",
+            recovery_hint="Use se='bootstrap', or method='aai'.",
         )
 
     if method == "aai":
@@ -597,10 +611,9 @@ def _dist_iv_aai(
         )
     coef = out["coef"]
     errors = np.full(coef.shape, np.nan)
-    if se == "analytic":
-        V = _aai.aai_covariances(
-            y, z, d, out["W"], x1, pi, out["kappa"], out["weights"], coef, taus
-        )
+    if se in ("analytic", "ivqte"):
+        rule = _aai.aai_covariances if se == "analytic" else _aai.ivqte_covariances
+        V = rule(y, z, d, out["W"], x1, pi, out["kappa"], out["weights"], coef, taus)
         errors = np.sqrt(np.diagonal(V, axis1=1, axis2=2))
     elif se == "bootstrap":
         rng = np.random.default_rng(seed)

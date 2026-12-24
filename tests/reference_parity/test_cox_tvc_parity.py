@@ -42,6 +42,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(cox=None, survreg=None)
+
 _FIX = Path(__file__).parent / "_fixtures"
 STATA = pd.read_csv(_FIX / "cox_tvc_Stata.csv", skipinitialspace=True)
 R = json.loads((_FIX / "cox_tvc_R.json").read_text(encoding="utf-8"))

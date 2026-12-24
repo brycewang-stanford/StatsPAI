@@ -297,6 +297,34 @@ def _quantile_edges(values: np.ndarray, J: int) -> np.ndarray:
     return np.where(b != a, (1.0 - g) * a + g * b, a)
 
 
+def _pctile_edges(values: np.ndarray, J: int) -> np.ndarray:
+    """Edges at Stata ``pctile``'s quantiles (Hyndman-Fan type 2).
+
+    ``x_(k)`` with ``k = ceil(m j / J)``, the mean of ``x_(k)`` and
+    ``x_(k+1)`` when ``m j / J`` is an integer; the outer edges are the
+    extremes (the caller puts the one next to the cutoff at the cutoff).
+    """
+    srt = np.sort(values)
+    m = srt.size
+    j = np.arange(1, J)
+    k, rest = np.divmod(m * j, J)
+    lower = srt[np.where(rest == 0, k - 1, k)]
+    return np.concatenate([srt[:1], (lower + srt[k]) / 2.0, srt[-1:]])
+
+
+def _covariate_part(idx: np.ndarray, y: np.ndarray, Z: np.ndarray) -> np.ndarray:
+    """``Z g`` from the regression of ``y`` on bin indicators and ``Z``."""
+    size = np.bincount(idx)
+
+    def within(v: np.ndarray) -> np.ndarray:
+        out: np.ndarray = v - (np.bincount(idx, weights=v) / size)[idx]
+        return out
+
+    Zw = np.column_stack([within(Z[:, j]) for j in range(Z.shape[1])])
+    part: np.ndarray = Z @ _lsq(Zw, within(y))
+    return part
+
+
 def _assign(x: np.ndarray, edges: np.ndarray) -> np.ndarray:
     """Bin index ``j`` with ``edges[j] <= x < edges[j + 1]``; last bin closed."""
     J = edges.size - 1
@@ -310,8 +338,13 @@ def _bin_table(
     edges: np.ndarray,
     level: float,
     cluster: Optional[np.ndarray],
+    spread: Optional[np.ndarray] = None,
+    single: float = 0.0,
 ) -> Dict[str, np.ndarray]:
-    """Per-bin counts, means, standard errors and t intervals (non-empty bins)."""
+    """Per-bin counts, means, standard errors and t intervals (non-empty bins).
+
+    ``spread`` replaces ``ys`` in the standard error; ``single`` is the
+    standard error of a bin with one observation."""
     idx = _assign(xs, edges)
     J = edges.size - 1
     cols: Dict[str, list] = {
@@ -340,7 +373,8 @@ def _bin_table(
             df = Nj - 1
             # one observation: standard error 0 and a degenerate interval,
             # as the reference reports
-            se = float(np.std(yj, ddof=1) / np.sqrt(Nj)) if Nj > 1 else 0.0
+            sj = yj if spread is None else spread[m]
+            se = float(np.std(sj, ddof=1) / np.sqrt(Nj)) if Nj > 1 else single
         else:
             _, g = np.unique(cluster[m], return_inverse=True)
             G = int(g.max()) + 1
@@ -388,6 +422,7 @@ def rdplot_numbers(
     masspoints: str = "adjust",
     cluster: Optional[np.ndarray] = None,
     support: Optional[Any] = None,
+    parity: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Binned means and global polynomial fits of an RD plot.
 
@@ -442,6 +477,13 @@ def rdplot_numbers(
         bins, the evenly spaced bin edges, and the default span of the
         global fits and of their plotting grid. Default is the sample
         range. [BB R rdrobust 4.0.0 ``rdplot(support=)``]
+    parity : {'r', 'stata'}, optional
+        ``'stata'`` follows Stata ``rdplot`` where it differs from R
+        (``None`` and ``'r'``): quantile-spaced bins are cut at ``pctile``'s
+        quantiles and the two bins next to the cutoff end at it; with ``covs``
+        the standard error of a bin is the spread of the (unweighted) fitted
+        values of ``y`` on the bin indicators and the covariates;
+        a bin with one observation has a missing standard error.
 
     Returns
     -------
@@ -481,6 +523,19 @@ def rdplot_numbers(
             f"masspoints must be 'adjust', 'check' or 'off'; got {masspoints!r}",
             recovery_hint="Use masspoints='adjust' (the default).",
             diagnostics={"masspoints": masspoints},
+        )
+    if parity not in (None, "r", "stata"):
+        raise MethodIncompatibility(
+            f"rdplot: parity must be 'r', 'stata' or None; got {parity!r}.",
+            recovery_hint="Pass parity='stata' for the bins of Stata's rdplot.",
+            diagnostics={"parity": repr(parity)},
+        )
+    stata = parity == "stata"
+    if stata and covs is not None and cluster is not None:
+        raise MethodIncompatibility(
+            "rdplot: parity='stata' has no clustered bin errors with covariates; "
+            "Stata's rdplot does not offer them.",
+            recovery_hint="Drop cluster= or parity=.",
         )
     kname = _kernel_name(kernel)
     if isinstance(p, bool) or int(p) != p or p < 0:
@@ -629,11 +684,29 @@ def rdplot_numbers(
         e_l = _even_edges(x_min, c, J_l)
         e_r = _even_edges(c, x_max, J_r)
     else:
-        e_l = _quantile_edges(xl, J_l)
-        e_r = _quantile_edges(xr, J_r)
+        cut = _pctile_edges if stata else _quantile_edges
+        e_l, e_r = cut(xl, J_l), cut(xr, J_r)
+        if stata:
+            e_l[-1] = e_r[0] = c
     level = float(ci)
-    tb_l = _bin_table(xl, yl, e_l, level, None if cl is None else cl[left])
-    tb_r = _bin_table(xr, yr, e_r, level, None if cl is None else cl[~left])
+    spread = None
+    if stata and Z is not None:
+        idx = np.empty(n, dtype=np.int64)
+        idx[left], idx[~left] = _assign(xl, e_l), J_l + _assign(xr, e_r)
+        spread = _covariate_part(np.unique(idx, return_inverse=True)[1], yv, Z)
+    tables = [
+        _bin_table(
+            xv[m],
+            yv[m],
+            edges,
+            level,
+            None if cl is None else cl[m],
+            None if spread is None else spread[m],
+            float("nan") if stata else 0.0,
+        )
+        for m, edges in ((left, e_l), (~left, e_r))
+    ]
+    tb_l, tb_r = tables
     vars_bins = {k: np.concatenate([tb_l[k], tb_r[k]]) for k in tb_l}
 
     # ---- global polynomial ---------------------------------------------- #
@@ -667,6 +740,7 @@ def rdplot_numbers(
         "N": (N_l, N_r),
         "N_h": N_h,
         "support": (x_min, x_max),
+        "parity": parity,
     }
 
 

@@ -233,7 +233,7 @@
    "tmle": "2.1.1",
    "glmnet": "4.1.10"
   },
-  "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings; initial fits 5e-6 absolute",
+  "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 1.4e-8); initial fits 1e-6 absolute, glmnet's distance from the lasso optimum",
   "sides": [
    "py",
    "R"

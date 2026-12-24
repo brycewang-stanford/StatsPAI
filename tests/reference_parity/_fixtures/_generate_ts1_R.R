@@ -129,6 +129,17 @@ out$ar_yw <- list(
   fixed3_nodemean = list(ar = a0$ar, var_pred = a0$var.pred)
 )
 
+# Newton steps on numDeriv's extrapolated derivatives of a log likelihood
+newton <- function(f, u, iter = 6, opt = list(eps = 1e-2, d = 5e-2, r = 5)) {
+  for (i in 1:iter) {
+    step <- as.numeric(solve(numDeriv::hessian(f, u, method.args = opt),
+                             numDeriv::grad(f, u, method.args = opt)))
+    u <- u - step
+    if (max(abs(step)) < 1e-11) break
+  }
+  list(u = u, H = numDeriv::hessian(f, u, method.args = opt), last = max(abs(step)))
+}
+
 # ---- Whittle (longmemo::WhittleEst) ----------------------------------------
 w0 <- WhittleEst(f$z, model = "fARIMA", p = 0, q = 0)
 w1 <- WhittleEst(f$z, model = "fARIMA", p = 0, q = 1,
@@ -139,6 +150,24 @@ out$whittle <- list(
   d0q1 = list(coef = unname(w1$coefficients[, 1]),
               se = unname(w1$coefficients[, 2]))
 )
+# WhittleEst's optim() stops 1e-5 to 1e-4 from the minimum of its criterion and
+# CetaARIMA integrates a log^2 singularity with 10,000 rectangles (0.5% to 0.8%
+# off). Finish the first by Newton steps on Qeta, and take the second to the
+# limit: the error of the rectangle rule is (a + b log m + c log^2 m) / m.
+yp <- per(f$z)[2:((nrow(f) + 1) %/% 2)]
+whit <- function(w) {
+  eta <- unname(w$coefficients[, 1]); q <- length(eta) - 1
+  crit <- function(e) length(yp) * log(Qeta(e, model = "fARIMA", n = nrow(f),
+                                            yper = yp, pq.ARIMA = c(0, q))$B)
+  e <- newton(crit, eta)
+  m <- 2^(12:18) * 5
+  C <- sapply(m, function(k) solve(CetaARIMA(e$u, 0, q, m = k)))
+  L <- log(m); X <- cbind(1, 1 / m, L / m, L^2 / m, 1 / m^2, L / m^2, L^2 / m^2)
+  lim <- solve(X, t(rbind(C)))[1, ]
+  list(coef = e$u, se = sqrt(diag(solve(matrix(lim, q + 1))) / nrow(f)))
+}
+out$whittle$d0q0_limit <- whit(w0)
+out$whittle$d0q1_limit <- whit(w1)
 
 # ---- ACD (ACDm::acdFit) -----------------------------------------------------
 dur <- read.csv("ts1_dur.csv")$x
@@ -154,7 +183,20 @@ af <- function(dist) {
   m <- fit(NULL)
   first <- unname(m$goodnessOfFit$value[1])
   for (i in 1:8) m <- fit(c(m$mPara, m$dPara))
-  list(coef = unname(c(m$mPara, m$dPara)),
+  # ACDm's likelihood at given parameters: every parameter held fixed. Newton
+  # steps on its extrapolated derivatives finish what the simplex leaves
+  p <- c(m$mPara, m$dPara)
+  ll <- function(v) {
+    names(v) <- names(p)
+    invisible(capture.output(e <- suppressWarnings(
+      acdFit(dur, model = "ACD", dist = dist, order = c(1, 1), startPara = v,
+             fixedParamPos = rep(TRUE, length(v)), output = FALSE))))
+    e$goodnessOfFit$value[1]
+  }
+  z <- newton(ll, p)
+  list(polished = unname(z$u), polished_loglik = ll(z$u), last_step = z$last,
+       polished_se = unname(sqrt(diag(solve(-z$H)))),
+       coef = unname(p),
        se = unname(m$parameterInference$SE),
        names = names(c(m$mPara, m$dPara)),
        loglik = unname(m$goodnessOfFit$value[1]), loglik_first_run = first,

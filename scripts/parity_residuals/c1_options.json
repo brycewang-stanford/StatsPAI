@@ -1,0 +1,147 @@
+[
+ {
+  "functions": [
+   "portfolio_risk",
+   "performance_measures"
+  ],
+  "topic": "historical expected shortfall beyond the quantile",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "PerformanceAnalytics averages the returns strictly beyond the quantile, by default the type 7 one; the default averages exactly alpha * T periods.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_historical_es_beyond_the_quantile_matches_performanceanalytics",
+  "switch": "es_rule='strict', type=1..9"
+ },
+ {
+  "functions": [
+   "anova"
+  ],
+  "topic": "collinear terms, types 1 and 3",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Of two collinear terms the one written first keeps its test, as in Stata, in ten formulas; anova() of R gives the same sequential table. car::Anova has no type 3 table for aliased coefficients.",
+  "evidence": "tests/reference_parity/test_parts_c1_anova_parity.py::test_the_term_written_first_is_kept_as_in_stata; tests/reference_parity/test_parts_c1_anova_parity.py::test_r_sequential_and_car_type_2"
+ },
+ {
+  "functions": [
+   "anova"
+  ],
+  "topic": "collinear terms, type 2",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Each of two collinear covariates has no degree of freedom given the other, as in car::Anova.",
+  "evidence": "tests/reference_parity/test_parts_c1_anova_parity.py::test_r_sequential_and_car_type_2"
+ },
+ {
+  "functions": [
+   "anova"
+  ],
+  "topic": "type 3, a coarser term written before the finer factor",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "Stata's sum of squares for the coarser term depends on which level is the base, so it is not a function of the hypothesis; ours has no degree of freedom.",
+  "evidence": "tests/reference_parity/test_parts_c1_anova_parity.py::test_the_term_written_first_is_kept_as_in_stata"
+ },
+ {
+  "functions": [
+   "gam"
+  ],
+  "topic": "p-values of smooth terms",
+  "kind": "reference_numerics",
+  "worst": 1.5e-05,
+  "reason": "summary.gam evaluates the tail of its test statistic to 1.5e-5 and picks one of two sign choices of an eigenvector; at mgcv's tight tail tolerance both numbers agree at 1e-9. No option can reproduce the printed digits.",
+  "evidence": "tests/reference_parity/test_linear_model_extensions_parity.py::test_gam_term_tests_match_summary_gam"
+ },
+ {
+  "functions": [
+   "causal_impact"
+  ],
+  "topic": "nseasons, season.duration: prior and log-likelihood",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The prior constants of the object R builds and, for given standard deviations, the log-likelihood bsts records.",
+  "evidence": "tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_season_prior_is_the_one_r_builds; tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_log_likelihood_matches_bsts"
+ },
+ {
+  "functions": [
+   "causal_impact"
+  ],
+  "topic": "nseasons, season.duration: posterior",
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "20 seeds per side. All quantities pass the 0.1 margin except the mean of the seasonal standard deviation in one of two cases (gap 0.05, bound 0.146 posterior sd), where the chains mix slowly. Both samplers' averages agree with the posterior computed by quadrature within one standard error for that quantity.",
+  "evidence": "tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_posterior_is_equivalent_to_r; tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_both_samplers_sit_on_the_exact_posterior"
+ },
+ {
+  "functions": [
+   "dist_iv"
+  ],
+  "topic": "method='aai', standard errors",
+  "kind": "reference_numerics",
+  "worst": 0.02,
+  "reason": "se='ivqte' follows ivqte: the instrument's projection by least squares and the density with a biweight kernel. Four residuals are exactly zero (the interpolated points), and rounding in ivqte decides their side, worth up to 2%; one of the 16 assignments gives all its standard errors to 3e-7.",
+  "evidence": "tests/reference_parity/test_ivqte_parity.py::test_aai_standard_errors_of_ivqte",
+  "switch": "se='ivqte'"
+ },
+ {
+  "functions": [
+   "genmatch"
+  ],
+  "topic": "tied controls",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "Matching pools every control at the match distance; the default takes the first M. Pairs, weights, effect and its standard error at a given weight matrix.",
+  "evidence": "tests/reference_parity/test_parts_c1_ties_parity.py::test_genmatch_pools_tied_controls_as_matching_does",
+  "switch": "ties='all', weight_vector="
+ },
+ {
+  "functions": [
+   "kdensity"
+  ],
+  "topic": "all kernels of Stata, tied data",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Stata's cosine is raised_cosine here (cosine is R's optcosine); parzen added.",
+  "evidence": "tests/reference_parity/test_parts_c1_ties_parity.py::test_kdensity_kernels_of_stata_on_rounded_data"
+ },
+ {
+  "functions": [
+   "swilk"
+  ],
+  "topic": "ties",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Stata averages the scores of tied values; the default is its noties option.",
+  "evidence": "tests/reference_parity/test_parts_c1_ties_parity.py::test_swilk_tie_rules_are_statas",
+  "switch": "ties='average'"
+ },
+ {
+  "functions": [
+   "melogit"
+  ],
+  "topic": "Track A 26, Laplace, against lme4",
+  "kind": "reference_numerics",
+  "worst": 0.0026,
+  "reason": "glmer's inner iteration stops at tolPwrss = 1e-7, 1.7e-4 (estimates) and 2.6e-3 (standard errors) away; at 1e-13 with a tight optimiser it agrees to 1e-7 and, by its finite-difference Hessian, 1.6e-6. Stata agrees to 1.4e-8 and 1.6e-7.",
+  "evidence": "tests/reference_parity/test_parts_c1_track_a_causes.py::test_lme4_laplace_gap_is_its_inner_iteration_tolerance"
+ },
+ {
+  "functions": [
+   "xtfrontier"
+  ],
+  "topic": "Track A 29, against frontier::sfa",
+  "kind": "reference_numerics",
+  "worst": 1.3e-06,
+  "reason": "sfa stops there at a lower log-likelihood and stays at our optimum when started from it. Stata agrees to 1e-12.",
+  "evidence": "tests/reference_parity/test_parts_c1_track_a_causes.py::test_frontier_stops_short_of_the_optimum"
+ },
+ {
+  "functions": [
+   "synth"
+  ],
+  "topic": "Track A 07, nested V on the Basque data",
+  "kind": "reference_numerics",
+  "worst": 0.024,
+  "reason": "The predictors are the pre-period outcomes, so the search has one optimum, a convex problem. Ours is at it; R Synth stops 0.2% above it in pre-period RMSE and Stata 1e-6 above.",
+  "evidence": "tests/reference_parity/test_parts_c1_track_a_causes.py::test_basque_nested_search_of_r_synth_stops_above_the_optimum"
+ }
+]

@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Dict, Optional, Tuple
+from typing import Any, ClassVar, Dict, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -159,6 +160,7 @@ class SimpleForecastResult(ResultProtocolMixin):
         bootstrap: bool = False,
         n_paths: int = 5000,
         seed: Optional[int] = 0,
+        dist: Optional[Literal["normal", "t"]] = None,
     ) -> pd.DataFrame:
         """Point forecasts and prediction intervals.
 
@@ -172,6 +174,14 @@ class SimpleForecastResult(ResultProtocolMixin):
             residuals instead of assuming them normal.
         n_paths : int, default 5000
         seed : int or None, default 0
+        dist : {"normal", "t"}, optional
+            Quantile of the interval. The mean method uses ``"t"``, Student's
+            t with ``T - 1`` degrees of freedom: the exact interval for
+            independent normal data (R ``forecast::meanf``; Stata
+            ``predict, stdf`` after a regression on a constant). The other
+            methods use ``"normal"`` and have no ``"t"``. ``"normal"`` for
+            the mean method is the interval of ``fable::MEAN``, and of this
+            function before the default changed. Ignored with ``bootstrap``.
 
         Returns
         -------
@@ -187,6 +197,24 @@ class SimpleForecastResult(ResultProtocolMixin):
         levels = normalise_levels(level)
         idx = future_index(self._index, self.n, h)
         mean = self._point(h)
+        if dist not in (None, "normal", "t"):
+            raise MethodIncompatibility(
+                f"forecast: dist must be 'normal' or 't', got {dist!r}.",
+                recovery_hint="dist='t' applies to method='mean'.",
+            )
+        if dist == "t" and (self.method != "mean" or bootstrap):
+            raise MethodIncompatibility(
+                "forecast: dist='t' is the interval of the mean method, "
+                "without bootstrap=.",
+                recovery_hint="Leave dist= out for the other cases.",
+            )
+        if self.method == "mean" and dist != "normal" and not bootstrap:
+            sd = self._sd(h)
+            half = {
+                pct: stats.t.ppf(0.5 + pct / 200.0, self.n - 1) * sd for pct in levels
+            }
+            bounds = {pct: (mean - w, mean + w) for pct, w in half.items()}
+            return self._back(forecast_frame(mean, levels, bounds=bounds, index=idx))
         if not bootstrap:
             return self._back(forecast_frame(mean, levels, sd=self._sd(h), index=idx))
         res = self.residuals[np.isfinite(self.residuals)]
@@ -298,7 +326,7 @@ def simple_forecast(
 
     Notes
     -----
-    Intervals are ``forecast +/- z * sigma_h`` with, for ``T``
+    Intervals are ``forecast +/- q * sigma_h`` with, for ``T``
     observations and seasonal period ``m``,
 
     ==========  =====================================
@@ -309,10 +337,12 @@ def simple_forecast(
     ==========  =====================================
 
     and ``sigma`` the residual standard deviation with the degrees of
-    freedom of the method. They coincide with R's ``forecast::naive``,
-    ``snaive`` and ``rwf(drift=TRUE)``. ``forecast::meanf`` uses a
-    Student-t quantile where this function, like the formula of the
-    book and ``fable::MEAN``, uses the normal one.
+    freedom of the method. ``q`` is the normal quantile, and for the mean
+    method the quantile of Student's t with ``T - 1`` degrees of freedom.
+    They coincide with R's ``forecast::naive``, ``snaive``,
+    ``rwf(drift=TRUE)`` and ``meanf``. The book's formula and
+    ``fable::MEAN`` use the normal quantile for the mean as well;
+    ``forecast(..., dist="normal")`` gives it.
 
     Examples
     --------

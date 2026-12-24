@@ -1,0 +1,196 @@
+key,value
+small.q25.b.d1, 9.5950673197366088e-01
+small.q25.V.d1.d1, 5.6945109281290263e-02
+small.q25.V.d1.x,-2.3548717577537546e-02
+small.q25.V.d1._cons, 3.6480019812276138e-02
+small.q25.b.x, 4.5790553882988955e-01
+small.q25.V.x.d1,-2.3548717577537546e-02
+small.q25.V.x.x, 1.5602390970057448e-02
+small.q25.V.x._cons,-1.4058143365912297e-02
+small.q25.b._cons, 3.6138985606774970e-01
+small.q25.V._cons.d1, 3.6480019812276138e-02
+small.q25.V._cons.x,-1.4058143365912297e-02
+small.q25.V._cons._cons, 2.9582012231715790e-02
+small.q25.bwidth, 3.3488040723340801e-01
+small.q50.b.d1, 1.1491548056374554e+00
+small.q50.V.d1.d1, 8.5515097180446212e-02
+small.q50.V.d1.x,-3.1261663087730832e-02
+small.q50.V.d1._cons, 1.8712892974934486e-02
+small.q50.b.x, 3.9536629979563032e-01
+small.q50.V.x.d1,-3.1261663087730832e-02
+small.q50.V.x.x, 1.5588607695628599e-02
+small.q50.V.x._cons,-6.0664269947489965e-03
+small.q50.b._cons, 1.0332163107407266e+00
+small.q50.V._cons.d1, 1.8712892974934486e-02
+small.q50.V._cons.x,-6.0664269947489965e-03
+small.q50.V._cons._cons, 1.0325434213995347e-02
+small.q50.bwidth, 2.8099372893723701e-01
+small.q75.b.d1, 1.0150471657134248e+00
+small.q75.V.d1.d1, 1.5759555709797990e-01
+small.q75.V.d1.x,-3.2708966789880695e-02
+small.q75.V.d1._cons,-7.2241063591728993e-02
+small.q75.b.x, 4.8239041934028226e-01
+small.q75.V.x.d1,-3.2708966789880695e-02
+small.q75.V.x.x, 2.1976280233039880e-02
+small.q75.V.x._cons, 1.6781565401184164e-02
+small.q75.b._cons, 1.8592837380097207e+00
+small.q75.V._cons.d1,-7.2241063591728993e-02
+small.q75.V._cons.x, 1.6781565401184164e-02
+small.q75.V._cons._cons, 4.7256575286708014e-02
+small.q75.bwidth, 3.2495263642718208e-01
+over.q50.b.d1, 1.0664680706394005e+00
+over.q50.V.d1.d1, 2.9231937454830643e-03
+over.q50.V.d1.x,-9.2276901421471853e-04
+over.q50.V.d1._cons, 4.6781692146495059e-04
+over.q50.b.x, 2.2674140390897338e-01
+over.q50.V.x.d1,-9.2276901421471853e-04
+over.q50.V.x.x, 1.6732447835535104e-03
+over.q50.V.x._cons,-1.6300091505764126e-04
+over.q50.b._cons, 1.0635326655345632e+00
+over.q50.V._cons.d1, 4.6781692146495059e-04
+over.q50.V._cons.x,-1.6300091505764126e-04
+over.q50.V._cons._cons, 1.7256571753640362e-03
+over.q50.bwidth, 2.0815390463731615e-01
+kernel.epanechnikov.b.d1, 1.0825541338199351e+00
+kernel.epanechnikov.V.d1.d1, 3.6307686570889522e-03
+kernel.epanechnikov.V.d1.x,-1.2311292602737588e-03
+kernel.epanechnikov.V.d1._cons, 1.2675626316956867e-03
+kernel.epanechnikov.b.x, 2.4387578438393676e-01
+kernel.epanechnikov.V.x.d1,-1.2311292602737588e-03
+kernel.epanechnikov.V.x.x, 2.2290106572477866e-03
+kernel.epanechnikov.V.x._cons, 4.7009987998293648e-05
+kernel.epanechnikov.b._cons, 6.3755569453220129e-01
+kernel.epanechnikov.V._cons.d1, 1.2675626316956867e-03
+kernel.epanechnikov.V._cons.x, 4.7009987998293648e-05
+kernel.epanechnikov.V._cons._cons, 2.1553208947747570e-03
+kernel.epanechnikov.bwidth, 2.0596650625670310e-01
+kernel.epan2.b.d1, 1.0825541338199351e+00
+kernel.epan2.V.d1.d1, 3.9804869719501481e-03
+kernel.epan2.V.d1.x,-1.3356259848035425e-03
+kernel.epan2.V.d1._cons, 2.0088743980876951e-03
+kernel.epan2.b.x, 2.4387578438393676e-01
+kernel.epan2.V.x.d1,-1.3356259848035425e-03
+kernel.epan2.V.x.x, 2.2725502800567854e-03
+kernel.epan2.V.x._cons, 6.6260335947184939e-05
+kernel.epan2.b._cons, 6.3755569453220129e-01
+kernel.epan2.V._cons.d1, 2.0088743980876951e-03
+kernel.epan2.V._cons.x, 6.6260335947184939e-05
+kernel.epan2.V._cons._cons, 2.6604759488124507e-03
+kernel.epan2.bwidth, 2.0596650625670310e-01
+kernel.biweight.b.d1, 1.0825541338199351e+00
+kernel.biweight.V.d1.d1, 4.0661418979476612e-03
+kernel.biweight.V.d1.x,-1.5596806501185637e-03
+kernel.biweight.V.d1._cons, 2.1320171968356328e-03
+kernel.biweight.b.x, 2.4387578438393676e-01
+kernel.biweight.V.x.d1,-1.5596806501185637e-03
+kernel.biweight.V.x.x, 2.6089413838062750e-03
+kernel.biweight.V.x._cons, 3.9034807902328668e-05
+kernel.biweight.b._cons, 6.3755569453220129e-01
+kernel.biweight.V._cons.d1, 2.1320171968356328e-03
+kernel.biweight.V._cons.x, 3.9034807902328668e-05
+kernel.biweight.V._cons._cons, 2.8372099224196132e-03
+kernel.biweight.bwidth, 2.0596650625670310e-01
+kernel.gaussian.b.d1, 1.0825541338199351e+00
+kernel.gaussian.V.d1.d1, 3.6673282792603237e-03
+kernel.gaussian.V.d1.x,-1.2130380061567574e-03
+kernel.gaussian.V.d1._cons, 1.4164332458822912e-03
+kernel.gaussian.b.x, 2.4387578438393676e-01
+kernel.gaussian.V.x.d1,-1.2130380061567574e-03
+kernel.gaussian.V.x.x, 2.2121856663981886e-03
+kernel.gaussian.V.x._cons, 5.2466945088631549e-05
+kernel.gaussian.b._cons, 6.3755569453220129e-01
+kernel.gaussian.V._cons.d1, 1.4164332458822912e-03
+kernel.gaussian.V._cons.x, 5.2466945088631549e-05
+kernel.gaussian.V._cons._cons, 2.2435216092764011e-03
+kernel.gaussian.bwidth, 2.0596650625670310e-01
+kernel.parzen.b.d1, 1.0825541338199351e+00
+kernel.parzen.V.d1.d1, 4.2988068093548258e-03
+kernel.parzen.V.d1.x,-1.7470895598792583e-03
+kernel.parzen.V.d1._cons, 2.5008399310723329e-03
+kernel.parzen.b.x, 2.4387578438393676e-01
+kernel.parzen.V.x.d1,-1.7470895598792583e-03
+kernel.parzen.V.x.x, 2.8759246530630964e-03
+kernel.parzen.V.x._cons, 3.4299602461032530e-05
+kernel.parzen.b._cons, 6.3755569453220129e-01
+kernel.parzen.V._cons.d1, 2.5008399310723329e-03
+kernel.parzen.V._cons.x, 3.4299602461032530e-05
+kernel.parzen.V._cons._cons, 3.3001750737406983e-03
+kernel.parzen.bwidth, 2.0596650625670310e-01
+kernel.rectangle.b.d1, 1.0825541338199351e+00
+kernel.rectangle.V.d1.d1, 3.8150866019782004e-03
+kernel.rectangle.V.d1.x,-8.5068037980094192e-04
+kernel.rectangle.V.d1._cons, 1.8861774577953877e-03
+kernel.rectangle.b.x, 2.4387578438393676e-01
+kernel.rectangle.V.x.d1,-8.5068037980094192e-04
+kernel.rectangle.V.x.x, 1.7009944896033580e-03
+kernel.rectangle.V.x._cons, 2.1445302458744265e-04
+kernel.rectangle.b._cons, 6.3755569453220129e-01
+kernel.rectangle.V._cons.d1, 1.8861774577953877e-03
+kernel.rectangle.V._cons.x, 2.1445302458744265e-04
+kernel.rectangle.V._cons._cons, 2.5125589470959184e-03
+kernel.rectangle.bwidth, 2.0596650625670310e-01
+kernel.triangle.b.d1, 1.0825541338199351e+00
+kernel.triangle.V.d1.d1, 3.9784187408271878e-03
+kernel.triangle.V.d1.x,-1.4116900286286109e-03
+kernel.triangle.V.d1._cons, 2.0893155565059876e-03
+kernel.triangle.b.x, 2.4387578438393676e-01
+kernel.triangle.V.x.d1,-1.4116900286286109e-03
+kernel.triangle.V.x.x, 2.4099256043725943e-03
+kernel.triangle.V.x._cons, 7.4692115078684425e-05
+kernel.triangle.b._cons, 6.3755569453220129e-01
+kernel.triangle.V._cons.d1, 2.0893155565059876e-03
+kernel.triangle.V._cons.x, 7.4692115078684425e-05
+kernel.triangle.V._cons._cons, 2.7901679767847456e-03
+kernel.triangle.bwidth, 2.0596650625670310e-01
+bwidth.silverman.b.d1, 1.0825541338199351e+00
+bwidth.silverman.V.d1.d1, 3.6307686570889522e-03
+bwidth.silverman.V.d1.x,-1.2311292602737588e-03
+bwidth.silverman.V.d1._cons, 1.2675626316956867e-03
+bwidth.silverman.b.x, 2.4387578438393676e-01
+bwidth.silverman.V.x.d1,-1.2311292602737588e-03
+bwidth.silverman.V.x.x, 2.2290106572477866e-03
+bwidth.silverman.V.x._cons, 4.7009987998293648e-05
+bwidth.silverman.b._cons, 6.3755569453220129e-01
+bwidth.silverman.V._cons.d1, 1.2675626316956867e-03
+bwidth.silverman.V._cons.x, 4.7009987998293648e-05
+bwidth.silverman.V._cons._cons, 2.1553208947747570e-03
+bwidth.silverman.bwidth, 2.0596650625670310e-01
+bwidth.hsheather.b.d1, 1.0825541338199351e+00
+bwidth.hsheather.V.d1.d1, 3.6533153554376570e-03
+bwidth.hsheather.V.d1.x,-1.0071321575973132e-03
+bwidth.hsheather.V.d1._cons, 1.2641372101100290e-03
+bwidth.hsheather.b.x, 2.4387578438393676e-01
+bwidth.hsheather.V.x.d1,-1.0071321575973132e-03
+bwidth.hsheather.V.x.x, 2.1627346734565604e-03
+bwidth.hsheather.V.x._cons,-8.9886371704170928e-05
+bwidth.hsheather.b._cons, 6.3755569453220129e-01
+bwidth.hsheather.V._cons.d1, 1.2641372101100290e-03
+bwidth.hsheather.V._cons.x,-8.9886371704170928e-05
+bwidth.hsheather.V._cons._cons, 2.3728537211781986e-03
+bwidth.hsheather.bwidth, 4.1981223329914519e-01
+bwidth.bofinger.b.d1, 1.0825541338199351e+00
+bwidth.bofinger.V.d1.d1, 4.5923860244935942e-03
+bwidth.bofinger.V.d1.x,-1.2454246696430823e-03
+bwidth.bofinger.V.d1._cons, 1.2933703827704883e-03
+bwidth.bofinger.b.x, 2.4387578438393676e-01
+bwidth.bofinger.V.x.d1,-1.2454246696430823e-03
+bwidth.bofinger.V.x.x, 2.8218853172109356e-03
+bwidth.bofinger.V.x._cons,-7.3218170791020286e-05
+bwidth.bofinger.b._cons, 6.3755569453220129e-01
+bwidth.bofinger.V._cons.d1, 1.2933703827704883e-03
+bwidth.bofinger.V._cons.x,-7.3218170791020286e-05
+bwidth.bofinger.V._cons._cons, 2.8344429127909569e-03
+bwidth.bofinger.bwidth, 6.6579774024528526e-01
+bwidth.07.b.d1, 1.0825541338199351e+00
+bwidth.07.V.d1.d1, 4.7802308247832789e-03
+bwidth.07.V.d1.x,-1.2970382359982218e-03
+bwidth.07.V.d1._cons, 1.3032487784537937e-03
+bwidth.07.b.x, 2.4387578438393676e-01
+bwidth.07.V.x.d1,-1.2970382359982218e-03
+bwidth.07.V.x.x, 2.9575364760131349e-03
+bwidth.07.V.x._cons,-6.0742838149622910e-05
+bwidth.07.b._cons, 6.3755569453220129e-01
+bwidth.07.V._cons.d1, 1.3032487784537937e-03
+bwidth.07.V._cons.x,-6.0742838149622910e-05
+bwidth.07.V._cons._cons, 2.9350283605654184e-03
+bwidth.07.bwidth, 6.9999999999999996e-01

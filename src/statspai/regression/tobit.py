@@ -18,6 +18,7 @@ Amemiya, T. (1984).
 *Journal of Econometrics*, 24(1-2), 3-61. [@amemiya1984tobit]
 """
 
+import math
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -27,6 +28,7 @@ from scipy import special, stats
 from .._aliases import accepts_aliases, accepts_formula_first
 from .._input_validation import MissingPolicy, checks_input, missing_named_columns
 from ..core._call_record import records_call
+from ..core._reference_dist import critical_value, pick_crit_dist, two_sided_p
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -53,6 +55,7 @@ def tobit(
     *,
     formula: Optional[str] = None,
     missing: MissingPolicy = "drop",
+    crit_dist: Optional[str] = None,
 ) -> CausalResult:
     """
     Tobit (Type I) censored regression via MLE.
@@ -107,6 +110,12 @@ def tobit(
         'predictors': 'drop'}``: ``'response'`` is the outcome,
         ``'predictors'`` every other column the call uses (weights and
         cluster included), and a role left out is ``'drop'``.
+    crit_dist : {'normal', 't'}, optional
+        Reference distribution of the p-values and limits. ``'normal'``
+        (default) is R's ``censReg`` and ``AER::tobit``; ``'t'`` is Stata's
+        ``tobit``, t with ``e(df_r) = N - (number of slopes)`` degrees of
+        freedom whatever the ``vce()``. Estimates and standard errors do not
+        change.
 
     Returns
     -------
@@ -159,6 +168,12 @@ def tobit(
     """
     from ..core._vcov_spec import parse_se_request
 
+    dist = pick_crit_dist(
+        crit_dist,
+        function="tobit",
+        default="normal",
+        t_rule="N minus the number of slopes, Stata's tobit",
+    )
     if ll is None:
         ll = -np.inf  # no lower limit
     se_req = parse_se_request(
@@ -220,6 +235,12 @@ def tobit(
             f"tobit: method={method!r} is not available; use 'mle' or 'scls'."
         )
     if method_key == "scls":
+        if dist == "t":
+            raise MethodIncompatibility(
+                "tobit: crit_dist='t' is Stata's rule for the likelihood "
+                "estimator; method='scls' reports normal inference.",
+                recovery_hint="Drop crit_dist=, or use method='mle'.",
+            )
         scls = _tobit_scls(
             df,
             Y,
@@ -341,8 +362,10 @@ def tobit(
 
     var_names = [INTERCEPT] + x
     z_stats = beta / se_beta
-    pvals = 2 * stats.norm.sf(np.abs(z_stats))
-    z_crit = stats.norm.ppf(1 - alpha / 2)
+    # Stata's e(df_r) is N - e(df_m): the slopes only, clustered or not.
+    df_ref = float(n - (k - 1)) if dist == "t" else math.inf
+    pvals = np.array([two_sided_p(z, df_ref) for z in z_stats])
+    z_crit = critical_value(alpha, df_ref)
 
     detail = pd.DataFrame(
         {
@@ -378,6 +401,10 @@ def tobit(
         "cluster": cluster if se_kind == "cluster" else None,
         "n_clusters": (int(df[cluster].nunique()) if se_kind == "cluster" else None),
         "weights": weights,
+        "conventions": {
+            "crit_dist": dist,
+            "crit_df": None if dist == "normal" else int(df_ref),
+        },
         # covariance of the reported (b, sigma): the ML covariance of
         # (b, ln sigma) with the delta method on the sigma row and column,
         # so its diagonal is the squared reported SEs (vcov / test / nlcom)

@@ -286,7 +286,7 @@ def _tests(add: Any, _Scope: Any, row: Any) -> None:
             ("interval",),
             "Stata's lincom uses t(N - K) after these two variances while its "
             "test uses G - 1; the p-value here is that of Stata's test, and "
-            "the limits have no Stata counterpart",
+            "crit_dist='residual' reports lincom's",
             "sp.lincom(",
             dims,
             level="95 90",
@@ -593,7 +593,8 @@ def _margins(add: Any, _Scope: Any, row: Any) -> None:
             _cell("fepois", "classical robust cluster"),
             ("se",),
             "sp.fepois keeps fixest's (n-1)/(n-K), which Stata's poisson does "
-            "not have: after that scalar the margins' SEs agree to 1e-6",
+            "not have: after that scalar the margins' SEs agree to 1e-6; a fit "
+            "with ssc=sp.ssc('poisson') has Stata's",
         ),
         m(
             "T4",
@@ -676,7 +677,7 @@ def _margins(add: Any, _Scope: Any, row: Any) -> None:
             "it enters as x + x^2, 'factor' for a discrete change. After "
             "sp.iv(small=True), sp.panel and sp.feols the p-values and limits "
             "use the fit's t, Stata's margins, df(e(df_r)); Stata's plain "
-            "margins uses z there. After sp.fepois only the estimate is a "
+            "margins uses z there, crit_dist='normal'. After sp.fepois only the estimate is a "
             "match. expression= and alternative= are not mapped. "
             + _FIT_NOTE
             + _NAME_NOTE,

@@ -233,10 +233,32 @@ def test(
     }
 
 
+def _lincom_df(result: Any, crit_dist: Optional[str]) -> float:
+    """Degrees of freedom for :func:`lincom`: the fit's, ``N - K`` or infinite."""
+    if crit_dist is None:
+        return inference_df(result)
+    if crit_dist == "normal":
+        return float("inf")
+    if crit_dist != "residual":
+        raise MethodIncompatibility(
+            f"lincom: crit_dist must be 'residual' or 'normal', got {crit_dist!r}.",
+            recovery_hint="Leave it out to use the fit's own distribution.",
+        )
+    df = (getattr(result, "data_info", None) or {}).get("df_resid")
+    if df is None:
+        raise MethodIncompatibility(
+            "lincom: the fit records no residual degrees of freedom.",
+            recovery_hint="Leave crit_dist out, or pass crit_dist='normal'.",
+        )
+    return float(df)
+
+
 def lincom(
     result: Any,
     expression: str,
     alpha: float = 0.05,
+    *,
+    crit_dist: Optional[Literal["residual", "normal"]] = None,
 ) -> dict[str, Any]:
     """
     Estimate a linear combination of coefficients with inference.
@@ -259,6 +281,14 @@ def lincom(
           use :func:`nlcom`.
     alpha : float, default 0.05
         Significance level.
+    crit_dist : {'residual', 'normal'}, optional
+        Reference distribution of the p-value and the limits. The default is
+        the fit's own, which the coefficient table and :func:`test` use.
+        ``'residual'`` is t(N - K), the rule of Stata's ``lincom`` after
+        ``regress, vce(hc2 clustvar)`` and ``vce(cluster a b)``, whose
+        ``test`` uses G - 1. ``'normal'`` gives z limits.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -306,7 +336,7 @@ def lincom(
     se = float(np.sqrt(max(float(c @ V @ c), 0.0)))
     statistic = estimate / se if se > 0 else float("nan")
 
-    df_resid = inference_df(result)
+    df_resid = _lincom_df(result, crit_dist)
     if np.isfinite(df_resid):
         pvalue = float(2 * sp_stats.t.sf(abs(statistic), df_resid))
         crit = float(sp_stats.t.ppf(1 - alpha / 2, df_resid))
@@ -461,6 +491,12 @@ def _resolve_name(name: str, params: pd.Series, expression: str) -> int:
             if alias in names:
                 return names.index(alias)
     eq, colon, term = name.rpartition(":")
+    if colon and eq and term:
+        # sp.mlogit labels an outcome's equation in brackets, [eq]name
+        spellings = _INTERCEPT_NAMES if term in _INTERCEPT_NAMES else (term,)
+        for spelling in spellings:
+            if f"[{eq}]{spelling}" in names:
+                return names.index(f"[{eq}]{spelling}")
     if colon and eq and term in _INTERCEPT_NAMES:
         # one equation's constant in a system (Stata's _b[eq:_cons] is
         # sp.sureg's eq:Intercept)

@@ -2096,6 +2096,9 @@ class GLMRegression(BaseModel):
             "link": self.link.name,
             "robust": se_label,
             "cluster": cluster,
+            "n_clusters": (
+                int(pd.unique(cluster_var).size) if cluster_var is not None else None
+            ),
             "scale": results.get("scale"),
             "vcov_scale": results.get("vcov_scale"),
             # Observed vs expected information changes the SE on a
@@ -2491,6 +2494,7 @@ def glm(
     hac_kernel: Optional[str] = None,
     tweedie_power: Optional[float] = None,
     constraints: Optional[Union[str, Sequence[str]]] = None,
+    crit_dist: Optional[str] = None,
 ) -> EconometricResults:
     """
     Fit a Generalized Linear Model.
@@ -2652,6 +2656,12 @@ def glm(
         ``constraint`` / ``glm, constraints()``). The residual degrees of
         freedom count the free coefficients; a coefficient fixed by the
         constraints has standard error 0.
+    crit_dist : {'normal', 't'}, optional
+        Reference distribution of the p-values and limits. ``'normal'``
+        (default) is Stata's ``glm``, whatever the family. ``'t'`` is t with
+        ``N - K`` degrees of freedom, R's ``summary.glm`` for the families
+        whose dispersion is estimated (gaussian, gamma, inverse gaussian,
+        quasi), and ``G - 1`` with ``cluster=``.
 
     Returns
     -------
@@ -2794,6 +2804,14 @@ def glm(
         )
 
     from ..core._agent_summary import resolve_weights_as
+    from ..core._reference_dist import pick_crit_dist
+
+    dist = pick_crit_dist(
+        crit_dist,
+        function="glm",
+        default="normal",
+        t_rule="N - K, or G - 1 with clustered standard errors",
+    )
 
     weights_as = resolve_weights_as(
         weights_as,
@@ -2854,6 +2872,12 @@ def glm(
         setattr(fitted, "_grouped_fw", trials_fw)
     if grouped is not None and data is not None and "_group_fw" in data.columns:
         _frequency_group_count(fitted, data)
+    if dist == "t":
+        n_clusters = fitted.model_info.get("n_clusters")
+        if n_clusters:
+            fitted.data_info["df_inference"] = float(n_clusters) - 1.0
+        fitted.data_info["inference"] = "t"
+        fitted._compute_statistics()
     return fitted
 
 

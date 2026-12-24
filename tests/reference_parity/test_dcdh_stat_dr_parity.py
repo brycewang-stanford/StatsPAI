@@ -144,7 +144,9 @@ def test_sample_scale_removes_the_unused_units(panel) -> None:
     np.testing.assert_allclose(a.estimate, b.estimate, rtol=1e-13)
     per = (a.level == "period") & a.se.notna()
     used = a.n_switchers + a.n_stayers
-    np.testing.assert_allclose((a.se / b.se)[per], 250 / used[per], rtol=1e-10)
+    # the variance has the divisor n - 1 with n the units used and the panel
+    dof = np.sqrt((1 - 1 / 250) / (1 - 1 / used[per]))
+    np.testing.assert_allclose((a.se / b.se)[per], 250 / used[per] * dof, rtol=1e-10)
 
 
 def test_sample_scale_placebo_se_matches_sampling_spread() -> None:

@@ -64,6 +64,18 @@ def test_ar_and_k_statistics(data, stata, spec):
 
 
 @pytest.mark.parametrize("spec", list(SPECS))
+def test_lc_gap_is_the_weight_stata_simulates(stata, spec):
+    """Stata's LC is ``K + a * AR`` with one ``a`` for every null, equal to the
+    exact weight up to the error of its 10^6 draws."""
+    ar = _column(stata, spec, "ar_chi2")
+    k = _column(stata, spec, "k_chi2" if spec == "md2s" else "k_2sls")
+    lc = _column(stata, spec, "lc" if spec == "md2s" else "lc_2sls")
+    a = ((lc - k) / ar).to_numpy()
+    np.testing.assert_allclose(a, a.mean(), rtol=1e-6)
+    assert a.mean() == pytest.approx(lc_weight(0.05, 0.05, 1, 2), abs=2e-3)
+
+
+@pytest.mark.parametrize("spec", list(SPECS))
 def test_two_stage_wald(data, stata, spec):
     res = sp.twostep_weakiv(data, "y", "x1", Z3, "w", grid=[0.0], **SPECS[spec])
     row = res.table.loc["x1"]

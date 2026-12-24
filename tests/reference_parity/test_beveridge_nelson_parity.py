@@ -82,8 +82,8 @@ def test_closed_form_equals_long_horizon_forecast(y, ref, key, order):
 #   and 6e-13.
 # * End to end, ``sp.beveridge_nelson(order=(p, q))`` estimates the model
 #   itself. Two optimisers on the same exact likelihood: the maximised
-#   log-likelihoods agree to 1e-8 (observed 7e-11) and the estimates to
-#   1e-4 (observed 4e-6), hence 1e-4 on the cycle (observed 7e-6).
+#   log-likelihoods agree to 1e-8 (observed 7e-11) and the estimates and the
+#   cycle to 1e-6.
 #
 # R's ``residuals()`` of an ``arima`` fit are the prediction errors divided
 # by the square root of their variance relative to sigma2; ours are the
@@ -139,7 +139,7 @@ def test_arma_end_to_end_against_r(ya, ref_arma, key):
     r = ref_arma[key]
     bn = beveridge_nelson(ya, order=(r["p"], r["q"]))
     assert abs(bn.loglik - r["loglik"]) < 1e-8
-    loose = 1e-4  # optimiser tolerance on both sides
+    loose = 1e-6  # two optimisers
     assert abs(bn.drift - r["mean"]) < loose
     coefs = np.r_[bn.ar_coefs, bn.ma_coefs]
     theirs = np.r_[
@@ -151,4 +151,6 @@ def test_arma_end_to_end_against_r(ya, ref_arma, key):
     assert abs(bn.long_run_multiplier / r["psi1"] - 1) < loose
     trend = _r_trend(r)
     seen = ~np.isnan(trend)
-    assert np.max(np.abs(bn.cycle.to_numpy()[seen] - (ya[seen] - trend[seen]))) < loose
+    cycle = ya[seen] - trend[seen]
+    gap = np.abs(bn.cycle.to_numpy()[seen] - cycle)
+    assert np.max(gap) < loose * np.max(np.abs(cycle))

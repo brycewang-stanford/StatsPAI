@@ -15,6 +15,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(xtabond=lambda fit, *a, **k: fit.model_info.get("df_inference"))
+
 FIX = pathlib.Path(__file__).parent / "_fixtures"
 DUMMIES = [f"d{j}" for j in range(1978, 1985)]
 

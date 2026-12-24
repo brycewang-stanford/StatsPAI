@@ -30,6 +30,8 @@ import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 from statspai.postestimation.margins import _response_link
 
+from .reference_parity._intervals import table_follows
+
 FIX = Path(__file__).parent / "reference_parity" / "_fixtures"
 RTOL = 1e-6
 
@@ -55,7 +57,12 @@ def _check(
     prefix: str,
     col: str = "dy/dx",
     se_rtol: Optional[Dict[str, float]] = None,
+    df: Optional[float] = None,
 ) -> None:
+    # the distribution Stata's margins prints after the same model: normal,
+    # t(N - K) after regress, t(design df) after svy
+    # (test_intervals_margins_parity.py)
+    table_follows(table, df)
     rows = table.set_index("variable")
     for name in rows.index:
         est = float(rows.loc[name, col])
@@ -82,12 +89,13 @@ def test_svyglm_margins_match_stata_svy(data, ref, family, y, prefix):
     fit = sp.svyglm(f"{y} ~ x * C(h) + C(g)", _design(data), family=family)
     assert fit.model_info["link"] == {"binomial": "logit", "poisson": "log"}[family]
     # Stata: svy: logit yb c.x##i.h i.g ; margins, dydx(*)
-    _check(sp.margins(fit, data=data), ref, prefix)
+    _check(sp.margins(fit, data=data), ref, prefix, df=18)
     # Stata: margins h, dydx(x)
     for lev, tag in ((0, "0bn.h"), (1, "1.h")):
         row = sp.margins(fit, data=data, variables=["x"], at={"h": lev}).iloc[0]
         assert row["dy/dx"] == pytest.approx(ref[f"{prefix}_byh_x_{tag}"], rel=RTOL)
         assert row["se"] == pytest.approx(ref[f"{prefix}_byh_x_{tag}_se"], rel=RTOL)
+        table_follows(pd.DataFrame([row]), 18)
 
 
 def test_svyglm_records_sampling_weights_for_averaging(data):
@@ -157,12 +165,13 @@ def test_regress_eydx_factor_at_point_and_average(data, ref):
     at = sp.margins(
         r, data, slope="eydx", variables=["x", "h", "g"], at={"x": 30, "h": 1, "g": 3}
     )
-    _check(at, ref, "ols_eydx_at", "ey/dx")
+    _check(at, ref, "ols_eydx_at", "ey/dx", df=594)
     _check(
         sp.margins(r, data, slope="eydx", variables=["h", "g"]),
         ref,
         "ols_eydx",
         "ey/dx",
+        df=594,
     )
 
 

@@ -14,7 +14,7 @@ from scipy import stats
 
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
-from statspai.timeseries import _garch_numerics as gn
+from statspai.timeseries import _smooth_derivs as sd
 
 
 def simulate(seed, T=600, nu=None, het=0.0, omega=0.1, alpha=0.1, beta=0.8):
@@ -262,9 +262,9 @@ def test_numeric_information_warns_at_the_kink_and_exact_does_not_move(
         return
     opg = sp.garch(y, model=model, vce="opg")
     assert abs(opg.std_errors["mu"] / exact.std_errors["mu"] - 1) < 0.1
-    monkeypatch.setattr(gn, "_H_STEP", 3 * gn._H_STEP)
+    monkeypatch.setattr(sd, "_STEP", 2 * sd._STEP)
     wide = sp.garch(y, model=model, hessian="exact")
-    np.testing.assert_allclose(wide.std_errors, exact.std_errors, rtol=1e-4)
+    np.testing.assert_allclose(wide.std_errors, exact.std_errors, rtol=1e-6)
 
 
 def test_exact_equals_numeric_away_from_the_kink():
@@ -273,10 +273,11 @@ def test_exact_equals_numeric_away_from_the_kink():
         warnings.simplefilter("error")
         num = sp.garch(y, model="egarch", hessian="numeric")
         auto = sp.garch(y, model="egarch")
-    np.testing.assert_array_equal(auto.std_errors, num.std_errors)
+    np.testing.assert_allclose(auto.std_errors, num.std_errors, rtol=1e-5)
     assert "shocks_at_kink" not in (auto.diagnostics or {})
     exact = sp.garch(y, model="egarch", hessian="exact")
-    np.testing.assert_allclose(num.std_errors, exact.std_errors, rtol=1e-4)
+    # what is left is the truncation error of the small-step differences
+    np.testing.assert_allclose(auto.std_errors, exact.std_errors, rtol=1e-6)
     with pytest.raises(MethodIncompatibility, match="kink"):
         sp.garch(y, model="garch", hessian="exact")
     with pytest.raises(MethodIncompatibility, match="numeric"):

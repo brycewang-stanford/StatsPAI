@@ -68,6 +68,11 @@ import statspai as sp
 from statspai.did._flci import breakdown_m_sd, event_study_moments, flci_delta_sd
 from statspai.did._twfe_weights import dcdh_fe_weights
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, sdid=None)
+
 _sdid_mod = importlib.import_module("statspai.synth.sdid")
 
 _FIX = Path(__file__).parent / "_fixtures"

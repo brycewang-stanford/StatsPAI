@@ -57,9 +57,10 @@
   ],
   "test": [
    "tests/reference_parity/test_panel_het_fixture_parity.py",
-   "tests/reference_parity/_fixtures/panel_het_R.json"
+   "tests/reference_parity/_fixtures/panel_het_R.json",
+   "tests/reference_parity/test_parts_m1_design_parity.py"
   ],
-  "note": "Balanced 12 x 15 panel, three groups of four units. plm returns the lower triangle; the fixture mirrors it. A descriptive table with no standard errors. Unbalanced panels are not compared."
+  "note": "Balanced 12 x 15 panel, three groups of four units. plm returns the lower triangle; the fixture mirrors it. A descriptive table with no standard errors. An unbalanced panel equals plm::cortab as well."
  },
  "cips": {
   "status": "aligned",
@@ -123,9 +124,10 @@
   "test": [
    "tests/reference_parity/test_panel_het_fixture_parity.py",
    "tests/reference_parity/_fixtures/panel_het_Stata.json",
-   "tests/reference_parity/_fixtures/panel_het_R.json"
+   "tests/reference_parity/_fixtures/panel_het_R.json",
+   "tests/reference_parity/test_parts_m1_misc_parity.py"
   ],
-  "note": "Three panels: Swamy panel 10 x 30 and the heterogeneous 12 x 15 panel, balanced and unbalanced. The default delta='xtrc' is Stata's Sigma (between-unit covariance of the unit OLS slopes); delta='swamy' is plm's Swamy estimator S - mean(V_i), falling back to S when that is not positive definite (both sides). A unit that cannot estimate one coefficient is compared with plm. Stata's vce(bootstrap / jackknife) and the group-specific best linear predictors are not compared."
+  "note": "Three panels: Swamy panel 10 x 30 and the heterogeneous 12 x 15 panel, balanced and unbalanced. The default delta='xtrc' is Stata's Sigma (between-unit covariance of the unit OLS slopes); delta='swamy' is plm's Swamy estimator S - mean(V_i), falling back to S when that is not positive definite (both sides). A unit that cannot estimate one coefficient is compared with plm. The unit-specific best linear predictors and their standard errors (unit_blp, attribute of the result) equal xtrc, betas to 5e-15. Stata's vce(bootstrap / jackknife) is not compared."
  },
  "pggls": {
   "status": "bit-exact",
@@ -167,9 +169,10 @@
    "tests/reference_parity/test_akm_R_stata_parity.py",
    "tests/reference_parity/_fixtures/akm_kss_R.json",
    "tests/reference_parity/_fixtures/akm_twoway_R.json",
-   "tests/reference_parity/_fixtures/akm_twoway_Stata.json"
+   "tests/reference_parity/_fixtures/akm_twoway_Stata.json",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "Aligned rather than bit-exact for two located conventions. (1) Divisor: StatsPAI (like pytwoway) reports person-year moments with divisor n, LeaveOutKSS and R's var use n - 1; the test multiplies ours by n/(n-1) and nothing else differs. (2) Sample: LeaveOutKSS prunes to the leave-one-worker-out connected set (1,725 rows), sp.akm keeps the leave-one-observation-out set (1,727 rows, the same rows as pytwoway); the comparison runs on the rows LeaveOutKSS kept, on which sp.akm drops nothing. The 3e-9 gap on the leave-out components is the reference's iterative solver (its own effects match the dense solution to 3e-10). With and without a control. Not covered by R or Stata: the homoskedastic (Andrews et al.) correction, since lfe::bccorr estimates its traces from random draws (1e-3 between seeds); it rests on pytwoway and the analytic expectation in tests/test_akm.py. leave_out_level = 'matches', the JLA leverages and time effects are not compared."
+  "note": "Aligned rather than bit-exact for two located conventions. (1) Divisor: StatsPAI (like pytwoway) reports person-year moments with divisor n, LeaveOutKSS and R's var use n - 1; the test multiplies ours by n/(n-1) and nothing else differs. (2) Sample: LeaveOutKSS prunes to the leave-one-worker-out connected set (1,725 rows), sp.akm keeps the leave-one-observation-out set (1,727 rows, the same rows as pytwoway); the comparison runs on the rows LeaveOutKSS kept, on which sp.akm drops nothing. The 3e-9 gap on the leave-out components is the reference's iterative solver (its own effects match the dense solution to 3e-10). With and without a control. Not covered by R or Stata: the homoskedastic (Andrews et al.) correction, since lfe::bccorr estimates its traces from random draws (1e-3 between seeds); it rests on pytwoway and the analytic expectation in tests/test_akm.py. leave_out_level = 'matches', and the JLA leverages (random projections) are not compared. Time effects, the homoskedastic correction and the exact leave-one-out correction are compared with dense least squares written in base R on 60 workers and 10 firms."
  },
  "metafrontier": {
   "status": "aligned",
@@ -193,7 +196,7 @@
  "opreg": {
   "status": "aligned",
   "reference": "Stata prodest, method(op) valueadded; R prodest::prodestOP",
-  "tolerance": "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) 1e-12 against both, polynomial degree 2 and 3. State coefficient: within 1e-5 of R's and 1e-2 of Stata's estimate, with a sum of squares no larger than at either (the references stop their optimisers early).",
+  "tolerance": "Simulated unbalanced panel with 31 calendar gaps, polynomial degree 2 and 3. Free-input coefficient (stage-1 OLS) 1e-12 against both. State coefficient 1e-6 rel (observed 6.4e-7) against Stata prodest with optimizer(nr) tolerance(1e-14) and R prodest with opt = 'solnp'; their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
   "note": "sp.opreg is the same function object as sp.olley_pakes; this entry runs the alias itself on the prodest fixtures. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. The Stata Journal command opreg (st0145), after which the alias is named, adds a survival correction and was not run.",
   "reference_versions": {
    "Stata": "18 MP",
@@ -214,7 +217,7 @@
  "levpet": {
   "status": "aligned",
   "reference": "Stata prodest, method(lp) valueadded; R prodest::prodestLP",
-  "tolerance": "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) 1e-12 against both, polynomial degree 2 and 3. State coefficient: within 1e-5 of R's and 1e-2 of Stata's estimate, with a sum of squares no larger than at either (the references stop their optimisers early).",
+  "tolerance": "Simulated unbalanced panel with 31 calendar gaps, polynomial degree 2 and 3. Free-input coefficient (stage-1 OLS) 1e-12 against both. State coefficient 1e-6 rel (observed 6.4e-7) against Stata prodest with optimizer(nr) tolerance(1e-14) and R prodest with opt = 'solnp'; their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
   "note": "sp.levpet is the same function object as sp.levinsohn_petrin; this entry runs the alias itself on the prodest fixtures. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. The Stata Journal command levpet (st0060), after which the alias is named, was not run.",
   "reference_versions": {
    "Stata": "18 MP",
@@ -235,7 +238,7 @@
  "acf": {
   "status": "aligned",
   "reference": "R prodest::prodestACF (Stata prodest, method(lp) acf is covered under the canonical name)",
-  "tolerance": "Coefficients within 1e-5 relative of R prodestACF (observed 2.4e-6), polynomial degree 2",
+  "tolerance": "Coefficients 1e-6 rel (observed 7e-9) against Stata prodest with optimizer(nr) tolerance(1e-14); R prodestACF stops 2.4e-6 from the same root. Polynomial degree 2",
   "note": "sp.acf is the same function object as sp.ackerberg_caves_frazer (not the autocorrelation function); this entry runs the alias itself. StatsPAI returns an exact root of the just-identified moment conditions, the one nearest the first stage; R stops within 1e-5 of that root with criterion 9e-16, hence aligned. Stata's Nelder-Mead stops at a point that is not a root and is covered in test_prodest_parity.py, not here. Bootstrap standard errors are not compared.",
   "reference_versions": {
    "Stata": "18 MP",
@@ -256,8 +259,8 @@
  "prod_fn": {
   "status": "aligned",
   "reference": "Stata prodest (method op / lp / wrdg) and R prodest (prodestOP / prodestLP / prodestACF), through the dispatcher",
-  "tolerance": "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) 1e-12 against both, polynomial degree 2 and 3. State coefficient: within 1e-5 of R's and 1e-2 of Stata's estimate, with a sum of squares no larger than at either (the references stop their optimisers early). method='acf' (the default) within 1e-5 of R prodestACF. method='wrdg' with convention='prodest', vce='unadjusted': coefficients and variances 1e-8 against Stata.",
-  "note": "The dispatcher routes to the four estimators; each route is run here on the prodest fixtures with the tolerances of its canonical name. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. method='wrdg' is compared under convention='prodest' only: its default estimates the Markov slope that both prodest implementations fix at one, and has no reference. functional_form='translog' and boot_reps are not compared.",
+  "tolerance": "Simulated unbalanced panel with 31 calendar gaps, polynomial degree 2 and 3. Free-input coefficient (stage-1 OLS) 1e-12 against both. State coefficient 1e-6 rel (observed 6.4e-7) against Stata prodest with optimizer(nr) tolerance(1e-14) and R prodest with opt = 'solnp'; their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum. method='acf' (the default) as sp.acf. method='wrdg' with convention='prodest', vce='unadjusted': coefficients and variances 1e-8 against Stata.",
+  "note": "The dispatcher routes to the four estimators; each route is run here on the prodest fixtures with the tolerances of its canonical name. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. method='wrdg' is compared under convention='prodest' only: its default estimates the Markov slope that both prodest implementations fix at one, and has no reference. Options compared on 2026-12-24: functional_form='translog': prodest's estimate changes with the seed (labour .873 to .931), since its optimiser stays near its random start with a criterion above 1e-5; ours solves the same moments (criterion below 1e-25), and a descent from prodest's stopping point ends in a root that sp.prod_fn lists. boot_reps is not compared.",
   "reference_versions": {
    "Stata": "18 MP",
    "prodest": "SSC",
@@ -271,7 +274,9 @@
   "test": [
    "tests/reference_parity/test_prodest_dispatcher_parity.py",
    "tests/reference_parity/_fixtures/prodest_Stata.json",
-   "tests/reference_parity/_fixtures/prodest_R.json"
+   "tests/reference_parity/_fixtures/prodest_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ]
  }
 }

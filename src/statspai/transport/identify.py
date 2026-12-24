@@ -80,7 +80,9 @@ def identify_transport(
     :func:`sp.transport_weights_fn`; it is not the complete
     Bareinboim-Pearl algorithm (R ``causaleffect::transport``), which also
     uses observational outcome data from the target and identifies more
-    effects (e.g. ``X -> Y, S -> Y`` via ``P*(Y | X)``).
+    effects (e.g. ``X -> Y, S -> Y`` via ``P*(Y | X)``). Unobserved
+    variables of the graph (``A <-> B``, ``U [latent]``) are never put in
+    ``Z``.
 
     Parameters
     ----------
@@ -130,7 +132,9 @@ def identify_transport(
     desc_x: set = set()
     for x in X:
         desc_x |= set(dag.descendants(x))
-    candidates = set(dag._nodes) - X - Y - S - desc_x
+    # A latent variable (declared, or the one behind ``A <-> B``) has no
+    # observed margin in either population, so it cannot be standardised over.
+    candidates = set(dag.observed_nodes) - X - Y - S - desc_x
     from ..dag.do_calculus import _bar, _d_separated
 
     bar_x = _bar(dag, into=X)

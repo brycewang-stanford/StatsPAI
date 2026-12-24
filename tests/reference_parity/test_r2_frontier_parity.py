@@ -83,6 +83,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.exceptions import ConvergenceWarning
 
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "r2_frontier_R.json").read_text(encoding="utf-8"))
@@ -137,10 +138,53 @@ def test_malmquist_matches_metafrontier_group_components(malm, est, eff):
         .reset_index(drop=True)
     )
     assert (it["id"].to_numpy() == m["id"].to_numpy()).all()
-    # reference-optimiser limit (optim BFGS, finite-difference gradients)
-    assert _rel(it["ec"], m["EC_group"]) < 1e-4
     # metafrontier's SFA TC is built from Farrell distances: TC_group = 1 / TC
-    assert _rel(it["tc"], 1.0 / m["TC_group"].to_numpy()) < 1e-4
+    tc = 1.0 / m["TC_group"].to_numpy()
+    # group 1 in period 3 has sigma_v = 0, see the next test
+    edge = ((m["id"] % 2 == 1) & (m["t_from"] == 2)).to_numpy()
+    assert _rel(it["ec"][~edge], m["EC_group"][~edge]) < 1e-8
+    assert _rel(it["tc"][~edge], tc[~edge]) < 1e-8
+    assert _rel(it["ec"][edge], m["EC_group"][edge]) < 2e-5
+    assert _rel(it["tc"][edge], tc[edge]) < 2e-5
+
+
+def test_malmquist_edge_cell_is_a_deterministic_frontier(malm):
+    """Group 1, period 3: the likelihood rises as sigma_v falls to zero, so it
+    has no maximum, only a limit: the frontier that envelops the data with
+    the least sum of squared slacks (a quadratic programme, solved here
+    through its optimality conditions). metafrontier and sp.malmquist stop at
+    different small sigma_v, both within 3e-5 of that limit, and the fit
+    says that sigma_v is on the boundary."""
+    d = malm[malm["id"] % 2 == 1]
+    with pytest.warns(ConvergenceWarning, match="ln_sigma_v estimated at the boundary"):
+        fit, it = _index(d, efficiency="bc")
+    cell = d[d["t"] == 3].sort_values("id")
+    y = cell["y"].to_numpy()
+    A = np.column_stack([np.ones(len(cell)), cell[["x1", "x2"]]])
+    params = fit.period_frontiers[2].params  # frontiers are keyed by period
+    b3 = fit.period_frontiers[3].params[["Intercept", "x1", "x2"]].to_numpy()
+    active = np.argsort(A @ b3 - y)[:3]
+    C = A[active]
+    kkt = np.block([[A.T @ A, -C.T], [C, np.zeros((3, 3))]])
+    solution = np.linalg.solve(kkt, np.r_[A.T @ y, y[active]])
+    beta, multipliers = solution[:3], solution[3:]
+    u = A @ beta - y
+    assert multipliers.min() > 0 and u.min() > -1e-12  # optimal and admissible
+    n, su2 = len(y), np.mean(u**2)
+    limit = n * (np.log(2) - np.log(2 * np.pi * su2) / 2 - 0.5)
+    ll = fit.period_frontiers[3].diagnostics["log_likelihood"]
+    assert limit - 3e-3 < ll < limit
+    # efficiency change into period 3, with the limit in place of its fit
+    before = d[d["t"] == 2].sort_values("id")
+    assert (before["id"].to_numpy() == cell["id"].to_numpy()).all()
+    assert params["ln_sigma_v"] > -3  # period 2 is an interior maximum
+    edge = it[it["t_from"] == 2].sort_values("id")
+    te2 = fit.period_frontiers[2].efficiency(method="bc").to_numpy()
+    change = np.exp(-u) / te2
+    m = pd.DataFrame(R["malmquist_meta_bc88"])
+    m = m[(m["id"] % 2 == 1) & (m["t_from"] == 2)].sort_values("id")
+    assert 1e-6 < _rel(edge["ec"], change) < 3e-5
+    assert 1e-6 < _rel(m["EC_group"], change) < 3e-5
 
 
 def test_malmquist_identities(malm):

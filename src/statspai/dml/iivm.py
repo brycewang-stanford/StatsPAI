@@ -227,14 +227,15 @@ class DoubleMLIIVM(_DoubleMLBase):
         lo, hi = self.trimming_threshold, 1.0 - self.trimming_threshold
         m_hat_raw = m_hat.copy()
         m_hat = np.clip(m_hat, lo, hi)
-        # Optional DoubleML-style self-normalization of the IPW weights.
-        # NB: DoubleML's IIVM uses the *treatment* D — not the instrument
-        # Z — as the indicator in _normalize_ipw, even though
-        # m̂ = P(Z=1|X). We mirror that exactly for parity.
+        # Optional self-normalization of the IPW weights: m_hat = P(Z = 1 | X)
+        # weights the instrument arms, so the weights are normalized over Z.
+        # Through 1.61 the treatment D stood here, as in DoubleML for Python
+        # until its 0.11.4 / 0.11.5 fix; that rescales weights the score does
+        # not use and moved the LATE (0.63 for 0.97 on dml_options_data.csv).
         if self.normalize_ipw:
-            mean_t1 = float(np.mean(D / m_hat))
-            mean_t0 = float(np.mean((1.0 - D) / (1.0 - m_hat)))
-            m_hat = D * (m_hat * mean_t1) + (1.0 - D) * (1.0 - (1.0 - m_hat) * mean_t0)
+            mean_t1 = float(np.mean(Z / m_hat))
+            mean_t0 = float(np.mean((1.0 - Z) / (1.0 - m_hat)))
+            m_hat = Z * (m_hat * mean_t1) + (1.0 - Z) * (1.0 - (1.0 - m_hat) * mean_t0)
         r1 = np.clip(r1, self._COMPLIANCE_CLIP_LO, self._COMPLIANCE_CLIP_HI)
         r0 = np.clip(r0, self._COMPLIANCE_CLIP_LO, self._COMPLIANCE_CLIP_HI)
 

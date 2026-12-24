@@ -38,7 +38,7 @@ What is pinned, and what is not
   independent evidence for the sign.
 * ``RVa`` and the interval for the range: differ only through that swap.
   Feeding the swapped standard errors back in reproduces ``doubleml``'s
-  interval to 1e-10, which is asserted below.
+  interval to 1e-10 and its ``RVa`` to 1e-6, both asserted below.
 
 Skipped automatically when ``doubleml`` is not installed -- it is an
 optional pin, not a runtime dependency of StatsPAI.
@@ -193,19 +193,27 @@ def test_interval_gap_is_exactly_the_exchanged_standard_errors(sp_fit, dml_fit):
     )
 
 
-def test_rva_gap_is_bounded_by_the_exchanged_standard_errors(sp_fit, dml_fit):
+def test_rva_equals_doublemls_once_the_standard_errors_are_exchanged(sp_fit, dml_fit):
     """RVa is where the interval, not the bound, reaches zero.
 
-    It inherits the exchanged standard errors, so it is close to but not
-    equal to doubleml's; the two standard errors differ by a few percent
-    here and RVa by less than that.
+    With the influence function of theta negated, which is what exchanges
+    doubleml's two standard errors, our search returns doubleml's RVa. With
+    the sign the finite differences support it is 0.3% away.
     """
+    from statspai.dml._sensitivity import _ScoreBounds
+
     sens = sp.dml_sensitivity(sp_fit, q=1.0, cf_y=CF_Y, cf_d=CF_D)
     reference = float(dml_fit.sensitivity_params["rva"][0])
-    rel_gap = abs(float(sens.rv_qa) - reference) / reference
-    assert rel_gap < 5e-3, (
-        f"RVa gap {rel_gap:.3g}; sp={sens.rv_qa:.10f} vs doubleml={reference:.10f}"
+    reps = sp_fit.model_info["_sens"]
+    exchanged = _ScoreBounds([{**r, "psi": -r["psi"]} for r in reps], level=0.95)
+    assert exchanged.robustness_value(0.0, "ci", False) == pytest.approx(
+        reference, rel=1e-6
     )
+    own = _ScoreBounds(list(reps), level=0.95)
+    assert own.robustness_value(0.0, "ci", False) == pytest.approx(
+        float(sens.rv_qa), rel=1e-10
+    )
+    assert float(sens.rv_qa) == pytest.approx(reference, rel=4e-3)
     assert float(sens.rv_qa) <= float(sens.rv_q)
 
 

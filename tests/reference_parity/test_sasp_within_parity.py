@@ -27,6 +27,11 @@ import pytest
 import statspai as sp
 from statspai.datasets import SASP_COVARIATES, SASP_TIME_INVARIANT
 
+from ._intervals import every_fit, fixest
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(feols=fixest)
+
 # Stata 18 MP, coefficient on `unsafe` and its standard error.
 STATA_POOLED = (0.013407389, 0.028300101)
 STATA_WITHIN = (0.051033874, 0.028283095)

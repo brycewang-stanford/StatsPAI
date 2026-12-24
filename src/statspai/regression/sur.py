@@ -212,6 +212,23 @@ class SURResult(ResultProtocolMixin):
         """Upper normal confidence limits of :attr:`params`."""
         return self._interval(1.0)
 
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Confidence limits of :attr:`params` at level ``1 - alpha``.
+
+        ``alpha`` defaults to that of the fit. Normal, or t with
+        :attr:`df_resid` degrees of freedom under ``small=True``.
+        """
+        a = float(getattr(self, "alpha", 0.05)) if alpha is None else float(alpha)
+        if not 0 < a < 1:
+            raise MethodIncompatibility(
+                f"conf_int: alpha must be in (0, 1); got {alpha!r}.",
+                recovery_hint="alpha=0.05 gives 95% limits.",
+            )
+        half = float(self._reference().ppf(1 - a / 2)) * self.std_errors
+        return pd.DataFrame(
+            {f"{a / 2:.3f}": self.params - half, f"{1 - a / 2:.3f}": self.params + half}
+        )
+
     def tidy(
         self, conf_level: Optional[float] = None, stata_names: bool = False
     ) -> pd.DataFrame:
@@ -424,7 +441,7 @@ def sureg(
     tol: float = 1e-8,
     alpha: float = 0.05,
     dfk: bool = False,
-    small: bool = False,
+    small: Optional[bool] = None,
     constraints: Optional[Sequence[str]] = None,
 ) -> SURResult:
     """
@@ -453,11 +470,14 @@ def sureg(
         ``e_i'e_j / n``. Stata ``sureg ..., dfk``; R systemfit's default
         (``methodResidCov = "geomean"``). It changes the FGLS weights, so
         the coefficients move as well as the standard errors.
-    small : bool, default False
+    small : bool, optional
         Report t statistics, p-values and intervals with
         ``M * n - sum(k_m)`` degrees of freedom (``result.df_resid``),
         as Stata ``sureg ..., small``. Coefficients and standard errors
-        are unchanged.
+        are unchanged. The default is Stata's: ``False`` (normal) for
+        ``'fgls'`` and ``'iterative'``, ``True`` for ``'ols'`` (``reg3 ...,
+        ols``). Before 1.62 ``'ols'`` was normal too; ``small=False``
+        gives that.
     constraints : list of str, optional
         Linear constraints on the coefficients, within or across
         equations, as Stata's ``constraint define`` + ``sureg ...,
@@ -519,7 +539,7 @@ def sureg(
     ['demand', 'supply']
     """
     dfk = _check_bool(dfk, "dfk")
-    small = _check_bool(small, "small")
+    small = method == "ols" if small is None else _check_bool(small, "small")
     if method not in ("ols", "fgls", "iterative"):
         # any other string used to run the two-step estimator
         raise MethodIncompatibility(

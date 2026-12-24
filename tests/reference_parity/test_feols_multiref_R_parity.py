@@ -20,6 +20,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit, fixest
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(feols=fixest)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "feols_multiref_R.json").read_text(encoding="utf-8"))
 

@@ -171,6 +171,47 @@ class _Model:
                 jac *= 0.5
         return jac - 0.5 * quad / s2
 
+    def _precision_slopes(self, lam: float) -> Tuple[np.ndarray, np.ndarray]:
+        """First and second derivative of the precision matrix in ``lambda``."""
+        TW = self.t[:, None] * self.Wd
+        if self.family == "SAR":
+            WTW = self.Wd.T @ TW
+            return np.asarray(2.0 * lam * WTW - TW - TW.T), np.asarray(2.0 * WTW)
+        if self.family == "CAR":
+            return np.asarray(-0.5 * (TW + TW.T)), np.zeros_like(TW)
+        B = np.linalg.solve(np.eye(self.n) + lam * self.Wd, np.eye(self.n))
+        BW = B @ self.Wd
+        B1 = -BW @ B
+        B2 = -2.0 * BW @ B1
+        TB, TB1, TB2 = (self.t[:, None] * m for m in (B, B1, B2))
+        cross, bend = B.T @ TB1, B.T @ TB2
+        return (
+            np.asarray(cross + cross.T),
+            np.asarray(bend + bend.T + 2.0 * B1.T @ TB1),
+        )
+
+    def observed_vcov(self, lam: float) -> np.ndarray:
+        """Inverse of minus the Hessian of the full log-likelihood in
+        ``(b, lambda, sigma^2)`` at the maximum."""
+        _, beta, s2, XPX = self.profile(lam)
+        e = self.y - self.X @ beta
+        P1, P2 = self._precision_slopes(lam)
+        k, n = self.k, self.n
+        ratio = self.omega / (
+            1.0 + (1.0 if self.family == "SMA" else -1.0) * lam * self.omega
+        )
+        bend = -float(np.sum(np.real(ratio**2)))
+        bend *= {"SAR": 1.0, "CAR": 0.5, "SMA": -1.0}[self.family]
+        info = np.zeros((k + 2, k + 2))
+        info[:k, :k] = XPX / s2
+        info[:k, k] = info[k, :k] = -(self.X.T @ (P1 @ e)) / s2
+        info[k, k] = 0.5 * float(e @ P2 @ e) / s2 - bend
+        info[k, k + 1] = info[k + 1, k] = -0.5 * float(e @ P1 @ e) / s2**2
+        info[k + 1, k + 1] = 0.5 * n / s2**2
+        # order one on the diagonal, whatever the units
+        d = np.sqrt(np.abs(np.diag(info)))
+        return np.asarray(np.linalg.inv(info / np.outer(d, d)) / np.outer(d, d))
+
     def curvature(self, lam: float) -> float:
         """Second derivative: five-point difference of the analytic score."""
         lo, hi = self.bounds
@@ -189,6 +230,7 @@ def spautolm(
     row_normalize: bool = False,
     alpha: float = 0.05,
     adj_se: bool = False,
+    information: Literal["block", "observed"] = "block",
 ) -> EconometricResults:
     """Regression with simultaneous, conditional or moving-average spatial errors.
 
@@ -223,6 +265,16 @@ def spautolm(
         Multiply the standard errors of ``b`` by ``sqrt(n / (n - k))``
         (``summary(adj.se = TRUE)``, the standard errors of Waller and
         Gotway 2004).
+    information : {"block", "observed"}, default "block"
+        Which information matrix gives the covariance. ``"block"``: the
+        coefficients at the estimated ``lambda``, as R ``spautolm`` reports
+        them. ``"observed"``: the inverse of the full observed information in
+        ``b``, ``lambda`` and ``sigma^2``, whose block for ``b`` also carries
+        the uncertainty of ``lambda``; the standard errors of Stata's
+        ``spregress, ml errorlag()``. The standard error of ``lambda`` is the
+        same either way.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -295,6 +347,11 @@ def spautolm(
             f"spautolm: family must be 'SAR', 'CAR' or 'SMA'; got {family!r}.",
             recovery_hint="Pick one of the three error models.",
         )
+    if information not in ("block", "observed"):
+        raise MethodIncompatibility(
+            "spautolm: information must be 'block' or 'observed'; got "
+            f"{information!r}."
+        )
     y, X, dep_var, indep = _parse_formula(formula, data)
     n, k = X.shape
     if not (np.all(np.isfinite(y)) and np.all(np.isfinite(X))):
@@ -334,9 +391,18 @@ def spautolm(
             UserWarning,
             stacklevel=2,
         )
-    V = s2 * np.linalg.inv(XPX)
+    joint = np.zeros((k + 1, k + 1))
+    if information == "observed":
+        joint = model.observed_vcov(lam)[: k + 1, : k + 1]
+        if joint[k, k] > 0:
+            se_lam = float(np.sqrt(joint[k, k]))
+    else:
+        joint[:k, :k] = s2 * np.linalg.inv(XPX)
     if adj_se:
-        V = V * n / (n - k)
+        root = np.append(np.full(k, np.sqrt(n / (n - k))), 1.0)
+        joint = joint * np.outer(root, root)
+    joint[k, k] = se_lam**2
+    V = joint[:k, :k]
     u = y - X @ beta
     if fam == "SMA":
         e = np.linalg.solve(np.eye(n) + lam * Wd, u)
@@ -367,9 +433,6 @@ def spautolm(
         },
         _w_sparse=M,
     )
-    joint = np.zeros((k + 1, k + 1))
-    joint[:k, :k] = V
-    joint[k, k] = se_lam**2
     _attach_vcov(res, joint, names)
     res.data_info["trend"] = X @ beta
     res.data_info["signal"] = signal
@@ -378,6 +441,7 @@ def spautolm(
         interval=(float(lo), float(hi)),
         weighted=weights is not None,
         adj_se=bool(adj_se),
+        information=information,
     )
     if how is not None:
         res.model_info["car_neighbours"] = how

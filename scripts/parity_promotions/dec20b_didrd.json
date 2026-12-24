@@ -38,9 +38,12 @@
    "tests/reference_parity/_fixtures/twfe_decomposition_se_R.json",
    "tests/reference_parity/_fixtures/twfe_decomposition_se_Stata.json",
    "tests/reference_parity/_fixtures/did_synth_twfew_R.json",
-   "tests/reference_parity/test_did_synth_R_parity.py"
+   "tests/reference_parity/test_did_synth_R_parity.py",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "mpdta (Track A module 16's CSV): balanced staggered panel with a never-treated group. The p-value and confidence interval refer the t statistic to t(G - 1), as fixest and Stata do (normal until 1.60); checked on all 500 counties and on 24 of them. Not covered: unbalanced panels (bacondecomp requires balance), panels without a never-treated group."
+  "note": "mpdta (Track A module 16's CSV): balanced staggered panel with a never-treated group. The p-value and confidence interval refer the t statistic to t(G - 1), as fixest and Stata do (normal until 1.60); checked on all 500 counties and on 24 of them. Not covered: unbalanced panels (bacondecomp requires balance). Options compared on 2026-12-24: Panels without a never-treated group are compared too."
  },
  "design_robust_event_study": {
   "status": "aligned",
@@ -60,9 +63,12 @@
    "tests/reference_parity/test_design_robust_es_parity.py",
    "tests/reference_parity/_fixtures/design_robust_es_R.json",
    "tests/reference_parity/test_design_robust_weights_parity.py",
-   "tests/reference_parity/_fixtures/design_robust_weights_Stata.json"
+   "tests/reference_parity/_fixtures/design_robust_weights_Stata.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "The regression the function runs (dummies for relative times in [-leads, lags] except -1, one unreported dummy above lags, unit and period effects) fitted by feols on the same bytes: six settings on design_robust_es_data.csv, balanced, with rows removed at random and with every unit observed in six consecutive periods, clustered by unit and by state. Mechanism of the standard-error gap, a convention pinned in the test: StatsPAI multiplies the cluster sandwich by G/(G-1) * n/(n-K) with K the number of event-time dummies; fixest has no such second factor (the fixture uses ssc(adj=FALSE, cluster.adj=TRUE), G/(G-1) alone; fixest's default is (n-1)/(n-K') with the period effects counted). The comparison found and fixed two defects (2026-12-20): the within transformation was five alternating sweeps, which is not the two-way projection on an unbalanced panel (coefficients off by 1.3e-3 on the rotating sample); cluster= naming the unit column raised AttributeError. NOT covered: what the paper cited in the docstring adds beyond this regression. model_info['weights'] holds the implicit weight of every cohort and relative time in every coefficient, compared with eventstudyweights (absorb(i.id i.t)) in four settings."
+  "note": "The regression the function runs (dummies for relative times in [-leads, lags] except -1, one unreported dummy above lags, unit and period effects) fitted by feols on the same bytes: six settings on design_robust_es_data.csv, balanced, with rows removed at random and with every unit observed in six consecutive periods, clustered by unit and by state. Mechanism of the standard-error gap, a convention pinned in the test: StatsPAI multiplies the cluster sandwich by G/(G-1) * n/(n-K) with K the number of event-time dummies; fixest has no such second factor (the fixture uses ssc(adj=FALSE, cluster.adj=TRUE), G/(G-1) alone; fixest's default is (n-1)/(n-K') with the period effects counted). The comparison found and fixed two defects (2026-12-20): the within transformation was five alternating sweeps, which is not the two-way projection on an unbalanced panel (coefficients off by 1.3e-3 on the rotating sample); cluster= naming the unit column raised AttributeError. NOT covered: what the paper cited in the docstring adds beyond this regression. model_info['weights'] holds the implicit weight of every cohort and relative time in every coefficient, compared with eventstudyweights (absorb(i.id i.t)) in four settings. Options compared on 2026-12-24: parity='r' (or 'stata') applies fixest's default factor and t(G - 1), and equals the default output of feols (standard errors, p-values, limits) on all six settings."
  },
  "notch": {
   "status": "aligned",

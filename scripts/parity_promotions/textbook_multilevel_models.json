@@ -1,48 +1,52 @@
 {
   "meprobit": {
     "status": "aligned",
-    "reference": "Stata 18 meprobit intmethod(mcaghermite): nested three-level model with 15 points, vce(oim); two-level model with 12 points, vce(robust) and vce(cluster)",
+    "reference": "Stata 18 meprobit intmethod(mcaghermite): nested three-level model with 25 points, vce(oim); two-level model with 30 points, vce(robust) and vce(cluster); glmmTMB (Laplace) at a zero gradient",
     "reference_versions": {
       "Stata": "18 MP"
     },
-    "tolerance": "log-likelihood 2e-9 rel; estimates and SEs incl. the variance components rtol 2e-6 (three levels) and 5e-6 (robust, cluster); ICC and its SE rtol 1e-6",
+    "tolerance": "log-likelihood 2e-9 rel; estimates and SEs incl. the variance components rtol 1e-6; ICC and its SE rtol 1e-6. With 12 to 15 points Stata's fit stops up to 3e-6 away, because its Newton steps hold the adaptive nodes fixed.",
     "sides": [
       "py",
       "Stata"
     ],
     "test": [
       "tests/reference_parity/test_glmm_multilevel_parity.py",
-      "tests/reference_parity/_fixtures/glmm_multilevel_Stata.json"
+      "tests/reference_parity/_fixtures/glmm_multilevel_Stata.json",
+      "tests/reference_parity/test_parts_m1_me_parity.py",
+      "tests/reference_parity/_fixtures/parts_m1_me_Stata.csv"
     ],
-    "note": "One synthetic data set (452 rows, 30 clusters). Stata's Newton steps hold the adaptive nodes fixed, so it stops within the quadrature error of the maximum. Stata's default mvaghermite is a different rule and is not compared."
+    "note": "One synthetic data set (452 rows, 30 clusters). Stata's Newton steps hold the adaptive nodes fixed, so it stops within the quadrature error of the maximum. Stata's default rule, mvaghermite, is intmethod='mvaghermite' here (one random intercept, vce='oim') and agrees at seven and at three points to 2e-7 in estimates and standard errors; the Laplace default is compared with intmethod(laplace) (test_parts_m1_me_parity.py)."
   },
   "mecloglog": {
     "status": "aligned",
-    "reference": "Stata 18 mecloglog intmethod(mcaghermite) intpoints(12), vce(robust), vce(cluster); estat icc",
+    "reference": "Stata 18 mecloglog intmethod(mcaghermite) intpoints(30), vce(robust), vce(cluster); estat icc",
     "reference_versions": {
       "Stata": "18 MP"
     },
-    "tolerance": "log-likelihood 2e-9 rel; estimates and SEs incl. the variance component rtol 5e-6; ICC and its SE rtol 1e-5",
+    "tolerance": "log-likelihood 2e-9 rel; estimates and SEs incl. the variance component, the ICC and its SE rtol 1e-6. With 12 to 15 points Stata's fit stops up to 3e-6 away, because its Newton steps hold the adaptive nodes fixed.",
     "sides": [
       "py",
       "Stata"
     ],
     "test": [
       "tests/reference_parity/test_glmm_multilevel_parity.py",
-      "tests/reference_parity/_fixtures/glmm_multilevel_Stata.json"
+      "tests/reference_parity/_fixtures/glmm_multilevel_Stata.json",
+      "tests/reference_parity/test_parts_m1_me_parity.py",
+      "tests/reference_parity/_fixtures/parts_m1_me_Stata.csv"
     ],
-    "note": "One synthetic data set, one grouping level. The vce(oim) standard errors are compared through the ICC only. Stata's default mvaghermite is a different rule and is not compared."
+    "note": "One synthetic data set, one grouping level. The vce(oim) standard errors are compared through the ICC only. Stata's default rule, mvaghermite, is intmethod='mvaghermite' here (one random intercept, vce='oim') and agrees at seven and at three points to 2e-7 in estimates and standard errors; the Laplace default is compared with intmethod(laplace) (test_parts_m1_me_parity.py)."
   },
   "meoprobit": {
     "status": "aligned",
-    "reference": "Stata 18 meoprobit intmethod(mcaghermite) intpoints(12), vce(robust), vce(cluster); Stata gllamm link(soprobit) with s() and thresh(); ordinal::clmm2(link = 'probit', scale =, nominal =)",
+    "reference": "Stata 18 meoprobit intmethod(mcaghermite) intpoints(30), vce(robust), vce(cluster); Stata gllamm link(soprobit) with s() and thresh(); ordinal::clmm2(link = 'probit', scale =, nominal =)",
     "reference_versions": {
       "Stata": "18 MP",
       "gllamm": "2.3.20",
       "R": "4.5.2",
       "ordinal": "2025.12.29"
     },
-    "tolerance": "log-likelihood 1e-9 abs vs gllamm and clmm2, 2e-9 rel vs meoprobit; estimates and SEs incl. cutpoints, scale coefficients and the random-intercept parameter rtol 5e-6",
+    "tolerance": "log-likelihood 1e-9 abs vs gllamm and clmm2, 2e-9 rel vs meoprobit; estimates and SEs incl. cutpoints, scale coefficients and the random-intercept parameter rtol 1e-6, 5e-6 vs gllamm with cutpoint covariates (clmm2 agrees with ours there)",
     "sides": [
       "py",
       "R",
@@ -53,8 +57,10 @@
       "tests/reference_parity/_fixtures/glmm_multilevel_Stata.json",
       "tests/reference_parity/test_ordinal_hetero_parity.py",
       "tests/reference_parity/_fixtures/ordinal_hetero_gllamm.json",
-      "tests/reference_parity/_fixtures/glmm_multilevel_R.json"
+      "tests/reference_parity/_fixtures/glmm_multilevel_R.json",
+      "tests/reference_parity/test_parts_m1_me_parity.py",
+      "tests/reference_parity/_fixtures/parts_m1_me_Stata.csv"
     ],
-    "note": "One synthetic data set, one grouping level, 25 points for the models with scale_covariates= / threshold_covariates= and 12 otherwise. gllamm's numerical derivatives stop it 1.3e-6 from the maximum. Stata's default mvaghermite is a different rule and is not compared."
+    "note": "One synthetic data set, one grouping level, 25 points for the models with scale_covariates= / threshold_covariates= and 12 otherwise. gllamm's numerical derivatives stop it 1.3e-6 from the maximum. Stata's default rule, mvaghermite, is intmethod='mvaghermite' here (one random intercept, vce='oim') and agrees at seven and at three points to 2e-7 in estimates and standard errors; the Laplace default is compared with intmethod(laplace) (test_parts_m1_me_parity.py). Laplace: Stata's meoprobit reports standard errors 0.1-0.3% away from the curvature of its own e(ll), which the test shows by differencing e(ll); ours are that curvature."
   }
 }

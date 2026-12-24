@@ -23,6 +23,28 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import coefficients, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    logit=None,
+    probit=None,
+    poisson=None,
+    nbreg=None,
+    glm=None,
+    ologit=None,
+    oprobit=None,
+    mlogit=None,
+    clogit=None,
+    truncreg=None,
+    betareg=None,
+    biprobit=None,
+    heckman=None,
+    tobit=None,
+    ppmlhdfe=None,
+    qreg=coefficients,
+)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 REF = json.loads((_FIX / "ldv_gaps_stata.json").read_text(encoding="utf-8"))
 RTOL = 1e-6  # CLAUDE.md §5.1 default budget; observed <= 1.3e-8

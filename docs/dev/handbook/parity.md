@@ -50,6 +50,22 @@ Track A 只覆盖九十来个模块。分母里的其余估计器由两处数据
 - **只对上一部分**：比较的是点估计、固定随机输入后的一步、或关掉随机性后的确定性核心，`status` 写 `aligned` 并在 `note` 写明剩下什么没比。训练出来的网络只有 AIPW 一步可比时不算对照，进 `stochastic`。
 - **随机估计器**走 T3，等价界和种子数事先写死在生成脚本里。不够就如实写不够；要补做，换全新的种子另起一次研究，并写明前一次没有通过。
 
+#### 两本账：每一处不到 1e-6 的地方，每一个只比过一边的函数（2026-12-24 起）
+
+「对齐」指能对齐的部分。一个可比较的数必须落在下面三种情况之一，没有第四种：
+
+1. 相对误差 ≤ 1e-6。
+2. 默认口径不同，但**有一个参数**能换成对方的口径，换了之后 ≤ 1e-6。只写「约定不同」不算，没有参数就加参数。
+3. 差异来自参考软件自身（求解器提前停、输出舍入、数值求导、已证实的错误），并且**有一个测试证明**：例如对方的点可行但目标值不如我们，或把对方的容差收紧后差距消失。
+
+随机方法不进这三类，用 T3（种子复制 + TOST）。R 和 Stata 都没有的函数写明查过哪里。
+
+- `scripts/parity_residuals/*.json` 登记测试容差宽于 1e-6 的函数，`kind` 为 `within` / `convention` / `reference_numerics` / `stochastic`。
+- `scripts/parity_second_side/*.json` 登记只与 R 或只与 Stata 比过的函数，另一边的结果是什么，或者为什么没有。`convention` 条目的 `switch` 必须写出参数（含 `=`）。
+- `evidence` 必须是 pytest 能选中的测试 id。`tests/test_parity_residuals_ledger.py` 和 `tests/test_parity_second_side_ledger.py` 拒绝缺漏。
+- 新增对照的函数如果只比了一边，或容差宽于 1e-6，同一次提交里就要登记。
+- 对外查询用 `sp.parity_status(name)` 的 `residual` 与 `second_side`。
+
 #### R 与 Stata 自己不一致时跟谁
 
 - **跟原方法作者维护的实现**，那个是 canonical reference；移植版是 bridge。CS-DiD 跟 R `did`（Callaway & Sant'Anna 自己写的），Stata `csdid` 是移植；HonestDiD 跟 Rambachan & Roth 的 R 包；DoubleML 跟 R / Python `DoubleML`，Stata `ddml` 是 bridge；`rdrobust` / `rddensity` 两边都是 Cattaneo 团队维护，两边都必须对。

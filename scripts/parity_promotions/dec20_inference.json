@@ -15,9 +15,10 @@
   "test": [
    "tests/reference_parity/test_inference_dec20_parity.py",
    "tests/reference_parity/_fixtures/inference_dec20_R.json",
-   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt"
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/test_sdtest_ztest.py"
   ],
-  "note": "One sample against a value, two samples pooled, two samples unequal (Satterthwaite: R's default and Stata's `unequal`), Stata's `unequal welch` degrees of freedom, and paired, on inference_dec20.csv; 95% and 90% intervals. Summary-statistic input (n=, mean=, sd=) is not compared here."
+  "note": "One sample against a value, two samples pooled, two samples unequal (Satterthwaite: R's default and Stata's `unequal`), Stata's `unequal welch` degrees of freedom, and paired, on inference_dec20.csv; 95% and 90% intervals. Summary-statistic input (n=, mean=, sd=) is compared with ttesti in tests/test_sdtest_ztest.py."
  },
  "prtest": {
   "status": "bit-exact",
@@ -148,9 +149,10 @@
    "tests/reference_parity/_fixtures/inference_dec20_R.json",
    "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
    "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
-   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv",
+   "tests/reference_parity/test_parts_m1_misc_parity.py"
   ],
-  "note": "Two variables of 240 observations, one clearly non-normal and one normal. R and Stata agree on W to 1e-15; ours takes W from scipy's routine, which carries about ten digits, and z and the p-value magnify that. Small samples (n < 12, where V is not reported) and the `ties` option are not compared."
+  "note": "Two variables of 240 observations, one clearly non-normal and one normal. R and Stata agree on W to 1e-15; ours takes W from scipy's routine, which carries about ten digits, and z and the p-value magnify that. Seven sample sizes from 4 to 20 against Stata (W, V, z, p) and R (W, p). The ties option is compared with Stata in the scan tests."
  },
  "sktest": {
   "status": "bit-exact",
@@ -212,9 +214,10 @@
    "tests/reference_parity/test_inference_dec20_parity.py",
    "tests/reference_parity/_fixtures/inference_dec20_R.json",
    "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
-   "tests/reference_parity/test_effect_size_power_ttest_parity.py"
+   "tests/reference_parity/test_effect_size_power_ttest_parity.py",
+   "tests/reference_parity/test_parts_m1_misc_parity.py"
   ],
-  "note": "Pearson correlation with its 95% and 90% intervals; the partial correlation given two covariates with its t test (ggm::pcor.test; Stata pcorr for the coefficient). The interval of the partial correlation has no reference here."
+  "note": "Pearson correlation with its 95% and 90% intervals; the partial correlation given two covariates with its t test (ggm::pcor.test; Stata pcorr for the coefficient). The interval of the partial correlation is that of psych::r.con at n - k."
  },
  "fisher_test": {
   "status": "aligned",
@@ -223,7 +226,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "stata": "18"
   },
-  "tolerance": "p-values 1e-10 relative (observed 2e-13); conditional odds ratio and its interval 5e-4 against fisher.test (observed 2e-6 to 7e-5)",
+  "tolerance": "p-values 1e-10 relative; conditional odds ratio and its interval 1e-6 against fisher.test with a tight uniroot (6.9e-5 at its default tolerance)",
   "sides": [
    "py",
    "R",
@@ -288,9 +291,10 @@
   "test": [
    "tests/reference_parity/test_inference_dec20_parity.py",
    "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
-   "tests/reference_parity/test_moulton_stata_parity.py"
+   "tests/reference_parity/test_moulton_stata_parity.py",
+   "tests/reference_parity/test_parts_m1_misc_parity.py"
   ],
-  "note": "icc='anova': conventional OLS standard errors times the square root of 1 + (V(n_g)/mean(n_g) + mean(n_g) - 1) rho_e rho_x, with the two intraclass correlations from loneway (the regressor partialled out on the other one first) and V(n_g) from summarize (divisor G - 1). Every ingredient is Stata's; the assembly is arithmetic written in the generator, because Pischke's moulton.ado could not be obtained (`ssc describe moulton` r(601); `search moulton, all` finds only clan). Graded aligned and not bit-exact for that reason: the divisor of V(n_g) is not pinned by an independent program. icc='moulton' (the default) is not compared."
+  "note": "icc='anova': conventional OLS standard errors times the square root of 1 + (V(n_g)/mean(n_g) + mean(n_g) - 1) rho_e rho_x, with the two intraclass correlations from loneway (the regressor partialled out on the other one first) and V(n_g) from summarize (divisor G - 1). Every ingredient is Stata's; the assembly is arithmetic written in the generator, because Pischke's moulton.ado could not be obtained (`ssc describe moulton` r(601); `search moulton, all` finds only clan). Graded aligned and not bit-exact for that reason: the divisor of V(n_g) is not pinned by an independent program. icc='moulton' (the default) is compared with the average over all within-group pairs written out in R, whose residuals come from lm."
  },
  "difference_in_means": {
   "status": "bit-exact",
@@ -362,9 +366,10 @@
   ],
   "test": [
    "tests/reference_parity/test_inference_dec20_parity.py",
-   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/test_parts_m1_design_parity.py"
   ],
-  "note": "sp.bootstrap(indices=) replays the 999 resamples drawn by boot (boot.array(indices = TRUE) - 1) for the correlation of two variables, n = 80. Replicates, SE (sd of the replicates) and bias are then the same numbers. Intervals: percentile is numpy's default quantile = R quantile(type = 7), matched at 1e-10, while boot.ci takes order statistics (R + 1) alpha (shown on the same replicates); the normal interval is centred at the estimate, boot.ci's at the bias-corrected estimate (ours minus the bias equals boot.ci's at 1e-10); BCa uses the same z0 and a jackknife acceleration centred at the mean of the leave-one-out values where boot centres at the full-sample statistic (each centring reproduces its own program's adjusted levels). Cluster and block resampling, the studentized interval, the p-value and vector statistics are not compared; Stata is not compared (its draws cannot be replayed)."
+  "note": "sp.bootstrap(indices=) replays the 999 resamples drawn by boot (boot.array(indices = TRUE) - 1) for the correlation of two variables, n = 80. Replicates, SE (sd of the replicates) and bias are then the same numbers. Intervals: percentile is numpy's default quantile = R quantile(type = 7), matched at 1e-10, while boot.ci takes order statistics (R + 1) alpha (shown on the same replicates); the normal interval is centred at the estimate, boot.ci's at the bias-corrected estimate (ours minus the bias equals boot.ci's at 1e-10); BCa uses the same z0 and a jackknife acceleration centred at the mean of the leave-one-out values where boot centres at the full-sample statistic (each centring reproduces its own program's adjusted levels). Cluster and block resampling, the p-value and vector statistics are not compared. The studentized interval given the replicates and their variances is boot.ci(type = 'stud') with quantile_type=6; the default takes numpy's quantile; Stata is not compared (its draws cannot be replayed)."
  },
  "ppi_mean": {
   "status": "aligned",
@@ -380,9 +385,10 @@
   ],
   "test": [
    "tests/reference_parity/test_inference_dec20_parity.py",
-   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/test_parts_m1_misc_parity.py"
   ],
-  "note": "60 labelled and 400 unlabelled rows. ipd (and the authors' Python ppi_py) use plug-in variances (divisor n); our default is the unbiased variance, and the new ddof=0 option reproduces ipd exactly. tune=True (PPI++): ipd's weight takes the variance of the predictions from the pooled rows, which is tune_variance='pooled'; the default takes it from the labelled rows. The tuned interval is not compared (ipd::ppi_plusplus_mean 0.4.1 stops with a dimension error)."
+  "note": "60 labelled and 400 unlabelled rows. ipd (and the authors' Python ppi_py) use plug-in variances (divisor n); our default is the unbiased variance, and the new ddof=0 option reproduces ipd exactly. tune=True (PPI++): ipd's weight takes the variance of the predictions from the pooled rows, which is tune_variance='pooled'; the default takes it from the labelled rows. The tuned interval of the default is compared with estimate and variance computed in R from the weight (ipd::ppi_plusplus_mean 0.4.1 stops with a dimension error)."
  },
  "ppi_ols": {
   "status": "aligned",
@@ -416,9 +422,10 @@
   ],
   "test": [
    "tests/reference_parity/test_inference_dec20_parity.py",
-   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "240 trial rows, 300 target rows, two covariates, disjoint samples (odds weights (1 - p)/p). The standard errors are different estimators, so that comparison is a stochastic screen (S), not a grade. method='aipw' and 'calibration' have no reference in generalize (its other methods are BART and TMLE)."
+  "note": "240 trial rows, 300 target rows, two covariates, disjoint samples (odds weights (1 - p)/p). The standard errors are different estimators, so that comparison is a stochastic screen (S), not a grade. method='calibration' is WeightIt's entropy balancing (estimand ATT, target sample as the treated group); method='aipw' is composed in R from glm and lm (generalize's other methods are BART and TMLE)."
  },
  "jackknife": {
   "status": "bit-exact",

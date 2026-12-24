@@ -51,6 +51,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(etwfe=None, etwfe_emfx=None)
+
 _FIX = Path(__file__).resolve().parent / "_fixtures"
 
 SPECS = {

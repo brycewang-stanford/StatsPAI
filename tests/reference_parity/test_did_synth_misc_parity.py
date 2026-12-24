@@ -308,7 +308,7 @@ def test_causal_impact_reference_is_a_different_model():
     assert len({r["avg_abs_effect_sd"] for r in runs}) > 1
 
 
-def test_causal_impact_n_seasons_warns(impact):
+def test_causal_impact_n_seasons_warns_under_plugin(impact):
     ci, _ = impact
     with pytest.warns(UserWarning, match="n_seasons=7 is ignored"):
         sp.causal_impact(
@@ -318,4 +318,5 @@ def test_causal_impact_n_seasons_warns(impact):
             intervention_time=71,
             covariates=["x1", "x2"],
             n_seasons=7,
+            method="plugin",
         )

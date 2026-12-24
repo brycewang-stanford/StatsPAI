@@ -46,6 +46,7 @@ import statspai as sp
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 INP = json.loads((_FIX / "sensitivity_rr_inputs.json").read_text(encoding="utf-8"))
 REF = json.loads((_FIX / "sensitivity_rr_R.json").read_text(encoding="utf-8"))
+FLCI = json.loads((_FIX / "sensitivity_rr_flci_R.json").read_text(encoding="utf-8"))
 CASES = sorted(k for k in REF if not k.startswith("_"))
 
 pytestmark = pytest.mark.slow  # ~30 s: 16 tables of test inversions
@@ -161,6 +162,29 @@ def test_flci_within_honestdid_simulation_error(key):
     centre_gap = np.abs((out.ci_upper + out.ci_lower) / 2 - (ub + lb) / 2)
     assert np.all(np.abs(half - half_r) / half_r <= 2e-3), key
     assert np.all(centre_gap / half_r <= 2e-2), key
+
+
+@pytest.mark.parametrize("case", sorted(k for k in FLCI if not k.startswith("_")))
+def test_flci_is_honestdids_program_at_tight_tolerance(case):
+    """HonestDiD's own program with the exact folded-normal quantile, ECOS at
+    1e-10 and ``h`` by ``optimize``: half-length and centre agree, so the
+    1.2e-3 gap above is the shipped package's simulated quantile and step."""
+    ref, i = FLCI[case], INP[case]
+    out = sp.sensitivity_rr(
+        i["betahat"],
+        sigma=i["sigma"],
+        num_pre_periods=i["npre"],
+        Mbar=ref["M"],
+        method="smoothness",
+        honestdid_method="FLCI",
+        l_vec=i["l_vec"],
+    )
+    half = (out.ci_upper - out.ci_lower) / 2
+    np.testing.assert_allclose(half, ref["half"], rtol=1e-8)
+    centre = (out.ci_upper + out.ci_lower) / 2
+    ref_centre = (np.asarray(ref["ub"]) + np.asarray(ref["lb"])) / 2
+    # The half-length is flat in h, which leaves the centre at 6e-7 of it.
+    assert np.max(np.abs(centre - ref_centre) / half) < 1e-6
 
 
 def test_target_is_the_post_period_average_by_default():

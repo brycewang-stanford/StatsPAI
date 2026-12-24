@@ -47,6 +47,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import clusters, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(sun_abraham=clusters("i", "id", "unit"))
+
 _MPDTA = (
     pathlib.Path(__file__).resolve().parents[1]
     / "orig_parity"

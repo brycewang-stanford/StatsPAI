@@ -24,13 +24,19 @@ Quantile Regression." Swiss Institute for International Economics.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple
+from typing import Any, ClassVar, Dict, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
 from ..exceptions import MethodIncompatibility
-from ._common import add_constant, averaged_inverse_cdf, prepare_frame
+from ._common import (
+    add_constant,
+    averaged_inverse_cdf,
+    check_pool_convention,
+    counterfactual_quantile,
+    prepare_frame,
+)
 from ._results import DecompResultMixin
 from .machado_mata import _qreg_grid, _tau_process_grid
 
@@ -98,6 +104,7 @@ def _unconditional_quantiles(
     beta_grid: np.ndarray,  # (J, k)
     X_source: np.ndarray,  # (n, k)
     tau_eval: np.ndarray,
+    weight: Optional[float] = None,
 ) -> np.ndarray:
     """
     Melly's unconditional CDF inversion.
@@ -111,9 +118,14 @@ def _unconditional_quantiles(
     Chernozhukov, Fernández-Val & Melly's Stata ``cdeco``. Up to 1.28.0 this
     interpolated linearly between order statistics (type 7).
 
+    With ``weight`` the rule of R ``Counterfactual`` is used instead (see
+    :func:`._common.counterfactual_quantile`).
+
     Returns Q(τ) for τ in tau_eval.
     """
     preds = beta_grid @ X_source.T  # (J, n)
+    if weight is not None:
+        return counterfactual_quantile(preds.ravel(), tau_eval, weight)
     return averaged_inverse_cdf(preds.ravel(), tau_eval)
 
 
@@ -125,6 +137,7 @@ def melly_decompose(
     tau_grid: Optional[Sequence[float]] = None,
     reference: int = 0,
     n_tau_qr: int = 100,
+    quantile_convention: Literal["statspai", "counterfactual"] = "statspai",
 ) -> MellyResult:
     """
     Melly (2005) quantile decomposition.
@@ -143,6 +156,16 @@ def melly_decompose(
         midpoints ``(j - 0.5)/J`` (the grid of Stata ``cdeco``). Changed in
         1.29.0 from 99 regressions on ``linspace(0.01, 0.99, 99)``, which
         dropped the outer 0.5% of each conditional tail.
+    quantile_convention : {'statspai', 'counterfactual'}, default 'statspai'
+        How a quantile is read off the pooled fitted values. ``'statspai'``
+        inverts their distribution function (Stata ``cdeco``).
+        ``'counterfactual'`` gives the numbers of R's
+        ``Counterfactual::counterfactual(method = "qr")``: every fitted value
+        is raised by that package's ``trimming`` constant (0.005), and the
+        quantile is interpolated at position ``1 + (m - 1) tau`` of
+        ``m = J n_g / n``, with ``n_g`` the rows whose covariates are used.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -191,17 +214,19 @@ def melly_decompose(
 
     if reference not in (0, 1):
         raise MethodIncompatibility(f"reference must be 0 or 1, got {reference!r}")
+    check_pool_convention(quantile_convention, "melly_decompose")
+    w = 1.0 / len(y_vec) if quantile_convention == "counterfactual" else None
 
     tau_qr = _tau_process_grid(n_tau_qr)
     beta_a_grid = _qreg_grid(y_a, X_a, tau_qr)
     beta_b_grid = _qreg_grid(y_b, X_b, tau_qr)
 
-    q_a = _unconditional_quantiles(beta_a_grid, X_a, tau_eval)
-    q_b = _unconditional_quantiles(beta_b_grid, X_b, tau_eval)
+    q_a = _unconditional_quantiles(beta_a_grid, X_a, tau_eval, w)
+    q_b = _unconditional_quantiles(beta_b_grid, X_b, tau_eval, w)
     if reference == 0:
-        q_cf = _unconditional_quantiles(beta_a_grid, X_b, tau_eval)
+        q_cf = _unconditional_quantiles(beta_a_grid, X_b, tau_eval, w)
     else:
-        q_cf = _unconditional_quantiles(beta_b_grid, X_a, tau_eval)
+        q_cf = _unconditional_quantiles(beta_b_grid, X_a, tau_eval, w)
 
     gap = q_a - q_b
     if reference == 0:

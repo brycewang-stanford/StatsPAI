@@ -33,6 +33,9 @@ _PRESETS: Dict[str, Dict[str, Any]] = {
     # xtpoisson, fe: no finite-sample factor, neither after oim (vcov='iid')
     # nor after vce(robust) (vcov={'CRV1': panel id}); for sp.fepois
     "xtpoisson": {"k_adj": False, "k_fixef": "nonnested", "G_adj": False},
+    # poisson with i.fe dummies: vce(oim) has no factor, vce(cluster g) has
+    # G/(G-1). vce(robust) is n/(n-1): cluster on a row id; for sp.fepois
+    "poisson": {"k_adj": False, "k_fixef": "nonnested", "G_adj": True},
     # pyfixest / fixest default
     "fixest": {"k_adj": True, "k_fixef": "nonnested", "G_adj": True},
 }
@@ -50,9 +53,12 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
         ``'ivregress'`` (``ivregress 2sls`` without ``small``),
         ``'ivregress_small'``, ``'xtpoisson'`` (``xtpoisson, fe`` with the
         default or ``vce(robust)`` variance, for ``sp.fepois``: no
-        finite-sample factor) or ``'fixest'``
-        (the backend default). Stata spellings with a ``stata_`` prefix are
-        accepted.
+        finite-sample factor), ``'poisson'`` (``poisson y x i.fe``, for
+        ``sp.fepois``: ``G/(G - 1)`` after ``vce(cluster g)`` and no factor
+        after the default variance; Stata's ``vce(robust)`` there carries
+        ``n/(n - 1)``, which is ``vcov={'CRV1': <a unique row id>}`` with
+        this preset) or ``'fixest'`` (the backend default). Stata spellings
+        with a ``stata_`` prefix are accepted.
     **overrides
         Any of pyfixest's switches (``k_adj``, ``k_fixef``, ``G_adj``,
         ``G_df``) to change on top of the preset.

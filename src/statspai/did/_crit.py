@@ -25,7 +25,9 @@ two event studies, t with ``N - K`` also under clustering for
 ``sp.ddd`` and ``sp.lp_did`` follow the same rule since 1.62 (owner
 decision 2026-12-23). ``crit_dist='residual'`` keeps t(N - K) under
 ``cluster=`` for the first and ``crit_dist='normal'`` the normal
-distribution for the second. ``lpdid`` itself is normal in one case,
+distribution for the second. So do ``sp.wooldridge_did`` (``'residual'``
+keeps t(N - K)) and ``sp.gardner_did(vce='stage2')`` (``'normal'``).
+``lpdid`` itself is normal in one case,
 regression adjustment (``rw`` with covariates), and so is ``sp.lp_did``.
 
 Callaway-Sant'Anna is not affected: R ``did`` and Stata ``csdid`` both

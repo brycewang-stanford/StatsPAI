@@ -17,6 +17,9 @@ quantity of every case, against R and against Stata separately.
 Result: against R every quantity of every case passes (T3). Against Stata
 every quantity passes except one posterior sd in ``ss6`` (``EXCEEDED``), so
 Stata ``causalimpact`` is a screen here, not a grade.
+
+``n_seasons`` / ``season_duration`` are in
+``test_causal_impact_bsts_seasonal.py``.
 """
 
 from __future__ import annotations

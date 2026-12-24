@@ -9,6 +9,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(drdid=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 STATA = pd.read_csv(FIX / "drdid_cluster_Stata.csv")
 CELLS = pd.read_csv(FIX / "drdid_cells_R.csv")

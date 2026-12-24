@@ -17,6 +17,8 @@ import pytest
 
 import statspai as sp
 
+from ._exact_derivs import hessian, maximise
+
 FIX = Path(__file__).parent / "_fixtures"
 REF = pd.read_csv(FIX / "discrete_hazard_stata.csv")
 REF["value"] = pd.to_numeric(REF["value"], errors="coerce")
@@ -84,6 +86,60 @@ def test_estimates(spec):
     else:
         assert table.loc["Pr(type2)", "estimate"] == pytest.approx(e["pr2"], rel=2e-6)
         assert table.loc["Pr(type1)", "se"] == pytest.approx(e["se_pr1"], rel=2e-5)
+
+
+def _likelihood(spec):
+    """The two likelihoods written out, in the order of the Stata estimates:
+    the coefficients of drug/x1, age/x2, log period and the constant, then
+    ``ln_varg``, or ``m2`` and ``logitp2``."""
+    kind, name = spec.split("_")
+    time, event, x, file = {
+        "cancer": ("studytime", "died", ["drug", "age"], "discrete_hazard_data.csv"),
+        "sim": ("weeks", "exit", ["x1", "x2"], "discrete_hazard_sim.csv"),
+        "gsim": ("gweeks", "gexit", ["x1", "x2"], "discrete_hazard_sim.csv"),
+    }[name]
+    d = pd.read_csv(FIX / file)
+    T, dead, X = d[time].to_numpy(int), d[event].to_numpy() == 1, d[x].to_numpy(float)
+    period = np.arange(1, T.max() + 1)
+    alive = period <= T[:, None]
+    logt = np.log(period)
+
+    def loglik(v):
+        hazard = np.exp(X @ v[:2] + v[3])[:, None] * np.exp(v[2] * logt)
+        after = (hazard * alive).sum(axis=1)  # integrated hazard at T
+        before = after - hazard[np.arange(len(T)), T - 1]
+        if kind == "gamma":
+            var = np.exp(v[4])
+
+            def surv(H):
+                return (1 + var * H) ** (-1 / var)
+
+        else:
+            p2 = 1 / (1 + np.exp(-v[5]))
+
+            def surv(H):
+                return (1 - p2) * np.exp(-H) + p2 * np.exp(-np.exp(v[4]) * H)
+
+        return np.log(np.where(dead, surv(before) - surv(after), surv(after))).sum()
+
+    return loglik
+
+
+@pytest.mark.parametrize("spec", list(TOL))
+def test_gap_is_the_numerical_derivatives_of_the_reference(spec):
+    """With exact derivatives of the likelihood written out here: it is
+    Stata's at Stata's estimates, Newton steps from there end at ours, and our
+    standard errors are those of its Hessian."""
+    loglik, b = _likelihood(spec), _want(spec, "b")
+    assert loglik(b.to_numpy()) == pytest.approx(_want(spec, "e")["ll"], rel=1e-12)
+    top = maximise(loglik, b.to_numpy())
+    se = np.sqrt(np.diag(np.linalg.inv(-hessian(loglik, top))))
+    fit = _fit(spec)
+    for j, term in enumerate(b.index):
+        eq, name = term.split(":")
+        key = TERMS.get(eq, TERMS.get(name, name))
+        assert abs(fit.params[key] - top[j]) < 1e-7 * se[j], term
+        assert fit.std_errors[key] == pytest.approx(se[j], rel=1e-7), term
 
 
 def test_zero_gamma_variance():

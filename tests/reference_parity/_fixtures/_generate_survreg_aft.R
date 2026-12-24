@@ -18,7 +18,8 @@ dists <- c("weibull", "exponential", "lognormal", "loglogistic")
 
 out <- list()
 for (d in dists) {
-  f <- survreg(Surv(time, status) ~ x1 + x2, data = df, dist = d)
+  f <- survreg(Surv(time, status) ~ x1 + x2, data = df, dist = d,
+               control = survreg.control(rel.tolerance = 1e-14, maxiter = 100))
   co <- coef(f)
   se <- sqrt(diag(vcov(f)))
   entry <- list(

@@ -31,7 +31,7 @@ from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
-from ._limited_dep_result import LimitedDepResult
+from ._limited_dep_result import LimitedDepResult, refer_to_t
 
 #: labels of the constants before 1.49
 _RETIRED = {"const": INTERCEPT, "select:const": f"select:{INTERCEPT}"}
@@ -53,6 +53,7 @@ def heckman(
     weights: Optional[str] = None,
     *,
     missing: MissingPolicy = "drop",
+    crit_dist: Optional[str] = None,
 ) -> CausalResult:
     """
     Heckman (1979) two-step selection model.
@@ -103,6 +104,11 @@ def heckman(
         'predictors': 'drop'}``: ``'response'`` is the outcome,
         ``'predictors'`` every other column the call uses (weights and
         cluster included), and a role left out is ``'drop'``.
+    crit_dist : {'normal', 't'}, optional
+        Reference distribution of the p-values and limits. ``'normal'``
+        (default) is Stata's ``heckman``; ``'t'`` is R ``sampleSelection``'s
+        rule for both methods, t with N minus the number of parameters (the
+        coefficients of the two equations, sigma and rho).
 
     Returns
     -------
@@ -154,8 +160,15 @@ def heckman(
         raise MethodIncompatibility(
             f"heckman: method must be 'twostep' or 'ml', got {method!r}."
         )
+    from ..core._reference_dist import pick_crit_dist
     from ..core._vcov_spec import parse_se_request
 
+    dist = pick_crit_dist(
+        crit_dist,
+        function="heckman",
+        default="normal",
+        t_rule="N minus the number of parameters, R's sampleSelection",
+    )
     se_req = parse_se_request(
         vce,
         cluster,
@@ -321,7 +334,7 @@ def heckman(
     se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
 
     if method == "ml":
-        return _heckman_ml_result(
+        res = _heckman_ml_result(
             data,
             y,
             x,
@@ -338,6 +351,9 @@ def heckman(
                 "sigma": np.sqrt(sigma2),
             },
         )
+        if dist == "t":
+            refer_to_t(res, res.n_obs - len(gamma) - (len(beta) - 1) - 2)
+        return res
 
     # Variable names
     # mills:lambda as Stata's heckman, twostep (``lambda (IMR)`` before 1.49)
@@ -434,6 +450,8 @@ def heckman(
         "y": y,
         "nobs": int(n_total),
     }
+    if dist == "t":
+        refer_to_t(res, n_total - len(gamma) - (len(beta) - 1) - 2)
     return attach_term_aliases(
         res,
         {**_RETIRED, "lambda (IMR)": "mills:lambda"},

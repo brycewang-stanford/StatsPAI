@@ -26,7 +26,7 @@
       "R": "4.5.2",
       "multimode": "1.5"
     },
-    "tolerance": "critical bandwidths 1e-5 abs (the stopping rule of bw.crit)",
+    "tolerance": "critical bandwidths 1e-6 rel",
     "sides": [
       "py",
       "R"
@@ -75,9 +75,10 @@
       "tests/reference_parity/test_np_semi_parity.py",
       "tests/reference_parity/_fixtures/np_semi_data.csv",
       "tests/reference_parity/_fixtures/np_semi_r.json",
-      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+      "tests/reference_parity/_fixtures/_generate_np_semi.R",
+      "tests/reference_parity/test_parts_m1_multi_parity.py"
     ],
-    "note": "np_semi_data.csv (80 synthetic rows). Local constant and local linear, two continuous regressors, given bandwidths. The default studentised statistic uses a sandwich variance where np uses an asymptotic formula, and is not compared; method='lavergne-vuong' is checked by enumeration."
+    "note": "np_semi_data.csv (80 synthetic rows). Local constant and local linear, two continuous regressors, given bandwidths. The default studentised statistic divides by a sandwich variance, rebuilt in R from npreg's own weights and equal to ours; npsigtest divides the same gradients by npreg's asymptotic standard errors; method='lavergne-vuong' is checked by enumeration."
   },
   "semipar": {
     "status": "bit-exact",
@@ -143,9 +144,10 @@
       "tests/reference_parity/_fixtures/np_semi_r.json",
       "tests/reference_parity/_fixtures/_generate_np_semi.R",
       "tests/reference_parity/_fixtures/np_semi_stata.json",
-      "tests/reference_parity/_fixtures/_generate_np_semi.do"
+      "tests/reference_parity/_fixtures/_generate_np_semi.do",
+      "tests/reference_parity/test_parts_m1_multi_parity.py"
     ],
-    "note": "np_semi_data.csv (80 synthetic rows). Ichimura: coefficients, variance, fits. Klein-Spady: coefficients, bandwidth and criterion, not the variance. sls reports a Hessian variance, a different quantity, not compared."
+    "note": "np_semi_data.csv (80 synthetic rows). Ichimura: coefficients, variance, fits. Klein-Spady: coefficients, bandwidth and criterion. np's Klein-Spady variance leaves out the projection of the regressors on the index, so it changes when a constant is added to a regressor (shown in the test); ours is the efficient information and is not np's. sls reports a Hessian variance, a different quantity, not compared."
   },
   "npshape": {
     "status": "aligned",

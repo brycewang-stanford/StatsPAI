@@ -30,12 +30,15 @@ replacement too, and a unit left without a same-arm neighbour gets
 estimate ``sigma^2(X_i)`` from the ``J`` nearest same-arm units with no
 such restriction, which is what ``sp.match`` does.
 
-Open item: ``Matching::Match(caliper=)`` drops the same five treated units
-and gives the same estimate, but its sample-ATT variance (0.29037 at
-caliper 0.01) is neither ours (0.30474) nor psmatch2's (0.31863), and the
-variants tried (same-arm pool restricted to matched units, the caliper
-applied to the same-arm search with three fallbacks) do not reproduce it.
-Matching is GPL-3 and is run as a black box only; the gap is unexplained.
+``Matching::Match(caliper=)`` drops the same treated units and gives the
+same estimate, but its sample-ATT variance is a third rule, read off by
+feeding it unit vectors as outcomes (the variance is a quadratic form in Y;
+Matching is GPL-3 and is run as a black box only): the caliper is applied to
+the same-arm search too, a unit with no same-arm unit inside it gets
+sigma^2 = 0, and the treated units the caliper dropped stay in both the sum
+and the divisor. The reported SE then moves with outcomes that are not in
+the estimate, so it is not the variance of that estimate (T4);
+``test_matching_caliper_se_counts_dropped_units`` rebuilds it.
 """
 
 from __future__ import annotations
@@ -50,6 +53,11 @@ import pytest
 
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
+
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None, match=None)
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 X = ["x1", "x2", "x3", "x4"]
@@ -252,6 +260,50 @@ def test_psmatch2_noreplacement_ai_se_draws_same_arm_without_replacement(df, sta
     rebuilt = np.sqrt(np.sum(c**2 * 0.5 * (y - self_y) ** 2))
     assert rebuilt == pytest.approx(ref["se"], rel=RTOL)
     assert abs(res.se / ref["se"] - 1) > 1e-3
+
+
+def _matching_caliper_se(y, t, x, w, caliper):
+    """The SE of ``Matching::Match(caliper=)``: see the module docstring."""
+    sigma2 = np.zeros(len(y))
+    for g in (0, 1):
+        arm = np.flatnonzero(t == g)
+        for i in arm:
+            pool = arm[arm != i]
+            d = np.abs(x[i] - x[pool])
+            if d.min() <= caliper:
+                sigma2[i] = 0.5 * (y[i] - y[pool[np.argmin(d)]]) ** 2
+    c = np.where(t == 1, 1.0, w)  # dropped treated units included
+    return np.sqrt(np.sum(c**2 * sigma2)) / np.sum(t == 1)
+
+
+@pytest.mark.parametrize("cal, tag", [(0.01, "0p01"), (0.005, "0p005")])
+def test_matching_caliper_se_counts_dropped_units(df, rref, cal, tag):
+    """T4: Matching::Match's caliper SE rebuilt from our matches."""
+    ref = rref[f"match_nn1_cal{tag}"]
+    res = _fit(df, caliper=cal)
+    md = res.matched_data
+    w = np.nan_to_num(md["_weight"].to_numpy(dtype=float))
+    rebuilt = _matching_caliper_se(
+        md["y"].to_numpy(), md["d"].to_numpy(), md["_pscore"].to_numpy(), w, cal
+    )
+    assert rebuilt == pytest.approx(ref["se"], rel=RTOL)
+    assert abs(res.se / ref["se"] - 1) > 1e-3
+
+
+def test_matching_caliper_se_moves_with_a_dropped_outcome(rref):
+    """Eleven units: the outcome of a dropped unit changes Match's SE only."""
+    toy = rref["toy_caliper"]
+    x, t = np.array(toy["x"]), np.array(toy["tr"])
+    assert toy["fit"]["dropped"] == toy["fit2"]["dropped"] == [4, 5, 6]
+    w = np.array([0, 0, 0, 0, 0, 0, 1.0, 2.0, 0, 0, 0])  # times used
+    for key, fit in (("y", "fit"), ("y2", "fit2")):
+        y = np.array(toy[key], dtype=float)
+        est = (y[:3].sum() - w @ y) / 3
+        assert est == pytest.approx(toy[fit]["est"], abs=1e-12)
+        rebuilt = _matching_caliper_se(y, t, x, w, toy["caliper"])
+        assert rebuilt == pytest.approx(toy[fit]["se"], rel=RTOL)
+    assert toy["fit2"]["est"] == toy["fit"]["est"]
+    assert toy["fit2"]["se"] > 10 * toy["fit"]["se"]
 
 
 def _same_arm_sigma2(y, t, ps, caliper):

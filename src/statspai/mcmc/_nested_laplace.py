@@ -213,7 +213,9 @@ class Explorer:
         V = V * np.where(np.abs(V).max(axis=0) == V.max(axis=0), 1.0, -1.0)
         return np.asarray(x), np.asarray(V / np.sqrt(ev))
 
-    def explore(self, strategy: str, step: Optional[float] = None) -> HyperGrid:
+    def explore(
+        self, strategy: str, step: Optional[float] = None, cutoff: float = 7.5
+    ) -> HyperGrid:
         d = self.model.d
         x, scale = self.mode()
         f0 = self.value(x)
@@ -239,20 +241,25 @@ class Explorer:
             np.zeros((0, d)), np.zeros(0), np.zeros(0), x, scale, up, down, 0.0, ""
         )
         hg.strategy = strategy
-        (self._ccd if strategy == "ccd" else self._grid)(hg, f0, step)
+        if strategy == "ccd":
+            self._ccd(hg, f0)
+        else:
+            self._grid(hg, f0, step, cutoff)
         return hg
 
-    def _grid(self, hg: HyperGrid, f0: float, step: Optional[float]) -> None:
+    def _grid(
+        self, hg: HyperGrid, f0: float, step: Optional[float], limit: float
+    ) -> None:
         d = hg.mode.size
         h = {1: 0.5, 2: 0.75}.get(d, 1.0) if step is None else float(step)
         axes: List[np.ndarray] = []
         drops: List[np.ndarray] = []
-        limit = 7.5
+        most = max(40, int(np.ceil(4.0 * np.sqrt(2.0 * limit) / h)))
         for k in range(d):
             nodes, vals = [0.0], [0.0]
             for sign in (1.0, -1.0):
                 j = 0
-                while j < 40:
+                while j < most:
                     j += 1
                     z: np.ndarray = np.zeros(d)
                     z[k] = sign * j * h
@@ -274,17 +281,13 @@ class Explorer:
             z = np.array([axes[k][ix[k]] for k in range(d)])
             if len(off) > 1 and drop <= limit + 4.0:
                 drop = f0 - self.value(hg.to_theta(z[None, :])[0])
-            table[ix] = -min(drop, 60.0)
+            table[ix] = -min(drop, 60.0 + limit)
             if drop <= limit:
                 keep_z.append(z)
                 keep_lp.append(f0 - drop)
         z = np.array(keep_z)
         lp = np.array(keep_lp)
-        # each half axis is stretched by its own factor; a node at zero
-        # belongs to both halves
-        jac = np.where(
-            z > 0, hg.up, np.where(z < 0, hg.down, 0.5 * (hg.up + hg.down))
-        ).prod(axis=1)
+        jac = _half_axes(hg, z)
         lw = lp + np.log(jac)
         tot = special.logsumexp(lw)
         hg.points, hg.log_post = hg.to_theta(z), lp
@@ -292,7 +295,7 @@ class Explorer:
         hg.log_marginal = float(tot + d * np.log(h) + np.linalg.slogdet(hg.scale)[1])
         hg.axes, hg.table, hg.strategy = axes, table, "grid"
 
-    def _ccd(self, hg: HyperGrid, f0: float, step: Optional[float]) -> None:
+    def _ccd(self, hg: HyperGrid, f0: float) -> None:
         d = hg.mode.size
         f = 1.1
         corners = np.array(np.meshgrid(*[[-1.0, 1.0]] * d)).reshape(d, -1).T
@@ -314,6 +317,13 @@ class Explorer:
         )
 
 
+def _half_axes(hg: HyperGrid, z: np.ndarray) -> np.ndarray:
+    """Volume factor of the map to ``theta``. Each half axis is stretched by
+    its own factor; a node at zero belongs to both halves."""
+    f = np.where(z > 0, hg.up, np.where(z < 0, hg.down, 0.5 * (hg.up + hg.down)))
+    return np.asarray(f.prod(axis=1))
+
+
 def hyper_sample(hg: HyperGrid) -> Tuple[np.ndarray, np.ndarray]:
     """A dense weighted sample of ``theta``: a fine mesh of the grid in which
     the log density is interpolated, or quasi-random draws of the
@@ -325,14 +335,17 @@ def hyper_sample(hg: HyperGrid) -> Tuple[np.ndarray, np.ndarray]:
         m = {1: 2001, 2: 161, 3: 49}.get(d, 21)
         fine, frac = [], []
         for a in hg.axes:
-            g = np.linspace(a[0], a[-1], m)
+            # subdivide the intervals of the grid: zero, where the two halves
+            # of an axis meet, stays a node
+            parts = max(4, int(np.ceil((m - 1) / (len(a) - 1))))
+            g = np.linspace(a[0], a[-1], (len(a) - 1) * parts + 1)
+            g[np.abs(g) < 1e-9 * (a[1] - a[0])] = 0.0
             fine.append(g)
             frac.append((g - a[0]) / (a[1] - a[0]))
         coords = np.array(np.meshgrid(*frac, indexing="ij")).reshape(d, -1)
         lp = ndimage.map_coordinates(hg.table, coords, order=3, mode="nearest")
         z = np.array(np.meshgrid(*fine, indexing="ij")).reshape(d, -1).T
-        jac = np.where(z >= 0, hg.up, hg.down).prod(axis=1)
-        w = np.exp(lp - lp.max()) * jac
+        w = np.exp(lp - lp.max()) * _half_axes(hg, z)
     else:
         from scipy.stats import qmc
 
@@ -498,6 +511,8 @@ def latent_marginals(
                 d = np.exp(g - g.max())
                 f[j] += w[k] * d / (d.sum() * (x[j, 1] - x[j, 0]))
     marg = _finish(x, f)
+    # the mixture's own moments; those of the curve stop at 7 sds
+    marg.mean[plain], marg.sd[plain] = mix_m[plain], mix_s[plain]
     return LatentFit(marg, eta_m, eta_v, mean, sd)
 
 

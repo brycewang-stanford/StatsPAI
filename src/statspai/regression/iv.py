@@ -103,6 +103,7 @@ def _k_class_fit(
     cluster: Optional[pd.Series] = None,
     hac: Optional[Tuple[str, int]] = None,
     tall: Optional[TallGram] = None,
+    psd_correct: bool = True,
 ) -> Dict[str, Any]:
     """
     K-class IV estimator.
@@ -215,7 +216,7 @@ def _k_class_fit(
     # at κ = 1 (2SLS), but a ~0.05% finite-sample gap to both references.
     AX = PX
     if cluster is not None:
-        var_cov = _cluster_cov(AX, None, residuals, XAX_inv, cluster)
+        var_cov = _cluster_cov(AX, None, residuals, XAX_inv, cluster, psd_correct)
     elif robust == "hac":
         var_cov = _hac_cov(AX, residuals, XAX_inv, hac, n, k)
     elif robust != "nonrobust":
@@ -224,7 +225,7 @@ def _k_class_fit(
         sigma2 = np.sum(residuals**2) / (n - k)
         var_cov = sigma2 * XAX_inv
 
-    std_errors = np.sqrt(np.maximum(np.diag(var_cov), 0))
+    std_errors = _se_from_cov(var_cov, psd_correct)
 
     # --- Model diagnostics ---
     y_bar = np.mean(y)
@@ -788,6 +789,7 @@ def _jive_fit(
     Z: np.ndarray,
     robust: str = "nonrobust",
     cluster: Optional[pd.Series] = None,
+    psd_correct: bool = True,
 ) -> Dict[str, Any]:
     """
     Jackknife IV Estimator (JIVE1).
@@ -859,7 +861,7 @@ def _jive_fit(
     # identity bread they return the (scaled) meat M.
     eye_k = np.eye(k)
     if cluster is not None:
-        meat = _cluster_cov(X_hat_jive, None, residuals, eye_k, cluster)
+        meat = _cluster_cov(X_hat_jive, None, residuals, eye_k, cluster, psd_correct)
     elif robust in ("hc2", "hc3"):
         raise MethodIncompatibility(
             f"robust={robust!r} is not available with method='jive': the "
@@ -875,7 +877,7 @@ def _jive_fit(
         meat = sigma2 * (X_hat_jive.T @ X_hat_jive)
     var_cov = _as_float_array(A_inv @ meat @ A_inv.T)
 
-    std_errors = np.sqrt(np.maximum(np.diag(var_cov), 0))
+    std_errors = _se_from_cov(var_cov, psd_correct)
 
     # Diagnostics
     y_bar = np.mean(y)
@@ -1208,7 +1210,7 @@ def _psd_project(V: np.ndarray) -> np.ndarray:
     finite samples; ``fixest`` zeroes the negative eigenvalues, as here.
     ``ivreg2`` 4.1.12 reports the raw matrix instead (pinned in
     ``tests/reference_parity/test_vce_menu_parity.py``), which is what
-    ``sp.ivreg`` returns.
+    ``sp.ivreg`` and ``sp.iv(psd_correct=False)`` return.
     """
     V = 0.5 * (V + V.T)
     evals, evecs = np.linalg.eigh(V)
@@ -1322,6 +1324,7 @@ def _cluster_cov(
     residuals: np.ndarray,
     bread: np.ndarray,
     cluster: Any,
+    psd_correct: bool = True,
 ) -> np.ndarray:
     r"""Cluster-robust (one-way or multiway) IV variance.
 
@@ -1372,9 +1375,29 @@ def _cluster_cov(
     # to about three digits.)
     assert g_min is not None  # d >= 1 always makes a one-way pass
     V = (g_min / (g_min - 1)) * ((n - 1) / max(n - k, 1)) * V
-    if d > 1:
+    if d > 1 and psd_correct:
         V = _psd_project(V)
     return _as_float_array(V)
+
+
+def _se_from_cov(V: np.ndarray, psd_correct: bool = True) -> np.ndarray:
+    """Standard errors of a covariance matrix.
+
+    Under ``psd_correct=False`` a multiway matrix can have a negative
+    variance; it is missing (as in ``ivreg2``), not zero.
+    """
+    d = np.diag(V)
+    if psd_correct:
+        return np.asarray(np.sqrt(np.maximum(d, 0)))
+    if (d < 0).any():
+        warnings.warn(
+            "iv: the multiway cluster covariance has negative variances "
+            f"({int((d < 0).sum())} of {len(d)}); their standard errors are "
+            "missing. psd_correct=True (the default) projects the matrix.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return np.asarray(np.sqrt(np.where(d < 0, np.nan, d)))
 
 
 def _sargan_test(
@@ -1903,6 +1926,9 @@ class IVRegression(BaseModel):
             - ``alpha`` (float, default 0.05): significance level of the
               reported confidence intervals.
             - ``gmm_vcov`` (str, default 'sandwich'): ``method='gmm'`` only.
+            - ``psd_correct`` (bool, default True): project a multiway
+              cluster covariance on the positive semi-definite cone; see
+              :func:`statspai.iv`.
             - ``wmatrix`` ({'robust', 'unadjusted', 'cluster', 'hac'}),
               ``hac_lags`` (int >= 1) and ``hac_kernel`` ({'bartlett',
               'parzen', 'quadraticspectral'}): ``method='gmm'`` only; the
@@ -1948,6 +1974,14 @@ class IVRegression(BaseModel):
                     "valid": ["sandwich", "efficient"],
                 },
             )
+        psd_correct = kwargs.pop("psd_correct", True)
+        if not isinstance(psd_correct, (bool, np.bool_)):
+            raise MethodIncompatibility(
+                f"iv: psd_correct must be True or False, got {psd_correct!r}.",
+                recovery_hint="True (default) projects a multiway cluster "
+                "covariance; False reports the raw matrix, as ivreg2.",
+            )
+        psd_correct = bool(psd_correct)
         gmm_tol = kwargs.pop("gmm_tol", None)
         gmm_max_iter = kwargs.pop("gmm_max_iter", None)
         if (gmm_tol, gmm_max_iter) != (None, None) and not self._iterate_gmm:
@@ -2310,6 +2344,7 @@ class IVRegression(BaseModel):
                     else None
                 ),
                 tall=tall,
+                psd_correct=psd_correct,
             )
 
         elif method == "gmm":
@@ -2343,6 +2378,7 @@ class IVRegression(BaseModel):
                 Z_fit,
                 robust=robust,
                 cluster=cluster_var,
+                psd_correct=psd_correct,
             )
 
         if sw is not None:
@@ -2382,6 +2418,8 @@ class IVRegression(BaseModel):
             "cluster": cluster,
             "alpha": alpha,
         }
+        if isinstance(cluster, (list, tuple)) and len(cluster) > 1:
+            model_info["psd_correct"] = psd_correct
         if method == "gmm":
             # robust= / cluster= choose the weight matrix, gmm_vcov the
             # variance: the default 'nonrobust' still reports a sandwich
@@ -3749,6 +3787,35 @@ def _restore_term_names(result: Any, shown: Optional[Dict[str, str]]) -> None:
                 continue
 
 
+def _apply_crit_dist(
+    result: EconometricResults, crit_dist: Optional[str], small: bool = True
+) -> None:
+    """Honour ``crit_dist=``: ``'t'`` or ``'normal'`` p-values and limits.
+
+    ``'t'`` is what a ``small=True`` fit reports already (``t(G_min - 1)``
+    when clustered, else ``t(N - K)``); ``'normal'`` keeps its standard
+    errors and refers them to the normal distribution.
+    """
+    if crit_dist is None:
+        return
+    if crit_dist not in ("t", "normal"):
+        raise MethodIncompatibility(
+            f"iv: crit_dist must be 't' or 'normal', got {crit_dist!r}.",
+            recovery_hint="'t' refers the statistics to t(G - 1) or t(N - K); "
+            "'normal' to the normal distribution.",
+        )
+    if crit_dist == "t":
+        if not small:
+            raise MethodIncompatibility(
+                "iv: small=False is normal inference; crit_dist='t' contradicts it.",
+                recovery_hint="Drop small=False (ivreg2 ..., small), or crit_dist=.",
+            )
+        return
+    result.data_info["inference"] = "z"
+    result.data_info.pop("df_inference", None)
+    result._compute_statistics()
+
+
 def _apply_small(
     result: EconometricResults, small: bool, method: str, absorbed: bool
 ) -> None:
@@ -3783,9 +3850,9 @@ def _ivregress_large_sample(result: EconometricResults, method: str) -> None:
     """
     if method == "igmm":
         method = "gmm"
-    if method not in ("2sls", "tsls", "iv", "liml", "gmm"):
+    if method not in ("2sls", "tsls", "iv", "liml", "fuller", "gmm"):
         raise MethodIncompatibility(
-            "small=False reproduces ivregress for 2SLS, LIML and GMM; "
+            "small=False reproduces ivregress / ivreg2 for 2SLS, LIML, Fuller and GMM; "
             f"got method={method!r}.",
             recovery_hint="Use small=True (the default) for other estimators.",
         )
@@ -3795,11 +3862,9 @@ def _ivregress_large_sample(result: EconometricResults, method: str) -> None:
     robust = str(mi.get("robust", "nonrobust")).lower()
     n_cl = mi.get("n_clusters")
     if isinstance(n_cl, list):
-        raise MethodIncompatibility(
-            "small=False is defined for one-way clustering (ivregress); "
-            "multiway clustering follows ivreg2's small-sample convention.",
-            recovery_hint="Drop small=False, or cluster on one variable.",
-        )
+        # ivreg2 ..., cluster(a b) without small: no factor on the matrix;
+        # with small it is the one of the smallest dimension
+        n_cl = min(n_cl)
     if n_cl is not None:
         g = int(n_cl)
         factor = (df_resid / (n - 1)) * ((g - 1) / g)
@@ -4054,7 +4119,8 @@ def iv(
         ``["county", "ym"]`` or the fixest spelling ``"county + ym"`` —
         select multiway clustering (Cameron, Gelbach & Miller 2011), with
         ``ivreg2``'s single ``G_min`` finite-sample factor and a PSD
-        projection.
+        projection (``psd_correct=False`` leaves the projection out, as
+        ``ivreg2`` does).
     fuller_alpha : float, default 1.0
         Fuller modification constant (only used when ``method='fuller'``).
     absorb : str or list of str, optional
@@ -4156,6 +4222,33 @@ def iv(
         time and make sure no period is missing (Stata's ``tsset`` is not
         consulted). ``cluster=`` is refused with ``wmatrix='hac'``.
 
+        ``psd_correct`` (bool, default True) applies to multiway
+        clustering. The inclusion-exclusion matrix can have negative
+        eigenvalues; ``True`` sets them to zero (Cameron, Gelbach and
+        Miller 2011; fixest and reghdfe do the same), ``False`` reports the
+        raw matrix, as ``ivreg2 ..., cluster(a b)``. A negative variance is
+        then a missing standard error. The two are identical when the
+        matrix is positive semi-definite.
+
+        ``crit_dist`` ({'t', 'normal'}, optional) is the reference
+        distribution of the p-values and limits. Default: Student t under
+        ``small=True`` (``t(G - 1)`` when clustered, with the smallest
+        ``G`` under multiway clustering), the normal under
+        ``small=False``. ``'normal'`` keeps the small-sample standard
+        errors and uses the normal.
+
+        Two-way clustering, by program (``sp.iv`` / ``sp.ivreg`` give the
+        same numbers under the same arguments):
+
+        - ``ivreg2, cluster(a b) small`` and ``ivreghdfe, cluster(a b)``
+          (with ``absorb=``): ``psd_correct=False, crit_dist='t'``;
+        - ``ivreg2, cluster(a b)``: ``psd_correct=False, small=False``;
+        - R ``fixest``, ``cluster = ~a + b``: ``psd_correct=True,
+          crit_dist='t'`` (the ``sp.iv`` default);
+        - the ``sp.ivreg`` default is the first of these
+          (``psd_correct=False``; through 1.61 with normal p-values and
+          limits, which ``crit_dist='normal'`` gives).
+
         ``gmm_tol`` (float, default 1e-10) and ``gmm_max_iter`` (int,
         default 300) are the stopping rule of ``method='igmm'``: the
         largest change of the coefficients between two steps, measured in
@@ -4250,6 +4343,7 @@ def iv(
         kwargs["weights"] = weights
     if weights_as is not None:
         kwargs["weights_as"] = weights_as
+    crit_dist = kwargs.pop("crit_dist", None)
     absorb_terms = _normalise_absorb(absorb)
     if absorb_terms:
         if formula is None or data is None:
@@ -4283,6 +4377,7 @@ def iv(
     if _model_sink is not None:
         _model_sink.append(model)
     _apply_small(_result, small, str(method).lower(), bool(absorb_terms))
+    _apply_crit_dist(_result, crit_dist, small)
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
@@ -4313,6 +4408,23 @@ def iv(
 # ====================================================================== #
 #  Legacy alias (backward compatibility)
 # ====================================================================== #
+
+
+def _replace_vcov(result: EconometricResults, out: Dict[str, Any]) -> pd.Series:
+    """Put the covariance ``out`` of a refit helper in ``result``.
+
+    Joint tests and ``lincom`` read ``data_info['var_cov']``. Through 1.61
+    only the standard errors were replaced, so after CR2 / CR3 and Conley
+    they used the covariance of the first fit. Returns the standard errors
+    in the order of ``result.params``.
+    """
+    names = list(result.params.index)
+    at = [list(out["var_names"]).index(name) for name in names]
+    vcov = np.asarray(out["vcov"], dtype=float)[np.ix_(at, at)]
+    se = out["std_errors"].reindex(names)
+    result.std_errors = se
+    result.data_info = dict(result.data_info, var_cov=vcov)
+    return cast(pd.Series, se)
 
 
 #: vce sentinels (case-insensitive) selecting the IV wild cluster bootstrap.
@@ -4444,7 +4556,13 @@ def ivreg(
         factor, z / chi2).
     **kwargs
         Passed to :func:`statspai.iv` (``weights=``, ``absorb=``,
-        ``method=`` ...).
+        ``method=`` ...). With two cluster variables this function reports
+        the raw inclusion-exclusion matrix, as ``ivreg2`` does, and
+        ``t(G_min - 1)`` p-values and limits, as ``ivreg2, small``,
+        ``ivreghdfe`` and ``fixest`` do (normal through 1.61, which
+        ``crit_dist='normal'`` gives);
+        ``psd_correct=True`` projects the matrix as ``fixest`` and
+        ``sp.iv`` do; ``small=False`` is ``ivreg2`` without ``small``.
 
     Returns
     -------
@@ -4543,10 +4661,16 @@ def ivreg(
         "conley",
         "jackknife",
     )
-    if small is not True and (_special_se or isinstance(cluster, (list, tuple))):
+    if _special_se and "crit_dist" in kwargs:
+        raise MethodIncompatibility(
+            f"ivreg: crit_dist= is not available with vce={se_kw!r}, which "
+            "brings its own reference distribution.",
+            recovery_hint="Drop crit_dist=, or use robust= / cluster=.",
+        )
+    if small is not True and _special_se:
         raise MethodIncompatibility(
             "ivreg: small=False is defined for the conventional, robust and "
-            "one-way clustered variances (ivregress).",
+            "clustered variances (ivregress, ivreg2).",
             recovery_hint="Drop small=False for this standard-error choice.",
         )
 
@@ -4617,11 +4741,11 @@ def ivreg(
             "ci_boot"
         ]
         base.model_info = dict(base.model_info)
-        # These SEs replace the fitted ones and their p-values are normal;
-        # mark the fit so conf_int() / tidy() / sp.test use z as well.
+        # The other coefficients keep the t(G - 1) p-values of the clustered
+        # fit, so conf_int() / tidy() keep its critical values as well
+        # (through 1.61 their limits were normal next to t p-values).
         base.data_info = dict(
             base.data_info,
-            inference="z",
             stored_ci={
                 "alpha": 0.05,
                 "method": "WRE wild cluster bootstrap confidence set",
@@ -4670,8 +4794,7 @@ def ivreg(
         from statspai.inference.iv_wild import iv_cr_vcov
 
         cr = iv_cr_vcov(base, data, cluster, kind=kind)
-        se = cr["std_errors"].reindex(base.params.index)
-        base.std_errors = se
+        se = _replace_vcov(base, cr)
         # t(G - 1), the reference the one-way cluster variance of this
         # function already uses (ivregress, small); normal through 1.36.0.
         from statspai.inference.jackknife import set_cluster_t_inference
@@ -4708,12 +4831,11 @@ def ivreg(
         from statspai.inference.iv_wild import iv_conley_vcov
 
         cv = iv_conley_vcov(base, data, conley_lat, conley_lon, conley_cutoff)
-        se = cv["std_errors"].reindex(base.params.index)
-        base.std_errors = se
+        se = _replace_vcov(base, cv)
         z = base.params / se
         base.tvalues = z
         base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
-        crit = _stats.norm.ppf(0.975)
+        crit = _stats.norm.ppf(1 - base.alpha / 2)
         base.conf_int_lower = base.params - crit * se
         base.conf_int_upper = base.params + crit * se
         base.model_info = dict(base.model_info)
@@ -4726,45 +4848,14 @@ def ivreg(
         _attach_weak_id(_models, base, augmented_diagnostics)
         return base
 
-    # Two-way clustering: ``cluster=["firm", "year"]`` runs 2SLS once (clustered
-    # on the first dimension to populate the IV structure) then overrides the
-    # variance with the two-way IV sandwich (matches Stata `ivreg2, cluster(a b)
-    # small`).
-    if isinstance(cluster, (list, tuple)) and len(cluster) == 2:
-        _two_sls_only("two-way clustering")
-        c1, c2 = cluster
-        base = iv(
-            _model_sink=_models,
-            formula=formula,
-            data=data,
-            robust="nonrobust",
-            cluster=c1,
-            method="2sls",
-            **kwargs,
-        )
-        from statspai.inference.iv_wild import iv_twoway_vcov
-
-        tw = iv_twoway_vcov(base, data, c1, c2)
-        from scipy import stats as _stats
-
-        se = tw["std_errors"].reindex(base.params.index)
-        base.std_errors = se
-        z = base.params / se
-        base.tvalues = z
-        base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
-        crit = _stats.norm.ppf(0.975)
-        base.conf_int_lower = base.params - crit * se
-        base.conf_int_upper = base.params + crit * se
-        base.model_info = dict(base.model_info)
-        # These SEs replace the fitted ones and their p-values are normal;
-        # mark the fit so conf_int() / tidy() / sp.test use z as well.
-        base.data_info = dict(base.data_info, inference="z")
-        base.model_info["vcov_type"] = "two-way cluster (CGM 2011)"
-        base.model_info["cluster"] = list(cluster)
-        base.model_info["n_clusters1"] = tw["n_clusters1"]
-        base.model_info["n_clusters2"] = tw["n_clusters2"]
-        _attach_weak_id(_models, base, augmented_diagnostics)
-        return base
+    # Two-way clustering: the raw matrix unless psd_correct= says otherwise.
+    # Standard errors, p-values and limits are those of ``ivreg2 ...,
+    # cluster(a b) small``, whose reference is t(min(G1, G2) - 1). The
+    # p-values and limits were normal through 1.61, which neither ivreg2 nor
+    # fixest reports with this standard error; crit_dist="normal" gives them.
+    _two_way = isinstance(cluster, (list, tuple)) and len(cluster) == 2
+    if _two_way:
+        kwargs.setdefault("psd_correct", False)
 
     if isinstance(se_kw, str):
         # Name the variances this function adds (CR2 / CR3 / wild / Conley,
@@ -4790,7 +4881,18 @@ def ivreg(
         function="ivreg",
         # ``iv_diag`` used to be listed here and then dropped downstream
         # without effect; it is rejected until implemented.
-        known=("method", "alpha", "weights", "weights_as", "hac_lags", "hac_kernel"),
+        known=(
+            "method",
+            "alpha",
+            "weights",
+            "weights_as",
+            "hac_lags",
+            "hac_kernel",
+            "psd_correct",
+            "crit_dist",
+            "fuller_alpha",
+            "absorb",
+        ),
     )
     result = iv(
         formula=formula,
@@ -4801,5 +4903,10 @@ def ivreg(
         small=small,
         **kwargs,
     )
+    if _two_way:
+        n1, n2 = result.model_info["n_clusters"]
+        result.model_info["vcov_type"] = "two-way cluster (CGM 2011)"
+        result.model_info["n_clusters1"] = n1
+        result.model_info["n_clusters2"] = n2
     _attach_weak_id(_models, result, augmented_diagnostics)
     return result

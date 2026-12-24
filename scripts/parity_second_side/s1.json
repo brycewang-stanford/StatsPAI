@@ -1,0 +1,942 @@
+{
+ "moran": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatgsa, moran twotail (sg162, STB-60, Pisati), Stata 18",
+  "worst": 5.5e-10,
+  "compares": "I, expectation, sd, z, two-sided p (randomisation)",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_global_statistics_match_spatgsa"
+ },
+ "geary": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatgsa, geary twotail (sg162, STB-60, Pisati), Stata 18",
+  "worst": 5.5e-10,
+  "compares": "C, expectation, sd, |z|, two-sided p; Stata signs z as (C - 1) / sd, sp as spdep",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_global_statistics_match_spatgsa"
+ },
+ "getis_ord_g": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatgsa, go twotail (sg162, STB-60, Pisati), Stata 18",
+  "worst": 5.5e-10,
+  "compares": "G, expectation, sd, z, two-sided p (binary weights)",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_global_statistics_match_spatgsa"
+ },
+ "moran_local": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "spatlsa, moran twotail (sg162, STB-60, Pisati), Stata 18",
+  "worst": 7.2e-15,
+  "compares": "I_i, expectation, sd, z, p at 100 places",
+  "reason": "spatlsa uses the moments under total randomisation; the default here is the conditional null of current spdep. The I_i agree either way.",
+  "switch": "conditional=False",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_local_moran_matches_spatlsa"
+ },
+ "getis_ord_local": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatlsa, go1 go2 (sg162, STB-60, Pisati), Stata 18",
+  "worst": 5.2e-13,
+  "compares": "G_i and G_i*: statistic, expectation, sd, z at 100 places",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_local_g_matches_spatlsa"
+ },
+ "lm_tests": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatdiag (sg162, STB-60, Pisati), Stata 18; estat moran, Stata 18",
+  "worst": 8e-14,
+  "compares": "LM and robust LM tests for error and lag with p-values; estat moran's chi-squared is LM_err. SARMA is not in either",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_lm_tests_match_spatdiag_and_estat_moran"
+ },
+ "moran_residuals": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "spatdiag (sg162, STB-60, Pisati), Stata 18",
+  "worst": 3.1e-06,
+  "compares": "z and p of residual Moran's I",
+  "reason": "spatdiag puts tr(QQ) where the variance of I needs tr(Q (X'X)^-1 X'W'X), Q = (X'X)^-1 X'WX. Doing the same reproduces its z to 1e-10; the unmodified variance agrees with spdep.",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_moran_residuals_and_spatdiag"
+ },
+ "spatial_correlogram": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatcorr, bands() twotail [geary] (sg162, STB-60, Pisati), Stata 18",
+  "worst": 3.7e-08,
+  "compares": "Moran and Geary correlograms (statistic, expectation, sd, |z|, p) where distance bands coincide with contiguity orders: lattice orders 1-2, line orders 1-5",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_correlogram_matches_spatcorr"
+ },
+ "impacts": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spregress, ml dvarlag() + estat impact, Stata 18",
+  "worst": 3.3e-08,
+  "compares": "average direct, indirect and total effects of a SAR fit; standard errors (simulated here, delta method in Stata) are not compared",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_impacts_match_estat_impact"
+ },
+ "spautolm": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "spregress, ml errorlag(), Stata 18",
+  "worst": 4.2e-08,
+  "compares": "SAR family: coefficients, lambda, sigma2, log likelihood and all SEs. CAR and SMA are not in Stata",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_spautolm_matches_spregress_errorlag",
+  "switch": "information=\"observed\"",
+  "reason": "spregress reports the inverse of the full observed information; the default, as R spatialreg, the coefficients' covariance at the estimated lambda."
+ },
+ "slx": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "regress on x and spgenerate W*x, Stata 18",
+  "worst": 1.2e-15,
+  "compares": "coefficients and standard errors",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_slx_matches_regress_on_lagged_regressors"
+ },
+ "spatial_hettest": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "composed: spregress, ml + regress of squared filtered residuals, Stata 18",
+  "worst": 3.7e-08,
+  "compares": "studentised and score statistics after SAR and SEM, default and named variables",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_hettest_matches_the_auxiliary_regression"
+ },
+ "spatial_did": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "reghdfe y d wd, absorb(unit time), SSC",
+  "worst": 1.7e-14,
+  "compares": "direct, spillover and covariate coefficients, SEs, p-values and limits; unit, region and robust variances",
+  "reason": "The default small-sample factor counts the slopes only and the reference distribution is normal; reghdfe also counts the absorbed effects that are not nested in the clusters (0.85% with unit clusters, 9.5% for robust SEs) and uses t.",
+  "switch": "parity=\"stata\"",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_spatial_did_matches_reghdfe"
+ },
+ "knn_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spwmatrix gecon, knn(4) cart (Jeanty, SSC)",
+  "worst": null,
+  "compares": "0/1 matrix, 120 points",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_knn_weights_match_spwmatrix"
+ },
+ "distance_band": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spatwmat, band() binary (sg162, STB-60, Pisati), Stata 18; spmatrix create idistance, vtruncate(), Stata 18",
+  "worst": 4.6e-16,
+  "compares": "binary and inverse-distance matrices, 120 points",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_distance_band_matches_spatwmat_and_spmatrix"
+ },
+ "queen_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spmatrix create contiguity, first, Stata 18",
+  "worst": null,
+  "compares": "0/1 matrix, 49 Columbus polygons",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_queen_weights_match_spmatrix_contiguity"
+ },
+ "rook_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spmatrix create contiguity, rook, Stata 18",
+  "worst": null,
+  "compares": "0/1 matrix, 49 Columbus polygons",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_rook_weights_match_spmatrix_contiguity"
+ },
+ "kernel_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "composed: kdensity, kernel(gaussian | biweight | triangle) at one point, Stata 18",
+  "worst": 0.0,
+  "compares": "fixed-bandwidth weights at four distances, scaled to K(0) = 1; Stata has no command for kernel weight matrices, adaptive bandwidths are not compared",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_kernel_weights_match_kdensity_kernels"
+ },
+ "read_gal": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spwmatrix import using file.gal (Jeanty, SSC)",
+  "worst": null,
+  "compares": "the matrix read from the same file",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_read_gal_matches_spwmatrix_import"
+ },
+ "read_gwt": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spwmatrix gecon, wtype(inv) xport(, gwt) (Jeanty, SSC)",
+  "worst": 4.7e-07,
+  "compares": "records written by Stata, read here, against the matrix in Stata; the file has seven digits and no GeoDa header (the test adds it; without it sp.read_gwt raises)",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_read_gwt_reads_what_spwmatrix_writes"
+ },
+ "gwr": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "gwr, bandwidth() (sg95, STB-46, Pearce)",
+  "worst": 1.4e-13,
+  "compares": "local coefficients at 159 points, same bandwidth",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_gwr_matches_gwr",
+  "switch": "kernel=\"gaussian_unscaled\"",
+  "reason": "gwr writes the Gaussian kernel as exp(-(d/b)^2); the default is exp(-(d/b)^2 / 2), as R GWmodel and mgwr."
+ },
+ "gwr_bandwidth": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "gwr (sg95, STB-46) and its leave-one-out score rebuilt with regress, Stata 18",
+  "worst": 5.7e-07,
+  "compares": "CV-optimal Gaussian bandwidth and the CV score at three bandwidths",
+  "reason": "gwr's own search stops after a few steps at 150.3, where its score is 0.17% above the minimum; minimising the same score with regress in Stata gives our bandwidth to 6e-7.",
+  "evidence": "tests/reference_parity/test_side_s1_spatial_parity.py::test_gwr_bandwidth_matches_the_minimum_of_the_cv_score",
+  "switch": "kernel=\"gaussian_unscaled\""
+ },
+ "rdplot": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "rdplot, genvars ci(95) (rdrobust 11.1.1), Stata 18",
+  "worst": 7.3e-08,
+  "compares": "eight bin selectors, custom h / kernel / bins, one and two covariates, weights: numbers of bins, polynomial coefficients, per bin N, midpoint, means, SE and limits",
+  "reason": "Stata cuts quantile-spaced bins at pctile's quantiles and ends the innermost two at the cutoff; with covs() its bin errors are the spread of fitted values without residuals; a bin with one observation has a missing error, not zero. The default follows R's rdplot in all of these.",
+  "switch": "parity=\"stata\"",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdplot_matches_rdplot"
+ },
+ "rdpower": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdpow 3.0 (rdpackages), Stata 18",
+  "worst": 3.7e-08,
+  "compares": "data mode: robust SE and power at tau = 1, 3, 5",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdpower_matches_rdpow"
+ },
+ "rdsampsi": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdsampsi 3.0 (rdpackages), Stata 18",
+  "worst": null,
+  "compares": "data mode: sample sizes on each side and in total at tau = 1, 3, 5 (integers, equal)",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdsampsi_matches_rdsampsi"
+ },
+ "rdbalance": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdrobust 11.1.1, Stata 18",
+  "worst": 1.8e-07,
+  "compares": "estimate, robust SE, p and limits for three covariates, selected and fixed bandwidth",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdbalance_matches_rdrobust"
+ },
+ "rdbwsensitivity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdrobust 11.1.1, h(), Stata 18",
+  "worst": 3.5e-07,
+  "compares": "estimate, robust SE, p and limits on a given and an automatic grid",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdbwsensitivity_matches_rdrobust"
+ },
+ "rdsummary": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdrobust, rdbwselect 11.1.1, rddensity 3.0, rdpow 3.0, rdhonest 0.2, Stata 18",
+  "worst": 8.5e-07,
+  "compares": "headline, balance, bandwidth table, ten selectors, density test, power, honest estimate and bias; rdhonest's nearest-neighbour SE as in rd_bias_aware_fuzzy",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdsummary_matches_the_commands_it_calls"
+ },
+ "rd_flex": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "regress residuals + rdrobust 11.1.1, Stata 18",
+  "worst": 1.9e-08,
+  "compares": "linear learner, full sample and five shared folds: estimate, SE, p, limits",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rd_flex_matches_rdrobust_on_residuals"
+ },
+ "rd_distributional_design": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdrobust, h() [p(1) deriv(1)] 11.1.1, Stata 18",
+  "worst": 2.9e-13,
+  "compares": "jump and kink of the CDF at five quantiles, two bandwidths and kernels",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rd_distributional_design_matches_rdrobust"
+ },
+ "rd_multi_extrapolate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdrobust 11.1.1 + regress / lincom; lprobust, covgrid (nprobust), Stata 18",
+  "worst": 7.4e-08,
+  "compares": "effects at five cutoffs and the linear, weighted and cubic regressions on them (prediction, SE, average); constant-bias estimator with two groups at h = 0.35 (4.5e-15)",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rd_multi_extrapolate_matches_rdrobust_then_regress"
+ },
+ "rdhte_lincom": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdhte 0.2.1 + rdhte_lincom 0.2.0 (rdpackages), Stata 18",
+  "worst": 6.2e-09,
+  "compares": "linear combination after subgroup and continuous rdhte: estimate, p, limits; the fits' coefficients and covariance",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rdhte_lincom_matches_rdhte_lincom"
+ },
+ "rd_bias_aware_fuzzy": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "rdhonest 0.2, m() h() kernel() (Armstrong, Kolesar and coauthors), Stata 18",
+  "worst": 0.012,
+  "compares": "estimate, worst-case bias, first stage (1e-10); SE and limits; rule-of-thumb bounds; the RDHonest part only, the Anderson-Rubin type set has no Stata command",
+  "reason": "rdhonest gives the units ranked second and third from the top of each side one and two neighbours instead of three in the nearest-neighbour variance (SE off by 1.2%). Repeating that reproduces its SE to 1e-9; RDHonest in R agrees with the unmodified one. At the selected bandwidth (2.8e-6 apart) the criterion is no lower in Stata.",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rd_bias_aware_fuzzy_matches_rdhonest"
+ },
+ "rd2d": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rd2d, rd2d_dist (rdpackages), Stata 18",
+  "worst": 5.9e-11,
+  "compares": "location (default, user h, clusters, derivative, Gaussian, fuzzy with ITT and first stage) and distance fits: estimates, SEs, t, p, limits, bandwidths, counts, covariance. The bandwidth rd2d chooses with clusters under the joint fit ignores clusters on both sides of the boundary, and rd2d_dist's ignores clusters; compared at fitmethod(separate) or a given h",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rd2d_matches_rd2d"
+ },
+ "rd_diff_in_disc": {
+  "side": "R",
+  "status": "compared",
+  "reference": "rdrobust 4.0.0 per period; lm(weights) + sandwich 3.1.1 vcovCL / vcovHC HC1, R 4.5.2",
+  "worst": 2.8e-14,
+  "compares": "estimate, clustered and HC1 SEs, period discontinuities, N",
+  "evidence": "tests/reference_parity/test_side_s1_rd_parity.py::test_rd_diff_in_disc_matches_R"
+ },
+ "sensitivity_rr": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "honestdid 1.3.0, Stata 18",
+  "worst": 4e-05,
+  "compares": "relative magnitudes (Conditional, with R's grid limits) and smoothness (Conditional): every bound to 2.9e-9; smoothness FLCI: length to 2e-9, centre to 4e-5 of the length; C-LF simulates its critical value on both sides and is only screened (three grid steps)",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_sensitivity_rr_conditional_matches_honestdid; tests/reference_parity/test_sensitivity_rr_R_parity.py::test_flci_is_honestdids_program_at_tight_tolerance",
+  "reason": "Only the centre of the smoothness FLCI differs. The length is flat in the centre at the optimum, so a loose solver leaves the centre undetermined. The HonestDiD programme with the exact folded-normal quantile and a tight solver gives our centre to 6.2e-7 of the half-length."
+ },
+ "staggered_sa": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "staggered, sa (Roth, Sant'Anna; Stata port), Stata 18",
+  "worst": 3.7e-14,
+  "compares": "simple, cohort, calendar and event-study (0, 1) estimates, adjusted and Neyman SEs, with and without never-treated units; not the permutation test",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_staggered_sa_matches_staggered"
+ },
+ "cohort_anchored_event_study": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "csdid 1.81, long2; estat event, Stata 18",
+  "worst": 1.9e-16,
+  "compares": "event-time effects and their post average; the SE is a seeded bootstrap (screened against did elsewhere)",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_cohort_anchored_event_study_matches_csdid"
+ },
+ "harvest_did": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "csdid 1.81, long2 notyet; estat event, Stata 18",
+  "worst": 1.4e-14,
+  "compares": "21 cohort-by-period effects and SEs, event-study effects and SEs (weighting='n_treated')",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_harvest_did_matches_csdid"
+ },
+ "cluster_staggered_rollout": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "csdid 1.81, long2 on cluster-period means, Stata 18",
+  "worst": 3.7e-15,
+  "compares": "event-time effects, overall effect; bootstrap SEs and limits from csdid on the same 100 resamples",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_cluster_staggered_rollout_matches_csdid"
+ },
+ "aggte_from_influence": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "csdid 1.81, saverif() + csdid_stats, Stata 18",
+  "worst": 3.6e-16,
+  "compares": "simple, group, calendar, event and windowed aggregates from our influence functions and from the RIF file of Stata: estimates and SEs, p and limits of the simple one and of GAverage",
+  "reason": "Only the average over cohorts (GAverage) differs: csdid takes the cohort shares as known there, R did and the default here add their sampling variance (1.3% in this SE).",
+  "switch": "share_variance=False",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_group_average_with_known_cohort_shares_is_gaverage"
+ },
+ "continuous_did": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "reghdfe y c.dose#1.post, absorb(id time), Stata 18",
+  "worst": 1.7e-15,
+  "compares": "method='twfe': estimate, SE (iid, clustered by unit and by region), N, with and without a control, balanced and unbalanced; the att_gt and dose_response modes have no counterpart",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_continuous_did_twfe_matches_reghdfe"
+ },
+ "did_balance": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "stddiff; summarize [aweight], Stata 18",
+  "worst": 1.9e-14,
+  "compares": "normalised differences of levels and changes, weighted means and the weighted difference",
+  "evidence": "tests/reference_parity/test_side_s1_did_parity.py::test_did_balance_matches_stddiff_and_summarize",
+  "switch": "variance_divisor=\"count\"",
+  "reason": "summarize [aweight] divides the weighted sum of squares by sum(w)(n - 1)/n, the default by sum(w) - sum(w^2)/sum(w). Unweighted results do not depend on it."
+ },
+ "xtevent": {
+  "side": "R",
+  "status": "compared",
+  "reference": "eventstudyr 1.2.1 EventStudy (OLS; kernels fixest and estimatr), R 4.5.2",
+  "worst": 7.2e-14,
+  "compares": "coefficients and clustered SEs of windows (-2, 2) and (-3, 4), endpoints, covariate, N; the static model; not the proxy (FHS) estimator",
+  "evidence": "tests/reference_parity/test_side_s1_did2_parity.py::test_xtevent_matches_eventstudyr"
+ },
+ "pretrends_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "fixest 0.14.0 wald; car 3.1.5 linearHypothesis, R 4.5.2",
+  "worst": 2.4e-13,
+  "compares": "F, its degrees of freedom and p; chi-squared form and p; four designs",
+  "evidence": "tests/reference_parity/test_side_s1_did2_parity.py::test_pretrends_test_matches_fixest_wald_and_linear_hypothesis"
+ },
+ "dml_did": {
+  "side": "R and Stata",
+  "status": "convention",
+  "reference": "DoubleML 1.0.2 DoubleMLIRM (ATTE on the first difference), R 4.5.2; ddml interactive, atet, and the scores written with regress and logit, Stata 18",
+  "worst": 2.2e-09,
+  "compares": "fixed folds, linear and logit learners: estimate and SE; all eight variants (panel and repeated cross-sections) against the scores computed in Stata",
+  "reason": "DoubleMLIRM and ddml take the treated share of the score within each held-out fold and do not normalise the weights; the defaults are those of Python's DoubleMLDID (0.4% here).",
+  "switch": "treated_share=\"fold\", in_sample_normalization=False",
+  "evidence": "tests/reference_parity/test_side_s1_did2_parity.py::test_dml_did_with_the_share_by_fold_is_doublemlirm_and_ddml"
+ },
+ "did_multiplegt_stat": {
+  "side": "R",
+  "status": "convention",
+  "reference": "DIDmultiplegtSTAT 1.0.0 (github Credible-Answers, 307ae123, MIT), R 4.5.2",
+  "worst": 7e-10,
+  "compares": "AS and WAS of every period and placebo and pooled, seven option sets: estimates, SEs, counts",
+  "switch": "se_scale=\"sample\", estimation_method=\"ra\"",
+  "reason": "The defaults are Stata's (panel scale; doubly robust AS); the arguments give the R package. Not matched because the package is at fault, each shown by a test: with switchers() or noextrapolation its pooled SE, and with exact matching its placebo SEs, are divided by the number of units in the file although the influence function is on the scale of the units in use, so 300 units that no period uses cut the SE to a third (test_r_standard_errors_shrink_with_units_it_does_not_use, test_r_placebo_standard_error_by_period_with_exact_matching); its pooled exact placebo weights periods by switchers per usable unit where its other tables use the panel (test_r_pools_exact_placebos_by_the_size_of_the_period). A simulation confirms our pooled SE.",
+  "evidence": "tests/reference_parity/test_side_s1_did2_parity.py::test_did_multiplegt_stat_matches_the_r_package"
+ },
+ "mc_panel": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "fect, method(mc) force(two-way) lambda(theta / NT) (SSC), Stata 18",
+  "worst": 9.7e-12,
+  "compares": "ATT and number of treated cells at two penalties; no SE (bootstrap on both sides)",
+  "evidence": "tests/reference_parity/test_side_s1_did2_parity.py::test_mc_panel_matches_fect_in_stata"
+ },
+ "forest_group_effects": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "did_imputation, wtr() controls() (Borusyak, SSC), Stata 18",
+  "worst": 5.3e-08,
+  "compares": "variance='bjs': group and pooled ATTs and SEs, with and without a covariate; the forest-variance version has no Stata counterpart",
+  "evidence": "tests/reference_parity/test_side_s1_did2_parity.py::test_forest_group_effects_match_did_imputation_in_stata"
+ },
+ "scdata": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "scdata 4.0.0 (nppackages/scpi), Stata 18",
+  "worst": 0.0,
+  "compares": "matrices A, B and P of the Germany panel",
+  "evidence": "tests/reference_parity/test_side_s1_synth_parity.py::test_scdata_matches_scdata"
+ },
+ "scpi": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "scdata + scpi 4.0.0 (nppackages/scpi; scpi_pkg 4.0.0), Stata 18",
+  "worst": 2.7e-07,
+  "compares": "weights, rho, in-sample moments; gaussian, location-scale and quantile bounds of the out-of-sample error at Stata's weights, four constraints",
+  "reason": "scpi in Stata fits each regression quantile of the out-of-sample error by itself; scpi in R and the default here keep them from crossing. What is then left (up to 1e-3 of a bound) is Stata's: its iteratively reweighted quantile regressions stop above the minimum (test_scpi_in_stata_stops_short_of_its_regression_quantiles), and with the same iterate our bounds are its bounds.",
+  "switch": "e_quantiles=\"unrestricted\"",
+  "evidence": "tests/reference_parity/test_side_s1_synth_parity.py::test_scpi_unrestricted_quantiles_match_scpi_in_stata"
+ },
+ "synth_loo": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "synth (SSC), customV(), one run per donor dropped; synth2 for the full fit, Stata 18",
+  "worst": 0.00077,
+  "compares": "weights after rounding, gaps, effect and pre-period RMSE of the nine refits; not the naive SE and p-value, which synth does not report",
+  "reason": "synth reports unit weights rounded to three decimals and computes the synthetic series from them (in single precision). Our exact weights rounded the same way are its weights, and give its gaps to 5e-6 absolute; unrounded the effects differ by up to 8e-4 relative (leave-one-out) and 0.017 absolute (placebo dates).",
+  "evidence": "tests/reference_parity/test_side_s1_synth_parity.py::test_synth_loo_matches_synth_up_to_its_rounding"
+ },
+ "synth_time_placebo": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "synth (SSC), customV(), one run per placebo date, Stata 18",
+  "worst": 0.017,
+  "compares": "weights after rounding and gaps at placebo dates 10 to 14 (earlier dates have no unique weights)",
+  "reason": "synth reports unit weights rounded to three decimals and computes the synthetic series from them (in single precision). Our exact weights rounded the same way are its weights, and give its gaps to 5e-6 absolute; unrounded the effects differ by up to 8e-4 relative (leave-one-out) and 0.017 absolute (placebo dates).",
+  "evidence": "tests/reference_parity/test_side_s1_synth_parity.py::test_synth_time_placebo_matches_synth_up_to_its_rounding"
+ },
+ "inequality_index": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ineqdeco, inequal7 (SSC), Stata 18",
+  "worst": 1.2e-13,
+  "compares": "GE(-1, 0, 1, 2), Atkinson(0.5, 1, 2), plug-in Gini, coefficient of variation; unweighted and aweights",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_inequality_index_matches_ineqdeco_and_inequal7"
+ },
+ "subgroup_decompose": {
+  "side": "R",
+  "status": "compared",
+  "reference": "dineq::mld_decomp, gini_decomp 0.1.0, R 4.5.2; also ineqdeco, bygroup(), Stata 18",
+  "worst": 1.3e-11,
+  "compares": "total, within, between, overlap, per-group index and contribution; 2 and 4 groups, unweighted and weighted; GE(-1) and Atkinson parts with ineqdeco",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_subgroup_decompose_matches_dineq"
+ },
+ "source_decompose": {
+  "side": "R",
+  "status": "compared",
+  "reference": "GiniDecompLY::gini_decomp_source 1.0.2, R 4.5.2",
+  "worst": 3e-11,
+  "compares": "share, Gini, Gini correlation, contribution of each source; unweighted and weighted; gini='population'",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_source_decompose_matches_ginidecomply"
+ },
+ "shapley_inequality": {
+  "side": "R",
+  "status": "convention",
+  "reference": "Shapley weights over lm() fits with dineq::theil.wtd, mld.wtd, gini.wtd 0.1.0, R 4.5.2",
+  "worst": 6.3e-12,
+  "compares": "contributions for three indices",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_shapley_inequality_matches_lm_and_dineq",
+  "switch": "gini=\"population\"",
+  "reason": "dineq's Gini has no small-sample correction; the default multiplies by n/(n - 1). The other two indices need no argument."
+ },
+ "diversity_index": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "divcat 1.3.1 (SSC), Stata 18",
+  "worst": 7.4e-16,
+  "compares": "Gini-Simpson, Simpson, inverse Simpson, Shannon in bases 2 and 10, Pielou, Hill numbers of order 1 and 2 at 13 sites",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_diversity_index_matches_divcat"
+ },
+ "das_gupta": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdecompose (SSC), Stata 18",
+  "worst": 0.0,
+  "compares": "factor effects and both rates, 2 factors and 4 factors over 6 age groups",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_das_gupta_matches_rdecompose"
+ },
+ "kitagawa_decompose": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdecompose, transform() (SSC), Stata 18",
+  "worst": 3.1e-15,
+  "compares": "composition and rate effects and both rates",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_kitagawa_matches_rdecompose"
+ },
+ "ffl_decompose": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "oaxaca_rif, rwlogit() and rifhdreg 2.55 (rif, SSC), Stata 18",
+  "worst": 1.8e-09,
+  "compares": "composition, specification error, structure, reweighting error and gap, both reference groups; variance and Gini with oaxaca_rif, quantiles 10, 50, 90 with quantile_convention='rifhdreg' from rifhdreg by group (oaxaca_rif reuses the bandwidth of its first group in the other groups, shown in a test)",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_ffl_matches_oaxaca_rif"
+ },
+ "melly_decompose": {
+  "side": "R",
+  "status": "convention",
+  "reference": "Counterfactual::counterfactual 1.1 (archived; its && on vectors replaced by & to run under R >= 4.3), R 4.5.2",
+  "worst": 2.2e-13,
+  "compares": "fitted and counterfactual quantiles in both directions, method='qr', nreg 100 and 37, equal and unequal groups",
+  "reason": "Counterfactual adds its trimming constant (0.005) to every fitted value and reads the p-quantile at position 1 + (m - 1)p of m = J n_g / n. The default inverts the pooled distribution function, as Stata's cdeco. Up to 0.06 apart.",
+  "switch": "quantile_convention=\"counterfactual\"",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_melly_matches_counterfactual_qr"
+ },
+ "machado_mata": {
+  "side": "R",
+  "status": "convention",
+  "reference": "Counterfactual::counterfactual 1.1 (archived; its && on vectors replaced by & to run under R >= 4.3), R 4.5.2",
+  "worst": 2.2e-13,
+  "compares": "the same quantiles as for melly_decompose; the simulated version within four Monte Carlo errors",
+  "reason": "Counterfactual evaluates every (tau, x) pair where the default here draws 500 of them, and has its own reading of a quantile (see melly_decompose).",
+  "switch": "n_sim=None, quantile_convention=\"counterfactual\"",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_machado_mata_without_draws_matches_counterfactual_qr"
+ },
+ "cfm_decompose": {
+  "side": "R",
+  "status": "compared",
+  "reference": "Counterfactual::counterfactual 1.1 (archived; its && on vectors replaced by & to run under R >= 4.3), R 4.5.2",
+  "worst": 0.0,
+  "compares": "fitted and counterfactual quantiles in both directions, method='logit'; sp with thresholds= the reference's thresholds and inversion='step' (ties between tau and the fitted distribution accepted on either side)",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_cfm_matches_counterfactual_logit"
+ },
+ "mediation_decompose": {
+  "side": "R",
+  "status": "compared",
+  "reference": "regmedint::regmedint 1.0.2, R 4.5.2",
+  "worst": 1.1e-15,
+  "compares": "CDE, NDE, NIE, total: estimate, SE and limits; proportion mediated",
+  "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_mediation_decompose_matches_regmedint"
+ },
+ "l1_imbalance": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "imb, breaks(sturges) (cem), Stata 18",
+  "worst": 3.8e-15,
+  "compares": "multivariate L1 over 4 and 2 covariates and each univariate L1; n_bins=9 (imb's Sturges rule takes the floor, sp's default the ceiling)",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_l1_imbalance_matches_imb"
+ },
+ "mediate_sensitivity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "medsens, eps(1e-20) (mediation, SSC), Stata 18",
+  "worst": 5.4e-08,
+  "compares": "ACME and limits at 19 values of rho (medsens stores single precision), rho and the two R2 products at ACME = 0 (rounded to 4 decimals by medsens)",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_mediate_sensitivity_matches_medsens"
+ },
+ "balance_diagnostics": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "covbal (SSC); teffects ipw + tebalance summarize, Stata 18",
+  "worst": 5.3e-15,
+  "compares": "raw and weighted standardised differences and variance ratios, means, ATE and ATT weights, against both programs. KS statistics have no Stata counterpart",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_balance_diagnostics_matches_covbal_and_tebalance",
+  "switch": "variance_divisor=\"count\" (covbal), variance_divisor=\"total\" (tebalance summarize)",
+  "reason": "covbal (SSC) [aweight] divides a weighted sum of squares by sum(w)(1 - 1/n), tebalance by sum(w) - 1 with the weights scaled to the sample size; the default, as R cobalt, by sum(w) - sum(w^2)/sum(w)."
+ },
+ "ps_balance": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "covbal (SSC); teffects ipw + tebalance summarize, Stata 18",
+  "worst": 5.3e-15,
+  "compares": "raw and weighted standardised differences and variance ratios, ATE and ATT weights, against both programs. KS statistics have no Stata counterpart",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_ps_balance_matches_covbal_and_tebalance",
+  "switch": "variance_divisor=\"count\" (covbal), variance_divisor=\"total\" (tebalance summarize)",
+  "reason": "covbal (SSC) [aweight] divides a weighted sum of squares by sum(w)(1 - 1/n), tebalance by sum(w) - 1 with the weights scaled to the sample size; the default, as R cobalt, by sum(w) - sum(w^2)/sum(w)."
+ },
+ "trimming": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "logit / probit and the Crump et al. cutoff solved in Mata, Stata 18",
+  "worst": 0.0,
+  "compares": "the kept units under the optimal rule (logit and probit scores) and the 0.1-0.9 rule",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_trimming_matches_the_crump_rule_in_mata"
+ },
+ "cbps": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "psweight cbps, cbpsoid (Kranker, SSC), Stata 18",
+  "worst": 3.4e-06,
+  "compares": "ATE and ATT effects and propensity scores, just-identified (3.2e-7) and over-identified (weighting_point='mle')",
+  "reason": "psweight stops its optimiser on a flat region. Its balance equations are not solved to round-off where sp's are, and its GMM criterion is never below sp's. The default weighting_point='scaled' follows R CBPS instead.",
+  "switch": "weighting_point='mle'",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_cbps_over_with_mle_weighting_matches_psweight"
+ },
+ "overlap_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "logit, predict, regress [pweight], Stata 18",
+  "worst": 2.9e-15,
+  "compares": "ATO, ATE, ATT and ATC effects",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_overlap_weights_match_logit_and_weighted_regression"
+ },
+ "stabilized_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "logit / regress, predict, cumulative products, Stata 18",
+  "worst": 8e-15,
+  "compares": "1,200 weights for a binary and a continuous treatment",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_stabilized_weights_match_logit_and_regress"
+ },
+ "q_learning": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "regress by stage, Stata 18",
+  "worst": 1.8e-15,
+  "compares": "value, recommended actions at both stages, norm of the fitted advantage",
+  "evidence": "tests/reference_parity/test_side_s1_match_parity.py::test_q_learning_matches_regress_by_stage"
+ },
+ "dose_response": {
+  "side": "R",
+  "status": "convention",
+  "reference": "causaldrf::hi_est 0.4.2, R 4.5.2",
+  "worst": 7.6e-16,
+  "compares": "Hirano-Imbens curve at five doses, quadratic treatment and score with interaction",
+  "reason": "hi_est uses the residual variance RSS/(n-k) in the score; the default is the maximum-likelihood RSS/n of Stata's doseresponse.",
+  "switch": "density_sd=\"unbiased\"",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_dose_response_matches_causaldrf"
+ },
+ "manski_bounds": {
+  "side": "R",
+  "status": "compared",
+  "reference": "ATbounds::atebounds, R 4.5.2",
+  "worst": 3.1e-15,
+  "compares": "worst-case bounds, binary and continuous outcome",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_manski_bounds_match_atebounds"
+ },
+ "horowitz_manski": {
+  "side": "R",
+  "status": "compared",
+  "reference": "ATbounds::atebounds, R 4.5.2",
+  "worst": 3.1e-15,
+  "compares": "worst-case bounds, binary and continuous outcome",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_horowitz_manski_matches_atebounds"
+ },
+ "survivor_average_causal_effect": {
+  "side": "R",
+  "status": "convention",
+  "reference": "leebounds::basic_lee_bound (authors' R code, commit 8c79595), R 4.5.2",
+  "worst": 4.6e-16,
+  "compares": "lower and upper bound, untrimmed mean",
+  "reason": "The R code keeps the whole units below the trimming quantile, floor(n p0) of them; the default keeps the first unit at the quantile too, as Stata's leebounds.",
+  "switch": "trimming=\"floor\"",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_survivor_bounds_match_basic_lee_bound"
+ },
+ "multi_treatment": {
+  "side": "R",
+  "status": "convention",
+  "reference": "PSweight::PSweight 2.1.2, augmented, R 4.5.2",
+  "worst": 4.2e-11,
+  "compares": "three potential-outcome means, their SEs, two effect SEs; R fit with the multinomial logit iterated to convergence (its default stop leaves 1.3e-6)",
+  "reason": "PSweight divides the weighted residuals of each arm by the sum of the weights; the default divides by n, as Stata's teffects aipw.",
+  "switch": "normalize=True",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_multi_treatment_matches_psweight"
+ },
+ "rotemberg_summary": {
+  "side": "R",
+  "status": "compared",
+  "reference": "bartik.weight::bw 0.1.0, R 4.5.2",
+  "worst": 5.3e-13,
+  "compares": "weight and just-identified estimate of every industry-period cell, and their weighted sum",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_rotemberg_summary_matches_bartik_weight"
+ },
+ "pscore": {
+  "side": "R",
+  "status": "compared",
+  "reference": "glm(binomial logit / probit), R 4.5.2",
+  "worst": 2.4e-09,
+  "compares": "fitted scores of 614 units",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_pscore_matches_glm"
+ },
+ "dist_iv": {
+  "side": "R",
+  "status": "compared",
+  "reference": "quantreg::rq on kappa weights; weighted quantiles of the complier distributions, R 4.5.2",
+  "worst": 2.7e-15,
+  "compares": "Abadie-Angrist-Imbens coefficients at three quantiles, complier share, unconditional effects at five quantiles",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_dist_iv_aai_matches_quantreg_on_kappa_weights"
+ },
+ "iv_mediate": {
+  "side": "R",
+  "status": "convention",
+  "reference": "ivreg::ivreg 0.6.7 with sandwich vcovHC / vcovCL, R 4.5.2",
+  "worst": 9.4e-15,
+  "compares": "total, direct and indirect effect and their SEs, without and with covariates, robust and clustered",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_iv_mediate_matches_ivreg",
+  "switch": "small=True",
+  "reason": "ivreg and sandwich apply finite-sample factors in each equation; the default, as Stata's ivmediate, applies none."
+ },
+ "zero_first_stage": {
+  "side": "R",
+  "status": "compared",
+  "reference": "fixest::feols 0.14.0, R 4.5.2",
+  "worst": 1e-14,
+  "compares": "first stage and reduced form in the zero-first-stage sample, main first stage, 2SLS, each with SE (robust, clustered, absorbed), and the corrected estimate",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_zero_first_stage_matches_fixest"
+ },
+ "gformula_survival": {
+  "side": "R",
+  "status": "compared",
+  "reference": "glm pooled logistic regression and standardisation, R 4.5.2",
+  "worst": 8.6e-14,
+  "compares": "survival under both treatments at 24, 60 and 120 months, with and without covariates; number of person-months",
+  "evidence": "tests/reference_parity/test_side_s1_te_parity.py::test_gformula_survival_matches_glm_standardisation"
+ },
+ "rlassologit": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rlassologit and lassologit, postlogit (lassopack 1.4.3, SSC), Stata 18",
+  "worst": 8.3e-08,
+  "compares": "all coefficients and the constant, post-logit and penalised, at lassopack's own penalty rule (penalty={'c':1.1,'gamma':2p*0.05/max(p log n, n)}) and at sp's default rule",
+  "evidence": "tests/reference_parity/test_side_s1_ml_parity.py::test_rlassologit_matches_lassopack_rule"
+ },
+ "rlassologit_effects": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "lassologit, rlasso (lassopack 1.4.3) and logit, composed, Stata 18",
+  "worst": 3.1e-13,
+  "compares": "effect, SE and number of controls for two targets",
+  "evidence": "tests/reference_parity/test_side_s1_ml_parity.py::test_rlassologit_effects_match_composed_stata"
+ },
+ "dml_panel": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "xtreg, fe residuals and ddml partial 1.4.4 with regress learners and the same folds, Stata 18",
+  "worst": 5.6e-16,
+  "compares": "estimate and clustered SE, unit and two-way effects",
+  "evidence": "tests/reference_parity/test_side_s1_ml_parity.py::test_dml_panel_matches_ddml",
+  "switch": "small=True",
+  "reason": "ddml's last step is regress, cluster(), which applies the CR1 factor; the default applies none."
+ },
+ "cate_by_group": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "xtile and tabstat, statistics(mean semean n), Stata 18",
+  "worst": 2.4e-16,
+  "compares": "group mean, SE and size by effect quartile, covariate quintile and a discrete group",
+  "evidence": "tests/reference_parity/test_side_s1_ml_parity.py::test_cate_by_group_matches_tabstat"
+ },
+ "predict_cate": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "lm / glm, R 4.5.2; regress / logit, Stata 18; composed S-, T- and X-learner",
+  "worst": 4.4e-13,
+  "compares": "effects at 200 new rows for three learners, quadratic outcome regressions",
+  "evidence": "tests/reference_parity/test_side_s1_ml_parity.py::test_predict_cate_matches_composed_regressions"
+ },
+ "lingam": {
+  "side": "R",
+  "status": "compared",
+  "reference": "rlingam::DirectLiNGAM (GitHub, commit 8f17a3c) and lm, R 4.5.2",
+  "worst": 1.3e-13,
+  "compares": "the causal order exactly on 40 data sets (3-7 variables) and the least-squares coefficients given it. rlingam's own coefficients are adaptive-lasso fits and are not compared; Stata has no LiNGAM command",
+  "evidence": "tests/reference_parity/test_side_s1_ml_parity.py::test_lingam_matches_rlingam"
+ },
+ "power_cluster_rct": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "power twomeans, k1() k2() m1() m2() rho() knownsds, Stata 18",
+  "worst": 5.7e-16,
+  "compares": "power of three designs",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_power_cluster_rct_matches_power_twomeans_cluster"
+ },
+ "power_logrank": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "power logrank, schoenfeld, Stata 18",
+  "worst": 4.5e-16,
+  "compares": "power of a two-sided and a one-sided design, sample size and events of a third",
+  "reason": "Stata's two-sided power of this command counts rejections in the direction of the effect only; the default counts both tails, as Stata's own power twomeans (2.8e-6 here). One-sided tests agree by default.",
+  "switch": "strict=False",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_power_logrank_matches_power_logrank_schoenfeld"
+ },
+ "power_onecorrelation": {
+  "side": "R",
+  "status": "compared",
+  "reference": "pwrss::power.z.onecor, R 4.5.2",
+  "worst": 5.9e-16,
+  "compares": "power of five designs, one- and two-sided, zero and non-zero null; the sample size after pwrss's one-tail simplification. pwr::pwr.r.test is another approximation (a bias term and a t critical value) and is rebuilt in the test",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_power_onecorrelation_matches_pwrss"
+ },
+ "power_logistic": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "logit on the expected cell frequencies, Stata 18",
+  "worst": 6.9e-12,
+  "compares": "power for Bernoulli and normal predictors. powerlog (UCLA) uses a one-sided closed-form approximation of the sample size (174 against our 159 at 80 percent, p 0.25 and 0.35) and is not the same quantity",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_power_logistic_matches_logit_on_expected_frequencies"
+ },
+ "retrodesign": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "retrodesign (Linden, SSC), Stata 18",
+  "worst": 6.5e-15,
+  "compares": "power, type S and type M for six designs; with 20 degrees of freedom (method='shifted') power and type S to 1e-6 and the module's simulated type M within 1 percent",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_retrodesign_matches_stata"
+ },
+ "mi_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "mice::D1 3.19.0 and mitml::testConstraints(method = 'D1'), R 4.5.2",
+  "worst": 1.1e-08,
+  "compares": "F, both degrees of freedom and p for four designs, small- and large-sample; equal_fmi with k(m-1) > 4 (at or below 4 mice returns k(m-1) itself). Neither package has the unrestricted test",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_mi_test_matches_mice_d1_and_mitml"
+ },
+ "mice": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "mi impute chained (regress), mi estimate, Stata 18",
+  "worst": null,
+  "compares": "150 seeds a side: seed means of four pooled coefficients within 0.1 pooled SE (TOST, 5 percent; observed at most 0.03), mean pooled SE within 5 percent",
+  "reason": "Both sides draw random imputations from generators that cannot be aligned, so seed distributions are compared, not numbers.",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_mice_is_seed_equivalent_to_mi_impute_chained"
+ },
+ "spillover": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "egen leave-one-out exposure, regress d##hi, Stata 18",
+  "worst": 1.5e-14,
+  "compares": "median exposure, direct, spillover and total contrast for three exposure mappings; the cluster-bootstrap SE is random and not compared",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_spillover_matches_cell_regression"
+ },
+ "surrogate_index": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "regress, predict, two-sample delta method, Stata 18",
+  "worst": 2.5e-15,
+  "compares": "estimate and SE",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_surrogate_index_matches_regress_and_delta_method"
+ },
+ "long_term_from_short": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "chained regress and predict, Stata 18",
+  "worst": 4.3e-15,
+  "compares": "estimate; the bootstrap SE is random and not compared",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_long_term_from_short_matches_chained_regress"
+ },
+ "proximal_surrogate_index": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ivregress 2sls and predict, Stata 18",
+  "worst": 9.3e-15,
+  "compares": "estimate; the bootstrap SE is random and not compared",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_proximal_surrogate_index_matches_ivregress"
+ },
+ "pmt": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "FinCal::pmt, R 4.5.2; payment ledger in Mata, Stata 18",
+  "worst": 5e-14,
+  "compares": "30 annuities, payments at the end and at the start of the period",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_pmt_matches_fincal_and_ledger"
+ },
+ "fv": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "FinCal::fv, R 4.5.2; payment ledger in Mata, Stata 18",
+  "worst": 3e-13,
+  "compares": "30 annuities",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_fv_matches_fincal_and_ledger"
+ },
+ "pv": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "FinCal::pv, R 4.5.2; payment ledger in Mata, Stata 18",
+  "worst": 4.5e-14,
+  "compares": "30 annuities",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_pv_matches_fincal_and_ledger"
+ },
+ "nper": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "FinCal::n.period, R 4.5.2; payment ledger in Mata, Stata 18",
+  "worst": 3.9e-12,
+  "compares": "30 annuities",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_nper_matches_fincal_and_ledger"
+ },
+ "interest_rate": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "jrvFinance::annuity.rate, R 4.5.2; bisection on the payment ledger in Mata, Stata 18",
+  "worst": 2.1e-09,
+  "compares": "30 annuities (R: without a terminal value; FinCal::discount.rate overflows on them)",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_interest_rate_matches_jrvfinance_and_ledger"
+ },
+ "ipmt": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "FinCal::fv balance, jrvFinance::annuity.instalment.breakup, R 4.5.2; payment ledger in Mata, Stata 18",
+  "worst": 7.6e-10,
+  "compares": "interest part in one period of 30 annuities, paid at the end or the start of the period (FinCal, Stata ledger); jrvFinance for payments at the end. With payments at the start of the period jrvFinance charges interest on a payment made the day the loan is granted, so its principal parts add up to 943.71 of a loan of 1000; ours add up to the loan (test_schedule_of_an_annuity_due_does_not_close_in_jrvfinance). That column is not used.",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_ipmt_ppmt_match_jrvfinance_fincal_and_ledger"
+ },
+ "ppmt": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "jrvFinance::annuity.instalment.breakup, R 4.5.2; payment ledger in Mata, Stata 18",
+  "worst": 7.6e-10,
+  "compares": "principal part, as ipmt. With payments at the start of the period jrvFinance charges interest on a payment made the day the loan is granted, so its principal parts add up to 943.71 of a loan of 1000; ours add up to the loan (test_schedule_of_an_annuity_due_does_not_close_in_jrvfinance). That column is not used.",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_ipmt_ppmt_match_jrvfinance_fincal_and_ledger"
+ },
+ "irr": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "jrvFinance::irr, R 4.5.2; polyroots(), Stata 18",
+  "worst": 6.9e-14,
+  "compares": "40 cash-flow series, one without a rate; the SSC module irr reports the rate rounded up to 1e-5, checked as such",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_irr_matches_jrvfinance_and_stata"
+ },
+ "npv": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "jrvFinance::npv, FinCal::npv, R 4.5.2; discounted sum, Stata 18",
+  "worst": 2.3e-14,
+  "compares": "40 cash-flow series",
+  "evidence": "tests/reference_parity/test_side_s1_other_parity.py::test_npv_matches_jrvfinance_fincal_and_stata"
+ }
+}

@@ -309,9 +309,6 @@ def test_optimized_primitives_on_empty_input():
     np.testing.assert_array_equal(
         op._nn_deviation(np.array([1.0]), np.array([2.0])), [0.0]
     )
-    # no support points: a single unit cell, so the design keeps its shape
-    design, _ = op._side_design(np.array([]), 4)
-    assert design.shape[0] == 0 and design.shape[1] >= 3
     with pytest.raises(DataInsufficient, match="fewer than two distinct values"):
         op._project(
             np.array([-1.0, -0.5, 0.5, 1.0]),

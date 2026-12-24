@@ -36,9 +36,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from statspai.timeseries import _smooth_derivs as sd
 from statspai.timeseries._statespace_core import stationary_cov
 from statspai.timeseries.dlm import dlm
 from statspai.timeseries.statespace import kalman_filter, statespace
+
+from ._exact_derivs import newton_steps
 
 FIX = Path(__file__).parent / "_fixtures"
 EXACT = 1e-9
@@ -210,14 +213,26 @@ def test_time_varying_regression_matches_sp_dlm(df, spec):
     assert gap(one_step, ref.fitted.to_numpy()) < 1e-11
 
 
+def _pieces(model, theta):
+    """Information and outer product of scores of a statsmodels likelihood."""
+    one = np.ones(len(theta))
+
+    def nll(t):
+        return -float(model.loglike(t))
+
+    G = sd.scores(nll, model.loglikeobs, theta, one)
+    return sd.information(nll, theta, one), G.T @ G
+
+
 def test_maximum_likelihood_matches_statsmodels(df):
     """Mixed-frequency model (singular Q and R, missing data), 9 parameters.
 
     The structure of Neusser's quarterly-GDP example on simulated data.
     Both sides maximise the same exact likelihood (checked to 1e-9 at a
     common parameter vector), from the same start. The optimisers differ,
-    so estimates are compared to 1e-5 and standard errors, each from its
-    own finite differences, to 1e-4.
+    so statsmodels' estimates, 1e-6 off, are first moved by Newton steps on
+    its own likelihood; its one-step standard errors are 1e-5 off and are
+    computed again from extrapolated differences of the same likelihood.
     """
     from statsmodels.tsa.statespace.mlemodel import MLEModel
 
@@ -274,9 +289,18 @@ def test_maximum_likelihood_matches_statsmodels(df):
     assert fit.loglik >= ref.llf - 1e-8
     assert gap(fit.loglik, ref.llf) < 1e-9
     assert gap(fit.params.to_numpy(), ref.params) < 1e-5
+    one = np.ones(9)
+    top = newton_steps(ref_model.loglikeobs, ref.params, one, 2)
+    assert gap(fit.params.to_numpy(), top) < 1e-7
+    H, S = _pieces(ref_model, top)
+    exact = {
+        "hessian": np.linalg.inv(H),
+        "opg": np.linalg.inv(S),
+        "robust": np.linalg.inv(H) @ S @ np.linalg.inv(H),
+    }
     # standard errors at our estimate: numerical Hessian, outer product of
     # scores, and sandwich, each against statsmodels' estimator of the same
-    # name (finite differences on both sides: 1e-4)
+    # name (its finite differences: 1e-4) and against that likelihood
     for vce, cov_type in (
         ("hessian", "approx"),
         ("opg", "opg"),
@@ -289,6 +313,8 @@ def test_maximum_likelihood_matches_statsmodels(df):
         n = mine.filter.n_dates
         factor = np.sqrt(n / (n - 1)) if vce == "robust" else 1.0
         assert gap(mine.se.to_numpy(), theirs.bse * factor) < 1e-4, vce
+        se = np.sqrt(np.diag(exact[vce])) * factor
+        np.testing.assert_allclose(mine.se.to_numpy(), se, rtol=1e-6)
     assert gap(fit.aic, ref.aic) < 1e-9
     assert gap(fit.bic, ref.bic) < 1e-9
 
@@ -298,8 +324,7 @@ def test_covariance_matches_stata_sspace(vce, stata):
     """AR(1) plus noise against Stata 18 ``sspace``, N / (N - 1) included.
 
     ``statespace_robust_Stata.csv`` from ``_generate_statespace_robust_Stata.do``.
-    Our Hessian and scores are finite differences: 1e-5 on the standard
-    errors, against a factor of 3.4e-3.
+    1e-6 on the standard errors, against a factor of 3.4e-3.
     """
     y = pd.read_csv(FIX / "statespace_robust.csv")["y"].to_numpy()
     ref = pd.read_csv(FIX / "statespace_robust_Stata.csv")
@@ -314,7 +339,7 @@ def test_covariance_matches_stata_sspace(vce, stata):
     )
     t = fit.transformed.loc[["phi", "q", "r"]]
     assert gap(t["estimate"].to_numpy(), ref.loc[t.index, "b"].to_numpy()) < 1e-6
-    assert gap(t["se"].to_numpy(), ref.loc[t.index, "se"].to_numpy()) < 1e-5
+    assert gap(t["se"].to_numpy(), ref.loc[t.index, "se"].to_numpy()) < 1e-6
 
 
 # --- exact diffuse initial state ---------------------------------------------
@@ -530,9 +555,8 @@ def test_exact_diffuse_maximum_likelihood_matches_statsmodels(xdf):
     """Local linear trend, three variances, exact diffuse likelihood.
 
     The likelihood is compared at a common parameter vector (1e-8, the
-    statsmodels filter tolerance noted above); estimates from different
-    optimisers to 1e-4 and standard errors from separate finite
-    differences to 1e-3.
+    statsmodels filter tolerance noted above); estimates and standard
+    errors after Newton steps on statsmodels' likelihood, as above.
     """
     from statsmodels.tsa.statespace.mlemodel import MLEModel
 
@@ -579,3 +603,7 @@ def test_exact_diffuse_maximum_likelihood_matches_statsmodels(xdf):
     assert gap(fit.params.to_numpy(), ref.params) < 1e-4
     theirs = ref_model.smooth(fit.params.to_numpy(), cov_type="approx")
     assert gap(fit.se.to_numpy(), theirs.bse) < 1e-3
+    top = newton_steps(ref_model.loglikeobs, ref.params, np.ones(3), 2)
+    assert gap(fit.params.to_numpy(), top) < 1e-6
+    se = np.sqrt(np.diag(np.linalg.inv(_pieces(ref_model, top)[0])))
+    np.testing.assert_allclose(fit.se.to_numpy(), se, rtol=1e-6)

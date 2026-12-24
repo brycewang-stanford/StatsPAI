@@ -40,6 +40,10 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from ..reference_parity._intervals import every_fit, fixest
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(feols=fixest)
 
 DATA_DIR = os.environ.get("STATSPAI_GOW_DING_DIR", "")
 pytestmark = pytest.mark.skipif(

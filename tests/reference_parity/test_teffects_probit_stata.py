@@ -34,6 +34,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None, match=None)
+
 DISCRETE = ["age", "educ", "black", "hispanic", "married", "nodegree"]
 FULL = DISCRETE + ["re74", "re75"]
 

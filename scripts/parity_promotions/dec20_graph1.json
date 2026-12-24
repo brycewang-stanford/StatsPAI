@@ -91,9 +91,11 @@
   ],
   "test": [
    "tests/reference_parity/test_network_exposure_r_parity.py",
-   "tests/reference_parity/_fixtures/network_exposure_R.json"
+   "tests/reference_parity/_fixtures/network_exposure_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "14-node network, mapping='as4', Bernoulli design with p = 0.5 and 0.3, three realised assignments, estimator='ht' and 'hajek'. StatsPAI's exposure probabilities are exact; the package's make_exposure_prob simulates them with additive smoothing, so the generator enumerates all 2^14 assignments and hands estimates() the exact marginal and joint probabilities. Aligned, not bit-exact: standard errors are NOT compared. The package estimates the Aronow-Samii variance bound from joint exposure probabilities, StatsPAI the dependency-graph estimator v'Gv / n^2 (variance='hac' / 'hac_psd'), a different estimator of the randomisation variance. Not covered: mapping='fraction', callable mappings (simulated probabilities), design='complete', min_prob trimming."
+  "note": "14-node network, mapping='as4', Bernoulli design with p = 0.5 and 0.3, three realised assignments, estimator='ht' and 'hajek'. StatsPAI's exposure probabilities are exact; the package's make_exposure_prob simulates them with additive smoothing, so the generator enumerates all 2^14 assignments and hands estimates() the exact marginal and joint probabilities. Aligned, not bit-exact: standard errors are NOT compared. The package estimates the Aronow-Samii variance bound from joint exposure probabilities, StatsPAI the dependency-graph estimator v'Gv / n^2 (variance='hac' / 'hac_psd'), a different estimator of the randomisation variance. Not covered: mapping='fraction', callable mappings (simulated probabilities). Options compared on 2026-12-24: design='complete' (probabilities by enumeration of the assignments) and min_prob equal the same estimates built on the package's exposure map."
  },
  "cluster_staggered_rollout": {
   "status": "bit-exact",
@@ -109,9 +111,12 @@
   ],
   "test": [
    "tests/reference_parity/test_cluster_staggered_did_parity.py",
-   "tests/reference_parity/_fixtures/cluster_staggered_R.json"
+   "tests/reference_parity/_fixtures/cluster_staggered_R.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "54 clusters of three to six members, 9 periods, cohorts starting in periods 4 and 6 and a never-treated third, leads=3, lags=4. Conventions the numbers depend on: (1) cohorts are aggregated with equal weights; did::aggte weights by cohort size, which coincides here because the cohorts are equal (18 clusters each), and in the resamples the reference aggregates att_gt's group-time effects with equal weights; (2) the SE is the cluster bootstrap's (100 draws from numpy default_rng(0)), compared by recording the draws and running did::att_gt on each resample; did's analytic SE (0.1257 against 0.1320 for the overall effect) is another estimator and is kept in the fixture for the record. Not covered: unevenly spaced periods, a cohort first treated at an unobserved period, unbalanced panels."
+  "note": "54 clusters of three to six members, 9 periods, cohorts starting in periods 4 and 6 and a never-treated third, leads=3, lags=4. Conventions the numbers depend on: (1) cohorts are aggregated with equal weights; did::aggte weights by cohort size, which coincides here because the cohorts are equal (18 clusters each), and in the resamples the reference aggregates att_gt's group-time effects with equal weights; (2) the SE is the cluster bootstrap's (100 draws from numpy default_rng(0)), compared by recording the draws and running did::att_gt on each resample; did's analytic SE (0.1257 against 0.1320 for the overall effect) is another estimator and is kept in the fixture for the record. Options compared on 2026-12-24: Unevenly spaced periods, a cohort first treated between two observed periods and panels with holes equal did::att_gt with allow_unbalanced_panel = TRUE."
  },
  "dnc_gnn_did": {
   "status": "bit-exact",

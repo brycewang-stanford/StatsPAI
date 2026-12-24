@@ -6,27 +6,27 @@ Each card is checked against a real call on small data: the required arguments, 
 
 - functions audited: **93**
 - functions with a card defect: **0**
-- enum values tried: **823** (716 accepted, 107 need a precondition, 0 refused by the function)
+- enum values tried: **873** (759 accepted, 114 need a precondition, 0 refused by the function)
 
 `precondition` means the call failed for a reason other than the value itself: it needs other arguments, other data or an optional package. Those are listed below so the card can say what the value needs. `rejected` means the schema advertises a value the function does not accept, which is a defect.
 
 | Function | Result class | Enum values ok / precondition / rejected | Card fields curated / inherited / other | Defects |
 | --- | --- | ---: | ---: | --- |
-| `regress` | EconometricResults | 19 / 5 / 0 | 8 / 0 / 0 | none |
-| `ivreg` | EconometricResults | 2 / 3 / 0 | 4 / 0 / 6 | none |
-| `iv` | EconometricResults | 22 / 22 / 0 | 10 / 0 / 0 | none |
+| `regress` | EconometricResults | 19 / 7 / 0 | 8 / 0 / 0 | none |
+| `ivreg` | EconometricResults | 4 / 3 / 0 | 4 / 0 / 6 | none |
+| `iv` | EconometricResults | 24 / 22 / 0 | 10 / 0 / 0 | none |
 | `logit` | EconometricResults | 4 / 0 / 0 | 1 / 0 / 8 | none |
-| `probit` | EconometricResults | 4 / 0 / 0 | 0 / 0 / 8 | none |
+| `probit` | EconometricResults | 6 / 0 / 0 | 0 / 0 / 8 | none |
 | `poisson` | EconometricResults | 2 / 0 / 0 | 1 / 0 / 8 | none |
 | `qreg` | QuantileRegressionResult | 9 / 1 / 0 | 8 / 0 / 0 | none |
 | `feols` | EconometricResults | 7 / 0 / 0 | 8 / 0 / 2 | none |
 | `panel` | PanelResults | 15 / 6 / 0 | 8 / 0 / 0 | none |
 | `did` | CausalResult | 25 / 6 / 0 | 10 / 0 / 0 | none |
-| `callaway_santanna` | CausalResult | 27 / 2 / 0 | 5 / 0 / 5 | none |
+| `callaway_santanna` | CausalResult | 35 / 2 / 0 | 5 / 0 / 5 | none |
 | `sun_abraham` | CausalResult | 13 / 0 / 0 | 5 / 0 / 5 | none |
 | `did_imputation` | CausalResult | 8 / 0 / 0 | 5 / 0 / 5 | none |
-| `gardner_did` | CausalResult | 4 / 0 / 0 | 6 / 0 / 4 | none |
-| `etwfe` | CausalResult | 18 / 4 / 0 | 5 / 0 / 5 | none |
+| `gardner_did` | CausalResult | 6 / 0 / 0 | 6 / 0 / 4 | none |
+| `etwfe` | CausalResult | 20 / 4 / 0 | 5 / 0 / 5 | none |
 | `stacked_did` | CausalResult | 13 / 0 / 0 | 10 / 0 / 0 | none |
 | `event_study` | CausalResult | 4 / 0 / 0 | 10 / 0 / 0 | none |
 | `bacon_decomposition` | BaconDecompositionResult | 3 / 0 / 0 | 10 / 0 / 0 | none |
@@ -34,7 +34,7 @@ Each card is checked against a real call on small data: the required arguments, 
 | `rddensity` | CausalResult | 2 / 0 / 0 | 6 / 0 / 3 | none |
 | `synth` | CausalResult | 35 / 7 / 0 | 10 / 0 / 0 | none |
 | `sdid` | CausalResult | 10 / 2 / 0 | 3 / 0 / 7 | none |
-| `dml` | CausalResult | 6 / 2 / 0 | 10 / 0 / 0 | none |
+| `dml` | CausalResult | 9 / 2 / 0 | 10 / 0 / 0 | none |
 | `metalearner` | CausalResult | 5 / 0 / 0 | 8 / 0 / 0 | none |
 | `causal_forest` | CausalForest | 2 / 3 / 0 | 8 / 0 / 0 | none |
 | `psm` | CausalResult | 0 / 0 / 0 | 1 / 0 / 6 | none |
@@ -42,26 +42,26 @@ Each card is checked against a real call on small data: the required arguments, 
 | `ipw` | CausalResult | 9 / 2 / 0 | 3 / 0 / 5 | none |
 | `aipw` | CausalResult | 4 / 4 / 0 | 8 / 0 / 0 | none |
 | `tmle` | CausalResult | 10 / 2 / 0 | 8 / 0 / 0 | none |
-| `nbreg` | EconometricResults | 8 / 0 / 0 | 8 / 0 / 0 | none |
-| `glm` | GLMResults | 11 / 6 / 0 | 0 / 0 / 8 | none |
+| `nbreg` | EconometricResults | 10 / 0 / 0 | 8 / 0 / 0 | none |
+| `glm` | GLMResults | 13 / 6 / 0 | 0 / 0 / 8 | none |
 | `ppmlhdfe` | EconometricResults | 5 / 0 / 0 | 1 / 0 / 9 | none |
 | `hdfe_ols` | FEOLSResult | 15 / 0 / 0 | 8 / 0 / 2 | none |
 | `ologit` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 9 | none |
 | `mlogit` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 9 | none |
-| `tobit` | CensoredRegResult | 2 / 0 / 0 | 8 / 0 / 0 | none |
-| `cloglog` | EconometricResults | 4 / 0 / 0 | 0 / 0 / 8 | none |
+| `tobit` | CensoredRegResult | 4 / 0 / 0 | 8 / 0 / 0 | none |
+| `cloglog` | EconometricResults | 6 / 0 / 0 | 0 / 0 / 8 | none |
 | `fepois` | EconometricResults | 5 / 0 / 0 | 6 / 0 / 2 | none |
 | `feglm` | EconometricResults | 3 / 0 / 0 | 1 / 0 / 7 | none |
-| `heckman` | LimitedDepResult | 3 / 0 / 0 | 3 / 0 / 4 | none |
+| `heckman` | LimitedDepResult | 5 / 0 / 0 | 3 / 0 / 4 | none |
 | `mediate` | CausalResult | 7 / 5 / 0 | 8 / 0 / 0 | none |
-| `oaxaca` | OaxacaResult | 5 / 0 / 0 | 5 / 0 / 3 | none |
+| `oaxaca` | OaxacaResult | 7 / 0 / 0 | 5 / 0 / 3 | none |
 | `ebalance` | CausalResult | 5 / 0 / 0 | 1 / 0 / 7 | none |
-| `cbps` | CausalResult | 4 / 0 / 0 | 0 / 0 / 8 | none |
-| `lee_bounds` | CausalResult | 5 / 0 / 0 | 1 / 0 / 7 | none |
+| `cbps` | CausalResult | 6 / 0 / 0 | 0 / 0 / 8 | none |
+| `lee_bounds` | CausalResult | 7 / 0 / 0 | 1 / 0 / 7 | none |
 | `rdrandinf` | CausalResult | 2 / 0 / 0 | 6 / 0 / 4 | none |
-| `rd_honest` | CausalResult | 8 / 0 / 0 | 4 / 0 / 6 | none |
-| `wooldridge_did` | CausalResult | 0 / 0 / 0 | 10 / 0 / 0 | none |
-| `lp_did` | CausalResult | 2 / 0 / 0 | 9 / 0 / 0 | none |
+| `rd_honest` | CausalResult | 10 / 0 / 0 | 4 / 0 / 6 | none |
+| `wooldridge_did` | CausalResult | 2 / 0 / 0 | 10 / 0 / 0 | none |
+| `lp_did` | CausalResult | 4 / 1 / 0 | 9 / 0 / 0 | none |
 | `did_multiplegt_dyn` | CausalResult | 8 / 1 / 0 | 6 / 0 / 4 | none |
 | `fect` | CausalResult | 18 / 2 / 0 | 9 / 0 / 0 | none |
 | `interflex` | CausalResult | 10 / 2 / 0 | 0 / 0 / 7 | none |
@@ -84,8 +84,8 @@ Each card is checked against a real call on small data: the required arguments, 
 | `g_computation` | CausalResult | 8 / 3 / 0 | 3 / 0 / 5 | none |
 | `sqreg` | DataFrame | 0 / 0 / 0 | 1 / 0 / 8 | none |
 | `qte` | QTEResult | 10 / 0 / 0 | 8 / 0 / 0 | none |
-| `kaplan_meier` | KMResult | 6 / 0 / 0 | 1 / 0 / 8 | none |
-| `cox` | CoxResult | 7 / 0 / 0 | 1 / 0 / 8 | none |
+| `kaplan_meier` | KMResult | 6 / 2 / 0 | 1 / 0 / 8 | none |
+| `cox` | CoxResult | 7 / 2 / 0 | 1 / 0 / 8 | none |
 | `var` | VARResult | 4 / 0 / 0 | 6 / 0 / 2 | none |
 | `arima` | ARIMAResult | 13 / 2 / 0 | 0 / 0 / 8 | none |
 | `its` | ITSResult | 0 / 0 / 0 | 1 / 0 / 7 | none |
@@ -108,6 +108,8 @@ Each card is checked against a real call on small data: the required arguments, 
 
 ## Enum values that need a precondition
 
+- `sp.regress(convention='stata')`: MethodIncompatibility: regress: convention= chooses between two forms of the CR2 / CR3 cluster variance; this call asks for 'nonrobust'. -> recovery: Use it with
+- `sp.regress(convention='clubsandwich')`: MethodIncompatibility: regress: convention= chooses between two forms of the CR2 / CR3 cluster variance; this call asks for 'nonrobust'. -> recovery: Use it with
 - `sp.regress(hac_kernel='parzen')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
 - `sp.regress(hac_kernel='qs')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
 - `sp.regress(hac_kernel='truncated')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
@@ -148,9 +150,9 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.did(method='2x2')`: MethodIncompatibility: Treatment variable 'first_treat' must have exactly 2 values, got 4: [np.int64(0), np.int64(2004), np.int64(2006), np.int64(2007)] -> recov
 - `sp.did(method='ddd')`: MethodIncompatibility: 'subgroup' is required for Triple Differences (DDD). Provide the name of a binary column indicating the affected subgroup. -> recovery: Pa
 - `sp.did(method='sdid')`: DataInsufficient: sdid: cohort(s) adopting at [2004] have fewer than two pre-treatment periods, so the noise level that scales the regularisation is undefined
-- `sp.did(crit_dist='t')`: MethodIncompatibility: sp.did: crit_dist='t' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callaway-San
-- `sp.did(crit_dist='residual')`: MethodIncompatibility: sp.did: crit_dist='residual' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Calla
-- `sp.did(crit_dist='normal')`: MethodIncompatibility: sp.did: crit_dist='normal' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callawa
+- `sp.did(crit_dist='t')`: MethodIncompatibility: sp.did: crit_dist='t' is implemented by the 2x2, DDD and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callawa
+- `sp.did(crit_dist='residual')`: MethodIncompatibility: sp.did: crit_dist='residual' is implemented by the 2x2, DDD and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (
+- `sp.did(crit_dist='normal')`: MethodIncompatibility: sp.did: crit_dist='normal' is implemented by the 2x2, DDD and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Ca
 - `sp.callaway_santanna(weights_period='base')`: MethodIncompatibility: callaway_santanna: weights_period='base' needs weights=. -> recovery: Pass the weight column as weights=.
 - `sp.callaway_santanna(weights_period='earlier')`: MethodIncompatibility: callaway_santanna: weights_period='earlier' needs weights=. -> recovery: Pass the weight column as weights=.
 - `sp.etwfe(family='logit')`: MethodIncompatibility: family='logit' needs a 0/1 outcome; column 'lemp' has 2500 value(s) outside {0, 1}. -> recovery: Recode the outcome to 0/1 or use family='
@@ -193,6 +195,7 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.mediate(outcome_model='logit')`: MethodIncompatibility: mediate: outcome_model='logit' needs a 0/1 outcome.
 - `sp.mediate(outcome_model='probit')`: MethodIncompatibility: mediate: outcome_model='probit' needs a 0/1 outcome.
 - `sp.mediate(outcome_model='poisson')`: MethodIncompatibility: mediate: outcome_model='poisson' needs a non-negative outcome.
+- `sp.lp_did(clean_controls='stabilized')`: MethodIncompatibility: clean_controls='stabilized' needs the stabilization window: units return to the control group once their treatment status has been stable fo
 - `sp.did_multiplegt_dyn(switchers='out')`: DataInsufficient: No switcher could be matched with a control at any horizon: every event needs at least one unit that has not switched by the horizon's ancho
 - `sp.fect(method='ife')`: MethodIncompatibility: method='ife' needs r >= 1 factors (or cv=True) -> recovery: Pass r=1 (or more), or cv=True to choose r by cross-validation.
 - `sp.fect(method='mc')`: MethodIncompatibility: method='mc' needs a positive nuclear-norm penalty lam= (or cv=True) -> recovery: Pass lam= (a positive number), or cv=True to choose it by
@@ -213,6 +216,10 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.g_computation(outcome_model='logit')`: MethodIncompatibility: g_computation: outcome_model='logit' needs a 0/1 outcome. -> recovery: Recode the outcome to 0/1, or use outcome_model='linear' or 'poisso
 - `sp.g_computation(outcome_model='poisson')`: MethodIncompatibility: g_computation: outcome_model='poisson' needs a non-negative outcome. -> recovery: Use outcome_model='linear' for this outcome.
 - `sp.g_computation(contrast='odds_ratio')`: MethodIncompatibility: g_computation: contrast='odds_ratio' is not defined for these standardised means (a ratio needs positive means, an odds ratio means strictly
+- `sp.kaplan_meier(crit_dist='t')`: MethodIncompatibility: kaplan_meier: crit_dist= goes with a survey design. -> recovery: Drop crit_dist=: without a design the limits are normal in Stata sts and
+- `sp.kaplan_meier(crit_dist='normal')`: MethodIncompatibility: kaplan_meier: crit_dist= goes with a survey design. -> recovery: Drop crit_dist=: without a design the limits are normal in Stata sts and
+- `sp.cox(crit_dist='t')`: MethodIncompatibility: sp.cox: crit_dist= goes with a linearised survey design. -> recovery: Drop crit_dist=: without a design the p-values are normal in Stata s
+- `sp.cox(crit_dist='normal')`: MethodIncompatibility: sp.cox: crit_dist= goes with a linearised survey design. -> recovery: Drop crit_dist=: without a design the p-values are normal in Stata s
 - `sp.arima(ic='aic')`: MethodIncompatibility: arima: ic='aic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway. -> recovery: Pass auto=True, or
 - `sp.arima(ic='bic')`: MethodIncompatibility: arima: ic='bic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway. -> recovery: Pass auto=True, or
 

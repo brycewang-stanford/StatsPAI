@@ -1,0 +1,888 @@
+{
+ "as_svrepdesign": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "SSC survwgt create jkn / jk1; Stata 18 svy jackknife, mse",
+  "worst": 1.4e-15,
+  "compares": "the replicate weights, and the standard errors of totals and means they give; balanced repeated replication depends on the Hadamard matrix and is not compared here",
+  "evidence": "tests/reference_parity/test_side_s3_survey_parity.py::test_as_svrepdesign_matches_survwgt_and_svy_jackknife"
+ },
+ "best_subset": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "vselect 1.2.0 (SSC), best and fix()",
+  "worst": 7.4e-12,
+  "compares": "best subset of every size, RSS, adjusted R2, Cp, AIC, BIC on three designs",
+  "evidence": "tests/reference_parity/test_side_s3_penalised_parity.py::test_best_subset_matches_vselect"
+ },
+ "betweenness_centrality": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwbetween",
+  "worst": 3.5e-16,
+  "compares": "raw and standardised scores, undirected, directed and disconnected networks",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_betweenness_centrality_matches_nwbetween"
+ },
+ "bipoisson": {
+  "side": "R",
+  "status": "compared",
+  "reference": "bivpois 1.2 bp.mle (no regressors) and the likelihood written with bivpois::dbp (with regressors)",
+  "worst": 3.4e-07,
+  "compares": "rates and log-likelihood without regressors; coefficients, observed and clustered standard errors, log-likelihood with them",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_bipoisson_matches_bivpois"
+ },
+ "bivariate_count": {
+  "side": "R",
+  "status": "reference_numerics",
+  "reference": "GJRM 0.2-6.9 gjrm(margins = c('P', 'P'), copula = 'N' / 'F' / 'C0')",
+  "worst": 0.00036,
+  "compares": "coefficients, dependence, standard errors, log-likelihood of the three copulas with Poisson margins; the famoye and shared-frailty models have no R package here",
+  "reason": "gjrm stops up to 3e-4 of a standard error short of the maximum. The same rectangle probabilities maximised by Newton steps in R have a higher likelihood, and there estimates agree to 1e-6 standard errors and standard errors to 1e-6; the test asserts both.",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_bivariate_count_matches_gjrm"
+ },
+ "blp": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "R BLPestimatoR 0.3.4 estimateBLP on our integration nodes; R ivreg 0.6-7 and Stata 18 ivregress 2sls / gmm for the logit and nested logit",
+  "worst": 1e-10,
+  "compares": "random coefficient (one-step GMM): coefficients, standard errors, objective, mean utilities, elasticities, R only since Stata's blp draws its own nodes. Logit and nested logit, one and two steps: coefficients, robust standard errors, Hansen J, both programs (test_logit_and_nested_logit_match_r_and_stata, 5e-13)",
+  "evidence": "tests/reference_parity/test_side_s3_blp_parity.py::test_random_coefficient_matches_blpestimator"
+ },
+ "bonacich_power": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwkatz, bonpow alpha(); SSC centpow, normalize beta()",
+  "worst": 5e-08,
+  "compares": "scores at a positive and a negative beta",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_bonacich_power_matches_nwkatz_and_centpow"
+ },
+ "c_statistic": {
+  "side": "R",
+  "status": "compared",
+  "reference": "ivreg 0.6-7 ivreg residuals, two J statistics in base R; summary.ivreg Sargan",
+  "worst": 2.2e-13,
+  "compares": "C, p-value and the full model's J under homoskedastic, robust and clustered moment covariances",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_c_statistic_matches_two_j_statistics"
+ },
+ "centrality": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwdegree, nwbetween, nwcloseness, nwevcent",
+  "worst": 7.8e-09,
+  "compares": "the four scores of the table; PageRank has no Stata command in this comparison",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_centrality_table_matches_the_stata_commands"
+ },
+ "cfregress": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stacked moment conditions solved in R with numDeriv 2016.8-1.1 Jacobians and the M-estimation sandwich",
+  "worst": 2.6e-12,
+  "compares": "outcome coefficients and controls, robust and clustered standard errors",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_cfregress_matches_stacked_moments"
+ },
+ "closeness_centrality": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwcloseness",
+  "worst": 1.6e-16,
+  "compares": "scores of connected networks, directed and not; on a disconnected network the Stata score times reachable/(n-1), the documented Wasserman-Faust factor, with isolates at 0 instead of missing",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_closeness_centrality_matches_nwcloseness"
+ },
+ "clustering": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwclustering (symmetrize for the directed network)",
+  "worst": 1.9e-16,
+  "compares": "local coefficients and their mean over nodes with two or more neighbours; other nodes are 0 here and missing in Stata",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_clustering_matches_nwclustering"
+ },
+ "cme": {
+  "side": "R",
+  "status": "compared",
+  "reference": "lavaan 0.6-21 sem(missing = 'ml'); statmod 1.5.2 Gauss-Hermite rule for the count, logit and gamma outcomes",
+  "worst": 4.3e-08,
+  "compares": "coefficients, variances, observed-information, robust and clustered standard errors, log-likelihood",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_cme_matches_lavaan_and_quadrature_in_r"
+ },
+ "cnsreg": {
+  "side": "R",
+  "status": "compared",
+  "reference": "systemfit 1.1-30 systemfit(OLS, restrict.matrix)",
+  "worst": 3.5e-15,
+  "compares": "coefficients, standard errors, root MSE under two constraints",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_cnsreg_matches_systemfit"
+ },
+ "cohen_kappa": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 kap (unweighted, wgt(w), wgt(w2)); kapci (st0076)",
+  "worst": 1.1e-15,
+  "compares": "kappa and both agreements against kap with three weightings; standard error and limits against kapci on a 2 x 2 table. kap's own r(se) is the standard error under kappa = 0 and is not this one",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_cohen_kappa_standard_error_matches_kapci"
+ },
+ "confounder_adjust": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "SSC episens (episensi, st(cs))",
+  "worst": 5.3e-16,
+  "compares": "adjusted risk ratio for one binary confounder, two settings; the difference scale and the normal confounder have no Stata command",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_confounder_adjust_matches_episensi"
+ },
+ "count_reg": {
+  "side": "R",
+  "status": "compared",
+  "reference": "MASS::glm.nb, pscl::zeroinfl(dist = 'negbin'); gamlss.dist dNBF and dPIG; VGAM for the truncated, censored and generalised Poisson forms",
+  "worst": 1.5e-08,
+  "compares": "coefficients, dispersion, observed and clustered standard errors, log-likelihood of nb2, nb1, nbp, pig and the zero-inflated nb2; famoye, waring and heaping have no R model here",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_count_reg_matches_r_densities"
+ },
+ "cpoisson": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 vglm(cens.poisson)",
+  "worst": 1.3e-09,
+  "compares": "coefficients, observed and clustered standard errors, log-likelihood; right and left censoring; standard errors from the observed information of the likelihood written with the package's density (VGAM itself reports expected information)",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_cpoisson_matches_vgam"
+ },
+ "custom_family": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "glm, family(program), Stata 18",
+  "worst": 7.6e-12,
+  "compares": "coefficients, expected-information, robust and clustered standard errors, deviance and Pearson statistic; variance mu^1.5 and Wedderburn",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_custom_family_matches_glm_user_family"
+ },
+ "custom_link": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "glm, link(program), Stata 18",
+  "worst": 4.6e-07,
+  "compares": "coefficients, expected, observed and robust standard errors, deviance, Pearson statistic and log likelihood; Poisson and a user family with link 3 sqrt(mu)",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_custom_link_matches_glm_user_link"
+ },
+ "cv_error": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "SSC cv_regress 1.1; regress fold by fold for K folds",
+  "worst": 6.4e-14,
+  "compares": "leave-one-out mean squared error in four models; five-fold raw and adjusted error in test_cv_error_k_fold_matches_regress_fold_by_fold",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_cv_error_leave_one_out_matches_cv_regress"
+ },
+ "degree_centrality": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwdegree; SSC centpow",
+  "worst": 0.0,
+  "compares": "raw and standardised degree of two undirected networks, in- and out-degree of a directed one",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_degree_centrality_matches_nwdegree"
+ },
+ "dispersiontest": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 poisson + auxiliary regress",
+  "worst": 1.9e-15,
+  "compares": "estimate and t statistic for the three alternatives (none, 1, 2)",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_dispersiontest_matches_the_auxiliary_regression"
+ },
+ "eigenvector_centrality": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwevcent",
+  "worst": 7.8e-09,
+  "compares": "unit-length scores, undirected and directed (mode='in')",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_eigenvector_centrality_matches_nwevcent"
+ },
+ "eintreg": {
+  "side": "R",
+  "status": "compared",
+  "reference": "likelihoods in pnorm and pbivnorm 0.6.0, maximised in R",
+  "worst": 1.9e-08,
+  "compares": "coefficients, variances, correlations, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; endogenous covariate and endogenous treatment, with points, intervals and open ends",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_eintreg_matches_r"
+ },
+ "eoprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "likelihoods in pnorm and pbivnorm 0.6.0, maximised in R from MASS::polr",
+  "worst": 1.2e-08,
+  "compares": "coefficients, cutpoints, variances, correlations, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; endogenous covariate and endogenous treatment",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_eoprobit_matches_r"
+ },
+ "eprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "GJRM 0.2-6.9 gjrm(model = 'B', 'BSS'); likelihoods in pbivnorm",
+  "worst": 2.5e-08,
+  "compares": "coefficients, variances, correlations, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; continuous and probit endogenous covariate, selection",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_eprobit_matches_r"
+ },
+ "eregress": {
+  "side": "R",
+  "status": "compared",
+  "reference": "sampleSelection 1.2-14 selection; likelihoods in dnorm and pnorm",
+  "worst": 2.6e-08,
+  "compares": "coefficients, variances, correlations, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; endogenous covariate, endogenous treatment (with and without variances and correlations by arm), selection",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_eregress_matches_r"
+ },
+ "ergm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwergm 1.22.3 (Grund), method(mple)",
+  "worst": 5.7e-15,
+  "compares": "pseudolikelihood coefficients and standard errors; undirected with five terms, directed with edges and mutual",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_ergm_matches_nwergm_mple"
+ },
+ "etregress": {
+  "side": "R",
+  "status": "compared",
+  "reference": "sampleSelection 1.2-14 treatReg(method = 'ML'); two steps from glm and lm",
+  "worst": 3.5e-08,
+  "compares": "coefficients, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; two-step estimates, errors, rho and sigma (treatReg has no two-step estimator)",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_etregress_matches_treatreg"
+ },
+ "evalue_from_result": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "SSC evalue 1.5.0, evalue rr",
+  "worst": 2.2e-13,
+  "compares": "E-value of the ratio and of its limit, three tables",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_evalue_from_result_matches_evalue_rr"
+ },
+ "evalue_rd": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "SSC evalue 1.5.0, evalue rd",
+  "worst": 7.8e-05,
+  "compares": "E-value of the estimate to 1e-9 in four designs; E-value of the limit within one grid step",
+  "reason": "The E-value of the limit is a grid search in both programs. We return the first bias factor at which the limit is reached (as R EValue), Stata mostly the one before it. The test shows both within one step of the root.",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_evalue_rd_matches_evalue_rd"
+ },
+ "fracpoly": {
+  "side": "R",
+  "status": "compared",
+  "reference": "mfp 1.5.5-1 mfp(fp(z, alpha = 1, select = 1))",
+  "worst": 3.8e-15,
+  "compares": "chosen powers, coefficients, standard errors, deviances of the degree 1 and 2 models and of the linear and omitted ones",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_fracpoly_matches_mfp"
+ },
+ "gengam": {
+  "side": "R",
+  "status": "compared",
+  "reference": "flexsurv 2.4.0 flexsurvreg(dist = 'gengamma')",
+  "worst": 1.7e-10,
+  "compares": "coefficients, scale and shape equations, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R (flexsurv's is that of y, ours that of log y)",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_gengam_matches_flexsurv"
+ },
+ "glmnet": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "lasso2 / cvlasso 1.0.13 with lglmnet (lassopack, SSC); Stata 18 elasticnet linear, elasticnet logit",
+  "worst": 9.8e-07,
+  "compares": "coefficients at fixed penalties for alpha 1, .5, 0, cross-validated error, its standard error, lambda.min, lambda.1se. In the 40 x 60 design coefficients are held to 1e-6 absolute. Official elasticnet, linear and logit, with and without an unpenalised column, agrees to 5e-9 with standardize_response=False (test_glmnet_matches_official_elasticnet)",
+  "evidence": "tests/reference_parity/test_side_s3_penalised_parity.py::test_glmnet_matches_lasso2_and_cvlasso"
+ },
+ "gmm_system": {
+  "side": "R",
+  "status": "compared",
+  "reference": "momentfit 1.0 gmmFit(type = 'iter', 'twostep'), systemfit 1.1-30 systemfit(method3sls = 'GMM')",
+  "worst": 6.3e-15,
+  "compares": "coefficients, standard errors, J; iterated, two-step robust, homoskedastic and clustered weights. momentfit computes the two-step weight again before J and the covariance, so those two are compared with the steps written in base R",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_gmm_system_matches_momentfit_and_systemfit"
+ },
+ "gnbreg": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 vglm(negbinomial(zero = NULL))",
+  "worst": 6.9e-10,
+  "compares": "coefficients of both equations, observed, robust and clustered standard errors, log-likelihood; standard errors from the observed information of the likelihood written with the package's density (VGAM itself reports expected information)",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_gnbreg_matches_vgam"
+ },
+ "gpoisson": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 vglm(genpoisson1), dgenpois0",
+  "worst": 9.7e-10,
+  "compares": "coefficients, dispersion, observed, robust and clustered standard errors, log-likelihood; with zero inflation by the likelihood only; standard errors from the observed information of the likelihood written with the package's density (VGAM itself reports expected information)",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_gpoisson_matches_vgam"
+ },
+ "gsem": {
+  "side": "R",
+  "status": "compared",
+  "reference": "lavaan 0.6-21 sem, lme4 2.0-1 glmer(nAGQ = 25)",
+  "worst": 4.1e-08,
+  "compares": "coefficients, loadings, variances, observed-information, robust and clustered standard errors, log-likelihood; a Gaussian factor model with regressions, Poisson and logit models with a shared random effect. The packages stop up to 1e-5 standard errors short, so the comparison is with the same likelihoods maximised in R",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_gsem_matches_lavaan_and_glmer"
+ },
+ "hausman": {
+  "side": "R",
+  "status": "compared",
+  "reference": "plm 2.6-7 phtest",
+  "worst": 2.7e-13,
+  "compares": "statistic, degrees of freedom, p-value; when the covariance difference is not positive definite phtest reports the absolute value of our statistic",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_hausman_matches_plm"
+ },
+ "hausman_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "plm 2.6-7 phtest",
+  "worst": 3.2e-13,
+  "compares": "statistic, degrees of freedom, p-value; when the covariance difference is not positive definite phtest reports the absolute value of our statistic",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_hausman_test_matches_plm"
+ },
+ "het_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 estat hettest, iid",
+  "worst": 4.4e-14,
+  "compares": "statistic, p-value, degrees of freedom",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_het_test_matches_estat_hettest_iid"
+ },
+ "hetprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "glmx 0.2-3 hetglm",
+  "worst": 2.4e-09,
+  "compares": "coefficients, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R (hetglm reports expected information and stops up to 1e-4 standard errors short)",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_hetprobit_matches_hetglm"
+ },
+ "hetregress": {
+  "side": "R",
+  "status": "compared",
+  "reference": "crch 1.2-3 crch; Harvey's two steps from lm",
+  "worst": 2.2e-07,
+  "compares": "coefficients (ours is the log variance, crch's the log standard deviation), standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; two-step estimates and errors, with Harvey's printed constant 1.2704",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_hetregress_matches_crch"
+ },
+ "hurdle": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit with tpoisson / tnbreg on the positive counts; suest",
+  "worst": 1.6e-13,
+  "compares": "coefficients, log likelihood, default, robust and clustered standard errors (suest); negative binomial, mean and constant dispersion, to 3e-12 (test_hurdle_negbin_matches_logit_and_tnbreg)",
+  "evidence": "tests/reference_parity/test_side_s3_robust_parity.py::test_hurdle_poisson_matches_logit_tpoisson_and_suest"
+ },
+ "incidence_rate_ratio": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 iri",
+  "worst": 7e-15,
+  "compares": "ratio and exact limits by default; two-sided exact and mid-p p-values with p_method=",
+  "reason": "iri doubles the smaller tail of the exact test; the default here adds up the outcomes no more likely than the observed one, as R poisson.test does. Ratio and limits agree without a switch.",
+  "switch": "p_method='central' (or 'midp')",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_incidence_rate_ratio_matches_iri"
+ },
+ "influence_measures": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R stats hatvalues, rstandard, rstudent, cooks.distance, dffits, covratio, dfbetas, predict.lm",
+  "worst": 1.8e-14,
+  "compares": "every column except welsch and stdr, which are functions of the others",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_influence_measures_matches_r"
+ },
+ "ipcw": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 stcox, breslow + predict, basechazard",
+  "worst": 6.8e-16,
+  "compares": "every weight, stabilised and not, method='cox_ph'",
+  "evidence": "tests/reference_parity/test_side_s3_survey_parity.py::test_ipcw_matches_stcox_baseline_hazard"
+ },
+ "isotonic": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "irax 1.0.0 (SSC)",
+  "worst": 1.4e-15,
+  "compares": "fitted step function, increasing and decreasing, with and without ties in x",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_isotonic_matches_irax"
+ },
+ "ivpoisson": {
+  "side": "R",
+  "status": "compared",
+  "reference": "gmm 1.9-1 gmm(type = 'twoStep', 'iterative', vcov = 'MDS'); the same steps by Gauss-Newton",
+  "worst": 9.4e-11,
+  "compares": "coefficients, standard errors, Hansen J; additive and multiplicative errors, two-step, iterated and clustered. gmm's optim stops up to 3e-5 standard errors away, so 1e-6 is held against Gauss-Newton steps on the same moments",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_ivpoisson_matches_gmm"
+ },
+ "ivprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "GJRM 0.2-6.9 gjrm(margins = c('probit', 'N')); Newey's two-step from glm",
+  "worst": 5.8e-08,
+  "compares": "coefficients, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; two-step estimates and errors",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_ivprobit_matches_gjrm"
+ },
+ "ivtobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "crch 1.2-3 dcnorm with dnorm, maximised in R; Newey's two-step from survreg",
+  "worst": 5.2e-07,
+  "compares": "coefficients, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R; two-step estimates and errors; no R package fits this model",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_ivtobit_matches_r_likelihood"
+ },
+ "jive": {
+  "side": "R",
+  "status": "compared",
+  "reference": "SteinIV 0.1-1 jive.est (JIVE1 estimates); ivreg 0.6-7 with the leave-one-out instrument, sandwich",
+  "worst": 4.5e-13,
+  "compares": "JIVE1 and JIVE2 coefficients, classical and HC0 standard errors; jive.est only bootstraps its errors",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_jive_matches_r"
+ },
+ "katz_centrality": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwkatz, walks alpha()",
+  "worst": 5.9e-16,
+  "compares": "scores with normalized=False",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_katz_centrality_matches_nwkatz"
+ },
+ "knn": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 discrim knn, priors(proportional) ties(nearest)",
+  "worst": 1.9e-16,
+  "compares": "class shares of the 7 nearest rows for all 200 rows, two and three classes, raw and standardised predictors, leave-one-out error. Leave-one-out votes also agree once Stata's division by the remaining class sizes is applied (separate test). Regression on neighbours has no Stata command",
+  "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_knn_matches_discrim_knn"
+ },
+ "lasso_linear": {
+  "side": "R",
+  "status": "compared",
+  "reference": "glmnet 4.1.10, hdm 0.3.2",
+  "worst": 1.1e-08,
+  "compares": "plug-in penalty, penalised coefficients (robust and iid, with unpenalised columns), path coefficients, df and BIC",
+  "evidence": "tests/reference_parity/test_side_s3_design_parity.py::test_lasso_linear_plugin_matches_glmnet"
+ },
+ "lasso_select": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 lasso linear, selection(bic); lasso2 / cvlasso 1.0.13",
+  "worst": 6.8e-10,
+  "compares": "penalty grid, RSS and size along it, coefficients, penalty chosen by BIC, AIC, AICc and cross-validation on the same folds",
+  "evidence": "tests/reference_parity/test_side_s3_penalised_parity.py::test_lasso_select_matches_lasso2_cvlasso_and_lasso"
+ },
+ "loess": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "lowess and regress, Stata 18",
+  "worst": 4.4e-10,
+  "compares": "every local constant and local line of lowess at bandwidths 0.3 and 0.6; nearest-neighbour local lines and quadratics at three points against tricube-weighted regress",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_loess_local_fits_match_lowess"
+ },
+ "logit_gof": {
+  "side": "R",
+  "status": "compared",
+  "reference": "ResourceSelection 0.3-6 hoslem.test, generalhoslem 1.3-4 logitgof, glm Pearson chi-squared",
+  "worst": 5.5e-15,
+  "compares": "Hosmer-Lemeshow statistic, degrees of freedom, p-value and table with 10 and 5 groups; Pearson statistic on covariate patterns",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_logit_gof_matches_r"
+ },
+ "logit_influence": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R stats glm(binomial) on the grouped data: hatvalues, rstandard, residuals, cooks.distance",
+  "worst": 9.4e-13,
+  "compares": "every column, on covariate patterns with more than one row",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_logit_influence_matches_r_glm"
+ },
+ "longitudinal_analyze": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit, predict, regress [pw], vce(robust)",
+  "worst": 3.1e-15,
+  "compares": "weighted regime means and HC0 standard errors; g-formula regime means (point estimates, the standard error there is a bootstrap)",
+  "evidence": "tests/reference_parity/test_side_s3_survey_parity.py::test_longitudinal_analyze_matches_logit_and_regress"
+ },
+ "longitudinal_contrast": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit, predict, regress [pw], vce(robust)",
+  "worst": 5.1e-15,
+  "compares": "weighted contrast and HC0 standard error; g-formula contrast (point estimate)",
+  "evidence": "tests/reference_parity/test_side_s3_survey_parity.py::test_longitudinal_contrast_matches_logit_and_regress"
+ },
+ "ltsreg": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "robreg lts 2.1.2 (SSC), nsamp(3000) nkeep(500) csteps(20); regress on the rows kept",
+  "worst": 4.5e-14,
+  "compares": "raw coefficients, raw scale, trimmed criterion, rows kept, reweighted coefficients and standard errors; three data sets, breakdown 50 and 25. At robreg's default search (nkeep(10) csteps(2)) one of the six fits stops at a higher criterion",
+  "evidence": "tests/reference_parity/test_side_s3_robust_parity.py::test_ltsreg_matches_robreg_lts"
+ },
+ "markup": {
+  "side": "R",
+  "status": "compared",
+  "reference": "lm first stage (cubic in k, m) and the De Loecker-Warzynski ratio in base R",
+  "worst": 7.2e-15,
+  "compares": "firm-year markups, corrected and uncorrected output",
+  "evidence": "tests/reference_parity/test_side_s3_design_parity.py::test_markup_matches_r"
+ },
+ "matched_set_balance": {
+  "side": "R",
+  "status": "compared",
+  "reference": "base R within-set means; lm(x ~ d + factor(set))",
+  "worst": 6.3e-15,
+  "compares": "set-weighted differences, dx, sd for four set weightings",
+  "evidence": "tests/reference_parity/test_side_s3_design_parity.py::test_matched_set_balance_matches_r"
+ },
+ "mccrary_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "lddtest 1.0.0 (SSC), which wraps McCrary's DCdensity",
+  "worst": 6.6e-08,
+  "compares": "log density difference, standard error, bin width and bandwidth; default and given widths, three samples",
+  "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_mccrary_matches_lddtest"
+ },
+ "mhbounds": {
+  "side": "R",
+  "status": "compared",
+  "reference": "sensitivity2x2xk 1.1 mhLS",
+  "worst": 1.7e-07,
+  "compares": "Q_mh, p and expected counts at four Gammas; strata, pooled, pairs",
+  "evidence": "tests/reference_parity/test_side_s3_design_parity.py::test_mhbounds_matches_mhls"
+ },
+ "mixlogit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "gmnl 1.1-4 gmnl(model = 'mixl') on the same 40 Halton points",
+  "worst": 8.9e-08,
+  "compares": "coefficients, standard deviations, observed-information, robust standard errors, log-likelihood",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_mixlogit_matches_gmnl"
+ },
+ "mkspline": {
+  "side": "R",
+  "status": "compared",
+  "reference": "lspline 1.0-0 lspline, Hmisc 5.3-2 rcspline.eval, splines bs",
+  "worst": 6.1e-15,
+  "compares": "linear (both parametrisations), restricted cubic and B-spline columns at given knots",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_mkspline_matches_r"
+ },
+ "mlogtest": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 vglm(multinomial), mlogit 2.0-0 hmftest",
+  "worst": 3.5e-09,
+  "compares": "Wald and likelihood-ratio tests of regressors and of combining outcomes; Hausman-McFadden statistics, degrees of freedom, p-values (hmftest to 1e-5, the same statistic from exact Newton fits to 1e-6). suest and Small-Hsiao tests are not in these packages",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_mlogtest_matches_vgam_and_hmftest"
+ },
+ "mprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "pbivnorm 0.6.0 choice probabilities; statmod 1.5.2 Gauss-Hermite rule",
+  "worst": 2.8e-07,
+  "compares": "coefficients, covariance parameters, observed-information, robust and clustered standard errors, log-likelihood, for the unstructured model with three alternatives and (test_mprobit_independent_matches_quadrature_in_r) independent errors with four; mlogit(probit = TRUE) simulates",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_mprobit_unstructured_matches_pbivnorm"
+ },
+ "mvprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "GJRM 0.2-6.9 gjrm (two equations); mvtnorm pmvnorm(TVPACK) (three)",
+  "worst": 6.7e-08,
+  "compares": "coefficients, atanh correlations, standard errors (observed information, robust, clustered), log-likelihood; the standard errors come from the same likelihood written in R",
+  "evidence": "tests/reference_parity/test_side_s3_ldv_parity.py::test_mvprobit_matches_r"
+ },
+ "netlm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwqap, type(regress); Stata 18 regress on the dyads",
+  "worst": 1.4e-10,
+  "compares": "coefficients and least-squares standard errors; permutation p-values are random",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_network_regression_matches_nwqap_and_the_dyads"
+ },
+ "netlogit": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwqap, type(logit); Stata 18 logit on the dyads",
+  "worst": 1.4e-10,
+  "compares": "coefficients and standard errors; permutation p-values are random",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_network_regression_matches_nwqap_and_the_dyads"
+ },
+ "network_summary": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwsummarize, nwgeodesic, nwclustering",
+  "worst": 0.0,
+  "compares": "density, diameter, mean path length, transitivity, average clustering (nodes with fewer than two neighbours count as 0 here, Stata leaves them out)",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_network_summary_matches_nwsummarize_and_nwgeodesic"
+ },
+ "nlsur": {
+  "side": "R",
+  "status": "compared",
+  "reference": "Gauss-Newton steps in R on residuals whitened by the error covariance",
+  "worst": 7.3e-10,
+  "compares": "coefficients, error covariance, default, robust and clustered standard errors; two-step and iterated, with and without shared parameters. systemfit::nlsystemfit did not finish on these data",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_nlsur_matches_r"
+ },
+ "npcdensity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "kdensity with kernel weights, gmm and mean, Stata 18",
+  "worst": 5.9e-14,
+  "compares": "conditional density and distribution function with their standard errors, continuous y and x, given bandwidths",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_npcdensity_matches_kernel_weighted_kdensity"
+ },
+ "npdensity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "kdensity and jackknife, Stata 18; kdens 2.0.2 (SSC); kcdf (Stata Journal st0404)",
+  "worst": 7.3e-15,
+  "compares": "density (three kernels, one and two variables), its standard error against the jackknife of kdensity, and the distribution function",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_npdensity_matches_kdensity_and_kcdf"
+ },
+ "number_needed_to_treat": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 csi (reciprocal of the risk difference and of its limits)",
+  "worst": 1.4e-15,
+  "compares": "estimate, risk difference and signed limits, three tables",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_number_needed_to_treat_is_the_reciprocal_of_csi"
+ },
+ "ordinal_gof": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ologitgof 1.0.0 (Stata Journal st0491) after ologit",
+  "worst": 6.3e-14,
+  "compares": "ordinal Hosmer-Lemeshow, Lipsitz and both Pulkstenis-Robinson tests: statistic, df, p with 5, 7, 10 and 14 groups; n_terms=2 for a factor and a 0/1 variable (both R and Stata count variables). When n/groups is not whole Stata cuts at an order statistic and we, as R, interpolate (test_ologitgof_cuts_groups_at_an_order_statistic)",
+  "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_ordinal_gof_matches_ologitgof"
+ },
+ "orthog": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R qr()",
+  "worst": 1.6e-14,
+  "compares": "every column",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_orthog_matches_r_qr"
+ },
+ "orthpoly": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R stats poly",
+  "worst": 2.8e-12,
+  "compares": "every column, times sqrt(n) (poly has columns of unit length)",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_orthpoly_matches_r_poly"
+ },
+ "pglm": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stacked moment conditions solved in R with numDeriv 2016.8-1.1 Jacobians and the M-estimation sandwich",
+  "worst": 3.7e-12,
+  "compares": "coefficients, link and variance parameters, robust, clustered and weighted standard errors",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_pglm_matches_the_estimating_equations"
+ },
+ "poststratify": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 svyset, poststrata() postweight() + svy: mean; logit + predict",
+  "worst": 1.3e-11,
+  "compares": "poststratified means of two outcomes; population-weighted logit cells, overall and by region. Point estimates: a classical fit reports no standard error here",
+  "evidence": "tests/reference_parity/test_side_s3_survey_parity.py::test_poststratify_matches_svy_mean_and_logit_cells"
+ },
+ "prais": {
+  "side": "R",
+  "status": "compared",
+  "reference": "prais 1.2.0 prais_winsten",
+  "worst": 3.8e-15,
+  "compares": "coefficients, standard errors, p-values, rho, root MSE, R-squared, F, Durbin-Watson, HC1 errors; iterated and two-step",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_prais_matches_r"
+ },
+ "prevalence_ratio": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 csi",
+  "worst": 1.5e-15,
+  "compares": "ratio and Katz limits at 95% and 90%, three tables",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_two_by_two_measures_match_csi"
+ },
+ "qvf": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stacked moment conditions solved in R with numDeriv 2016.8-1.1 Jacobians and the M-estimation sandwich",
+  "worst": 8e-12,
+  "compares": "coefficients, robust and clustered standard errors for Poisson, logit, Gaussian and gamma outcomes",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_qvf_matches_stacked_moments"
+ },
+ "random_forest": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "crtrees 1.0; rforest 2.0.3 (SSC)",
+  "worst": 2.2e-16,
+  "compares": "predictions of one tree on all rows and variables, training rows and new points, against crtrees. Resampled forests: out-of-bag error over eight 1000-tree forests against rforest, t(14) below 1.2 in four settings (test_random_forest_out_of_bag_error_matches_rforest)",
+  "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_random_forest_of_one_tree_matches_crtrees"
+ },
+ "rcal": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stacked moment conditions solved in R with numDeriv 2016.8-1.1 Jacobians and the M-estimation sandwich",
+  "worst": 1e-12,
+  "compares": "coefficients, robust and clustered standard errors for Poisson, logit and Gaussian outcomes",
+  "evidence": "tests/reference_parity/test_side_s3_moments_parity.py::test_rcal_matches_stacked_moments"
+ },
+ "reset_test": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata 18 regress + test on powers of the fitted values; estat ovtest",
+  "worst": 6.9e-06,
+  "compares": "F, p-value and degrees of freedom for powers 2, 2-3 and 2-4 against the auxiliary regression (1e-11); powers 2-4 against ovtest",
+  "reason": "estat ovtest rescales the fitted values to [0, 1] and stores their powers in single precision. Stata's own regress and test on float powers give ovtest's F to all digits, on double powers ours to 1e-11; the test asserts both.",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_reset_test_matches_estat_ovtest_and_the_auxiliary_f_test"
+ },
+ "ridge": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "lasso2 1.0.13 alpha(0) lambda(2 lambda_); ridgereg 4.0 kr(lambda_ / n)",
+  "worst": 2e-13,
+  "compares": "coefficients at six penalties",
+  "evidence": "tests/reference_parity/test_side_s3_penalised_parity.py::test_ridge_matches_lasso2_and_ridgereg"
+ },
+ "risk_difference": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 csi",
+  "worst": 1.5e-15,
+  "compares": "estimate and limits at 95% and 90%, three tables; csi reports no standard error, and its p-value is the pooled chi-squared test",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_two_by_two_measures_match_csi"
+ },
+ "rolling": {
+  "side": "R",
+  "status": "compared",
+  "reference": "zoo 1.8-15 rollapply of lm, sandwich 3.1-1 vcovHC",
+  "worst": 5.7e-15,
+  "compares": "coefficients, classical, HC1 and HC3 standard errors, R-squared, root MSE of every window",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_rolling_matches_rollapply"
+ },
+ "rologit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "survival 3.8-3 coxph(strata, ties = breslow / efron)",
+  "worst": 8e-14,
+  "compares": "coefficients, standard errors, log-likelihood and null log-likelihood; full, tied and partial rankings. ties = 'exact' only without ties: coxph's exact method is the conditional likelihood, not rologit's marginal one",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_rologit_matches_coxph"
+ },
+ "rreg": {
+  "side": "R",
+  "status": "compared",
+  "reference": "robustbase 0.99-7 lmrob..M..fit iterated with stats::mad",
+  "worst": 3e-14,
+  "compares": "coefficients and standard errors with the scale about the median, Stata's and ours; MASS::rlm takes the scale about zero and the same R code with that scale returns rlm exactly",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_rreg_matches_robustbase"
+ },
+ "shrinkage": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "lasso2 1.0.13; Stata 18 pca + regress",
+  "worst": 4.7e-08,
+  "compares": "lasso and ridge coefficients and six-fold MSPE at three penalties (cv_tol=1e-11 for the lasso folds; at the default 1e-6 the MSPE is up to 2e-5 off); principal components with 1 to 8 components to 1e-14 (test_shrinkage_components_match_pca_and_regress)",
+  "evidence": "tests/reference_parity/test_side_s3_penalised_parity.py::test_shrinkage_matches_lasso2"
+ },
+ "simex": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "simex of the merror package (Hardin, Schmiediche, Carroll; www.stata.com/merror)",
+  "worst": null,
+  "compares": "naive fit and the quadratic and linear extrapolation of a given path to 1e-6; simulated paths and estimates within sampling error, 20000 samples there and 5000 here, for least squares, logit and Poisson",
+  "reason": "Stata's plugin draws its own pseudo-errors and cannot be given ours. Every point of the simulated path is within 4.8 standard errors of the difference (t(9), 0.1% level). Stata's rational extrapolant did not converge on these data, and its standard errors are bootstrap only",
+  "evidence": "tests/reference_parity/test_side_s3_plugins_parity.py::test_simex_matches_stata_simex"
+ },
+ "slogit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 rrvglm(multinomial, Rank = 1, 2)",
+  "worst": 1.8e-07,
+  "compares": "outcome slopes and log-likelihood against rrvglm; coefficients, observed-information, robust and clustered standard errors, log-likelihood against the same likelihood maximised in R",
+  "evidence": "tests/reference_parity/test_side_s3_choice_parity.py::test_slogit_matches_rrvglm"
+ },
+ "smooth_coef": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "vc_preg, vc_reg and vc_predict 3.0.0 (Stata Journal st0613)",
+  "worst": 2.3e-13,
+  "compares": "fitted values and local linear coefficients; standard errors of vc_preg with hc3",
+  "evidence": "tests/reference_parity/test_side_s3_smooth_parity.py::test_smooth_coef_matches_vc_preg"
+ },
+ "sqreg": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 sqreg, qreg",
+  "worst": 4e-15,
+  "compares": "coefficients at five quantiles; analytic standard errors against qreg (sqreg's own come from random resampling)",
+  "evidence": "tests/reference_parity/test_side_s3_robust_parity.py::test_sqreg_matches_sqreg_and_qreg"
+ },
+ "standardize": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 egen std(); SSC center",
+  "worst": 3.6e-16,
+  "compares": "columns divided by two and by one standard deviation, and a centred binary column",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_standardize_matches_egen_std_and_center"
+ },
+ "svm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "svmachines 0.0.1 (Stata Journal st0461) with LIBSVM 3.25",
+  "worst": 1.8e-08,
+  "compares": "decision values, fitted numbers, classes and support vectors for a number, two and three classes; four kernels, predictors raw and standardised",
+  "evidence": "tests/reference_parity/test_side_s3_plugins_parity.py::test_svm_matches_svmachines"
+ },
+ "svytotal": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 svy: total, estat effects",
+  "worst": 2.1e-15,
+  "compares": "totals, linearised standard errors, limits, degrees of freedom and design effects; weights only, strata and clusters, a subpopulation, an fpc",
+  "evidence": "tests/reference_parity/test_side_s3_survey_parity.py::test_svytotal_matches_svy_total"
+ },
+ "tebalance": {
+  "side": "R",
+  "status": "compared",
+  "reference": "cobalt 4.6.2 col_w_smd / col_w_vr, glm, CBPS 0.24",
+  "worst": 2.3e-09,
+  "compares": "standardised differences, variance ratios, overidentification chi2 and p; logit/probit, ATE/ATT, three-level treatment. cobalt's weighted variance uses the reliability divisor; the scalar between the two is tested",
+  "evidence": "tests/reference_parity/test_side_s3_design_parity.py::test_tebalance_matches_cobalt"
+ },
+ "threshold": {
+  "side": "R",
+  "status": "compared",
+  "reference": "chngpt 2024.11-15 chngptm(type = 'step'), lm and vcovHC at its threshold",
+  "worst": 3.9e-15,
+  "compares": "threshold, coefficients, classical and HC1 standard errors, residual sum of squares; the kink model against profiled least squares in R (chngptm keeps the kink on its grid) in test_kink_matches_r",
+  "evidence": "tests/reference_parity/test_side_s3_classic_parity.py::test_threshold_matches_chngpt"
+ },
+ "tnbreg": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 vglm(posnegbinomial), dgaitdnbinom",
+  "worst": 3.1e-07,
+  "compares": "coefficients, observed, robust and clustered standard errors, log-likelihood; dispersion mean and constant (the latter by its likelihood only); standard errors from the observed information of the likelihood written with the package's density (VGAM itself reports expected information)",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_tnbreg_matches_vgam"
+ },
+ "tpoisson": {
+  "side": "R",
+  "status": "compared",
+  "reference": "VGAM 1.1-14 vglm(pospoisson), vglm(gaitdpoisson(truncate = 0:1)), dgaitdpois",
+  "worst": 5.4e-10,
+  "compares": "coefficients, observed, robust and clustered standard errors, log-likelihood; truncation at 0 and at 1; standard errors from the observed information of the likelihood written with the package's density (VGAM itself reports expected information)",
+  "evidence": "tests/reference_parity/test_side_s3_counts_parity.py::test_tpoisson_matches_vgam"
+ },
+ "transitivity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "nwcommands 3.62.0 (Grund), nwclustering, r(cluster_global)",
+  "worst": 1.2e-16,
+  "compares": "global coefficient of three networks",
+  "evidence": "tests/reference_parity/test_side_s3_network_parity.py::test_transitivity_matches_nwclustering"
+ },
+ "tree": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "crtrees 1.0 (Stata Journal), vcv() and bootstraps() rule(0), stop(m) = min_leaf",
+  "worst": 4.2e-08,
+  "compares": "leaves and error of the whole pruning sequence, predictions of the largest tree, min_leaf 10 and 20; classification with gini and entropy (separate test). Cross-validated errors use Stata's own random folds",
+  "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_tree_matches_crtrees"
+ },
+ "vif": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 estat vif",
+  "worst": 6.6e-16,
+  "compares": "both factors",
+  "evidence": "tests/reference_parity/test_side_s3_tables_parity.py::test_vif_matches_estat_vif"
+ }
+}

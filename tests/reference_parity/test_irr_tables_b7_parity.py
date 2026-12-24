@@ -10,7 +10,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from scipy import stats
 
 import statspai as sp
 
@@ -57,35 +56,22 @@ def test_irr_table(case):
     ours = _fit(case).tidy().set_index("term")
     ref = _tables()[2]
     ref = ref[ref["case"] == case].set_index("term")
-    # x2 and the constant of the conditional model: x2 is constant within
-    # the panels and the likelihood is flat in it (standard error of the
-    # ratio 3.7 at an estimate of .88), so two maximisers stop 1e-4 apart
-    terms = ["x1"] if case == "xtnbreg_fe" else ["x1", "x2", "Intercept"]
-    for term in terms:
+    # xtnbreg is run with nrtolerance(1e-13): at Stata's default the constant
+    # stops 1.4e-4 (fe) and 6e-7 (re) short of the maximum, because x2 is
+    # constant within the panels and the likelihood nearly flat
+    panel = case.startswith("xtnbreg")
+    for term in ["x1", "x2", "Intercept"]:
         a, b = ours.loc[term], ref.loc[term]
-        # both programs stop on a convergence rule: 1e-6 covers the distance
-        # to the maximum except for the standard error of the FE model
-        for col, name in (("estimate", "b"), ("statistic", "z")):
-            assert a[col] == pytest.approx(b[name], rel=3e-6), (term, col)
-        # the ratio's standard error is exp(b) * s: its relative error is that
-        # of b plus that of s (Windows put the random-effects constant 3.1e-6
-        # off, with both parts inside 3e-6)
-        assert a["std_error"] == pytest.approx(b["se"], rel=6e-6), term
-        # a bound is exp(log b -+ 1.96 s), s = se / b: its relative error is
-        # that of b plus 1.96 s times that of s (s = 2.7 for the constant of
-        # the random-effects model, where Linux and macOS stop 1e-5 apart)
-        tol = 3e-6 * (1.0 + 1.96 * b["se"] / b["b"])
-        for col, name in (("conf_low", "lo"), ("conf_high", "hi")):
-            assert a[col] == pytest.approx(b[name], rel=tol), (term, col)
-        # p = 2 (1 - Phi(|z|)), so the relative error of p is that of z times
-        # 2 phi(z) |z| / p. That factor tends to z^2 + 1 in the tail and is
-        # larger than z^2 everywhere: at z = 1.54 (the constant of the
-        # random-effects model) it is 3.04, not 2.37, and Windows put that
-        # p-value 8.3e-6 off with z inside 3e-6 (nightly, 2026-12-17).
-        zz = abs(float(b["z"]))
-        gain = 2.0 * stats.norm.pdf(zz) * zz / float(b["p"])
-        tol = 3e-6 * max(1.0, gain)
-        assert a["p_value"] == pytest.approx(b["p"], rel=tol), term
+        for col, name in (
+            ("estimate", "b"),
+            ("std_error", "se"),
+            ("statistic", "z"),
+            ("p_value", "p"),
+            ("conf_low", "lo"),
+            ("conf_high", "hi"),
+        ):
+            rel = 1e-7 if panel else 1e-6
+            assert a[col] == pytest.approx(b[name], rel=rel), (term, col)
 
 
 @pytest.mark.parametrize("case", list(CASES))

@@ -4,8 +4,8 @@ Fixture: ``_fixtures/_generate_etregress_stata.do`` (Stata 18, official
 ``etregress``; nothing to install). It generates the data in Stata and
 exports it at ``%21.16e``, so both sides read the same bytes.
 
-Evidence structure, which is deliberately in three layers because the
-three quantities are pinned to three different tolerances:
+Evidence structure, which is deliberately in three layers so that a
+formula and an optimiser are never confused:
 
 1. **``twostep`` is exact** (~5e-9 on every coefficient *and* every
    standard error). Nothing here is approximate.
@@ -17,13 +17,9 @@ three quantities are pinned to three different tolerances:
    the assertion that pins the formula, and it is independent of any
    optimiser.
 
-3. **The MLE's optimiser stops somewhere slightly different**, ~2e-5 on
-   the parameters. This is not a formula gap: at our stopping point the
-   log-likelihood is *higher* than at Stata's and the gradient is ~300x
-   smaller, both asserted in
-   ``test_our_optimum_is_at_least_as_good_as_statas``. Stata's
-   ``etregress`` stops on its own ``nrtolerance``; neither side is wrong,
-   and it is the one place in this file with a budget above 1e-6.
+3. **The maximum itself agrees** to 1e-8 once Stata is told to converge
+   (``nrtolerance(1e-14)`` in the generator). At its default rule Stata
+   stopped 2e-5 short of the maximum, with a gradient 300 times ours.
 
 Two regression guards matter as much as the parity itself, because both
 defects this file was written to close were *silent*:
@@ -199,15 +195,9 @@ def test_oim_at_stata_theta_matches_stata_standard_errors(sjson, data):
     assert se[5] == pytest.approx(ref["se_sel_father_union"], rel=1e-8)
 
 
-def test_our_optimum_is_at_least_as_good_as_statas(sjson, data):
-    """Why the MLE budget below is 1e-4 rather than 1e-6.
-
-    The residual parameter difference is where the two optimisers stopped.
-    Ours stops at a higher log-likelihood with a much smaller gradient, so
-    the gap is Stata's ``nrtolerance``, not a defect on our side. If a
-    future change makes our optimum *worse* than Stata's, this fails even
-    though the loose parity assertions would still pass.
-    """
+def test_both_optima_are_stationary(sjson, data):
+    """Both optima are stationary points of the likelihood written out here,
+    at the same height."""
     from statspai.regression.selection import _etregress_scores
 
     ref = sjson["mle"]
@@ -236,10 +226,9 @@ def test_our_optimum_is_at_least_as_good_as_statas(sjson, data):
     ours = res.params.to_numpy(float)
     ll_ours, score_ours = _etregress_scores(ours, yv, W, Z, D)
 
-    assert ll_ours >= ll_stata
-    assert np.max(np.abs(score_ours.sum(0))) < np.max(np.abs(score_stata.sum(0)))
-    # And the two log-likelihoods still agree to far tighter than the
-    # parameter budget, which is what "flat surface" means here.
+    assert ll_ours >= ll_stata - 1e-12 * abs(ll_stata)
+    assert np.max(np.abs(score_ours.sum(0))) < 1e-4
+    assert np.max(np.abs(score_stata.sum(0))) < 1e-4
     assert ll_ours == pytest.approx(ref["ll"], rel=1e-10)
 
 
@@ -256,7 +245,7 @@ def test_our_optimum_is_at_least_as_good_as_statas(sjson, data):
 )
 def test_mle_coefficients_match_stata(sjson, data, name, key):
     res = _fit(data, method="mle")
-    assert float(res.params[name]) == pytest.approx(sjson["mle"][key], rel=1e-4)
+    assert float(res.params[name]) == pytest.approx(sjson["mle"][key], rel=1e-6)
 
 
 @pytest.mark.parametrize(
@@ -270,15 +259,15 @@ def test_mle_coefficients_match_stata(sjson, data, name, key):
 )
 def test_mle_standard_errors_match_stata(sjson, data, name, key):
     res = _fit(data, method="mle")
-    assert float(res.std_errors[name]) == pytest.approx(sjson["mle"][key], rel=1e-4)
+    assert float(res.std_errors[name]) == pytest.approx(sjson["mle"][key], rel=1e-6)
 
 
 def test_mle_rho_sigma_lambda_match_stata(sjson, data):
     res = _fit(data, method="mle")
     ref = sjson["mle"]
-    assert res.diagnostics["rho"] == pytest.approx(ref["rho"], rel=1e-4)
-    assert res.diagnostics["sigma"] == pytest.approx(ref["sigma"], rel=1e-4)
-    assert res.diagnostics["lambda"] == pytest.approx(ref["lambda"], rel=1e-4)
+    assert res.diagnostics["rho"] == pytest.approx(ref["rho"], rel=1e-6)
+    assert res.diagnostics["sigma"] == pytest.approx(ref["sigma"], rel=1e-6)
+    assert res.diagnostics["lambda"] == pytest.approx(ref["lambda"], rel=1e-6)
 
 
 # ── 3. robust and cluster: arguments that used to be ignored ──────────────
@@ -296,7 +285,7 @@ def test_mle_rho_sigma_lambda_match_stata(sjson, data):
 def test_mle_robust_standard_errors_match_stata(sjson, data, name, key):
     res = _fit(data, method="mle", robust="robust")
     assert float(res.std_errors[name]) == pytest.approx(
-        sjson["mle_robust"][key], rel=1e-4
+        sjson["mle_robust"][key], rel=1e-6
     )
 
 
@@ -312,7 +301,7 @@ def test_mle_robust_standard_errors_match_stata(sjson, data, name, key):
 def test_mle_cluster_standard_errors_match_stata(sjson, data, name, key):
     res = _fit(data, method="mle", robust="cluster", cluster="clust")
     assert float(res.std_errors[name]) == pytest.approx(
-        sjson["mle_cluster"][key], rel=1e-4
+        sjson["mle_cluster"][key], rel=1e-6
     )
 
 

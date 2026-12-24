@@ -3,7 +3,11 @@
 # TSA's optimiser stops early; each model is restarted from its own answer until
 # the log likelihood stops rising. (arimax ignores kappa=, so its prior for the level
 # of a differenced series is N(0, 1e6 sigma2); w starts near 0 to make that harmless.)
-suppressMessages({library(TSA); library(jsonlite)})
+# polish() then takes the same likelihood function (arimax() returns it at init=
+# when optim is allowed no iterations) to its maximum, by Newton steps on
+# extrapolated differences, and inverts its Hessian. The differenced models are
+# polished on the differenced series and inputs, where no prior is needed.
+suppressMessages({library(TSA); library(jsonlite); library(numDeriv)})
 set.seed(42)
 n <- 160
 x <- as.numeric(arima.sim(list(ar = .6), n)); x <- round(x - mean(x), 6)
@@ -51,9 +55,36 @@ out <- list(
   seasonal = fit(w, order = c(0, 1, 1), seasonal = list(order = c(0, 1, 1), period = 12),
                  xtransf = data.frame(P = P, P = P), transfer = list(c(0, 0), c(1, 0)))
 )
+polish <- function(b, se, ...) {
+  f <- function(b) arimax(..., method = "ML", init = b, transform.pars = FALSE,
+                          optim.control = list(maxit = 0, reltol = 1e-15))$loglik
+  for (k in 1:3) {
+    u <- function(z) f(b + z * se)
+    H <- hessian(u, 0 * b, method.args = list(eps = 3e-2, d = 1e-1, r = 5))
+    g <- grad(u, 0 * b, method.args = list(eps = 1e-2, d = 5e-2, r = 5))
+    step <- -solve(H, g); b <- b + step * se
+    if (max(abs(step)) < 1e-7) break
+  }
+  list(coef = b, se = se * sqrt(diag(solve(-H))), loglik = f(b))
+}
+go <- function(k, ...) polish(out[[k]]$coef, out[[k]]$se, ...)
+dw <- diff(diff(w), 12); dP <- diff(diff(P), 12)
+polished <- list(
+  two_inputs = go("two_inputs", y, order = c(1, 0, 1), xtransf = data.frame(x = x, I = I),
+                  transfer = list(c(1, 1), c(1, 0))),
+  denominator = go("denominator", y, order = c(1, 0, 0), xtransf = X2, transfer = list(c(1, 0))),
+  denominator2 = go("denominator2", y, order = c(1, 0, 0), xtransf = X2, transfer = list(c(2, 0))),
+  pulse = go("pulse", y, order = c(1, 0, 0), xtransf = I2, transfer = list(c(1, 0))),
+  io = go("io", y - 10, order = c(1, 0, 1), io = c(40), include.mean = FALSE),
+  io_differenced = go("io_differenced", diff(cy), order = c(0, 0, 1), io = c(39), include.mean = FALSE),
+  seasonal = go("seasonal", dw, order = c(0, 0, 1), seasonal = list(order = c(0, 0, 1), period = 12),
+                xtransf = data.frame(P = dP, P = dP), transfer = list(c(0, 0), c(1, 0)),
+                include.mean = FALSE))
 det <- function(y, order, seasonal = list(order = c(0, 0, 0), period = NA)) {
+  # the default difference step of optim (1e-3) stops 1e-6 off the maximum
+  k <- sum(order[-2], seasonal$order[-2]) + (order[2] == 0)
   f <- stats::arima(y, order = order, seasonal = seasonal, method = "ML",
-                    optim.control = list(reltol = 1e-15))
+                    optim.control = list(reltol = 1e-16, ndeps = rep(1e-5, k)))
   r <- list()
   for (rb in c(TRUE, FALSE)) {
     invisible(capture.output({a <- detectAO(f, robust = rb); i <- detectIO(f, robust = rb)}))
@@ -66,5 +97,6 @@ det <- function(y, order, seasonal = list(order = c(0, 0, 0), period = NA)) {
 det_all <- list(ar1 = det(y, c(1, 0, 0)), arma11 = det(y, c(1, 0, 1)), ima = det(cy, c(0, 1, 1)),
                 seasonal = det(w, c(0, 1, 1), list(order = c(0, 1, 1), period = 12)))
 write_json(list(versions = list(R = as.character(getRversion()), TSA = as.character(packageVersion("TSA"))),
-                data = list(y = y, x = x, cy = cy, w = w), fits = out, outliers = det_all),
+                data = list(y = y, x = x, cy = cy, w = w), fits = out, polished = polished,
+                outliers = det_all),
            "arimax_tsa.json", digits = NA, auto_unbox = TRUE, pretty = FALSE)

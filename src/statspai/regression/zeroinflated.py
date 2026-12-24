@@ -32,7 +32,7 @@ Mullahy, J. (1986).
 *Journal of Econometrics*, 33(3), 341-365. [@mullahy1986specification]
 """
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1389,6 +1389,7 @@ def hurdle(
     tol: float = 1e-8,
     alpha: float = 0.05,
     zero: Optional[List[str]] = None,
+    ssc: Literal["joint", "stata"] = "joint",
 ) -> EconometricResults:
     """
     Hurdle (two-part) model for count data.
@@ -1431,6 +1432,14 @@ def hurdle(
         Regressors of the zero hurdle (the binary part), each equation
         with its own constant. Default: the count-part regressors.
         ``['1']`` (or ``['Intercept']``, ``[]``) is a constant-only hurdle.
+    ssc : {'joint', 'stata'}, default 'joint'
+        Which rows the finite-sample factor of ``robust='robust'`` and of
+        ``cluster=`` counts in the count part. ``'joint'`` counts all rows
+        (clusters), the sample of the joint likelihood, in both parts.
+        ``'stata'`` counts the positive outcomes only, ``n+/(n+ - 1)`` (or
+        ``G+/(G+ - 1)``), which is what ``tpoisson`` / ``tnbreg`` with
+        ``vce(robust)`` / ``vce(cluster g)`` report when the count part is
+        fitted on its own on the positives. The logit part is the same.
 
     Returns
     -------
@@ -1472,6 +1481,13 @@ def hurdle(
     See Mullahy (1986, *Journal of Econometrics*).
     """
     robust, cluster = _parse_se(robust, cluster, "hurdle")
+    if ssc not in ("joint", "stata"):
+        raise MethodIncompatibility(
+            f"hurdle: ssc must be 'joint' or 'stata'; got {ssc!r}.",
+            recovery_hint="'stata' gives the count part the factor of "
+            "tpoisson / tnbreg on the positive outcomes.",
+            diagnostics={"ssc": ssc},
+        )
     if data is None:
         raise ValueError("`data` must be provided.")
     zero_from_formula: Optional[List[str]] = None
@@ -1735,6 +1751,19 @@ def hurdle(
     else:
         V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
         se = se_from_vcov(V)
+    if ssc == "stata" and robust in ("robust", "cluster"):
+        # the count part of a separate tpoisson / tnbreg on the positives
+        positive = ~zero_mask
+        if clusters is None:
+            m_all, m_pos = n, int(positive.sum())
+        else:
+            m_all = len(np.unique(clusters))
+            m_pos = len(np.unique(np.asarray(clusters)[positive]))
+        ratio = (m_pos / (m_pos - 1.0)) / (m_all / (m_all - 1.0))
+        scale = np.ones(k_total)
+        scale[k_hurdle:] = np.sqrt(ratio)
+        V = V * np.outer(scale, scale)
+        se = np.asarray(se) * scale
 
     # Predicted values
     if use_negbin:
@@ -1797,6 +1826,7 @@ def hurdle(
         "bic": -2 * ll_hurdle + np.log(n) * k_total,
         "converged": converged,
         "robust": robust if cluster is None else f"cluster({cluster})",
+        "ssc": ssc,
         "n_zeros": int(zero_mask.sum()),
         "pct_zeros": float(zero_mask.mean() * 100),
         "omitted": collinear_omitted,

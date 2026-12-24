@@ -113,15 +113,14 @@ def test_gengam_matches_streg(costs, case, formula, options):
         for theirs, ours in terms.items():
             if theirs in b:
                 assert table.loc[ours, "estimate"] == pytest.approx(b[theirs], rel=1e-7)
-                # margins differentiates numerically, to about 1e-6
                 assert table.loc[ours, "std_error"] == pytest.approx(
-                    np.sqrt(V[theirs]), rel=1e-5
+                    np.sqrt(V[theirs]), rel=1e-6
                 )
     if "me_median" in ref:
         row = fit.margins("x1", predict="median").iloc[0]
         assert row["estimate"] == pytest.approx(ref["me_median"]["values"][0][0], 1e-7)
         assert row["std_error"] == pytest.approx(
-            np.sqrt(ref["me_median"]["values"][1][0]), rel=1e-5
+            np.sqrt(ref["me_median"]["values"][1][0]), rel=1e-6
         )
 
 
@@ -149,7 +148,7 @@ def test_pglm_matches_the_stata_journal_program(costs, case, formula, options):
         return SJ[eq] if eq in SJ else SJ[term]
 
     # pglm stops moving at about 5e-7 relative change in the estimates
-    _compare(fit, REF[case], name, 2e-6, 2e-6)
+    _compare(fit, REF[case], name, 1e-6, 1e-6)
 
 
 def test_pglm_predictions_match_the_stata_journal_program(costs):
@@ -166,7 +165,7 @@ def test_pglm_predictions_match_the_stata_journal_program(costs):
     keep.loc[:, others] = 0.0
     fit.vcov = keep
     alone = fit.predict(costs.head(6), se=True)["std_error"]
-    np.testing.assert_allclose(alone, ref["smu1"], rtol=1e-5)
+    np.testing.assert_allclose(alone, ref["smu1"], rtol=1e-6)
     # the incremental effect of x2 and the marginal effect of x1
     both = sp.pglm("cost ~ x1 + C(x2)", costs).margins("*").set_index("term")
     assert both.loc["x2=1", "estimate"] == pytest.approx(ref["mean_ie1"], rel=1e-6)
@@ -185,10 +184,57 @@ def test_pglm_predictions_match_the_stata_journal_program(costs):
 def test_pglm_matches_gmm(costs, case, options, factor):
     fit = sp.pglm("cost ~ x1 + x2", costs, **options)
     fit.std_errors = fit.std_errors / factor
-    # gmm takes the derivatives of the moments numerically. Against a 40-digit
-    # evaluation of the weighted case these standard errors are right to 1e-14
-    # and gmm's are off by up to 3.4e-6.
+    # gmm takes the derivatives of the moments numerically: off by up to
+    # 3.4e-6, see test_gmm_standard_errors_carry_its_numerical_derivatives
     _compare(fit, REF[case], lambda s: GMM[s.split(":")[0]], 1e-6, 5e-6)
+
+
+@pytest.mark.parametrize("case", ["gmm_robust", "gmm_cluster", "gmm_pw"])
+def test_gmm_standard_errors_carry_its_numerical_derivatives(costs, case):
+    """The sandwich of the moments, written out as in the do-file and
+    differentiated by Richardson extrapolation at gmm's own estimates, is our
+    standard error and not gmm's."""
+    d = costs
+    w = d["w"].to_numpy() if case == "gmm_pw" else np.ones(len(d))
+    Z = np.column_stack([d.x1, d.x2, np.ones(len(d))])
+
+    def moments(t):
+        b, lam, t1, t2 = t[:3], t[3], t[4], t[5]
+        eta = Z @ b
+        g = 1 + lam * eta
+        m = g ** (1 / lam)
+        v = t1 * m**t2
+        r = d.cost.to_numpy() - m
+        d_lam = m * (eta / (lam * g) - np.log(g) / lam**2)
+        e = (r**2 - v) / v**2
+        cols = [Z * (r / v * m / g)[:, None], r / v * d_lam, e * v / t1]
+        return np.column_stack(cols + [e * v * np.log(m)]) * w[:, None]
+
+    order = ["b1", "b2", "b0", "lam", "t1", "t2"]
+    ref = REF[case]
+    b = {k.split(":")[0]: v for k, v in _table(ref["b"]).items()}
+    V = {k.split(":")[0]: v for k, v in _table(ref["V"]).items()}
+    t = np.array([b[k] for k in order])
+    J = []
+    for h in 1e-3 * np.diag(np.abs(t)):
+        wide, half = (
+            (moments(t + e) - moments(t - e)).sum(axis=0) / (2 * e.sum())
+            for e in (h, h / 2)
+        )
+        J.append((4 * half - wide) / 3)
+    A, M = np.linalg.inv(np.array(J).T), moments(t)
+    options, scale = {}, 1.0
+    if case == "gmm_pw":
+        options = {"weights": "w"}
+    elif case == "gmm_cluster":
+        M = pd.DataFrame(M).groupby(d["grp"].to_numpy()).sum().to_numpy()
+        options, scale = {"cluster": "grp"}, np.sqrt(len(M) / (len(M) - 1))
+    se = np.sqrt(np.diag(A @ (M.T @ M) @ A.T))
+    ours = sp.pglm("cost ~ x1 + x2", d, **options).std_errors / scale
+    ours = ours[[GMM[k] for k in order]].to_numpy()
+    np.testing.assert_allclose(ours, se, rtol=1e-7)
+    theirs = np.sqrt([V[k] for k in order])
+    assert np.abs(theirs / se - 1).max() > 2e-6
 
 
 def test_pglm_margins_match_gmm(costs):

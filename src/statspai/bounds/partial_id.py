@@ -1119,6 +1119,7 @@ def selection_bounds(
     alpha: float = 0.05,
     random_state: int = 42,
     trimming: str = "quantile",
+    quantile_type: int = 2,
 ) -> BoundsResult:
     """
     Lee (2009) bounds for ATE under sample selection, optionally
@@ -1158,6 +1159,11 @@ def selection_bounds(
         the threshold as a Stata macro does. The bounds then equal
         ``leebounds``' ``e(b)``; the standard errors here are still
         bootstrap ones.
+    quantile_type : {2, 7}, default 2
+        Definition of the trimming quantile under ``trimming='quantile'``:
+        2 is Stata's ``_pctile``, 7 the interpolated default of R
+        ``quantile()``, the threshold of the R script ``basic_lee_bound``
+        (package leebounds). The two differ by one observation at most.
 
     Returns
     -------
@@ -1216,6 +1222,9 @@ def selection_bounds(
             recovery_hint="Use trimming='quantile' (Lee's rule) or "
             "trimming='leebounds' (Stata leebounds).",
         )
+    from .lee_manski import _trimming_rule
+
+    rule = _trimming_rule(trimming, quantile_type, "selection_bounds")
     _check_cols(
         data,
         {
@@ -1248,7 +1257,7 @@ def selection_bounds(
 
     def _compute(df_b: pd.DataFrame, **kw: Any) -> tuple[float, float]:
         return _selection_lee_point(
-            df_b, y, treatment, sel_col, covariates, conditional, trimming
+            df_b, y, treatment, sel_col, covariates, conditional, rule
         )
 
     lb, ub = _compute(df)
@@ -1286,6 +1295,7 @@ def selection_bounds(
             ),
             "covariates": covariates,
             "trimming": trimming,
+            "quantile_type": int(quantile_type),
             "n_boot_failed": n_failed,
         },
     )
@@ -1354,6 +1364,7 @@ def breakdown_frontier(
     clow: float = 0.0,
     beta: Union[float, Sequence[float]] = 0.0,
     hypothesis: Literal["sign", "greater", "less"] = "sign",
+    rybar: Optional[Union[float, Sequence[float], str]] = None,
 ) -> BoundsResult:
     """
     Breakdown frontier for a qualitative conclusion (Masten & Poirier 2020).
@@ -1377,7 +1388,8 @@ def breakdown_frontier(
     of the standard deviations of their indices in the regression of
     ``treat`` on all controls); ``[clow, cbar]`` bounds its correlation with
     the comparison controls (their ``R_{W2 ~ W1 . W0}``); the outcome
-    equation is unrestricted (``rybar = +inf``). The identified set is
+    equation is unrestricted unless ``rybar`` bounds it the way ``rxbar``
+    bounds the treatment equation. Without ``rybar`` the identified set is
     closed form (DMP Theorems 1 and 3) and so is the breakdown point, the
     largest ``rxbar`` under which the hypothesis holds on the whole set
     (Corollary 1 at ``cbar = 1``). It matches Stata ``regsensitivity`` and R
@@ -1441,6 +1453,15 @@ def breakdown_frontier(
         ``beta(sign)``, takes no ``beta`` value); ``'greater'`` is
         ``beta > b`` (``beta(b, lb)``); ``'less'`` is ``beta < b``
         (``beta(b, ub)``).
+    rybar : float, sequence of float or 'rxbar', optional
+        Data mode: bound on the omitted variable's selection ratio in the
+        outcome equation; ``None`` (default) leaves it free. ``'rxbar'``
+        moves the two bounds together. A sequence traces the breakdown point
+        as a function of ``rybar``. A finite bound takes a numerical search,
+        about half a second a point, and the default ``rxbar`` grid then has
+        at most 21 points.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -1467,11 +1488,12 @@ def breakdown_frontier(
 
     Notes
     -----
-    Data mode covers ``rybar = +inf`` only. A finite bound on the omitted
-    variable's effect on the outcome (``rybar``) needs the numerical
-    optimisation of DMP Theorems 2 and 4 and is not implemented; nor are
-    the Oster-delta analyses of ``regsensitivity`` (see
-    :func:`sp.oster_delta`).
+    With a finite ``rybar`` the bounds are the largest and smallest
+    coefficient over the admissible correlations of the omitted variable
+    with the controls, found by a nested search. R ``regsensitivity``
+    optimises the same problem numerically and can stop slightly inside the
+    set where two restrictions bind together. The Oster-delta analyses of
+    ``regsensitivity`` are in :func:`sp.oster_delta`.
 
     Examples
     --------
@@ -1527,6 +1549,7 @@ def breakdown_frontier(
             clow=clow,
             beta=beta,
             hypothesis=hypothesis,
+            rybar=rybar,
         )
     if estimate is None or se is None:
         raise MethodIncompatibility(
@@ -1607,6 +1630,7 @@ def _breakdown_frontier_dmp(
     clow: float,
     beta: Any,
     hypothesis: str,
+    rybar: Any = None,
 ) -> BoundsResult:
     """Data mode of :func:`breakdown_frontier` (Diegert-Masten-Poirier)."""
     from ._dmp import run_dmp
@@ -1659,11 +1683,23 @@ def _breakdown_frontier_dmp(
         data, {"y": y, "treat": treat, "covariates": covs + fes}, "breakdown_frontier"
     )
     out = run_dmp(
-        data, y, treat, covs, comp, fes, rxbar, cbar, clow, beta, hypothesis, n_grid
+        data,
+        y,
+        treat,
+        covs,
+        comp,
+        fes,
+        rxbar,
+        cbar,
+        clow,
+        beta,
+        hypothesis,
+        n_grid,
+        rybar,
     )
     mom = out["moments"]
     idset = out["identified_set"]
-    main = idset[idset["cbar"] == out["cbar_main"]]
+    main = out["main"]
     lb = float(main["lower"].iloc[-1])
     ub = float(main["upper"].iloc[-1])
     nan = float("nan")
@@ -1692,7 +1728,7 @@ def _breakdown_frontier_dmp(
             "rxbar_max": float(out["rxbar"][-1]),
             "cbar": out["cbar_main"],
             "clow": out["clow"],
-            "rybar": float("inf"),
+            "rybar": out["rybar_main"],
             "compare": comp if comp is not None else covs,
             "absorb": fes,
             "beta_short": mom.beta_short,

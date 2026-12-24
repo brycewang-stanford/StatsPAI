@@ -11,16 +11,16 @@ What is, and is not, a parity claim
 * OP / LP stage 1 (the free-input coefficient) is one OLS: 1e-12 against both
   references.
 * OP / LP stage 2 (the state coefficient) is the minimiser of a sum of squares.
-  Both references stop an optimiser early: Stata Nelder-Mead at tolerance 1e-5
-  from OLS plus N(0, 0.01) noise, R BFGS from the first-stage coefficient plus
-  the same noise. StatsPAI solves the first-order condition, has a sum of
-  squares no larger than at either reference estimate, and lies within 1e-5
-  (relative) of R's estimate and 1e-2 of Stata's. That is a
-  reference-optimiser gap (T4), not parity.
+  By default both references stop an optimiser early: Stata Nelder-Mead at
+  tolerance 1e-5, up to 4.3e-3 (relative) away, R BFGS up to 5.9e-6. Told to go
+  on (Stata ``optimizer(nr) tolerance(1e-14)``, R ``opt = "solnp"``)
+  both end within 1e-6 of StatsPAI, which solves the first-order
+  condition.
 * ACF: StatsPAI returns an exact root of the just-identified moment
-  conditions, the one nearest the stage-1 coefficients. R stops within 1e-5 of
-  that root, with criterion 1e-15. Stata stops at a point that is not a root
-  (criterion ~1e-6). This data has three roots, and all are reported.
+  conditions, the one nearest the stage-1 coefficients. Stata with
+  ``optimizer(nr) tolerance(1e-14)`` finds it to 1e-6. R stops within 1e-5 of
+  that root, with criterion 1e-15; Stata's default stops at a point that is
+  not a root (criterion ~1e-6). This data has three roots, all reported.
 * WRDG, ``convention="prodest"``: Stata's stacked 2SLS, coefficients and
   unadjusted variance, to 1e-8 (observed 4e-9 on capital; within equation 1
   its column duplicates the h-polynomial's linear term, so Stata's solve
@@ -104,6 +104,12 @@ def test_oplp_state_coefficient_minimises_where_references_stop(panel, method, d
     cosine = abs(J[:, 0] @ xi) / (np.linalg.norm(J[:, 0]) * np.linalg.norm(xi))
     assert cosine < 1e-8
 
+    # Stata's Newton-Raphson and R's solnp reach the same minimiser
+    newton = ST[f"{method}_poly{degree}_nr"]["b"]["k"]
+    np.testing.assert_allclose(theta, newton, rtol=1e-6)
+    if degree == 2:
+        np.testing.assert_allclose(theta, R[method]["solnp"], rtol=1e-6)
+
     stata_k = ST[f"{method}_poly{degree}"]["b"]["k"]
     assert _sse(stage, theta) <= _sse(stage, stata_k)
     assert abs(theta - stata_k) / abs(theta) < 1e-2  # observed 8e-4 .. 4.3e-3
@@ -141,6 +147,8 @@ def test_acf_returns_the_root_nearest_the_first_stage(panel, degree):
     nearest = roots[np.argmin(np.linalg.norm(roots - stage.theta0, axis=1))]
     np.testing.assert_allclose(beta, nearest, rtol=0, atol=1e-10)
 
+    newton = ST[f"acf_poly{degree}_nr"]["b"]
+    np.testing.assert_allclose(beta, [newton["l"], newton["k"]], rtol=1e-6)
     stata = np.array(
         [ST[f"acf_poly{degree}"]["b"]["l"], ST[f"acf_poly{degree}"]["b"]["k"]]
     )

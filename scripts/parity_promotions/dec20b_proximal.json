@@ -54,8 +54,10 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20b_proximal_bridges_parity.py",
-   "tests/reference_parity/_fixtures/dec20b_proximal_R.json"
+   "tests/reference_parity/_fixtures/dec20b_proximal_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "Estimates in both directions against the package of the authors of Min, Zhang & Luo (2025), with one and two covariates and with the sensitivity parameters R_w = 0.1, R_z = -0.2. The package reports no standard errors; those are compared with a composed sandwich: all equations stacked in geex with one covariate, ivreg estimating functions with two. Not covered: nonlinear = 'square' and 'both', the row bootstrap (n_boot > 0)."
+  "note": "Estimates in both directions against the package of the authors of Min, Zhang & Luo (2025), with one and two covariates and with the sensitivity parameters R_w = 0.1, R_z = -0.2. The package reports no standard errors; those are compared with a composed sandwich: all equations stacked in geex with one covariate, ivreg estimating functions with two. Not covered: the row bootstrap (n_boot > 0). Options compared on 2026-12-24: nonlinear='square' and 'both' equal ivreg with squared instruments and the sandwich of its estimating functions, with and without covariates."
  }
 }

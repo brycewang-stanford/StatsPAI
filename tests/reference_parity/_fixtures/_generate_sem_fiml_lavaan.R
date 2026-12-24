@@ -38,11 +38,19 @@ models <- list(
 )
 fm <- c("chisq", "df", "pvalue", "baseline.chisq", "baseline.df", "cfi", "tli",
         "rmsea", "srmr", "logl", "unrestricted.logl", "aic", "bic", "npar", "ntotal")
+# nlminb, the default, stops about 1e-6 short of the maximum and the EM
+# algorithm for the saturated moments (srmr, the test) at 1e-5: use BFGS down
+# to rounding and tighten the second
+polish <- function(f, ...) {
+  f(..., optim.method = "BFGS", control = list(reltol = 1e-16, maxit = 10000L),
+    em.h1.tol = 1e-13, em.h1.iter.max = 10000L)
+}
 out <- list(lavaan = as.character(packageVersion("lavaan")), R = R.version.string, cases = list())
 for (nm in names(models)) {
   spec <- models[[nm]]
   fun <- if (spec$growth) growth else sem
-  fit <- fun(spec$m, data = d, missing = "ml")
+  fit <- polish(fun, spec$m, data = d, missing = "ml")
+  stopifnot(lavInspect(fit, "converged"))
   pe <- as.data.frame(unclass(parameterEstimates(fit, standardized = TRUE)))
   if (is.null(pe$label)) pe$label <- ""
   res <- list(model = spec$m, growth = spec$growth,

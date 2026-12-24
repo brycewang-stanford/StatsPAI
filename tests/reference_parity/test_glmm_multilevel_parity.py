@@ -21,6 +21,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(melogit=None, meglm=None, mepoisson=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 X = ["x", "grp"]
 NESTED = ["cl", "sub"]
@@ -108,36 +113,38 @@ def _check(r: Any, ref: Dict[str, Any], tol_b: float, tol_se: float) -> None:
 @pytest.mark.parametrize(
     "spec, fit, y",
     [
-        ("n3_logit_q15", sp.melogit, "ybin"),
-        ("n3_probit_q15", sp.meprobit, "ybin"),
-        ("n3_pois_q15", sp.mepoisson, "ycnt"),
+        ("n3_logit_q25", sp.melogit, "ybin"),
+        ("n3_probit_q25", sp.meprobit, "ybin"),
+        ("n3_pois_q25", sp.mepoisson, "ycnt"),
     ],
 )
-def test_nested_quadrature_15_points(
+def test_nested_quadrature_25_points(
     data: pd.DataFrame, stata: Dict[str, Any], spec: str, fit: Callable, y: str
 ) -> None:
     # Stata's Newton steps hold the adaptive nodes fixed, so it stops within
-    # the quadrature error of the maximum (5e-7 for the Poisson model)
-    r = _fit(fit, data, y, X, NESTED, nAGQ=15)
-    _check(r, stata[spec], 2e-6, 2e-6)
+    # the quadrature error of the maximum: with 15 points (n3_pois_q15) 1.7e-6
+    r = _fit(fit, data, y, X, NESTED, nAGQ=25)
+    _check(r, stata[spec], 1e-6, 1e-6)
 
 
 def test_nested_ordered_model_with_a_tiny_variance(
     data: pd.DataFrame, stata: Dict[str, Any]
 ) -> None:
     """Subject variance 0.010 (SE 0.157), zero under the Laplace
-    approximation: the search must leave the flat region near zero.  7
-    points here, 15 in Stata: the likelihoods differ by 3e-6."""
-    r = sp.meologit(data, "yord", X, NESTED, nAGQ=7)
+    approximation: the search must leave the flat region near zero.  15
+    points on both sides, enough for all but the standard error of that
+    variance (4e-6, the quadrature error of Stata's fixed nodes)."""
+    r = sp.meologit(data, "yord", X, NESTED, nAGQ=15)
     ref = stata["n3_olog_q15"]
-    assert r.log_likelihood == pytest.approx(ref["ll"], abs=1e-5)
+    assert r.log_likelihood == pytest.approx(ref["ll"], abs=1e-9)
     sb, sse = _stata_vectors(ref, r)
     b, se = _our_vectors(r)
-    np.testing.assert_allclose(b, sb, rtol=1e-4)
-    np.testing.assert_allclose(se, sse, rtol=1e-4)
+    np.testing.assert_allclose(b, sb, rtol=1e-6)
+    np.testing.assert_allclose(se[:-1], sse[:-1], rtol=1e-6)
+    np.testing.assert_allclose(se[-1], sse[-1], rtol=5e-6)
     out = sp.icc(r, "sub")
     np.testing.assert_allclose(
-        [out.estimate, out.se], stata["icc_n3_olog_q15"]["sub|cl"], rtol=1e-4
+        [out.estimate, out.se], stata["icc_n3_olog_q15"]["sub|cl"], rtol=5e-6
     )
 
 
@@ -174,14 +181,15 @@ def test_few_points_give_statas_likelihood_at_statas_estimates(
 def test_nested_laplace(
     data: pd.DataFrame, stata: Dict[str, Any], r_ref: Dict[str, Any]
 ) -> None:
-    """Estimates against Stata, standard errors against glmmTMB: Stata's
-    ``intmethod(laplace)`` standard errors are 0.1-0.8% from both, which
-    differentiate the same function."""
+    """glmmTMB at a zero gradient and StatsPAI agree to 1e-6 on estimates and
+    standard errors. Stata's Newton steps hold the modes fixed, so its
+    ``intmethod(laplace)`` estimates stop 4e-6 from that maximum, and its
+    standard errors are 0.1-0.8% from both."""
     r = sp.melogit(data, "ybin", X, NESTED)
     ref = stata["n3_logit_lap"]
     assert r.log_likelihood == pytest.approx(ref["ll"], abs=1e-9)
     np.testing.assert_allclose(_our_vectors(r)[0], _stata_vectors(ref, r)[0], rtol=5e-6)
-    _check_tmb(r, r_ref["tmb_n3_logit"], 1e-6, 5e-6)
+    _check_tmb(r, r_ref["tmb_n3_logit"], 1e-6, 1e-6)
 
 
 def _check_tmb(r: Any, ref: Dict[str, Any], tol_b: float, tol_se: float) -> None:
@@ -203,14 +211,16 @@ def _check_tmb(r: Any, ref: Dict[str, Any], tol_b: float, tol_se: float) -> None
 def test_crossed_laplace(
     data: pd.DataFrame, r_ref: Dict[str, Any], spec: str, fit: Callable, f: str
 ) -> None:
-    # 2e-5: where nlminb stops; the log-likelihoods agree to 7e-10
-    _check_tmb(fit(data, f), r_ref[spec], 2e-5, 2e-5)
+    # the reference finishes nlminb's fit with Newton steps to a zero gradient
+    _check_tmb(fit(data, f), r_ref[spec], 1e-6, 1e-6)
 
 
 def test_crossed_laplace_stata(data: pd.DataFrame, stata: Dict[str, Any]) -> None:
     r = sp.melogit(data, "ycr", X, ["rater", "cl"], crossed=True)
     ref = stata["cr_logit"]
     assert r.log_likelihood == pytest.approx(ref["ll"], abs=1e-9)
+    # 4.6e-6: Stata stops there; test_crossed_laplace has the same model
+    # against glmmTMB at a zero gradient, to 1e-6
     np.testing.assert_allclose(_our_vectors(r)[0], _stata_vectors(ref, r)[0], rtol=5e-6)
 
 
@@ -227,10 +237,10 @@ def test_level_iccs(data: pd.DataFrame, stata: Dict[str, Any]) -> None:
             np.testing.assert_allclose(
                 [out.estimate, out.se], stata[spec][label], rtol=1e-6
             )
-    r = sp.mecloglog(data, "ybin", X, "cl", nAGQ=12)
+    r = sp.mecloglog(data, "ybin", X, "cl", nAGQ=30)
     out = sp.icc(r)
     np.testing.assert_allclose(
-        [out.estimate, out.se], stata["icc_clog_oim"]["cl"], rtol=1e-5
+        [out.estimate, out.se], stata["icc_clog_oim"]["cl"], rtol=1e-6
     )
 
 
@@ -259,10 +269,9 @@ def test_robust_and_cluster_covariance(
         ("rob", {"vce": "robust"}, 30),
         ("clu", {"cluster": "reg"}, 10),
     ):
-        r = fit(data, y, X, "cl", nAGQ=12, **kw)
+        r = fit(data, y, X, "cl", nAGQ=30, **kw)
         assert stata[f"{fam}_{tag}"]["n_clust"] == r._n_clusters == n
-        # 5e-6: quadrature error left at 12 points (see the 15-point test)
-        _check(r, stata[f"{fam}_{tag}"], 5e-6, 5e-6)
+        _check(r, stata[f"{fam}_{tag}"], 1e-6, 1e-6)
 
 
 @pytest.mark.parametrize(
@@ -273,7 +282,7 @@ def test_robust_and_cluster_covariance(
             "slope_rob",
             sp.melogit,
             "ybin",
-            dict(group="cl", x_random=["x"], nAGQ=12, vce="robust"),
+            dict(group="cl", x_random=["x"], nAGQ=30, vce="robust"),
         ),
         ("n3_logit_rob", sp.melogit, "ybin", dict(group=NESTED, vce="robust")),
         ("n3_pois_clu", sp.mepoisson, "ycnt", dict(group=NESTED, cluster="reg")),
@@ -288,7 +297,7 @@ def test_robust_covariance_other_layouts(
     kw: Dict[str, Any],
 ) -> None:
     if kw["group"] == NESTED:
-        kw = {**kw, "nAGQ": 15}
+        kw = {**kw, "nAGQ": 25}
     r = fit(data, y, X, **kw)
     ref = stata[spec]
     sb, sse = _stata_vectors(ref, r)
@@ -296,8 +305,7 @@ def test_robust_covariance_other_layouts(
     if spec == "slope_rob":  # Stata: var(x), var(_cons), cov; ours _cons first
         o = [0, 1, 2, 4, 3, 5]
         sb, sse = sb[o], sse[o]
-    # two random effects leave a larger quadrature error at 12 points
-    tol = 5e-5 if spec == "slope_rob" else 5e-6
+    tol = 1e-6
     np.testing.assert_allclose(b, sb, rtol=tol)
     np.testing.assert_allclose(se, sse, rtol=tol)
 
@@ -316,6 +324,43 @@ MODELS: Dict[str, Tuple[Callable, str]] = {
 
 def _near(a: Any, b: Any, tol: float) -> None:
     np.testing.assert_allclose(a, b, atol=tol * np.abs(b).max())
+
+
+@pytest.mark.parametrize("name", ["gl1", "gl2"])
+def test_lme4_stops_short_of_the_maximum_glmmtmb_reaches(
+    data: pd.DataFrame, r_ref: Dict[str, Any], name: str
+) -> None:
+    """The gaps to lme4 in the next two tests are its optimiser's and its
+    finite-difference ``vcov()``: glmmTMB at a zero gradient has our estimates
+    and standard errors to 1e-8, and lme4 is up to 1.5e-6 from both."""
+    fit, f = MODELS[name]
+    r, tmb, lme4 = _fit(fit, data, f), r_ref[f"tmb_{name}"], r_ref[f"lme4_{name}"]
+    want = np.array(list(tmb["b"].values()))
+    assert r.log_likelihood == pytest.approx(tmb["ll"], abs=1e-9)
+    np.testing.assert_allclose(r.params, want, rtol=1e-8)
+    np.testing.assert_allclose(r.std_errors, list(tmb["se"].values()), rtol=1e-7)
+    gap = np.abs(np.array(list(lme4["b"].values())) / want - 1).max()
+    assert 1e-7 < gap < 2e-6
+
+
+def test_track_a_laplace_logit_gap_is_lme4s() -> None:
+    """Track A module 26: lme4 is 1.7e-4 (estimates) and 2.6e-3 (standard
+    errors) away and has the lower log likelihood; Stata agrees with us."""
+    tests = FIX.parents[1]
+
+    def rows(path: str) -> Dict[str, Any]:
+        text = (tests / path).read_text(encoding="utf-8")
+        return {r["statistic"]: r for r in json.loads(text)["rows"]}
+
+    py = rows("r_parity/results/26_glmm_logit_py.json")
+    lme4 = rows("r_parity/results/26_glmm_logit_R.json")
+    stata = rows("stata_parity/results/26_glmm_logit_Stata.json")
+    ll = "logLik"
+    assert lme4[ll]["estimate"] < py[ll]["estimate"] - 1e-4
+    assert stata[ll]["estimate"] == pytest.approx(py[ll]["estimate"], rel=1e-9)
+    for name in ("beta_intercept", "beta_x1"):
+        for field in ("estimate", "se"):
+            assert stata[name][field] == pytest.approx(py[name][field], rel=1e-6)
 
 
 @pytest.mark.parametrize("name", list(MODELS))

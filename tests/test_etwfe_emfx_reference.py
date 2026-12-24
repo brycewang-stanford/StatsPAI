@@ -44,6 +44,11 @@ import pytest
 
 import statspai as sp
 
+from .reference_parity._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(etwfe=None, etwfe_emfx=None)
+
 N_OBS = 550
 N_CLUSTERS = 50
 N_COHORTS = 5

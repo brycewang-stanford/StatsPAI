@@ -25,7 +25,7 @@ inflation regressors. After ``tobit``, ``K`` counts ``sigma``.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -116,7 +116,7 @@ def _ordered_xb(result: Any) -> Optional[np.ndarray]:
     return np.asarray(X @ model.theta[model.eq_pos[0]], dtype=float)
 
 
-def fitstat(result: Any) -> pd.Series:
+def fitstat(result: Any, *, mz_divisor: Literal["n-1", "n"] = "n-1") -> pd.Series:
     """Scalar measures of fit of a maximum-likelihood model (SPost ``fitstat``).
 
     Parameters
@@ -129,6 +129,9 @@ def fitstat(result: Any) -> pd.Series:
         intercept-only log-likelihoods (``model_info['ll']`` / ``'ll_null'``
         or ``'log_likelihood'`` / ``'log_likelihood_0'``), giving the
         likelihood-based measures.
+    mz_divisor : {'n-1', 'n'}, default 'n-1'
+        Divisor of the variance of ``x'b`` in ``r2_mz`` and ``var_ystar``:
+        ``'n-1'`` as SPost13, ``'n'`` as R ``DescTools::PseudoR2``.
 
     Returns
     -------
@@ -169,6 +172,11 @@ def fitstat(result: Any) -> pd.Series:
     """
     from scipy import stats
 
+    if mz_divisor not in ("n-1", "n"):
+        raise MethodIncompatibility(
+            f"fitstat: mz_divisor must be 'n-1' or 'n'; got {mz_divisor!r}."
+        )
+    dd = 1 if mz_divisor == "n-1" else 0
     mi = getattr(result, "model_info", None) or {}
     di = getattr(result, "data_info", None) or {}
     dg = getattr(result, "diagnostics", None) or {}
@@ -244,7 +252,7 @@ def fitstat(result: Any) -> pd.Series:
         xb = X @ result.params.to_numpy(dtype=float)
         p = 1.0 / (1.0 + np.exp(-xb)) if kind == "logit" else stats.norm.cdf(xb)
         v_err = np.pi**2 / 3.0 if kind == "logit" else 1.0
-        v_xb = float(np.var(xb, ddof=1))
+        v_xb = float(np.var(xb, ddof=dd))
         out["r2_mz"] = v_xb / (v_xb + v_err)
         out["var_ystar"] = v_xb + v_err
         out["var_error"] = v_err
@@ -261,7 +269,7 @@ def fitstat(result: Any) -> pd.Series:
             xb_o = _ordered_xb(result)
             if xb_o is not None:
                 v_err = np.pi**2 / 3.0 if kind == "ologit" else 1.0
-                v_xb = float(np.var(xb_o, ddof=1))
+                v_xb = float(np.var(xb_o, ddof=dd))
                 out["r2_mz"] = v_xb / (v_xb + v_err)
                 out["var_ystar"] = v_xb + v_err
                 out["var_error"] = v_err
@@ -287,7 +295,7 @@ def fitstat(result: Any) -> pd.Series:
         design = getattr(result, "_cm_design")
         xb_t = design["X"] @ result.params.to_numpy(dtype=float)[:-1]
         v_err = float(result.params.iloc[-1]) ** 2
-        v_xb = float(np.var(xb_t, ddof=1))
+        v_xb = float(np.var(xb_t, ddof=dd))
         out["r2_mz"] = v_xb / (v_xb + v_err)
         out["var_ystar"] = v_xb + v_err
         out["var_error"] = v_err

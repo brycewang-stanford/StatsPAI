@@ -6,13 +6,9 @@ bytes: nine models, each with normal-theory and Satorra-Bentler standard
 errors. Regenerate the reference with
 ``Rscript tests/reference_parity/_fixtures/_generate_sem_latent_lavaan.R``.
 
-Tolerance. lavaan stops its optimiser (``nlminb``) at a relative change of
-about 1e-6 in the estimates; the engine here iterates Fisher scoring until
-the gradient is below 1e-9. The comparison is therefore bounded by lavaan's
-own stopping rule, not by a difference of method, and 5e-6 (relative, with a
-floor of one) covers every number in every case. The growth and the
-observed-variable cases, which lavaan solves in a few exact steps, agree to
-1e-8.
+Tolerance. The reference runs lavaan's optimisers down to rounding (its
+default ``nlminb`` stops about 1e-6 short of the maximum), so every number is
+compared at 1e-6 relative.
 """
 
 import json
@@ -28,7 +24,7 @@ from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
 FIX = Path(__file__).parent / "_fixtures"
 REF = json.loads((FIX / "sem_latent_lavaan_R.json").read_text(encoding="utf-8"))
-TOL = 5e-6
+TOL = 1e-6
 
 OPTIONS = {
     "cfa_stdlv": {"std_lv": True},
@@ -54,7 +50,7 @@ def data():
 
 
 def _close(ours, theirs):
-    return abs(ours - theirs) <= TOL * max(1.0, abs(theirs))
+    return abs(ours - theirs) <= TOL * abs(theirs) + 1e-7
 
 
 def _row(table, ref):

@@ -55,6 +55,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None, match=None)
+
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "teffects_R.json").read_text(encoding="utf-8"))
 ST = json.loads((_FIX / "teffects_Stata.json").read_text(encoding="utf-8"))

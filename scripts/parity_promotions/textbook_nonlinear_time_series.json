@@ -13,9 +13,12 @@
     ],
     "test": [
       "tests/reference_parity/test_nonlinear_ts_parity.py",
-      "tests/reference_parity/_fixtures/nonlinear_ts_R.json"
+      "tests/reference_parity/_fixtures/nonlinear_ts_R.json",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "Twelve designs on one simulated series and the log lynx series: MAIC and CLS, delays 1 and 2, several trims. TSA prints the AIC with four significant digits and does not count the two variances: ours minus 4 agrees within the rounding. Standard errors, skeleton and forecasts are not compared with R."
+    "note": "Twelve designs on one simulated series and the log lynx series: MAIC and CLS, delays 1 and 2, several trims. TSA prints the AIC with four significant digits and does not count the two variances: ours minus 4 agrees within the rounding. Options compared on 2026-12-24: Standard errors equal the regime regressions by lm in R. The skeleton equals TSA's. Forecasts are simulated on both sides and are not compared as numbers."
   },
   "tar_test": {
     "status": "bit-exact",
@@ -44,7 +47,7 @@
       "Stata": "18 MP",
       "tsDyn": "11.0.6"
     },
-    "tolerance": "coefficients 2e-6 rel, standard errors 1e-5, residual sum of squares 1e-9 against Stata; sum of squares 1e-7 against tsDyn, whose optimiser stops at coefficients within 1e-3",
+    "tolerance": "coefficients, standard errors 5e-7 rel, residual sum of squares 1e-9 against Stata; coefficients 1e-6 against tsDyn",
     "sides": [
       "py",
       "Stata",
@@ -70,9 +73,12 @@
     ],
     "test": [
       "tests/reference_parity/test_nonlinear_ts_parity.py",
-      "tests/reference_parity/_fixtures/nonlinear_ts_stata.csv"
+      "tests/reference_parity/_fixtures/nonlinear_ts_stata.csv",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "One equation with delay 1 and a two-variable VAR with an outside transition variable. The nested sequence and the LM form are not compared."
+    "note": "One equation with delay 1 and a two-variable VAR with an outside transition variable. Options compared on 2026-12-24: The nested sequence and the LM form equal the auxiliary regressions by lm in R."
   },
   "stvar": {
     "status": "aligned",
@@ -82,7 +88,7 @@
       "Stata": "18 MP",
       "sstvars": "1.2.6"
     },
-    "tolerance": "Stata: log-likelihood 1e-9, coefficients and standard errors 1e-5 rel. sstvars: log-likelihood at our estimates 1e-9, standard errors 2e-5",
+    "tolerance": "Stata: log-likelihood 1e-9, coefficients and standard errors 5e-7 rel. sstvars: standard errors 1e-6 from its likelihood differenced with extrapolation, 2e-5 as reported (one difference step)",
     "sides": [
       "py",
       "Stata",
@@ -92,9 +98,12 @@
       "tests/reference_parity/test_nonlinear_ts_parity.py",
       "tests/reference_parity/_fixtures/nonlinear_ts_stata.csv",
       "tests/reference_parity/_fixtures/nonlinear_ts_R.json",
-      "tests/reference_parity/_fixtures/nonlinear_ts_stvar_start.json"
+      "tests/reference_parity/_fixtures/nonlinear_ts_stvar_start.json",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "Two variables, one lag. sstvars was started at our estimates: its likelihood there is equal and its optimiser finds nothing higher, so this does not show that sstvars arrives there from its own starts. Impulse responses are not compared."
+    "note": "Two variables, one lag. sstvars was started at our estimates: its likelihood there is equal and its optimiser finds nothing higher, so this does not show that sstvars arrives there from its own starts. Options compared on 2026-12-24: Linear impulse responses within a regime equal sstvars::linear_IRF."
   },
   "tvecm": {
     "status": "aligned",
@@ -113,9 +122,12 @@
     "test": [
       "tests/reference_parity/test_nonlinear_ts_parity.py",
       "tests/reference_parity/_fixtures/nonlinear_ts_R.json",
-      "tests/reference_parity/_fixtures/nonlinear_ts_stata.csv"
+      "tests/reference_parity/_fixtures/nonlinear_ts_stata.csv",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "Two variables, beta = 1, one and two thresholds, all coefficients or only the adjustment by regime. tsDyn searches an even grid and sp.tvecm every observed value, so with all coefficients varying our sum of squares is lower (926.332 against 926.380, 910.665 against 913.178); with the adjustment only both find the same split. Estimated beta is not compared. Stata's HC1 factor is taken out."
+    "note": "Two variables, beta = 1, one and two thresholds, all coefficients or only the adjustment by regime. tsDyn searches an even grid and sp.tvecm every observed value, so with all coefficients varying our sum of squares is lower (926.332 against 926.380, 910.665 against 913.178); with the adjustment only both find the same split. Stata's HC1 factor is taken out. Options compared on 2026-12-24: With beta estimated, our fit at tsDyn's grid point equals tsDyn's to 1e-8, and the pair we select has a lower sum of squares (918.48 against 925.92): tsDyn searches a coarser grid."
   },
   "tvecm_test": {
     "status": "aligned",
@@ -142,16 +154,19 @@
       "R": "4.5.2",
       "nnet": "7.3.20"
     },
-    "tolerance": "minimum of the penalised sum of squares 1e-7 rel, sum of squares 1e-6, predictions at two points 5e-6",
+    "tolerance": "minimum of the penalised sum of squares 1e-7 rel, sum of squares 1e-6, predictions at two points 5e-7",
     "sides": [
       "py",
       "R"
     ],
     "test": [
       "tests/reference_parity/test_nonlinear_ts_parity.py",
-      "tests/reference_parity/_fixtures/nonlinear_ts_R.json"
+      "tests/reference_parity/_fixtures/nonlinear_ts_R.json",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "Best of several starts on both sides, three networks. Weights are not compared: they are identified only up to permutation and sign. combine='mean' and the intervals are not compared."
+    "note": "Best of several starts on both sides, three networks. Weights are not compared: they are identified only up to permutation and sign. Options compared on 2026-12-24: combine='mean' is the mean of nnet's predictions for the same networks. The simulated intervals are not compared."
   },
   "rcar": {
     "status": "aligned",
@@ -159,7 +174,7 @@
     "reference_versions": {
       "Stata": "18 MP"
     },
-    "tolerance": "log-likelihood 1e-9 rel, estimates 1e-5, standard errors 2e-4 (numerical Hessian on Stata's side)",
+    "tolerance": "log-likelihood 1e-12 rel, estimates 1e-9, standard errors 5e-7 (mlexp is given the scores)",
     "sides": [
       "py",
       "Stata"
@@ -176,7 +191,7 @@
     "reference_versions": {
       "Stata": "18 MP"
     },
-    "tolerance": "log-likelihood 1e-9 rel, estimates 1e-5, standard errors 1e-4 (numerical Hessian on Stata's side)",
+    "tolerance": "log-likelihood 1e-12 rel, estimates 1e-9, standard errors 5e-7 (mlexp run to its maximum)",
     "sides": [
       "py",
       "Stata"
@@ -193,7 +208,7 @@
     "reference_versions": {
       "Stata": "18 MP"
     },
-    "tolerance": "logit parts 1e-8 rel on coefficients and standard errors, size parts 1e-5, log-likelihoods 1e-9, robust standard errors of the activity part 1e-8",
+    "tolerance": "logit parts 1e-8 rel on coefficients and standard errors, size parts 1e-7, log-likelihoods 1e-9, robust standard errors of the activity part 1e-8",
     "sides": [
       "py",
       "Stata"
@@ -229,15 +244,18 @@
       "R": "4.5.2",
       "NTS": "1.1.3"
     },
-    "tolerance": "log-likelihood at R's estimates 1e-9 rel for the three families; Poisson estimates 1e-3",
+    "tolerance": "log-likelihood at R's estimates 1e-9 rel for the three families; NTS stops up to 2.7% short of the Poisson maximum, which Newton steps from its numbers reach at our estimates (1e-8)",
     "sides": [
       "py",
       "R"
     ],
     "test": [
       "tests/reference_parity/test_nonlinear_ts_parity.py",
-      "tests/reference_parity/_fixtures/nonlinear_ts_R.json"
+      "tests/reference_parity/_fixtures/nonlinear_ts_R.json",
+      "tests/reference_parity/test_parts_m2_ts_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
     ],
-    "note": "For the negative binomial and double Poisson a search bound of NTS binds and our maximum is higher by less than 7e-3. With regressors NTS does not divide the lagged count by exp(x'b) as its manual says; the test reproduces its recursion. Standard errors are not compared."
+    "note": "For the negative binomial and double Poisson a search bound of NTS binds and our maximum is higher by less than 7e-3. With regressors NTS does not divide the lagged count by exp(x'b) as its manual says; the test reproduces its recursion. Options compared on 2026-12-24: Standard errors equal the inverse Hessian computed in R at our estimates to 1e-6; those printed by NTS are the same formula at the point where its optimiser stops, short of the maximum."
   }
 }

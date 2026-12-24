@@ -35,13 +35,15 @@ release; the commands give the live values.
 
 "Validation-tiered" means each function carries a grade saying what its
 numbers have been checked against. The first two rows are comparisons with
-other software: R or Stata for 1,203 estimators, only a Python package or
-Matlab code for 21.
+other software: R or Stata for 1,210 estimators, only a Python package or
+Matlab code for 14. The [parity matrix](parity.md) explains every comparison
+looser than 1e-6, and says for each estimator compared with one of R and Stata
+what the other one gives.
 
-| Grade | Meaning | Estimators (2026-12-23) |
+| Grade | Meaning | Estimators (2026-12-24) |
 | --- | --- | ---: |
-| `bit-exact` (T2) | matches a named reference on identical data, estimate and SE relative error ≤ 1e-6 | 839 |
-| `aligned` | matches within a documented, looser tolerance, or in distribution over seeds for a random estimator | 385 |
+| `bit-exact` (T2) | matches a named reference on identical data, estimate and SE relative error ≤ 1e-6 | 842 |
+| `aligned` | matches within a documented, looser tolerance, or in distribution over seeds for a random estimator | 382 |
 | `analytical-only` | recovers a known true value on a deterministic design | 125 |
 | `external-replication` | reproduces numbers from a published paper | 4 |
 | `unverified` | registered API with no numerical evidence attached yet | 2 |

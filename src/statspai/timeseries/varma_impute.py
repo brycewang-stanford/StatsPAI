@@ -567,6 +567,19 @@ def reg_var_errors(
     ll, S = core.concentrated(a, k)
     scale = 1.0 / np.sqrt(np.diag(information(jacobian(U, A), S)))
     H, _ = numerical_hessian(gradient, theta, scale)
+    # Gauss-Newton converges linearly and stops within 1e-5 standard errors;
+    # Newton steps on the observed information finish the search
+    for _ in range(3):
+        try:
+            trial = theta - np.linalg.solve((H + H.T) / 2.0, gradient(theta))
+        except np.linalg.LinAlgError:
+            break
+        if not value(trial) >= ll - 1e-11 * (1.0 + abs(ll)):
+            break
+        theta = trial
+    B, A = unpack(theta)
+    U, a = innovations(B, A)
+    ll, S = core.concentrated(a, k)
     V = np.linalg.inv(-(H + H.T) / 2.0)
     if np.diag(V).min() <= 0:
         raise ConvergenceFailure(
@@ -574,6 +587,16 @@ def reg_var_errors(
             recovery_hint="Lower lags: the error autoregression may be "
             "over-parameterised.",
         )
+    # The decrement of the last scoring step still leaves 1e-6 standard
+    # errors; steps with the observed information take the rest.
+    for _ in range(3):
+        trial = theta + V @ gradient(theta)
+        if not value(trial) >= ll - 1e-13 * abs(ll):
+            break
+        theta = trial
+    B, A = unpack(theta)
+    U, a = innovations(B, A)
+    ll, S = core.concentrated(a, k)
     ys = [str(v) for v in y]
     labels = [f"{e}:{t}" for e in ys for t in terms] + [
         f"{e}:L{j + 1}.u.{v}" for e in ys for j in range(p) for v in ys

@@ -30,6 +30,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 # Reference values -------------------------------------------------------
 # (coefficient on `post`, cluster-robust SE), Stata 18 MP.
 STATA_TWFE_UNWEIGHTED = (0.069398429, 0.055859635)

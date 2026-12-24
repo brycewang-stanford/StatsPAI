@@ -884,8 +884,7 @@ _add(
                 {"vce": _vals("cr3"), "weights": _vals("none")},
                 ("se",),
                 "Stata's vce(jackknife, cluster(g) mse) is (G - 1)/G times "
-                "this variance; equal to 1e-6 after that factor (Stata keeps "
-                "its replicates in single precision)",
+                "this variance; convention='stata' reports that number",
                 "sp.regress(FORMULA, data, vce='cr3', cluster=...)",
             ),
             _Row(
@@ -895,7 +894,7 @@ _add(
                 ("se",),
                 "two-way SEs use one G_min/(G_min - 1) factor; Stata 18 scales "
                 "each component by its own. Both are rebuilt from the same "
-                "scores to 1e-10, and sp.twoway_cluster gives Stata's number",
+                "scores to 1e-10; cluster_df='per_term' reports Stata's",
                 "sp.regress(FORMULA, data, cluster=[a, b])",
             ),
             _Row(
@@ -958,8 +957,8 @@ _add(
                 "weighted CR2 has two unbiased adjustments: StatsPAI and Stata "
                 "apply CR2 to the sqrt(w)-transformed design, clubSandwich "
                 "(inverse_var=TRUE) uses the Pustejovsky-Tipton symmetric form; "
-                "up to 0.53% apart here, both rebuilt from the fit to 1e-10 and "
-                "both satisfying A_g M_g A_g' = W_g^-1",
+                "up to 0.53% apart here, both rebuilt from the fit to 1e-10; "
+                "convention='clubsandwich' reports the second",
                 "sp.regress(F, data, vce='cr2', cluster='g', weights='w')",
             ),
             _Row(
@@ -1210,64 +1209,23 @@ _add(
                 "absorbed, over-identified 2SLS vs Stata ivreghdfe",
                 "sp.iv(formula, data, absorb=[...])",
             ),
-            _Row(
-                "T2",
-                _RP + "test_iv_hdfe_stata_parity.py",
-                {
-                    "estimator": _vals("liml"),
-                    "vce": _vals("hc1", "cr1"),
-                    "identification": _vals("over"),
-                    "absorb": _vals("set"),
-                    "small": _vals("true"),
-                },
-                _EST,
-                "absorbed LIML coefficient and kappa vs Stata ivreghdfe, liml (1e-10)",
-                "sp.iv(formula, data, absorb=[...], method='liml')",
-            ),
-            _Row(
-                "T4",
-                _RP + "test_iv_hdfe_stata_parity.py",
-                {
-                    "estimator": _vals("liml"),
-                    "vce": _vals("hc1", "cr1"),
-                    "identification": _vals("over"),
-                    "absorb": _vals("set"),
-                    "small": _vals("true"),
-                },
-                ("se",),
-                "absorbed LIML SE within 5e-5 of ivreghdfe: ivreg2 builds the k-class "
-                "meat from X_hat, StatsPAI from AX",
-                "sp.iv(formula, data, absorb=[...], method='liml')",
-            ),
-            _Row(
-                "T2",
-                _RP + "test_iv_hdfe_stata_parity.py",
-                {
-                    "estimator": _vals("fuller"),
-                    "vce": _vals("hc1"),
-                    "identification": _vals("over"),
-                    "absorb": _vals("set"),
-                    "small": _vals("true"),
-                },
-                _EST,
-                "absorbed Fuller(1) coefficient and kappa vs Stata ivreghdfe, "
-                "fuller(1)",
-                "sp.iv(formula, data, absorb=[...], method='fuller')",
-            ),
-            _Row(
-                "T4",
-                _RP + "test_iv_hdfe_stata_parity.py",
-                {
-                    "estimator": _vals("fuller"),
-                    "vce": _vals("hc1"),
-                    "identification": _vals("over"),
-                    "absorb": _vals("set"),
-                    "small": _vals("true"),
-                },
-                ("se",),
-                "absorbed Fuller(1) SE within 5e-5 of ivreghdfe (same k-class meat "
-                "convention)",
-                "sp.iv(formula, data, absorb=[...], method='fuller')",
+            *(
+                _Row(
+                    "T2",
+                    _RP + "test_iv_hdfe_stata_parity.py",
+                    {
+                        "estimator": _vals(estimator),
+                        "vce": _vals(*vce),
+                        "identification": _vals("over"),
+                        "absorb": _vals("set"),
+                        "small": _vals("true"),
+                    },
+                    _EST_SE,
+                    "absorbed LIML / Fuller(1) coefficient, kappa and SE vs "
+                    "Stata ivreghdfe, 1e-10",
+                    "sp.iv(formula, data, absorb=[...], method=...)",
+                )
+                for estimator, vce in (("liml", ("hc1", "cr1")), ("fuller", ("hc1",)))
             ),
             _Row(
                 "T2",
@@ -1400,8 +1358,8 @@ _add(
                 ("se",),
                 "multiway: ivreg2 reports the raw inclusion-exclusion matrix, "
                 "sp.iv zeroes its negative eigenvalues (fixest's fix). ivreg2's "
-                "matrix is rebuilt from three one-way sp.iv fits to 1e-9, and "
-                "its projection is sp.iv's to 1e-9",
+                "matrix is rebuilt from three one-way sp.iv fits to 1e-9; "
+                "psd_correct=False reports it",
                 "sp.iv(IV[ident], data, method=..., cluster=['g', 'yr'])",
             ),
             _Row(
@@ -2150,7 +2108,7 @@ _add(
                 "sp.callaway_santanna(",
             ),
             _Row(
-                "T4",
+                "T2",
                 _RP + "test_stata_did_commands_parity.py",
                 _cs(
                     estimator=("dr", "drimp"),
@@ -2160,9 +2118,7 @@ _add(
                 ),
                 _EST_SE,
                 "csdid lines run through sp.stata vs Stata csdid method(dripw) / "
-                "method(drimp): cells and estat aggregates agree to 2e-6, held "
-                "to 1e-5 because Stata's logit stops at its default tolerance "
-                "(a documented optimiser difference, not a 1e-6 parity row)",
+                "method(drimp): cells and estat aggregates to 1e-7",
                 "sp.stata(",
             ),
             _Row(
@@ -2364,7 +2320,7 @@ _add(
                     "aggregation": _vals("fixest_att"),
                     "share_variance": _vals("estimated", "fixed"),
                     "window_rule": _vals("report"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "cohort-size-weighted ATT (agg='att') and SE vs fixest::sunab and "
@@ -2379,7 +2335,7 @@ _add(
                     "aggregation": _vals("event_time"),
                     "share_variance": _vals("estimated", "fixed"),
                     "window_rule": _vals("report"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "equal-weighted post-period event-time average and its SE vs the "
@@ -2426,7 +2382,7 @@ _add(
                     "aggregation": _vals("event_time"),
                     "share_variance": _vals("fixed"),
                     "window_rule": _vals("report"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 ("vcov",),
                 "every entry of the event-study covariance (off-diagonal blocks "
@@ -2442,7 +2398,7 @@ _add(
                     "aggregation": _vals("event_time"),
                     "share_variance": _vals("estimated"),
                     "window_rule": _vals("bin"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "event-time coefficients and SEs with both ends of the window "
@@ -2458,7 +2414,7 @@ _add(
                     "aggregation": _vals("event_time", "fixest_att"),
                     "share_variance": _vals("estimated", "fixed"),
                     "window_rule": _vals("report"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "the 2007 cohort as control on mpdta (the last cohort, and the "
@@ -2476,7 +2432,7 @@ _add(
                     "aggregation": _vals("event_time"),
                     "share_variance": _vals("estimated"),
                     "window_rule": _vals("report"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "event-time effects and SEs with the never-treated, and with "
@@ -2492,7 +2448,7 @@ _add(
                     "aggregation": _vals("event_time", "fixest_att"),
                     "share_variance": _vals("estimated", "fixed"),
                     "window_rule": _vals("reference"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "windows (-3, 2) and (-2, 1) with the relative times outside "
@@ -2861,7 +2817,7 @@ _TWFE_ES_RAN = {
     "bins": _vals("none"),
     "intensity": _vals("none"),
     "absorb": _vals("none"),
-    "crit_dist": _vals("normal"),
+    "crit_dist": _vals("t_cluster"),
 }
 
 _add(
@@ -2912,7 +2868,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "the full 32-cell grid (adoption x window (-4, 4) / (-3, 5) x "
@@ -2933,7 +2889,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "staggered adoption with eight other windows (narrower, wider "
@@ -2955,7 +2911,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "staggered adoption, unweighted and with weights constant "
@@ -2976,7 +2932,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "staggered adoption with a covariate and weights, vs fixest::feols",
@@ -2995,7 +2951,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "clustered by state (coarser than the unit) and by period, "
@@ -3016,7 +2972,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "a single adoption date, weighted, clustered by state, vs "
@@ -3036,7 +2992,7 @@ _add(
                     "bins": _vals("set"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none", "set"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "bins of width 2 and 3 with a bin-aligned span and an "
@@ -3057,7 +3013,7 @@ _add(
                     "bins": _vals("set"),
                     "intensity": _vals("none"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "bins of width 2 on a single adoption date with a covariate, "
@@ -3077,7 +3033,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("set"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "intensity x period regressors from a common adoption date, "
@@ -3097,7 +3053,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("set"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "intensity from a common date, window (-6, 5), clustered by "
@@ -3117,7 +3073,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("set"),
                     "absorb": _vals("none"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "intensity on a staggered adoption column, vs fixest::feols",
@@ -3136,7 +3092,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("set"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "region-by-time and state-by-time effects absorbed, the "
@@ -3156,7 +3112,7 @@ _add(
                     "bins": _vals("none"),
                     "intensity": _vals("none"),
                     "absorb": _vals("set"),
-                    "crit_dist": _vals("normal"),
+                    "crit_dist": _vals("t_cluster"),
                 },
                 _EST_SE,
                 "a region-by-time effect absorbed on a single adoption date, "
@@ -3227,8 +3183,7 @@ _add(
         "distribution of the p-values and intervals: 't_cluster' / "
         "'t_resid' are t(G-1) / t(N-K) (the default since 1.41, "
         "parity='stata' / 'r' or crit_dist='t'), 'normal' is "
-        "crit_dist='normal' (the default before 1.41); rows that compare "
-        "only coefficients and SEs ran 'normal'.",
+        "crit_dist='normal' (the default before 1.41).",
         invariant={
             "crit_dist": (
                 ("estimate", "se", "vcov", "joint_test"),
@@ -3299,9 +3254,9 @@ _add(
                 dict(_ETWFE_NOTYET_RCS),
                 ("se",),
                 "delta-method SE of the simple ATT: 2.4e-6 from etwfe::emfx, whose "
-                "Jacobian is a forward difference (StatsPAI's is analytic), and "
-                "6e-4 from Stata jwdid, which leaves absorbed unit effects out of "
-                "K; inside the registered 1e-3 budget, outside same-byte parity",
+                "Jacobian is a forward difference (StatsPAI's is analytic). "
+                "Stata jwdid without ivar() gives this SE; with ivar() it leaves "
+                "the unit effects out of K, 6e-4 away (panel=True, ssc='stata')",
                 "sp.etwfe(panel=False)",
             ),
             _Row(
@@ -3311,7 +3266,7 @@ _add(
                 ("se",),
                 "delta-method SE of the simple ATT: 2.0e-6 from etwfe::emfx "
                 "(forward-difference Jacobian in the reference) and 6e-4 from "
-                "Stata jwdid (K convention)",
+                "Stata jwdid (K convention; ssc='stata' reports it)",
                 "sp.etwfe(cgroup='nevertreated')",
             ),
             _Row(
@@ -3348,7 +3303,8 @@ _add(
                 dict(_ETWFE_NOTYET_PANEL),
                 ("se",),
                 "same SE as the panel=False fit, so the same convention "
-                "difference from etwfe::emfx and jwdid applies",
+                "difference from etwfe::emfx and jwdid applies (ssc='stata' "
+                "reports jwdid's)",
                 "sp.etwfe()",
             ),
             _Row(
@@ -3383,7 +3339,7 @@ _add(
                 ("se",),
                 "Stata's SEs are rebuilt to 1e-9 after sqrt((n - K)/(n - K_Stata)): "
                 "reghdfe leaves the cohort levels nested in the unit cluster out of K, "
-                "fixest counts them",
+                "fixest counts them; ssc='stata' reports Stata's",
                 "sp.etwfe(panel, ..., weights=...)",
             ),
             _Row(
@@ -3644,8 +3600,8 @@ _add(
                 "unconditional SEs vs Stata estat ..., vce(unconditional), every "
                 "aggregation: equal to 1e-9 after sqrt((n - K) / (n - 1)) -- "
                 "Stata's ML commands scale the clustered sandwich by G/(G-1) "
-                "only, fixest and StatsPAI also by (n - 1)/(n - K); R has no "
-                "unconditional variance",
+                "only, fixest and StatsPAI also by (n - 1)/(n - K); ssc='stata' "
+                "reports Stata's. R has no unconditional variance",
                 "sp.etwfe(panel, **args)",
             ),
             _Row(
@@ -4558,14 +4514,17 @@ _add(
             ),
             _Row(
                 "T4",
-                _R + "07_scm.py",
+                _RP + "test_synth_basque_optimum.py",
                 {
                     "v_method": _vals("nested"),
                     "weights": _vals("unique", "nonunique"),
                     "code_path": _vals("native"),
                 },
                 _EST,
-                "Basque gap: reference implementations disagree (non-unique V, W)",
+                "Basque gap with every pre-period outcome a predictor: ours is the "
+                "unique optimum (KKT). Stata's gap is that of the same weights "
+                "rounded to three decimals, to 1e-9; R Synth stops at weights "
+                "with a larger pre-period loss",
                 "sp.synth(method='classic', special predictors)",
             ),
             _Row(
@@ -5296,7 +5255,7 @@ _add(
                     "n/a",
                 ),
                 _EST_SE,
-                "both scores at 2, 3 and 10 folds vs doubleml-for-py 0.11.3 on "
+                "both scores at 2, 3 and 10 folds vs doubleml-for-py 0.11.5 on "
                 "shared folds (7e-16)",
                 "sp.dml(df, model='plr')",
             ),
@@ -5383,7 +5342,8 @@ _add(
                 ("se",),
                 "aggregated SE under n_rep > 1: R and Python DoubleML use different "
                 "rules (1.8e-3 apart); sp.dml uses median(se_r^2 + dev_r^2); each "
-                "reference's SE is rebuilt from the shared repetitions to 1e-12",
+                "reference's SE is rebuilt from the shared repetitions to 1e-12, and "
+                "se_aggregation='doubleml_r' | 'doubleml_py' reports it",
                 "sp.dml(df, model='plr', n_rep=3)",
             ),
             _Row(
@@ -5392,7 +5352,8 @@ _add(
                 _dml_cfg("irm", ("ate",), "linear", ("5",), ">1", "trim0.01"),
                 ("se",),
                 "aggregated SE under n_rep > 1: Python DoubleML's median-upper-bound "
-                "rule, rebuilt from the shared repetitions to 1e-12",
+                "rule, rebuilt from the shared repetitions to 1e-12; "
+                "se_aggregation='doubleml_py' reports it",
                 "sp.dml(df, model='irm', n_rep=3)",
             ),
         ),
@@ -5642,7 +5603,9 @@ _add(
                 "Abadie-Imbens SE under a caliper: psmatch2 ai(1) applies the "
                 "caliper to the same-arm search and sets sigma^2 = y^2/2 when "
                 "no same-arm unit is inside it; rebuilt from our matches to "
-                "1e-9. Matching::Match's caliper SE is unexplained",
+                "1e-9. Matching::Match uses 0 there and keeps the dropped "
+                "treated units in the sum and the divisor, so its SE moves "
+                "with outcomes outside the estimate; rebuilt to 1e-9",
                 "sp.match(df, ..., caliper=0.01)",
             ),
             _Row(
@@ -6234,9 +6197,10 @@ _add(
                     source=("etwfe",),
                 ),
                 ("diagnostic",),
-                "vs Stata honestdid 1.3.0: the FLCI to 1e-5 (Stata simulates the "
-                "folded-normal quantile) and the Conditional set to one grid "
-                "step (the port lays its grid out from the estimates)",
+                "vs Stata honestdid 1.3.0: the FLCI's half-length to 2e-8 and its "
+                "ends to 1e-5 (the centre moves within the flat optimum), the "
+                "Conditional set to one grid step (the port lays its grid out "
+                "from the estimates)",
                 "sp.honest_did(fit, method=...)",
             ),
             _Row(
@@ -6301,10 +6265,11 @@ _add(
                     source=("moments",),
                 ),
                 ("diagnostic",),
-                "the conditional-FLCI hybrid within one grid step of HonestDiD "
-                "with the exact folded-normal quantile (two of the shipped "
-                "package): its grid and first stage are the level alpha/10 "
-                "FLCI, whose centre the two solvers pin only to ~1e-5",
+                "the conditional-FLCI hybrid accepts the same grid points as "
+                "HonestDiD with the exact folded-normal quantile; its grid is "
+                "the level alpha/10 FLCI, whose centre the two solvers pin only "
+                "to ~1e-5, and the bounds move with it (two grid steps from the "
+                "shipped package)",
                 "sp.honest_did_from_moments(",
             ),
             _Row(
@@ -6350,10 +6315,12 @@ def _register_satellite_maps() -> None:
     import sys
 
     from . import (
+        _validation_scope_conventions,
         _validation_scope_did2x2,
         _validation_scope_did_synth,
         _validation_scope_dynpanel,
         _validation_scope_fe,
+        _validation_scope_intervals,
         _validation_scope_ldv,
         _validation_scope_ldv2,
         _validation_scope_post,
@@ -6370,6 +6337,9 @@ def _register_satellite_maps() -> None:
     _validation_scope_tsml.register(_add, sys.modules[__name__])
     _validation_scope_post.register(_add, sys.modules[__name__])
     _validation_scope_did_synth.register(_add, sys.modules[__name__])
+    # last: it extends maps the others registered
+    _validation_scope_conventions.register(sys.modules[__name__])
+    _validation_scope_intervals.register(sys.modules[__name__])
 
 
 _register_satellite_maps()

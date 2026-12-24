@@ -56,7 +56,7 @@ its mechanism:
 * Stata ``power`` 1e-11: Stata's normal CDF (observed 4e-13).
 * Frailty theta: R ``optimize`` 1e-6 (observed 5e-8; the integrated
   likelihood is flat at the maximum, so theta is determined far less
-  precisely than the likelihood). Stata's ``e(theta)`` 5e-5 (observed
+  precisely than the likelihood). Stata's ``e(theta)`` 1e-5 (observed
   7.5e-6): Stata stops earlier on the flat maximum, and our integrated
   log likelihood there is at least as high as Stata's.
 * Sheather-Jones vs ``bw.SJ(nb = 1e7, tol = 1e-14)`` 1e-6 (observed 2e-7):
@@ -79,6 +79,8 @@ from scipy.stats import rankdata
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp
+
+from ._exact_derivs import newton_steps
 
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "survival_epi_R.json").read_text(encoding="utf-8"))
@@ -288,7 +290,19 @@ def test_cox_frailty_theta_maximiser(fr):
     res = sp.cox_frailty(_FORMULA, fr, cluster="cid")
     _close(res.theta, R["frailty_ml"]["theta"], rtol=1e-6)
     _close(res.log_likelihood, R["frailty_ml"]["c_loglik"])
-    _close(res.theta, S["stcox_shared"]["theta"], rtol=5e-5)
+    stata = S["stcox_shared"]["theta"]
+    _close(res.theta, stata, rtol=1e-5)
+
+    # Stata's search over theta stops 8e-6 short: Newton steps on the
+    # profile likelihood (equal to Stata's at its theta, previous test) lead
+    # from its value to ours
+    def profile(log_theta):
+        theta = float(np.exp(log_theta[0]))
+        fit = sp.cox_frailty(_FORMULA, fr, cluster="cid", theta=theta)
+        return np.array([fit.log_likelihood])
+
+    top = newton_steps(profile, np.log([stata]), np.ones(1), 2)
+    _close(res.theta, np.exp(top[0]), rtol=2e-7)
     assert res.log_likelihood >= S["stcox_shared"]["ll"] - 1e-9
     lr, p = res.lr_theta0
     _close(lr, S["stcox_shared"]["chi2_c"], rtol=1e-6)

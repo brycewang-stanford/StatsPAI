@@ -30,7 +30,10 @@ import pytest
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp
+
 from statspai.exceptions import MethodIncompatibility
+
+from ._intervals import follows
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 _CLUSTER = {"cluster_id": "entity", "cluster_st": "st", "cluster_t": "time"}
@@ -95,12 +98,9 @@ def _check(res, ref, ref_df):
         assert math.isinf(ours)  # z
     else:
         assert ours == ref_df
-    # p-values and intervals follow the same reference distribution.
-    t = res.params / res.std_errors
-    from scipy import stats
-
-    p = 2 * stats.t.sf(np.abs(t), ours)
-    np.testing.assert_allclose(res.pvalues, p, rtol=1e-12)
+    # p-values and limits, at 95% and 90%, follow the reference's e(df_r) /
+    # fixest's t degrees of freedom.
+    follows(res, ref_df)
 
 
 @pytest.mark.parametrize("key", [k for k in STATA if k != "_meta"])

@@ -129,6 +129,7 @@ def test_tobit_robust_with_weights_and_right_censoring_reads_its_configuration(d
         "vce": "cluster",
         "weights": "none",
         "censoring": "right",
+        "convention": "default",
     }
 
 
@@ -156,3 +157,20 @@ def test_keeping_perfect_predictors_has_no_reference():
     rep = sp.validation_scope(fit)
     assert rep["configuration"]["perfect_prediction"] == "keep"
     assert rep["status"] == "not_covered"
+
+
+@pytest.mark.parametrize(
+    "function, kw",
+    [
+        ("tobit", dict(y="yy", x=["x1"], ll=None, ul=0.5)),
+        ("glm", dict(formula="yy ~ x1 + x2", family="gaussian")),
+    ],
+)
+def test_the_t_distribution_is_a_convention_with_its_own_row(d, function, kw):
+    fit = getattr(sp, function)(data=d, **kw)
+    small = getattr(sp, function)(data=d, crit_dist="t", **kw)
+    for result, name in ((fit, "default"), (small, "t")):
+        scope = sp.validation_scope(result)
+        assert scope["configuration"]["convention"] == name
+        assert scope["status"] == "covered", scope["configuration"]
+        assert scope["outputs"]["interval"]["status"] == "reference"

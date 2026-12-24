@@ -10,7 +10,7 @@ principal factors, principal-component factors, and maximum likelihood.
 from __future__ import annotations
 
 import warnings
-from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple
+from typing import Any, ClassVar, Dict, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -132,6 +132,11 @@ class FactorResult(ResultProtocolMixin):
             unit length before the rotation and scaled back after it.
         power : float, default 3.0
             Promax power.
+        tol : float, default 1e-12
+            The varimax iterations stop when no element of the rotation
+            matrix moves by more than this.
+        maxiter : int, default 5000
+            Largest number of varimax iterations.
 
         Returns
         -------
@@ -179,14 +184,16 @@ class FactorResult(ResultProtocolMixin):
         scale = np.where(scale > 0, scale, 1.0)
         A = L / scale[:, None]
         T = np.eye(k)
-        last = 0.0
+        # stop on the rotation, not on the criterion: near its maximum the
+        # criterion is flat, and a change of 1e-12 in it leaves 1e-6 in the
+        # angle
         for _ in range(maxiter):
+            previous = T
             B = A @ T
-            u, sv, vt = np.linalg.svd(A.T @ (B**3 - B * (B**2).sum(axis=0) / p))
+            u, _, vt = np.linalg.svd(A.T @ (B**3 - B * (B**2).sum(axis=0) / p))
             T = u @ vt
-            if sv.sum() - last <= tol * max(sv.sum(), 1.0):
+            if np.max(np.abs(T - previous)) <= tol:
                 break
-            last = sv.sum()
         phi = np.eye(k)
         rotated = (A @ T) * scale[:, None]
         reported = T
@@ -227,12 +234,27 @@ class FactorResult(ResultProtocolMixin):
         )
         return out
 
-    def scores(self, data: Optional[pd.DataFrame] = None) -> pd.DataFrame:
-        """Regression-method factor scores, ``z R^{-1} S``, with ``z`` the
-        variables standardised by the estimation sample's mean and standard
-        deviation and ``S`` the correlations of the variables with the
-        factors (the loadings, times the factor correlation after an
-        oblique rotation). Without ``data``: the estimation sample."""
+    def scores(
+        self,
+        data: Optional[pd.DataFrame] = None,
+        method: Literal["regression", "bartlett"] = "regression",
+    ) -> pd.DataFrame:
+        """Factor scores of the rows of ``data`` (default: the estimation
+        sample), Stata's ``predict`` after ``factor`` and ``rotate``.
+
+        ``method='regression'``: ``z R^{-1} S``, with ``z`` the variables
+        standardised by the estimation sample's mean and standard deviation
+        and ``S`` the correlations of the variables with the factors (the
+        loadings, times the factor correlation after an oblique rotation).
+        ``method='bartlett'``: ``z Psi^{-1} L (L' Psi^{-1} L)^{-1}`` with the
+        loadings ``L`` and uniquenesses ``Psi``, unbiased for the factors
+        of a unit but with a larger variance; undefined when a uniqueness
+        is zero."""
+        if method not in ("regression", "bartlett"):
+            raise MethodIncompatibility(
+                f"FactorResult.scores: unknown method {method!r}.",
+                recovery_hint="Use 'regression' or 'bartlett'.",
+            )
         if data is None:
             if self._frame is None:
                 raise MethodIncompatibility(
@@ -244,9 +266,20 @@ class FactorResult(ResultProtocolMixin):
         names = list(self.loadings.index)
         z = (data[names].astype(float) - self._means) / self._scales
         structure = self.loadings.to_numpy()
-        if self.factor_correlation is not None:
-            structure = structure @ self.factor_correlation.to_numpy()
-        weights = np.linalg.solve(self._correlation, structure)
+        if method == "bartlett":
+            psi = np.asarray(self.uniqueness, dtype=float)
+            if psi.min() <= 1e-10:
+                raise MethodIncompatibility(
+                    "FactorResult.scores: Bartlett scores divide by the "
+                    "uniquenesses, and one of them is zero.",
+                    recovery_hint="Use method='regression'.",
+                )
+            weighted = structure / psi[:, None]
+            weights = weighted @ np.linalg.inv(structure.T @ weighted)
+        else:
+            if self.factor_correlation is not None:
+                structure = structure @ self.factor_correlation.to_numpy()
+            weights = np.linalg.solve(self._correlation, structure)
         return pd.DataFrame(
             z.to_numpy() @ weights, index=data.index, columns=self.loadings.columns
         )

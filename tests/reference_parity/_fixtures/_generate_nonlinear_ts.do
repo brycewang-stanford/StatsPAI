@@ -99,18 +99,39 @@ foreach y in a b {
     keep_est tvecm_`y'_robust
 }
 
-* random-coefficient AR(2) and CHARMA(2) with an AR(1) mean
+* random-coefficient AR(2) and CHARMA(2) with an AR(1) mean. The scores are
+* given by derivative(): with mlexp's own numerical scores the estimates stop
+* 1e-6 to 1e-5 short and the standard errors are off by up to 2e-4.
+local tight tol(1e-14) nrtol(1e-14) ltol(0) iterate(50)
 gen r1 = L.rca
 gen r2 = L2.rca
-local f (ln(normalden(rca, {b0}+{b1}*r1+{b2}*r2, sqrt({s2=1}+{w11=.2}*r1^2+2*{w21=0}*r1*r2+{w22=.05}*r2^2))))
-mlexp `f' if !missing(rca, r2), tol(1e-12) nrtol(1e-12)
-keep_est rcar
-mlexp `f' if !missing(rca, r2), tol(1e-12) nrtol(1e-12) vce(robust)
-keep_est rcar_robust
+local e "(rca-{b0}-{b1}*r1-{b2}*r2)"
+local v "({s2=1}+{w11=.2}*r1^2+2*{w21=0}*r1*r2+{w22=.05}*r2^2)"
+local V "({s2}+{w11}*r1^2+2*{w21}*r1*r2+{w22}*r2^2)"
+local d "(.5*(`e'^2/`V'-1)/`V')"
+foreach k in oim robust {
+    mlexp (-.5*ln(2*_pi)-.5*ln(`v')-.5*`e'^2/`V') if !missing(rca, r2), ///
+        deriv(/b0=`e'/`V') deriv(/b1=`e'*r1/`V') deriv(/b2=`e'*r2/`V') ///
+        deriv(/s2=`d') deriv(/w11=`d'*r1^2) deriv(/w21=`d'*2*r1*r2) ///
+        deriv(/w22=`d'*r2^2) vce(`k') `tight'
+    if "`k'" == "oim" keep_est rcar
+    else keep_est rcar_robust
+}
 gen c1 = L.charma
 gen c2 = L2.charma
 gen c3 = L3.charma
-mlexp (ln(normalden(charma, {c=.5}+{f=.4}*c1, sqrt({s2=1}+{w11=.3}*(c1-{c}-{f}*c2)^2+2*{w21=.1}*(c1-{c}-{f}*c2)*(c2-{c}-{f}*c3)+{w22=.1}*(c2-{c}-{f}*c3)^2)))) if !missing(charma, c3), tol(1e-12) nrtol(1e-12)
+local u1 "(c1-{c}-{f}*c2)"
+local u2 "(c2-{c}-{f}*c3)"
+local e "(charma-{c}-{f}*c1)"
+local v "({s2=1}+{w11=.3}*(c1-{c=.5}-{f=.4}*c2)^2+2*{w21=.1}*`u1'*`u2'+{w22=.1}*`u2'^2)"
+local V "({s2}+{w11}*`u1'^2+2*{w21}*`u1'*`u2'+{w22}*`u2'^2)"
+local d "(.5*(`e'^2/`V'-1)/`V')"
+mlexp (-.5*ln(2*_pi)-.5*ln(`v')-.5*`e'^2/`V') if !missing(charma, c3), ///
+    deriv(/s2=`d') deriv(/w11=`d'*`u1'^2) deriv(/w21=`d'*2*`u1'*`u2') ///
+    deriv(/w22=`d'*`u2'^2) ///
+    deriv(/c=`e'/`V'-2*`d'*({w11}*`u1'+{w21}*(`u1'+`u2')+{w22}*`u2')) ///
+    deriv(/f=`e'*c1/`V'-2*`d'*({w11}*`u1'*c2+{w21}*(`u1'*c3+`u2'*c2)+{w22}*`u2'*c3)) ///
+    `tight'
 keep_est charma
 
 * price changes: two logits and two geometric regressions

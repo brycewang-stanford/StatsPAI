@@ -37,6 +37,11 @@ from scipy import stats
 
 import statspai as sp
 
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 FORMULA = "lwage ~ exper + expersq + black + south + smsa + (educ ~ nearc4 + nearc2)"
 

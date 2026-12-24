@@ -411,6 +411,15 @@ SPECS: List[FunctionSpec] = [
             ),
             _DATA,
             _ALPHA,
+            ParamSpec(
+                "convention",
+                "str",
+                False,
+                "article",
+                "Sample of the statistic: all n observations, or the last "
+                "n - q as Stata lomodrs",
+                ["article", "stata"],
+            ),
         ],
         returns="RescaledRangeResult",
         example="sp.rescaled_range_test(returns)",

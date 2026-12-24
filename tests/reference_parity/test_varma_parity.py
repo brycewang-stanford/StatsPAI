@@ -18,6 +18,8 @@ import pytest
 import statspai as sp
 from statspai.timeseries import _varma_core as core
 
+from ._exact_derivs import maximise
+
 F = Path(__file__).parent / "_fixtures"
 R = json.loads((F / "mts_varma.json").read_text(encoding="utf-8"))
 D = pd.read_csv(F / "mts_varma_data.csv")
@@ -196,8 +198,25 @@ def test_regression_with_var_errors_matches_REGts():
     assert fit.n_obs == ref["n"]
     assert 0 <= fit.log_likelihood - ref["loglik"] < 1e-7
     # nlminb stops at 1e-8 in the likelihood, about 1e-5 in the coefficients
-    assert _gap(fit.coef, ref["beta"]) < 1e-5
-    assert _gap(np.hstack([fit.ar[1], fit.ar[2]]), ref["Phi"]) < 1e-5
+    ours = np.hstack([fit.coef, fit.ar[1], fit.ar[2]])
+    theirs = np.hstack([ref["beta"], ref["Phi"]])
+    assert 1e-7 < _gap(ours, theirs) < 1e-5
+
+    # Newton steps with exact derivatives of the common likelihood lead from
+    # its estimates to ours
+    Y = D[["w1", "w2"]].to_numpy()
+    X = np.column_stack([np.ones(len(Y)), D[["x1", "x2"]]])
+
+    def loglik(v):
+        v = v.reshape(2, 7)
+        u = Y - X @ v[:, :3].T
+        e = u[2:] - u[1:-1] @ v[:, 3:5].T - u[:-2] @ v[:, 5:7].T
+        S, n = e.T @ e / len(e), len(e)
+        det = S[0, 0] * S[1, 1] - S[0, 1] * S[1, 0]
+        return -0.5 * n * (np.log(det) + 2 * np.log(2 * np.pi) + 2)
+
+    assert loglik(theirs.ravel()) == pytest.approx(ref["loglik"], abs=1e-9)
+    assert _gap(ours.ravel(), maximise(loglik, theirs.ravel())) < 1e-8
 
 
 def test_varx_and_its_order_table_match_VARX():

@@ -590,7 +590,7 @@ def mediation_decompose(
             "cde": _se(g_cde_y, np.zeros(Xm.shape[1])),
         }
         z = float(_st.norm.ppf(1 - alpha / 2))
-        pt = {"total": total, "nde": nde, "nie": nie}
+        pt = {"total": total, "nde": nde, "nie": nie, "cde": cde}
         ci = {k: (float(pt[k] - z * se[k]), float(pt[k] + z * se[k])) for k in pt}
     elif inference == "bootstrap":
         rng = np.random.default_rng(seed)
@@ -610,9 +610,10 @@ def mediation_decompose(
                 em0_i = float(bmi[0] + (bmi[2:] @ Ci.mean(axis=0) if cov else 0.0))
                 nde_i = byi[1] + byi[3] * em0_i
                 nie_i = bmi[1] * (byi[2] + byi[3])
-                return np.array([nde_i + nie_i, nde_i, nie_i])
+                cde_i = byi[1] + byi[3] * Mi[Ai == 0].mean()
+                return np.array([nde_i + nie_i, nde_i, nie_i, cde_i])
             except np.linalg.LinAlgError:  # singular resample design
-                return np.array([np.nan, np.nan, np.nan])
+                return np.full(4, np.nan)
 
         boot = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng)
         n_bad = int(np.isnan(boot).any(axis=1).sum())
@@ -633,18 +634,19 @@ def mediation_decompose(
                 recovery_hint="Increase n_boot or use inference='analytical'.",
             )
         else:
-            pt = np.array([total, nde, nie])
+            pt = np.array([total, nde, nie, cde])
             sev, lo, hi = bootstrap_ci(boot, pt, alpha=alpha)
             se = {
                 "total": float(sev[0]),
                 "nde": float(sev[1]),
                 "nie": float(sev[2]),
-                "cde": float(sev[1]),
+                "cde": float(sev[3]),
             }
             ci = {
                 "total": (float(lo[0]), float(hi[0])),
                 "nde": (float(lo[1]), float(hi[1])),
                 "nie": (float(lo[2]), float(hi[2])),
+                "cde": (float(lo[3]), float(hi[3])),
             }
 
     return MediationDecompResult(

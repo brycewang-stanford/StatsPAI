@@ -277,10 +277,29 @@ def test_stoned(key):
     res = _stoned(key)
     # the fit of R is the solution of a ridge-regularised program with a
     # constraint residual of about 1e-10: 8e-6 from the minimum, see
-    # test_convex_regression_is_the_minimum
-    np.testing.assert_allclose(res.fit.fitted, ref["fit"], rtol=2e-5)
-    np.testing.assert_allclose(res.frontier, ref["front"], rtol=2e-5)
-    assert res.sigma_u == pytest.approx(ref["sigma_u"], rel=2e-5)
+    # test_convex_regression_is_the_minimum and the condition below
+    np.testing.assert_allclose(res.fit.fitted, ref["fit"], rtol=1e-5)
+    np.testing.assert_allclose(res.frontier, ref["front"], rtol=1e-5)
+    assert res.sigma_u == pytest.approx(ref["sigma_u"], rel=1e-5)
+
+
+@pytest.mark.parametrize("cost", ["0", "1"])
+@pytest.mark.parametrize("mult", ["0", "1"])
+def test_first_stage_of_r_is_not_orthogonal_to_its_residuals(cost, mult):
+    """A multiple of an admissible fit is admissible, so at the minimum the
+    fit is orthogonal to its residuals (in units of y when the errors are
+    multiplicative). Ours is, to 1e-11 of the sum of squares; the fit R
+    reports misses it by 1e-8 to 1e-6, which is its distance from ours."""
+    key = f"stoned_vrs_{cost}_{mult}_MM"
+    y = pd.read_csv(FIX / "stoned.csv")["c" if cost == "1" else "y"].to_numpy()
+    w = 1 / y if mult == "1" else np.ones(len(y))
+
+    def miss(fit):
+        fit = np.asarray(fit, dtype=float)
+        return abs(np.sum(w**2 * (y - fit) * fit)) / np.sum(w**2 * y**2)
+
+    ours, theirs = miss(_stoned(key).fit.fitted), miss(R[key]["fit"])
+    assert ours < 1e-11 and theirs > 1e3 * ours and theirs > 1e-9
 
 
 @pytest.mark.parametrize("cost", [False, True])

@@ -32,12 +32,10 @@ Tolerances
 ``RTOL = 1e-6`` wherever the bandwidth is data-driven: StatsPAI's selected
 ``h`` differs from rdrobust 4.1.3's by 8e-8 relative on these data (the
 existing gap of ``sp.rdbwselect``), and every number downstream inherits it
-(observed at most 3.5e-7). With a user bandwidth the two agree to 1e-13 and
-``RTOL_FIXED_H = 1e-10`` is asserted. A confidence limit is compared on the
-scale of its standard error, and a p-value with ``RTOL_P = 2e-5``: both are
-functions of z = estimate / se, and near zero (a limit) or in the tail (a
-p-value, whose log-derivative is about z) the relative error of the inputs is
-multiplied by up to twenty.
+(observed at most 5.6e-7, p-values included). With a user bandwidth the two
+agree to 1e-13 and ``RTOL_FIXED_H = 1e-10`` is asserted. A confidence limit
+is compared on the scale of its standard error, because near zero its
+relative error is that of the inputs multiplied many times over.
 """
 
 from __future__ import annotations
@@ -60,7 +58,7 @@ DF = pd.read_csv(FX / "rd_closure.csv", float_precision="round_trip")
 
 RTOL = 1e-6
 RTOL_FIXED_H = 1e-10
-RTOL_P = 2e-5
+RTOL_P = 1e-6
 # rdrobust's three rows: conventional, bias-corrected, robust. StatsPAI's
 # headline is the bias-corrected estimate with the robust standard error.
 CONV, ROBUST = 0, 2

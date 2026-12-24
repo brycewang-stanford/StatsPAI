@@ -258,6 +258,10 @@ def test_contrast_estimate_and_se(key, fit, method, reference):
         assert list(c["contrast_label"]) == _pairs(ref.columns)
     _close(c["contrast"], ref.loc["b"], LIN)
     _close(c["se"], ref.loc["se"], LIN)
+    half = (ref.loc["ul"] - ref.loc["ll"]).to_numpy(dtype=float) / 2
+    for bound, name in (("ci_lower", "ll"), ("ci_upper", "ul")):
+        gap = c[bound].to_numpy(dtype=float) - ref.loc[name].to_numpy(dtype=float)
+        assert np.max(np.abs(gap) / half) <= 1e-7, bound
 
 
 def test_contrast_reference_identity():

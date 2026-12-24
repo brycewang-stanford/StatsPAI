@@ -207,12 +207,10 @@ def test_neural_net_has_the_objective_and_minimum_of_nnet(data, key, y, hidden):
     options["task"] = "regression" if key == "reg" else "classification"
     fit = sp.neural_net(data, y, X3, start=ref["wts"], **options)
     assert fit.objective == pytest.approx(ref["value"], rel=1e-9)
-    # nnet stops at a relative change of 1e-14 of the criterion, its square
-    # root in the weights
-    np.testing.assert_allclose(fit.params, ref["wts"], atol=5e-6)
+    np.testing.assert_allclose(fit.params, ref["wts"], rtol=1e-6, atol=1e-8)
     out = fit.predict(NEW, type="response" if key == "reg" else "prob")
     out = out.iloc[:, 1] if key == "class2" else out
-    np.testing.assert_allclose(np.ravel(out), np.ravel(ref["pred"]), atol=1e-6)
+    np.testing.assert_allclose(np.ravel(out), np.ravel(ref["pred"]), rtol=1e-7)
     # and the best of several random starts is at least as good
     free = sp.neural_net(data, y, X3, n_starts=6, seed=0, **options)
     assert free.objective <= ref["value"] + 1e-6

@@ -14,9 +14,11 @@
   "test": [
    "tests/reference_parity/test_dec20_graph2_parity.py",
    "tests/reference_parity/_fixtures/dec20_graph2_R.json",
-   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "Two saturations (0.3, 0.7), 22 groups each, group sizes 7 to 11, both weightings (CADErand individual = 0 / 1 against weighting = 'group' / 'individual'). Compared: direct effect at each saturation (DEY), spillover on the untreated (SEY0, our 'indirect') with its standard error, spillover on the treated (SEY1) and its variance from model_info['means'], total = DEY1 + SEY0. Convention difference, pinned: CADErand's direct-effect variance is (1 - J_a/J) V_between + mean_j(s1j^2/m_j + s0j^2/(n_j - m_j))/J, StatsPAI reports V_between alone (Hudgens-Halloran / Basse-Feller); the test rebuilds CADErand's number from StatsPAI's V_between to 1e-10. CADErand returns NaN for that variance when a group has one unit in an arm. Not covered: the 'overall' effect and the standard error of 'total' (CADErand reports neither), three or more saturations, pure-control groups."
+  "note": "Two saturations (0.3, 0.7), 22 groups each, group sizes 7 to 11, both weightings (CADErand individual = 0 / 1 against weighting = 'group' / 'individual'). Compared: direct effect at each saturation (DEY), spillover on the untreated (SEY0, our 'indirect') with its standard error, spillover on the treated (SEY1) and its variance from model_info['means'], total = DEY1 + SEY0. Convention difference, pinned: CADErand's direct-effect variance is (1 - J_a/J) V_between + mean_j(s1j^2/m_j + s0j^2/(n_j - m_j))/J, StatsPAI reports V_between alone (Hudgens-Halloran / Basse-Feller); the test rebuilds CADErand's number from StatsPAI's V_between to 1e-10. CADErand returns NaN for that variance when a group has one unit in an arm. Options compared on 2026-12-24: CADErand does not report the 'overall' effect or the standard error of 'total': those, three saturations and pure-control groups equal the group means and variances written out in R."
  },
  "interference_test": {
   "status": "bit-exact",
@@ -34,9 +36,11 @@
   "test": [
    "tests/reference_parity/test_dec20_graph2_parity.py",
    "tests/reference_parity/_fixtures/dec20_graph2_R.json",
-   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "Exact branch only. null='no_effect': difference in means over all 3432 assignments of 7 treated among 14 units, two-sided / greater / less (ri2 two-tailed / upper / lower; two-sided is mean(|T_b| >= |T_obs|), realised assignment included). null='no_spillover': 7 focal units fixed in advance, the 35 assignments of the non-focal treatments passed to ri2 as permutation_matrix, statistic = coefficient on the share of treated neighbours in lm(Y ~ Z + share) on focal units (statistic='neighbor_share'), three alternatives. Not covered: the Monte Carlo branch ((1 + count)/(1 + B) p-value, seed-dependent), the seeded focal draw, null='anonymous' and 'no_higher_order', the 'any_neighbor' / 'weighted_share' / 'second_order_share' statistics."
+  "note": "Exact branch only. null='no_effect': difference in means over all 3432 assignments of 7 treated among 14 units, two-sided / greater / less (ri2 two-tailed / upper / lower; two-sided is mean(|T_b| >= |T_obs|), realised assignment included). null='no_spillover': 7 focal units fixed in advance, the 35 assignments of the non-focal treatments passed to ri2 as permutation_matrix, statistic = coefficient on the share of treated neighbours in lm(Y ~ Z + share) on focal units (statistic='neighbor_share'), three alternatives. Not covered: the Monte Carlo branch ((1 + count)/(1 + B) p-value, seed-dependent), the seeded focal draw. Options compared on 2026-12-24: null='anonymous' and 'no_higher_order' and the statistics 'any_neighbor', 'weighted_share' and 'second_order_share' equal ri2 on enumerated assignments (p-values 1e-12)."
  },
  "spillover": {
   "status": "aligned",
@@ -184,9 +188,11 @@
   "test": [
    "tests/reference_parity/test_dec20_graph2_parity.py",
    "tests/reference_parity/_fixtures/dec20_graph2_R.json",
-   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "horizon = 3 on one trajectory of 700 periods, one numeric covariate, default hac_lags (9). Forward sums, lm() of the forward sum on the covariate among untreated periods, psi = W r - (1 - W) e/(1 - e) r, standard error = sqrt(NeweyWest(lm(psi ~ 1), lag = 9, prewhite = FALSE, adjust = FALSE)). Known propensity column and glm logit. Not covered: several trajectories (lag products are cut at trajectory ends), categorical covariates. The reference is a composition of R pieces written for this fixture."
+  "note": "horizon = 3 on one trajectory of 700 periods, one numeric covariate, default hac_lags (9). Forward sums, lm() of the forward sum on the covariate among untreated periods, psi = W r - (1 - W) e/(1 - e) r, standard error = sqrt(NeweyWest(lm(psi ~ 1), lag = 9, prewhite = FALSE, adjust = FALSE)). Known propensity column and glm logit. The reference is a composition of R pieces written for this fixture. Options compared on 2026-12-24: Six trajectories with a categorical covariate are compared too: NeweyWest on the scores padded with zeros between trajectories cuts the lag products at their ends."
  },
  "identify_transport": {
   "status": "bit-exact",
@@ -203,9 +209,11 @@
   "test": [
    "tests/reference_parity/test_dec20_graph2_parity.py",
    "tests/reference_parity/_fixtures/dec20_graph2_R.json",
-   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "Every DAG on W, X, M, Y in which X reaches Y, with one selection node into one variable. dosearch is given StatsPAI's data design: p(W, M, Y | do(X), S) from the source and the joint distribution of the non-descendants of X in the target. Both declare the same 104 effects transportable; an empty admissible set coincides with dosearch's direct-transport formula p(Y | do(X), S) (70 diagrams) and a non-empty one with a formula that weights by a target margin (34). No numbers are estimated: the comparison is of decisions and formula type. causaleffect::transport (in test_misc_sens_R_parity.py) answers a different question, with observational outcome data in the target. Not covered: several selection nodes, sets of treatments or outcomes, latent confounders (bidirected edges)."
+  "note": "Every DAG on W, X, M, Y in which X reaches Y, with one selection node into one variable. dosearch is given StatsPAI's data design: p(W, M, Y | do(X), S) from the source and the joint distribution of the non-descendants of X in the target. Both declare the same 104 effects transportable; an empty admissible set coincides with dosearch's direct-transport formula p(Y | do(X), S) (70 diagrams) and a non-empty one with a formula that weights by a target margin (34). No numbers are estimated: the comparison is of decisions and formula type. causaleffect::transport (in test_misc_sens_R_parity.py) answers a different question, with observational outcome data in the target. Options compared on 2026-12-24: 150 further diagrams have two selection nodes, two outcomes or treatments, or latent confounders: the decisions are identical, after a fix (unobserved variables were allowed in the adjustment set, so some effects were declared transportable that are not)."
  },
  "transport_generalize": {
   "status": "bit-exact",

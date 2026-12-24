@@ -42,11 +42,14 @@ Mass points: when ``x`` has at most ``30 + J_rot`` distinct values (the
 ``dfcheck(20 30)`` effective-sample-size check of the binsreg help), each
 value is its own bin and the dots are the ``p = 0`` fit, as Stata
 ``binsreg`` 2.2 does (its ``masspoints(veryfew)``); checked against its
-output on a ten-value ``x``. ``J_rot`` here is the rule of thumb computed
-as for continuous ``x``; binsreg's own is adjusted for the mass points and
-is smaller (it switched at 41-43 values on n = 1000-2000 draws where this
-switches at about 45-49), and above the cutoff its mass-point adjustment
-of the bin selection is not implemented (a warning says so).
+output on a ten-value ``x``. Above that, a repeated ``x`` lowers the number
+of bins as in binsreg: the sample size in both rules is the number of
+distinct values, and the variance constant of the plug-in is clustered on
+them (CR1). R ``binsregselect`` forms its knots once more in floating point
+inside the selection, so an observation that lies on a knot is sometimes
+counted in the upper bin; with that assignment its bias and variance
+constants are reproduced to 1e-10
+(``tests/reference_parity/test_parts_m2_te_parity.py``).
 """
 
 from __future__ import annotations
@@ -165,8 +168,7 @@ def _w_matrix(w: Optional[np.ndarray]) -> Optional[np.ndarray]:
     return w.reshape(len(w), -1)
 
 
-def _rot(x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray]) -> int:
-    n = len(y)
+def _rot(x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], n_eff: int) -> int:
     X = _design(x, 2, w)
     b = _lstsq(X, y)
     slope = b[1] + 2.0 * b[2] * x
@@ -179,7 +181,19 @@ def _rot(x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray]) -> int:
     var = float(np.mean(m2 - m1**2))
     if not (var > 0 and bias > 0):
         return 1
-    return int(np.ceil((2.0 * bias / var) ** (1.0 / 3.0) * n ** (1.0 / 3.0)))
+    return int(np.ceil((2.0 * bias / var) ** (1.0 / 3.0) * n_eff ** (1.0 / 3.0)))
+
+
+def _by_value(X: np.ndarray, e: np.ndarray, value: np.ndarray) -> np.ndarray:
+    """CR1 variance clustered on the distinct values of the regressor."""
+    n, k = X.shape
+    groups = int(value.max()) + 1
+    bread = np.linalg.pinv(X.T @ X)
+    score = np.zeros((groups, k))
+    np.add.at(score, value, X * e[:, None])
+    factor = groups / (groups - 1) * (n - 1) / (n - k)
+    V: np.ndarray = factor * bread @ (score.T @ score) @ bread
+    return V
 
 
 def _dpi(
@@ -188,14 +202,32 @@ def _dpi(
     w: Optional[np.ndarray],
     start: int,
 ) -> int:
-    n = len(y)
+    values, value = np.unique(x, return_inverse=True)
+    n_eff = values.size
     knots = binsreg_knots(x, start)
-    idx = _bin_index(x, knots)
+    var, bias = _dpi_constants(x, y, w, knots, _bin_index(x, knots), value)
+    if not (var > 0 and bias > 0):
+        return start
+    return int(np.ceil((2.0 * bias / var) ** (1.0 / 3.0) * n_eff ** (1.0 / 3.0)))
+
+
+def _dpi_constants(
+    x: np.ndarray,
+    y: np.ndarray,
+    w: Optional[np.ndarray],
+    knots: np.ndarray,
+    idx: np.ndarray,
+    value: np.ndarray,
+) -> Tuple[float, float]:
+    """Variance and squared-bias constants of the plug-in on given bins."""
+    n, start = len(y), len(knots) - 1
+    n_eff = int(value.max()) + 1
     J = start
     B0 = np.eye(J)[idx]
     X = B0 if w is None else np.column_stack([B0, w])
     beta = _lstsq(X, y)
-    V = n * _hc1(X, y - X @ beta)
+    resid = y - X @ beta
+    V = n_eff * (_hc1(X, resid) if n_eff == n else _by_value(X, resid, value))
     nj = np.bincount(idx, minlength=J)
     var = float(np.trace(V[:J, :J] @ np.diag(nj / n)) / J)
     S = _spline_basis(x, knots)
@@ -203,11 +235,8 @@ def _dpi(
     bs = _lstsq(Xs, y)
     slope = np.cumsum(np.r_[bs[1], bs[2 : 2 + J - 1]])[idx]
     lead = slope * x
-    resid = lead - B0 @ _lstsq(B0, lead)
-    bias = J**2 * float(np.mean(resid**2))
-    if not (var > 0 and bias > 0):
-        return start
-    return int(np.ceil((2.0 * bias / var) ** (1.0 / 3.0) * n ** (1.0 / 3.0)))
+    lead = lead - B0 @ _lstsq(B0, lead)
+    return var, J**2 * float(np.mean(lead**2))
 
 
 def select_nbins(
@@ -220,7 +249,8 @@ def select_nbins(
     Returns ``rot_poly`` (the rule of thumb), ``rot`` (floored at
     ``ceil((2n)^(1/3))``) and ``dpi`` (the direct plug-in started from
     ``rot``), as R ``binsregselect`` reports ``nbinsrot.poly``,
-    ``nbinsrot.regul`` and ``nbinsdpi``.
+    ``nbinsrot.regul`` and ``nbinsdpi``. With repeated values of ``x`` the
+    sample size is the number of distinct ones.
     """
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -232,8 +262,8 @@ def select_nbins(
             recovery_hint="Pass n_bins= explicitly.",
         )
     n_unique = int(np.unique(x).size)
-    rot_poly = _rot(x, y, w)
-    rot = max(rot_poly, int(np.ceil((2.0 * n) ** (1.0 / 3.0))))
+    rot_poly = _rot(x, y, w, n_unique)
+    rot = max(rot_poly, int(np.ceil((2.0 * n_unique) ** (1.0 / 3.0))))
     if n_unique < n and n_unique <= 30 + rot:
         # Too few mass points for bin selection (binsreg's dfcheck(20 30)):
         # Stata / R binsreg then proceed as with masspoints(veryfew), one
@@ -245,21 +275,9 @@ def select_nbins(
             "n_unique": n_unique,
             "veryfew": True,
         }
-    if n_unique < n:
-        warnings.warn(
-            AssumptionWarning(
-                f"binsreg: x takes {n_unique} distinct values in {n} rows; the "
-                "number of bins is selected as if they were all distinct (R / "
-                "Stata binsreg adjust the effective sample size for mass "
-                "points, which is not implemented here)",
-                recovery_hint="Pass n_bins= to fix the number of bins.",
-                diagnostics={"n": n, "n_unique": n_unique},
-            ),
-            stacklevel=3,
-        )
     # the degrees-of-freedom checks of the binsreg article (dfcheck 20, 30):
     # the plug-in needs n > 30 + J_rot, else the rule of thumb stands
-    dpi = _dpi(x, y, w, rot) if n > 30 + rot else rot
+    dpi = _dpi(x, y, w, rot) if n_unique > 30 + rot else rot
     return {"rot_poly": rot_poly, "rot": rot, "dpi": dpi, "n_unique": n_unique}
 
 

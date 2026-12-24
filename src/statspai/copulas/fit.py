@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .._dict_result import DictResult
+from ..core._call_record import records_call
 from ..exceptions import (
     AssumptionWarning,
     ConvergenceWarning,
@@ -21,11 +22,13 @@ from . import _elliptical as ell
 from ._estimation import (
     _DF_RANGE,
     _concordance,
+    _empirical_copula,
     _hessian,
     _lower_bounds,
     _maximise,
     _numeric_scores,
     _rank_adjusted,
+    _rank_adjusted_model,
     _Spec,
     _tau_matrix,
 )
@@ -124,6 +127,7 @@ def pseudo_observations(
 # ---------------------------------------------------------------------------
 
 
+@records_call("copula_fit")
 def copula_fit(
     data: Any,
     family: Union[Family, Sequence[Family]] = "gaussian",
@@ -134,6 +138,7 @@ def copula_fit(
     margins: Union[str, Sequence[str], None] = None,
     survival: bool = False,
     alpha: float = 0.05,
+    vce: Literal["sandwich", "model"] = "sandwich",
 ) -> CopulaFitResult:
     """Fit a copula to data.
 
@@ -172,6 +177,12 @@ def copula_fit(
         Fit the survival (180 degrees rotated) copula.
     alpha : float, default 0.05
         Level of the intervals in ``coef``.
+    vce : {"sandwich", "model"}, default "sandwich"
+        Variance of ``"mpl"``, ``"itau"`` and ``"irho"``. ``"model"`` uses the
+        formulas of R ``copula::fitCopula``: the fitted copula is taken as
+        true, so the information is the outer product of the scores, and the
+        ranks enter as R counts them. The degrees of freedom of a t copula
+        are then held at their estimate and have no standard error.
 
     Returns
     -------
@@ -190,7 +201,12 @@ def copula_fit(
     correlations that do not form a positive definite matrix are moved to
     one that is, with a warning. The ``"mpl"`` standard errors are of the
     sandwich type and so allow for a copula that is only approximately
-    right; R's take the model as true, and the two agree when it is. Clayton
+    right; R's take the model as true, and the two agree when it is
+    (``vce="model"`` gives R's). For Frank's copula and ``"itau"`` R 1.1.7
+    divides by a slope that is not the derivative of its own ``tau()`` and
+    reports a standard error about three times too small. Its ``"irho"``
+    estimates for the Clayton and Gumbel copulas rest on an approximation of
+    Spearman's rho and differ from the exact ones here in the third digit. Clayton
     parameters are positive here, also inside a mixture, where R lets the
     two-dimensional one fall to ``-1``. ``"ifm"`` standard errors take the margins
     as known, so they are too small when the margins matter. No standard
@@ -225,6 +241,17 @@ def copula_fit(
         raise MethodIncompatibility(
             f"{fn}: corr={corr!r} is not supported.",
             recovery_hint="Use 'unstructured' or 'exchangeable'.",
+        )
+    if vce not in ("sandwich", "model"):
+        raise MethodIncompatibility(
+            f"{fn}: vce={vce!r} is not supported.",
+            recovery_hint="Use 'sandwich' or 'model'.",
+        )
+    if vce == "model" and method in ("ml", "ifm"):
+        raise MethodIncompatibility(
+            f"{fn}: vce= applies to the methods that use ranks.",
+            recovery_hint="The variance of 'ml' and 'ifm' is the inverse of the "
+            "information already; leave vce= out.",
         )
     if margins is not None and method != "ifm":
         raise MethodIncompatibility(
@@ -286,13 +313,13 @@ def copula_fit(
                 f"{fn}: a mixture needs a likelihood method.",
                 recovery_hint="Use method='mpl', 'ml' or 'ifm'.",
             )
-        out = _fit_mixture(V, families, dof, method, survival, fn)
+        out = _fit_mixture(V, families, dof, method, survival, fn, vce)
     else:
         spec = _Spec(families[0], d, corr, None if dof is None else float(dof))
         if method in ("itau", "irho"):
-            out = _fit_inversion(V, spec, method, survival, fn)
+            out = _fit_inversion(V, spec, method, survival, fn, vce)
         else:
-            out = _fit_likelihood(V, spec, method, survival, fn)
+            out = _fit_likelihood(V, spec, method, survival, fn, vce)
     par, vcov, ll, conv, model, labels = out
     if not conv:
         warnings.warn(
@@ -365,7 +392,7 @@ _Fit = Tuple[np.ndarray, np.ndarray, float, bool, CopulaModel, List[str]]
 
 
 def _fit_likelihood(
-    U: np.ndarray, spec: _Spec, method: str, survival: bool, fn: str
+    U: np.ndarray, spec: _Spec, method: str, survival: bool, fn: str, vce: str
 ) -> _Fit:
     _check_direction(U, spec.family, fn)
     par, conv = _maximise(spec, U, spec.start(U))
@@ -387,6 +414,12 @@ def _fit_likelihood(
         inner[-1] = False
         conv = True
     vcov = np.full((p, p), np.nan)
+    if vce == "model":
+        with np.errstate(all="ignore"):
+            keep = inner & (np.arange(p) < p - int(spec.free_df))
+            V = _model_vcov(spec.logpdf, U, par, _numeric_scores(f, par, lower), keep)
+        vcov[np.ix_(keep, keep)] = V
+        return par, vcov, ll, conv, spec.model(par, survival), spec.names
     with np.errstate(all="ignore"):
         H = _hessian(f, par, lower)[np.ix_(inner, inner)]
         if np.all(np.isfinite(H)) and np.linalg.eigvalsh(-H)[0] > 0:
@@ -407,6 +440,17 @@ def _fit_likelihood(
         else:
             conv = False
     return par, vcov, ll, conv, spec.model(par, survival), spec.names
+
+
+def _model_vcov(
+    f_model: Any, U: np.ndarray, par: np.ndarray, scores: np.ndarray, keep: np.ndarray
+) -> np.ndarray:
+    """Variance of the pseudo-likelihood estimator under the fitted copula."""
+    n = U.shape[0]
+    s = scores[:, keep]
+    bread = np.linalg.inv(s.T @ s / n)
+    W = _rank_adjusted_model(f_model, U, par, s)
+    return np.asarray(bread @ (W.T @ W / (n - 1)) @ bread / n)
 
 
 def _check_direction(U: np.ndarray, family: str, fn: str) -> None:
@@ -435,7 +479,7 @@ def _rho_of(family: str, theta: float) -> float:
 
 
 def _fit_inversion(
-    U: np.ndarray, spec: _Spec, method: str, survival: bool, fn: str
+    U: np.ndarray, spec: _Spec, method: str, survival: bool, fn: str, vce: str
 ) -> _Fit:
     _check_direction(U, spec.family, fn)
     n, d = U.shape
@@ -443,10 +487,19 @@ def _fit_inversion(
     pairs = [(int(i), int(j)) for i, j in zip(*iu)]
     if method == "itau":
         stat = _tau_matrix(U)[iu]
-        infl = np.column_stack([2.0 * _concordance(U, i, j) for i, j in pairs])
+        if vce == "model":
+            parts = [
+                4.0 * (2.0 * _empirical_copula(U, i, j) - U[:, i] - U[:, j])
+                for i, j in pairs
+            ]
+        else:
+            parts = [2.0 * _concordance(U, i, j) for i, j in pairs]
+        infl = np.column_stack(parts)
     else:
         stat = np.corrcoef(U, rowvar=False)[iu]
-        infl = np.column_stack([_rho_influence(U, i, j) for i, j in pairs])
+        infl = np.column_stack(
+            [_rho_influence(U, i, j, vce == "model") for i, j in pairs]
+        )
     V_stat = np.atleast_2d(np.cov(infl, rowvar=False)) / n
     if spec.elliptical:
         if method == "itau":
@@ -489,11 +542,31 @@ def _fit_inversion(
             par = np.append(dep, np.exp(res.x))
     else:
         each = [_invert(spec.family, method, float(s)) for s in stat]
-        weight = np.array([1.0 / slope for _, slope in each]) / len(each)
         par, conv = np.array([np.mean([t for t, _ in each])]), True
+        slopes = [slope for _, slope in each]
+        if vce == "model" and len(each) > 1:
+            # R takes every pair's slope at the averaged parameter
+            slopes = [_slope(spec.family, method, float(par[0]))] * len(each)
+        weight = 1.0 / np.array(slopes) / len(each)
         vcov = np.atleast_2d(weight @ V_stat @ weight)
     ll = float(spec.logpdf(U, par).sum())
     return par, vcov, ll, conv, spec.model(par, survival), spec.names
+
+
+def _curve(family: str, method: str, theta: float) -> float:
+    """Kendall's tau or Spearman's rho of a pair."""
+    if method == "itau":
+        return float(arch.tau(family, theta))
+    return _rho_of(family, theta)
+
+
+def _slope(family: str, method: str, theta: float) -> float:
+    """Derivative of :func:`_curve` in the parameter."""
+    h = 1e-4 * max(abs(theta), 1e-2)
+    if family in ("gumbel", "joe"):
+        h = min(h, 0.5 * (theta - 1.0))
+    up, down = (_curve(family, method, theta + e) for e in (h, -h))
+    return (up - down) / (2 * h)
 
 
 def _invert(family: str, method: str, value: float) -> Tuple[float, float]:
@@ -503,35 +576,29 @@ def _invert(family: str, method: str, value: float) -> Tuple[float, float]:
 
     if family != "frank":
         value = max(value, 1e-6)
-
-    def curve(t: float) -> float:
-        if method == "itau":
-            return float(arch.tau(family, t))
-        return _rho_of(family, t)
-
     if method == "itau":
         theta = arch.theta_from_tau(family, value)
     else:
         lo = {"clayton": 1e-7, "gumbel": 1.0 + 1e-9, "joe": 1.0 + 1e-9}.get(
             family, -60.0
         )
-        theta = float(brentq(lambda t: curve(t) - value, lo, 60.0, xtol=1e-11))
-    h = 1e-4 * max(abs(theta), 1e-2)
-    if family in ("gumbel", "joe"):
-        h = min(h, 0.5 * (theta - 1.0))
-    return theta, (curve(theta + h) - curve(theta - h)) / (2 * h)
+        theta = float(
+            brentq(lambda t: _curve(family, method, t) - value, lo, 60.0, xtol=1e-11)
+        )
+    return theta, _slope(family, method, theta)
 
 
-def _rho_influence(U: np.ndarray, i: int, j: int) -> np.ndarray:
+def _rho_influence(U: np.ndarray, i: int, j: int, strict: bool = False) -> np.ndarray:
     """Influence values of Spearman's rho with estimated margins."""
+    side: Literal["left", "right"] = "right" if strict else "left"
     n = U.shape[0]
     u, v = U[:, i], U[:, j]
 
     def above(x: np.ndarray, y: np.ndarray) -> np.ndarray:
         """Mean over ``k`` of ``y_k * 1{x_i <= x_k}``."""
         order = np.argsort(x, kind="stable")
-        tail = np.cumsum(y[order][::-1])[::-1]
-        return np.asarray(tail[np.searchsorted(x[order], x, side="left")] / n)
+        tail = np.append(np.cumsum(y[order][::-1])[::-1], 0.0)
+        return np.asarray(tail[np.searchsorted(x[order], x, side=side)] / n)
 
     return np.asarray(12.0 * (u * v + above(u, v) + above(v, u)))
 
@@ -543,6 +610,7 @@ def _fit_mixture(
     method: str,
     survival: bool,
     fn: str,
+    vce: str,
 ) -> _Fit:
     """ML of a mixture: EM steps from the single fits, then quasi-Newton."""
     from scipy.optimize import minimize
@@ -624,7 +692,10 @@ def _fit_mixture(
     if interior:
         with np.errstate(all="ignore"):
             H = _hessian(lambda q: f_at(U, q), par, lower)
-        if np.all(np.isfinite(H)) and np.linalg.eigvalsh(-H)[0] > 0:
+        if vce == "model":
+            sc = _numeric_scores(lambda q: f_at(U, q), par, lower)
+            vcov = _model_vcov(f_at, U, par, sc, np.ones(p, dtype=bool))
+        elif np.all(np.isfinite(H)) and np.linalg.eigvalsh(-H)[0] > 0:
             Hi = np.linalg.inv(-H)
             if method == "mpl":
                 S = _rank_adjusted(

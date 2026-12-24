@@ -75,8 +75,20 @@ foreach p in 2 3 {
     writeb `fh' acf_poly`p' nov
     quietly prodest y, free(l) state(k) proxy(m) method(wrdg) valueadded ///
         poly(`p') id(id) t(year)
-    if `p' == 3 writeb `fh' wrdg_poly`p' v last
-    else writeb `fh' wrdg_poly`p' v
+    writeb `fh' wrdg_poly`p' v
+}
+
+* the same fits with prodest's Newton-Raphson optimiser and a tight tolerance;
+* its default, Nelder-Mead at 1e-5, stops up to 4e-3 short of the minimum
+foreach p in 2 3 {
+    local o "valueadded poly(`p') reps(3) id(id) t(year) optimizer(nr) tolerance(1e-14)"
+    quietly prodest y, free(l) state(k) proxy(lninv) method(op) `o'
+    writeb `fh' op_poly`p'_nr nov
+    quietly prodest y, free(l) state(k) proxy(m) method(lp) `o'
+    writeb `fh' lp_poly`p'_nr nov
+    quietly prodest y, free(l) state(k) proxy(m) method(lp) acf `o'
+    if `p' == 3 writeb `fh' acf_poly`p'_nr nov last
+    else writeb `fh' acf_poly`p'_nr nov
 }
 
 file write `fh' "}" _n

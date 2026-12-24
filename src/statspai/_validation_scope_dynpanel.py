@@ -386,7 +386,8 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
             cfg(regressors=["none", "x"]),
             ("diagnostic",),
             "Sargan statistic: xtabond's scale; xtabond2's is exactly "
-            "N*/(N* - k) larger, asserted to 1e-9",
+            "N*/(N* - k) larger, asserted to 1e-9; sigma2_divisor='n' "
+            "reports it",
             XTABOND,
         ),
         _Row(
@@ -532,7 +533,8 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
             sys_cfg(),
             ("diagnostic",),
             "Sargan statistic: xtabond's scale; xtabond2's is exactly "
-            "N*/(N* - k) larger, asserted to 1e-9",
+            "N*/(N* - k) larger, asserted to 1e-9; sigma2_divisor='n' "
+            "reports it",
             SYSTEM,
         ),
         # ------------------------------- system GMM through sp.xtdpdsys (h=2)

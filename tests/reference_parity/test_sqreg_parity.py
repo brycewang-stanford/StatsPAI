@@ -19,16 +19,11 @@ different kinds of agreement:
   number of decimal places. The old test recorded that as the estimator's
   accuracy, which it never was.
 
-* **Standard errors differ by one scalar per quantile, and that is a
-  documented sparsity-estimator convention, not a discrepancy.**
-  ``sp.sqreg`` computes the Powell-type kernel sandwich; R's ``se="iid"``
-  uses Koenker-Bassett with a Siddiqui/Hall-Sheather bandwidth; R's
-  default ``se="nid"`` is the Hendricks-Koenker difference quotient, which
-  is what Stata ``qreg`` reports. The test below asserts the strong form
-  of "same sandwich, different f(0)": the ratio of our standard errors to
-  R's ``iid`` ones is **constant across coefficients to 6e-16** within
-  each quantile. A structural difference could not produce a constant
-  ratio, so this pins far more than a loose numerical band would.
+* **Standard errors follow a convention that ``vce=`` selects.** The default
+  is Stata ``qreg``'s. ``vce="nid"`` is ``summary.rq(se = "nid")``, the
+  Hendricks-Koenker difference quotient, to 1e-12. R's ``se = "iid"`` is the
+  default's sandwich with another estimate of the sparsity: the ratio is
+  constant across coefficients to 6e-16 within each quantile.
 """
 
 from __future__ import annotations
@@ -113,18 +108,25 @@ def test_standard_errors_are_one_scalar_from_quantregs_iid_sandwich(
 
 
 @pytest.mark.parametrize("tau_str,tau_val", TAUS)
-def test_standard_errors_are_not_the_nid_convention(fitted, ref, tau_str, tau_val):
-    """Records which convention we do *not* implement.
+def test_nid_standard_errors_match_quantreg(ref, tau_str, tau_val):
+    df = pd.read_csv(_FIX / "sqreg_data.csv")
+    fit = sp.sqreg(df, "y", ["x1", "x2", "x3"], quantiles=[tau_val], vce="nid")
+    got = fit.set_index("variable")[f"SE({tau_val})"]
+    for name in NAMES:
+        assert got[_sp_name(name)] == pytest.approx(
+            ref[tau_str]["se_nid"][name], rel=1e-10
+        )
 
-    Stata's ``qreg`` and R's ``summary.rq`` default both report ``nid``.
-    Users migrating from either will see different standard errors, and
-    that is a documented difference rather than a defect -- but if
-    ``sp.sqreg`` ever silently switches conventions, this fails.
-    """
-    col = f"SE({tau_val})"
-    got = {row["variable"]: float(row[col]) for _, row in fitted.iterrows()}
-    nid_ratios = np.array([got[_sp_name(n)] / ref[tau_str]["se_nid"][n] for n in NAMES])
-    assert (nid_ratios.max() - nid_ratios.min()) / nid_ratios.mean() > 1e-6
+
+def test_analytic_options_reach_qreg_and_refuse_the_bootstrap():
+    df = pd.read_csv(_FIX / "sqreg_data.csv")
+    df["g"] = np.arange(len(df)) // 10
+    x = ["x1", "x2", "x3"]
+    table = sp.sqreg(df, "y", x, quantiles=[0.5], cluster="g")
+    alone = sp.qreg(df, y="y", x=x, quantile=0.5, cluster="g").detail
+    np.testing.assert_array_equal(table["SE(0.5)"], alone["se"])
+    with pytest.raises(sp.MethodIncompatibility, match="reps"):
+        sp.sqreg(df, "y", x, quantiles=[0.5], vce="nid", reps=20)
 
 
 def test_quantile_ordering_reflects_the_planted_dgp(fitted):

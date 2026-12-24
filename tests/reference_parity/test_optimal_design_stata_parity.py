@@ -17,7 +17,7 @@ that second tail. Below power 0.95 the tail is about 1e-6 or smaller, so
 the unrounded sample size and the detectable difference differ by up to
 2.5e-6 relative and the rounded sample sizes agree. The tests rebuild
 Stata's unrounded figures from our standard error with the second tail
-added, to 1e-9.
+added, to 1e-9; ``both_tails=True`` returns them directly.
 """
 
 from __future__ import annotations
@@ -134,3 +134,27 @@ def test_detectable_difference_is_stata_with_the_second_tail(
         xtol=1e-15,
     )
     assert rebuilt == pytest.approx(stata, rel=1e-9)
+
+
+@pytest.mark.parametrize("cid", sorted(CASES))
+def test_both_tails_sample_sizes_equal_stata(cid):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        res = sp.optimal_design(both_tails=True, **CASES[cid][0])
+    assert res.n_total == int(REF.loc[cid, "N"])
+
+
+@pytest.mark.parametrize(
+    "cid,kw",
+    [("g", dict(n=800)), ("h", dict(n=500, sigma=2, power=0.9, prop_treat=0.6))],
+)
+def test_both_tails_detectable_difference_is_stata(cid, kw):
+    res = sp.optimal_design(both_tails=True, **kw)
+    assert res.mde == pytest.approx(float(REF.loc[cid, "delta"]), rel=1e-9)
+    # and the default differs by the wrong-direction tail, no more
+    assert 1e-8 < sp.optimal_design(**kw).mde / res.mde - 1 < 2.5e-6
+
+
+def test_both_tails_needs_power_above_the_level():
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="alpha < power"):
+        sp.optimal_design(mde=0.2, power=0.04, both_tails=True)

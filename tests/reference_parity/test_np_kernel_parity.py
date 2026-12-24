@@ -74,9 +74,9 @@ def test_fit_and_derivatives_equal_npreg(data, ref, case, options):
     assert fit.r_squared == pytest.approx(want["r2"], rel=1e-12)
     # np writes the constant of its 4th-order Epanechnikov kernel with ten
     # digits, which shows in the derivatives
-    tol = 2e-6 if case == "lc_epan4" else 1e-9
+    tol, atol = (1e-7, 2e-8) if case == "lc_epan4" else (1e-9, 1e-12)
     grad = np.array(want["grad"])[:, :2]
-    np.testing.assert_allclose(fit.gradients.iloc[:12, :2], grad, rtol=tol, atol=1e-12)
+    np.testing.assert_allclose(fit.gradients.iloc[:12, :2], grad, rtol=tol, atol=atol)
 
 
 def test_contrasts_equal_npreg(data, ref):

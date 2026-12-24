@@ -48,6 +48,17 @@ from ._core import scaled_pinv as _scaled_pinv
 _METHODS = ("3wfe", "dr", "reg", "ipw")
 
 
+def _rescale_analytic(res: CausalResult, alpha: float) -> None:
+    """Variance over ``n - 1`` units, the sample variance of the influence."""
+    n = int(res.model_info["n_units"])
+    factor = float(np.sqrt(n / (n - 1)))
+    res.se = float(res.se) * factor
+    half = float(stats.norm.ppf(1 - alpha / 2)) * res.se
+    if res.se > 0:
+        res.pvalue = float(2 * stats.norm.sf(abs(res.estimate / res.se)))
+        res.ci = (res.estimate - half, res.estimate + half)
+
+
 def _delegate_to_heterogeneous(
     data: pd.DataFrame,
     *,
@@ -61,6 +72,7 @@ def _delegate_to_heterogeneous(
     alpha: float,
     weights: Optional[str],
     cluster: Optional[str],
+    ssc: Optional[str] = None,
 ) -> CausalResult:
     """Run the 2x2x2 design through the heterogeneity-robust DDD estimator.
 
@@ -138,7 +150,12 @@ def _delegate_to_heterogeneous(
         x=list(covariates) if covariates else None,
         est_method=method,
         alpha=alpha,
+        se=None if ssc is None else "analytic",
     )
+    if ssc == "n-1":
+        _rescale_analytic(res, alpha)
+    if ssc is not None:
+        res.model_info["ssc"] = ssc
     res.model_info["ddd_method"] = method
     res.model_info["ddd_delegated_from"] = "sp.ddd"
     return res
@@ -162,6 +179,7 @@ def ddd(
     id: Optional[str] = None,
     method: str = "3wfe",
     crit_dist: Optional[Literal["t", "residual"]] = None,
+    ssc: Optional[Literal["n", "n-1"]] = None,
 ) -> CausalResult:
     """
     Triple Differences (DDD) estimator.
@@ -237,6 +255,16 @@ def ddd(
         normal limits and refuse this argument.
 
         .. versionadded:: 1.62.0
+    ssc : {'n', 'n-1'}, optional
+        Divisor of the influence-function variance of ``method='dr'``,
+        ``'reg'`` and ``'ipw'``, with n the number of units. ``'n-1'`` is
+        the standard error R ``triplediff`` reports with two periods;
+        ``'n'`` is the one it reports with more periods, and the default
+        here with covariates. Without covariates the default standard
+        error is a bootstrap, and either value asks for the analytic one.
+        Not with ``method='3wfe'``.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -285,6 +313,17 @@ def ddd(
     crit_arg = _crit.check_crit_dist(
         crit_dist, None, function="ddd", legacy="residual", since="1.62"
     )
+    if ssc not in (None, "n", "n-1"):
+        raise MethodIncompatibility(
+            f"ssc must be 'n' or 'n-1'; got {ssc!r}.", diagnostics={"ssc": ssc}
+        )
+    if ssc is not None and method == "3wfe":
+        raise MethodIncompatibility(
+            "ssc= sets the divisor of the influence-function variance and "
+            "belongs to method='dr', 'reg' or 'ipw'.",
+            recovery_hint="Drop ssc=, or pass method='dr' with id=.",
+            diagnostics={"method": method, "ssc": ssc},
+        )
     if method != "3wfe":
         if crit_arg is not None:
             raise MethodIncompatibility(
@@ -305,6 +344,7 @@ def ddd(
             alpha=alpha,
             weights=weights,
             cluster=cluster,
+            ssc=ssc,
         )
 
     df = data.copy()

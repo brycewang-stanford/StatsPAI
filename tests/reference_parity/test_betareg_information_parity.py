@@ -27,6 +27,28 @@ import pytest
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from ._intervals import coefficients, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    logit=None,
+    probit=None,
+    poisson=None,
+    nbreg=None,
+    glm=None,
+    ologit=None,
+    oprobit=None,
+    mlogit=None,
+    clogit=None,
+    truncreg=None,
+    betareg=None,
+    biprobit=None,
+    heckman=None,
+    tobit=None,
+    ppmlhdfe=None,
+    qreg=coefficients,
+)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 R = json.loads(

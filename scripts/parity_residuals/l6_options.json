@@ -1,0 +1,439 @@
+[
+ {
+  "functions": [
+   "regress"
+  ],
+  "topic": "cluster jackknife SE",
+  "kind": "convention",
+  "worst": 1.8e-07,
+  "reason": "Stata's vce(jackknife, cluster() mse) multiplies the CR3 variance by (G - 1)/G. The rest is Stata's single-precision replicates.",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_cluster_jackknife_is_stata",
+  "switch": "convention='stata'"
+ },
+ {
+  "functions": [
+   "regress"
+  ],
+  "topic": "two-way clustered SE",
+  "kind": "convention",
+  "worst": 1e-15,
+  "reason": "The default uses one G_min/(G_min - 1) factor, as fixest; Stata 18 scales each of the three components by its own G/(G - 1).",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_twoway_per_term_is_stata_18",
+  "switch": "cluster_df='per_term'"
+ },
+ {
+  "functions": [
+   "regress"
+  ],
+  "topic": "weighted CR2 SE",
+  "kind": "convention",
+  "worst": 3e-15,
+  "reason": "The default applies CR2 to the sqrt(w)-transformed design, as Stata; clubSandwich uses the symmetric Pustejovsky-Tipton adjustment.",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_weighted_cr2_is_clubsandwich",
+  "switch": "convention='clubsandwich'"
+ },
+ {
+  "functions": [
+   "iv",
+   "ivreg"
+  ],
+  "topic": "absorbed LIML SE",
+  "kind": "within",
+  "worst": 4e-15,
+  "reason": "The recorded 5e-5 gap no longer exists: coefficient, kappa and SE equal ivreghdfe.",
+  "evidence": "tests/reference_parity/test_iv_hdfe_stata_parity.py::test_absorbed_kclass_matches_ivreghdfe"
+ },
+ {
+  "functions": [
+   "iv",
+   "ivreg"
+  ],
+  "topic": "absorbed Fuller(1) SE",
+  "kind": "within",
+  "worst": 4e-15,
+  "reason": "The recorded 5e-5 gap no longer exists: coefficient, kappa and SE equal ivreghdfe.",
+  "evidence": "tests/reference_parity/test_iv_hdfe_stata_parity.py::test_absorbed_kclass_matches_ivreghdfe"
+ },
+ {
+  "functions": [
+   "iv",
+   "ivreg"
+  ],
+  "topic": "two-way clustered SE",
+  "kind": "convention",
+  "worst": 4e-15,
+  "reason": "sp.iv sets negative eigenvalues of the two-way matrix to zero, as fixest; ivreg2 and ivreghdfe report the raw matrix. sp.ivreg defaults to the raw one with normal p-values; crit_dist='t' gives ivreg2, small's t(G_min - 1), small=False plain ivreg2.",
+  "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2",
+  "switch": "psd_correct=False, crit_dist='t'"
+ },
+ {
+  "functions": [
+   "panel"
+  ],
+  "topic": "clustered joint test",
+  "kind": "convention",
+  "worst": null,
+  "reason": "The default scaling and F(q, N - K) are linearmodels'; xtreg uses its own factor and F(q, G - 1).",
+  "evidence": "tests/reference_parity/test_joint_wald_stata_parity.py::test_panel_fe_clustered_joint_test_matches_xtreg",
+  "switch": "ssc='stata'"
+ },
+ {
+  "functions": [
+   "callaway_santanna"
+  ],
+  "topic": "csdid method(dripw) and method(drimp)",
+  "kind": "within",
+  "worst": 4e-08,
+  "reason": "The recorded 2e-6 gap no longer exists: dripw agrees to 1e-12 and the drimp SEs to 4e-8. Stata's logit has converged to rounding here.",
+  "evidence": "tests/reference_parity/test_stata_did_commands_parity.py::test_csdid_cells"
+ },
+ {
+  "functions": [
+   "did_imputation"
+  ],
+  "topic": "unitcontrols()",
+  "kind": "reference_numerics",
+  "worst": 1.4e-06,
+  "reason": "Stata's iterative solver stops short: its ATT moves with tol(). Ours equals the dense least-squares fit to 1e-11.",
+  "evidence": "tests/reference_parity/test_bjs_fe_covariates_parity.py::test_unit_slopes_equal_the_dense_fit"
+ },
+ {
+  "functions": [
+   "etwfe"
+  ],
+  "topic": "simple ATT SE, not-yet-treated controls, panel=False",
+  "kind": "reference_numerics",
+  "worst": 2.4e-06,
+  "reason": "emfx differentiates with a forward difference; with numderiv = 'richardson' R's SE equals ours to 1e-9, and so does Stata's jwdid without ivar(). jwdid with ivar() leaves the unit effects out of K, 6e-4 away: panel=True with ssc='stata' gives that number (test_jwdid_with_and_without_ivar).",
+  "evidence": "tests/reference_parity/test_etwfe_jacobian_parity.py::test_the_forward_difference_is_the_whole_gap"
+ },
+ {
+  "functions": [
+   "etwfe"
+  ],
+  "topic": "simple ATT SE, never-treated controls",
+  "kind": "convention",
+  "worst": 1e-14,
+  "reason": "Stata's jwdid leaves the absorbed unit effects out of K, fixest counts the cohort levels. The 2e-6 to R's emfx is its forward-difference Jacobian (test_etwfe_jacobian_parity.py).",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_etwfe_ssc_stata_is_jwdid_on_mpdta",
+  "switch": "ssc='stata'"
+ },
+ {
+  "functions": [
+   "etwfe"
+  ],
+  "topic": "simple ATT SE, default call",
+  "kind": "convention",
+  "worst": 4e-14,
+  "reason": "Stata's jwdid leaves the absorbed unit effects out of K, fixest counts the cohort levels. The 2e-6 to R's emfx is its forward-difference Jacobian (test_etwfe_jacobian_parity.py).",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_etwfe_ssc_stata_is_jwdid_on_mpdta",
+  "switch": "ssc='stata'"
+ },
+ {
+  "functions": [
+   "etwfe"
+  ],
+  "topic": "weighted SEs vs Stata jwdid",
+  "kind": "convention",
+  "worst": null,
+  "reason": "reghdfe leaves the cohort levels nested in the unit cluster out of K; fixest counts them.",
+  "evidence": "tests/test_etwfe_weights_reference.py::test_ssc_stata_gives_jwdid_standard_errors",
+  "switch": "ssc='stata'"
+ },
+ {
+  "functions": [
+   "etwfe"
+  ],
+  "topic": "weighted SEs vs R emfx, agg_weights='unit'",
+  "kind": "reference_numerics",
+  "worst": 3.3e-06,
+  "reason": "marginaleffects' forward-difference Jacobian. With numderiv = 'richardson' R's SEs equal ours to 1e-7 on the castle and divorce panels, every aggregation.",
+  "evidence": "tests/reference_parity/test_etwfe_jacobian_parity.py::test_se_is_emfx_with_a_richardson_jacobian"
+ },
+ {
+  "functions": [
+   "etwfe_glm"
+  ],
+  "topic": "clustered delta-method SE",
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "Forward-difference Jacobian, glm.tol = 1e-8 and a bread from the penultimate IRLS step in the reference; with those tightened the SEs agree to 1e-7 or better.",
+  "evidence": "tests/reference_parity/test_etwfe_options_parity.py::test_glm_matches_r_etwfe"
+ },
+ {
+  "functions": [
+   "etwfe_glm"
+  ],
+  "topic": "unconditional SE",
+  "kind": "convention",
+  "worst": null,
+  "reason": "Stata's ML commands scale the clustered sandwich by G/(G - 1) only; fixest also by (n - 1)/(n - K).",
+  "evidence": "tests/reference_parity/test_etwfe_options_parity.py::test_glm_ssc_stata_is_stata_margins",
+  "switch": "ssc='stata'"
+ },
+ {
+  "functions": [
+   "synth"
+  ],
+  "topic": "Basque gap with nested V",
+  "kind": "reference_numerics",
+  "worst": 0.023,
+  "reason": "The optimum is unique and ours. Stata's gap is that of the same weights rounded to three decimals (1e-9); R Synth stops at weights with a larger pre-period loss, and at those weights its gap is reproduced to 1e-9.",
+  "evidence": "tests/reference_parity/test_synth_basque_optimum.py"
+ },
+ {
+  "functions": [
+   "synth"
+  ],
+  "topic": "Proposition 99 gap",
+  "kind": "reference_numerics",
+  "worst": 0.006,
+  "reason": "Stata's synth builds its path from donor weights rounded to three decimals; rounding ours gives its path to 1e-9.",
+  "evidence": "tests/reference_parity/test_synth_regression_v_stata.py::test_stata_synthetic_path_uses_rounded_weights"
+ },
+ {
+  "functions": [
+   "synth"
+  ],
+  "topic": "synth2 placebo and leave-one-out paths",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "synth2 inherits synth's weights rounded to three decimals; rounding ours gives its paths.",
+  "evidence": "tests/reference_parity/test_synth2_stata_parity.py::test_stata_path_is_the_rounded_weight_path"
+ },
+ {
+  "functions": [
+   "dml"
+  ],
+  "topic": "SE under n_rep > 1, partially linear model",
+  "kind": "convention",
+  "worst": null,
+  "reason": "The two DoubleML packages combine the repetitions by different rules, and neither is ours. se_aggregation='doubleml_r' gives R's, 'doubleml_py' Python's.",
+  "evidence": "tests/reference_parity/test_dml_options_doubleml_parity.py::test_se_aggregation_gives_each_ports_standard_error",
+  "switch": "se_aggregation='doubleml_r'"
+ },
+ {
+  "functions": [
+   "dml"
+  ],
+  "topic": "SE under n_rep > 1, interactive model",
+  "kind": "convention",
+  "worst": null,
+  "reason": "Python DoubleML takes the median of the upper confidence bounds; ours is median(se_r^2 + dev_r^2).",
+  "evidence": "tests/reference_parity/test_dml_options_doubleml_parity.py::test_se_aggregation_gives_each_ports_standard_error",
+  "switch": "se_aggregation='doubleml_py'"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "Abadie-Imbens SE under a caliper",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "psmatch2 gives a unit with no same-arm neighbour inside the caliper sigma^2 = y^2/2, which moves with the location of y. R's Matching gives it 0 and keeps the treated units the caliper dropped in the sum and in the divisor, so its SE moves with outcomes that are not in the estimate (test_matching_caliper_se_moves_with_a_dropped_outcome). Both numbers are rebuilt from our matches to 1e-9.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_matching_caliper_se_counts_dropped_units"
+ },
+ {
+  "functions": [
+   "psm"
+  ],
+  "topic": "Abadie-Imbens SE without replacement",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "psmatch2 also draws the same-arm variance neighbours without replacement, which its help does not say. Its number is rebuilt from our matches to 1e-9.",
+  "evidence": "tests/reference_parity/test_psm_options_parity.py::test_psmatch2_noreplacement_ai_se_draws_same_arm_without_replacement"
+ },
+ {
+  "functions": [
+   "honest_did"
+  ],
+  "topic": "relative-magnitudes set at the end of the grid",
+  "kind": "convention",
+  "worst": 1e-10,
+  "reason": "HonestDiD reports the end of its fixed +/-20 SD grid when the set reaches it; ours extends the grid.",
+  "evidence": "tests/reference_parity/test_honest_did_moments_R_parity.py::test_relative_magnitudes_match_r",
+  "switch": "grid_expand=False"
+ },
+ {
+  "functions": [
+   "honest_did"
+  ],
+  "topic": "FLCI on correlated covariances, tight reference",
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "The half-length, the program's optimum, agrees to 3e-10. It is flat at its minimum, so the solvers' tolerance leaves the centre free by up to 1e-5 half-lengths.",
+  "evidence": "tests/reference_parity/test_honest_did_options_R_parity.py::test_flci_half_length_is_the_programs_optimum"
+ },
+ {
+  "functions": [
+   "honest_did"
+  ],
+  "topic": "FLCI, HonestDiD as shipped",
+  "kind": "reference_numerics",
+  "worst": 0.001,
+  "reason": "HonestDiD simulates the folded-normal quantile. With the exact quantile and a tight solver its half-length equals ours to 3e-10.",
+  "evidence": "tests/reference_parity/test_honest_did_options_R_parity.py::test_flci_half_length_is_the_programs_optimum"
+ },
+ {
+  "functions": [
+   "honest_did"
+  ],
+  "topic": "FLCI and Conditional set vs Stata honestdid",
+  "kind": "reference_numerics",
+  "worst": 1.5e-05,
+  "reason": "The FLCI half-length agrees to 2e-8; the centre moves within the flat optimum, inside the bound the excess length allows. Stata's Conditional bounds are points of a coarse grid, inside the set a fine grid gives.",
+  "evidence": "tests/reference_parity/test_honest_did_lvec_window_Stata_parity.py::test_flci_centre_gap_is_the_flat_optimum"
+ },
+ {
+  "functions": [
+   "honest_did"
+  ],
+  "topic": "conditional-FLCI hybrid",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "With the exact quantile HonestDiD accepts the same grid points as ours; the bounds differ only by the offset of the grid, which is the centre of the first-stage FLCI.",
+  "evidence": "tests/reference_parity/test_honest_restrictions_R_parity.py::test_cf_hybrid_accepts_the_grid_points_honestdid_accepts"
+ },
+ {
+  "functions": [
+   "probit"
+  ],
+  "topic": "classical SE vs R glm",
+  "kind": "convention",
+  "worst": null,
+  "reason": "R's glm reports expected-information SEs; the default, like Stata, uses the observed information.",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_probit_expected_information_is_r_glm",
+  "switch": "information='expected'"
+ },
+ {
+  "functions": [
+   "probit"
+  ],
+  "topic": "HC0 / HC1 SE vs R sandwich",
+  "kind": "convention",
+  "worst": 4.5e-09,
+  "reason": "R's sandwich takes its bread from glm's expected information; the default, like Stata, from the observed one.",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_probit_expected_information_is_r_sandwich",
+  "switch": "information='expected'"
+ },
+ {
+  "functions": [
+   "nbreg"
+  ],
+  "topic": "SE vs R glm.nb",
+  "kind": "convention",
+  "worst": 7e-15,
+  "reason": "glm.nb's SEs are conditional on the dispersion estimate; the default, like Stata, is joint.",
+  "evidence": "tests/reference_parity/test_convention_switches_parity.py::test_nbreg_expected_information_is_glm_nb",
+  "switch": "information='expected'"
+ },
+ {
+  "functions": [
+   "hurdle"
+  ],
+  "topic": "robust limits of the count part",
+  "kind": "convention",
+  "worst": null,
+  "reason": "Stata's tpoisson / tnbreg count the positive outcomes in the robust factor; the joint likelihood counts all rows.",
+  "evidence": "tests/reference_parity/test_ldv2_options_parity.py::test_hurdle_ssc_stata_is_tpoisson_on_the_positives",
+  "switch": "ssc='stata'"
+ },
+ {
+  "functions": [
+   "liml"
+  ],
+  "topic": "Hansen-Hausman-Newey SE vs ivmodel",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "ivmodel uses the leverage of the regressors where the paper uses that of the instruments. Its number is rebuilt to 1e-10.",
+  "evidence": "tests/test_liml_many_weak_se.py::test_ivmodel_many_weak_se_is_the_regressor_leverage_variant"
+ },
+ {
+  "functions": [
+   "tmle"
+  ],
+  "topic": "weighted odds-ratio SE",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "R's influence curve for the log odds ratio does not have mean zero under weights. Its variance is rebuilt from ours to 1e-9 by adding the omitted centring term.",
+  "evidence": "tests/reference_parity/test_tmle_parameters_R_parity.py::test_weighted_odds_ratio_variance_is_the_centred_one"
+ },
+ {
+  "functions": [
+   "ebalance"
+  ],
+  "topic": "vce='naive' SE",
+  "kind": "convention",
+  "worst": null,
+  "reason": "The naive SE is an option that ignores the estimated weights; the default already is WeightIt's M-estimation SE.",
+  "evidence": "tests/reference_parity/test_ebalance_weightit_parity.py::test_mestimation_se_matches_weightit",
+  "switch": "vce='mestimation'"
+ },
+ {
+  "functions": [
+   "xtabond",
+   "xtdpdsys"
+  ],
+  "topic": "Sargan statistic vs xtabond2",
+  "kind": "convention",
+  "worst": null,
+  "reason": "The default divides the error variance by N* - k as Stata's xtabond; xtabond2 divides by N*.",
+  "evidence": "tests/reference_parity/test_xtabond_options_parity.py::test_against_stata",
+  "switch": "sigma2_divisor='n'"
+ },
+ {
+  "functions": [
+   "lincom"
+  ],
+  "topic": "limits after cr2 and per-term two-way SEs",
+  "kind": "convention",
+  "worst": null,
+  "reason": "Stata's lincom refers these variances to t(N - K) although its test uses G - 1; the default follows test.",
+  "evidence": "tests/reference_parity/test_scope_post_parity.py::test_lincom_residual_df_is_stata_lincom",
+  "switch": "crit_dist='residual'"
+ },
+ {
+  "functions": [
+   "margins"
+  ],
+  "topic": "SE after fepois",
+  "kind": "convention",
+  "worst": null,
+  "reason": "sp.fepois keeps fixest's (n - 1)/(n - K); Stata's poisson has no such factor. The switch belongs to the fit. Stata's vce(robust) is a cluster on the row id.",
+  "evidence": "tests/test_margins_fe_delta.py::test_stata_poisson_standard_errors_without_a_factor",
+  "switch": "ssc=sp.ssc('poisson') in sp.fepois"
+ },
+ {
+  "functions": [
+   "margins"
+  ],
+  "topic": "SE after weighted fepois",
+  "kind": "convention",
+  "worst": null,
+  "reason": "sp.fepois keeps fixest's (n - 1)/(n - K); Stata's poisson has no such factor. The switch belongs to the fit.",
+  "evidence": "tests/test_margins_fe_delta.py::test_stata_poisson_weighted_clustered_standard_errors_without_a_factor",
+  "switch": "ssc=sp.ssc('poisson') in sp.fepois"
+ },
+ {
+  "functions": [
+   "drdid"
+  ],
+  "topic": "TWFE SE without covariates",
+  "kind": "convention",
+  "worst": null,
+  "reason": "DRDID clusters by unit in this one case and uses the row-level variance in every other; ours is row-level throughout.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py::test_drdid_weights_and_no_covariates",
+  "switch": "cluster=<unit id>"
+ },
+ {
+  "functions": [
+   "ddd"
+  ],
+  "topic": "two-period SE with covariates",
+  "kind": "convention",
+  "worst": null,
+  "reason": "triplediff divides the variance by n - 1 with two periods and by n with more; ours divides by n.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py::test_ddd_ssc_gives_triplediff_standard_error",
+  "switch": "ssc='n-1'"
+ }
+]

@@ -6,7 +6,8 @@ Reference numbers: ``_fixtures/garch_extensions_Stata.csv``, written by
 
 Stata's ``arch`` stops at its own convergence tolerance (tightened in the
 do-file) and differentiates numerically, so coefficients agree to about
-1e-5 and standard errors to about 1e-4, not to rounding. The
+1e-5 and standard errors to about 1e-4, not to rounding
+(``test_garch_stata_gap_parity.py`` locates the cause). The
 log-likelihood is compared two ways: at each program's own optimum, and
 ours evaluated at Stata's estimates, which separates "same objective" from
 "same optimum".
@@ -49,9 +50,9 @@ def test_garch21_matches_stata(data, stata):
         b, se = _stata_vectors(stata[model], 5)
         fit = sp.garch("r", data=data, p=2, q=1, vce=vce)
         # coefficients: Stata's convergence tolerance
-        np.testing.assert_allclose(fit.params.to_numpy(), b[order], rtol=5e-5)
+        np.testing.assert_allclose(fit.params.to_numpy(), b[order], rtol=2e-5)
         # standard errors: numerical derivatives on both sides
-        np.testing.assert_allclose(fit.std_errors.to_numpy(), se[order], rtol=5e-4)
+        np.testing.assert_allclose(fit.std_errors.to_numpy(), se[order], rtol=2e-4)
         # log-likelihood: the objectives agree to 2e-9 relative
         assert fit.log_likelihood == pytest.approx(stata[model]["ll"], rel=1e-8)
 
@@ -71,8 +72,8 @@ def test_ar1_garch11_matches_stata(data, stata):
     b, se = _stata_vectors(stata["ar1"], 5)
     fit = sp.garch("r", data=data, ar=1, vce="opg")
     assert list(fit.params.index) == ["mu", "ar[1]", "omega", "alpha[1]", "beta[1]"]
-    np.testing.assert_allclose(fit.params.to_numpy(), b[order], rtol=5e-5)
-    np.testing.assert_allclose(fit.std_errors.to_numpy(), se[order], rtol=5e-4)
+    np.testing.assert_allclose(fit.params.to_numpy(), b[order], rtol=2e-5)
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), se[order], rtol=2e-4)
     assert fit.log_likelihood == pytest.approx(stata["ar1"]["ll"], rel=1e-8)
 
 
@@ -82,9 +83,9 @@ def test_ar1_garch21_student_t_matches_stata(data, stata):
     b, se = _stata_vectors(ref, 7)
     fit = sp.garch("r", data=data, p=2, q=1, ar=1, dist="t", vce="opg")
     order = [0, 1, 5, 2, 3, 4]
-    np.testing.assert_allclose(fit.params.to_numpy()[:6], b[order], rtol=5e-5)
-    np.testing.assert_allclose(fit.std_errors.to_numpy()[:6], se[order], rtol=5e-4)
-    assert fit.nu == pytest.approx(ref["df"], rel=5e-5)
+    np.testing.assert_allclose(fit.params.to_numpy()[:6], b[order], rtol=2e-5)
+    np.testing.assert_allclose(fit.std_errors.to_numpy()[:6], se[order], rtol=2e-4)
+    assert fit.nu == pytest.approx(ref["df"], rel=2e-5)
     # delta method: se(nu) = (nu - 2) * se(ln(nu - 2))
-    assert fit.std_errors["nu"] == pytest.approx((ref["df"] - 2) * se[6], rel=5e-4)
+    assert fit.std_errors["nu"] == pytest.approx((ref["df"] - 2) * se[6], rel=2e-4)
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)

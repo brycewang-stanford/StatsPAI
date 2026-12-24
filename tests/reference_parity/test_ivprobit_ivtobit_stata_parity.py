@@ -104,7 +104,7 @@ def test_wald_tests(block, data, stata):
     rtol = RTOL_TWOSTEP if "twostep" in block else RTOL_MLE
     info = res.model_info
     assert info["exogeneity_chi2"] == pytest.approx(ref["chi2_exog"], rel=rtol)
-    assert info["exogeneity_pvalue"] == pytest.approx(ref["p_exog"], rel=1e-4)
+    assert info["exogeneity_pvalue"] == pytest.approx(ref["p_exog"], rel=1e-6)
     assert info["wald_chi2"] == pytest.approx(ref["chi2"], rel=rtol)
 
 

@@ -10,18 +10,20 @@ What is compared:
 
 * the thresholded graph (``|w| >= 0.3``): exact, every edge with its
   direction, on every design of the fixture;
-* the weights of those edges: 5e-2 absolute.
+* the exact solution next to each set of weights: 1e-10.
 
-Why the weights are not held to 1e-6. The problem is not convex and each
-inner problem is stopped by L-BFGS-B at its default tolerance, so the
-last digits of the weights depend on the optimiser's path. The reference
-does not reproduce itself more closely than that: run under scipy 1.13
-and under scipy 1.17 (which replaced the L-BFGS-B routine) its own
-weights move by up to 1.3e-2 on these designs, and by less than 1e-10 on
-the designs where the path is stable. ``sp.notears`` shows the same
-pattern against it. The fixture keeps the designs where every reference
-weight is at least 0.1 away from the threshold, so the graph does not
-hinge on those digits.
+The weights themselves differ by up to 1e-2, and the reason is where
+L-BFGS-B stops. The problem is not convex, the penalty reaches 1e8 and more,
+and each inner problem ends on a relative change of 2e-9 in the objective.
+The reference does not reproduce itself more closely: under scipy 1.13 and
+under scipy 1.17 its own weights differ by up to 1.3e-2 on these designs.
+Its weights are up to 3e-2 away from the solution of the programme it
+solves, and so are ours. That solution is known exactly: at an acyclic
+``W`` the constraint has a zero gradient, so each column is a lasso on the
+variables that are not its descendants. Started from the reference's weights
+or from ours, it is the same matrix. The fixture keeps the designs where
+every reference weight is at least 0.1 away from the threshold, so the graph
+does not hinge on those digits.
 
 Through 1.43.1 ``sp.notears`` took the dual step after every inner solve,
 with the penalty already raised, instead of first raising the penalty
@@ -40,6 +42,8 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.linalg import expm
+from sklearn.linear_model import Lasso
 
 import statspai as sp
 
@@ -53,7 +57,7 @@ _spec.loader.exec_module(_gen)
 SEEDS = sorted(REF["cases"], key=int)
 
 
-def _fit(seed):
+def _fit(seed, **kwargs):
     X, _ = _gen.make(int(seed))
     ref = REF["cases"][seed]
     assert list(X.shape) == ref["shape"]
@@ -61,7 +65,7 @@ def _fit(seed):
     df = pd.DataFrame(X, columns=[f"v{i}" for i in range(X.shape[1])])
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        return sp.notears(df), np.asarray(ref["W"])
+        return sp.notears(df, **kwargs), np.asarray(ref["W"])
 
 
 def test_fixture_designs_are_clear_of_the_threshold():
@@ -83,3 +87,28 @@ def test_graph_is_the_reference_graph_and_weights_are_close(seed):
     np.testing.assert_allclose(ours, want, rtol=0, atol=5e-2)
     assert res["is_dag"]
     assert res["n_edges"] == int((want != 0).sum())
+
+
+def _exact_solution(W, X):
+    """The NOTEARS programme solved exactly on the graph of ``W``."""
+    d = len(W)
+    reach = expm((np.abs(W) > 0.02).astype(float))
+    out = np.zeros((d, d))
+    for j in range(d):
+        a = [i for i in range(d) if i != j and reach[j, i] < 1e-12]
+        if a:
+            fit = Lasso(alpha=0.1, fit_intercept=False, tol=1e-15, max_iter=10**6)
+            out[a, j] = fit.fit(X[:, a], X[:, j]).coef_
+    return out
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_both_stop_short_of_the_same_exact_solution(seed):
+    res, ref = _fit(seed, w_threshold=0.0)
+    ours = res["adjacency"].to_numpy()
+    _, X = _gen.make(int(seed))
+    exact = _exact_solution(ref, X)
+    np.testing.assert_allclose(_exact_solution(ours, X), exact, rtol=0, atol=1e-10)
+    stopped_short = np.abs(ref - exact).max()
+    assert np.abs(ours - exact).max() <= 2 * stopped_short
+    assert np.abs(ours - ref).max() <= stopped_short

@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 import numpy as np
 
 from ..exceptions import MethodIncompatibility
+from ._dists import kinked_hessian
 from ._tabulated import TabulatedLaw
 
 #: Parameters of each law, in the order of the vector.
@@ -450,6 +451,8 @@ def estimate(
 
     with np.errstate(all="ignore"):
         _scores, H = ml_scores_hessian(natural, theta[keep])
+        if dist == "vg" and "mu" not in held:
+            H = kinked_hessian(dist, natural, data, theta[keep], H)
     sub = inverse_information(H)
     vcov = np.zeros((size, size))
     vcov[np.ix_(keep, keep)] = sub

@@ -167,7 +167,8 @@ f_te = ly ~ treat + te(x1, x3, bs = "ps", k = c(5, 5))
 f_tp = ly ~ treat + s(x1, bs = "tp", k = 10)
 out$gam$terms = list(
   re_fixed = term_key(gam(f_re, data = d, sp = c(2, 3)), newt, c(2, 3)),
-  re_reml = term_key(gam(f_re, data = d, method = "REML", control = ctl0 <- gam.control(epsilon = 1e-12)), newt),
+  re_reml = term_key(gam(f_re, data = d, method = "REML", control = ctl0 <- gam.control(epsilon = 1e-13,
+    newton = list(conv.tol = 1e-11, maxNstep = 5, maxSstep = 2, maxHalf = 30, use.svd = FALSE), mgcv.tol = 1e-12)), newt),
   re_poisson = term_key(gam(c ~ treat + s(idf, bs = "re"), family = poisson, data = d, sp = 4, control = tightg), newt, 4),
   te_fixed = term_key(gam(f_te, data = d, sp = c(2, 7)), newt, c(2, 7)),
   te_poisson = term_key(gam(c ~ treat + te(x1, x3, bs = "ps", k = c(5, 5)), family = poisson, data = d, sp = c(3, 1), control = tightg), newt, c(3, 1)),
@@ -178,14 +179,33 @@ out$gam$terms$te_reml = term_key(gam(nl2 ~ treat + te(x1, x3, bs = "ps", k = c(6
 out$gam$terms$tp_reml = term_key(gam(nl2 ~ treat + s(x1, bs = "tp", k = 12), data = d, method = "REML", control = ctl0), newt)
 ## approximate tests that a smooth is zero (summary.gam). The printed
 ## statistic depends on the sign of two eigenvectors; the p-value does not.
-st1 = summary(gam(ly ~ s(x1, bs = "ps", k = 10) + s(x5, bs = "ps", k = 8) + s(x6, bs = "ps", k = 8) + treat,
-                  data = d, sp = c(2, 0.5, 30)))$s.table
-st2 = summary(gam(c ~ s(x1, bs = "ps", k = 10) + s(x3, bs = "ps", k = 8) + treat, family = poisson, data = d,
-                  sp = c(1, 10), control = tightg))$s.table
+mt1 = gam(ly ~ s(x1, bs = "ps", k = 10) + s(x5, bs = "ps", k = 8) + s(x6, bs = "ps", k = 8) + treat,
+          data = d, sp = c(2, 0.5, 30))
+mt2 = gam(c ~ s(x1, bs = "ps", k = 10) + s(x3, bs = "ps", k = 8) + treat, family = poisson, data = d,
+          sp = c(1, 10), control = tightg)
+st1 = summary(mt1)$s.table; st2 = summary(mt2)$s.table
+## the p-values again from the published test (Wood 2013) and mgcv's own
+## psum.chisq: at its default accuracy 2e-5 they are summary.gam's, which
+## also rounds the residual degrees of freedom; p_tight is the same tail at
+## accuracy 1e-10
+term_p = function(m, tol) sapply(seq_along(m$smooth), function(j) {
+  s = m$smooth[[j]]; i = s$first.para:s$last.para
+  Rj = qr.R(qr(sqrt(m$weights) * model.matrix(m)[, i])); r = summary(m)$s.table[j, 2]
+  e = eigen(Rj %*% m$Vp[i, i] %*% t(Rj), symmetric = TRUE)
+  z = drop(t(e$vectors) %*% Rj %*% coef(m)[i]) / sqrt(e$values)
+  k = floor(r); nu = r - k; cross = abs(2 * sqrt(nu * (1 - nu) / 2) * z[k] * z[k + 1])
+  base = sum(z[seq_len(k)]^2) + nu * z[k + 1]^2
+  n1 = (nu + 1 + sqrt(1 - nu^2)) / 2; lb = c(1, n1, nu + 1 - n1); df = c(k - 1, 1, 1)
+  k0 = round(nrow(d) - sum(m$edf))
+  mean(sapply(base + c(-1, 1) * cross, function(q)
+    if (m$scale.estimated) psum.chisq(0, c(lb, -q / k0), c(df, k0), tol = tol) else psum.chisq(q, lb, df, tol = tol)))
+})
+stopifnot(all.equal(term_p(mt1, 2e-5), unname(st1[, 4]), tolerance = 1e-12),
+          all.equal(term_p(mt2, 2e-5), unname(st2[, 4]), tolerance = 1e-12))
 st3 = summary(gam(f_te, data = d, sp = c(2, 7)))$s.table
 out$gam$tests = list(
-  gaussian = list(ref_df = unname(st1[, 2]), stat = unname(st1[, 3]), p = unname(st1[, 4])),
-  poisson = list(ref_df = unname(st2[, 2]), stat = unname(st2[, 3]), p = unname(st2[, 4])),
+  gaussian = list(ref_df = unname(st1[, 2]), stat = unname(st1[, 3]), p = unname(st1[, 4]), p_tight = term_p(mt1, 1e-10)),
+  poisson = list(ref_df = unname(st2[, 2]), stat = unname(st2[, 3]), p = unname(st2[, 4]), p_tight = term_p(mt2, 1e-7)),
   te = list(ref_df = unname(st3[, 2]), stat = unname(st3[, 3]), p = unname(st3[, 4])))
 ## curved outcomes built from the committed columns, so that the selected
 ## smoothing parameters are interior
@@ -194,7 +214,7 @@ d$cn = as.integer(round(exp(0.3 + 0.8 * sin(2 * d$x1)) * (1 + d$c)))
 sel = function(m) list(sp = unname(m$sp), edf = unname(summary(m)$s.table[, 1]), scale = m$sig2,
                        par = unname(summary(m)$p.coeff), fitted = unname(fitted(m)))
 fn = nl ~ s(x1, bs = "ps", k = 12) + s(x3, bs = "ps", k = 10) + treat
-ctl = gam.control(epsilon = 1e-12)
+ctl = ctl0
 out$gam$selected = list(
   reml = sel(gam(fn, data = d, method = "REML", control = ctl)),
   gcv = sel(gam(fn, data = d, method = "GCV.Cp", control = ctl)),

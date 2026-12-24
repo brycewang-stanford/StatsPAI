@@ -56,10 +56,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.stats import norm
 
 import statspai as sp
 from statspai.timeseries._critvals import JOHANSEN_CV, MACKINNON_2010, mackinnon_cv
 from statspai.timeseries.garch import garch_loglik
+
+from ._exact_derivs import gradient, hessian, maximise, scores
 
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "timeseries_R.json").read_text(encoding="utf-8"))
@@ -334,14 +337,23 @@ def test_cusum_boundary_matches_strucchange_and_stata(alpha):
     ref = R["strucchange"]["cusum_bound"][[0.01, 0.05, 0.10].index(alpha)]
     # strucchange's boundary() root is found by uniroot at its default
     # tolerance (~6e-5); Stata prints the constants to 10 digits.
-    _close(c["boundary_coef"], ref, rtol=1e-4)
-    # Stata's printed constants (1.142972691 / .9479006054 / .8499248005)
-    # sit <= 2.5e-6 relative from the root of strucchange's closed-form
-    # crossing probability (which we reproduce to strucchange's own uniroot
-    # tolerance). Mechanism not verified (plausibly a longer reflection
-    # series on Stata's side); the statistic itself agrees at 1e-10.
-    stata = dict(zip((0.01, 0.05, 0.10), S["sbcusum_cv"]))
-    _close(c["boundary_coef"], stata[alpha], rtol=3e-6)
+    ours = c["boundary_coef"]
+    _close(ours, ref, rtol=1e-4)
+    stata = dict(zip((0.01, 0.05, 0.10), S["sbcusum_cv"]))[alpha]
+    _close(ours, stata, rtol=3e-6)
+
+    # Exact probability that a Brownian motion leaves +-x (1 + 2t) before
+    # t = 1: all reflections, not the first two of the closed form.
+    def crossing(x):
+        k = np.arange(-20, 21)
+        inside = norm.cdf(3 * x + 2 * k * x) - norm.cdf(-3 * x + 2 * k * x)
+        return 1.0 - np.sum((-1.0) ** k * np.exp(-4.0 * k**2 * x**2) * inside)
+
+    # ours has the size asked for; Stata's constants and strucchange's are the
+    # numerical ones, off by parts in 1e6 and 1e4 of the size
+    assert crossing(ours) == pytest.approx(alpha, rel=1e-8)
+    assert abs(crossing(stata) / alpha - 1) > 1e-6
+    assert abs(crossing(ref) / alpha - 1) > 5e-7
     assert c["reject"] == (c["p_value"] < alpha)
 
 
@@ -509,6 +521,65 @@ def test_garch_matches_rugarch():
     th = np.asarray(g["coef"], float)
     se_ours_at_theirs = np.sqrt(np.diag(np.linalg.inv(_neg_hessian(th, "rugarch"))))
     _close(se_ours_at_theirs, g["se"], rtol=1e-2)
+
+
+def _garch11_terms(presample):
+    """GARCH(1,1) log-likelihood terms for real or complex parameters."""
+
+    def terms(p):
+        e2 = (GARCH - p[0]) ** 2
+        s2, shock = e2.mean(), e2.mean()  # Stata arch0(xb) = rugarch rec.init "all"
+        h = np.empty(e2.size, dtype=complex)
+        for t in range(e2.size):
+            s2 = p[1] + p[2] * shock + p[3] * s2
+            if presample == "rugarch" and t == 0:
+                s2 = e2.mean()
+            h[t], shock = s2, e2[t]
+        return -0.5 * (np.log(2 * np.pi) + np.log(h) + e2 / h)
+
+    return terms
+
+
+@pytest.mark.parametrize("reference", ["stata", "rugarch"])
+def test_garch_gap_is_the_stopping_point_of_the_reference(reference):
+    """With exact derivatives of the common likelihood: the score is zero at
+    our estimates and not at the reference's, Newton steps from the
+    reference's estimates lead to ours, and our standard errors are those of
+    the exact Hessian while the reference's are not, at its own point."""
+    terms = _garch11_terms(reference)
+
+    def f(p):
+        return terms(p).sum()
+
+    if reference == "stata":
+        (b, se), ll = _stata_arch("oim"), S["arch_oim_ll"]
+    else:
+        g = R["garch"]
+        b, se, ll = (np.asarray(g[k], float) for k in ("coef", "se", "loglik"))
+    fit = sp.garch(GARCH, presample=reference)
+    ours = fit.params.to_numpy(float)
+    _close(f(b).real, ll, rtol=1e-12)
+    assert np.max(np.abs(gradient(f, ours))) < 1e-9
+    assert np.max(np.abs(gradient(f, b))) > 1e-4
+    _close(maximise(f, b), ours, rtol=1e-9)
+    _close(
+        fit.std_errors, np.sqrt(np.diag(np.linalg.inv(-hessian(f, ours)))), rtol=5e-8
+    )
+    own = np.sqrt(np.diag(np.linalg.inv(-hessian(f, b))))
+    assert np.max(np.abs(se / own - 1)) > (5e-6 if reference == "stata" else 1e-3)
+
+
+@pytest.mark.parametrize("vce", ["opg", "robust"])
+def test_garch_opg_and_robust_errors_equal_the_exact_ones(vce):
+    terms = _garch11_terms("stata")
+    fit = sp.garch(GARCH, presample="stata", vce=vce)
+    ours = fit.params.to_numpy(float)
+    sc = scores(terms, ours)
+    V = np.linalg.inv(sc.T @ sc)
+    if vce == "robust":
+        Hi = np.linalg.inv(hessian(lambda p: terms(p).sum(), ours))
+        V = Hi @ (sc.T @ sc) @ Hi
+    _close(fit.std_errors, np.sqrt(np.diag(V)), rtol=5e-8)
 
 
 def test_garch_score_is_zero_at_optimum_and_forecast_identity():

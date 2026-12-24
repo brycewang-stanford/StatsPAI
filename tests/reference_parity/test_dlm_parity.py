@@ -10,12 +10,11 @@ Tolerances. ``EXACT`` (1e-9 relative) for the likelihood, the one-step
 forecasts and, under a proper prior, every filtered and smoothed moment.
 Under the diffuse prior ``C0 = 1e7 I`` the first ``k`` dates are
 ill-conditioned by construction (a covariance of order 1e7 collapsing to
-order one): the test compares from date ``k + 1`` on, and allows 1e-5 on
-smoothed variances, where the recursion subtracts numbers of that size.
+order one): the test compares from date ``k + 1`` on.
 R uses a singular-value filter there, ours the Joseph form. ``OPTIM``
-(1e-5) for maximum-likelihood variances: both sides stop an optimiser on
-a flat surface, and the test also checks that our likelihood is at least
-as high as R's.
+(1e-5) for the maximum-likelihood variances as ``dlmMLE`` reports them: its
+search stops on a flat surface. Taken to the maximum of the same likelihood
+by Newton steps they are ours to 1e-7.
 
 The Gibbs sampler (forward filtering, backward sampling) has no
 cross-language reference. It is compared with the exact posterior of the
@@ -75,7 +74,7 @@ def _check(fit, ref, names, skip, var_tol):
 
 def test_time_varying_regression_diffuse_prior(R, df):
     fit = sp.dlm("y ~ x", df, obs_var=0.3, state_var=[0.05, 0.02])
-    _check(fit, R["tvp"], ["Intercept", "x"], skip=2, var_tol=1e-5)
+    _check(fit, R["tvp"], ["Intercept", "x"], skip=2, var_tol=EXACT)
 
 
 def test_proper_prior_and_a_constant_coefficient(R, df):
@@ -103,6 +102,11 @@ def test_maximum_likelihood(R, df, key, formula):
     assert rel(fit.variances["estimate"], ref["par"]) < OPTIM
     negll = -fit.loglik - 0.5 * fit.n_obs * np.log(2 * np.pi)
     assert negll <= ref["negll"] + 1e-9
+    # dlm's own likelihood taken to its maximum by Newton steps: the same
+    # estimates, and the standard errors of its Hessian there
+    top = R[key.replace("mle", "polished")]
+    assert rel(fit.variances["estimate"], top["par"]) < 1e-7
+    assert rel(fit.variances["se"], top["se"]) < 1e-6
 
 
 def test_zero_state_variances_are_recursive_least_squares(df):

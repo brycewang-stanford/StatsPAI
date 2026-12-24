@@ -16,10 +16,9 @@ and ``estimator = "MLM"`` (Satorra-Bentler). Fixtures:
 ``_fixtures/path_analysis.csv`` and ``path_analysis_lavaan_R.json``, written by
 ``_generate_path_analysis_lavaan.R`` (lavaan 0.6-21, R 4.5.2).
 
-Tolerances. Both sides maximise the same likelihood; lavaan stops at its
-optimiser's tolerance, StatsPAI finishes with Newton steps. Where the
-solution is closed-form the two agree to 1e-13; elsewhere to lavaan's
-1e-5.
+Tolerances. Both sides maximise the same likelihood. The reference is run
+with Gauss-Newton steps down to 1e-12 (lavaan's default ``nlminb`` stops up
+to 5e-6 short), and every number agrees to 1e-6.
 """
 
 import json
@@ -70,14 +69,14 @@ def test_parameter_table_equals_lavaan(ref, data, name, se, key):
     assert list(got["lhs"]) == list(expected["lhs"])
     assert list(got["op"]) == list(expected["op"])
     assert list(got["rhs"]) == list(expected["rhs"])
-    np.testing.assert_allclose(got["est"], _num(expected["est"]), rtol=2e-5, atol=1e-7)
-    np.testing.assert_allclose(got["se"], _num(expected["se"]), rtol=2e-5, atol=1e-7)
+    np.testing.assert_allclose(got["est"], _num(expected["est"]), rtol=1e-6, atol=1e-8)
+    np.testing.assert_allclose(got["se"], _num(expected["se"]), rtol=1e-6, atol=1e-8)
     np.testing.assert_allclose(
-        got["std_all"], _num(expected["std.all"]), rtol=2e-5, atol=1e-6
+        got["std_all"], _num(expected["std.all"]), rtol=1e-6, atol=1e-8
     )
     free = _num(expected["se"]) > 0
     np.testing.assert_allclose(
-        got["pvalue"][free], _num(expected["pvalue"])[free], rtol=1e-3, atol=1e-8
+        got["pvalue"][free], _num(expected["pvalue"])[free], rtol=1e-6, atol=1e-8
     )
 
 
@@ -89,11 +88,11 @@ def test_fit_measures_equal_lavaan(ref, data, name):
         want = case["ml_fit"][theirs]
         if want is None:  # lavaan reports NA for the p-value at df = 0
             continue
-        assert fit.fit[ours] == pytest.approx(want, rel=1e-6, abs=1e-6), theirs
+        assert fit.fit[ours] == pytest.approx(want, rel=1e-6, abs=1e-7), theirs
     np.testing.assert_allclose(
         fit.implied_cov.loc[case["implied_names"], case["implied_names"]].to_numpy(),
         np.array(case["implied"]),
-        rtol=1e-5,
+        rtol=1e-6,
         atol=1e-6,
     )
 
@@ -108,7 +107,7 @@ def test_scaled_test_equals_lavaan_mlm(ref, data, name):
         want["chisq.scaling.factor"], rel=1e-6
     )
     assert fit.fit["pvalue_scaled"] == pytest.approx(
-        want["pvalue.scaled"], rel=1e-5, abs=1e-12
+        want["pvalue.scaled"], rel=1e-6, abs=1e-12
     )
 
 

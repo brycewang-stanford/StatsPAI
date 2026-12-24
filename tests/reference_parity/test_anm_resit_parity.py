@@ -17,28 +17,47 @@ REF = json.loads(
 
 
 def test_anm_pvalues_equal_causal_learn():
-    """Same Gaussian process, same kernel test. Equal to 1e-8 relative with
-    one scikit-learn; 1e-3 leaves room for another version stopping the
-    hyperparameter search elsewhere."""
+    """Same Gaussian process, same kernel test. The hyperparameter search of
+    scikit-learn moves the p-values by 1e-7 between SciPy versions."""
     for case in REF["anm"]:
         d = pd.DataFrame(case["data"], columns=["x", "y"])
         res = sp.anm(d, "x", "y", test="kci")
-        assert res.pvalue_forward == pytest.approx(case["forward"], rel=1e-3)
-        assert res.pvalue_backward == pytest.approx(case["backward"], rel=1e-3)
+        assert res.pvalue_forward == pytest.approx(case["forward"], rel=1e-6)
+        assert res.pvalue_backward == pytest.approx(case["backward"], rel=1e-6)
 
 
-def test_resit_orders_and_graphs_equal_lingam():
-    """All 12 causal orders, and 11 of 12 graphs. lingam estimates the null
-    moments of HSIC without the diagonal of the kernels, so p-values differ
-    in the second digit; the one graph that differs has a pruning test next
-    to the 5% line."""
+def _fit(case, **kwargs):
+    d = pd.DataFrame(case["data"], columns=REF["columns"])
+    return sp.resit(d, regressor=KNeighborsRegressor(9), **kwargs)
+
+
+@pytest.mark.parametrize("case", REF["resit"])
+def test_resit_with_lingams_hsic_equals_lingam(case):
+    """Order, graph, and the statistic and p-value of every pruning test."""
+    res = _fit(case, hsic_rule="lingam")
+    assert res.order == [REF["columns"][i] for i in case["order"]]
+    np.testing.assert_array_equal(res.adjacency.values, np.array(case["adjacency"]))
+    want = np.array(case["tests"])
+    assert len(res.tests) == len(want) == 6
+    np.testing.assert_allclose(res.tests["statistic"], want[:, 0], rtol=1e-10)
+    np.testing.assert_allclose(res.tests["pvalue"], want[:, 1], rtol=1e-8)
+
+
+def test_resit_default_gives_lingams_orders():
+    """The default is the test of ``sp.hsic_test`` and R's ``dHSIC``. The
+    orders are lingam's; one graph differs, on a pruning test next to the
+    5% line."""
     same = 0
     for case in REF["resit"]:
-        d = pd.DataFrame(case["data"], columns=REF["columns"])
-        res = sp.resit(d, regressor=KNeighborsRegressor(9))
+        res = _fit(case)
         assert res.order == [REF["columns"][i] for i in case["order"]]
         equal = np.array_equal(res.adjacency.values, np.array(case["adjacency"]))
         same += equal
         if not equal:
             assert np.abs(res.tests["pvalue"] - 0.05).min() < 0.01
-    assert same >= 11
+    assert same >= len(REF["resit"]) - 1
+
+
+def test_resit_rejects_an_unknown_hsic_rule():
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="hsic_rule"):
+        _fit(REF["resit"][0], hsic_rule="gretton")

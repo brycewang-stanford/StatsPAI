@@ -1,0 +1,342 @@
+{
+  "anm": {
+    "kind": "within",
+    "worst": 2.9e-07,
+    "reason": "p-values with test='kci', the test causal-learn uses; the gap comes from the Gaussian-process optimiser under different SciPy versions.",
+    "evidence": "tests/reference_parity/test_anm_resit_parity.py::test_anm_pvalues_equal_causal_learn"
+  },
+  "bonacich_power": {
+    "kind": "within",
+    "worst": 5.8e-16,
+    "reason": "Against igraph and sna.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_bonacich_power_matches_igraph_and_sna"
+  },
+  "clustering": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Equal to rounding.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_local_clustering_matches_igraph"
+  },
+  "degree_centrality": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Equal to rounding.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_degree_centrality_matches_igraph"
+  },
+  "do_calculus_apply": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Truth values, equal on all 720 queries.",
+    "evidence": "tests/reference_parity/test_dag_dagitty_parity.py::test_do_calculus_rules_match_d_separation_in_dagitty"
+  },
+  "do_rule1": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Truth values, equal on all 720 queries.",
+    "evidence": "tests/reference_parity/test_dag_dagitty_parity.py::test_do_calculus_rules_match_d_separation_in_dagitty"
+  },
+  "do_rule2": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Truth values, equal on all 720 queries.",
+    "evidence": "tests/reference_parity/test_dag_dagitty_parity.py::test_do_calculus_rules_match_d_separation_in_dagitty"
+  },
+  "do_rule3": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Truth values, equal on all 720 queries.",
+    "evidence": "tests/reference_parity/test_dag_dagitty_parity.py::test_do_calculus_rules_match_d_separation_in_dagitty"
+  },
+  "factorial_design": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Resolution and word length pattern are equal integers.",
+    "evidence": "tests/reference_parity/test_joseph_doe_parity.py::test_minimum_aberration_fraction_has_frf2_word_length_pattern"
+  },
+  "florentine_families": {
+    "kind": "within",
+    "worst": null,
+    "reason": "The 20 ties are identical.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_florentine_is_flomarriage_without_the_pucci_isolate"
+  },
+  "golem": {
+    "kind": "reference_numerics",
+    "worst": 0.00084,
+    "reason": "gcastle stops after 20,000 Adam steps of size 1e-3. Its own objective minimised to machine precision gives our weights within 8.6e-8 absolute. The gap given is the absolute one to its output.",
+    "evidence": "tests/reference_parity/test_dag_learners_parity.py::test_golem_solution"
+  },
+  "identify_counterfactual": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Verdicts are equal on every query cfid accepts.",
+    "evidence": "tests/reference_parity/test_counterfactual_id_cfid_parity.py::test_verdict_equals_cfid_on_every_query_it_accepts"
+  },
+  "karate_club": {
+    "kind": "within",
+    "worst": null,
+    "reason": "The adjacency matrix is identical.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_karate_club_is_igraphs_zachary_graph"
+  },
+  "llm_dag_validate": {
+    "kind": "within",
+    "worst": 1.6e-13,
+    "reason": "p-values of every edge against pcalg and bnlearn.",
+    "evidence": "tests/reference_parity/test_llm_dag_validate_parity.py::test_edge_p_values_equal_pcalg_and_bnlearn"
+  },
+  "mmpc": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Skeletons are equal on 24 data sets.",
+    "evidence": "tests/reference_parity/test_mmhc_bnlearn_parity.py::test_skeleton_equals_bnlearn"
+  },
+  "network_components": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Counts and sizes are equal.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_components_match_igraph"
+  },
+  "network_modularity": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Equal to rounding.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_modularity_matches_igraph"
+  },
+  "network_summary": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Equal to rounding.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_network_summary_matches_igraph"
+  },
+  "notears": {
+    "kind": "reference_numerics",
+    "worst": 0.021,
+    "reason": "Both run the same algorithm and L-BFGS-B stops each inner problem early, so the reference moves by 1.3e-2 between SciPy versions. The programme solved exactly on either side's graph is the same matrix to 1e-10.",
+    "evidence": "tests/reference_parity/test_notears_reference_parity.py::test_both_stop_short_of_the_same_exact_solution"
+  },
+  "notears_mlp": {
+    "kind": "reference_numerics",
+    "worst": 0.0022,
+    "reason": "From the same start both stop early in a flat objective, up to 3e-2 from the exact solution. Solved exactly from either end point the weights are equal to 4e-15. Objective and gradient agree to 7e-13. The gap given is absolute.",
+    "evidence": "tests/reference_parity/test_dag_learners_parity.py::test_notears_mlp_from_the_same_start"
+  },
+  "optimal_design": {
+    "kind": "convention",
+    "worst": 2.8e-16,
+    "reason": "Stata's two-sided power adds the chance of rejecting in the wrong tail; the default leaves it out, which moves the unrounded sample size by up to 2.4e-6. The gap given is the detectable difference under the switch; sample sizes are then equal integers.",
+    "evidence": "tests/reference_parity/test_optimal_design_stata_parity.py::test_both_tails_detectable_difference_is_stata",
+    "switch": "both_tails=True"
+  },
+  "pc_algorithm": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Edges and separating sets are equal; on the categorical file, where two colliders claim one edge, the orientation is not compared.",
+    "evidence": "tests/reference_parity/test_ness_causal_ai_parity.py::test_pc_on_gaussian_data_is_pcalgs"
+  },
+  "pretrends_equivalence": {
+    "kind": "reference_numerics",
+    "worst": 9.4e-06,
+    "reason": "R's noncentral F probability stops its series early, 2.3e-10 absolute on a p-value of 2.4e-5. The full Poisson-beta series equals ours to 4e-14; F, its p-value and TOST agree to 5e-15.",
+    "evidence": "tests/reference_parity/test_pretrends_equivalence_parity.py::test_f_equivalence_pvalue_is_the_poisson_beta_series"
+  },
+  "ps_blocks": {
+    "kind": "convention",
+    "worst": null,
+    "reason": "psreg tests with the pooled-variance t statistic and splits when each half keeps one unit per arm; the default follows Imbens (2015) with unequal variances and a minimum per arm. With the switch the block of every unit is identical.",
+    "evidence": "tests/reference_parity/test_ps_blocks_psreg_parity.py::test_every_unit_is_in_psregs_block",
+    "switch": "pooled=True, n_min_treated=1, n_min_control=1"
+  },
+  "ps_select": {
+    "kind": "reference_numerics",
+    "worst": 6e-06,
+    "reason": "psestimate keeps the logit at Stata's default stopping rule. Stata's own refit of the same specification at a tight rule equals ours to 4e-11; the terms and their order are identical.",
+    "evidence": "tests/reference_parity/test_ps_select_psestimate_parity.py::test_final_logit_equals_stata_at_a_tight_stopping_rule"
+  },
+  "pscore": {
+    "kind": "reference_numerics",
+    "worst": 2.3e-05,
+    "reason": "pscore keeps Stata's logit or probit at the default stopping rule. Stata's own command at a tight tolerance gives our standard errors to 3e-13; scores and coefficients agree to 8e-9 and blocks are identical.",
+    "evidence": "tests/reference_parity/test_pscore_stata_parity.py::test_standard_errors_are_statas_at_tight_tolerance"
+  },
+  "qdid": {
+    "kind": "convention",
+    "worst": 3.9e-13,
+    "reason": "The default interpolates the inverse empirical CDF and is up to 6% of the mean effect away from qte 1.3.1. quantile_type=7 is qte 1.3.1 and quantile_type=1 is qte 2.1.0; the gap given is the one under the switch.",
+    "evidence": "tests/reference_parity/test_qte21_parity.py::test_qdid_type7_matches_qte_131",
+    "switch": "quantile_type=7"
+  },
+  "qte": {
+    "kind": "reference_numerics",
+    "worst": 0.048,
+    "reason": "R minimises the check function with optimize(), which stops anywhere on a flat stretch. Repeating that search reproduces R to 1e-6, and our value is the exact minimiser's left end, never a worse one.",
+    "evidence": "tests/reference_parity/test_firpo_qte_parity.py::test_gap_to_r_is_optimize_stopping_rule"
+  },
+  "rate": {
+    "kind": "stochastic",
+    "worst": 0.026,
+    "reason": "grf's standard error is a half-sample bootstrap and ours is analytic. The deterministic pieces, AUTOC, QINI, the TOC curve and the scores, agree to 6e-14.",
+    "evidence": "tests/reference_parity/test_ml_causal_R_parity.py::test_rate_se_agrees_with_grf_half_sample_bootstrap"
+  },
+  "rd": {
+    "kind": "within",
+    "worst": 1e-07,
+    "reason": "Inherits the 8e-8 gap of the selected bandwidth; p-values are held to 1e-6 as well.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rd_default_method_is_rdrobust"
+  },
+  "rd_compare": {
+    "kind": "within",
+    "worst": 1e-07,
+    "reason": "Inherits the 8e-8 gap of the selected bandwidth.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rd_compare_rows_are_rdrobust_and_rdhonest"
+  },
+  "rd_flex": {
+    "kind": "within",
+    "worst": 4.9e-08,
+    "reason": "With a linear learner on the same folds.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rd_flex_linear_learner"
+  },
+  "rd_optimized": {
+    "kind": "reference_numerics",
+    "worst": 0.0032,
+    "reason": "optrdd solves the minimax programme on a grid of the score. Solving that grid programme exactly returns its estimate to 3.1e-6, bias to 1e-5 and weights to 1.4e-5, with an objective slightly below optrdd's. The gap given is on the worst-case bias; the estimate differs by 1.1e-3 relative, at most 0.0055 standard errors.",
+    "evidence": "tests/reference_parity/test_rd_optimized_optrdd.py::test_optrdd_solves_its_grid_programme"
+  },
+  "rd_robustness_table": {
+    "kind": "within",
+    "worst": 4.3e-07,
+    "reason": "36 cells, all outputs.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rd_robustness_table_grid"
+  },
+  "rdbalance": {
+    "kind": "within",
+    "worst": 1.9e-07,
+    "reason": "Three covariates, all outputs.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rdbalance_is_rdrobust_on_each_covariate"
+  },
+  "rdmc": {
+    "kind": "within",
+    "worst": 4.5e-12,
+    "reason": "Coefficients, standard errors, weights and, now also at 1e-9, bandwidths.",
+    "evidence": "tests/reference_parity/test_rdmulti_parity.py::test_bandwidth_matches_r"
+  },
+  "rdplacebo": {
+    "kind": "within",
+    "worst": 8.8e-08,
+    "reason": "Given and automatic cutoffs.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rdplacebo_automatic_cutoffs"
+  },
+  "rdrbounds": {
+    "kind": "stochastic",
+    "worst": null,
+    "reason": "The bounds are randomisation p-values drawn on both sides, compared within four binomial standard errors at 4,000 draws. The observed statistic behind them is compared through sp.rdsensitivity at 1e-9.",
+    "evidence": "tests/reference_parity/test_rd_iv_rd_R_parity.py::test_rdrbounds_matches_rdlocrand"
+  },
+  "rdsampsi": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Sample sizes are equal integers.",
+    "evidence": "tests/reference_parity/test_rdlocrand_parity.py::test_sampsi_data_mode_matches_r_exactly"
+  },
+  "rdsummary": {
+    "kind": "within",
+    "worst": 5.6e-07,
+    "reason": "All tables of the report; the largest gap is on a p-value.",
+    "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rdsummary_estimate_balance_and_bandwidth_table"
+  },
+  "reciprocity": {
+    "kind": "within",
+    "worst": 1.2e-16,
+    "reason": "Equal to rounding.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_graph_statistics_match_igraph"
+  },
+  "residual_balance": {
+    "kind": "reference_numerics",
+    "worst": 8.7e-06,
+    "reason": "balanceHD's quadprog path stops short of the optimum of a strictly convex programme: evaluated at its weights the objective is never below ours. The gap given is on the estimate; weights differ by at most 1.8e-6.",
+    "evidence": "tests/reference_parity/test_residual_balance_balancehd.py::test_weights_match_balancehd"
+  },
+  "resit": {
+    "kind": "convention",
+    "worst": 2.1e-13,
+    "reason": "lingam takes the bandwidth from the first 100 rows and leaves the kernel diagonal out of the null moments; the default is dHSIC's test. With the switch orders, graphs, statistics and p-values are lingam's.",
+    "evidence": "tests/reference_parity/test_anm_resit_parity.py::test_resit_with_lingams_hsic_equals_lingam",
+    "switch": "hsic_rule='lingam'"
+  },
+  "rlassologit": {
+    "kind": "reference_numerics",
+    "worst": 0.005,
+    "reason": "hdm calls glmnet at thresh = 1e-7. The same glmnet fit at 1e-14 is within 5.2e-8 absolute of ours, and ours satisfies the first-order conditions to 1e-10. The gap given is on a coefficient of 0.0028 without an intercept (7e-5 absolute); the default post-Lasso fit agrees to 2e-10.",
+    "evidence": "tests/reference_parity/test_rlassologit_parity.py::test_penalised_fit_is_glmnet_at_a_tight_threshold"
+  },
+  "sbw": {
+    "kind": "within",
+    "worst": 5.1e-10,
+    "reason": "ATT at two balance tolerances under both scale conventions of R's sbw.",
+    "evidence": "tests/reference_parity/test_matching_r_parity.py::TestStableBalancingWeights::test_sbw_matches_r"
+  },
+  "scdata": {
+    "kind": "within",
+    "worst": null,
+    "reason": "The matrices are identical.",
+    "evidence": "tests/reference_parity/test_did_synth_scpi_parity.py::test_scdata_matrices_identical"
+  },
+  "scest": {
+    "kind": "reference_numerics",
+    "worst": 1.4e-05,
+    "reason": "R's conic solver stops at a 1e-8 duality gap. Its objective at its own feasible weights is never below ours, and the weights differ by no more than that gap allows; ols and lasso weights agree to 7e-12.",
+    "evidence": "tests/reference_parity/test_did_synth_scpi_parity.py::test_scest_weights_optimal_and_within_solver_gap"
+  },
+  "scpi": {
+    "kind": "reference_numerics",
+    "worst": 0.0077,
+    "reason": "On R's draws every simulated bound of ECOS lies outside the exact optimum, never inside, and in the unconstrained case, which has a closed form, ours equals it to 3e-11. The out-of-sample bounds equal rrq's exact LP to 2e-11. The gap given is against R's default interior-point rrq.",
+    "evidence": "tests/reference_parity/test_did_synth_scpi_parity.py::test_the_per_draw_gap_is_ecos_leaving_the_constraint_set"
+  },
+  "sensitivity_rr": {
+    "kind": "reference_numerics",
+    "worst": 0.0012,
+    "reason": "HonestDiD simulates the folded-normal quantile of the FLCI and solves loosely; its programme with the exact quantile and a tight solver gives our half-length to 5.5e-11 and centre to 6.2e-7 of it (shipped centre: 1.3%). Conditional sets are equal. The C-LF set uses a simulated critical value on both sides and is held to one grid step.",
+    "evidence": "tests/reference_parity/test_sensitivity_rr_R_parity.py::test_flci_is_honestdids_program_at_tight_tolerance"
+  },
+  "snaft": {
+    "kind": "reference_numerics",
+    "worst": 0.0018,
+    "reason": "The estimating function is a step function, equal to the book's to 7e-16. The book searches it on a grid of 1e-4 and its limits lie within one step of our exact jump points.",
+    "evidence": "tests/reference_parity/test_snaft_whatif_parity.py::test_minimum_and_confidence_set"
+  },
+  "split_data": {
+    "kind": "within",
+    "worst": null,
+    "reason": "method='twinning' returns the same rows; the default stochastic search is only screened.",
+    "evidence": "tests/reference_parity/test_joseph_doe_parity.py::TestRepresentativePoints::test_twinning_returns_the_rows_of_r"
+  },
+  "switchback_design": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Randomisation points are equal integers.",
+    "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_switchback_design_optimal_points"
+  },
+  "tighten_blocks": {
+    "kind": "within",
+    "worst": null,
+    "reason": "Objective and number of dropped blocks are equal.",
+    "evidence": "tests/reference_parity/test_rosenbaum_itos_parity.py::test_tighten_blocks_subset"
+  },
+  "transitivity": {
+    "kind": "within",
+    "worst": 1.2e-16,
+    "reason": "Equal to rounding.",
+    "evidence": "tests/reference_parity/test_network_parity.py::test_graph_statistics_match_igraph"
+  },
+  "twostep_weakiv": {
+    "kind": "reference_numerics",
+    "worst": 0.0076,
+    "reason": "Stata simulates the weight of the LC statistic and gamma_hat; ours are the exact values. Stata's LC is K + a AR with one simulated a at every null. AR, K and the 2SLS Wald agree to 1e-6. The gap given is on gamma_hat, 0.18 percentage points.",
+    "evidence": "tests/reference_parity/test_twostep_weakiv_parity.py::test_lc_gap_is_the_weight_stata_simulates"
+  },
+  "xtevent_smpath": {
+    "kind": "reference_numerics",
+    "worst": 0.00039,
+    "reason": "Stata optimises the leading coefficient of the path numerically and documents it as approximate; ours is the closed form, inside the same Wald region with a leading coefficient no larger. Wald statistics and the critical value agree to the 9 digits Stata shows. The gap given is relative to the range of the path, on one design in five; the others are below 2e-7.",
+    "evidence": "tests/reference_parity/test_xtevent_smpath_Stata_screen.py::test_path_screen_against_stata"
+  }
+}

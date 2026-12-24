@@ -35,6 +35,13 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    did_2x2=lambda f, data, **k: len(data) - 4, ddd=lambda f, data, **k: len(data) - 8
+)
+
 # Stata 18 MP, captured 2026-07-23 (display %21.17f, asdouble import)
 STATA_2X2_B = 1.31672389689084768
 STATA_2X2_SE = 0.27826909422959262

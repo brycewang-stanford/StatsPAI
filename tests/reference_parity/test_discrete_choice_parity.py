@@ -197,6 +197,36 @@ def test_cumulative_links_match_clm_and_oglm(wide, link):
     _same(scaled, _r(f"clm.{link}_scale", 7), rtol=clm_tol, ll_rtol=clm_ll)
 
 
+@pytest.mark.parametrize("tag, scale", [("cauchit", None), ("cauchit_scale", "x2")])
+def test_clm_cauchit_is_off_the_cauchy_likelihood(wide, tag, scale):
+    """With the Cauchy distribution function written out, clm's reported log
+    likelihood is not the one of its estimates, and those do not maximise it;
+    ours do (as do oglm's, compared above)."""
+    d = wide.dropna(subset=["o"] + X)
+    y = d["o"].to_numpy().astype(int)
+    y = y - y.min()
+    Z = d[X].to_numpy(float)
+
+    def ll(theta):
+        beta, cuts = theta[:3], np.r_[-np.inf, theta[3:6], np.inf]
+        s = np.exp(theta[6] * d["x2"].to_numpy(float)) if scale else 1.0
+        up, lo = (cuts[y + 1] - Z @ beta) / s, (cuts[y] - Z @ beta) / s
+        return np.sum(np.log((np.arctan(up) - np.arctan(lo)) / np.pi))
+
+    def score(theta, h=1e-5):
+        step = h * np.eye(len(theta))
+        return np.array([(ll(theta + e) - ll(theta - e)) / (2 * h) for e in step])
+
+    fit = sp.ordinal_model(ORDINAL, data=wide, link="cauchit", scale=scale)
+    names = X + CUTS + (["lnsigma:x2"] if scale else [])
+    ours = fit.params[names].to_numpy()
+    theirs, _, reported = _r(f"clm.{tag}", len(names))
+    assert fit.model_info["ll"] == pytest.approx(ll(ours), rel=1e-12)
+    assert abs(reported - ll(theirs)) > 1e-3
+    assert ll(ours) > ll(theirs)
+    assert np.max(np.abs(score(ours))) < 1e-2 * np.max(np.abs(score(theirs)))
+
+
 def test_scale_equation_and_sandwich_match_oglm(wide):
     order = X + ["lnsigma:x2"] + CUTS
     fit = sp.ordinal_model(ORDINAL, data=wide, scale="x2")
@@ -228,7 +258,6 @@ def test_continuation_ratio_cloglog_matches_the_stacked_regression(wide):
 
 def test_sequential_and_adjacent_models_match_vgam(wide):
     order = CUTS + X
-    # VGAM iterates until the deviance moves by 1e-13: coefficients to ~1e-7
     for tag, model, flip in (
         ("cratio", "continuation", (-1, 1)),
         ("sratio", "stopping", (1, -1)),
@@ -248,8 +277,7 @@ def test_sequential_and_adjacent_models_match_vgam(wide):
             fit = sp.ordinal_model(ORDINAL, data=wide, model=model, link="cloglog")
             ref = _r(f"vgam.{tag}_cloglog", 6)
             sign = np.repeat(flip, 3)
-            # 5e-6: one slope is -0.0115, 2e-8 in absolute terms
-            _same(fit, ref, order, rtol=5e-6, se=False, sign=sign)
+            _same(fit, ref, order, rtol=1e-8, se=False, sign=sign)
     mixed = sp.ordinal_model(ORDINAL, data=wide, model="continuation", parallel="x1")
     names = CUTS + ["x1"] + [f"cut{j}:{v}" for v in ("x2", "b") for j in (1, 2, 3)]
     sign = np.r_[-np.ones(3), np.ones(7)]

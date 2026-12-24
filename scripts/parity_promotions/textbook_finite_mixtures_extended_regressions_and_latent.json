@@ -5,7 +5,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically; the tests show the gap is not ours)",
     "sides": [
       "py",
       "Stata"
@@ -22,7 +22,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 2e-4 rel (Stata differentiates numerically; the tests show the gap is not ours)",
     "sides": [
       "py",
       "Stata"
@@ -39,7 +39,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically; the tests show the gap is not ours)",
     "sides": [
       "py",
       "Stata"
@@ -56,7 +56,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-6 rel",
     "sides": [
       "py",
       "Stata"
@@ -73,7 +73,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "estimates 1e-5 of a standard error (observed 2e-10), standard errors 1e-5 rel (observed 6.4e-7), log likelihood 1e-10 rel",
+    "tolerance": "estimates 1e-6 of a standard error (observed 2e-10), standard errors 1e-6 rel (observed 6.3e-7), log likelihood 1e-10 rel",
     "sides": [
       "py",
       "Stata"
@@ -90,7 +90,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "estimates and standard errors 1e-5 (of a standard error, and rel), log likelihood 1e-10 rel, at the same number of adaptive quadrature points (observed 4e-9 and 1.3e-7 at worst)",
+    "tolerance": "estimates 1e-6 of a standard error, standard errors 1e-6 rel (margins included), log likelihood 1e-10 rel, at the same number of adaptive quadrature points",
     "sides": [
       "py",
       "Stata"
@@ -107,7 +107,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "quadrature: estimates and standard errors 1e-5 (of a standard error, and rel), log likelihood 1e-10 rel, at the same number of adaptive quadrature points; simulated: estimates 2e-6 of a standard error, standard errors 1e-5 rel, log likelihood 1e-12 rel",
+    "tolerance": "quadrature, at the same number of points, and simulated, on the same draws: estimates 1e-6 of a standard error, standard errors 1e-6 rel, log likelihood 1e-10 rel (1e-12 simulated)",
     "sides": [
       "py",
       "Stata"
@@ -141,7 +141,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "estimates 1e-6 of a standard error, standard errors 1e-6 rel, log likelihood 1e-11 rel, predictions 1e-7 rel, margins 1e-7 rel with standard errors 1e-5 rel",
+    "tolerance": "estimates 1e-6 of a standard error, standard errors 1e-6 rel, log likelihood 1e-11 rel, predictions 1e-7 rel, margins 1e-7 rel with standard errors 1e-6 rel",
     "sides": [
       "py",
       "Stata"
@@ -159,7 +159,7 @@
       "Stata": "18.0 MP",
       "pglm": "st0092 (SJ 5-4)"
     },
-    "tolerance": "against gmm: estimates 1e-6 of a standard error, standard errors 5e-6 rel (gmm differentiates numerically); against pglm with vce='expected': estimates 2e-6 of a standard error, standard errors 2e-6 rel (its search stops at a relative change of about 5e-7)",
+    "tolerance": "against pglm with vce='expected': estimates 1e-6 of a standard error, standard errors 1e-6 rel; against gmm: estimates 1e-6 of a standard error, standard errors 5e-6 rel (gmm differentiates numerically, shown by a test)",
     "sides": [
       "py",
       "Stata"

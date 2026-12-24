@@ -70,6 +70,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy import stats
+from scipy.optimize import fminbound
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -148,6 +149,93 @@ def test_objective_no_worse_than_r(rjson, lalonde, dataset, estimand, use_cov):
             assert (
                 f_ours <= f_r + slack
             ), f"{key} tau={tau} arm={arm}: ours {f_ours:.6f} > R {f_r:.6f}"
+
+
+# ── A2. where the remaining gap comes from: optimize() itself ──────── #
+
+
+def _minimiser_set(y, w, tau):
+    """[lo, hi] of the weighted check function's minimisers.
+
+    ``lo`` is inf{y : F(y) >= tau}. The set is wider than a point only when
+    the weighted ECDF equals ``tau`` exactly at ``lo`` (n * tau an integer
+    with equal weights): then every point up to the next support point of
+    the arm attains the minimum.
+    """
+    grid = np.unique(y[w > 0])
+    mass = np.array([w[y == g].sum() for g in grid])
+    cdf = np.cumsum(mass) / mass.sum()
+    k = int(np.searchsorted(cdf, tau - 1e-12, side="left"))
+    flat = abs(cdf[k] - tau) <= 1e-12 and k + 1 < len(grid)
+    return grid[k], grid[k + 1] if flat else grid[k]
+
+
+@pytest.mark.parametrize("dataset", ["exp", "psid"])
+@pytest.mark.parametrize("estimand", ["qte", "qtt"])
+@pytest.mark.parametrize("use_cov", [False, True])
+def test_gap_to_r_is_optimize_stopping_rule(rjson, lalonde, dataset, estimand, use_cov):
+    """R's arm quantiles are ours plus what ``stats::optimize`` adds.
+
+    * Unique minimiser: Brent's search from the same bracket with
+      ``optimize``'s default tolerance (``eps^0.25``; SciPy's
+      ``fminbound`` is the same algorithm) stops at R's number to 1e-6,
+      while the exact minimiser is an observation's outcome.
+    * Several minimisers: R's number lies inside the set, ours is its left
+      end (the type-1 quantile), and the check function has the same value.
+    """
+    key = f"{'qte' if estimand == 'qte' else 'qtet'}_{dataset}"
+    key += "_cov" if use_cov else "_nocov"
+    y, d, ps, q1, q0 = _ours(lalonde[dataset], estimand, use_cov)
+    tol = np.finfo(float).eps ** 0.25
+    n_unique = 0
+    for w, ours, name in zip(firpo_weights(d, ps, estimand), (q1, q0), ("q1", "q0")):
+        for tau, q, r in zip(PROBS, ours, np.asarray(rjson[key][name], float)):
+            lo, hi = _minimiser_set(y, w, tau)
+            assert q == lo, (name, tau)
+            if hi > lo:
+                slack = tol + 1e-7 * abs(hi)
+                assert lo - slack <= r <= hi + slack, (name, tau, lo, r, hi)
+                f = weighted_checkfun(q, y, tau, w)
+                # R may stop within `slack` of an end, hence not 1e-15.
+                assert weighted_checkfun(r, y, tau, w) == pytest.approx(f, rel=1e-7)
+                continue
+            n_unique += 1
+            stop = fminbound(
+                weighted_checkfun, y.min(), y.max(), args=(y, tau, w), xtol=tol
+            )
+            assert stop == pytest.approx(r, rel=1e-6, abs=1e-6), (name, tau)
+    assert n_unique >= 15
+
+
+def test_level_attained_by_the_ecdf_selects_that_order_statistic(lalonde):
+    """n * tau an integer: the type-1 quantile is the (n * tau)-th value.
+
+    Through 1.61.0 the running sum of the weights could end a few ulp below
+    ``tau`` there and the next order statistic was returned (control arm of
+    lalonde.exp at tau = 0.4: 1184.88 instead of the 104th of 260, 1143.39).
+    """
+    df = lalonde["exp"]
+    _, d, _, q1, q0 = _ours(df, "qte", False)
+    for arm, got in ((1, q1), (0, q0)):
+        ys = np.sort(df["re78"].to_numpy(float)[d == arm])
+        k = np.ceil(np.round(PROBS * len(ys), 9)).astype(int)
+        np.testing.assert_array_equal(got, ys[k - 1])
+
+
+def test_public_function_returns_the_exact_minimisers(lalonde):
+    """``sp.qte`` itself reports the differences checked above."""
+    for ds, df in lalonde.items():
+        for est in ("qte", "qtt"):
+            _, _, _, q1, q0 = _ours(df, est, False)
+            res = sp.qte(
+                df,
+                y="re78",
+                treatment="treat",
+                method=f"firpo_{est}",
+                quantiles=list(PROBS),
+                se="analytic",
+            )
+            np.testing.assert_allclose(res.effects, q1 - q0, rtol=0, atol=1e-12)
 
 
 # ── B. numeric agreement where plateaus are narrow ─────────────────── #

@@ -18,6 +18,8 @@ import pytest
 import statspai as sp
 from statspai.did._lp_did_nonabsorbing import NonabsorbingDesign
 
+from ._intervals import check_lpdid_limits
+
 FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 SPECS = {
     "stab4": dict(nonabsorbing=4),
@@ -65,6 +67,8 @@ def test_matches_lpdid_rw(panel, spec):
         if panel != "nonabsorbing_gaps_clean":
             assert got[0] == pytest.approx(r["estimate"], rel=rel, abs=2e-7)
             assert got[1] == pytest.approx(r["se"], rel=rel)
+    if panel != "nonabsorbing_gaps_clean":
+        assert check_lpdid_limits(fit, ref) >= 27
 
 
 def test_is_the_plain_mean_over_treated_rows():

@@ -557,6 +557,8 @@ def xtabond(
             "se": se,
             "z": z_stats,
             "pvalue": pvals,
+            "ci_lower": beta - z_crit * se,
+            "ci_upper": beta + z_crit * se,
         }
     )
 

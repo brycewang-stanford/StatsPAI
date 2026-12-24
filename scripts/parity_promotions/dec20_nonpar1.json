@@ -172,7 +172,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "GeneralOaxaca": "1.0"
   },
-  "tolerance": "logit: aggregate and Yun-weighted detailed terms, their 6x6 delta-method covariance and the aggregate SEs at 1e-9 vs mvdcmp; aggregate terms 1e-9 vs GeneralOaxaca with either reference group (observed 6e-11). Probit aligned: 2e-6 vs mvdcmp, 5e-5 on the characteristics term vs GeneralOaxaca",
+  "tolerance": "logit: aggregate and detailed terms, their covariance and the aggregate SEs 1e-9 vs mvdcmp, aggregate terms 1e-9 vs GeneralOaxaca. Probit 1e-6 vs mvdcmp (observed 2.8e-7), 5e-5 on the characteristics term vs GeneralOaxaca, whose glm stops at 1e-8",
   "sides": [
    "py",
    "R",

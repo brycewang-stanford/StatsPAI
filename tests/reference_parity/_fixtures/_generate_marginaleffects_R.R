@@ -32,6 +32,20 @@ out <- list(versions = list(
   R = R.version.string
 ))
 models <- list(lm = m_lm, logit = m_logit, probit = m_probit, poisson = m_pois)
+# The standard errors need the Jacobian of the quantity in the coefficients,
+# which marginaleffects takes numerically: by default a forward difference,
+# good to about 1e-5. Everything is computed twice, with that default
+# ("fdforward") and with Richardson extrapolation.
+run <- function(numderiv) {
+with_nd <- function(f) function(...) f(..., numderiv = numderiv)
+predictions <- with_nd(marginaleffects::predictions)
+avg_predictions <- with_nd(marginaleffects::avg_predictions)
+comparisons <- with_nd(marginaleffects::comparisons)
+avg_comparisons <- with_nd(marginaleffects::avg_comparisons)
+slopes <- with_nd(marginaleffects::slopes)
+avg_slopes <- with_nd(marginaleffects::avg_slopes)
+hypotheses <- with_nd(marginaleffects::hypotheses)
+out <- list()
 for (nm in names(models)) {
   m <- models[[nm]]
   r <- list()
@@ -44,10 +58,7 @@ for (nm in names(models)) {
   r$avg_slopes_dyex <- grab(avg_slopes(m, variables = "x", slope = "dyex"))
   r$avg_slopes_by_g <- grab(avg_slopes(m, variables = "x", by = "g"), c("term", "g"))
   r$avg_slopes_wts <- grab(avg_slopes(m, variables = "x", wts = "w"))
-  # Unit-level slopes: the default forward-difference Jacobian of a
-  # finite-difference slope is noisy at ~1e-5; Richardson extrapolation
-  # removes it.
-  r$slopes_head <- grab(slopes(m, variables = "x", numderiv = "richardson"))[1:5, , drop = FALSE]
+  r$slopes_head <- grab(slopes(m, variables = "x"))[1:5, , drop = FALSE]
   # For a GLM, predictions() defaults to type = "invlink(link)", which
   # reports no standard error; ask for the response scale explicitly.
   r$predictions_head <- grab(predictions(m, type = "response"), character(0))[1:5, , drop = FALSE]
@@ -75,6 +86,10 @@ out$logit$hypothesis_on_table <- grab(hypotheses(ac, hypothesis = "b1 - b2 = 0")
 out$logit$comparisons_b <- grab(avg_comparisons(m_logit, variables = "b"))
 out$logit$ratio_by_g <- grab(comparisons(m_logit, variables = "b", comparison = "ratio", by = "g"),
                              c("term", "contrast", "g"))
+out
+}
+out <- c(out, run("richardson"))
+out$fdforward <- run("fdforward")
 
 writeLines(toJSON(out, digits = NA, auto_unbox = TRUE, pretty = TRUE),
            file.path(here, "marginaleffects_R.json"))

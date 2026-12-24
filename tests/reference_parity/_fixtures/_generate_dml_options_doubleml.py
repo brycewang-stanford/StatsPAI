@@ -131,6 +131,24 @@ CASES += [
     ("irm_atte_normalized_k3", "irm", "ATTE", "f3", {"normalize_ipw": True}),
     ("iivm_trim0.1_k3", "iivm", "LATE", "f3", {"trimming_threshold": 0.1}),
     ("iivm_normalized_k3", "iivm", "LATE", "f3", {"normalize_ipw": True}),
+    # folds 4 and 5, and nearest-neighbour learners, for the p-values and limits
+    ("plr_po_k5", "plr", "partialling out", "rep0_kfold", {}),
+    ("pliv_k5", "pliv", "partialling out", "rep0_kfold", {}),
+    (
+        "irm_ate_trim1e-12_k5",
+        "irm",
+        "ATE",
+        "rep0_skfold",
+        {"trimming_threshold": 1e-12},
+    ),
+    ("iivm_trim1e-12_k5", "iivm", "LATE", "rep0_kfold", {"trimming_threshold": 1e-12}),
+    ("plr_ivtype_k5", "plr", "IV-type", "rep0_kfold", {}),
+    ("plr_po_knn_k4", "plr", "partialling out", "mod4", {"learner": "knn"}),
+    ("plr_ivtype_knn_k5", "plr", "IV-type", "rep0_kfold", {"learner": "knn"}),
+    ("irm_ate_k4", "irm", "ATE", "mod4", {}),
+    ("irm_atte_k4", "irm", "ATTE", "mod4", {}),
+    ("irm_ate_k5", "irm", "ATE", "rep0_skfold", {}),
+    ("irm_atte_k5", "irm", "ATTE", "rep0_skfold", {}),
     ("plr_po_rep3", "plr", "partialling out", "kfold", {}),
     ("plr_ivtype_rep3", "plr", "IV-type", "kfold", {}),
     ("irm_ate_rep3", "irm", "ATE", "skfold", {}),
@@ -140,15 +158,23 @@ CASES += [
 def run_doubleml(df: pd.DataFrame) -> dict:
     import doubleml
     from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.neighbors import KNeighborsRegressor
+
+    kind = "ols"
 
     def reg():
+        if kind == "knn":
+            return KNeighborsRegressor(n_neighbors=15)
         return LinearRegression()
 
     def clf():
         return LogisticRegression(penalty=None, max_iter=1000)
 
+    df = df.assign(mod4=np.arange(len(df)) % 4)
     out = {}
     for key, model, score, fold_col, extra in CASES:
+        extra = dict(extra)
+        kind = extra.pop("learner", "ols")
         reps = fold_col in ("kfold", "skfold")
         if model == "plr":
             data = doubleml.DoubleMLData(df, "y", "d", COVARIATES)
@@ -194,6 +220,13 @@ def run_doubleml(df: pd.DataFrame) -> dict:
             "se": float(np.ravel(obj.se)[0]),
             **{k: v for k, v in extra.items()},
         }
+        if kind != "ols":
+            entry["learner"] = kind
+        # what DoubleML prints: the p-value and the limits at two levels
+        entry["p"] = float(np.ravel(obj.pval)[0])
+        for level in (95, 90):
+            lo, hi = np.ravel(obj.confint(level=level / 100))
+            entry[f"lo{level}"], entry[f"hi{level}"] = float(lo), float(hi)
         if reps:
             entry["all_theta"] = [float(v) for v in np.ravel(obj.all_coef)]
             entry["all_se"] = [float(v) for v in np.ravel(obj.all_se)]

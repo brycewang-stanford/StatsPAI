@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy import optimize
 from castle.algorithms import GOLEM
 from castle.algorithms.gradient.notears.torch.golem_utils.golem_model import GolemModel
 from notears.nonlinear import NotearsMLP, notears_nonlinear, squared_loss
@@ -31,6 +32,30 @@ def linear(seed, n, d, unequal):
     sd = r.uniform(0.6, 1.6, d) if unequal else np.ones(d)
     X = r.normal(size=(n, d)) * sd @ np.linalg.inv(np.eye(d) - B)
     return np.round(X, 4), B
+
+
+def golem_minimum(X, l1, equal, W):
+    """gcastle's own objective minimised to machine precision from its answer."""
+    d = X.shape[1]
+    off = ~np.eye(d, dtype=bool).ravel()
+
+    def objective(b):
+        B = (b[: d * d] - b[d * d :]).reshape(d, d)
+        m = GolemModel(len(X), d, 0.0, 5.0, equal, B_init=B)
+        m(torch.tensor(X))
+        m.score.backward()
+        g = m._B.grad.numpy().ravel()
+        return m.score.item() + l1 * b.sum(), np.r_[g + l1, -g + l1]
+
+    fit = optimize.minimize(
+        objective,
+        np.r_[np.maximum(W.ravel(), 0), np.maximum(-W.ravel(), 0)],
+        jac=True,
+        method="L-BFGS-B",
+        bounds=[(0, None) if o else (0, 0) for o in off] * 2,
+        options=dict(ftol=0.0, gtol=1e-12, maxcor=30, maxiter=20000, maxfun=200000),
+    )
+    return (fit.x[: d * d] - fit.x[d * d :]).reshape(d, d)
 
 
 golem = []
@@ -64,6 +89,9 @@ for s in range(4):
             "score_at_point": m.score.item(),
             "gradient_at_point": m._B.grad.numpy().tolist(),
             "weights": np.array(g.weight_causal_matrix, float).tolist(),
+            "weights_at_minimum": golem_minimum(
+                X, l1, not unequal, np.array(g.weight_causal_matrix, float)
+            ).tolist(),
             "graph": np.array(g.causal_matrix).astype(int).tolist(),
         }
     )
@@ -110,11 +138,14 @@ for s in range(3):
             "objective_at_start": obj.item(),
             "gradient_at_start": grad.tolist(),
             "weights": W.tolist(),
+            "end": np.concatenate(
+                [q.detach().numpy().ravel() for q in model.parameters()]
+            ).tolist(),
         }
     )
 out = {
     "versions": {
-        **{p: version(p) for p in ("gcastle", "notears", "torch")},
+        **{p: version(p) for p in ("gcastle", "notears", "torch", "scipy")},
     },
     "golem": golem,
     "notears_mlp": mlp,

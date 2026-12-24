@@ -40,6 +40,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 _TESTS = Path(__file__).resolve().parents[1]
 _OPTION = _TESTS / "stata_parity" / "option_parity"
 _REF = json.loads(

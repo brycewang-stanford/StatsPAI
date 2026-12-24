@@ -308,6 +308,20 @@ class _Context:
         se = np.sqrt(np.clip(np.einsum("ij,jk,ik->i", J, V, J), 0.0, None))
         return est, se, J
 
+    def reference_df(self) -> float:
+        """Degrees of freedom of the margins' reference distribution.
+
+        Stata ``margins`` after ``tobit`` keeps the t(N - K) of the
+        coefficient table for the linear prediction and uses the normal for
+        every nonlinear one; ``sp.tobit(crit_dist='t')`` has the former, all
+        other fits here are normal (``inf``) anyway.
+        """
+        info = getattr(getattr(self.model, "result", None), "model_info", None) or {}
+        crit_df = (info.get("conventions") or {}).get("crit_df")
+        if self.opt.name != "xb" or crit_df is None:
+            return float("inf")
+        return float(crit_df)
+
     def attrs(self) -> Dict[str, Any]:
         return {
             "n": int(len(self.frame)),
@@ -385,6 +399,8 @@ def ldv_margins(
     rows: List[Dict[str, Any]] = []
     base_levels: Dict[str, Any] = {}
 
+    df = ctx.reference_df()
+
     def emit(
         label: str,
         est: np.ndarray,
@@ -401,7 +417,7 @@ def ldv_margins(
                 )
             )
         for j, out in enumerate(ctx.outcomes):
-            row = _inference_dict(float(est[j]), float(se[j]), np.inf, alpha, label)
+            row = _inference_dict(float(est[j]), float(se[j]), df, alpha, label)
             if ctx.multi:
                 row["outcome"] = out
             rows.append(row)
@@ -493,7 +509,8 @@ def ldv_margins_at(
         return np.concatenate([ctx.mean(ctx.prediction(th, Xs)) for Xs in designs])
 
     est, se, J = ctx.inference(f_all)
-    crit = stats.norm.ppf(1 - alpha / 2)
+    df = ctx.reference_df()
+    crit = stats.t.ppf(1 - alpha / 2, df)  # the normal for df = inf
     rows: List[Dict[str, Any]] = []
     if contrast is None:
         for g, point in enumerate(grid):
@@ -521,7 +538,7 @@ def ldv_margins_at(
                 diff = float(est[a] - est[b])
                 grad = J[a] - J[b]
                 s = float(np.sqrt(max(float(grad @ model.V @ grad), 0.0)))
-                inf = _inference_dict(diff, s, np.inf, alpha, "")
+                inf = _inference_dict(diff, s, df, alpha, "")
                 row = dict(zip(at_vars, grid[g]))
                 if ctx.multi:
                     row["outcome"] = out

@@ -239,7 +239,12 @@ def rdit(
         or 'gaussian'.
     donut : int, default 0
         Donut hole: exclude observations within +/- donut units of
-        the cutoff (in the same numeric time units).
+        the cutoff (in the same numeric time units), the cutoff period
+        included. 0 keeps every period.
+
+        .. versionchanged:: 1.62.0
+           With the default the observation dated exactly at the cutoff, the
+           first treated period, was left out as well.
     seasonality : str, optional
         Deseasonalise before estimation. One of 'month', 'quarter',
         'dow' (day-of-week). Regresses Y on seasonal dummies and
@@ -431,7 +436,9 @@ def rdit(
     # ------------------------------------------------------------------
     # 4. Apply donut hole
     # ------------------------------------------------------------------
-    donut_mask = np.abs(x_numeric) > donut
+    # without a hole the period at the cutoff itself is the first treated one;
+    # ``abs(x) > 0`` used to drop it
+    donut_mask = np.abs(x_numeric) > donut if donut > 0 else np.isfinite(x_numeric)
     x_work = x_numeric[donut_mask]
     y_work = y_vals[donut_mask]
 

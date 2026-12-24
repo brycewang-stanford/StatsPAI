@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -37,7 +37,7 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
-from ._dlm_inference import tidy_variances, variance_se, wald_columns
+from ._dlm_inference import polish_variances, tidy_variances, variance_se, wald_columns
 
 _LOG_2PI = float(np.log(2.0 * np.pi))
 
@@ -769,7 +769,9 @@ def dlm(
                     ConvergenceWarning,
                     stacklevel=2,
                 )
-            V, W = unpack(best.x)
+            # and Newton steps for the digits a search on values cannot reach
+            top = polish_variances(nll, np.asarray(best.x, float), 1e-10 * scale)
+            V, W = unpack(top)
         else:
             assert W_fixed is not None and obs_var is not None
             V, W = float(obs_var), W_fixed
@@ -789,10 +791,7 @@ def dlm(
             )
             est_v = np.append(V, W)[pos]
             # n_v + n_w > 0: the optimiser ran, so best is its result
-            best_x = cast(Any, best).x
-            se_v, se_note = variance_se(
-                nll, np.asarray(best_x, dtype=float), est_v, est_v < 1e-10 * scale
-            )
+            se_v, se_note = variance_se(nll, top, est_v, est_v < 1e-10 * scale)
             var_se[pos] = se_v
             if se_note:
                 notes.append(se_note)

@@ -15,7 +15,8 @@ than inventing one; ``glance`` (the scalar fields, one row) always works.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from inspect import signature
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -68,10 +69,52 @@ def _as_series(values: Any, index: pd.Index) -> Optional[pd.Series]:
     return pd.Series(arr, index=index)
 
 
-def _crit(conf_level: float) -> float:
-    from scipy import stats
+def _fit_alpha(obj: Any) -> float:
+    """Level of the intervals a result stores (0.05 unless it says)."""
+    alpha = _number(getattr(obj, "alpha", None))
+    if alpha is None:
+        info = getattr(obj, "model_info", None)
+        alpha = _number(info.get("alpha")) if isinstance(info, dict) else None
+    return alpha if alpha is not None and 0 < alpha < 1 else 0.05
 
-    return float(stats.norm.ppf(1 - (1 - conf_level) / 2))
+
+def _wald(
+    est: Any,
+    se: Any,
+    pv: Any,
+    lo: Any,
+    hi: Any,
+    conf_level: float,
+    fit_alpha: float,
+    recorded: Any = (),
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``estimate -/+ crit * se`` at ``conf_level``, row by row.
+
+    ``crit`` comes from the distribution the row's own p-value and stored
+    interval use (t with the fit's degrees of freedom, or the normal); the
+    normal where they do not determine one. A ratio whose own p-value and
+    interval are built on the log scale stays there.
+    """
+    from .core._reference_dist import (
+        critical_value,
+        log_scale_fit,
+        log_scale_interval,
+        reference_dfs,
+    )
+
+    b = np.asarray(est, dtype=float).ravel()
+    s = np.asarray(se, dtype=float).ravel()
+    dfs = reference_dfs(b, s, pv, lo, hi, fit_alpha, recorded)
+    dfs = np.where(np.isnan(dfs), np.inf, dfs)
+    crit = np.array([critical_value(1 - conf_level, d) for d in dfs])
+    lower, upper = b - crit * s, b + crit * s
+    if pv is not None and lo is not None and hi is not None:
+        p, low, high = (np.asarray(v, dtype=float).ravel() for v in (pv, lo, hi))
+        for i in range(b.size):
+            on_log = log_scale_fit(b[i], s[i], p[i], low[i], high[i], fit_alpha)
+            if on_log is not None:
+                lower[i], upper[i] = log_scale_interval(b[i], *on_log, 1 - conf_level)
+    return lower, upper
 
 
 # Column names of a coefficient table (``params`` held as a DataFrame with
@@ -111,13 +154,17 @@ def _frame_terms(table: pd.DataFrame) -> List[str]:
 
 
 def frame_rows(
-    table: pd.DataFrame, conf_level: Optional[float]
+    table: pd.DataFrame,
+    conf_level: Optional[float],
+    fit_alpha: float = 0.05,
+    recorded: Any = (),
 ) -> Optional[pd.DataFrame]:
     """Tidy rows from a coefficient table with estimate and SE columns.
 
     Returns ``None`` when ``table`` has no estimate or no standard-error
     column. With ``conf_level`` the interval is the Wald interval on the
-    scale of the estimate; without it, the table's own interval columns
+    scale of the estimate, with the critical value of the distribution the
+    table's own p-values use; without it, the table's own interval columns
     are used (which may be built on another scale, e.g. log or logit).
     """
     if not isinstance(table, pd.DataFrame) or table.empty:
@@ -132,12 +179,12 @@ def frame_rows(
         with np.errstate(divide="ignore", invalid="ignore"):
             stat = est / se
     pv = _frame_column(table, _FRAME_P)
+    lo = _frame_column(table, _FRAME_LO)
+    hi = _frame_column(table, _FRAME_HI)
     if conf_level is not None:
-        z = _crit(conf_level)
-        lo, hi = est - z * se, est + z * se
-    else:
-        lo = _frame_column(table, _FRAME_LO)
-        hi = _frame_column(table, _FRAME_HI)
+        lo_v, hi_v = _wald(est, se, pv, lo, hi, conf_level, fit_alpha, recorded)
+        lo = pd.Series(lo_v, index=table.index)
+        hi = pd.Series(hi_v, index=table.index)
     return pd.DataFrame(
         {
             "term": _frame_terms(table),
@@ -152,10 +199,29 @@ def frame_rows(
     )
 
 
+def _method_limits(
+    obj: Any, index: pd.Index, alpha: float
+) -> Tuple[Optional[pd.Series], Optional[pd.Series]]:
+    """Limits of a result that computes them in ``conf_int(alpha=)`` only."""
+    method = getattr(obj, "conf_int", None)
+    if not callable(method) or "alpha" not in signature(method).parameters:
+        return None, None
+    table = method(alpha=alpha)
+    if not isinstance(table, pd.DataFrame) or table.shape[1] != 2:
+        return None, None
+    if not index.is_unique or not index.isin(table.index).all():
+        return None, None
+    table = table.loc[index].astype(float)
+    return table.iloc[:, 0], table.iloc[:, 1]
+
+
 def _vector_rows(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame]:
+    from .core._reference_dist import recorded_dfs
+
     params = getattr(obj, "params", None)
+    fit_alpha = _fit_alpha(obj)
     if isinstance(params, pd.DataFrame):
-        return frame_rows(params, conf_level)
+        return frame_rows(params, conf_level, fit_alpha, recorded_dfs(obj))
     if not isinstance(params, pd.Series) or params.empty:
         return None
     se = None
@@ -171,12 +237,18 @@ def _vector_rows(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame
         if stat is None:
             stat = est / se
     pv = _as_series(getattr(obj, "pvalues", None), params.index)
+    lo = _as_series(getattr(obj, "conf_int_lower", None), params.index)
+    hi = _as_series(getattr(obj, "conf_int_upper", None), params.index)
+    if lo is None or hi is None:
+        lo, hi = _method_limits(obj, params.index, fit_alpha)
+        if lo is None and pv is not None and conf_level is None:
+            conf_level = 1 - fit_alpha  # the p-values name the distribution
     if conf_level is not None:
-        z = _crit(conf_level)
-        lo, hi = est - z * se, est + z * se
-    else:
-        lo = _as_series(getattr(obj, "conf_int_lower", None), params.index)
-        hi = _as_series(getattr(obj, "conf_int_upper", None), params.index)
+        lo_v, hi_v = _wald(
+            est, se, pv, lo, hi, conf_level, fit_alpha, recorded_dfs(obj)
+        )
+        lo = pd.Series(lo_v, index=params.index)
+        hi = pd.Series(hi_v, index=params.index)
     nan = pd.Series(np.nan, index=params.index)
     return pd.DataFrame(
         {
@@ -224,8 +296,20 @@ def _scalar_row(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame]
     if est is not None and stat is None and se is not None and se > 0:
         stat = est / se
     if conf_level is not None and est is not None and se is not None:
-        z = _crit(conf_level)
-        lo, hi = est - z * se, est + z * se
+        from .core._reference_dist import recorded_dfs
+
+        lo0, hi0 = _scalar_ci(obj)
+        lo_v, hi_v = _wald(
+            [est],
+            [se],
+            None if pv is None else [pv],
+            [lo0],
+            [hi0],
+            conf_level,
+            _fit_alpha(obj),
+            recorded_dfs(obj),
+        )
+        lo, hi = float(lo_v[0]), float(hi_v[0])
     elif est is not None:
         lo, hi = _scalar_ci(obj)
     else:

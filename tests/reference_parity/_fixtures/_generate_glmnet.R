@@ -4,7 +4,7 @@
 # glmnet and cv.glmnet on four simulated designs: more rows than columns,
 # more columns than rows, a binary outcome, and a low-signal design that
 # separates the two early-stopping rules. Both sides read the CSV files this
-# script writes. The convergence threshold is 1e-14 so that the reference is
+# script writes. The convergence threshold is 1e-26 so that the reference is
 # the minimiser, not glmnet's default approximation to it.
 #
 # Requires: glmnet (4.1-10), jsonlite.
@@ -25,7 +25,7 @@ mk <- function(seed, n, p, fam, noise = 1) {
 cases <- list(tall = mk(123, 80, 10, "gaussian"), wide = mk(7, 40, 60, "gaussian"),
               binomial = mk(11, 300, 8, "binomial"), low = mk(5, 200, 6, "gaussian", 8),
               low_binomial = mk(6, 200, 6, "binomial", 6))
-ctl <- list(thresh = 1e-14, maxit = 1e7)
+ctl <- list(thresh = 1e-26, maxit = 1e9)
 out <- list(meta = list(R = R.version.string, glmnet = as.character(packageVersion("glmnet"))))
 for (nm in names(cases)) {
   d <- cases[[nm]]; fam <- d$family

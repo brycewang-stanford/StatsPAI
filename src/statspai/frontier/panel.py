@@ -186,6 +186,9 @@ def xtfrontier(
     if model == "tvd" and time is None:
         raise ValueError("model='tvd' requires a time variable.")
 
+    if vce.lower() == "cluster":  # the sandwich with cluster= (default: id)
+        vce = "robust"
+
     if model == "tfe":
         return _fit_tfe(
             data,
@@ -794,7 +797,7 @@ def _fit_tfe(
         dist=dist,
         cost=cost,
         vce=vce,
-        cluster=cluster if cluster is not None else id_col,
+        cluster=id_col if cluster is None and vce.lower() != "oim" else cluster,
         maxiter=maxiter,
         tol=tol,
         alpha=alpha,

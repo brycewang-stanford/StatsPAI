@@ -50,6 +50,17 @@ lam_lasso <- (0.5 / 2 * sqrt(n) * qnorm(1 - gamma / (2 * p))) / (2 * n)
 g_post  <- glmnet(X, y, family = "binomial", alpha = 1, lambda = lam_post,
                   standardize = TRUE, intercept = TRUE)
 
+# hdm calls glmnet at its default thresh (1e-7), which stops about 1e-6 short
+# of the minimum. The same fits at thresh = 1e-14, and a design whose columns
+# are not centred, where intercept = FALSE differs from centring X.
+shift <- rep(c(1, -0.5, 0.25, 0), length.out = p)
+Xs <- sweep(X, 2, shift, "+")
+tight <- function(X, lam, int) {
+  g <- glmnet(X, y, family = "binomial", alpha = 1, lambda = lam,
+              standardize = TRUE, intercept = int, thresh = 1e-14, maxit = 1e7)
+  list(beta = as.numeric(g$beta), a0 = as.numeric(g$a0))
+}
+
 out <- list(
   meta = list(R_version = R.version.string,
               hdm_version = as.character(packageVersion("hdm")),
@@ -62,6 +73,14 @@ out <- list(
   rlassologit_post_int   = fit_to_list(rlassologit(X, y, post = TRUE,  intercept = TRUE)),
   rlassologit_lasso_int  = fit_to_list(rlassologit(X, y, post = FALSE, intercept = TRUE)),
   rlassologit_post_noint = fit_to_list(rlassologit(X, y, post = TRUE,  intercept = FALSE)),
+  tight = list(int = tight(X, lam_post, TRUE), noint = tight(X, lam_post, FALSE),
+               shifted_int = tight(Xs, lam_post, TRUE),
+               shifted_noint = tight(Xs, lam_post, FALSE)),
+  shift = shift,
+  shifted_lasso_noint = fit_to_list(
+    rlassologit(Xs, y, post = FALSE, intercept = FALSE)),
+  shifted_post_noint = fit_to_list(
+    rlassologit(Xs, y, post = TRUE, intercept = FALSE)),
   predict_first10_response = as.numeric(
     predict(rlassologit(X, y, post = TRUE), newdata = X, type = "response")[1:10]),
   predict_first10_link = as.numeric(

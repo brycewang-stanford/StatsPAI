@@ -47,7 +47,7 @@
    "conformalInference": "1.1 (GitHub ryantibs/conformal 15c51c6)",
    "predictset": "0.4.0"
   },
-  "tolerance": "split 1e-12 relative (observed <= 3e-15); jackknife+ and CV+ 1e-11 relative (observed 2e-14); full conformal: the reference's ends lie inside StatsPAI's by less than one step of its 999-point grid (0.0111)",
+  "tolerance": "split 1e-12 relative (observed <= 3e-15); jackknife+ and CV+ 1e-11 relative (observed 2e-14); full conformal: the ends rounded outwards to the reference's 999-point grid equal its ends to 1e-12",
   "sides": [
    "py",
    "R"

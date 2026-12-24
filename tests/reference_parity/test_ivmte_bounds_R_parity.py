@@ -31,8 +31,9 @@ What is not strict. Shape restrictions are imposed on a grid of ``u``:
 decreasing MTE as differences between neighbouring grid points. For linear
 MTRs both are exact, and so is an outcome bound on quadratic MTRs whose
 optimum binds at ``u = 0`` or ``1``. With cubic MTRs the grids bind at
-different interior points and one bound differs by 2e-4; that case is in
-the fixture and is held to 1e-3.
+different interior points and one bound differs by 2e-4. With 2,000 points
+on both sides (``shape_grid=2001`` here, ``initgrid.nu = audit.nu = 2000``
+there) the same case agrees to 1e-6.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.exceptions import MethodIncompatibility
 
 FIX = Path(__file__).parent / "_fixtures"
 REF = json.loads((FIX / "ivmte_bounds_R.json").read_text(encoding="utf-8"))
@@ -108,8 +110,23 @@ def test_cubic_mtrs_agree_up_to_the_shape_grid(frames):
     case = CUBIC[0]
     out = _bounds(frames, case)
     # audit grids differ; see the module docstring
-    assert out.lower_bound == pytest.approx(case["lower"], abs=1e-3)
-    assert out.upper_bound == pytest.approx(case["upper"], abs=1e-3)
+    assert out.lower_bound == pytest.approx(case["lower"], abs=3e-4)
+    assert out.upper_bound == pytest.approx(case["upper"], abs=3e-4)
+
+
+def test_cubic_mtrs_agree_on_a_fine_shape_grid(frames):
+    case = REF["cubic_fine"]
+    out = _bounds(frames, case, shape_grid=2001)
+    assert out.lower_bound == pytest.approx(case["lower"], rel=1e-6)
+    assert out.upper_bound == pytest.approx(case["upper"], rel=1e-6)
+    assert out.extra["criterion_min"] == pytest.approx(
+        case["criterion_min"], rel=1e-6, abs=1e-9
+    )
+
+
+def test_shape_grid_needs_both_ends(frames):
+    with pytest.raises(MethodIncompatibility, match="shape_grid"):
+        _bounds(frames, CUBIC[0], shape_grid=1)
 
 
 def test_fixture_has_partially_identified_and_binding_cases():

@@ -11,6 +11,11 @@
   intervention at 71; seven columns, so every column (the intercept too) has
   prior inclusion probability 3/7 and the spike-and-slab selection is active.
 
+* ``sea7`` (added 2026-12-24): two control series and a day-of-week pattern
+  that drifts (7 seasons of one date), 112 dates, intervention at 85;
+* ``sea4d3`` (added 2026-12-24): no control series, 4 seasons of three dates,
+  96 dates, intervention at 73.
+
 The effects are modest (one to two posterior standard deviations) so that the
 tail-area probability is away from its floor of 1 / (draws + 1).
 """
@@ -62,6 +67,34 @@ def main() -> None:
     for j in range(6):
         d[f"x{j + 1}"] = X[:, j]
     d.to_csv(HERE / "ci_bsts_ss6.csv", index=False, float_format="%.17g")
+
+    rng = np.random.default_rng(20261224)
+
+    def pattern(start, n, dur, sd):
+        last, out = list(start), []
+        for t in range(n):
+            if t % dur == 0 and t > 0:
+                last.append(-sum(last[-(len(start)) :]) + rng.normal(0.0, sd))
+            out.append(last[-1])
+        return np.array(out)
+
+    n, t0 = 112, 85
+    x1, x2 = _ar1(rng, n, 0.6, 1.0), 10.0 + _ar1(rng, n, 0.7, 1.0)
+    y = 20.0 + x1 - 0.5 * x2 + np.cumsum(rng.normal(0.0, 0.05, n))
+    y += pattern([1.0, 0.6, -0.2, -0.9, 0.4, -1.2], n, 1, 0.3)
+    y += rng.normal(0.0, 0.5, n)
+    y[t0 - 1 :] += 0.3
+    pd.DataFrame({"t": np.arange(1, n + 1), "y": y, "x1": x1, "x2": x2}).to_csv(
+        HERE / "ci_bsts_sea7.csv", index=False, float_format="%.17g"
+    )
+
+    n, t0 = 96, 73
+    y = 5.0 + np.cumsum(rng.normal(0.0, 0.1, n)) + rng.normal(0.0, 0.5, n)
+    y += pattern([1.0, -0.8, 0.5], n, 3, 0.3)
+    y[t0 - 1 :] += 0.6
+    pd.DataFrame({"t": np.arange(1, n + 1), "y": y}).to_csv(
+        HERE / "ci_bsts_sea4d3.csv", index=False, float_format="%.17g"
+    )
 
 
 if __name__ == "__main__":

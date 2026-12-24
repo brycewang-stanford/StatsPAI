@@ -9,7 +9,7 @@ Implements:
 """
 
 import re
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -1065,6 +1065,7 @@ def kaplan_meier(
     cluster: Optional[str] = None,
     se_method: Optional[str] = None,
     design: Optional[Any] = None,
+    crit_dist: Optional[Literal["t", "normal"]] = None,
 ) -> KMResult:
     """
     Kaplan-Meier non-parametric survival function estimator.
@@ -1133,6 +1134,12 @@ def kaplan_meier(
         ``group``'s curve is a domain: its standard errors keep every PSU
         of the design. Not with ``weights=``, ``cluster=`` or
         ``se_method=``.
+    crit_dist : {'t', 'normal'}, optional
+        With ``design=`` only: the distribution behind the limits. ``'t'``
+        (default) has the design degrees of freedom, as Stata ``svy:``
+        estimation commands; ``'normal'`` with ``conf_type='log'`` is the
+        interval of R ``confint(svykm(se = TRUE))``. Without a design the
+        limits are normal, as in ``sts`` and ``survfit``.
 
     Returns
     -------
@@ -1179,6 +1186,22 @@ def kaplan_meier(
         raise ValueError(
             f"conf_type must be 'plain', 'log' or 'log-log', got {conf_type!r}"
         )
+    if crit_dist is not None:
+        from ..core._reference_dist import pick_crit_dist
+
+        crit_dist = pick_crit_dist(  # type: ignore[assignment]
+            crit_dist,
+            function="kaplan_meier",
+            default="t",
+            t_rule="the design degrees of freedom",
+        )
+        if design is None:
+            raise MethodIncompatibility(
+                "kaplan_meier: crit_dist= goes with a survey design.",
+                recovery_hint="Drop crit_dist=: without a design the limits are "
+                "normal in Stata sts and R survfit alike.",
+                diagnostics={"crit_dist": crit_dist},
+            )
     svy: Any = None
     if design is not None:
         from ..survey.linearization import check_design
@@ -1241,6 +1264,7 @@ def kaplan_meier(
                 gdf["__svy_row__"].to_numpy(),
                 alpha,
                 conf_type,
+                crit_dist or "t",
             )
         if plain_path:
             return _km_table(gdf[duration].values, gdf[event].values, alpha, conf_type)
@@ -1279,6 +1303,7 @@ def kaplan_meier(
         "cluster": cluster,
         "group": group,
         "alpha": alpha,
+        "crit_dist": (crit_dist or "t") if svy is not None else "normal",
     }
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -1708,6 +1733,7 @@ def cox(
     design: Optional[Any] = None,
     tvc: Optional[Union[str, List[str]]] = None,
     texp: Optional[Any] = None,
+    crit_dist: Optional[str] = None,
 ) -> CoxResult:
     """
     Cox Proportional Hazards model via partial likelihood.
@@ -1820,6 +1846,13 @@ def cox(
         expression in ``_t`` (``'ln(_t)'``, ``'_t^2'``, ``'_t > 5'``,
         ``'min(_t, 10)'``); a callable maps an array of times to an array.
         It must be finite at every failure time.
+    crit_dist : {'t', 'normal'}, optional
+        Reference distribution of the p-values and limits with ``design=``;
+        the standard errors are the same. ``'t'`` (default) is t with the
+        design degrees of freedom, as Stata ``svy: stcox`` prints;
+        ``'normal'`` is R ``svycoxph``. Without a design the distribution is
+        the normal in both programs and the argument is refused, as it is
+        with replicate weights.
 
     Returns
     -------
@@ -1872,6 +1905,22 @@ def cox(
             "weight> and cluster=<PSU> instead, or split the data with start= and "
             "build the z*g(t) column yourself.",
         )
+    if crit_dist is not None:
+        from ..core._reference_dist import pick_crit_dist
+
+        crit_dist = pick_crit_dist(
+            crit_dist,
+            function="sp.cox",
+            default="t",
+            t_rule="the design degrees of freedom",
+        )
+        if design is None or getattr(design, "is_replicate_design", False):
+            raise MethodIncompatibility(
+                "sp.cox: crit_dist= goes with a linearised survey design.",
+                recovery_hint="Drop crit_dist=: without a design the p-values "
+                "are normal in Stata stcox and R coxph alike.",
+                diagnostics={"crit_dist": crit_dist, "design": repr(design)},
+            )
     if design is not None and getattr(design, "is_replicate_design", False):
         _args = dict(locals())
         from ..survey._replicate_refit import replicate_refit
@@ -2216,7 +2265,7 @@ def cox(
     # Hazard ratios
     hr = np.exp(beta)
     z_crit = stats.norm.ppf(1 - alpha / 2)
-    if svy_df is not None:
+    if svy_df is not None and crit_dist != "normal":
         z_crit = stats.t.ppf(1 - alpha / 2, svy_df)
     hr_ci = np.column_stack([np.exp(beta - z_crit * se), np.exp(beta + z_crit * se)])
 
@@ -2266,7 +2315,7 @@ def cox(
             int(pd.Series(cluster_arr).nunique()) if cluster is not None else None
         ),
     }
-    if svy_df is not None:
+    if svy_df is not None and crit_dist != "normal":
         data_info["df_inference"] = svy_df
     if tvc_origin is not None:
         data_info["n_episodes"] = n
@@ -2365,6 +2414,7 @@ def cox(
                 "design": None if design is None else repr(design),
                 "tvc": tvc_cols,
                 "texp": texp_label,
+                "crit_dist": crit_dist,
             },
             data=data,
             overwrite=False,

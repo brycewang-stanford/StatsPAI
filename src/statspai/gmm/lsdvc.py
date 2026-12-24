@@ -407,6 +407,8 @@ def xtlsdvc(
             "se": se,
             "z": z,
             "pvalue": 2 * stats.norm.sf(np.abs(z)),
+            "ci_lower": b_corrected - stats.norm.ppf(1 - alpha / 2) * se,
+            "ci_upper": b_corrected + stats.norm.ppf(1 - alpha / 2) * se,
             "lsdv_uncorrected": np.asarray(b_lsdv).ravel(),
             "bias_subtracted": bias,
         }

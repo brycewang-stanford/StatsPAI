@@ -482,7 +482,19 @@ class PATEEstimator:
             method="L-BFGS-B",
             options={"maxiter": 2000},
         )
-        raw = X_exp @ res.x
+        # L-BFGS stops with an imbalance near 1e-6: finish with Newton steps,
+        # each kept only if it lowers the imbalance.
+        lam, g = res.x, obj_grad(res.x)
+        for _ in range(20):
+            w = np.exp(np.clip(X_exp @ lam, -30, 30))
+            w = w / np.sum(w)
+            dev = X_exp - w @ X_exp
+            step = np.linalg.lstsq((dev * w[:, None]).T @ dev, g, rcond=None)[0]
+            g_new = obj_grad(lam - step)
+            if not np.max(np.abs(g_new)) < np.max(np.abs(g)):
+                break
+            lam, g = lam - step, g_new
+        raw = X_exp @ lam
         raw = np.clip(raw, -30, 30)
         weights = np.exp(raw)
         weights = weights / np.sum(weights)  # normalise to sum to 1

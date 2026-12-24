@@ -49,7 +49,9 @@ Tolerances.
   tightly converged coefficients; ``sp.mte``'s propensity score matches
   the converged one to 1e-10. The logit rows are therefore held to 5e-6
   (degree 1 and 2) and 2e-4 (degree 3, where the cubic basis amplifies the
-  first-stage gap): the reference is the imprecise side.
+  first-stage gap): the reference is the imprecise side. Given Stata's own
+  first-stage coefficients the logit rows agree to 1e-8 like the others
+  (``test_logit_rows_agree_given_statas_first_stage``).
 """
 
 from __future__ import annotations
@@ -174,6 +176,38 @@ def test_standard_errors_differ_by_the_degrees_of_freedom_factor_only(ref, data,
     # unconverted, the gap is the factor: below 1e-3, not zero
     plain = res.theta0_se[1:, 0] / np.asarray(k0) - 1
     assert np.all(np.abs(plain - (1 / np.sqrt(c0) - 1)) < 10 * tol)
+
+
+@pytest.mark.parametrize("case", [c for c in CASES if "logit" in c])
+def test_logit_rows_agree_given_statas_first_stage(ref, data, case, monkeypatch):
+    """The second stage at mtefe's own propensity score: its default-tolerance
+    ``logit`` coefficients are the whole gap of the logit rows."""
+    import importlib
+
+    from scipy.special import expit
+
+    module = importlib.import_module("statspai.iv.mte")
+    sample = case.split("_")[0]
+    b = {v: ref[f"{sample}_logit_default_{v}"] for v in ("z1", "z2", "_cons")}
+
+    def stata_logit(D, Z, model="logit"):
+        assert model == "logit"
+        sub = data if sample == "all" else data[data["balanced"] == 1]
+        return expit(b["_cons"] + b["z1"] * sub["z1"] + b["z2"] * sub["z2"]).to_numpy()
+
+    monkeypatch.setattr(module, "_fit_propensity", stata_logit)
+    res = _fit(data, case)
+    K = res.poly_degree
+    k0 = [ref[f"{case}_b_k0__p0{j}"] for j in range(1, K + 1)]
+    np.testing.assert_allclose(res.theta0[1:, 0], k0, rtol=1e-8)
+    k = [ref[f"{case}_b_k__p{j}"] for j in range(1, K + 1)]
+    np.testing.assert_allclose((res.theta1 - res.theta0)[1:, 0], k, rtol=1e-8)
+    curve = [ref[f"{case}_b_mte__u{j}"] for j in range(1, 100)]
+    np.testing.assert_allclose(res.mte_curve["mte"], curve, rtol=1e-8)
+    assert res.ate == pytest.approx(ref[f"{case}_b_beta1-beta0___cons"], rel=1e-8)
+    if sample == "bal":
+        se = [ref[f"{case}_se_mte__u{j}"] for j in range(1, 100)]
+        np.testing.assert_allclose(res.mte_curve["se"], se, rtol=1e-8)
 
 
 @pytest.mark.parametrize("case", CASES)

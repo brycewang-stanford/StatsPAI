@@ -23,8 +23,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
+
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(arima=None, local_projections=None)
 
 FIX = Path(__file__).resolve().parent / "_fixtures"
 RTOL = 1e-6
@@ -222,6 +228,15 @@ def test_var_matches_vars(case):
         for got, key in ((fit.params, "b"), (fit.std_errors, "se"), (fit.pvalues, "p")):
             want = np.asarray(r[key], dtype=float)[keep]
             np.testing.assert_allclose(got[names], want, rtol=1e-8, atol=1e-13)
+        # confint() of vars' lm fits: t with the equation's residual df, the
+        # distribution R's p-values above were computed on
+        df = len(D) - int(p) - len(r["names"])
+        b, se = (np.asarray(r[k], dtype=float)[keep] for k in ("b", "se"))
+        for alpha in (0.05, 0.10):
+            half = stats.t.ppf(1 - alpha / 2, df) * se
+            got = fit.conf_int(alpha=alpha).loc[names].to_numpy(dtype=float)
+            np.testing.assert_allclose(got[:, 0], b - half, rtol=1e-7, atol=1e-9)
+            np.testing.assert_allclose(got[:, 1], b + half, rtol=1e-7, atol=1e-9)
 
 
 #: Stata's ``irf table`` limits of the simple and orthogonalised response of

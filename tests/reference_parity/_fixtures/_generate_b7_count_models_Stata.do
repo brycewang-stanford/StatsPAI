@@ -146,12 +146,14 @@ foreach s in "pfamoye" "famoye" "gfamoye" "molkin" ///
     "copula(frank) dist1(poisson) dist2(nbinomial)" ///
     "copula(kimeldorf) dist1(poisson) dist2(gpoisson)" {
     local ++i
-    bivcnto b1 b2 x1 x2, `s' nolog iterate(200)
+    * at the default ml tolerance the fits stop 3e-4 of a standard error away
+    if `i' == 2 bivcnto b1 b2 x1 x2, `s' nolog iterate(200)
+    else bivcnto b1 b2 x1 x2, `s' `o'
     wr `h' bivcnto`i'
 }
-bivcnto y yg x1 x2, famoye nolog iterate(200)
+bivcnto y yg x1 x2, famoye `o'
 wr `h' bivcnto8
-mybipoisson (b1 x1 x2) (b2 x1), nolog
+mybipoisson (b1 x1 x2) (b2 x1), `o'
 wr `h' mybipoisson
 
 * --- glm ----------------------------------------------------------------

@@ -322,7 +322,9 @@ def inference_df(
     reports z / chi2 after ``logit``, ``poisson``, ``glm`` ...).
     ``data_info['df_inference']`` overrides the residual degrees of freedom
     (``G - 1`` under clustering, as ``regress, vce(cluster)`` uses);
-    otherwise ``df_resid`` is used, and ``inf`` when neither is recorded.
+    otherwise ``df_resid`` is used, then the degrees of freedom of an
+    estimator's own ``crit_dist='t'`` (``conventions['crit_df']``), and
+    ``inf`` when none is recorded.
     ``stores`` lists the result dictionaries to consult, in order.
     """
     for store_name in stores:
@@ -338,6 +340,10 @@ def inference_df(
                 except (TypeError, ValueError):
                     continue
                 return df if np.isfinite(df) and df > 0 else float("inf")
+        conventions = store.get("conventions")
+        if isinstance(conventions, dict) and conventions.get("crit_df"):
+            # an estimator with crit_dist=: the t behind its own p-values
+            return float(conventions["crit_df"])
     return float("inf")
 
 

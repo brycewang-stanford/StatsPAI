@@ -49,6 +49,19 @@ def _scale(train: Optional[np.ndarray], m: int, power: int) -> float:
     return float(d.mean())
 
 
+def _theil_u(actual: np.ndarray, point: np.ndarray) -> float:
+    """Theil's U2: root mean squared error of the forecast relative changes
+    over that of the no-change forecast, ``f_t`` and ``a_t`` both divided
+    by ``a_{t-1}``."""
+    if actual.size < 2 or not np.isfinite(actual).all() or (actual[:-1] == 0).any():
+        return float("nan")
+    miss = (point[1:] - actual[1:]) / actual[:-1]
+    move = np.diff(actual) / actual[:-1]
+    ok = np.isfinite(miss)
+    den = float(np.sum(move[ok] ** 2))
+    return float(np.sqrt(np.sum(miss[ok] ** 2) / den)) if den > 0 else float("nan")
+
+
 def _one(
     actual: np.ndarray,
     fc: Union[pd.DataFrame, np.ndarray],
@@ -100,6 +113,7 @@ def _one(
     out["MASE"] = out["MAE"] / q1 if q1 > 0 else float("nan")
     out["RMSSE"] = out["RMSE"] / np.sqrt(q2) if q2 > 0 else float("nan")
     out["ACF1"] = _acf1(e)
+    out["TheilU"] = _theil_u(actual, point)
     if frame is None:
         if crps:
             raise MethodIncompatibility(
@@ -198,6 +212,11 @@ def forecast_accuracy(
         - ``MASE``, ``RMSSE``: scaled errors (below one beats the naive
           forecast in sample);
         - ``ACF1``: first autocorrelation of the errors;
+        - ``TheilU``: Theil's U statistic, the root mean square of the
+          errors relative to the previous outcome over that of a
+          no-change forecast (below one beats it); it reads ``actual`` as
+          consecutive periods and is nan where an outcome is zero or
+          missing;
         - ``winkler_<level>``, ``coverage_<level>``: the interval score
           (width plus ``2/alpha`` times the miss) and the share of
           outcomes inside the interval;

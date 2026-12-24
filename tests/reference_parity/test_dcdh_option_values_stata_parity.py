@@ -46,6 +46,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(did_multiplegt_dyn=None)
+
 _OPT = Path(__file__).resolve().parents[1] / "stata_parity" / "option_parity"
 RTOL = 1e-6
 P_ATOL = 1e-6

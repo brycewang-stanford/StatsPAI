@@ -13,8 +13,9 @@ authors' package (``nonlinearICP`` / ``CondIndTests``, which call ``mgcv``);
   exact ones.
 * Wilcoxon / Levene test, the package's default: the p-value is the
   package's own. Levene's statistic moves with the smoothing parameters,
-  which two optimisers of a flat GCV score do not place alike, so it agrees to
-  2e-4 relative where the fits agree.
+  and mgcv's default Newton stops short of the minimum of a flat GCV score,
+  so against the package as shipped it agrees to 2e-4 relative. With mgcv run
+  to convergence (``_generate_nonlinear_icp_tight_R.R``) it agrees to 1e-6.
 * One subset of design 2 has two minima of the GCV score. Ours is the lower.
 """
 
@@ -33,6 +34,7 @@ from statspai.causal_discovery._icp_nonlinear import ResidualTester
 
 _FIX = Path(__file__).parent / "_fixtures"
 REF = json.loads((_FIX / "nonlinear_icp_R.json").read_text(encoding="utf-8"))
+TIGHT = json.loads((_FIX / "nonlinear_icp_tight_R.json").read_text(encoding="utf-8"))
 DATA = pd.read_csv(_FIX / "nonlinear_icp_data.csv")
 XS = ["x1", "x2", "x3"]
 ALPHA = 0.05
@@ -85,7 +87,7 @@ def test_levene_wilcoxon_pvalues_equal_the_package(case):
         if "gam" in sub and (case["case"], tuple(names)) not in OTHER_MINIMUM:
             p, _ = gam.pvalue(names)
             assert p == pytest.approx(
-                sub["gam"]["p_levene_wilcoxon"], rel=1e-3, abs=1e-300
+                sub["gam"]["p_levene_wilcoxon"], rel=3e-4, abs=1e-300
             )
 
 
@@ -120,6 +122,20 @@ def test_the_gcv_score_is_never_worse_than_mgcvs(case):
             assert fit.gcv < sub["gam"]["gcv"] * (1 - 1e-3)
         else:
             assert resid @ resid == pytest.approx(sub["gam"]["rss"], rel=1e-5)
+
+
+@pytest.mark.parametrize("case", TIGHT["cases"], ids=lambda c: f"design{c['case']}")
+def test_levene_wilcoxon_pvalues_equal_the_package_on_converged_fits(case):
+    """``mgcv`` at conv.tol = 1e-13 and, for the subset with two minima, at the
+    lowest value of its own criterion: GCV, residual sum of squares, p-value."""
+    tester = _tester(case["case"], "gam", "levene_wilcoxon")
+    for sub in case["subsets"]:
+        ref = sub.get("global", sub)
+        assert ref["gcv"] <= sub["gcv"]
+        resid = tester._residuals([XS.index(v) for v in sub["subset"]])
+        assert resid @ resid == pytest.approx(ref["rss"], rel=1e-6)
+        p, _ = tester.pvalue(sub["subset"])
+        assert p == pytest.approx(ref["p_levene_wilcoxon"], rel=1e-6, abs=1e-300)
 
 
 def test_a_predictor_with_few_values_enters_as_a_factor():

@@ -21,6 +21,15 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+#: (Stata ``mixed``: z, and t with each term's own degrees of freedom under
+#: ``dfmethod(kroger)``)
+_limits = every_fit(
+    mixed=lambda fit, *a, **k: None if fit.df is None else fit.df.to_dict()
+)
+
 FIX = Path(__file__).parent / "_fixtures"
 TERMS = ("_cons", "x", "t")
 

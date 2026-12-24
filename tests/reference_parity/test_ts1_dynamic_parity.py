@@ -253,8 +253,13 @@ def test_acd_matches_acdm(dist):
     dur = pd.read_csv(FIX / "ts1_dur.csv", float_precision="round_trip")["x"]
     fit = sp.acd(dur, dist=dist, presample="acdm")
     assert fit.n_used == fit.n == len(dur)
-    # same likelihood; ACDm's simplex stops about 2e-6 below the maximum
-    # (its first run 5e-6 below, also recorded), so ours is not lower
+    # ACDm's own likelihood (every parameter held fixed), finished by Newton
+    # steps and differenced with extrapolation
+    assert fit.log_likelihood == pytest.approx(ref["polished_loglik"], rel=1e-12)
+    np.testing.assert_allclose(fit.params.to_numpy(), ref["polished"], rtol=1e-9)
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), ref["polished_se"], rtol=3e-7)
+    # what acdFit itself returns: its simplex stops about 2e-6 below the
+    # maximum (its first run 5e-6 below, also recorded), so ours is not lower
     assert fit.log_likelihood >= ref["loglik"] - 1e-9
     assert fit.log_likelihood == pytest.approx(ref["loglik"], abs=1e-5)
     assert ref["loglik"] >= ref["loglik_first_run"]
@@ -279,10 +284,8 @@ def test_multinomial_acm_without_dynamics_matches_stata_mlogit():
     # a concave likelihood maximised to convergence on both sides: observed
     # 1.8e-8
     np.testing.assert_allclose(fit.params[order].to_numpy(), b[[0, 1, 4, 5]], rtol=1e-6)
-    # ours come from numerical second derivatives, Stata's from analytic
-    # ones: observed 9.5e-7
     np.testing.assert_allclose(
-        fit.std_errors[order].to_numpy(), se[[0, 1, 4, 5]], rtol=1e-5
+        fit.std_errors[order].to_numpy(), se[[0, 1, 4, 5]], rtol=2e-7
     )
     assert fit.log_likelihood == pytest.approx(STATA["mlogit_ll"][0], rel=1e-10)
 
@@ -323,8 +326,7 @@ def test_two_state_acm_maximum_matches_the_maximum_of_the_glarma_likelihood():
     assert fit.log_likelihood == pytest.approx(ref["optim_loglik"], abs=1e-8)
     # observed 6e-8 relative
     np.testing.assert_allclose(fit.params.to_numpy(), ref["optim_par"], rtol=1e-6)
-    # two numerical Hessians of the same function: observed 8e-7
-    np.testing.assert_allclose(fit.std_errors.to_numpy(), ref["optim_se"], rtol=1e-5)
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), ref["optim_se"], rtol=2e-7)
 
 
 def test_reference_versions_are_recorded():

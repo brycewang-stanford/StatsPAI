@@ -1,0 +1,3140 @@
+{
+ "a_learning": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Dynamic treatment regimes and structural nested models: no Stata implementation of the same estimand found.",
+  "searched": "search \"dynamic treatment\", \"g-estimation\", \"structural nested\"; dtrreg, qlearn, snmm r(601); st0014 stgest is for survival times only"
+ },
+ "abc": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "acd": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "acm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "adaptive_inference": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "adjust_pvalues": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "fdr_sharpened_qvalues.do (Anderson)",
+  "worst": null,
+  "compares": "Only the BKY method is compared with Stata; bonferroni/holm/BH would need SSC qqvalue. User-written, from author site, not the SSC archive.",
+  "evidence": "tests/reference_parity/test_sharpened_qvalues_stata_parity.py"
+ },
+ "aft": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "streg, time vce()",
+  "worst": null,
+  "compares": "Weibull/other AFT with sandwich variances.",
+  "evidence": "tests/reference_parity/test_gaps_epi_parity.py::test_aft_sandwich_matches_streg"
+ },
+ "aggte": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "csdid; estat event/group",
+  "worst": null,
+  "compares": "Aggregations checked with parity='stata'.",
+  "evidence": "tests/reference_parity/test_cs_parity_switch.py::test_parity_stata_matches_csdid"
+ },
+ "amplify": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "anderson_rubin_ci": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ivreg2, ffirst at each b0",
+  "worst": null,
+  "compares": "Clustered AR confidence set inverted from ivreg2.",
+  "evidence": "tests/reference_parity/test_ar_ci_cluster_Stata_parity.py"
+ },
+ "anderson_rubin_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ivreghdfe, ffirst",
+  "worst": null,
+  "compares": "AR test with absorbed effects and clusters.",
+  "evidence": "tests/reference_parity/test_weakiv_nested_fe_Stata_parity.py::test_anderson_rubin_matches_ivreghdfe"
+ },
+ "anm": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "aple": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "arfima_simulate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "arima_bootstrap": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "arima_outliers": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "arma_subsets": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "assimilative_causal": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "association_rules": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "assortativity": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "attributable_risk": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "punaf; csi",
+  "worst": null,
+  "compares": "Embedded Stata numbers for PAF, AF exposed and their intervals.",
+  "evidence": "tests/test_epi_scan_oct2026_measures.py::test_paf_and_interval_match_stata_punaf"
+ },
+ "attrition_bounds": {
+  "side": "R",
+  "status": "compared",
+  "reference": "experiment::ATEbounds; attrition::estimator_ds",
+  "worst": null,
+  "compares": "Worst-case and double-sampling estimators; the leebounds tie branch stays Stata only.",
+  "evidence": "tests/reference_parity/test_attrition_bounds_parity.py"
+ },
+ "average_treatment_effect": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "avg_comparisons": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "margins (after ppmlhdfe)",
+  "worst": null,
+  "compares": "Poisson fixed-effects fits only; plain lm/glm fits with margins remain unlabelled.",
+  "evidence": "tests/test_margins_fe_delta.py::test_one_way_margins_match_stata"
+ },
+ "avg_predictions": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "margins (after ppmlhdfe)",
+  "worst": null,
+  "compares": "Poisson fixed-effects fits only; plain lm/glm fits with margins remain unlabelled.",
+  "evidence": "tests/test_margins_fe_delta.py::test_one_way_margins_match_stata"
+ },
+ "avg_slopes": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "margins (after ppmlhdfe)",
+  "worst": null,
+  "compares": "Poisson fixed-effects fits only; plain lm/glm fits with margins remain unlabelled.",
+  "evidence": "tests/test_margins_fe_delta.py::test_one_way_margins_match_stata"
+ },
+ "bagged_forecast": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "balance_vs_randomization": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "bandit_allocate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "bart": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bart_causal": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bauer_sinning": {
+  "side": "R",
+  "status": "compared",
+  "reference": "GeneralOaxaca::GeneralOaxaca",
+  "worst": null,
+  "compares": "Tested as sp.yun_nonlinear, the same function object.",
+  "evidence": "tests/reference_parity/test_nonpar1_decomp_parity.py"
+ },
+ "bayes_apc": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_arima": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_bootstrap": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_dfm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_dml": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_gam": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_garch": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_mixed": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "bayes: melogit / mepoisson",
+  "worst": null,
+  "compares": "Seed-replicated equivalence of two GLMM families.",
+  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_random_intercept_logit_against_stata"
+ },
+ "bayes_mixture": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_mnprobit": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_mvn_mixture": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_net": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "bayes_principal_strat": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_quadrature": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_r2": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_regress": {
+  "side": "R",
+  "status": "compared",
+  "reference": "bayesics::lm_b; MCMCpack::MCMCregress",
+  "worst": null,
+  "compares": "Conjugate regression, Savage-Dickey ratios and Laplace marginal likelihoods.",
+  "evidence": "tests/reference_parity/test_bayes1_R_parity.py"
+ },
+ "bayes_shrink": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_synth": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_ucm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bayes_vecm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bcf": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "best_linear_projection": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "betel": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "beveridge_nelson": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "beyond_average_late": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
+  "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive"
+ },
+ "bf_anova": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bf_contingency": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bf_correlation": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bf_regression": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bf_ttest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "bias_factor": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "bidirectional_pci": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "binned_residuals": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Presentation, checks and resampling helpers: no Stata implementation of the same estimand found.",
+  "searched": "Read the docstring: a grid, a plot table or a wrapper with no number of its own; nothing to search for"
+ },
+ "bjs_pretrend_joint": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "black_litterman": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "block_weights": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "blp_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "bma": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "bmaregress, gprior(fixed)",
+  "worst": null,
+  "compares": "g-prior enumeration, embedded Stata numbers.",
+  "evidence": "tests/test_book_dec08_ramirez.py::test_bma_gprior_intercept_sd_matches_stata"
+ },
+ "boosting": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "bootstrap_edges": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "bootstrap_series": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "boundary_rd": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "rd2d",
+  "reason": "Same function object or thin alias/dispatcher of sp.rd2d; follow its entry."
+ },
+ "boxcox_ar": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "boxcox_lambda": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "breakdown_m": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "honestdid",
+  "worst": null,
+  "compares": "Published coefficients, brackets around the Stata breakdown value.",
+  "evidence": "tests/test_breakdown_pretest_from_moments.py::test_breakdown_of_published_coefficients"
+ },
+ "bunching": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bunching: no Stata implementation of the same estimand found.",
+  "searched": "search \"bunching\": SSC/SJ st0684 identifies the elasticity by bounds and tobit, not the Chetty polynomial counterfactual; bunch_count r(601)"
+ },
+ "bvar": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "bayes: var, minnfixedcovprior",
+  "worst": null,
+  "compares": "Minnesota prior with fixed covariance.",
+  "evidence": "tests/reference_parity/test_timeseries_R_parity.py::test_bvar_matches_stata_bayes_var_minnfixedcov"
+ },
+ "calibrate_cate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "calibration_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "cardinality_match": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "cate_eval": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "cate_gain_curve": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no R or Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "causal_discovery": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "causal_dqn": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "causal_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "causal_impact": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "causalimpact",
+  "worst": null,
+  "compares": "Same seed-replication protocol; one posterior sd row fails.",
+  "evidence": "tests/reference_parity/test_causal_impact_bsts.py"
+ },
+ "causal_kalman": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "causal_survival": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "causal_survival_forest",
+  "reason": "Same function object or thin alias of sp.causal_survival_forest; follow its entry."
+ },
+ "causal_survival_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "causal_tree": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "cdlz_bunching": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Published programs without a port: no R implementation of the same estimand found.",
+  "searched": "CRAN title search (bunching, few treated, adverse selection, propensity blocks, front door)"
+ },
+ "centrography": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "cgs_continuous_did": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "charma": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Nonlinear time-series likelihoods: no R implementation of the same estimand found.",
+  "searched": "CRAN title search; NTS::rcAR has a different variance (recorded in the ledger)"
+ },
+ "choo_siow": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "classical_decompose": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "cloglog": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "cloglog",
+  "worst": null,
+  "compares": "All vce() types.",
+  "evidence": "tests/reference_parity/test_vce_grammar_stata_parity.py"
+ },
+ "cmtest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "cnls": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Frontier models without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"data envelopment\", \"stochastic nonparametric\"; stoned, lcfrontier, metafrontier r(601); malmq2 is DEA based"
+ },
+ "coherent_signed_rank": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "common_volatility": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "community_detection": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "compare_distributions": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "compare_metalearners": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "conditional_density": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "conformal": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_cate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_continuous": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_counterfactual": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_fair_ite": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_ite": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "conformal_cate",
+  "reason": "Same function object or thin alias of sp.conformal_cate; follow its entry."
+ },
+ "conformal_ite_interval": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_ite_multidp": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_regression": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "conformal_synth": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "confounder_tip": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "constrained_factor": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "copula": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "copula_fit": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "counterfactual_policy_optimization": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "cross_spectrum": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "crosscut_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "ctmle": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "ctree": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "cumby_huizinga": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "cv_folds": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "dag": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "dare": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "datagrid": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Presentation, checks and resampling helpers: no Stata implementation of the same estimand found.",
+  "searched": "Read the docstring: a grid, a plot table or a wrapper with no number of its own; nothing to search for"
+ },
+ "ddd": {
+  "side": "R",
+  "status": "compared",
+  "reference": "triplediff::ddd; lm + sandwich",
+  "worst": null,
+  "compares": "Regression and doubly robust versions.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py"
+ },
+ "ddd_heterogeneous": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "dea_optimal": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Frontier models without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"data envelopment\", \"stochastic nonparametric\"; stoned, lcfrontier, metafrontier r(601); malmq2 is DEA based"
+ },
+ "declare_design": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "decluster": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "demographic_parity": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "design_aberration": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "design_augment": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "design_criteria": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "diagnose_design": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "did": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "boottest",
+  "worst": null,
+  "compares": "Dispatcher path method='2x2', vce='wild'; other branches go to functions compared under their own names.",
+  "evidence": "tests/reference_parity/test_did2x2_wild_parity.py"
+ },
+ "did_2x2": {
+  "side": "R",
+  "status": "compared",
+  "reference": "survey::svyglm; lm + sandwich",
+  "worst": null,
+  "compares": "Weights, designs and vce() types.",
+  "evidence": "tests/reference_parity/test_survey_did_parity.py; tests/reference_parity/test_scope_did2_options_parity.py"
+ },
+ "did_few_treated": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Published programs without a port: no R implementation of the same estimand found.",
+  "searched": "CRAN title search (bunching, few treated, adverse selection, propensity blocks, front door)"
+ },
+ "did_timevarying_covariates": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "direct_method": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no R or Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "discos": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
+ },
+ "disparity_decompose": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "distributional_did": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "dlm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ucm, model(llevel)",
+  "worst": null,
+  "compares": "Local-level variances and their standard errors.",
+  "evidence": "tests/test_book_dec08_ts_state.py::test_dlm_variance_standard_errors_match_stata_ucm"
+ },
+ "dml_diagnostics": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "dmr": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "dnc_gnn_did": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "do_calculus_apply": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "do_rule1": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "do_rule2": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "do_rule3": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "doe_optimal": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "doubly_robust": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no R or Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "dyadic_regression": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "eacf": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "eb_moran": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "eb_rates": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "ebalance": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ebalance",
+  "worst": null,
+  "compares": "First, second and third moment targets.",
+  "evidence": "tests/reference_parity/test_the_effect_stata_parity.py::test_ebalance_weights_match_stata"
+ },
+ "eccm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "energy_distance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Balancing weights by optimisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"stable balancing\", \"overlap weights\"; sbw, optweightstat r(601); moremata has a solver but no matching estimator command"
+ },
+ "entropy_pooling": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "equalized_odds": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "esize": {
+  "side": "R",
+  "status": "compared",
+  "reference": "effsize::cohen.d",
+  "worst": null,
+  "compares": "Point estimates of d and g.",
+  "evidence": "tests/reference_parity/test_effect_size_power_ttest_parity.py::test_esize_point_estimates_equal_effsize"
+ },
+ "ess": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Balancing weights by optimisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"stable balancing\", \"overlap weights\"; sbw, optweightstat r(601); moremata has a solver but no matching estimator command"
+ },
+ "etpoisson": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Latent-variable and treatment ML models: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"endogenous switching\", \"treatment\"; switchSelection covers linear outcomes only"
+ },
+ "evidence_factors": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "extract_signal": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "extremal_index": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "factor_importance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "factorial_design": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "factorial_effects": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "fairlie": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
+  "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive"
+ },
+ "fairness_audit": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "fci": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "fine_balance_distance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "fit_scm": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "florentine_families": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "focal_cate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "forest_diagnostics": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "forest_policy_tree": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "forest_support": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "fortified_pci": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "fracreg": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "fracreg logit",
+  "worst": null,
+  "compares": "Also in the vce() grammar fixture.",
+  "evidence": "tests/test_book_dec05_count.py::test_fracreg_formula_and_margins_match_stata"
+ },
+ "front_door": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Published programs without a port: no R implementation of the same estimand found.",
+  "searched": "CRAN title search (bunching, few treated, adverse selection, propensity blocks, front door)"
+ },
+ "frontdoor": {
+  "side": "R",
+  "status": "alias",
+  "reference": "front_door",
+  "reason": "Same function object or thin alias of sp.front_door; follow its entry."
+ },
+ "full_match": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "functional_form_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "g_computation": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "teffects ra",
+  "worst": null,
+  "compares": "Logit and Poisson outcome models, ATE, ATT and potential-outcome means.",
+  "evidence": "tests/reference_parity/test_gaps_epi_parity.py"
+ },
+ "g_estimation": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Dynamic treatment regimes and structural nested models: no Stata implementation of the same estimand found.",
+  "searched": "search \"dynamic treatment\", \"g-estimation\", \"structural nested\"; dtrreg, qlearn, snmm r(601); st0014 stgest is for survival times only"
+ },
+ "gam": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "gamma_lasso": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "gap_closing": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "gate_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "gelbach": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Decomposition and quantile IV: no R implementation of the same estimand found.",
+  "searched": "CRAN title search: no fairlie, ivqte or gelbach package; b1x2 not on CRAN or in its archive"
+ },
+ "genmatch": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "geolift": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
+ },
+ "ges": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "get_scores": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "geweke_diag": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "gformula_ice_fn": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "glarma": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "glm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "glm",
+  "worst": null,
+  "compares": "Families, dispersion, vce() and residual types.",
+  "evidence": "tests/reference_parity/test_glm_dispersion_stata_r_parity.py"
+ },
+ "gns": {
+  "side": "R",
+  "status": "compared",
+  "reference": "spatialreg::sacsarlm(Durbin=TRUE)",
+  "worst": null,
+  "compares": "Expected-information errors, embedded R numbers.",
+  "evidence": "tests/test_book_dec08_spatial.py::test_sac_and_gns_eim_match_sacsarlm"
+ },
+ "golem": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "gp_regress": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "gpd_fit": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "mlexp",
+  "worst": null,
+  "compares": "Generalised Pareto likelihood written out.",
+  "evidence": "tests/test_book_dec05r2_risk.py::test_gpd_matches_stata_mlexp_and_evir_riskmeasures"
+ },
+ "gqtest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "grapple": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "grf_calibration": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "gvar": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "gw_test": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Nonlinear time-series likelihoods: no R implementation of the same estimand found.",
+  "searched": "CRAN title search; NTS::rcAR has a different variance (recorded in the ledger)"
+ },
+ "hal_tmle": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "heidel_diag": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "hevlogit": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "hierarchy": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "hill_climb": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "hits": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "hmm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "honest_did_from_moments": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "honestdid",
+  "worst": null,
+  "compares": "Published coefficients, brackets around the Stata breakdown value.",
+  "evidence": "tests/test_breakdown_pretest_from_moments.py::test_breakdown_of_published_coefficients"
+ },
+ "honest_variance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "hsic_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "ibragimov_mueller": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "icp": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "ida": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "identify": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "identify_counterfactual": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "identify_transport": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "implied_weights": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Balancing weights by optimisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"stable balancing\", \"overlap weights\"; sbw, optweightstat r(601); moremata has a solver but no matching estimator command"
+ },
+ "importance_sampling": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "inferences": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Presentation, checks and resampling helpers: no Stata implementation of the same estimand found.",
+  "searched": "Read the docstring: a grid, a plot table or a wrapper with no number of its own; nothing to search for"
+ },
+ "informed_sensitivity": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "inla": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "instrumental_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "interference_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "ips": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no R or Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "ipw": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "teffects ipw",
+  "worst": null,
+  "compares": "ATE and ATT, logit and probit.",
+  "evidence": "tests/reference_parity/test_teffects_probit_stata.py::test_ipw_sandwich_matches_stata"
+ },
+ "iv_bounds": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "iv_diag": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ivreghdfe, weakivtest",
+  "worst": null,
+  "compares": "The bundle's F, AR and estimates.",
+  "evidence": "tests/reference_parity/test_iv_hdfe_stata_parity.py::test_iv_diag_bundle_reproduces_the_stata_panel"
+ },
+ "iv_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "iv_redundancy": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "ivmte_bounds": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "join_counts": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "kalman_steady_state": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "kaplan_meier": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "sts list",
+  "worst": null,
+  "compares": "Log-log interval.",
+  "evidence": "tests/reference_parity/test_linear_model_extensions_parity.py::test_kaplan_meier_loglog_interval_matches_stata_sts"
+ },
+ "karate_club": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "keane_runkle": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "keenan_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "kfold": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "kitagawa_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "kronecker_index": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "ktau": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stats::cor(method='kendall')",
+  "worst": null,
+  "compares": "Tau-b, embedded R number.",
+  "evidence": "tests/test_book_dec08_rank.py::TestCorrelationEstimates::test_ktau_reports_tau_b"
+ },
+ "lagged_regression": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "lcsf": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Frontier models without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"data envelopment\", \"stochastic nonparametric\"; stoned, lcfrontier, metafrontier r(601); malmq2 is DEA based"
+ },
+ "levpredict": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Panel and quantile commands: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"bias corrected\", \"dynamic panel\", \"quantile\"; LSDVC not on CRAN; pcpanel not on CRAN; no smearing package"
+ },
+ "lincom": {
+  "side": "R",
+  "status": "compared",
+  "reference": "fixest (Wald on fepois / feglm)",
+  "worst": null,
+  "compares": "Absorbed GLM fits only; lm fits could use multcomp or car.",
+  "evidence": "tests/reference_parity/test_scope_post_parity.py::test_absorbed_glm_uses_the_normal_reference"
+ },
+ "llm_annotator_correct": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Prediction-powered inference and text: no Stata implementation of the same estimand found.",
+  "searched": "search \"prediction-powered\" returned nothing; st0050 covers regression calibration only (recorded in the ledger)"
+ },
+ "llm_dag_validate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "lm_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "lmtp": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "local_gp": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "logrank_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "sts test",
+  "worst": null,
+  "compares": "Log-rank, Wilcoxon, Tarone-Ware, Peto, stratified.",
+  "evidence": "tests/test_book_dec08_survival.py::test_logrank_family_matches_sts_test"
+ },
+ "loo": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "loo_compare": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "loo_predict": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "loo_r2": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "lpoly": {
+  "side": "R",
+  "status": "compared",
+  "reference": "nprobust::lprobust",
+  "worst": null,
+  "compares": "Fits and derivatives at given bandwidths.",
+  "evidence": "tests/reference_parity/test_smoothers_parity.py::test_lpoly_derivative_equals_nprobust"
+ },
+ "ltmle": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "ltmle_msm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "ltmle_survival": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "malmquist": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Frontier models without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"data envelopment\", \"stochastic nonparametric\"; stoned, lcfrontier, metafrontier r(601); malmq2 is DEA based"
+ },
+ "mantel_haenszel": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "cc, by() bd",
+  "worst": null,
+  "compares": "Homogeneity test is compared; confirm the pooled ratio row.",
+  "evidence": "tests/reference_parity/test_survival_epi_R_parity.py::test_breslow_day_matches_desctools_and_stata"
+ },
+ "march_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "margins": {
+  "side": "R",
+  "status": "compared",
+  "reference": "mfx / marginaleffects",
+  "worst": null,
+  "compares": "Average marginal effects of probit, logit and Poisson.",
+  "evidence": "tests/external_parity/test_gow_ding_accounting.py::test_ch23_marginal_effects_of_probit_logit_and_poisson"
+ },
+ "match": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "teffects nnmatch; psmatch2; cem",
+  "worst": null,
+  "compares": "Many matching variants.",
+  "evidence": "tests/reference_parity/test_nnmatch_teffects_parity.py; tests/reference_parity/test_psmatch2_parity.py"
+ },
+ "match_distance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "matrix_completion": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "mc_panel",
+  "reason": "Same function object or thin alias/dispatcher of sp.mc_panel; follow its entry."
+ },
+ "mc_synth": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "mc_panel",
+  "reason": "Same function object or thin alias/dispatcher of sp.mc_panel; follow its entry."
+ },
+ "mde": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "power twomeans (effect size)",
+  "worst": null,
+  "compares": "Exact path is checked through the same detectable-effect formula.",
+  "evidence": "tests/reference_parity/test_design2_power_parity.py::test_power_rct_detectable_effect_is_twomeans"
+ },
+ "mdp_policy_value": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "mediate_interventional": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "mediate_mr": {
+  "side": "R",
+  "status": "compared",
+  "reference": "cmedR",
+  "worst": null,
+  "compares": "Estimates with R's censoring rule.",
+  "evidence": "tests/reference_parity/test_mediation_cmed_parity.py::test_r_package_with_its_default_censoring"
+ },
+ "mediate_paths": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "mediate_shift": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "meprobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "glmmTMB (Laplace)",
+  "worst": null,
+  "compares": "Laplace fit only.",
+  "evidence": "tests/reference_parity/test_me_binary_ordinal_links_parity.py::test_meprobit_laplace_matches_glmmtmb"
+ },
+ "metafrontier": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Frontier models without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"data envelopment\", \"stochastic nonparametric\"; stoned, lcfrontier, metafrontier r(601); malmq2 is DEA based"
+ },
+ "metalearner": {
+  "side": "R and Stata",
+  "status": "compared",
+  "reference": "lm / glm composed meta-learners",
+  "worst": null,
+  "compares": "S, T, X, R and DR learners with linear nuisances, composed in R.",
+  "evidence": "tests/reference_parity/test_scope_did2_options_parity.py"
+ },
+ "mgarch_diag": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "mgwr": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "midas": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mixed-frequency regression: no Stata implementation of the same estimand found.",
+  "searched": "search \"mixed data sampling\"; ssc describe midas is a diagnostic meta-analysis package, midasreg r(601)"
+ },
+ "midas_lags": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mixed-frequency regression: no Stata implementation of the same estimand found.",
+  "searched": "search \"mixed data sampling\"; ssc describe midas is a diagnostic meta-analysis package, midasreg r(601)"
+ },
+ "mirr": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Modified internal rate of return: no R or Stata implementation of the same estimand found.",
+  "searched": "CRAN NAMESPACE of FinCal and jrvFinance (npv and irr, no mirr); CRAN title search; FinancialMath man pages (IRR, NPV, TVM); Stata searches \"internal rate of return\" (finirr, finxirr, SSC irr only) and \"modified internal rate\" (nothing)"
+ },
+ "mixture_design": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "mmpc": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "mmqreg": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Panel and quantile commands: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"bias corrected\", \"dynamic panel\", \"quantile\"; LSDVC not on CRAN; pcpanel not on CRAN; no smearing package"
+ },
+ "model_average": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "model_averaging_dml": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "dml_model_averaging",
+  "reason": "Same function object or thin alias/dispatcher of sp.dml_model_averaging; follow its entry."
+ },
+ "moran_local_residuals": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "morris_screening": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "mr": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "mr_ivw",
+  "reason": "Same function object or thin alias/dispatcher of sp.mr_ivw; follow its entry."
+ },
+ "mr_bma": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_clust": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_cml": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_f_statistic": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_lap": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_mediation": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_presso": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_radial": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_raps": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "mr_steiger": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Mendelian randomisation beyond mrrobust: no Stata implementation of the same estimand found.",
+  "searched": "net describe mrrobust lists mrmedian, mregger, mrmodal, mrivests, mvmr, mrleaveoneout only; grapple, mrpresso, mrsteiger r(601)"
+ },
+ "msprt": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "msprt_lambda": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "mtreatreg": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Latent-variable and treatment ML models: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"endogenous switching\", \"treatment\"; switchSelection covers linear outcomes only"
+ },
+ "multi_arm_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "multi_cutoff_rd": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "rdmc",
+  "reason": "Same function object or thin alias/dispatcher of sp.rdmc; follow its entry."
+ },
+ "multi_outcome_synth": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
+ },
+ "multi_regression_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "ndcg": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "network_components": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "network_exposure": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "network_modularity": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "neural_net": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "nnar": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "noether_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "noisy_covariates": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "nonlinear_icp": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "notch": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bunching: no Stata implementation of the same estimand found.",
+  "searched": "search \"bunching\": SSC/SJ st0684 identifies the elasticity by bounds and tobit, not the Chetty polynomial counterfactual; bunch_count r(601)"
+ },
+ "notears": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "notears_mlp": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "npadditive": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "npdeneq_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "nphet_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "npindep_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "npshape": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "npsig_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "npspec_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "npsym_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "odds_ratio": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "cci, cc",
+  "worst": null,
+  "compares": "Woolf and exact intervals, zero cells.",
+  "evidence": "tests/test_epi_scan_oct2026_measures.py; tests/test_r6_open_items.py"
+ },
+ "oneway": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stats::aov; TukeyHSD",
+  "worst": null,
+  "compares": "Tukey rows; the F test itself is aov.",
+  "evidence": "tests/test_book_dec05_stats.py::test_oneway_tukey_matches_r_tukeyhsd"
+ },
+ "optimal_match": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "optimal_rule": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Dynamic treatment regimes and structural nested models: no Stata implementation of the same estimand found.",
+  "searched": "search \"dynamic treatment\", \"g-estimation\", \"structural nested\"; dtrreg, qlearn, snmm r(601); st0014 stgest is for survival times only"
+ },
+ "orthogonal_to_bias": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "pagan_hall": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "pagerank": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "panel_match": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "panel_qtet": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "partial_corr_pvalue": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "pcorr",
+  "worst": null,
+  "compares": "Partial correlation fed to Fisher's z.",
+  "evidence": "tests/test_book_dec08_discovery.py::test_partial_corr_pvalue_is_statas_fisher_z"
+ },
+ "partial_identification": {
+  "side": "R",
+  "status": "alias",
+  "reference": "manski_bounds",
+  "reason": "Same function object or thin alias/dispatcher of sp.manski_bounds; follow its entry."
+ },
+ "particle_filter": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "pate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Transport and generalisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"transportability\" returned nothing"
+ },
+ "path_analysis": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "sem",
+  "worst": null,
+  "compares": "Multi-group and FIML cases.",
+  "evidence": "tests/reference_parity/test_sem_groups_parity.py::test_matches_stata_sem"
+ },
+ "pc_algorithm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "pca_impute": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "pcmci": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "performance_measures": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "planned_scheffe": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "pls": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "policy_targeting": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "policy_value": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "policy_weight_observed_prte": {
+  "side": "R",
+  "status": "compared",
+  "reference": "localIV::ace",
+  "worst": null,
+  "compares": "Policy weights against localIV.",
+  "evidence": "tests/reference_parity/test_dec22_policy_weight_parity.py"
+ },
+ "policy_weight_prte": {
+  "side": "R",
+  "status": "compared",
+  "reference": "localIV::ace",
+  "worst": null,
+  "compares": "Policy weights against localIV.",
+  "evidence": "tests/reference_parity/test_dec22_policy_weight_parity.py"
+ },
+ "portfolio_risk": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "power_did": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Panel and quantile commands: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"bias corrected\", \"dynamic panel\", \"quantile\"; LSDVC not on CRAN; pcpanel not on CRAN; no smearing package"
+ },
+ "power_iv": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "power_rct": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "power twomeans",
+  "worst": null,
+  "compares": "Known-sd and t versions.",
+  "evidence": "tests/test_r6_open_items.py; tests/reference_parity/test_effect_size_power_ttest_parity.py"
+ },
+ "power_two_proportions": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "power twoproportions",
+  "worst": null,
+  "compares": "Chi-squared version; Wald version is a formula variant.",
+  "evidence": "tests/test_r6_open_items.py::test_power_two_proportions_chi2_matches_stata"
+ },
+ "pp_fit": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "ppi_mean": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Prediction-powered inference and text: no Stata implementation of the same estimand found.",
+  "searched": "search \"prediction-powered\" returned nothing; st0050 covers regression calibration only (recorded in the ledger)"
+ },
+ "ppi_ols": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Prediction-powered inference and text: no Stata implementation of the same estimand found.",
+  "searched": "search \"prediction-powered\" returned nothing; st0050 covers regression calibration only (recorded in the ledger)"
+ },
+ "principal_strat": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "leebounds",
+  "worst": null,
+  "compares": "SACE bounds equal Stata leebounds; complier effect compared with R ivreg.",
+  "evidence": "tests/reference_parity/test_teffects_R_parity.py"
+ },
+ "private_info_bound": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Published programs without a port: no R implementation of the same estimand found.",
+  "searched": "CRAN title search (bunching, few treated, adverse selection, propensity blocks, front door)"
+ },
+ "prnd_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "probability_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "proximal_regression": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Proximal inference, surrogates and mediation variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"negative control proximal\", \"principal stratification\"; no module found, and \"mediation interventional\" returned nothing"
+ },
+ "ps_blocks": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Published programs without a port: no R implementation of the same estimand found.",
+  "searched": "CRAN title search (bunching, few treated, adverse selection, propensity blocks, front door)"
+ },
+ "ps_select": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Published programs without a port: no R implementation of the same estimand found.",
+  "searched": "CRAN title search (bunching, few treated, adverse selection, propensity blocks, front door)"
+ },
+ "psis": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "qqsynth": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
+ },
+ "qte": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "ivqte",
+  "worst": null,
+  "compares": "Firpo unconditional QTE with Stata's weights. User-written, from Stata Journal, not the SSC archive.",
+  "evidence": "tests/reference_parity/test_firpo_qte_parity.py; tests/reference_parity/test_ivqte_parity.py"
+ },
+ "qte_hd_panel": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+ },
+ "quadrat_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "quantile_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "raftery_diag": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "rate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "rate_split": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "rcar": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Nonlinear time-series likelihoods: no R implementation of the same estimand found.",
+  "searched": "CRAN title search; NTS::rcAR has a different variance (recorded in the ledger)"
+ },
+ "rd": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "rdrobust",
+  "reason": "Same function object or thin alias/dispatcher of sp.rdrobust; follow its entry."
+ },
+ "rd_interference": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "regress [aw=kernel], vce(robust)",
+  "worst": null,
+  "compares": "Reduced form without neighbours only.",
+  "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rd_interference_two_local_linear_fits"
+ },
+ "rd_lasso": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Regression discontinuity variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"regression discontinuity\" listed no optimised or lasso-covariate design"
+ },
+ "rd_optimized": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Regression discontinuity variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"regression discontinuity\" listed no optimised or lasso-covariate design"
+ },
+ "rdmc": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "regress [aw=kernel]",
+  "worst": null,
+  "compares": "One-cutoff identity only; the full rdmc command (st0620, installed) is worth running.",
+  "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rdmc_shared_score_is_the_same_local_linear_fit"
+ },
+ "rdrandinf": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdrandinf",
+  "worst": null,
+  "compares": "TSLS branch, embedded Stata numbers.",
+  "evidence": "tests/test_book_rd_practical.py::test_rdrandinf_tsls_vce_hc0_is_stata"
+ },
+ "rdwinselect": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rdwinselect",
+  "worst": null,
+  "compares": "Window sequence and tied scores.",
+  "evidence": "tests/test_book_rd_practical.py; tests/test_book_dec05r2_misc.py"
+ },
+ "recentered_iv": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "reciprocity": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "reconcile": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "reg_var_errors": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "regression_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "relative_risk": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "csi",
+  "worst": null,
+  "compares": "Including zero-cell conventions.",
+  "evidence": "tests/test_r6_open_items.py::test_relative_risk_without_zero_cells_matches_stata"
+ },
+ "replay_correction": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "residual_balance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Balancing weights by optimisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"stable balancing\", \"overlap weights\"; sbw, optweightstat r(601); moremata has a solver but no matching estimator command"
+ },
+ "resit": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no R or Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "rifreg": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rifhdreg",
+  "worst": null,
+  "compares": "Mean, variance, Gini and other statistics.",
+  "evidence": "tests/reference_parity/test_scope_decomposition_parity.py::test_rifreg_statistics_equal_stata"
+ },
+ "ripley": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "rlasso": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rlasso; pdslasso; ivlasso",
+  "worst": null,
+  "compares": "Cluster and fixed-effects versions.",
+  "evidence": "tests/reference_parity/test_cluster_lasso_stata.py; tests/reference_parity/test_rlasso_fe_stata_parity.py"
+ },
+ "rlasso_effect": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rlasso; pdslasso; ivlasso",
+  "worst": null,
+  "compares": "Cluster and fixed-effects versions.",
+  "evidence": "tests/reference_parity/test_cluster_lasso_stata.py; tests/reference_parity/test_rlasso_fe_stata_parity.py"
+ },
+ "rlasso_iv": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "rlasso; pdslasso; ivlasso",
+  "worst": null,
+  "compares": "Cluster and fixed-effects versions.",
+  "evidence": "tests/reference_parity/test_cluster_lasso_stata.py; tests/reference_parity/test_rlasso_fe_stata_parity.py"
+ },
+ "rosenbaum_mstat": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "rosenbaum_stratified": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "rwtest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "sac": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spregress, ml dvarlag() errorlag()",
+  "worst": null,
+  "compares": "Estimates, OIM standard errors and likelihood.",
+  "evidence": "tests/reference_parity/test_spatial_sac_Stata_parity.py::test_sac_matches_spregress_ml"
+ },
+ "sarar_gmm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spregress, gs2sls",
+  "worst": null,
+  "compares": "Joint covariance of the GS2SLS fit.",
+  "evidence": "tests/test_book_mus_spatial.py::test_sarar_gmm_gs2sls_joint_covariance"
+ },
+ "savage_dickey": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "sbw": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Balancing weights by optimisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"stable balancing\", \"overlap weights\"; sbw, optweightstat r(601); moremata has a solver but no matching estimator command"
+ },
+ "schmidt_phillips_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "scm_order": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "score_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "sdem": {
+  "side": "R",
+  "status": "compared",
+  "reference": "spatialreg::errorsarlm(Durbin=TRUE)",
+  "worst": null,
+  "compares": "Expected-information errors, embedded R numbers.",
+  "evidence": "tests/test_book_dec08_spatial.py::test_sdem_eim_matches_spatialreg_and_default_stays_oim"
+ },
+ "select_pci_proxies": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal discovery and graph algebra: no Stata implementation of the same estimand found.",
+  "searched": "SSC dag only simulates from a graph; ssc describe pcalg, tetrad, dagitty, causaldiscovery r(601); search \"directed acyclic graph\""
+ },
+ "semiparametric_bayes": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "series": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "npregress series",
+  "worst": null,
+  "compares": "Knots and CV criterion.",
+  "evidence": "tests/test_b6_spatialnp_series_knots.py::test_pctile_knots_match_stata"
+ },
+ "sharp_ope_unobserved": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "signrank": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stats::wilcox.test(paired=TRUE)",
+  "worst": null,
+  "compares": "Continuity-corrected p-value.",
+  "evidence": "tests/test_book_dec08_rank.py::TestSignrankCorrection::test_correction_matches_r"
+ },
+ "silverman_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonparametric tests and kernel regression of the np family: no Stata implementation of the same estimand found.",
+  "searched": "search \"nonparametric kernel conditional density\", \"critical bandwidth\"; npregress has no such test"
+ },
+ "sl_importance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "sl_screener": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "smc_filter": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "smooth_spline": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "smoothed_gph": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "snaft": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Dynamic treatment regimes and structural nested models: no Stata implementation of the same estimand found.",
+  "searched": "search \"dynamic treatment\", \"g-estimation\", \"structural nested\"; dtrreg, qlearn, snmm r(601); st0014 stgest is for survival times only"
+ },
+ "snet": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no R or Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "snips": {
+  "side": "R and Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no R or Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "snmm": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Dynamic treatment regimes and structural nested models: no Stata implementation of the same estimand found.",
+  "searched": "search \"dynamic treatment\", \"g-estimation\", \"structural nested\"; dtrreg, qlearn, snmm r(601); st0014 stgest is for survival times only"
+ },
+ "sobol_indices": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Experimental design and computer experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal design\", \"factorial design\", \"kriging\"; dopt, optex, factorial, morris, sobol, lhs r(601); SSC doptimal is for dose ranging only"
+ },
+ "spatial_gini": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "spatial_iv": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "spivregress",
+  "worst": null,
+  "compares": "Spectral-normalised W.",
+  "evidence": "tests/test_b6_spatialnp_spatial_iv.py::test_spivregress_spectral_W_matches_stata"
+ },
+ "spatial_treatment": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
+ },
+ "split_data": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "staggered_synth": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
+ },
+ "stl": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "stochvol": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "State-space control and filtering by simulation: no Stata implementation of the same estimand found.",
+  "searched": "sspace has constant-variance filters only; hmm, markovchain, dynmarkov r(601); search \"hidden markov\" empty"
+ },
+ "stoned": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Frontier models without a Stata version: no Stata implementation of the same estimand found.",
+  "searched": "search \"data envelopment\", \"stochastic nonparametric\"; stoned, lcfrontier, metafrontier r(601); malmq2 is DEA based"
+ },
+ "structural_mdp": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "survival_forest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "survival_tmle": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "svec": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "svyglm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "svy: regress / logit",
+  "worst": null,
+  "compares": "Linearised and replicate designs, zero weights.",
+  "evidence": "tests/reference_parity/test_survey_replicate_parity.py; tests/test_book_dec05_multilevel.py"
+ },
+ "svymean": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "svy: mean",
+  "worst": null,
+  "compares": "Linearised and replicate designs.",
+  "evidence": "tests/reference_parity/test_survey_replicate_parity.py::test_regress_logit_mean_match_stata"
+ },
+ "switchback": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "switchback_design": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Reinforcement learning, bandits and off-policy evaluation: no Stata implementation of the same estimand found.",
+  "searched": "search \"policy learning\" (opl, policytree call econml or do empirical welfare maximisation only)"
+ },
+ "synth_ttest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Synthetic control variants: no Stata implementation of the same estimand found.",
+  "searched": "search \"synthetic control\", \"distributional synthetic\"; scul, npsynth, synth2 and allsynth are different estimators"
+ },
+ "tF_adjustment": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "tF_critical_value": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "tail_dependence": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "tar_simulate": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "tar_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "fixest (Wald on fepois / feglm)",
+  "worst": null,
+  "compares": "Absorbed GLM fits only; lm fits could use multcomp or car.",
+  "evidence": "tests/reference_parity/test_scope_post_parity.py::test_absorbed_glm_uses_the_normal_reference"
+ },
+ "test_calibration": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "calibration_test",
+  "reason": "Same function object or thin alias of sp.calibration_test; follow its entry."
+ },
+ "text_treatment_effect": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Prediction-powered inference and text: no Stata implementation of the same estimand found.",
+  "searched": "search \"prediction-powered\" returned nothing; st0050 covers regression calibration only (recorded in the ledger)"
+ },
+ "three_sls": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "reg3",
+  "worst": null,
+  "compares": "With and without constraints.",
+  "evidence": "tests/reference_parity/test_system_gmm_parity.py::test_three_sls_constraints_equal_stata_reg3"
+ },
+ "tighten_blocks": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "tmle_shift": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Targeted learning: no Stata implementation of the same estimand found.",
+  "searched": "search \"targeted maximum\": SSC eltmle is single time point with its own learner library; ltmle, ctmle r(601)"
+ },
+ "topic_model": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Machine learning tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"association rules\" empty, \"neural network\" (SSC brain is random and has no fixed-start option), \"partial least squares\" (SSC pls builds composites), \"generalized additive\" (SSC gam needs a Windows executable)"
+ },
+ "transport_generalize": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Transport and generalisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"transportability\" returned nothing"
+ },
+ "transport_weights_fn": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Transport and generalisation: no Stata implementation of the same estimand found.",
+  "searched": "search \"transportability\" returned nothing"
+ },
+ "truncated_product": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "ts_features": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "tsay_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "tssmooth": {
+  "side": "R",
+  "status": "compared",
+  "reference": "stats::HoltWinters",
+  "worst": null,
+  "compares": "Recursion at given smoothing parameters.",
+  "evidence": "tests/reference_parity/test_tssmooth_parity.py::test_hwinters_recursion_matches_r_holtwinters"
+ },
+ "tvar": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "tvecm_test": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "tvp_var_sv": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "two_criteria_match": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "two_stage_interference": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Network statistics and network experiments: no Stata implementation of the same estimand found.",
+  "searched": "search \"network centrality\", \"social network analysis\", \"exposure mapping\", \"interference spillover\"; nwcommands not on SSC and its site did not answer"
+ },
+ "twostep_weakiv": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Instrument tests and weak-IV sets: no R implementation of the same estimand found.",
+  "searched": "CRAN title search for redundancy, weak identification and serial-correlation tests; ivmodel, ivreg, skedastic titles read, no such test"
+ },
+ "uniform_bands": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "value_at_risk": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "summarize; _pctile",
+  "worst": null,
+  "compares": "Normal and historical value at risk.",
+  "evidence": "tests/test_book_dec05r2_risk.py::test_normal_var_matches_r_and_stata"
+ },
+ "var_autocov": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "var_backtest": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Extreme values, copulas and risk: no Stata implementation of the same estimand found.",
+  "searched": "search \"extreme value\", \"copula\", \"value at risk\"; copula, varrisk r(601); none of the listed modules computes these"
+ },
+ "variable_importance": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
+  "searched": "search \"causal forest\": SSC grf and policytree only call Python econml; no grf engine in Stata"
+ },
+ "varma_impute": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Nonlinear and multivariate time-series tools: no Stata implementation of the same estimand found.",
+  "searched": "search \"threshold autoregressive\", \"SETAR\", \"autoregressive conditional duration\", \"seasonal unit root\", \"STL decomposition\", \"lagged regression spectral\", \"spectral coherence\"; tar, setar r(601)"
+ },
+ "vec": {
+  "side": "R",
+  "status": "compared",
+  "reference": "urca::ca.jo; vars::vec2var",
+  "worst": null,
+  "compares": "Forecasts and impulse responses.",
+  "evidence": "tests/reference_parity/test_dynamic_modelling_parity.py::test_vec_forecast_and_irf_match_vars_vec2var"
+ },
+ "waic": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Bayesian models without a Stata command: no Stata implementation of the same estimand found.",
+  "searched": "help bayesian_estimation lists the bayes: prefix commands; search \"bayes factor\", \"horseshoe\", \"changepoint\" returned no matching module; bayesselect not installed in Stata 18"
+ },
+ "weighted_conformal_prediction": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Conformal inference: no Stata implementation of the same estimand found.",
+  "searched": "search \"conformal\" returned only ardlflex; conformal, conformalpred, cfcausal, predint r(601)"
+ },
+ "weighted_rank": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "weighted_rank_power": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Rosenbaum matching design and sensitivity statistics: no Stata implementation of the same estimand found.",
+  "searched": "search \"optimal matching\", \"sensitivity analysis matching\"; optmatch r(601); SSC rsens, sensatt, rbounds and mhbounds compute other statistics"
+ },
+ "wild_cluster_ci_inv": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "boottest",
+  "worst": null,
+  "compares": "Endpoints bracketed against boottest's interval.",
+  "evidence": "tests/reference_parity/test_inference_sens_stata_parity.py::test_boottest_ci_endpoints_are_rejected_values_outside_the_jumps"
+ },
+ "xtintreg": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Latent-variable and treatment ML models: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"endogenous switching\", \"treatment\"; switchSelection covers linear outcomes only"
+ },
+ "xtlsdvc": {
+  "side": "R",
+  "status": "no_reference",
+  "reason": "Panel and quantile commands: no R implementation of the same estimand found.",
+  "searched": "CRAN title search \"bias corrected\", \"dynamic panel\", \"quantile\"; LSDVC not on CRAN; pcpanel not on CRAN; no smearing package"
+ },
+ "xttobit_fe": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Econometric tests without a command: no Stata implementation of the same estimand found.",
+  "searched": "search \"conditional moment test tobit\" (only st0011, archive r(601)), \"Goldfeld Quandt\", \"tF critical\", \"dyadic\", \"test instrument validity\", \"forecast combination\", \"instrumental variable power\"; tobcm, latest r(601)"
+ },
+ "yu_elwert_decompose": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "Fairness and disparity: no Stata implementation of the same estimand found.",
+  "searched": "ssc describe fairness r(601) (recorded in the promotion ledger); search returned nothing"
+ },
+ "zivot_andrews": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "zandrews",
+  "worst": null,
+  "compares": "48 cases including the path of statistics.",
+  "evidence": "tests/reference_parity/test_zivot_andrews_parity.py"
+ }
+}

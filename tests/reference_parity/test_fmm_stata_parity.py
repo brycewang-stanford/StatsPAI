@@ -97,7 +97,7 @@ CASES = {
 
 # (ll, coefficients, SEs) relative tolerances; see the module docstring.
 _DEFAULT = (1e-12, 1e-6, 1e-6)
-_TOL = {"logit2_plain": (1e-9, 1e-5, 2e-5)}
+_TOL = {"logit2_plain": (1e-9, 2e-6, 6e-6)}
 
 
 def _ours(stata_name: str) -> str:
@@ -176,7 +176,7 @@ def test_posterior_prior_and_class_means_by_row(key):
         ]
     )
     assert got.shape == head.shape == (10, 3 * k)
-    tol = 1e-5 if key == "logit2_plain" else 1e-6
+    tol = 3e-6 if key == "logit2_plain" else 1e-6
     assert np.max(np.abs(got - head) / np.maximum(np.abs(head), 1e-3)) <= tol
 
 
@@ -189,6 +189,18 @@ def test_logit_likelihood_equals_stata_hand_computation(key):
     assert abs(res.loglik - ref["ll_manual"]) <= 1e-12 * abs(ref["ll_manual"])
     # e(ll) is the larger one: fmm's logit density is inflated, not ours deflated
     assert 0.0 < ref["ll"] - ref["ll_manual"] < 1e-6
+
+
+def test_logit_mixture_equals_the_likelihood_written_out_in_mlexp():
+    """Stata's mlexp, given the mixture likelihood and its derivatives, lands
+    on our estimates and standard errors; ``fmm`` is 1.2e-6 / 5.4e-6 from
+    both, being the maximum of its inflated logit density."""
+    ref = pd.read_csv(_FIX / "fmm_logit_mlexp_Stata.csv", index_col="name")
+    res = _fit("logit2_plain")
+    free = ref.drop("ll")
+    assert res.loglik == pytest.approx(ref.b["ll"], rel=1e-14)
+    assert _rel(res.params[free.index], free.b) <= 1e-10
+    assert _rel(res.std_errors[free.index], free.se) <= 2e-7
 
 
 def test_frequency_weights_count_in_n():

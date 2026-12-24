@@ -49,11 +49,12 @@ program define _wmat
     file write `fh' "]}"
 end
 
+global TOL "tolerance(1e-10) ltolerance(1e-13)"
 capture program drop _case
 program define _case
     * _case fh key "command" ["margins 1" "margins 2"] ; pred list in $PRED
     args fh key cmd m1 m2
-    `cmd' nrtolerance(1e-12) tolerance(1e-10) ltolerance(1e-13)
+    `cmd' nrtolerance(1e-12) $TOL
     assert e(converged) == 1
     tempname B V S
     matrix `B' = e(b)
@@ -135,6 +136,9 @@ _case `fh' lc_mixed "gsem (k1 <- x, poisson) (y2 <- x), lclass(C 2) lcinvariant(
 * ------------------------------------------------------------ SSC mtreatreg
 * simulated maximum likelihood with 50 Halton draws; base category 2 (its
 * default, the most frequent)
+* one more Newton step than the criteria above ask for: without it the
+* standard errors of ssc_negbin2 are off in the sixth digit
+global TOL "tolerance(1e-14) ltolerance(1e-16)"
 local M "mtreat(m = x z w) simulationdraws(50)"
 _case `fh' ssc_negbin2 "mtreatreg visits x, `M' density(negbin2)"
 _case `fh' ssc_gamma "mtreatreg cost x, `M' density(gamma) vce(robust)"

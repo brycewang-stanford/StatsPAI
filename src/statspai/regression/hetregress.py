@@ -255,7 +255,9 @@ def hetregress(
         variance equation (``lnsigma2:z1``, ..., ``lnsigma2:Intercept``).
         ``model_info['het_test']`` is the test of ``g = 0`` (slopes of
         the variance equation) Stata prints: LR after ML with the
-        default covariance, Wald otherwise. ``model_info['wald']`` is
+        default covariance, Wald otherwise; after ML
+        ``model_info['het_test_wald']`` is the Wald form with any
+        covariance (Stata's ``waldhet``). ``model_info['wald']`` is
         the Wald test of the mean slopes. ``predict(data, what=)``:
         ``'xb'`` (default) or ``'sigma'`` (Stata's ``predict, sigma``).
 
@@ -391,6 +393,14 @@ def hetregress(
     rss = float(e @ e)
     ll0 = -0.5 * n * (np.log(2.0 * np.pi) + np.log(rss / n) + 1.0)
     wald, wald_df = _wald(theta, V, range(n_slopes))
+    hw, hdf = _wald(theta, V, range(kx, kx + kz - 1))
+    het_wald = {
+        "type": "Wald",
+        "chi2": hw,
+        "df": hdf,
+        "p_value": float(stats.chi2.sf(hw, hdf)),
+    }
+    het_test: Dict[str, Any] = het_wald
     if kind == "nonrobust":
         lr = 2.0 * (ll - ll0)
         het_test = {
@@ -399,14 +409,6 @@ def hetregress(
             "df": kz - 1,
             "p_value": float(stats.chi2.sf(lr, kz - 1)),
         }
-    else:
-        hw, hdf = _wald(theta, V, range(kx, kx + kz - 1))
-        het_test = {
-            "type": "Wald",
-            "chi2": hw,
-            "df": hdf,
-            "p_value": float(stats.chi2.sf(hw, hdf)),
-        }
     info = {
         "model_type": "Heteroskedastic linear regression",
         "method": "ml",
@@ -414,6 +416,7 @@ def hetregress(
         "gradient_norm": gnorm,
         "n_iter": n_iter,
         "het_test": het_test,
+        "het_test_wald": het_wald,
         "ll_homoskedastic": ll0,
         "wald": {
             "chi2": wald,
@@ -502,7 +505,8 @@ def hetprobit(
         Index coefficients then ``lnsigma:z1``, ...;
         ``model_info['het_test']`` is the LR test of ``g = 0`` against the
         probit (Wald with a robust or cluster covariance), as Stata prints
-        under the table; ``model_info['ll_probit']`` the probit
+        under the table; ``model_info['het_test_wald']`` its Wald form
+        (Stata's ``waldhet``); ``model_info['ll_probit']`` the probit
         log-likelihood. ``predict(data, what=)``: ``'pr'`` (default),
         ``'xb'`` or ``'sigma'``.
 
@@ -561,6 +565,14 @@ def hetprobit(
     cl = df[cluster].to_numpy() if cluster else None
     V = _vcov(H, scores, kind, cl)
     wald, wald_df = _wald(t_hat, V, range(n_slopes))
+    hw, hdf = _wald(t_hat, V, range(kx, kx + kz))
+    het_wald = {
+        "type": "Wald",
+        "chi2": hw,
+        "df": hdf,
+        "p_value": float(stats.chi2.sf(hw, hdf)),
+    }
+    het_test: Dict[str, Any] = het_wald
     if kind == "nonrobust":
         lr = 2.0 * (ll - ll0)
         het_test = {
@@ -568,14 +580,6 @@ def hetprobit(
             "chi2": lr,
             "df": kz,
             "p_value": float(stats.chi2.sf(lr, kz)),
-        }
-    else:
-        hw, hdf = _wald(t_hat, V, range(kx, kx + kz))
-        het_test = {
-            "type": "Wald",
-            "chi2": hw,
-            "df": hdf,
-            "p_value": float(stats.chi2.sf(hw, hdf)),
         }
     if not ok0:
         warnings.warn(
@@ -590,6 +594,7 @@ def hetprobit(
         "gradient_norm": gnorm,
         "n_iter": n_iter,
         "het_test": het_test,
+        "het_test_wald": het_wald,
         "ll_probit": ll0,
         "wald": {
             "chi2": wald,

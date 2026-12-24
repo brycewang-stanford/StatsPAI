@@ -36,6 +36,11 @@ import statspai as sp
 from statspai.mcmc._workflow import weakly_informative_prior
 from statspai.regression.glm import RobitLink
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(logit=None, probit=None, poisson=None, nbreg=None, glm=None)
+
 FIXTURE = Path(__file__).parent / "_fixtures" / "regression_stories_R.json"
 
 

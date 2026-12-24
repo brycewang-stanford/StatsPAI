@@ -539,11 +539,14 @@ def richardson_hessian(
     The first uses the per-coordinate steps of
     :func:`curvature_scaled_steps`.  If that pilot ``H1 = C C'`` is
     positive definite, the second differences ``g(z) = f(x + C^{-T} z)``,
-    whose Hessian is close to the identity, with step 0.02 in every
-    direction, and maps back with ``H = C H_z C'``.  The whitening matters
-    when regressors are collinear with the constant (log inputs near 11):
-    the inverse Hessian then amplifies coordinate-wise errors by the
-    condition number, and SEs from the pilot alone are 1e-6 to 5e-6 off.
+    whose Hessian is close to the identity, with steps of 0.0125, 0.025
+    and 0.05 in every direction (the third level removes the O(h^4) term,
+    which was 1.3e-5 of the SE of ``mu`` in a truncated-normal panel model
+    and 2e-4 in a flat inefficiency-effects model), and maps back with
+    ``H = C H_z C'``.  The whitening matters when regressors are collinear
+    with the constant (log inputs near 11): the inverse Hessian then
+    amplifies coordinate-wise errors by the condition number, and SEs from
+    the pilot alone are 1e-6 to 5e-6 off.
 
     Until 2026-12 this used one absolute step ``h = 1e-3`` for every
     parameter, which left a truncation error of 27% in the slope SEs of a
@@ -568,7 +571,10 @@ def richardson_hessian(
     def g(z: np.ndarray) -> float:
         return f(x + A @ z)
 
-    Hz = _richardson(g, np.zeros(x.size), 2e-2)
+    zero = np.zeros(x.size)
+    h = 1.25e-2
+    fine, coarse = _richardson(g, zero, h), _richardson(g, zero, 2.0 * h)
+    Hz = (16.0 * fine - coarse) / 15.0
     # The pilot already makes Hz close to the identity.  A large departure
     # means the pilot was not a usable local quadratic (a parameter on the
     # boundary, e.g. sigma_u -> 0, where the whitened steps reach the

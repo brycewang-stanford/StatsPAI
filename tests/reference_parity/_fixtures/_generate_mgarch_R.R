@@ -53,6 +53,7 @@ gf <- gogarchfit(gogarchspec(mean.model = list(model = "constant"),
 put("rm_gogarch", "A", gf@mfit$A); put("rm_gogarch", "U", gf@mfit$U)
 put("rm_gogarch", "b", coef(gf)); put("rm_gogarch", "ll", likelihood(gf))
 paths("rm_gogarch", rcov(gf))
+put("rm_gogarch", "factor_mean", colMeans(gf@mfit$Y))
 gc <- gogarchforecast(gf, n.ahead = 5)
 put("rm_gogarch", "fc", sapply(c(1, 2, 5), function(h) low(rcov(gc)[[1]][, , h])))
 
@@ -69,6 +70,10 @@ S <- flat(ch$Sigma.t); nc <- dim(S)[3]
 put("mts_chol", "H", sapply(c(1, 2, 50, nc), function(t) low(S[, , t])))
 put("mts_chol", "bt", ch$bt[c(1, 2, 50, nrow(ch$bt)), ])
 put("mts_chol", "betat", ch$betat[c(1, 2, 50, nrow(ch$betat)), ])
+# the component GARCH fits behind it (fGarch), to locate where they stopped
+for (i in 1:3) put("mts_chol", "b", quiet(suppressWarnings(fGarch::garchFit(
+  ~garch(1, 1), data = ch$bt[, i], include.mean = FALSE, trace = FALSE)))@fit$par)
+put("mts_chol", "vol", ch$Vol[c(1, 2, 50, nrow(ch$Vol)), ])
 pre <- quiet(dccPre(Y, include.mean = TRUE, p = 0))
 put("mts_pre", "b", t(pre$est)); put("mts_pre", "se", t(pre$se.coef))
 z <- pre$sresi

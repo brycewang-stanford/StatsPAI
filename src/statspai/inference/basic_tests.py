@@ -531,7 +531,7 @@ def swilk(
     pandas.DataFrame
         Indexed by variable, with ``n``, ``W``, ``V`` (Royston's index of
         departure from normality, 1 at the median of its null
-        distribution; reported for ``n >= 12``), ``z`` and ``pvalue``.
+        distribution), ``z`` and ``pvalue``.
 
     Raises
     ------
@@ -598,7 +598,7 @@ def swilk(
             mu = 0.5440 - 0.39978 * n + 0.025054 * n**2 - 0.0006714 * n**3
             sigma = np.exp(1.3822 - 0.77857 * n + 0.062767 * n**2 - 0.0020322 * n**3)
             z = (-np.log(gamma - np.log(1 - w)) - mu) / sigma
-            v = np.nan
+            v = (1 - w) / np.exp(gamma - np.exp(-mu))
         rows[name] = {
             "n": int(n),
             "W": w,

@@ -22,6 +22,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 STATA = json.loads((_FIX / "iv_small_Stata.json").read_text(encoding="utf-8"))
 
@@ -56,8 +61,8 @@ def test_matches_ivregress(data, method, vce, small):
 def test_small_false_rejects_what_ivregress_does_not_define(data):
     with pytest.raises(sp.MethodIncompatibility, match="HC3"):
         sp.iv("y ~ w + (x ~ z)", data=data, robust="hc3", small=False)
-    with pytest.raises(sp.MethodIncompatibility, match="2SLS, LIML and GMM"):
-        sp.iv("y ~ w + (x ~ z)", data=data, method="fuller", small=False)
+    with pytest.raises(sp.MethodIncompatibility, match="2SLS, LIML, Fuller and GMM"):
+        sp.iv("y ~ w + (x ~ z)", data=data, method="jive", small=False)
     with pytest.raises(sp.MethodIncompatibility, match="absorb"):
         sp.iv("y ~ w + (x ~ z)", data=data, absorb="firm", small=False)
     with pytest.raises(sp.MethodIncompatibility, match="small"):

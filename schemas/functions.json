@@ -49,6 +49,14 @@
           "type": "string",
           "x-statspai-source": "signature"
         },
+        "convention": {
+          "description": "With vce='cr2' / 'cr3': the form of the variance where Stata and R clubSandwich differ. 'stata' scales CR3 by (G-1)/G, as vce(jackknife, cluster(g) mse); 'clubsandwich' uses the symmetric Pustejovsky-Tipton adjustment for weighted CR2 (inverse_var = TRUE)",
+          "enum": [
+            "stata",
+            "clubsandwich"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "pandas DataFrame with variables",
           "type": "object",
@@ -214,6 +222,14 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 't' (t(G_min-1) when clustered, as ivreg2 small, ivreghdfe and fixest) or 'normal'. Default: t; the normal under small=False",
+          "enum": [
+            "t",
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "pandas DataFrame",
           "type": "object",
@@ -328,6 +344,11 @@
           "default": "drop",
           "description": "Rows with a missing value in a used column (outcome, regressors, weights, cluster): 'drop' deletes them listwise and reports the count; 'raise' refuses the data with DataInsufficient naming each column and its count. A dict sets the rule per role, e.g. {'response': 'raise', 'predictors': 'drop'}: 'response' is the outcome, 'predictors' every other used column (weights and cluster included); a role left out is 'drop'"
         },
+        "psd_correct": {
+          "default": true,
+          "description": "Multiway clustering: set the negative eigenvalues of the inclusion-exclusion matrix to zero (fixest, reghdfe). False reports the raw matrix, as Stata ivreg2; a negative variance is then a missing standard error",
+          "type": "boolean"
+        },
         "robust": {
           "default": "nonrobust",
           "description": "Standard error type",
@@ -382,6 +403,11 @@
     "name": "ivreg",
     "parameters": {
       "properties": {
+        "absorb": {
+          "description": "Fixed effects to partial out (ivreghdfe); see sp.iv",
+          "type": "string",
+          "x-statspai-role": "columns"
+        },
         "augmented_diagnostics": {
           "default": true,
           "description": "Attach the weak-identification statistics sp.iv reports to result.diagnostics: Kleibergen-Paap rk LM and Wald F (ivreg2 idstat / rkf), the Sanderson-Windmeijer F with several endogenous regressors, the Montiel Olea-Pflueger effective F with one (weakivtest). The fit is unchanged",
@@ -407,6 +433,14 @@
           "type": "string",
           "x-statspai-source": "signature"
         },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 't' (t(G_min-1) when clustered, as ivreg2 small, ivreghdfe and fixest) or 'normal'. Default: t; the normal under small=False",
+          "enum": [
+            "t",
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "pandas DataFrame",
           "type": "object",
@@ -416,6 +450,11 @@
           "description": "IV formula: 'y ~ (endog ~ instruments) + exog'",
           "type": "string",
           "x-statspai-role": "formula"
+        },
+        "fuller_alpha": {
+          "default": 1.0,
+          "description": "Fuller constant (method='fuller' only)",
+          "type": "number"
         },
         "hac_kernel": {
           "default": "bartlett",
@@ -464,6 +503,10 @@
           ],
           "default": "drop",
           "description": "Rows with a missing value in a used column (outcome, regressors, weights, cluster): 'drop' deletes them listwise and reports the count; 'raise' refuses the data with DataInsufficient naming each column and its count. A dict sets the rule per role, e.g. {'response': 'raise', 'predictors': 'drop'}: 'response' is the outcome, 'predictors' every other used column (weights and cluster included); a role left out is 'drop'"
+        },
+        "psd_correct": {
+          "description": "Multiway clustering: set the negative eigenvalues of the matrix to zero (fixest, sp.iv). Default False with two cluster variables: the raw matrix, as ivreg2",
+          "type": "boolean"
         },
         "robust": {
           "default": "nonrobust",
@@ -642,6 +685,14 @@
           "description": "method='ml' only: cluster column (vce(cluster c))",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 'normal' (default; Stata heckman) or 't' (R sampleSelection: N minus the number of parameters)",
+          "enum": [
+            "normal",
+            "t"
+          ],
+          "type": "string"
         },
         "data": {
           "description": "pandas DataFrame containing the variables used by the estimator.",
@@ -960,6 +1011,14 @@
           "description": "Cluster column (vce(cluster c))",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 'normal' (default; R censReg, AER) or 't' (Stata tobit: N minus the number of slopes)",
+          "enum": [
+            "normal",
+            "t"
+          ],
+          "type": "string"
         },
         "data": {
           "description": "pandas DataFrame containing the variables used by the estimator.",
@@ -1606,6 +1665,15 @@
           "type": "string",
           "x-statspai-role": "formula"
         },
+        "information": {
+          "default": "observed",
+          "description": "Information matrix of the standard errors: 'observed' is the joint one of the coefficients and the dispersion (Stata nbreg); 'expected' is block diagonal, the standard errors of R MASS::glm.nb (dispersion='mean' only)",
+          "enum": [
+            "observed",
+            "expected"
+          ],
+          "type": "string"
+        },
         "irr": {
           "default": false,
           "description": "Report incidence-rate ratios",
@@ -2125,6 +2193,14 @@
           "default": true,
           "description": "HC1 heteroskedasticity-robust standard errors.",
           "type": "boolean"
+        },
+        "ssc": {
+          "description": "Divisor of the influence-function variance of method='dr' / 'reg' / 'ipw': 'n' units, or 'n-1' as R triplediff with two periods. Either value asks for the analytic standard error.",
+          "enum": [
+            "n",
+            "n-1"
+          ],
+          "type": "string"
         },
         "subgroup": {
           "description": "Binary affected-subgroup indicator (1=affected, 0=unaffected)",
@@ -3221,6 +3297,16 @@
             "IV-type",
             "ATE",
             "ATTE"
+          ],
+          "type": "string"
+        },
+        "se_aggregation": {
+          "default": "median",
+          "description": "How the standard errors of n_rep > 1 repetitions are combined: 'median' (median of se_r^2 + dev_r^2), 'doubleml_r' (the number of R DoubleML) or 'doubleml_py' (Python DoubleML's median upper bound).",
+          "enum": [
+            "median",
+            "doubleml_r",
+            "doubleml_py"
           ],
           "type": "string"
         },
@@ -6591,9 +6677,8 @@
           "type": "integer"
         },
         "n_seasons": {
-          "description": "Accepted for API compatibility but not used by either method: there is no seasonal component (``CausalImpact``'s ``nseasons`` is not implemented); a value > 1 warns.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "description": "bsts only: seasons per cycle, e.g. 7 for a weekly pattern in daily data (CausalImpact nseasons).",
+          "type": "integer"
         },
         "niter": {
           "default": 1000,
@@ -6604,6 +6689,11 @@
           "default": 0.01,
           "description": "bsts only: prior guess of the local-level innovation sd in pre-period sds of y (CausalImpact prior.level.sd).",
           "type": "number"
+        },
+        "season_duration": {
+          "default": 1,
+          "description": "bsts only: periods per season (CausalImpact season.duration).",
+          "type": "integer"
         },
         "seed": {
           "default": 0,
@@ -7968,6 +8058,11 @@
           "type": "string",
           "x-statspai-role": "formula"
         },
+        "id": {
+          "description": "Panel unit; windows run within each unit (needs time)",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
         "recursive": {
           "default": false,
           "description": "Keep the start fixed and let the sample grow",
@@ -7977,6 +8072,11 @@
           "default": 1,
           "description": "Rows between window ends",
           "type": "integer"
+        },
+        "time": {
+          "description": "Integer period column: windows are then spans of periods (Stata rolling after tsset), not counts of rows",
+          "type": "string",
+          "x-statspai-role": "column"
         },
         "vce": {
           "default": "nonrobust",
@@ -9154,6 +9254,15 @@
           "description": "Replications",
           "type": "integer"
         },
+        "quantile_type": {
+          "default": 7,
+          "description": "Quantile of the percentile limits: 7 interpolates, 2 as Stata",
+          "enum": [
+            7,
+            2
+          ],
+          "type": "integer"
+        },
         "seed": {
           "description": "Resampling seed",
           "type": "integer"
@@ -9661,7 +9770,7 @@
     }
   },
   {
-    "description": "Benchmark forecasting methods: mean, naive (random walk), seasonal naive and drift, with normal or bootstrapped prediction intervals. The yardstick any forecasting model has to beat out of sample. R forecast::meanf / naive / snaive / rwf(drift=TRUE); statsforecast HistoricAverage / Naive / SeasonalNaive / RandomWalkWithDrift. Validation: certified parity evidence.",
+    "description": "Benchmark forecasting methods: mean, naive (random walk), seasonal naive and drift, with normal (mean method: Student-t) or bootstrapped prediction intervals. The yardstick any forecasting model has to beat out of sample. R forecast::meanf / naive / snaive / rwf(drift=TRUE); statsforecast HistoricAverage / Naive / SeasonalNaive / RandomWalkWithDrift. Validation: certified parity evidence.",
     "name": "simple_forecast",
     "parameters": {
       "properties": {
@@ -10614,6 +10723,11 @@
           "description": "Panel identifier",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "small_sample": {
+          "default": true,
+          "description": "Small-sample factor of the clustered variance (Stata); False as R plm",
+          "type": "boolean"
         },
         "vce": {
           "description": "Stata-style standard-error request (vce(...) grammar). Accepted here: 'cluster <column>' (equivalently cluster=<column>). Any other kind raises. Omitting it gives the default: panel-unit clustered standard errors.",
@@ -12901,7 +13015,7 @@
           "x-statspai-source": "signature"
         },
         "horizon": {
-          "description": "Administrative end of follow-up ``K`` (120 months in the book).",
+          "description": "Administrative end of follow-up ``K`` (120 months in the book), or the column that holds it when subjects entered at different dates. It must be known for everyone, the deaths included.",
           "type": "number",
           "x-statspai-source": "signature"
         },
@@ -13316,6 +13430,16 @@
           "default": 2,
           "description": "power parameter (float).",
           "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "variance": {
+          "default": "full",
+          "description": "Sample the long-run variance is estimated on. ``'full'`` is one variance from the whole out-of-sample period, as in Giacomini and Rossi's statistic. ``'window'`` re-estimates it inside every window, so each point is that window's Diebold-Mariano statistic (Stata ``giacross``); ``lrvar`` is then the array of window variances.",
+          "enum": [
+            "full",
+            "window"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "window": {
@@ -14706,7 +14830,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "``coh_lower`` / ``coh_upper`` form a pointwise ``1 - alpha`` interval for the squared coherence (Fisher's z on the coherence, variance ``1 / df``, as R's ``plot.spec.coherency``).",
+          "description": "``coh_lower`` / ``coh_upper`` form a pointwise ``1 - alpha`` interval for the squared coherence (Fisher's z on the coherence, variance ``1 / df``, as R's ``plot.spec.coherency``). ``phase_lower`` / ``phase_upper``: the same for the phase.",
           "type": "number",
           "x-statspai-source": "signature"
         },
@@ -15186,6 +15310,15 @@
           "x-statspai-role": "dataframe",
           "x-statspai-source": "signature"
         },
+        "estimation_method": {
+          "default": "dr",
+          "description": "With exact_match=False: 'dr' doubly robust, 'ra' regression adjustment alone (what R DIDmultiplegtSTAT reports for the AS).",
+          "enum": [
+            "dr",
+            "ra"
+          ],
+          "type": "string"
+        },
         "estimator": {
           "anyOf": [
             {
@@ -15248,7 +15381,7 @@
         },
         "se_scale": {
           "default": "panel",
-          "description": "'panel': Stata's scale, too large by panel units / units used when some units of a period are unused (missing rows, placebos). 'sample': standard errors that match the sampling variation.",
+          "description": "'panel': Stata's scale, too large by panel units / units used when some units of a period are unused (missing rows, placebos). 'sample': standard errors that match the sampling variation (R DIDmultiplegtSTAT).",
           "enum": [
             "panel",
             "sample"
@@ -15791,10 +15924,18 @@
     "name": "fitstat",
     "parameters": {
       "properties": {
+        "mz_divisor": {
+          "default": "n-1",
+          "description": "Divisor of Var(x'b) in the McKelvey-Zavoina R2: 'n-1' (SPost13) or 'n' (R DescTools::PseudoR2)",
+          "enum": [
+            "n-1",
+            "n"
+          ],
+          "type": "string"
+        },
         "result": {
-          "description": "From ``sp.logit``, ``sp.probit``, ``sp.ologit``, ``sp.oprobit``, ``sp.mlogit``, ``sp.poisson``, ``sp.nbreg``, ``sp.zip_model``, ``sp.zinb``, ``sp.hurdle``, ``sp.tpoisson``, ``sp.tnbreg`` or ``sp.tobit``; other results work when they store the model and intercept-only log-likelihoods (``model_info['ll']`` / ``'ll_null'`` or ``'log_likelihood'`` / ``'log_likelihood_0'``), giving the likelihood-based measures.",
-          "type": "string",
-          "x-statspai-source": "signature"
+          "description": "Fitted ML model",
+          "type": "string"
         }
       },
       "required": [
@@ -16261,6 +16402,12 @@
           "type": "string",
           "x-statspai-source": "signature"
         },
+        "shape_grid": {
+          "default": 51,
+          "description": "Number of equally spaced values of ``u`` in [0, 1] at which ``bounds_outcome`` and ``decreasing_mte`` are imposed. Raise it when ``basis_degree`` is 3 or more; the error of the bounds falls with the square of the spacing.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
         "target": {
           "default": "ate",
           "description": "target parameter (str).",
@@ -16673,7 +16820,7 @@
     "parameters": {
       "properties": {
         "result": {
-          "description": "A fit from :func:`statspai.poisson`, :func:`statspai.nbreg` or :func:`statspai.glm` with ``family='poisson'``, without weights.",
+          "description": "A fit from :func:`statspai.poisson`, :func:`statspai.nbreg`, :func:`statspai.glm` with ``family='poisson'``, :func:`statspai.zip_model`, :func:`statspai.zinb` or :func:`statspai.hurdle`, without weights.",
           "type": "string",
           "x-statspai-source": "signature"
         },
@@ -17236,6 +17383,12 @@
           "type": "integer",
           "x-statspai-source": "signature"
         },
+        "normalize": {
+          "default": false,
+          "description": "Divide by the variance of the process, so that the density integrates to one. With ``scale='radians'`` that is the parametric spectral density of Stata ``psdensity``.",
+          "type": "boolean",
+          "x-statspai-source": "signature"
+        },
         "scale": {
           "default": "cycles",
           "description": "``'cycles'``: density per cycle per observation, integrating to the variance over ``(-1/2, 1/2]`` (astsa, TSA, R ``spec.ar``). ``'radians'``: density per radian, the former divided by ``2 pi`` (Hamilton, Brockwell and Davis).",
@@ -17366,6 +17519,16 @@
           "default": 24,
           "description": "Largest ``m``.",
           "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "variant": {
+          "default": "mts",
+          "description": "``'mts'`` is the statistic above. ``'ljung_box'`` replaces ``T^2`` by ``T (T + 2)`` and does not centre the series, so it is meant for mean-zero residuals (Stata ``wntstmvq``).",
+          "enum": [
+            "mts",
+            "ljung_box"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "x": {
@@ -21148,6 +21311,24 @@
           "default": "ret",
           "description": "Return column of data",
           "type": "string"
+        },
+        "standardize": {
+          "default": "car",
+          "description": "What Patell, BMP and KP standardise: the CAR, or daily returns as R EventStudy does",
+          "enum": [
+            "car",
+            "daily"
+          ],
+          "type": "string"
+        },
+        "variance": {
+          "default": "forecast",
+          "description": "Variance of a CAR: 'forecast' error (with the error of the estimated coefficients), or the rules of Stata's 'estudy'",
+          "enum": [
+            "forecast",
+            "estudy"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -22877,6 +23058,16 @@
           "type": "number",
           "x-statspai-source": "signature"
         },
+        "quantile_type": {
+          "default": 7,
+          "description": "Quantile rule of the interval limits: 7 interpolates (numpy), 6 is the order statistic of R boot::boot.ci, 2 that of Stata bootstrap",
+          "enum": [
+            7,
+            6,
+            2
+          ],
+          "type": "integer"
+        },
         "return_indices": {
           "default": false,
           "description": "Keep the row positions of every replicate: ``result.indices`` (a scalar statistic) or ``model_info['indices']`` (a vector one), one row per replicate in ``boot_distribution``, failed replicates excluded. Row resampling only.",
@@ -23763,6 +23954,11 @@
         "robust": {
           "default": false,
           "description": "HC0 heteroskedasticity-robust variances (ivmediate vce(robust)); default is homoskedastic with e'e/n",
+          "type": "boolean"
+        },
+        "small": {
+          "default": false,
+          "description": "Finite-sample factors equation by equation, as R ivreg / sandwich and Stata ivregress, small; ivmediate has none",
           "type": "boolean"
         },
         "treat": {
@@ -25272,6 +25468,15 @@
           "description": "d parameter (float).",
           "type": "number"
         },
+        "ddof": {
+          "default": 0,
+          "description": "1 multiplies the variance of the 'estimated' interval by N / (N - 1), as Stata punaf, vce(unconditional)",
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        },
         "prevalence": {
           "default": "estimated",
           "description": "'estimated': exposure prevalence estimated from the table (one random sample), its sampling error enters the PAF interval. 'fixed': exposure groups sampled with fixed sizes.",
@@ -25312,6 +25517,16 @@
           "enum": [
             "exact",
             "wald"
+          ],
+          "type": "string"
+        },
+        "p_method": {
+          "default": "minlike",
+          "description": "Two-sided rule of the exact test: minlike (R poisson.test), central (Stata iri) or midp",
+          "enum": [
+            "minlike",
+            "central",
+            "midp"
           ],
           "type": "string"
         },
@@ -26439,7 +26654,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "One minus the level of the interval.",
           "type": "number"
         },
         "rater_a": {
@@ -26448,6 +26663,15 @@
         },
         "rater_b": {
           "description": "Same-length sequences of category labels from two raters.",
+          "type": "string"
+        },
+        "test_se": {
+          "default": "asymptotic",
+          "description": "Standard error behind z and the p-value: 'null' is the one under kappa = 0 that Stata kap and R irr::kappa2 use",
+          "enum": [
+            "asymptotic",
+            "null"
+          ],
           "type": "string"
         },
         "weights": {
@@ -29203,6 +29427,10 @@
           "description": "Starting values, or the values used when ``optimize_hyper=False``.",
           "type": "number"
         },
+        "nugget": {
+          "description": "With interpolate=True, the noise variance as a share of the signal variance (1e-6 in R rkriging); the default is 1e-8 times the outcome variance",
+          "type": "number"
+        },
         "optimize_hyper": {
           "default": true,
           "description": "Maximise the marginal likelihood over the hyperparameters.",
@@ -31142,6 +31370,15 @@
           "description": "The series, in time order. With a DataFrame, ``y`` names the column.",
           "type": "object",
           "x-statspai-role": "dataframe"
+        },
+        "line": {
+          "default": "frequency",
+          "description": "Reference line: 2k/n (Stata wntestb) or (k+1)/q (R bartlettB.test)",
+          "enum": [
+            "frequency",
+            "ordinate"
+          ],
+          "type": "string"
         },
         "y": {
           "description": "Column of data",
@@ -33511,6 +33748,15 @@
           "description": "Draws (rows) by parameters (columns)",
           "type": "string"
         },
+        "convention": {
+          "default": "coda",
+          "description": "'stata': ESS, MCSE and quantiles of Stata bayesstats summary",
+          "enum": [
+            "coda",
+            "stata"
+          ],
+          "type": "string"
+        },
         "hpd": {
           "description": "Also report this HPD interval",
           "type": "number"
@@ -33543,6 +33789,15 @@
       "properties": {
         "chain": {
           "description": "Draws, one row per iteration and one column per parameter.",
+          "type": "string"
+        },
+        "convention": {
+          "default": "coda",
+          "description": "'stata' sums the autocorrelations, as Stata bayesstats ess",
+          "enum": [
+            "coda",
+            "stata"
+          ],
           "type": "string"
         }
       },
@@ -35311,6 +35566,14 @@
           "x-canonical": "covariates",
           "x-statspai-role": "columns"
         },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 'normal' (default; Stata did2s) or 't' (R did2s: N - K of the second stage; G - 1 with vce='stage2')",
+          "enum": [
+            "normal",
+            "t"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Long-format panel.",
           "type": "object",
@@ -35671,6 +35934,11 @@
           "default": 0,
           "description": "RNG seed for fold assignment.",
           "type": "integer"
+        },
+        "small": {
+          "default": false,
+          "description": "Multiply the variance by G / (G - 1) (n - 1) / (n - 2), as Stata ddml with clustered errors",
+          "type": "boolean"
         },
         "time": {
           "description": "Time column (required if include_time_fe)",
@@ -37926,6 +38194,15 @@
             "y"
           ],
           "x-canonical": "y"
+        },
+        "vce": {
+          "default": "hc1",
+          "description": "Variance of the outcome and calibration regressions; 'classical' reproduces R mecor's delta standard error",
+          "enum": [
+            "hc1",
+            "classical"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -38956,6 +39233,15 @@
           "description": "method='dr': raise conditional densities of the treatment below this value to it; on the scale of treat / sd(treat), between 0 and 1",
           "type": "number"
         },
+        "density_sd": {
+          "default": "ml",
+          "description": "method='hirano_imbens': residual SD of the treatment model, 'ml' (RSS / n, Stata doseresponse) or 'unbiased' (RSS / (n - k), R causaldrf::hi_est)",
+          "enum": [
+            "ml",
+            "unbiased"
+          ],
+          "type": "string"
+        },
         "dose_range": {
           "description": "(lo, hi) over which to evaluate dose-response",
           "items": {
@@ -39564,6 +39850,11 @@
           "default": 500,
           "description": "Number of bootstrap replications.",
           "type": "integer"
+        },
+        "normalize": {
+          "default": false,
+          "description": "Divide each arm's weighted residuals by the sum of its weights (R PSweight) instead of n (Stata teffects aipw)",
+          "type": "boolean"
         },
         "outcome_model": {
           "default": "gbm",
@@ -40494,6 +40785,11 @@
         "propensity": {
           "description": "Treatment probability: a column or one number; logistic regression if omitted",
           "type": "string"
+        },
+        "small_sample": {
+          "default": false,
+          "description": "Multiply the variance by T / (T - 1), as Stata newey",
+          "type": "boolean"
         },
         "time": {
           "description": "Time column",
@@ -42183,6 +42479,14 @@
           "x-canonical": "covariates",
           "x-statspai-role": "columns"
         },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 't' (the default, t(G-1) as reghdfe and fixest) or 'residual' (t(N-K), the default through 1.61)",
+          "enum": [
+            "t",
+            "residual"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Panel dataset (long format, one row per unit-period).",
           "type": "object",
@@ -42364,6 +42668,15 @@
           "enum": [
             "keep",
             "drop"
+          ],
+          "type": "string"
+        },
+        "ssc": {
+          "default": "fixest",
+          "description": "Small-sample factor of the clustered covariance: 'fixest' (R etwfe, K counts the cohort levels) or 'stata' (jwdid, ivar(): effects nested in the cluster left out of K; G/(G-1) alone for poisson / logit with cohort dummies). Point estimates are the same",
+          "enum": [
+            "fixest",
+            "stata"
           ],
           "type": "string"
         },
@@ -43406,6 +43719,15 @@
           "description": "Report only the numerators (placebo tests); one comparison",
           "type": "boolean"
         },
+        "pooling": {
+          "default": "fuzzydid",
+          "description": "Average of several comparisons of periods, as Stata fuzzydid or as R Rfuzzydid",
+          "enum": [
+            "fuzzydid",
+            "Rfuzzydid"
+          ],
+          "type": "string"
+        },
         "se_method": {
           "default": "bootstrap",
           "description": "Bootstrap (fuzzydid), influence-function delta method (DID / TC without covariates) or none",
@@ -44216,6 +44538,14 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "crit_dist": {
+          "description": "Reference distribution of p-values and limits: 't' (t(G-1), as fixest and reghdfe; the default since 1.62) or 'normal' (through 1.61)",
+          "enum": [
+            "t",
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "pandas DataFrame containing the variables used by the estimator.",
           "type": "object",
@@ -44235,6 +44565,14 @@
           "default": 4,
           "description": "Event-time window. Treated observations later than ``lags`` are absorbed by an unreported dummy, so they are neither reported nor used as comparisons; their count and pooled coefficient are in ``model_info['diagnostics']``. Observations earlier than ``-leads`` stay in the reference category with ``-1``.",
           "type": "integer"
+        },
+        "parity": {
+          "description": "'r' or 'stata': the small-sample factor of the standard errors of fixest::feols and reghdfe",
+          "enum": [
+            "r",
+            "stata"
+          ],
+          "type": "string"
         },
         "time": {
           "description": "Same conventions as :func:`callaway_santanna`.",
@@ -47336,6 +47674,15 @@
           "description": "Imbens & Rubin (2015, p. 277) rule of thumb",
           "type": "number"
         },
+        "variance_divisor": {
+          "default": "effective",
+          "description": "Divisor of the weighted sums of squares: 'effective' (sum w - sum w^2 / sum w) or 'count' (sum w (n - 1) / n, Stata summarize [aweight])",
+          "enum": [
+            "effective",
+            "count"
+          ],
+          "type": "string"
+        },
         "weights": {
           "description": "Unit weights; when given, weighted and unweighted statistics are reported side by side because they describe different populations",
           "type": "string",
@@ -48068,6 +48415,11 @@
     "name": "rd_honest",
     "parameters": {
       "properties": {
+        "J": {
+          "default": 3,
+          "description": "Number of nearest neighbours for se_method='nn'",
+          "type": "integer"
+        },
         "M": {
           "description": "Upper bound on |E[Y|X]''| near c; if None, estimated from data",
           "type": "number"
@@ -48122,6 +48474,15 @@
           "enum": [
             "H",
             "T"
+          ],
+          "type": "string"
+        },
+        "se_method": {
+          "default": "nn",
+          "description": "Conditional variance estimate: nearest-neighbour or squared local linear residuals (Eicker-Huber-White)",
+          "enum": [
+            "nn",
+            "ehw"
           ],
           "type": "string"
         },
@@ -48198,12 +48559,11 @@
           "type": "number"
         },
         "n_cells": {
-          "default": 120,
-          "description": "Pieces per side of the least favourable function's second derivative",
+          "description": "Deprecated, ignored since 1.62.0: the curvature is not discretised",
           "type": "integer"
         },
         "num_bins": {
-          "default": 120,
+          "default": 1000,
           "description": "Distinct values of x per side beyond which x is binned",
           "type": "integer"
         },
@@ -50360,6 +50720,10 @@
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "df": {
+          "description": "Degrees of freedom of a t reference distribution (default: the fit's own; N minus the number of regressors gives Stata's tobit)",
+          "type": "number"
+        },
         "predict": {
           "anyOf": [
             {
@@ -50904,11 +51268,12 @@
           "type": "number"
         },
         "vce": {
-          "description": "Standard errors: observed information (default), or the sandwich over the cases or the clusters",
+          "description": "Standard errors: observed information (default), or the sandwich over the cases or the clusters, or 'opg', the outer product of the scores (R mlogit)",
           "enum": [
             "nonrobust",
             "robust",
-            "cluster"
+            "cluster",
+            "opg"
           ],
           "type": "string",
           "x-aliases": [
@@ -53952,6 +54317,16 @@
           "description": "Known covariance of the unit effects across equations",
           "type": "string"
         },
+        "sigma_u_divisor": {
+          "default": "N",
+          "description": "How a known ``sigma_u`` divided the between sum of squares. ``'N-1'`` converts it to the divisor ``N`` before weighting. Stata ``xtsur`` reports ``e(sigma_u)`` with ``N - 1`` and weights with ``N``: pass ``sigma_e=e(sigma_e)``, ``sigma_u=e(sigma_u)`` and this to get its coefficients. Balanced panels only.",
+          "enum": [
+            "N",
+            "N-1"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "time": {
           "description": "Period column; for inst_method 'am', 'bms'",
           "type": "string",
@@ -55206,6 +55581,16 @@
           "x-statspai-role": "formula",
           "x-statspai-source": "signature"
         },
+        "information": {
+          "default": "block",
+          "description": "Which information matrix gives the covariance. ``\"block\"``: the coefficients at the estimated ``lambda``, as R ``spautolm`` reports them. ``\"observed\"``: the inverse of the full observed information in ``b``, ``lambda`` and ``sigma^2``, whose block for ``b`` also carries the uncertainty of ``lambda``; the standard errors of Stata's ``spregress, ml errorlag()``. The standard error of ``lambda`` is the same either way. .. versionadded:: 1.62.0",
+          "enum": [
+            "block",
+            "observed"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "row_normalize": {
           "default": false,
           "description": "Divide each row of ``W`` by its sum. By default ``W`` is used as given (the conditional model needs a symmetric one).",
@@ -55902,6 +56287,16 @@
           ],
           "default": 1,
           "description": "Delay d of the threshold variable; a list keeps the best one"
+        },
+        "error_variance": {
+          "default": "regime",
+          "description": "``'regime'``: each regime has its own error variance, as in R ``TSA::tar``. ``'pooled'``: one variance, the total sum of squared residuals over ``N`` less the number of coefficients, in the standard errors, the likelihood and the simulations, as Stata ``threshold`` reports; for ``method='cls'``, whose criterion assumes it.",
+          "enum": [
+            "regime",
+            "pooled"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
         },
         "method": {
           "default": "maic",
@@ -57737,6 +58132,15 @@
           "description": "Significance level",
           "type": "number"
         },
+        "convention": {
+          "default": "article",
+          "description": "Sample of the statistic: all n observations, or the last n - q as Stata lomodrs",
+          "enum": [
+            "article",
+            "stata"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Frame holding the columns",
           "type": "object",
@@ -59093,6 +59497,15 @@
           "description": "Divisor T - ddof of the variance: 1 for sd and normal, 0 for modified; ddof=1 gives R's component version",
           "type": "integer"
         },
+        "es_rule": {
+          "default": "fractional",
+          "description": "Tail that the historical ES averages: the worst alpha * T periods, or (strict, as in R PerformanceAnalytics) those strictly beyond the sample quantile",
+          "enum": [
+            "fractional",
+            "strict"
+          ],
+          "type": "string"
+        },
         "mean": {
           "description": "Expected returns, instead of the sample means",
           "type": "string"
@@ -59116,6 +59529,11 @@
             "historical"
           ],
           "type": "string"
+        },
+        "type": {
+          "default": 7,
+          "description": "Definition of the sample quantile, 1 to 9 as in R quantile()",
+          "type": "integer"
         },
         "weights": {
           "description": "Portfolio weights; a Series or dict is matched to the assets by name",
@@ -59147,6 +59565,15 @@
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "es_rule": {
+          "default": "fractional",
+          "description": "Tail that the historical ES averages: the worst alpha * T periods, or (strict, as in R PerformanceAnalytics) those strictly beyond the sample quantile",
+          "enum": [
+            "fractional",
+            "strict"
+          ],
+          "type": "string"
+        },
         "geometric": {
           "default": true,
           "description": "Compound the returns when annualising and for the drawdowns",
@@ -59165,6 +59592,11 @@
           "default": 0.0,
           "description": "Riskless return per period",
           "type": "number"
+        },
+        "type": {
+          "default": 7,
+          "description": "Definition of the sample quantile, 1 to 9 as in R quantile()",
+          "type": "integer"
         }
       },
       "required": [
@@ -59606,6 +60038,16 @@
           "default": false,
           "description": "Fit the survival (180 degrees rotated) copula",
           "type": "boolean"
+        },
+        "vce": {
+          "default": "sandwich",
+          "description": "Variance of ``\"mpl\"``, ``\"itau\"`` and ``\"irho\"``. ``\"model\"`` uses the formulas of R ``copula::fitCopula``: the fitted copula is taken as true, so the information is the outer product of the scores, and the ranks enter as R counts them. The degrees of freedom of a t copula are then held at their estimate and have no standard error.",
+          "enum": [
+            "sandwich",
+            "model"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
         }
       },
       "required": [
@@ -59689,6 +60131,16 @@
         "breakdown": {
           "description": "Breakdown point of s, mm (0.5) and m (0.45)",
           "type": "number"
+        },
+        "consistency": {
+          "default": "nominal",
+          "description": "Factor that makes the reweighted covariance of ``\"mcd\"`` and ``\"mve\"`` consistent at the normal distribution: that of the 97.5% ellipsoid behind the weights, as in R ``robustbase::covMcd``, or that of the share of rows really kept, as in Stata ``robmv mcd``.",
+          "enum": [
+            "nominal",
+            "kept"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
         },
         "coverage": {
           "default": 0.5,
@@ -65137,6 +65589,12 @@
           "description": "One minus the mass of the intervals",
           "type": "number"
         },
+        "cutoff": {
+          "default": 7.5,
+          "description": "The grid leaves out points whose log posterior is this much below the mode (``diff.logdens`` in R-INLA). The default loses about ``5e-4`` of the mass; ``cutoff=25`` with ``step=0.25`` integrates to about ``1e-6``, at the price of many more points.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
         "data": {
           "description": "Rows; a missing outcome is predicted",
           "type": "object",
@@ -69184,6 +69642,15 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "fluctuation": {
+          "default": "hazard",
+          "description": "Submodel of the targeting step with several event types; 'conditional' is that of R survtmle",
+          "enum": [
+            "hazard",
+            "conditional"
+          ],
+          "type": "string"
+        },
         "fold_indices": {
           "description": "Fold of every row (0..K-1) in place of random folds",
           "type": "string"
@@ -69729,6 +70196,16 @@
           "description": "One row per unit",
           "type": "object",
           "x-statspai-role": "dataframe"
+        },
+        "hsic_rule": {
+          "default": "dhsic",
+          "description": "Finite-sample details of ``test=\"hsic\"``. ``'dhsic'`` is the test of :func:`sp.hsic_test` and R's ``dHSIC``. ``'lingam'`` is that of the Python package ``lingam``: the median distance behind the bandwidth comes from the first 100 rows with the two middle values averaged, and the null moments leave the kernel diagonals out. P-values differ by order ``1 / n``.",
+          "enum": [
+            "dhsic",
+            "lingam"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
         },
         "regressor": {
           "default": "gp",
@@ -72683,6 +73160,14 @@
           "x-canonical": "covariates",
           "x-statspai-role": "columns"
         },
+        "crit_dist": {
+          "description": "Reference distribution of the p-values and limits; the standard errors are the same. ``'normal'`` is Stata ``did2s`` and the default, except with ``vce='stage2'``, whose default is ``'t'``. ``'t'`` is t with ``N - K`` degrees of freedom, ``K`` the number of Stage-2 coefficients, which R ``did2s`` prints through ``fixest``. With ``vce='stage2'`` it is t(G - 1), what Stata ``regress, vce(cluster)`` prints for the hand-run second stage. Not available with ``vce='bootstrap'``. .. versionchanged:: 1.62 ``vce='stage2'`` used the normal distribution.",
+          "enum": [
+            "normal",
+            "t"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Long-format panel.",
           "type": "object",
@@ -74320,6 +74805,14 @@
           "description": "Order of the global polynomial fitted on each side.",
           "type": "integer"
         },
+        "parity": {
+          "description": "Whose bins to draw where R's and Stata's ``rdplot`` differ. ``None`` and ``'r'`` follow R. ``'stata'`` cuts quantile-spaced bins at ``pctile``'s quantiles instead of R's default (type 7) ones, and lets the two innermost of them end at the cutoff; with ``covs`` it takes the standard error of a bin from the fitted values of ``y`` on the bin indicators and the covariates, which leaves the residuals out; and a bin with one observation has a missing standard error instead of zero. .. versionadded:: 1.62.0",
+          "enum": [
+            "r",
+            "stata"
+          ],
+          "type": "string"
+        },
         "scatter": {
           "default": true,
           "description": "Show binned means.",
@@ -75035,7 +75528,7 @@
       "properties": {
         "preset": {
           "default": "fixest",
-          "description": "``'regress'``, ``'areg'``, ``'reghdfe'``, ``'xtreg'`` (``xtreg, fe``), ``'ivregress'`` (``ivregress 2sls`` without ``small``), ``'ivregress_small'``, ``'xtpoisson'`` (``xtpoisson, fe`` with the default or ``vce(robust)`` variance, for ``sp.fepois``: no finite-sample factor) or ``'fixest'`` (the backend default). Stata spellings with a ``stata_`` prefix are accepted.",
+          "description": "``'regress'``, ``'areg'``, ``'reghdfe'``, ``'xtreg'`` (``xtreg, fe``), ``'ivregress'`` (``ivregress 2sls`` without ``small``), ``'ivregress_small'``, ``'xtpoisson'`` (``xtpoisson, fe`` with the default or ``vce(robust)`` variance, for ``sp.fepois``: no finite-sample factor), ``'poisson'`` (``poisson y x i.fe``, for ``sp.fepois``: ``G/(G - 1)`` after ``vce(cluster g)`` and no factor after the default variance; Stata's ``vce(robust)`` there carries ``n/(n - 1)``, which is ``vcov={'CRV1': <a unique row id>}`` with this preset) or ``'fixest'`` (the backend default). Stata spellings with a ``stata_`` prefix are accepted.",
           "type": "string"
         }
       },
@@ -75267,7 +75760,7 @@
         },
         "donut": {
           "default": 0,
-          "description": "Donut hole: exclude observations within +/- donut units of the cutoff (in the same numeric time units).",
+          "description": "Donut hole: exclude observations within +/- donut units of the cutoff (in the same numeric time units), the cutoff period included. 0 keeps every period. .. versionchanged:: 1.62.0 With the default the observation dated exactly at the cutoff, the first treated period, was left out as well.",
           "type": "integer"
         },
         "h": {
@@ -78127,6 +78620,16 @@
           "x-canonical": "treat",
           "x-statspai-role": "column"
         },
+        "variance_divisor": {
+          "default": "effective",
+          "description": "What a weighted sum of squares is divided by. ``'effective'``: ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``: ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after scaling the weights to add up to the sample size, as Stata's ``tebalance summarize``. The three agree for equal weights. .. versionadded:: 1.62.0",
+          "enum": [
+            "effective",
+            "count",
+            "total"
+          ],
+          "type": "string"
+        },
         "weights": {
           "description": "IPW or matching weights. If None, inverse-PS weights are computed automatically from estimated propensity scores. A missing weight means the row is outside the weighted sample (unmatched rows of a matched frame) and counts as zero.",
           "type": "string"
@@ -78194,6 +78697,16 @@
           ],
           "x-canonical": "treat",
           "x-statspai-role": "column"
+        },
+        "variance_divisor": {
+          "default": "effective",
+          "description": "What a weighted sum of squares is divided by. ``'effective'``: ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``: ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after scaling the weights to add up to the sample size, as Stata's ``tebalance summarize``. The three agree for equal weights. .. versionadded:: 1.62.0",
+          "enum": [
+            "effective",
+            "count",
+            "total"
+          ],
+          "type": "string"
         },
         "weights": {
           "description": "Observation weights after matching/weighting. If omitted, ATE inverse-propensity weights are computed from ``ps``.",
@@ -78460,6 +78973,15 @@
           "description": "0/1 indicator of the treated group. On a long panel it may equal 1 only in the post-period rows of treated units; a unit is treated if it is ever 1.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "treated_share": {
+          "default": "sample",
+          "description": "Where the treated share ``p`` of the score is taken: over the whole sample (Python's ``DoubleMLDID``) or, with ``'fold'``, within each held-out fold, as R's ``DoubleML::DoubleMLIRM(score = \"ATTE\")`` and Stata's ``ddml estimate, atet`` do on the outcome change. ``'fold'`` needs a panel (or an outcome change), ``score='observational'`` and ``in_sample_normalization=False``, the score those programs use. .. versionadded:: 1.62.0",
+          "enum": [
+            "sample",
+            "fold"
+          ],
+          "type": "string"
         },
         "trimming_threshold": {
           "default": 0.01,
@@ -79535,6 +80057,15 @@
           ],
           "type": "string"
         },
+        "weighting_point": {
+          "default": "scaled",
+          "description": "Coefficients at which ``variant='over'`` evaluates the moment covariance. ``'scaled'`` is R ``CBPS``'s rule, the logit estimate times the best scale in ``[0.8, 1.1]``; ``'mle'`` is the logit estimate itself, Stata's ``psweight cbpsoid``. Ignored for ``variant='exact'``.",
+          "enum": [
+            "scaled",
+            "mle"
+          ],
+          "type": "string"
+        },
         "y": {
           "description": "Outcome column.",
           "type": "string",
@@ -79707,10 +80238,26 @@
           ],
           "x-canonical": "seed"
         },
+        "ties": {
+          "default": "first",
+          "description": "``\"first\"``: exactly ``k`` controls per treated unit, whichever of the tied ones comes out. ``\"all\"``: every control whose squared distance is within 1e-5 of the k-th smallest, weighted equally: the default of R ``Matching::Match`` (``ties = TRUE``). With discrete covariates the two can differ a lot.",
+          "enum": [
+            "first",
+            "all"
+          ],
+          "type": "string"
+        },
         "treat": {
           "description": "Binary treatment indicator.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "weight_vector": {
+          "description": "The diagonal of ``W``, one non-negative number per covariate (after categorical ones are expanded). It replaces the genetic search, so the result is deterministic: ``Matching::Match(Weight = 3, Weight.matrix = diag(w))``, e.g. with the diagonal of ``GenMatch()$Weight.matrix``.",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
         },
         "y": {
           "description": "Outcome variable column name or outcome array.",
@@ -82310,7 +82857,7 @@
           "type": "number"
         },
         "cluster": {
-          "description": "Resample clusters instead of observations.",
+          "description": "With ``reps``, resample clusters instead of observations; without, the analytic clustered SE of :func:`qreg`.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -82333,6 +82880,10 @@
         "seed": {
           "description": "Bootstrap seed.",
           "type": "integer"
+        },
+        "vce": {
+          "description": "Analytic SE of each quantile, as in :func:`qreg`; not with ``reps``.",
+          "type": "string"
         },
         "x": {
           "description": "Primary running variable, regressor, or feature input for this estimator.",
@@ -82755,6 +83306,14 @@
             }
           ],
           "description": "Linear constraints on the coefficients, in the grammar of ``sp.test``: ``\"x1 = x2\"``, ``[\"x1 = 0.4\", \"x2 + x3 = 1\"]`` (Stata ``constraint`` / ``glm, constraints()``). The residual degrees of freedom count the free coefficients; a coefficient fixed by the constraints has standard error 0."
+        },
+        "crit_dist": {
+          "description": "Reference distribution of the p-values and limits. ``'normal'`` (default) is Stata's ``glm``, whatever the family. ``'t'`` is t with ``N - K`` degrees of freedom, R's ``summary.glm`` for the families whose dispersion is estimated (gaussian, gamma, inverse gaussian, quasi), and ``G - 1`` with ``cluster=``.",
+          "enum": [
+            "normal",
+            "t"
+          ],
+          "type": "string"
         },
         "data": {
           "description": "Data frame containing the variables.",
@@ -83216,6 +83775,13 @@
           },
           "type": "array"
         },
+        "crit_dist": {
+          "description": "Distribution of the p-values and limits. The default is the one of the fit's own coefficient table: t after ``sp.regress``, ``sp.iv``, ``sp.panel`` and ``sp.feols``, normal after likelihood models. ``'normal'`` uses the normal throughout, as Stata's ``margins`` does after ``ivregress, small``, ``xtreg, fe`` and ``reghdfe`` (its ``df(#)`` option gives our default there). Estimates and standard errors do not depend on it.",
+          "enum": [
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Data to compute margins on (the estimation data). Required for factor variables and formula transformations. Defaults to the stored design when the model has neither.",
           "type": "object",
@@ -83446,6 +84012,13 @@
           ],
           "type": "string"
         },
+        "crit_dist": {
+          "description": "``'normal'`` refers the p-values and limits to the normal instead of the fit's own distribution, as Stata ``margins`` does after ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``; see :func:`margins`.",
+          "enum": [
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Data to compute margins on.",
           "type": "object",
@@ -83556,6 +84129,13 @@
           "description": "Significance level.",
           "type": "number"
         },
+        "crit_dist": {
+          "description": "``'normal'`` refers the p-values and limits to the normal instead of the fit's own distribution, as Stata ``margins`` does after ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``; see :func:`margins`.",
+          "enum": [
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Estimation data.",
           "type": "object",
@@ -83630,6 +84210,13 @@
           "default": 0.05,
           "description": "Significance level for (adjusted) confidence intervals.",
           "type": "number"
+        },
+        "crit_dist": {
+          "description": "``'normal'`` refers the p-values and limits to the normal instead of the fit's own distribution, as Stata ``margins`` does after ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``; see :func:`margins`.",
+          "enum": [
+            "normal"
+          ],
+          "type": "string"
         },
         "data": {
           "description": "Estimation data.",
@@ -83712,6 +84299,14 @@
           "default": 0.05,
           "description": "Significance level.",
           "type": "number"
+        },
+        "crit_dist": {
+          "description": "Reference distribution of the p-value and the limits. The default is the fit's own, which the coefficient table and :func:`test` use. ``'residual'`` is t(N - K), the rule of Stata's ``lincom`` after ``regress, vce(hc2 clustvar)`` and ``vce(cluster a b)``, whose ``test`` uses G - 1. ``'normal'`` gives z limits. .. versionadded:: 1.62.0",
+          "enum": [
+            "residual",
+            "normal"
+          ],
+          "type": "string"
         },
         "expression": {
           "description": "Linear combination (Stata ``lincom`` syntax). Examples: - ``\"x1 + x2\"`` -- beta_x1 + beta_x2 - ``\"x1 - x2\"`` -- beta_x1 - beta_x2 - ``\"2*x1 + 3*x2\"`` -- 2*beta_x1 + 3*beta_x2 - ``\"_cons + x1\"`` -- intercept plus slope - ``\"2*(x1 + x2) - x3\"``, ``\"(x1 - x2)/2\"`` -- parentheses group as in arithmetic; a group may be multiplied or divided by numbers only. A product of coefficients, a ratio of them or a function (``exp(x1)``) is not linear and is refused:",
@@ -85950,7 +86545,7 @@
           "type": "array"
         },
         "data": {
-          "description": "Sorted long-format panel (one row per unit-time).",
+          "description": "Long-format panel (one row per unit-time), in any row order.",
           "type": "object",
           "x-statspai-role": "dataframe"
         },
@@ -86046,10 +86641,11 @@
         },
         "trimming": {
           "default": "quantile",
-          "description": "Trimming rule; see :func:`sp.lee_bounds`. Under monotonicity the Zhang-Rubin SACE bounds are Lee (2009) bounds, and the two functions return the same endpoints.",
+          "description": "Trimming rule; see :func:`sp.lee_bounds`. Under monotonicity the Zhang-Rubin SACE bounds are Lee (2009) bounds, and the two functions return the same endpoints. ``'floor'`` keeps the whole units that fit into the kept share, ``floor(n (1 - p))`` of them, as ``basic_lee_bound`` of the R code for Semenova's Lee bounds does; on a sample of ``n`` survivors the three rules differ by at most one unit. .. versionchanged:: 1.62.0 ``'floor'`` added.",
           "enum": [
             "quantile",
-            "exact"
+            "exact",
+            "floor"
           ],
           "type": "string"
         },
@@ -86115,6 +86711,14 @@
           "type": "array",
           "x-statspai-role": "columns"
         },
+        "crit_dist": {
+          "description": "Reference distribution of the p-values and limits; estimates and standard errors do not change. ``'t'`` (the default since 1.62) is what ``fixest::feols`` and Stata ``reghdfe`` use: ``G - 1`` degrees of freedom with ``se_type='cluster'`` and ``N - K`` (fixed effects counted) with ``se_type='robust'``. ``'normal'`` keeps the rule of 1.61 and earlier. Conley standard errors always go with the normal distribution.",
+          "enum": [
+            "t",
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Long panel with one row per unit-period.",
           "type": "object",
@@ -86153,6 +86757,14 @@
           "default": true,
           "description": "Row-normalise weights before constructing ``WD``.",
           "type": "boolean"
+        },
+        "parity": {
+          "description": "Report the standard errors, p-values and limits of ``fixest::feols`` (``'r'``) or Stata ``reghdfe`` (``'stata'``), which agree. Fixed effects count among the parameters of the small-sample factor (with ``se_type='cluster'`` only those not nested in the clusters), and the reference distribution is t with ``G - 1`` degrees of freedom under clustering, ``N - K`` otherwise. By default the factor counts the slopes only. Not available with ``se_type='conley'``.",
+          "enum": [
+            "r",
+            "stata"
+          ],
+          "type": "string"
         },
         "se_type": {
           "default": "cluster",
@@ -88253,6 +88865,15 @@
           "description": "Bootstrap iterations for inference.",
           "type": "integer"
         },
+        "quantile_type": {
+          "default": 2,
+          "description": "Definition of the trimming quantile under ``trimming='quantile'``: 2 is Stata's ``_pctile``, 7 the interpolated default of R ``quantile()``, the threshold of the R script ``basic_lee_bound`` (package leebounds). The two differ by one observation at most.",
+          "enum": [
+            2,
+            7
+          ],
+          "type": "integer"
+        },
         "random_state": {
           "default": 42,
           "description": "Random seed or RandomState for reproducible stochastic steps.",
@@ -88658,6 +89279,15 @@
           "description": "Number of bootstrap replications.",
           "type": "integer"
         },
+        "quantile_type": {
+          "default": 2,
+          "description": "Definition of the trimming quantile under ``trimming='quantile'``: 2 is Stata's ``_pctile``, 7 the interpolated default of R ``quantile()``, the threshold of the R script ``basic_lee_bound`` (package leebounds). The two differ by one observation at most.",
+          "enum": [
+            2,
+            7
+          ],
+          "type": "integer"
+        },
         "random_state": {
           "default": 42,
           "description": "Random seed or RandomState for reproducible stochastic steps.",
@@ -88827,6 +89457,23 @@
             }
           ],
           "description": "Data mode: values of the selection ratio at which to report the identified set. Default ``n_grid`` points from 0 to ``max(1, 2 * breakdown point)``."
+        },
+        "rybar": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Data mode: bound on the omitted variable's selection ratio in the outcome equation; ``None`` (default) leaves it free. ``'rxbar'`` moves the two bounds together. A sequence traces the breakdown point as a function of ``rybar``. A finite bound takes a numerical search, about half a second a point, and the default ``rxbar`` grid then has at most 21 points. .. versionadded:: 1.62.0"
         },
         "se": {
           "description": "Standard error of the estimate (estimate mode).",
@@ -89875,6 +90522,11 @@
           "default": 1.0,
           "description": "Allocation ratio ``n2 / n1``.",
           "type": "number"
+        },
+        "strict": {
+          "default": true,
+          "description": "Two-sided tests: count the rejections in the wrong direction as well (the meaning ``strict`` has in R's ``power.t.test``; Stata's ``power twomeans`` counts them too). ``False`` leaves them out, as Stata's ``power logrank, schoenfeld`` does. .. versionadded:: 1.62.0",
+          "type": "boolean"
         }
       },
       "required": [],
@@ -90608,6 +91260,11 @@
           "default": 1000,
           "description": "Number of bootstrap replications.",
           "type": "integer"
+        },
+        "plus_one": {
+          "default": false,
+          "description": "Count the observed statistic as one more draw: the adjusted p-value is ``(c + 1) / (B + 1)`` instead of the share ``c / B`` of the draws, as in Stata ``rwolf`` and R ``wildrwolf``.",
+          "type": "boolean"
         },
         "seed": {
           "description": "Random seed for reproducibility (uses ``np.random.default_rng``).",
@@ -92473,8 +93130,21 @@
         },
         "bootstrap": {
           "default": 0,
-          "description": "Number of pairs-bootstrap replications for standard errors. ``0`` disables bootstrap; asymptotic rank-test inversion is not implemented in this MVP.",
+          "description": "Number of pairs-bootstrap replications for standard errors. ``0`` reports the analytic ones, which need the density of the residuals at zero (``kernel``, ``bwidth``).",
           "type": "integer"
+        },
+        "bwidth": {
+          "default": "silverman",
+          "description": "Bandwidth of that density, in units of ``y`` when a number.",
+          "enum": [
+            "silverman",
+            "hsheather",
+            "bofinger"
+          ],
+          "type": [
+            "number",
+            "string"
+          ]
         },
         "data": {
           "description": "pandas DataFrame containing the variables used by the estimator.",
@@ -92519,10 +93189,31 @@
           "description": "Instrument(s) ``Z``. Must be at least as many as ``endog``.",
           "x-statspai-role": "columns"
         },
+        "kernel": {
+          "default": "epan",
+          "description": "Kernel of the density in the analytic standard errors: ``\"epan\"`` (Stata's default, the Epanechnikov kernel with unit variance), ``\"epanechnikov\"`` (Stata's ``epan2``), ``\"gaussian\"``, ``\"biweight\"``, ``\"triangular\"``, ``\"uniform\"``, ``\"parzen\"``, ``\"triweight\"`` or ``\"cosine\"``.",
+          "enum": [
+            "epan",
+            "epanechnikov",
+            "gaussian",
+            "biweight",
+            "triangular",
+            "uniform",
+            "parzen",
+            "triweight",
+            "cosine"
+          ],
+          "type": "string"
+        },
         "n_grid": {
           "default": 41,
           "description": "Grid resolution for the profile search over ``alpha`` (scalar case) -- ignored when ``endog`` is multi-dimensional.",
           "type": "integer"
+        },
+        "project": {
+          "default": false,
+          "description": "Replace the instruments by the least-squares projection of ``endog`` on them and the controls, as Stata's ``ivqregress iqr``. It changes nothing with as many instruments as endogenous regressors.",
+          "type": "boolean"
         },
         "random_state": {
           "default": 1234,
@@ -92535,7 +93226,7 @@
         },
         "refine": {
           "default": true,
-          "description": "After the grid search, refine ``alpha`` with a local optimizer.",
+          "description": "After the grid search, solve for ``alpha`` between the grid points. ``False`` reports the best grid point.",
           "type": "boolean"
         },
         "tau": {
@@ -92757,6 +93448,18 @@
             "vce"
           ],
           "x-canonical": "vce"
+        },
+        "ssc": {
+          "default": "joint",
+          "description": "Which rows the finite-sample factor of ``robust='robust'`` and of ``cluster=`` counts in the count part. ``'joint'`` counts all rows (clusters), the sample of the joint likelihood, in both parts. ``'stata'`` counts the positive outcomes only, ``n+/(n+ - 1)`` (or ``G+/(G+ - 1)``), which is what ``tpoisson`` / ``tnbreg`` with ``vce(robust)`` / ``vce(cluster g)`` report when the count part is fitted on its own on the positives. The logit part is the same.",
+          "enum": [
+            "joint",
+            "stata"
+          ],
+          "type": [
+            "integer",
+            "string"
+          ]
         },
         "tol": {
           "default": 1e-08,
@@ -93897,6 +94600,14 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "crit_dist": {
+          "description": "Reference distribution of the p-values and limits with ``design=``; the standard errors are the same. ``'t'`` (default) is t with the design degrees of freedom, as Stata ``svy: stcox`` prints; ``'normal'`` is R ``svycoxph``. Without a design the distribution is the normal in both programs and the argument is refused, as it is with replicate weights.",
+          "enum": [
+            "t",
+            "normal"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "Input data.",
           "type": "object",
@@ -94027,6 +94738,14 @@
             "log-log",
             "log",
             "plain"
+          ],
+          "type": "string"
+        },
+        "crit_dist": {
+          "description": "With ``design=`` only: the distribution behind the limits. ``'t'`` (default) has the design degrees of freedom, as Stata ``svy:`` estimation commands; ``'normal'`` with ``conf_type='log'`` is the interval of R ``confint(svykm(se = TRUE))``. Without a design the limits are normal, as in ``sts`` and ``survfit``.",
+          "enum": [
+            "t",
+            "normal"
           ],
           "type": "string"
         },
@@ -94744,7 +95463,7 @@
         },
         "kernel": {
           "default": "gaussian",
-          "description": "Kernel function: 'gaussian', 'epanechnikov', 'epan' (Stata's default unit-variance Epanechnikov, support ``|u| < sqrt(5)``; added in 1.48), 'uniform' (``|u| < 1``, Stata's ``rectangle``), 'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on ``|u| <= 1``; added in 1.48), 'cosine'.",
+          "description": "Kernel function: 'gaussian', 'epanechnikov', 'epan' (Stata's default unit-variance Epanechnikov, support ``|u| < sqrt(5)``; added in 1.48), 'uniform' (``|u| < 1``, Stata's ``rectangle``), 'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on ``|u| <= 1``; added in 1.48), 'cosine' (R's ``optcosine``), 'raised_cosine' (``1 + cos(2 pi u)`` on ``|u| < 1/2``, Stata's ``cosine``) or 'parzen' (both added in 1.62).",
           "type": "string"
         },
         "n_grid": {
@@ -95734,6 +96453,11 @@
           "description": "Significance level.",
           "type": "number"
         },
+        "both_tails": {
+          "default": false,
+          "description": "Count a rejection in the wrong direction as power, as Stata's ``power twomeans, knownsds`` does for a two-sided test. The factor ``z_{1-alpha/2} + z_{power}`` is replaced by the ``z`` that solves ``Phi(z - c) + Phi(-z - c) = power``, ``c = z_{1-alpha/2}``. The default is the textbook closed form; at power 0.8 and level 0.05 the two differ by 1e-6 relative in ``mde``. .. versionadded:: 1.62",
+          "type": "boolean"
+        },
         "cluster_size": {
           "description": "Average cluster size.",
           "type": "integer"
@@ -96227,6 +96951,15 @@
           "default": false,
           "description": "Kept for backward compatibility; equivalent to ``weighting=\"penalized\"``.",
           "type": "boolean"
+        },
+        "penalty_center": {
+          "default": "median",
+          "description": "With ``weighting=\"penalized\"``, the estimate the heterogeneity of each variant is measured from: the weighted median (``MendelianRandomization::mr_median``) or the inverse-variance weighted estimate (Stata ``mrmedian, penweighted`` of mrrobust).",
+          "enum": [
+            "median",
+            "ivw"
+          ],
+          "type": "string"
         },
         "se_exposure": {
           "description": "se_exposure parameter (ndarray).",
@@ -97070,7 +97803,7 @@
         },
         "dynamic": {
           "default": false,
-          "description": "Scale effect l by the average **cumulative** dose from F to ``F-1+l`` instead of the dose at ``F-1+l``. The current-dose normalization is right under a static model, the cumulative one under a dynamic model where past treatment still matters.",
+          "description": "Divide effect l by the average **cumulative** dose from F to ``F-1+l`` instead of the average dose at ``F-1+l``. The current-dose normalization is right under a static model, the cumulative one under a dynamic model where past treatment still matters. The local polynomial runs on the dose at ``F-1+l`` either way. .. versionchanged:: 1.62.0 The polynomial ran on the cumulative dose too, which gives other numbers when a group's dose changes over time.",
           "type": "boolean"
         },
         "effects": {
@@ -97111,7 +97844,7 @@
         },
         "trends_lin": {
           "default": false,
-          "description": "Allow group-specific linear trends, estimated from each group's ``F-2`` to ``F-1`` evolution and subtracted. Costs one placebo, and needs at least three pre-treat periods.",
+          "description": "Allow group-specific linear trends, estimated from each group's ``F-2`` to ``F-1`` evolution and subtracted. That evolution cannot be tested, so placebo l compares ``F-1`` with ``F-2-l`` and one placebo fewer is available. Needs at least two pre-treat periods. .. versionchanged:: 1.62.0 Placebo l compared ``F-1`` with ``F-1-l``, so that placebo 1 was zero by construction.",
           "type": "boolean"
         },
         "y": {
@@ -97916,7 +98649,7 @@
         },
         "method": {
           "default": "ipw",
-          "description": "Estimator or algorithm variant to use.",
+          "description": "``'cic'`` is changes-in-changes, with the quantile effects of :func:`statspai.cic`. .. versionchanged:: 1.62.0 ``'cic'`` applied the control group's change over time in the wrong direction (the treated-pre and control-post cells were swapped) and interpolated the distribution functions.",
           "enum": [
             "ipw",
             "dr",
@@ -99230,8 +99963,7 @@
           "type": "string"
         },
         "small": {
-          "default": false,
-          "description": "Report t statistics, p-values and intervals with ``M * n - sum(k_m)`` degrees of freedom (``result.df_resid``), as Stata ``sureg ..., small``. Coefficients and standard errors are unchanged.",
+          "description": "Report t statistics, p-values and intervals with ``M * n - sum(k_m)`` degrees of freedom (``result.df_resid``), as Stata ``sureg ..., small``. Coefficients and standard errors are unchanged. The default is Stata's: ``False`` (normal) for ``'fgls'`` and ``'iterative'``, ``True`` for ``'ols'`` (``reg3 ..., ols``). Before 1.62 ``'ols'`` was normal too; ``small=False`` gives that.",
           "type": "boolean"
         },
         "tol": {
@@ -99812,6 +100544,15 @@
           ],
           "description": "Grouping variable for random effects, or a list of nested levels, outermost first (``['cluster', 'mom']`` is Stata ``|| cluster: ||"
         },
+        "intmethod": {
+          "default": "mcaghermite",
+          "description": "Where the ``nAGQ`` points of a group go. ``'mcaghermite'`` (default): the mode and curvature of the integrand. ``'mvaghermite'``: its posterior mean and variance, Stata's default rule, for one random intercept with ``vce='oim'``; Stata's default fit is ``intmethod='mvaghermite', nAGQ=7``.",
+          "enum": [
+            "mcaghermite",
+            "mvaghermite"
+          ],
+          "type": "string"
+        },
         "link": {
           "description": "Link function. ``None`` (default) is the family's usual link (logit, log, identity). For ``family='binomial'`` also ``'probit'`` (Stata ``meprobit``) and ``'cloglog'`` (Stata ``mecloglog``).",
           "enum": [
@@ -100188,6 +100929,15 @@
           ],
           "description": "Grouping column, or nested levels outermost first (``crossed=True``: crossed factors)."
         },
+        "intmethod": {
+          "default": "mcaghermite",
+          "description": "Nodes at the mode and curvature or at the posterior mean and variance of each group, as in :func:`meglm`; the second for one random intercept with ``vce=\"oim\"``.",
+          "enum": [
+            "mcaghermite",
+            "mvaghermite"
+          ],
+          "type": "string"
+        },
         "link": {
           "default": "logit",
           "description": "link parameter (str).",
@@ -100204,7 +100954,7 @@
         },
         "nAGQ": {
           "default": 1,
-          "description": "1: Laplace approximation (Stata ``intmethod(laplace)``, ``clmm``'s default). k: adaptive Gauss-Hermite quadrature with mode-curvature nodes (Stata ``intmethod(mcaghermite) intpoints(k)``, ``clmm(nAGQ = k)``). Stata's own default, ``mvaghermite`` with 7 points, re-centres the nodes at the posterior mean and is not implemented.",
+          "description": "1: Laplace approximation (Stata ``intmethod(laplace)``, ``clmm``'s default). k: adaptive Gauss-Hermite quadrature with mode-curvature nodes (Stata ``intmethod(mcaghermite) intpoints(k)``, ``clmm(nAGQ = k)``). Stata's own default is ``intmethod='mvaghermite', nAGQ=7``.",
           "type": "integer"
         },
         "noconstant": {
@@ -101458,6 +102208,15 @@
             1
           ],
           "type": "integer"
+        },
+        "e_quantiles": {
+          "default": "restricted",
+          "description": "Regression quantiles of the out-of-sample error. ``'restricted'`` keeps them from crossing, as R's ``scpi`` (``Qtools::rrq``). ``'unrestricted'`` fits each quantile by itself, as Stata's and Python's ``scpi``. They enter the quantile-regression bounds and, through the interquartile range, the variance of the other two. .. versionadded:: 1.62.0",
+          "enum": [
+            "restricted",
+            "unrestricted"
+          ],
+          "type": "string"
         },
         "lasso_lambda": {
           "description": "Deprecated and ignored; see :func:`scest`.",
@@ -103911,11 +104670,12 @@
         },
         "kernel": {
           "default": "bisquare",
-          "description": "Bisquare is mgwr's default. Gaussian and exponential have infinite support under both fixed and adaptive bandwidths; only the bisquare is truncated at the bandwidth.",
+          "description": "Bisquare is mgwr's default. Gaussian and exponential have infinite support under both fixed and adaptive bandwidths; only the bisquare is truncated at the bandwidth. ``\"gaussian\"`` is ``exp(-(d / bw)^2 / 2)``; ``\"gaussian_unscaled\"`` is ``exp(-(d / bw)^2)``, the kernel of Stata's ``gwr`` (STB sg95), whose bandwidths are ``sqrt(2)`` times those of ``\"gaussian\"``.",
           "enum": [
             "bisquare",
             "gaussian",
-            "exponential"
+            "exponential",
+            "gaussian_unscaled"
           ],
           "type": "string"
         },
@@ -104013,11 +104773,12 @@
         },
         "kernel": {
           "default": "bisquare",
-          "description": "Kernel function used for weighting or smoothing.",
+          "description": "Default ``\"bisquare\"``; definitions in :func:`gwr`.",
           "enum": [
             "bisquare",
             "gaussian",
-            "exponential"
+            "exponential",
+            "gaussian_unscaled"
           ],
           "type": "string"
         },
@@ -104112,7 +104873,8 @@
           "enum": [
             "bisquare",
             "gaussian",
-            "exponential"
+            "exponential",
+            "gaussian_unscaled"
           ],
           "type": "string"
         },
@@ -105651,13 +106413,22 @@
         },
         "n_sim": {
           "default": 500,
-          "description": "Number of sim.",
+          "description": "Number of (tau, obs) draws per counterfactual. ``None`` evaluates every pair instead of drawing, the limit of ``n_sim -> inf``: no simulation noise, ``seed`` has no effect on the estimates, and they equal :func:`melly_decompose`. This is what R's ``Counterfactual`` does. .. versionchanged:: 1.62.0 ``None`` is accepted.",
           "type": "integer"
         },
         "n_tau_qr": {
           "default": 100,
           "description": "Number ``J`` of quantile regressions, fitted at the midpoints ``(j - 0.5)/J``; each simulated draw picks one of them uniformly, so the draws sample the uniform on (0, 1) at resolution ``1/J`` (Machado & Mata draw ``u ~ U(0, 1)`` directly; with this grid, as ``n_sim -> inf`` the decomposition converges to :func:`melly_decompose` on the same ``J``). Changed in 1.29.0 from 99 regressions on ``linspace(0.01, 0.99, 99)``.",
           "type": "integer"
+        },
+        "quantile_convention": {
+          "default": "statspai",
+          "description": "How a quantile is read off the pooled fitted values. ``'statspai'`` inverts their distribution function (Stata ``cdeco``). ``'counterfactual'`` gives the numbers of R's ``Counterfactual::counterfactual(method = \"qr\")``: every fitted value is raised by that package's ``trimming`` constant (0.005), and the quantile is interpolated at position ``1 + (m - 1) tau`` of ``m = J n_g / n``, with ``n_g`` the rows whose covariates are used. .. versionadded:: 1.62.0",
+          "enum": [
+            "statspai",
+            "counterfactual"
+          ],
+          "type": "string"
         },
         "reference": {
           "default": 0,
@@ -105722,6 +106493,15 @@
           "description": "Number ``J`` of quantile regressions in the process, fitted at the midpoints ``(j - 0.5)/J`` (the grid of Stata ``cdeco``). Changed in 1.29.0 from 99 regressions on ``linspace(0.01, 0.99, 99)``, which dropped the outer 0.5% of each conditional tail.",
           "type": "integer"
         },
+        "quantile_convention": {
+          "default": "statspai",
+          "description": "How a quantile is read off the pooled fitted values. ``'statspai'`` inverts their distribution function (Stata ``cdeco``). ``'counterfactual'`` gives the numbers of R's ``Counterfactual::counterfactual(method = \"qr\")``: every fitted value is raised by that package's ``trimming`` constant (0.005), and the quantile is interpolated at position ``1 + (m - 1) tau`` of ``m = J n_g / n``, with ``n_g`` the rows whose covariates are used. .. versionadded:: 1.62.0",
+          "enum": [
+            "statspai",
+            "counterfactual"
+          ],
+          "type": "string"
+        },
         "reference": {
           "default": 0,
           "description": "Same convention as ``machado_mata``: ``reference=0`` uses A's beta on B's X (coefficient-swap counterfactual F_{Y<0|1>}), opposite to ``dfl_decompose`` whose ``reference=0`` uses A's X with B's beta.",
@@ -105777,11 +106557,12 @@
         },
         "quantile_convention": {
           "default": "statspai",
-          "description": "Quantile RIF convention for ``statistic=\"quantile\"``.",
+          "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth, so name the program you are comparing with: ``\"rifhdreg\"`` for Stata ``rifhdreg``, ``\"rifreg\"`` for R ``rifreg``, ``\"dineq\"`` for R ``dineq::rif``. The default ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule. See :func:`rif_values`.",
           "enum": [
             "statspai",
             "dineq",
-            "rifreg"
+            "rifreg",
+            "rifhdreg"
           ],
           "type": "string"
         },
@@ -105830,11 +106611,12 @@
         },
         "quantile_convention": {
           "default": "statspai",
-          "description": "Quantile RIF convention for ``statistic=\"quantile\"``. Use ``\"dineq\"`` for R ``dineq::rif`` parity.",
+          "description": "Quantile RIF convention for ``statistic=\"quantile\"``. Use ``\"dineq\"`` for R ``dineq::rif`` parity and ``\"rifhdreg\"`` for Stata ``rifhdreg`` / ``oaxaca_rif``.",
           "enum": [
             "statspai",
             "dineq",
-            "rifreg"
+            "rifreg",
+            "rifhdreg"
           ],
           "type": "string"
         },
@@ -105903,11 +106685,12 @@
         },
         "quantile_convention": {
           "default": "statspai",
-          "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). ``'rifreg'`` reproduces ``ddecompose`` / ``rifreg``.",
+          "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). ``'rifreg'`` reproduces ``ddecompose`` / ``rifreg``; ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``.",
           "enum": [
             "statspai",
             "dineq",
-            "rifreg"
+            "rifreg",
+            "rifhdreg"
           ],
           "type": "string"
         },
@@ -106484,6 +107267,15 @@
           "description": "eps parameter (float).",
           "type": "number"
         },
+        "gini": {
+          "default": "corrected",
+          "description": "Which Gini ``index=\"gini\"`` uses for the total and within each group, as in :func:`inequality_index`. ``\"population\"`` is the plug-in Gini of Stata's ``ineqdeco`` and R's ``dineq::gini_decomp``.",
+          "enum": [
+            "corrected",
+            "population"
+          ],
+          "type": "string"
+        },
         "index": {
           "default": "theil_t",
           "description": "index parameter (str).",
@@ -106810,6 +107602,15 @@
           "description": "pandas DataFrame containing the variables used by the estimator.",
           "type": "object",
           "x-statspai-role": "dataframe"
+        },
+        "gini": {
+          "default": "corrected",
+          "description": "With ``index=\"gini\"``: the small-sample corrected Gini (``n / (n - 1)`` times the plug-in) or the plug-in one, as R ``dineq`` computes it. Same meaning as in :func:`inequality_index`. .. versionadded:: 1.62.0",
+          "enum": [
+            "corrected",
+            "population"
+          ],
+          "type": "string"
         },
         "index": {
           "default": "theil_t",
@@ -108191,7 +108992,7 @@
         },
         "hessian": {
           "default": "auto",
-          "description": "``model='egarch'`` and ``'tgarch'`` only: how the information matrix of ``vce='oim'`` / ``'robust'`` treats ``|eps_t|``. Its slope jumps at zero, and a central difference that moves a shock across zero adds an error of the order of one over the step. ``'numeric'`` (as Stata's ``vce(oim)``) warns when that happens. ``'exact'`` holds the sign of each shock at the estimate, which is the one-sided second derivative: smooth, the same for every step, and consistent, since the jump terms have expectation zero. ``'auto'`` takes the numerical matrix where no shock is that close to zero, where the two agree, and the exact one otherwise; the number of such shocks is in ``diagnostics['shocks_at_kink']``. In 300 simulated EGARCH(1,1) samples of 1,000 observations the two differed by more than 5% in one sample out of ten, the numerical standard error of ``mu`` ranging from zero to four times the exact one; intervals from ``'exact'`` covered ``mu`` in 96% of the samples, from ``'numeric'`` in 90%. .. versionchanged:: 1.53 Earlier releases always used ``'numeric'``, without a warning. .. versionadded:: 1.53",
+          "description": "``model='egarch'`` and ``'tgarch'`` only: how the information matrix of ``vce='oim'`` / ``'robust'`` treats ``|eps_t|``. Its slope jumps at zero, and a central difference that moves a shock across zero adds an error of the order of one over the step. ``'numeric'`` (as Stata's ``vce(oim)``) warns when that happens. ``'exact'`` holds the sign of each shock at the estimate, which is the one-sided second derivative: smooth, the same for every step, and consistent, since the jump terms have expectation zero. ``'auto'`` is ``'exact'`` and counts the shocks close enough to zero to spoil the numerical matrix in ``diagnostics['shocks_at_kink']``. In 300 simulated EGARCH(1,1) samples of 1,000 observations the two differed by more than 5% in one sample out of ten, the numerical standard error of ``mu`` ranging from zero to four times the exact one; intervals from ``'exact'`` covered ``mu`` in 96% of the samples, from ``'numeric'`` in 90%. .. versionchanged:: 1.53 Earlier releases always used ``'numeric'``, without a warning. .. versionadded:: 1.53",
           "enum": [
             "auto",
             "exact",
@@ -109430,6 +110231,15 @@
           "description": "Strategy indicator, coded 0/1.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "vce": {
+          "default": "hc0",
+          "description": "Sandwich variance of the weighted mean difference. ``'hc1'`` multiplies it by ``n / (n - 2)``, ``n`` the eligible subjects with a positive weight: Stata's ``regress y a [pw=w], vce(robust)``.",
+          "enum": [
+            "hc0",
+            "hc1"
+          ],
+          "type": "string"
         },
         "weights": {
           "description": "One inverse-probability weight per row of ``data`` (treatment, censoring, or their product). Treated as known in the standard error.",
@@ -110800,8 +111610,17 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Level of the adjusted confidence interval, referred to t with ``dof`` degrees of freedom as R ``sensemakr::ovb_bounds`` reports it (sensemakr's stand-alone ``adjusted_ci`` uses ``dof - 1``).",
+          "description": "Level of the adjusted confidence interval.",
           "type": "number"
+        },
+        "ci_dof": {
+          "default": "dof",
+          "description": "Degrees of freedom of the t quantile in the adjusted interval. ``\"dof\"`` is what R ``sensemakr::ovb_bounds`` reports; ``\"dof-1\"`` (the confounder uses one) is Stata's ``sensemakr`` and R's stand-alone ``adjusted_ci``.",
+          "enum": [
+            "dof",
+            "dof-1"
+          ],
+          "type": "string"
         },
         "dof": {
           "description": "Residual degrees of freedom of the regression. Required: the bias bound scales with ``sqrtdof``.",
@@ -110902,12 +111721,13 @@
         },
         "se": {
           "default": "auto",
-          "description": "``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'`` with them (the analytic influence function treats ``pi(X)`` as known).",
+          "description": "``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'`` with them (the analytic influence function treats ``pi(X)`` as known). ``method='aai'`` always defaults to ``'analytic'``; there ``'ivqte'`` gives the standard errors of Stata ``ivqte, aai variance`` (see Notes).",
           "enum": [
             "auto",
             "analytic",
             "bootstrap",
-            "none"
+            "none",
+            "ivqte"
           ],
           "type": "string"
         },

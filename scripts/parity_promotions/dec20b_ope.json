@@ -31,7 +31,7 @@
    "CondIndTests": "0.1.5",
    "mgcv": "1.9.3"
   },
-  "tolerance": "accepted sets equal; Kolmogorov-Smirnov p-values 1e-6 relative (observed 1e-13); Levene-Wilcoxon p-values 1e-3 relative (observed 1.7e-4, the optimiser of the GCV score)",
+  "tolerance": "accepted sets equal; Kolmogorov-Smirnov p-values 1e-6 relative; Levene-Wilcoxon p-values 1e-6 relative with mgcv run to convergence (observed 1.3e-7), 3e-4 as shipped",
   "sides": [
    "py",
    "R"

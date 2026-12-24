@@ -27,6 +27,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(logit=None, probit=None, poisson=None, nbreg=None, glm=None)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "ml_sandwich_R.json").read_text(encoding="utf-8"))
 TOL = 1e-8

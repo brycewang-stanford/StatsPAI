@@ -29,6 +29,14 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    callaway_santanna=lambda f, *a, **k: f.model_info["survey_design"]["df"],
+    did_2x2=lambda f, *a, **k: f.model_info["survey_design"]["df"],
+)
+
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "survey_did_R.json").read_text(encoding="utf-8"))
 DESIGNS = {

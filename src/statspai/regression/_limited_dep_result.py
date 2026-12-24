@@ -32,6 +32,30 @@ from ..core._term_names import aliased
 from ..core.results import CausalResult, lookup_log_likelihood
 
 
+def refer_to_t(res: CausalResult, df: float) -> None:
+    """Put the p-values and limits of a finished fit on t(``df``), in place.
+
+    Covers the headline, the coefficient table, a stored selection equation
+    and the recorded test of ``lambda``; estimates and standard errors stay.
+    """
+    from ..core._reference_dist import critical_value, two_sided_p
+
+    def p_of(z: Any) -> float:
+        return two_sided_p(float(z), df) if np.isfinite(z) else np.nan
+
+    info = res.model_info
+    for table in (res.detail, info.get("selection_equation")):
+        if isinstance(table, pd.DataFrame) and "pvalue" in table.columns:
+            table["pvalue"] = [p_of(z) for z in table["z"]]
+    res.pvalue = p_of(res.estimate / res.se) if res.se > 0 else np.nan
+    half = critical_value(res.alpha, df) * res.se
+    res.ci = (res.estimate - half, res.estimate + half)
+    lam_se = info.get("lambda_se")
+    if lam_se is not None and lam_se > 0:
+        info["lambda_pvalue"] = p_of(info["lambda_coef"] / lam_se)
+    info["conventions"] = {"crit_dist": "t", "crit_df": int(df)}
+
+
 class LimitedDepResult(StoredFitMixin, CausalResult):
     """``CausalResult`` whose params accessors expose the full coef table.
 

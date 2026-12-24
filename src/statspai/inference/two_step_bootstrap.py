@@ -17,7 +17,7 @@ its own id.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -47,6 +47,7 @@ def two_step_bootstrap(
     seed: Optional[int] = None,
     alpha: float = 0.05,
     idcluster: Optional[str] = None,
+    quantile_type: Literal[7, 2] = 7,
 ) -> Any:
     """Cluster (or row) bootstrap of a generated-regressor estimator.
 
@@ -76,6 +77,11 @@ def two_step_bootstrap(
         Name of a new column with a distinct id for each drawn cluster
         (Stata ``idcluster()``); use it in step 1 / step 2 when the cluster
         is also a fixed effect, so that a cluster drawn twice counts twice.
+    quantile_type : {7, 2}, default 7
+        Quantile of the replicates behind the percentile intervals, in R's
+        numbering. 7 interpolates linearly. 2 takes the order statistic, or
+        the mean of two when the rank is an integer, as Stata
+        ``estat bootstrap, percentile`` does.
 
     Returns
     -------
@@ -114,6 +120,11 @@ def two_step_bootstrap(
             "step2=lambda d: sp.regress('y ~ x', data=d).",
         )
     _check_alpha(alpha, "two_step_bootstrap")
+    if isinstance(quantile_type, bool) or quantile_type not in (7, 2):
+        raise MethodIncompatibility(
+            f"two_step_bootstrap: quantile_type={quantile_type!r} is not 7 or 2.",
+            recovery_hint="7 interpolates, 2 is the rule of Stata bootstrap.",
+        )
     if int(n_boot) < 10:
         raise MethodIncompatibility(
             f"two_step_bootstrap: n_boot={n_boot}; at least 10 replications "
@@ -175,6 +186,16 @@ def two_step_bootstrap(
         rng=rng,
         seed=seed,
     )
+    if quantile_type == 2:
+        ends = np.quantile(
+            res.model_info["boot_distribution"].to_numpy(),
+            [alpha / 2, 1 - alpha / 2],
+            axis=0,
+            method="averaged_inverted_cdf",
+        )
+        res.model_info["percentile_ci"] = pd.DataFrame(
+            {"ci_lower": ends[0], "ci_upper": ends[1]}, index=names
+        )
     naive = _naive_se(fitted, names)
     res.model_info["model_type"] = "Two-step bootstrap"
     res.model_info["method"] = "two-step bootstrap" + (

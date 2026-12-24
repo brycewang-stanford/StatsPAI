@@ -293,8 +293,195 @@ Windows gave other answers than macOS in four places.
   now ends with Newton steps on the exact gradient, so the estimates move by up to
   about 1e-4 and no longer depend on the order (1e-11).
 
+
+**Every comparison looser than 1e-6 taken apart.** The bar for agreement with R
+and Stata is a relative difference of 1e-6. Each function whose test allowed
+more was run again until the cause was known. Where the cause was ours it is
+fixed. None of these has a switch to the old number unless one is named.
+
+- `sp.rlassologit(intercept=False)` centred the covariates, which solves
+  another problem when their means are not zero. In the new test it kept 3
+  covariates where `hdm` keeps 11.
+- `sp.anova(type=3)` with an empty cell tested the wrong hypotheses, and one
+  sum of squares came out 0 or missing. Of two collinear terms both had zero
+  degrees of freedom; the first now keeps its test. Both follow Stata.
+- `sp.ivqreg` did not always stop at the root of its estimating equation (6 of
+  25 samples of 250 rows), and its analytic standard errors were missing. They
+  equal the `e(V)` of Stata `ivqregress` to 1e-9.
+- `sp.qte`, and everything built on weighted quantiles, could return the next
+  order statistic when a level is attained exactly (1184.88 instead of 1143.39
+  for the lalonde controls at 0.4).
+- `sp.sqreg(cluster=)` without `reps=` ignored the clusters. It gives the
+  clustered standard errors of `sp.qreg`.
+- `sp.regress(cluster_df="per_term")` was ignored with frequency weights, and
+  the standard errors of `sp.nbreg` conditional on the dispersion ignored
+  weights.
+- `sp.ivreg` with two cluster variables: joint tests after two-way, CR2, CR3
+  and Conley standard errors read the covariance of the first fit, and the
+  standard errors with `absorb=` counted the wrong number of parameters.
+  `sp.stata` dropped the second variable of `ivreg2, cluster(a b)`.
+- `sp.xtfrontier(model="tfe")` always clustered by unit. `vce="oim"` gives the
+  observed information, as documented; `vce="robust"` gives the old numbers.
+- `sp.xtnbreg`: the Hessian is exact. From differences it put the standard error
+  of a weakly identified constant up to 3e-6 off, by an amount that changed
+  with the platform. The estimates do not change.
+- `sp.clogit` refused ordinary data with large groups because a product
+  underflowed.
+- `sp.wild_cluster_bootstrap` and `sp.subcluster_wild_bootstrap` stopped with
+  "Singular matrix" when the cluster variable was also a regressor.
+- `sp.rd_optimized` solves its programme exactly. Estimates move by up to 0.01
+  standard errors. `num_bins` defaults to 1000, and `n_cells` is deprecated.
+- `sp.copula_fit(method="mpl")`: standard errors were up to 0.5% off for
+  dependence near the boundary.
+- `sp.garch`: standard errors come from exact derivatives. They were up to
+  3e-4 off for in-mean models, 8e-5 for threshold models and 5e-5 for the
+  asymmetric and skewed ones. Plain GARCH does not change.
+- `sp.inla`: the moments of the marginals were cut off too early, and the mesh
+  for the hyperparameters mishandled the mode (4e-4 on a precision, 3e-4 on a
+  standard deviation).
+- `sp.bandit_allocate`: an arm could fall up to 3.5e-4 below `prob_floor`.
+- `sp.bootstrap` accepts a statistic that returns an array of length one. Every
+  replicate failed. `sp.swilk` reports V below 12 observations. `sp.nlcom`
+  reads `_b[eq:name]` after `sp.mlogit`. `sp.check_zeroinflation` accepts
+  zero-inflated and hurdle fits.
+- Searches that stopped short of the optimum now run to the end, and numerical
+  second derivatives are extrapolated or exact. The numbers move in the fourth
+  to the seventh digit: `sp.gam` (smoothing parameters, 2e-4), `sp.bma` (1e-5),
+  `sp.silverman_test` (4e-5), `sp.skew_t` (2e-6, 3e-5 at 0.2 degrees of
+  freedom), `sp.golem` (1e-6),
+  `sp.pate(method="calibration")` (5e-6), `sp.factor` rotations (1e-6),
+  `sp.honest_did` and `sp.breakdown_m` with smoothness bounds (1e-7), and the
+  standard errors of `sp.gsem`, `sp.mtreatreg`, `sp.xtheckman`, `sp.cme`
+  (5e-6), panel `sp.xtfrontier` (1e-5, 2e-4 for a flat model), `sp.rcar`
+  (8e-5), `sp.acd`, `sp.hmm`, `sp.mgarch` (1e-5), `sp.statespace`, `sp.dlm`,
+  `sp.arimax` and `sp.mswitch` (1e-6).
+- `sp.did_had(dynamic=True)` ran its polynomial on the cumulative dose (0.6117,
+  now 0.6077), and with `trends_lin=True` the first placebo was always 0.
+- `sp.rdit` dropped the period at the cutoff even without a donut (1.0603, now
+  1.1016 in the test).
+- `sp.distributional_te(method="cic")` swapped two cells and interpolated the
+  distribution functions.
+- `sp.identify_transport` adjusted for unobserved variables, so it called some
+  effects transportable that are not. 150 random diagrams now agree with R
+  `dosearch`.
+- `sp.dml` with an interactive IV model and `normalize_ipw=True` normalised the
+  weights over the treatment instead of the instrument. The estimate changes
+  (0.63 to 0.97 in the test, as DoubleML).
+- `sp.subgroup_decompose`: the between part of the Gini is the Gini of the group
+  means and the overlap is the remainder (0.267 to 0.147 on the wage data).
+  The within weights of the Atkinson and generalised entropy measures were
+  wrong. Both follow Stata `ineqdeco`.
+- `sp.mediation_decompose`: the bootstrap standard error of the controlled
+  direct effect was a copy of the one of the natural direct effect.
+- `sp.stabilized_weights` returned its weights sorted by unit and time instead
+  of in the order of the rows.
+- `sp.did_multiplegt_stat(se_scale="sample")`: standard errors move by up to
+  0.2% and equal those of the R package.
+- `sp.binscatter(method="binsreg")` chooses the number of bins with mass points
+  in mind. `n_bins=` gives the old number.
+- `sp.loo` dropped draws tied with the cutoff of the tail. `sp.spatial_did` had
+  a stopping rule that depended on the units of the outcome. A dyadic variance
+  that is zero by construction is reported as missing, not as 7e-9.
+- `sp.fit_distribution`: standard errors of the skewed Student, GED and
+  variance-gamma laws were up to 3e-4 off next to a kink of the density.
+- `sp.causal_impact(n_seasons=)` fits the seasonal component. It was ignored
+  with a warning.
+
+**P-values and limits follow the distribution the other programs use.**
+Estimates and standard errors in this list do not change. Interval evidence
+was missing for 512 of the compared option rows and is missing for 23 now,
+where the other program prints none or ours is a random draw.
+
+- From the normal to `t(G - 1)`, `G` the number of clusters:
+  `sp.design_robust_event_study`, `sp.spatial_did` (robust: `t(N - K)`, Conley
+  stays normal), `sp.ivreg` with two cluster variables, and
+  `sp.gardner_did(vce="stage2")`. `sp.wooldridge_did` went from `t(N - K)` to
+  `t(G - 1)`. `crit_dist="normal"`, or `"residual"` for `sp.wooldridge_did`,
+  gives the old limits.
+- From the normal to t: `sp.sureg(method="ols")` (`small=False` for the old
+  limits), the mean forecast of `sp.simple_forecast` (`.forecast(dist="normal")`), the
+  terms `sp.ivreg(vce="wild")` does not bootstrap, and `sp.margins` and
+  `sp.lincom` after `sp.tobit(crit_dist="t")`.
+- From t to the normal: linear `sp.etwfe` and `sp.etwfe_emfx`, as `jwdid` and R
+  `etwfe`.
+- `conf_int`, `tidy` and `summary` at a level other than 95% use the
+  distribution of the fit. Many used the normal. Ratios of `sp.tmle` are
+  formed on the log scale at every level.
+- `sp.rifreg` reports p-values and limits. `tidy()` of the time-series models
+  fills in limits that were missing.
+
 ### Added
 
+- **Arguments that give the number of R or Stata.** Where two programs define a
+  quantity differently, an argument now selects the definition. Defaults are
+  unchanged.
+  - Regression: `sp.regress(convention="stata"|"clubsandwich")` for CR2 and
+    CR3, `sp.iv(psd_correct=, crit_dist=)` and `sp.ivreg(psd_correct=,
+    crit_dist=, absorb=, fuller_alpha=)`, `sp.nbreg(information=)`,
+    `sp.hurdle(ssc=)`, `sp.sqreg(vce=)`, `sp.hevlogit(vce="opg")`,
+    `sp.lincom(crit_dist=)`, `sp.sureg(small=)`, `sp.ssc("poisson")`,
+    `intmethod="mvaghermite"` in the `me*` family,
+    `sp.fitstat(mz_divisor=)`, `sp.robust_cov(consistency=)`,
+    `sp.spautolm(information=)`, `sp.gwr(kernel="gaussian_unscaled")`,
+    `sp.panel_system(sigma_u_divisor=)`, `sp.xtoverid(small_sample=)`,
+    `het_test_wald` after `sp.hetprobit` and `sp.hetregress`, `unit_blp` after
+    `sp.xtrc`.
+  - `crit_dist="normal"|"t"` on `sp.tobit`, `sp.glm`, `sp.heckman`, `sp.cox`,
+    `sp.margins`, `sp.margins_at`, `sp.contrast`, `sp.pwcompare`,
+    `sp.gardner_did`, `sp.design_robust_event_study`, `sp.spatial_did` and
+    `sp.wooldridge_did`.
+  - DiD, RD and synthetic control: `sp.etwfe(ssc=)`, `sp.ddd(ssc=)`,
+    `sp.aggte_from_influence(share_variance=False)` for Stata's `GAverage`,
+    `sp.fuzzy_did(pooling=)`, `sp.dml_did(treated_share=,
+    in_sample_normalization=)`, `sp.design_robust_event_study(parity=)`,
+    `sp.spatial_did(parity=)`, `sp.did_balance(variance_divisor=)`,
+    `sp.rdplot(parity=)`, `sp.rd_honest(se_method=, J=)`,
+    `sp.scpi(e_quantiles=)`, `sp.causal_impact(season_duration=)`.
+  - Treatment effects: `sp.dml(se_aggregation=)`, `sp.dml_panel(small=)`,
+    `sp.iv_mediate(small=)`, `sp.dist_iv(se="ivqte")`,
+    `sp.ivmte_bounds(shape_grid=)`, `sp.marginal_policy_effect(small_sample=)`,
+    `sp.genmatch(ties=, weight_vector=)`, `sp.cbps(weighting_point=)`,
+    `sp.ps_balance` and `sp.balance_diagnostics(variance_divisor=)`,
+    `sp.dose_response(density_sd=)`, `sp.multi_treatment(normalize=)`,
+    `sp.lee_bounds` and `sp.selection_bounds(quantile_type=)`,
+    `sp.principal_strat` and
+    `sp.survivor_average_causal_effect(trimming="floor")`,
+    `sp.breakdown_frontier(rybar=)`,
+    `sp.calibrate_confounding_strength(ci_dof=)`,
+    `sp.survival_tmle(fluctuation=)`, `sp.target_trial_emulate(vce=)`,
+    `sp.snaft(horizon=)` with a column, `sp.llm_annotator_correct(vce=)`,
+    `sp.resit(hsic_rule=)`, `sp.mr_median(penalty_center=)`,
+    `sp.attributable_risk(ddof=)`,
+    `sp.incidence_rate_ratio(p_method="minlike"|"central"|"midp")`.
+  - Decomposition: `sp.rifreg(quantile_convention="rifhdreg")` with
+    `sp.rif_decomposition` and `sp.ffl_decompose`,
+    `sp.melly_decompose` and
+    `sp.machado_mata(quantile_convention="counterfactual")`,
+    `sp.machado_mata(n_sim=None)`, `sp.subgroup_decompose` and
+    `sp.shapley_inequality(gini=)`.
+  - Time series and other: `sp.bootstrap(quantile_type=)` (6 is `boot.ci`, 2
+    is Stata), `sp.two_step_bootstrap(quantile_type=)`,
+    `sp.romano_wolf(plus_one=)`, `sp.mcmc_ess` and
+    `sp.mcmc_summary(convention="coda"|"stata")`, `sp.copula_fit(vce="model")`,
+    `sp.gp_regress(nugget=)`, `sp.inla(cutoff=)`,
+    `sp.abnormal_returns(variance="estudy", standardize=)`,
+    `sp.mq(variant=)`, `sp.tar(error_variance=)`,
+    `sp.arma_spectrum(normalize=)`, `sp.cumulative_periodogram_test(line=)`,
+    `sp.rescaled_range_test(convention=)`, `sp.fluctuation_test(variance=)`,
+    `sp.optimal_design(both_tails=)`, `sp.power_logrank(strict=)`,
+    `sp.cohen_kappa(test_se="null")`, `sp.mchange(df=)`,
+    `sp.rolling(time=, id=)`, `sp.kdensity` with the `raised_cosine` and
+    `parzen` kernels, Theil's U in `sp.forecast_accuracy`,
+    `FactorResult.scores(method="bartlett")`, `PanelVARResult.irf(kind=)`.
+- `scripts/parity_residuals/` explains every comparison with R or Stata that is
+  looser than 1e-6: it agrees after all, an argument gives the other
+  definition, or the reference stops early or rounds. Each entry names the test
+  that shows it. `scripts/parity_second_side/` says, for every function
+  compared with one of R and Stata, what the other one gives or where we looked
+  for it. Tests refuse a function that is missing from either.
+  `sp.parity_status(name)` returns the entries as `residual` and `second_side`,
+  and `docs/parity.md` prints them.
+- `sp.validation_scope` maps say which setting reproduces which program.
 - `sp.validation_scope` maps for 40 more estimators: post-estimation (`test`,
   `lincom`, `nlcom`, `margins`, `contrast`, `sensemakr`, `evalue`), choice and
   count models, survival, multilevel, time series, decomposition, and eleven

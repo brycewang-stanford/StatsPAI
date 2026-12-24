@@ -64,6 +64,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(etwfe=None, etwfe_emfx=None)
+
 _FIX = Path(__file__).resolve().parent / "_fixtures"
 TYPES = ("simple", "group", "calendar", "event")
 KW = dict(y="y", group="id", time="year", first_treat="g")
@@ -356,6 +361,16 @@ def test_glm_se_reconstructs_stata_margins(ref_stata, panel, spec, type):
     ours = _ours(fit, type, "response")
     # Observed: estimates 5.9e-11; SEs after the factor 7.3e-14.
     _assert_rows(ours, _stata_rows(ref[type], type, ours), 1e-9, 1e-9, factor)
+
+
+@pytest.mark.parametrize("type", TYPES)
+@pytest.mark.parametrize("spec", sorted(STATA_GLM))
+def test_glm_ssc_stata_is_stata_margins(ref_stata, panel, spec, type):
+    """``ssc='stata'``: the same SEs without the factor, conditional and
+    unconditional, every aggregation."""
+    fit = _fit(panel, ssc="stata", **STATA_GLM[spec])
+    ours = _ours(fit, type, "response")
+    _assert_rows(ours, _stata_rows(ref_stata[spec][type], type, ours), 1e-9, 1e-9)
 
 
 def test_stata_rank_is_fixest_k(ref_r, ref_stata):

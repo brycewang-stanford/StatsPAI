@@ -1804,6 +1804,7 @@ def meglm(
     cluster: Optional[str] = None,
     crossed: bool = False,
     noconstant: "bool | Sequence[str]" = False,
+    intmethod: Literal["mcaghermite", "mvaghermite"] = "mcaghermite",
 ) -> MEGLMResult:
     """
     Fit a generalised linear mixed model.
@@ -1898,6 +1899,12 @@ def meglm(
     noconstant
         Drop the random intercept: ``True`` at the last level of ``group``
         (Stata ``|| g: x, noconstant``), or a list of level names.
+    intmethod
+        Where the ``nAGQ`` points of a group go.  ``'mcaghermite'``
+        (default): the mode and curvature of the integrand.
+        ``'mvaghermite'``: its posterior mean and variance, Stata's default
+        rule, for one random intercept with ``vce='oim'``; Stata's default
+        fit is ``intmethod='mvaghermite', nAGQ=7``.
 
     Returns
     -------
@@ -1909,9 +1916,9 @@ def meglm(
     with 7 points (``intmethod(mvaghermite) intpoints(7)``); this function
     defaults to the Laplace approximation (``nAGQ=1``, lme4's default).
     To reproduce Stata's ``intmethod(laplace)`` pass ``nAGQ=1``; for
-    ``intmethod(mcaghermite) intpoints(k)`` pass ``nAGQ=k``.  Mean-variance
-    adaptive nodes are not implemented; they agree with mode-curvature
-    nodes only up to the quadrature error at ``k`` points.
+    ``intmethod(mcaghermite) intpoints(k)`` pass ``nAGQ=k``; for Stata's
+    default pass ``nAGQ=7, intmethod='mvaghermite'``.  The two rules agree
+    up to the quadrature error at ``k`` points.
 
     With a single random intercept the likelihood is maximised on its
     analytic gradient and the observed information is the exact second
@@ -2048,6 +2055,16 @@ def meglm(
             diagnostics={"curvature": curvature},
         )
     observed = weights_kind == "observed"
+    from ._glmm_mv import check_intmethod
+
+    mean_variance = check_intmethod(
+        intmethod,
+        nAGQ,
+        "meglm",
+        not (nested_levels or x_random or noconstant is not False),
+        vce_kind == "oim",
+        observed,
+    )
     if not observed and fam.link in ("probit", "cloglog"):
         # Fisher scoring on the conditional modes diverges in the tails of
         # these links (the Fisher weight vanishes faster than the score).
@@ -2404,6 +2421,33 @@ def meglm(
                 theta_hat, polish_ok = _newton_polish(_objective, res.x)
     outer_converged = bool(res.success)
     fun_hat = float(_objective(theta_hat))
+    mv_fit = None
+    if mean_variance:
+        from . import _glmm_mv as _mv
+
+        def _pieces(th: np.ndarray) -> Any:
+            G_t = _unpack_G(th[p_fixed : p_fixed + n_cov_pars], 1, cov_kind)
+            tail = th[p_fixed + n_cov_pars :]
+            disp_t = fam.parse_dispersion(tail) if n_disp else None
+
+            def curv(eta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+                mu = fam.inv_link(eta)
+                return (
+                    fam.obs_weight(y_all, mu, w_all, disp_t),
+                    fam.score_eta(y_all, mu, w_all, disp_t),
+                )
+
+            return _mv.Pieces(
+                X_all @ th[:p_fixed] + off_all,
+                float(G_t[0, 0]),
+                curv,
+                lambda eta: fam.log_lik_vec(y_all, fam.inv_link(eta), w_all, disp_t),
+            )
+
+        mv_fit = _mv.fit(_pieces, theta_hat, gidx, len(blocks), nAGQ, "meglm")
+        theta_hat, fun_hat = mv_fit.theta, mv_fit.nll
+        polish_ok = mv_fit.converged
+        outer_converged = mv_fit.converged
     if u_arr is not None:
         u_cache = [np.array([v]) for v in u_arr]
     if polish_ok:
@@ -2419,7 +2463,9 @@ def meglm(
     # the uncertainty in the variance components that the conditional
     # Schur-complement formula below leaves out (which understated the
     # fixed-effect SEs by up to ~2% on the parity fixtures).
-    if fun_grad is not None:
+    if mv_fit is not None:
+        cov_full = mv_fit.cov
+    elif fun_grad is not None:
         cov_full = _gg.oim_cov_from_gradient(
             lambda th: fun_grad(th)[1],
             theta_hat,
@@ -2577,6 +2623,8 @@ def meglm(
             vc_se = dict(zip(vc, (float(v) for v in vc_se_arr)))
 
     method = "laplace" if nAGQ == 1 else f"AGHQ(nAGQ={nAGQ})"
+    if mean_variance:
+        method = f"mean-variance AGHQ(nAGQ={nAGQ})"
 
     from ._ranef_system import RanefTerm, build_system
 

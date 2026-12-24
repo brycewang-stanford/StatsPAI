@@ -94,6 +94,12 @@ def _check(m, key, rtol):
         assert got.loc[lab, "dy/dx"] == pytest.approx(b, rel=rtol, abs=1e-12), lab
         assert got.loc[lab, "se"] == pytest.approx(se, rel=rtol), lab
         assert np.log(got.loc[lab, "pvalue"]) == pytest.approx(np.log(pv), rel=1e-4)
+    stata = T(key)
+    for lab in ref:
+        half = (stata.loc["ul", lab] - stata.loc["ll", lab]) / 2
+        for bound, name in (("ci_lower", "ll"), ("ci_upper", "ul")):
+            gap = abs(got.loc[lab, bound] - stata.loc[name, lab])
+            assert gap <= 1e-6 * half, (lab, bound)
 
 
 @pytest.mark.parametrize(

@@ -32,9 +32,10 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_design1_parity.py",
-   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+   "tests/reference_parity/_fixtures/dec20_design1_R.json",
+   "tests/reference_parity/test_parts_m1_design_parity.py"
   ],
-  "note": "algorithm='thompson' only: the posterior probability that each arm is best, for 0/1 rewards with uniform Beta priors (2, 3 and 4 arms, one arm with probability 1.5e-10) and for real rewards with sigma=1 and with the default pooled within-arm standard deviation (2, 3 and 5 arms). The normal case is the orthant probability of the differences of independent normals, which mvtnorm evaluates; there is no R function named for it. NOT covered: 'ucb' and 'epsilon_greedy' (arithmetic rules with constants of StatsPAI's own, known-truth tests), prob_floor and min_pulls. The references are GPL and were run, not read."
+  "note": "algorithm='thompson' only: the posterior probability that each arm is best, for 0/1 rewards with uniform Beta priors (2, 3 and 4 arms, one arm with probability 1.5e-10) and for real rewards with sigma=1 and with the default pooled within-arm standard deviation (2, 3 and 5 arms). The normal case is the orthant probability of the differences of independent normals, which mvtnorm evaluates; there is no R function named for it. NOT covered: 'ucb' and 'epsilon_greedy' (arithmetic rules with constants of StatsPAI's own, known-truth tests). prob_floor is compared with the water-filling rule written in R on mvtnorm's probabilities; min_pulls is arithmetic, tested by its definition. The references are GPL and were run, not read."
  },
  "cuped": {
   "status": "bit-exact",
@@ -104,9 +105,10 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_design1_parity.py",
-   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+   "tests/reference_parity/_fixtures/dec20_design1_R.json",
+   "tests/reference_parity/test_parts_m1_design_parity.py"
   ],
-  "note": "Four experiments of 120 periods: the optimal design with carryover order m = 1, 2 and 3 (Horvitz-Thompson estimate, the variance bound of Corollary 1, the normal p-value), and a design that flips a coin every four periods with m = 2 (estimate only; neither the paper nor the code has a variance estimator for it). The code is the authors' own, has no licence file and is not a package: the generator downloads it at a pinned commit, evaluates its function definitions only, and nothing of it is stored in the repository. It handles a fair coin only. NOT covered: p != 0.5, the randomization p-value (Monte Carlo draws on both sides) and outcome_bound= (worst-case standard error, StatsPAI's own extension, checked by enumeration in the unit tests)."
+  "note": "Four experiments of 120 periods: the optimal design with carryover order m = 1, 2 and 3 (Horvitz-Thompson estimate, the variance bound of Corollary 1, the normal p-value), and a design that flips a coin every four periods with m = 2 (estimate only; neither the paper nor the code has a variance estimator for it). The code is the authors' own, has no licence file and is not a package: the generator downloads it at a pinned commit, evaluates its function definitions only, and nothing of it is stored in the repository. It handles a fair coin only. p = 0.3 is compared with exposure probabilities enumerated over all block assignments in base R. NOT covered: the randomization p-value (Monte Carlo draws on both sides) and outcome_bound= (worst-case standard error, StatsPAI's own extension, checked by enumeration in the unit tests)."
  },
  "switchback_design": {
   "status": "bit-exact",
@@ -162,9 +164,10 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_design1_parity.py",
-   "tests/reference_parity/_fixtures/dec20_design1_Stata.json"
+   "tests/reference_parity/_fixtures/dec20_design1_Stata.json",
+   "tests/reference_parity/test_parts_m1_counts_parity.py"
   ],
-  "note": "Level predictions after a regression of a log outcome on two regressors, 240 rows: method='normal' (exp(xb + rmse^2 / 2)) and method='duan' (smearing). The factor prediction / exp(xb) is one number for all rows on both sides. No R package implements the command (CRAN package database searched for 'smearing' and 'retransform'). NOT covered: predictions for new data."
+  "note": "Level predictions after a regression of a log outcome on two regressors, 240 rows: method='normal' (exp(xb + rmse^2 / 2)) and method='duan' (smearing). The factor prediction / exp(xb) is one number for all rows on both sides. No R package implements the command (CRAN package database searched for 'smearing' and 'retransform'). New rows are compared with predict on held-out rows times the factor (the command leaves them missing)."
  },
  "declare_design": {
   "status": "bit-exact",

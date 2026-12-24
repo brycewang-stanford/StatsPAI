@@ -16,9 +16,10 @@
   "test": [
    "tests/reference_parity/test_did_dispatcher_parity.py",
    "tests/reference_parity/_fixtures/cs_options_R.json",
-   "tests/reference_parity/_fixtures/sunab_event_time_R.json"
+   "tests/reference_parity/_fixtures/sunab_event_time_R.json",
+   "tests/reference_parity/test_cs_options_R_parity.py"
   ],
-  "note": "sp.did(method='cs') on did::mpdta for seven option sets that vary every forwarded argument (estimator dr / drimp / ipw / ipw_abadie / reg, covariates, control_group, base_period, anticipation, weights, cluster, panel=False): every ATT(g,t), its standard error, the headline (simple aggregate with its analytic standard error) and the point estimates of aggregation='simple'/'dynamic'/'group'/'calendar'. sp.did(method='sun_abraham', aggregation='event_time') against fixest on tests/r_parity/data/05_sunab.csv. NOT covered: the standard error of sp.did(aggregation=...) on the CS branch, which is a multiplier bootstrap by default (as in did::aggte) and has no switch in the dispatcher (the analytic one is compared through sp.aggte); the '2x2', 'ddd', 'bjs' and 'sdid' branches, whose estimators (did_2x2, ddd, did_imputation, sdid) carry their own grades."
+  "note": "sp.did(method='cs') on did::mpdta for seven option sets that vary every forwarded argument (estimator dr / drimp / ipw / ipw_abadie / reg, covariates, control_group, base_period, anticipation, weights, cluster, panel=False): every ATT(g,t), its standard error, the headline (simple aggregate with its analytic standard error) and the point estimates of aggregation='simple'/'dynamic'/'group'/'calendar'. sp.did(method='sun_abraham', aggregation='event_time') against fixest on tests/r_parity/data/05_sunab.csv. NOT covered: the standard error of sp.did(aggregation=...) on the CS branch, which is a multiplier bootstrap by default (as in did::aggte) and has no switch in the dispatcher (the analytic one equals did::aggte(bstrap = FALSE) through sp.aggte); the '2x2', 'ddd', 'bjs' and 'sdid' branches, whose estimators (did_2x2, ddd, did_imputation, sdid) carry their own grades."
  },
  "aggte": {
   "status": "bit-exact",
@@ -68,12 +69,13 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "HonestDiD": "0.2.8"
   },
-  "tolerance": "relative-magnitude conditional confidence sets 1e-10 absolute (same grid points on both sides); smoothness FLCI ends 1e-3 absolute (observed 8e-4)",
+  "tolerance": "relative-magnitude conditional sets 1e-10 absolute; smoothness FLCI 1e-6 rel against HonestDiD with an exact quantile and converged optimisers (up to 1e-5 where R's interval is the longer one); as shipped 1e-3 absolute, its simulated quantile",
   "sides": [
    "py",
    "R"
   ],
   "test": [
+   "tests/reference_parity/test_honest_did_converged_R_parity.py",
    "tests/reference_parity/test_honest_did_moments_R_parity.py",
    "tests/reference_parity/_fixtures/honest_did_moments_R.json",
    "tests/reference_parity/test_honest_did_options_R_parity.py",
@@ -88,12 +90,13 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "HonestDiD": "0.2.8"
   },
-  "tolerance": "relative-magnitude conditional confidence sets 1e-10 absolute; smoothness FLCI ends 1e-3 absolute (observed 8e-4)",
+  "tolerance": "relative-magnitude conditional sets 1e-10 absolute; smoothness FLCI 1e-6 rel against HonestDiD with an exact quantile and converged optimisers (up to 1e-5 where R's interval is the longer one); as shipped 1e-3 absolute, its simulated quantile",
   "sides": [
    "py",
    "R"
   ],
   "test": [
+   "tests/reference_parity/test_honest_did_converged_R_parity.py",
    "tests/reference_parity/test_honest_did_from_result_parity.py",
    "tests/reference_parity/_fixtures/honest_did_moments_R.json"
   ],
@@ -150,9 +153,12 @@
   ],
   "test": [
    "tests/reference_parity/test_cohort_anchored_parity.py",
-   "tests/reference_parity/_fixtures/cohort_anchored_R.json"
+   "tests/reference_parity/_fixtures/cohort_anchored_R.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "On a balanced panel without covariates the function's cohort-by-event-time differences of mean changes, averaged with cohort-size weights, are the Callaway-Sant'Anna dynamic aggregation with never-treated controls and a universal base period; two settings on the first 48 units of design_robust_es_data.csv (leads/lags 2/2 with unit clusters, 1/5 with state clusters). Mechanism of the standard-error gap: the function reports the standard deviation of a cluster bootstrap (n_boot draws, default 200, fixed seed), did reports the analytic influence-function standard error; the bootstrap is random by construction, so its comparison is an S screen, not parity. Measured on 2026-12-20 with 200 draws on four panels (this one, the 150-unit file with unit and state clusters, mpdta): ratio 0.92 to 1.05. NOT covered: unbalanced panels (did switches estimator there), covariates (the function has none). The method author's CohortHonestDiD 1.1.1 (CRAN) reports cohort-period coefficients (cohort_fit(estimator='cs_nt')) and was installed and run but not compared: its coefficient indexing was not decoded in this round."
+  "note": "On a balanced panel without covariates the function's cohort-by-event-time differences of mean changes, averaged with cohort-size weights, are the Callaway-Sant'Anna dynamic aggregation with never-treated controls and a universal base period; two settings on the first 48 units of design_robust_es_data.csv (leads/lags 2/2 with unit clusters, 1/5 with state clusters). Mechanism of the standard-error gap: the function reports the standard deviation of a cluster bootstrap (n_boot draws, default 200, fixed seed), did reports the analytic influence-function standard error; the bootstrap is random by construction, so its comparison is an S screen, not parity. Measured on 2026-12-20 with 200 draws on four panels (this one, the 150-unit file with unit and state clusters, mpdta): ratio 0.92 to 1.05. NOT covered: unbalanced panels (did switches estimator there), covariates (the function has none). The method author's CohortHonestDiD 1.1.1 (CRAN) reports cohort-period coefficients (cohort_fit(estimator='cs_nt')); their averages with cohort-size weights are the event-time estimates, 1e-8."
  },
  "cs_jackknife": {
   "status": "bit-exact",
@@ -200,9 +206,12 @@
    "tests/reference_parity/test_did_had_parity.py",
    "tests/reference_parity/test_did_had_family_parity.py",
    "tests/reference_parity/_fixtures/did_had_R.json",
-   "tests/stata_parity/option_parity/results/87_did_had_Stata.json"
+   "tests/stata_parity/option_parity/results/87_did_had_Stata.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "The Stata comparison existed without a promotion entry; the R side is new. Committed panel data_87_did_had.csv (300 groups, 6 periods, adoption at period 4, 25 zero-dose groups), effects(3) placebo(2): estimate, standard error, bias-corrected interval, bandwidth, groups inside the bandwidth, QUG and Yatchew statistics for the five horizons; in Stata also with the bandwidths supplied and for every bw_method() selector StatsPAI implements. Conventions: the point estimate is the conventional one and the interval is bias-corrected, so it is not symmetric; tied doses at zero enter the nearest-neighbour variance together. NOT covered: trends_lin and dynamic (compared with neither reference here), kernels other than the default."
+  "note": "The Stata comparison existed without a promotion entry; the R side is new. Committed panel data_87_did_had.csv (300 groups, 6 periods, adoption at period 4, 25 zero-dose groups), effects(3) placebo(2): estimate, standard error, bias-corrected interval, bandwidth, groups inside the bandwidth, QUG and Yatchew statistics for the five horizons; in Stata also with the bandwidths supplied and for every bw_method() selector StatsPAI implements. Conventions: the point estimate is the conventional one and the interval is bias-corrected, so it is not symmetric; tied doses at zero enter the nearest-neighbour variance together. Options compared on 2026-12-24: trends_lin=True and dynamic=True equal the R and Stata commands, after two fixes: the polynomial of dynamic=True ran on the cumulative dose (.6117 for .6077), and the first placebo of trends_lin=True was identically zero. Triangular, uniform and Gaussian kernels equal the R package."
  },
  "quasi_untreated_test": {
   "status": "bit-exact",

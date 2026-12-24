@@ -189,8 +189,7 @@ def test_stepwise_steps_and_estimates(data, run):
     assert set(out.selected) | {"_cons"} == set(ref)
     b = out.fit.params.rename({"Intercept": "_cons"})
     se = out.fit.std_errors.rename({"Intercept": "_cons"})
-    # both stop their Newton steps on their own rule; nbreg profiles alpha
-    rtol = 1e-5 if family == "nbreg" else 1e-6
+    rtol = 1e-6
     for v, (coef, error) in ref.items():
         assert b[v] == pytest.approx(coef, rel=rtol, abs=1e-8)
         assert se[v] == pytest.approx(error, rel=rtol)

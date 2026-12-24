@@ -144,7 +144,7 @@ def snaft(
     duration: str,
     event: str,
     treat: str,
-    horizon: float,
+    horizon: Union[float, str],
     covariates: Optional[Union[List[str], str]] = None,
     propensity: Optional[str] = None,
     alpha: float = 0.05,
@@ -163,8 +163,10 @@ def snaft(
         ``event = 0`` must have ``duration >= horizon``.
     treat : str
         Binary 0/1 point treatment.
-    horizon : float
-        Administrative end of follow-up ``K`` (120 months in the book).
+    horizon : float or str
+        Administrative end of follow-up ``K`` (120 months in the book), or
+        the column that holds it when subjects entered at different dates.
+        It must be known for everyone, the deaths included.
     covariates : list of str or str, optional
         Columns (or a patsy right-hand side) of the logistic model for
         ``Pr(A = 1 | L)``, fitted on ``data``. Either this or
@@ -210,6 +212,8 @@ def snaft(
             "propensity= (a column of fitted probabilities)."
         )
     cols = [duration, event, treat] + ([propensity] if propensity else [])
+    if isinstance(horizon, str):
+        cols.append(horizon)
     absent = [c for c in cols if c not in data.columns]
     if absent:
         raise MethodIncompatibility(f"{fn}: columns not found: {absent}.")
@@ -220,13 +224,16 @@ def snaft(
         function=fn,
         why="every subject enters the estimating equation",
     )
-    K = float(horizon)
+    if isinstance(horizon, str):
+        K = df[horizon].to_numpy(dtype=float)
+    else:
+        K = np.full(len(df), float(horizon))
     T = df[duration].to_numpy(dtype=float)
     d = df[event].to_numpy(dtype=float)
     A = df[treat].to_numpy(dtype=float)
     if not set(np.unique(d)) <= {0.0, 1.0} or not set(np.unique(A)) <= {0.0, 1.0}:
         raise MethodIncompatibility(f"{fn}: event and treat must be coded 0/1.")
-    if np.any(T <= 0) or K <= 0:
+    if np.any(T <= 0) or np.any(K <= 0):
         raise MethodIncompatibility(f"{fn}: durations and horizon must be > 0.")
     if np.any((d == 1) & (T > K)):
         raise MethodIncompatibility(
@@ -306,10 +313,14 @@ def snaft(
         time_ratio=float(np.exp(-psi_hat)),
         n=n,
         n_events=int(ev.sum()),
-        horizon=K,
+        horizon=float(K.max()),
         alpha=alpha,
         critical_value=crit,
         profile=profile,
-        diagnostics={"n_jumps": int(len(jumps))},
+        diagnostics={
+            "n_jumps": int(len(jumps)),
+            "horizon_min": float(K.min()),
+            "horizon_max": float(K.max()),
+        },
         _statistic=statistic,
     )

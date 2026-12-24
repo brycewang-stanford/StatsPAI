@@ -979,8 +979,8 @@ def _ddd(vs: Any) -> Any:
                 SCOPE,
                 ("se",),
                 "two periods, covariates: triplediff divides the variance by "
-                "n - 1 here and by n with more periods, sp.ddd by n always; the "
-                "SEs agree after that factor",
+                "n - 1 here and by n with more periods, sp.ddd by n; ssc='n-1' "
+                "reports the first",
                 call,
                 method=delegated,
                 crit_dist=["normal"],

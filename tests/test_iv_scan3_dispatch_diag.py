@@ -186,7 +186,7 @@ class TestKClassOptionsReachTheEstimator:
             ({"vce": "zzz"}, MethodIncompatibility),
             ({"robust": "robust", "vce": "hc3"}, MethodIncompatibility),
             ({"method": "liml", "vce": "cr2", "cluster": "g"}, MethodIncompatibility),
-            ({"method": "fuller", "small": False}, MethodIncompatibility),
+            ({"method": "jive", "small": False}, MethodIncompatibility),
             ({"method": "jive", "robust": "hc2"}, MethodIncompatibility),
             ({"method": "nonsense"}, ValueError),
         ],

@@ -356,6 +356,7 @@ def dml_panel(
     seed: int = 0,
     sample_weight: Optional[Any] = None,
     fold_indices: Optional[Any] = None,
+    small: bool = False,
 ) -> DMLPanelResult:
     """Long-panel Double/Debiased ML with unit FE and cluster-robust SE.
 
@@ -422,6 +423,14 @@ def dml_panel(
         ``len(data)`` array), constant within unit. Overrides ``n_folds``
         and ``seed``; with a shared partition the estimate is reproducible
         across implementations (e.g. ``DoubleMLPLR`` with cluster splits).
+    small : bool, default False
+        Multiply the variance by ``G / (G - 1) (n - 1) / (n - 2)``, the factor
+        of a regression of the residualised outcome on the residualised
+        treatment and a constant with clustered errors. This is Stata's
+        ``ddml estimate, vce(cluster unit)``; without it no finite-sample
+        factor is applied.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -491,6 +500,12 @@ def dml_panel(
             f"sp.dml_panel: alpha must be between 0 and 1; got {alpha!r}.",
             recovery_hint="Pass a significance level such as alpha=0.05.",
             diagnostics={"alpha": alpha},
+        )
+    if not isinstance(small, bool):
+        raise MethodIncompatibility(
+            "small must be True or False",
+            recovery_hint="Pass a boolean for `small`.",
+            diagnostics={"small": small},
         )
     if not isinstance(include_time_fe, bool):
         raise MethodIncompatibility(
@@ -803,6 +818,8 @@ def dml_panel(
         # weighted Liang-Zeger derivation in ``_cluster_se_from_psi``).
         J = -float(np.sum(w_full * d_resid**2))
     se, omega = _cluster_se_from_psi(psi, J, unit_ids, sample_weight=w_full)
+    if small:
+        se *= float(np.sqrt(n_units / (n_units - 1) * (n - 1) / (n - 2)))
 
     z_crit = stats.norm.ppf(1 - alpha / 2)
     if np.isfinite(se) and se > 0:
@@ -831,6 +848,7 @@ def dml_panel(
         "within_r2_outcome": within_r2,
         "omega_cluster": omega,
         "weighted": w_full is not None,
+        "small": bool(small),
     }
 
     return DMLPanelResult(

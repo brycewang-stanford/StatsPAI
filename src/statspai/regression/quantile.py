@@ -589,6 +589,7 @@ def qreg(
     return attach_term_aliases(out, {"const": INTERCEPT}, "sp.qreg")
 
 
+@records_call("sqreg")
 def sqreg(
     data: pd.DataFrame,
     y: str,
@@ -598,6 +599,7 @@ def sqreg(
     reps: Optional[int] = None,
     seed: Optional[int] = None,
     cluster: Optional[str] = None,
+    vce: Optional[str] = None,
 ) -> "pd.DataFrame | EconometricResults":
     """
     Simultaneous quantile regression at multiple quantiles.
@@ -623,7 +625,12 @@ def sqreg(
     seed : int, optional
         Bootstrap seed.
     cluster : str, optional
-        Resample clusters instead of observations.
+        With ``reps``, resample clusters instead of observations; without,
+        the analytic clustered SE of :func:`qreg`.
+    vce : str, optional
+        Analytic SE of each quantile, as in :func:`qreg`; not with ``reps``.
+        Default: Stata ``qreg``'s. ``'nid'`` gives the SEs of R
+        ``quantreg::summary.rq(se = "nid")``.
 
     Returns
     -------
@@ -646,13 +653,19 @@ def sqreg(
         quantiles = [0.1, 0.25, 0.5, 0.75, 0.9]
 
     if reps is not None:
+        if vce is not None:
+            raise MethodIncompatibility(
+                f"sqreg: vce={vce!r} asks for an analytic covariance and reps= "
+                "for the bootstrap.",
+                recovery_hint="Pass one of the two.",
+            )
         return _sqreg_bootstrap(
             data, y, list(x), list(quantiles), alpha, int(reps), seed, cluster
         )
 
     results = {}
     for q in quantiles:
-        r = qreg(data, y=y, x=x, quantile=q, alpha=alpha)
+        r = qreg(data, y=y, x=x, quantile=q, alpha=alpha, vce=vce, cluster=cluster)
         detail = r.detail
         if not isinstance(detail, pd.DataFrame):
             raise MethodIncompatibility("qreg detail table is unavailable")

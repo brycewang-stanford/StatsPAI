@@ -19,6 +19,8 @@ import pytest
 import statspai as sp
 from statspai.timeseries import _count_ts_core as counts
 
+from ._exact_derivs import gradient, hessian, maximise
+
 DIR = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((DIR / "nonlinear_ts_R.json").read_text(encoding="utf-8"))
 DATA = pd.read_csv(DIR / "nonlinear_ts_data.csv")
@@ -30,9 +32,7 @@ STATA = {
 #: closed-form results printed with 15 digits
 EXACT = 1e-9
 #: iterative maxima: both sides stop where the objective is flat
-MAXIMUM = 2e-6
-#: standard errors from Stata's numerical second derivatives of ``mlexp``
-NUMERIC_SE = 1e-4
+MAXIMUM = 5e-7
 
 
 def series(name: str) -> np.ndarray:
@@ -122,21 +122,23 @@ def test_star_matches_tsdyn_and_stata_nl():
     ours = fit.params.to_numpy(float)  # low, high, gamma, c
     order = [0, 1, 2, 6, 7, 3, 4, 5]
     close(ours[order], b, MAXIMUM)
-    close(fit.std_errors.to_numpy()[order], STATA["lstar_se"], 1e-5)
+    close(fit.std_errors.to_numpy()[order], STATA["lstar_se"], MAXIMUM)
     close(fit.ssr, STATA["lstar_rss"], EXACT)
     robust = sp.star(series("star"), order=2, delay=2, vce="robust")
-    close(robust.std_errors.to_numpy()[order], STATA["lstar_robust_se"], 1e-5)
-    close(fit.ssr, R["lstar"]["ssr"], 1e-7)
+    close(robust.std_errors.to_numpy()[order], STATA["lstar_robust_se"], MAXIMUM)
+    close(fit.ssr, R["lstar"]["ssr"], EXACT)
     ref = R["lstar"]["coef"]  # its high-regime block is the difference
-    close(ours[:3], [ref["const.L"], ref["phiL.1"], ref["phiL.2"]], 1e-3)
-    close(ours[3:6] - ours[:3], [ref["const.H"], ref["phiH.1"], ref["phiH.2"]], 0, 1e-3)
+    close(ours[:3], [ref["const.L"], ref["phiL.1"], ref["phiL.2"]], 1e-6)
+    close(
+        ours[3:6] - ours[:3], [ref["const.H"], ref["phiH.1"], ref["phiH.2"]], 1e-6, 1e-7
+    )
 
 
 def test_estar_matches_stata_nl():
     fit = sp.star(series("estar"), order=1, delay=1, model="estar")
     order = [0, 1, 4, 5, 2, 3]
-    close(fit.params.to_numpy()[order], STATA["estar_b"], MAXIMUM, atol=1e-6)
-    close(fit.std_errors.to_numpy()[order], STATA["estar_se"], 1e-5)
+    close(fit.params.to_numpy()[order], STATA["estar_b"], MAXIMUM, atol=1e-8)
+    close(fit.std_errors.to_numpy()[order], STATA["estar_se"], MAXIMUM)
     close(fit.ssr, STATA["estar_rss"], EXACT)
 
 
@@ -156,8 +158,8 @@ def test_stvar_constant_covariance_matches_stata_nlsur():
     # Stata: a low (3), gamma, c, a high (3), b low (3), b high (3)
     p = fit.params.to_numpy(float)
     order = [0, 1, 2, 12, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-    close(p[order], STATA["stvar_b"], 1e-5)
-    close(fit.std_errors.to_numpy()[order], STATA["stvar_se"], 1e-5)
+    close(p[order], STATA["stvar_b"], MAXIMUM)
+    close(fit.std_errors.to_numpy()[order], STATA["stvar_se"], MAXIMUM)
     close(fit.log_likelihood, STATA["stvar_ll"], 1e-9)
 
 
@@ -170,8 +172,11 @@ def test_stvar_regime_covariance_matches_sstvars():
     assert r["loglik_iterated"] - r["loglik"] < 1e-7
     p, se = fit.params.to_numpy(float), fit.std_errors.to_numpy(float)
     order = [0, 6, 3, 9, 1, 7, 2, 8, 4, 10, 5, 11, 14, 15, 16, 17, 18, 19, 13, 12]
-    close(p[order], r["params"], 1e-5)
-    close(se[order], r["se"], 2e-5)  # numerical Hessian on their side
+    close(p[order], r["params"], 1e-8)
+    # their likelihood differenced with extrapolation; calc_std_errors takes a
+    # single step of 1e-3 and is 1e-5 off
+    close(se[order], r["se_richardson"], 1e-6)
+    close(r["se"], r["se_richardson"], 2e-5)
 
 
 # -- threshold cointegration ----------------------------------------------------
@@ -290,43 +295,32 @@ def test_nnar_reaches_the_minimum_of_nnet(r):
     close(fit.objective, r["value"], 1e-7)
     close(fit.ssr, r["ssr"], 1e-6)
     at = fit._step(np.array([[1.0, 0.0], [-1.0, 2.0]]))
-    close(at, r["at"], 5e-6)
+    close(at, r["at"], MAXIMUM)
 
 
 # -- random coefficients ---------------------------------------------------------
 
 
 def test_rcar_matches_stata_mlexp():
-    # the robust sandwich of mlexp takes numerical scores as well as the
-    # numerical Hessian: omega[2,2] is 2.0e-4 off on macOS, 2.6e-4 on Linux
-    for vce, tag, scale, se_tol in (
-        ("oim", "", 1.0, 2 * NUMERIC_SE),
-        ("robust", "_robust", 1.0, 4 * NUMERIC_SE),
-    ):
+    # mlexp is given the scores (derivative()); with its own numerical ones it
+    # stops up to 1e-5 short and its standard errors are off by up to 2e-4
+    order = ["sigma2", "omega[1,1]", "omega[2,1]", "omega[2,2]"]
+    order += ["_cons", "L1.ar", "L2.ar"]
+    for vce, tag in (("oim", ""), ("robust", "_robust")):
         fit = sp.rcar(series("rca"), 2, vce=vce)
-        if vce == "robust":  # Stata multiplies by N / (N - 1)
-            scale = np.sqrt(fit.n_obs / (fit.n_obs - 1))
-        order = ["_cons", "L1.ar", "L2.ar", "sigma2"]
-        order += ["omega[1,1]", "omega[2,1]", "omega[2,2]"]
-        b = fit.params[order].to_numpy(float)
-        close(b, _reorder(STATA[f"rcar{tag}_b"]), 1e-5, atol=2e-6)
-        close(
-            fit.std_errors[order] * scale,
-            _reorder(STATA[f"rcar{tag}_se"]),
-            se_tol,
-        )
-        close(fit.log_likelihood, STATA["rcar_ll"], EXACT)
-
-
-def _reorder(v: np.ndarray) -> np.ndarray:
-    return np.asarray(v)
+        # Stata multiplies the sandwich by N / (N - 1)
+        scale = np.sqrt(fit.n_obs / (fit.n_obs - 1)) if vce == "robust" else 1.0
+        close(fit.params[order], STATA[f"rcar{tag}_b"], EXACT, atol=1e-10)
+        close(fit.std_errors[order] * scale, STATA[f"rcar{tag}_se"], MAXIMUM)
+        close(fit.log_likelihood, STATA["rcar_ll"], 1e-12)
 
 
 def test_charma_matches_stata_mlexp():
     fit = sp.charma(series("charma"), ar=1, order=2)
-    close(fit.params, STATA["charma_b"], 1e-5)
-    close(fit.std_errors, STATA["charma_se"], NUMERIC_SE)
-    close(fit.log_likelihood, STATA["charma_ll"], EXACT)
+    order = ["sigma2", "omega[1,1]", "_cons", "L1.ar", "omega[2,1]", "omega[2,2]"]
+    close(fit.params[order], STATA["charma_b"], EXACT)
+    close(fit.std_errors[order], STATA["charma_se"], MAXIMUM)
+    close(fit.log_likelihood, STATA["charma_ll"], 1e-12)
 
 
 # -- price changes ---------------------------------------------------------------
@@ -345,7 +339,7 @@ def test_price_change_model_matches_stata_logit_and_geometric():
         names = [n for n in fit.params.index if n.startswith(part + ":")]
         names = names[1:] + names[:1]  # Stata puts the constant last
         assert len(names) == k
-        tol = 1e-5 if part.startswith("size") else 1e-8  # mlexp stops earlier
+        tol = 1e-7 if part.startswith("size") else 1e-8  # mlexp stops earlier
         close(fit.params[names], STATA[f"{part}_b"], tol)
         close(fit.std_errors[names], STATA[f"{part}_se"], tol)
         close(fit.parts.loc[part, "log_likelihood"], STATA[f"{part}_ll"], EXACT)
@@ -446,15 +440,56 @@ def test_acm_likelihood_matches_nts_acmx(key):
     close(ll, r["loglik"], 1e-9)
 
 
+def _acm_loglik(y, family):
+    """The ACM(1, 1) log likelihood for real or complex parameters."""
+    fact = np.cumsum(np.log(np.r_[1.0, np.arange(1, y.max() + 1)]))[y.astype(int)]
+    ylogy = np.where(y > 0, y * np.log(np.where(y > 0, y, 1.0)), 0.0)
+
+    def f(p):
+        mu, m = np.empty(y.size, dtype=complex), y.mean()
+        mu[0] = m
+        for t in range(1, y.size):
+            m = p[0] + p[1] * y[t - 1] + p[2] * m
+            mu[t] = m
+        mu, z, lf, yy = mu[1:], y[1:], fact[1:], ylogy[1:]
+        if family == "poisson":
+            return (z * np.log(mu) - mu - lf).sum()
+        s = p[3]
+        if family == "double_poisson":
+            c = 1 + (1 - s) / (12 * mu * s) * (1 + 1 / (mu * s))
+            out = 0.5 * np.log(s) - s * mu - z + yy - lf
+            return (out + s * (z + z * np.log(mu) - yy) - np.log(c)).sum()
+        up = np.arange(int(y.max()))  # log of gamma(s + y) / gamma(s)
+        rise = np.r_[0.0, np.cumsum(np.log(s + up))][z.astype(int)]
+        out = rise - lf + s * np.log(s / (s + mu)) + z * np.log(mu / (s + mu))
+        return out.sum()
+
+    return f
+
+
 @pytest.mark.parametrize("family", ["poisson", "negbin", "double_poisson"])
-def test_acm_maximum_matches_nts(family):
+def test_acm_gap_to_nts_is_the_stopping_point_of_nts(family):
+    """NTS reports a point that is not a maximum of its own likelihood.
+
+    For the last two families one of its search bounds binds (theta 3.015,
+    omega 0.52438); for the Poisson its optimiser stops early. Newton steps
+    on exact derivatives from NTS's estimates lead to ours."""
     r = R["acm"][family]
-    fit = sp.acm(series("acm_nb"), family=family)
-    # NTS searches inside bounds around its starting values, and for the
-    # last two one of them binds (theta 3.015, omega 0.52438)
-    gap = fit.log_likelihood - r["loglik"]
-    assert -1e-8 < gap < (1e-5 if family == "poisson" else 7e-3)
-    close(fit.params, r["est"], 1e-3 if family == "poisson" else 0.03)
+    y, ref = series("acm_nb"), np.asarray(r["est"], float)
+    fit = sp.acm(y, family=family)
+    f = _acm_loglik(y, family)
+    ours = fit.params.to_numpy(float)
+    close(f(ref).real, r["loglik"], 1e-9)
+    close(f(ours).real, fit.log_likelihood, 1e-12)
+    assert fit.log_likelihood > r["loglik"]
+    info = -hessian(f, ours)
+    miss = [
+        np.sqrt(g @ np.linalg.solve(info, g))
+        for g in map(lambda p: gradient(f, p), (ours, ref))
+    ]  # in standard errors
+    assert miss[0] < 1e-8 and miss[1] > 1e-3
+    close(maximise(f, ref), ours, 1e-8)
+    close(fit.std_errors, np.sqrt(np.diag(np.linalg.inv(info))), 1e-7)
 
 
 def test_multinomial_acm_with_two_states_is_the_binomial_glarma():

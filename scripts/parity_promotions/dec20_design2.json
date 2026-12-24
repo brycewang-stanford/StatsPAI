@@ -16,9 +16,10 @@
   "test": [
    "tests/reference_parity/test_design2_postest_parity.py",
    "tests/reference_parity/_fixtures/design2_Stata.csv",
-   "tests/reference_parity/_fixtures/design2_R.json"
+   "tests/reference_parity/_fixtures/design2_R.json",
+   "tests/reference_parity/test_parts_m1_misc_parity.py"
   ],
-  "note": "Three fits on design2_panel.csv: unbalanced with two regressors, unbalanced with one, and the balanced first three periods. The statistic is the Baltagi-Li form for unbalanced panels in all three implementations. Stata's r(p) is the chibar2(01) p-value, which is the one-sided normal p-value of plm's Honda statistic (honda^2 = LM); pvalue_chi2 is plmtest(type = 'bp'). Not covered: time effects, a negative Honda statistic (where chibar2 p = 1)."
+  "note": "Three fits on design2_panel.csv: unbalanced with two regressors, unbalanced with one, and the balanced first three periods. The statistic is the Baltagi-Li form for unbalanced panels in all three implementations. Stata's r(p) is the chibar2(01) p-value, which is the one-sided normal p-value of plm's Honda statistic (honda^2 = LM); pvalue_chi2 is plmtest(type = 'bp'). A negative Honda statistic: chibar2 p = 1 in the three programs, and Stata prints the statistic as 0 where ours and plm's square are the LM value. Not covered: time effects."
  },
  "nlcom": {
   "status": "bit-exact",
@@ -38,9 +39,11 @@
   "test": [
    "tests/reference_parity/test_design2_postest_parity.py",
    "tests/reference_parity/_fixtures/design2_Stata.csv",
-   "tests/reference_parity/_fixtures/design2_R.json"
+   "tests/reference_parity/_fixtures/design2_R.json",
+   "tests/reference_parity/test_parts_m1_counts_parity.py",
+   "tests/reference_parity/test_scope_post_parity.py"
   ],
-  "note": "Eleven expressions: ratio, turning point, exp() - 1, product plus a squared intercept, sqrt / abs / ln, normal / normalden, invnormal, invt / invchi2 (Stata only), invlogit. Stata's nlcom differentiates numerically, which is the 1e-10 in its standard errors; car's symbolic derivative agrees to rounding. Inference is z on all three sides. Not covered: fits other than OLS and logit, and names that need _b[...] quoting."
+  "note": "Eleven expressions: ratio, turning point, exp() - 1, product plus a squared intercept, sqrt / abs / ln, normal / normalden, invnormal, invt / invchi2 (Stata only), invlogit. Stata's nlcom differentiates numerically, which is the 1e-10 in its standard errors; car's symbolic derivative agrees to rounding. Inference is z on all three sides. Other fits, and names that need quoting (_b[eq:var], _b[/cut1]) after mlogit, oprobit and zip, are compared with Stata as well."
  },
  "power_onecorrelation": {
   "status": "bit-exact",
@@ -130,16 +133,17 @@
    "stata": "18",
    "pcpanel": "3.2 (17oct2021)"
   },
-  "tolerance": "power and detectable effect to the four decimals pc_dd_analytic prints (absolute 5.1e-5); solved n equal or one above",
+  "tolerance": "with test='t', power and detectable effect equal at the four decimals pc_dd_analytic prints; solved n equal or one above",
   "sides": [
    "py",
    "Stata"
   ],
   "test": [
    "tests/reference_parity/test_design2_power_parity.py",
-   "tests/reference_parity/_fixtures/design2_pcpanel_Stata.txt"
+   "tests/reference_parity/_fixtures/design2_pcpanel_Stata.txt",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "27 calls. With a positive ar1(), test='t' (new option: Student-t quantiles with n degrees of freedom, one rejection region) reproduces every printed power and detectable effect; the default test='z' has the same standard error with normal quantiles and both tails, which the test shows by recovering the standard error from each. Three departures of the reference are pinned: (1) it rounds the solved n to the nearest integer, so its n can miss the target (592 for a root of 592.09); ours is the smallest n reaching it. (2) with ar1(0) it switches to n T - n - T degrees of freedom, discontinuously in ar1. (3) for a negative ar1() it uses -|rho|^k as the lag-k autocorrelation; an AR(1) process has rho^k, which a simulation in the test confirms (variance 0.672 against its 0.992). Not covered: avgcov() / avgcor() and estimation from data (pc_dd_covar)."
+  "note": "27 calls. With a positive ar1(), test='t' (new option: Student-t quantiles with n degrees of freedom, one rejection region) reproduces every printed power and detectable effect; the default test='z' has the same standard error with normal quantiles and both tails, which the test shows by recovering the standard error from each. Three departures of the reference are pinned: (1) it rounds the solved n to the nearest integer, so its n can miss the target (592 for a root of 592.09); ours is the smallest n reaching it. (2) with ar1(0) it switches to n T - n - T degrees of freedom, discontinuously in ar1. (3) for a negative ar1() it uses -|rho|^k as the lag-k autocorrelation; an AR(1) process has rho^k, which a simulation in the test confirms (variance 0.672 against its 0.992). The averages of the AR(1) matrix passed to avgcor() give the same power as rho=. Free-form averages and estimation from data (pc_dd_covar) are not offered here."
  },
  "replay_correction": {
   "status": "bit-exact",
@@ -177,9 +181,10 @@
    "tests/reference_parity/test_spec_curve_fe_Stata_parity.py",
    "tests/reference_parity/_fixtures/spec_curve_fe_Stata.json",
    "tests/reference_parity/test_gaps_econ_parity.py",
-   "tests/reference_parity/_fixtures/gaps_econ_R.csv"
+   "tests/reference_parity/_fixtures/gaps_econ_R.csv",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "A curve over three fixed-effect sets (none, firm, firm and year) by three variances (unadjusted, robust, clustered by industry): each cell is the regress / reghdfe fit, with the singleton dropped, nested effects not charged and t(G - 1) for the clustered rows. collinear='omit' matches the fit fixest reports after removing the variable. Not covered: the joint inference of the curve (permutation and bootstrap tests are random), median / share summaries, and estimators other than least squares."
+  "note": "A curve over three fixed-effect sets (none, firm, firm and year) by three variances (unadjusted, robust, clustered by industry): each cell is the regress / reghdfe fit, with the singleton dropped, nested effects not charged and t(G - 1) for the clustered rows. collinear='omit' matches the fit fixest reports after removing the variable. Not covered: the joint inference of the curve (permutation and bootstrap tests are random). Median and shares are compared with base R. The curve offers least squares only."
  },
  "poststratify": {
   "status": "bit-exact",
@@ -219,9 +224,10 @@
   "test": [
    "tests/reference_parity/test_design2_postest_parity.py",
    "tests/reference_parity/_fixtures/design2_Stata.csv",
-   "tests/reference_parity/_fixtures/design2_R.json"
+   "tests/reference_parity/_fixtures/design2_R.json",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "All eight rows of one report on design2_panel.csv. The baseline is HC1; the clustered row uses t with G - 1 degrees of freedom. Winsorising and trimming use linear-interpolation quantiles (R type 7), not the percentile definition of Stata's summarize, so those two rows are referenced to R. Not covered: the stability summaries printed by summary()."
+  "note": "All eight rows of one report on design2_panel.csv. The baseline is HC1; the clustered row uses t with G - 1 degrees of freedom. Winsorising and trimming use linear-interpolation quantiles (R type 7), not the percentile definition of Stata's summarize, so those two rows are referenced to R. The stability summary (largest change, range, count of significant rows) is checked against the regressions of R."
  },
  "as_svrepdesign": {
   "status": "bit-exact",

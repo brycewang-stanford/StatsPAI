@@ -25,6 +25,8 @@ from scipy import special, stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._arma_utils import _autocovariances
+from ._smooth_derivs import information
+from ._smooth_derivs import polish as polish_smooth
 
 __all__ = ["arfima", "ARFIMAResult"]
 
@@ -149,40 +151,6 @@ def _full_loglik(
         - 0.5 * np.sum(np.log(r))
         - 0.5 * np.sum(e * e / r) / s2
     )
-
-
-def _hessian(f: Any, x: np.ndarray, scale: Optional[np.ndarray] = None) -> np.ndarray:
-    """Central-difference Hessian of a scalar function.
-
-    The step of each parameter is ``1e-4 * max(|x_i|, scale_i)``, with
-    ``scale`` the parameter's natural unit (default one). A fixed floor of
-    one is wrong for parameters measured in the units of the data: the
-    innovation variance of a series with variance 1e-4 was stepped by its
-    own size, and its standard error came out six times too small.
-    """
-    k = x.size
-    unit = np.ones(k) if scale is None else np.asarray(scale, dtype=float)
-    h = 1e-4 * np.maximum(unit, np.abs(x))
-    H = np.empty((k, k))
-    f0 = f(x)
-    for i in range(k):
-        for j in range(i, k):
-            if i == j:
-                xp, xm = x.copy(), x.copy()
-                xp[i] += h[i]
-                xm[i] -= h[i]
-                H[i, i] = (f(xp) - 2.0 * f0 + f(xm)) / h[i] ** 2
-            else:
-                vals = []
-                for si, sj in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-                    xx = x.copy()
-                    xx[i] += si * h[i]
-                    xx[j] += sj * h[j]
-                    vals.append(f(xx))
-                H[i, j] = H[j, i] = (vals[0] - vals[1] - vals[2] + vals[3]) / (
-                    4.0 * h[i] * h[j]
-                )
-    return H
 
 
 def _transform(u: np.ndarray, p: int, q: int) -> Tuple[np.ndarray, np.ndarray, float]:
@@ -717,9 +685,27 @@ def arfima(
             else np.empty(0)
         )
         unit = np.r_[reg_unit, np.ones(p + q + 1), s2]
-        H = _hessian(lambda v: _full_loglik(v, x, X, p, q), theta_all, unit)
+
+        def negative(v: np.ndarray) -> float:
+            value = -_full_loglik(v, x, X, p, q)
+            return value if np.isfinite(value) else np.nan
+
+        # the search stops where the likelihood is flat to 1e-10, which
+        # leaves the estimates about 1e-6 away; Newton steps finish it
+        theta_all = polish_smooth(
+            negative,
+            negative,
+            lambda v: np.array([-negative(v)]),
+            theta_all,
+            unit,
+        )
+        beta, s2 = theta_all[:k], float(theta_all[-1])
+        phi, th = theta_all[k : k + p], theta_all[k + p : k + p + q]
+        gamma = arfima_acvf(phi, th, float(theta_all[k + p + q]), n)
+        ll = -negative(theta_all)
+        H = information(negative, theta_all, unit)
         try:
-            cov = np.linalg.inv(-H)
+            cov = np.linalg.inv(H)
         except np.linalg.LinAlgError as exc:
             raise MethodIncompatibility(
                 "sp.arfima: the information matrix is singular; a parameter "

@@ -58,6 +58,8 @@ import pytest
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from ._intervals import follows
+
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "survey_replicate_R.json").read_text(encoding="utf-8"))
 S = json.loads((_FIX / "survey_replicate_stata.json").read_text(encoding="utf-8"))
@@ -360,6 +362,10 @@ def test_did_2x2_replicates_match_svyglm(did_long):
     _close(r.estimate, RD["did2x2"]["att"], 1e-12)
     _close(r.se, RD["did2x2"]["se"], 1e-10)
     assert D.df == RD["degf_2x2"]
+    # until 1.62 the coefficient table kept the SEs of the model-based fit
+    row = r.detail.set_index("variable").loc["treatxpost"]
+    assert (row["coefficient"], row["se"]) == (r.estimate, r.se)
+    follows(r, D.df)  # Stata svy: t with the design degrees of freedom
 
 
 # ---- the generic refit ------------------------------------------------ #

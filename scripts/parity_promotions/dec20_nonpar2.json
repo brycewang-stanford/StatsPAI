@@ -17,9 +17,10 @@
    "tests/reference_parity/test_risk_tail_parity.py",
    "tests/reference_parity/_fixtures/risk_tail_R.json",
    "tests/reference_parity/_fixtures/risk_tail_returns.csv",
-   "tests/reference_parity/_fixtures/_generate_risk_tail_R.R"
+   "tests/reference_parity/_fixtures/_generate_risk_tail_R.R",
+   "tests/reference_parity/test_parts_m1_risk_parity.py"
   ],
-  "note": "900 simulated GARCH returns. method='historical' (all nine quantile types at four alphas, strict ES), 'normal' (PerformanceAnalytics uses the standard deviation with divisor n: ddof=0 reproduces it, and the default ddof=1 is pinned by the exact rescaling), 'gpd' (both tails, evir run with reltol 1e-15) and 't'. The function reports no standard errors. Not covered here: 'std', 'sstd', 'ged', 'sged', the generalised hyperbolic and lambda methods, portfolio_weights, es_rule='order' (pinned through sp.rolling_var)."
+  "note": "900 simulated GARCH returns. method='historical' (all nine quantile types at four alphas, strict ES), 'normal' (PerformanceAnalytics uses the standard deviation with divisor n: ddof=0 reproduces it, and the default ddof=1 is pinned by the exact rescaling), 'gpd' (both tails, evir run with reltol 1e-15) and 't'. The function reports no standard errors. 'std', 'sstd', 'ged', 'sged', the generalised hyperbolic family and the generalised lambda law are compared with likelihoods of rugarch, fGarch, ghyp and gld densities maximised to a zero gradient in R (observed 5e-10 to 3e-7). portfolio_weights is the risk of the combined return. es_rule='order' is pinned through sp.rolling_var."
  },
  "hill": {
   "status": "bit-exact",
@@ -81,9 +82,10 @@
    "tests/reference_parity/test_risk_tail_parity.py",
    "tests/reference_parity/_fixtures/risk_tail_R.json",
    "tests/reference_parity/_fixtures/risk_tail_returns.csv",
-   "tests/reference_parity/_fixtures/_generate_risk_tail_R.R"
+   "tests/reference_parity/_fixtures/_generate_risk_tail_R.R",
+   "tests/reference_parity/test_parts_m1_risk_parity.py"
   ],
-  "note": "650 one-step forecasts at alpha 0.05 and 0.01. PerformanceAnalytics' gaussian method uses the standard deviation with divisor n (ddof=0). rugarch starts the EWMA variance at mean(x^2), passed as init=. type=1 with es_rule='order' and zero_mean=True are compared with Danielsson's listings written in base R (definition, not a package). Not covered: method='fit', portfolio_weights."
+  "note": "650 one-step forecasts at alpha 0.05 and 0.01. PerformanceAnalytics' gaussian method uses the standard deviation with divisor n (ddof=0). rugarch starts the EWMA variance at mean(x^2), passed as init=. type=1 with es_rule='order' and zero_mean=True are compared with Danielsson's listings written in base R (definition, not a package). method='fit' refits the law on each window and is compared with the same R fits; portfolio_weights is the forecast of the combined return."
  },
  "var_backtest": {
   "status": "bit-exact",
@@ -113,7 +115,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "ghyp": "1.6.5"
   },
-  "tolerance": "log-likelihood and AIC 1e-10 relative (observed 2e-13), same ranking and best model; VaR and ES at 1% 5e-6 (observed up to 1.1e-6)",
+  "tolerance": "log-likelihood and AIC 1e-10 relative, same ranking and best model; VaR and ES at 1% 1e-6 at converged fits (1.1e-6 against stepAIC.ghyp as it stops)",
   "sides": [
    "py",
    "R"
@@ -122,9 +124,10 @@
    "tests/reference_parity/test_risk_tail_parity.py",
    "tests/reference_parity/_fixtures/risk_tail_R.json",
    "tests/reference_parity/_fixtures/risk_tail_returns.csv",
-   "tests/reference_parity/_fixtures/_generate_risk_tail_R.R"
+   "tests/reference_parity/_fixtures/_generate_risk_tail_R.R",
+   "tests/reference_parity/test_parts_m1_risk_parity.py"
   ],
-  "note": "Nine fits both sides estimate. The gap on VaR / ES is optimiser tolerance on a flat likelihood: StatsPAI's maximised log-likelihood is at least ghyp's in every row. ghyp's 'gauss' row evaluates the normal likelihood at the standard deviation with divisor n - 1, not at its maximum; the test pins both numbers. ghyp's asymmetric t (generalised hyperbolic skew t) has no counterpart in sp's list. Not covered: 'ged', 'sstd', criterion='bic' ordering, p_symmetric."
+  "note": "Nine fits both sides estimate. The gap on VaR / ES is optimiser tolerance on a flat likelihood: StatsPAI's maximised log-likelihood is at least ghyp's in every row. ghyp's 'gauss' row evaluates the normal likelihood at the standard deviation with divisor n - 1, not at its maximum; the test pins both numbers. ghyp's asymmetric t (generalised hyperbolic skew t) has no counterpart in sp's list. 'ged' and 'sstd', the BIC order and p_symmetric are compared with likelihoods of fGarch, rugarch and ghyp densities maximised to a zero gradient in R."
  },
  "portfolio_frontier": {
   "status": "bit-exact",
@@ -165,9 +168,10 @@
    "tests/reference_parity/test_portfolio_views_parity.py",
    "tests/reference_parity/_fixtures/portfolio_views_R.json",
    "tests/reference_parity/_fixtures/portfolio_returns.csv",
-   "tests/reference_parity/_fixtures/_generate_portfolio_views_R.R"
+   "tests/reference_parity/_fixtures/_generate_portfolio_views_R.R",
+   "tests/reference_parity/test_parts_m1_design_parity.py"
   ],
-  "note": "Two views on five assets. BLCOP's confidences are reciprocal view variances and kappa > 0 sets the view covariance to kappa P S P'; its posteriorCovar is the predictive covariance (cov). PortfolioAnalytics uses Meucci's form (tau = 1, view covariance P S P') and returns the covariance of the mean (mean_cov). BLCOP 0.3.3 is archived on CRAN and was installed from the archive. The market-implied prior (market_weights, risk_aversion) is a one-line product and is not compared."
+  "note": "Two views on five assets. BLCOP's confidences are reciprocal view variances and kappa > 0 sets the view covariance to kappa P S P'; its posteriorCovar is the predictive covariance (cov). PortfolioAnalytics uses Meucci's form (tau = 1, view covariance P S P') and returns the covariance of the mean (mean_cov). BLCOP 0.3.3 is archived on CRAN and was installed from the archive. The market-implied prior (market_weights, risk_aversion) is passed to BLCOP as risk_aversion * Sigma * w and gives the same posterior."
  },
  "entropy_pooling": {
   "status": "bit-exact",
@@ -186,9 +190,10 @@
    "tests/reference_parity/test_portfolio_views_parity.py",
    "tests/reference_parity/_fixtures/portfolio_views_R.json",
    "tests/reference_parity/_fixtures/portfolio_returns.csv",
-   "tests/reference_parity/_fixtures/_generate_portfolio_views_R.R"
+   "tests/reference_parity/_fixtures/_generate_portfolio_views_R.R",
+   "tests/reference_parity/test_parts_m1_design_parity.py"
   ],
-  "note": "Six problems on 260 scenarios: one and two mean views, a ranking, a mean with a variance bound, an inactive inequality and a non-uniform prior. The gap is the reference's stopping tolerance (EntropyProg's probabilities sum to one up to 1.4e-9); StatsPAI's solution meets the views and complementary slackness to 1e-12, which the test asserts. confidence < 1 (a mixture with the prior) is not compared."
+  "note": "Six problems on 260 scenarios: one and two mean views, a ranking, a mean with a variance bound, an inactive inequality and a non-uniform prior. The gap is the reference's stopping tolerance (EntropyProg's probabilities sum to one up to 1.4e-9); StatsPAI's solution meets the views and complementary slackness to 1e-12, which the test asserts. confidence < 1 is compared with the mixture of the R posterior and the prior."
  },
  "npindep_test": {
   "status": "aligned",
@@ -246,9 +251,10 @@
    "tests/reference_parity/test_np_density_tests_parity.py",
    "tests/reference_parity/_fixtures/np_density_tests_R.json",
    "tests/reference_parity/_fixtures/np_semi_data.csv",
-   "tests/reference_parity/_fixtures/_generate_np_density_tests_R.R"
+   "tests/reference_parity/_fixtures/_generate_np_density_tests_R.R",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "Three regressions with a linear mean (mean='a + w' and so on) at np's cross-validated bandwidths. Zheng's homoskedasticity statistic is the kernel moment test of u^2 - mean(u^2); npcmstest divides by n^2 where sp uses the U-statistic's n (n - 1). Not covered: the nonparametric mean (default), whose smoother is the one of sp.npregress, and the bootstrap p-value."
+  "note": "Three regressions with a linear mean (mean='a + w' and so on) at np's cross-validated bandwidths. Zheng's homoskedasticity statistic is the kernel moment test of u^2 - mean(u^2); npcmstest divides by n^2 where sp uses the U-statistic's n (n - 1). The nonparametric mean (default): residuals of np::npreg and the moment from npksum. Not covered: the bootstrap p-value."
  },
  "qte_hd_panel": {
   "status": "bit-exact",
@@ -288,9 +294,12 @@
    "tests/reference_parity/test_dte_cdf_parity.py",
    "tests/reference_parity/_fixtures/dte_cdf_R.json",
    "tests/reference_parity/_fixtures/dq_iv.csv",
-   "tests/reference_parity/_fixtures/_generate_dte_cdf_R.R"
+   "tests/reference_parity/_fixtures/_generate_dte_cdf_R.R",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "method='ipw' without and with covariates and method='dr' on 1,000 rows. The doubly robust combination is the docstring's formula written out in R on glm fits; no R package estimates this counterfactual distribution on a grid. The function reads its quantile effects off the 100-point tabulated functions by linear interpolation, so they are not the exact weighted quantiles (observed gap up to 0.028 with a grid step of 0.075): this is why the grade is aligned. Not compared: method='cic', bootstrap standard errors, KS and CvM p-values."
+  "note": "method='ipw' without and with covariates and method='dr' on 1,000 rows. The doubly robust combination is the docstring's formula written out in R on glm fits; no R package estimates this counterfactual distribution on a grid. The function reads its quantile effects off the 100-point tabulated functions by linear interpolation, so they are not the exact weighted quantiles (observed gap up to 0.028 with a grid step of 0.075): this is why the grade is aligned. Not compared: bootstrap standard errors, KS and CvM p-values. Options compared on 2026-12-24: method='cic' equals qte::CiC and Stata cic, after a fix: two cells were swapped in the transformation of the control group's change."
  },
  "beyond_average_late": {
   "status": "aligned",

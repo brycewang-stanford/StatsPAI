@@ -66,9 +66,10 @@ def _ext_loop(
     NGARCH news ``m (1 + gamma_i^2)``. The first ``r0`` variances are
     ``m_r`` (the rugarch start; ``r0 = 0`` for Stata's). ``omega`` is the
     constant of each date (it moves with variance regressors). ``signs``
-    (empty, or one per date) replaces the sign of ``eps`` in the EGARCH
-    term ``|z| = sign(eps) z`` and in ``|eps|`` of the power models (used
-    for ``delta = 1`` only, where the term is linear in ``eps``).
+    (empty, or one per date) replaces the sign of ``eps`` in the threshold
+    terms, in the EGARCH term ``|z| = sign(eps) z`` and in ``|eps|`` of the
+    power models (used for ``delta = 1`` only, where the term is linear in
+    ``eps``).
     """
     n = w.shape[0]
     q = alpha.shape[0]
@@ -76,9 +77,10 @@ def _ext_loop(
     p = beta.shape[0]
     k_ar = rho.shape[0]
     k_ma = ma.shape[0]
-    s2 = np.empty(n)
-    eps = np.empty(n)
-    u = np.empty(n)
+    # of the type of the parameters: _garch_complex runs it on complex ones
+    s2 = np.empty_like(w)
+    eps = np.empty_like(w)
+    u = np.empty_like(w)
     log_m = np.log(m)
     m_pow = m ** (delta / 2.0)
     for t in range(n):
@@ -95,9 +97,9 @@ def _ext_loop(
             for j in range(p):
                 k = t - 1 - j
                 v += beta[j] * (np.log(s2[k]) if k >= 0 else log_m)
-            if v > 700.0:
+            if v.real > 700.0:
                 v = 700.0
-            elif v < -700.0:
+            elif v.real < -700.0:
                 v = -700.0
             v = np.exp(v)
         elif code == 3:
@@ -106,13 +108,16 @@ def _ext_loop(
                 k = t - 1 - i
                 if k >= 0:
                     size = abs(eps[k]) if signs.shape[0] == 0 else signs[k] * eps[k]
-                    vd += alpha[i] * (size - gamma[i] * eps[k]) ** delta
+                    news = size - gamma[i] * eps[k]
+                    # (a complex power of a negative number would add rounding
+                    # error to the imaginary part, the derivative)
+                    vd += alpha[i] * (news if delta == 1.0 else news**delta)
                 else:
                     vd += alpha[i] * pre_news[i]
             for j in range(p):
                 k = t - 1 - j
                 vd += beta[j] * (s2[k] ** (delta / 2.0) if k >= 0 else m_pow)
-            v = vd ** (2.0 / delta) if vd > 0.0 else np.nan
+            v = vd ** (2.0 / delta) if vd.real > 0.0 else np.nan * vd
         elif code == 4:
             v = omega[t]
             for i in range(q):
@@ -133,8 +138,10 @@ def _ext_loop(
             if code == 1:
                 for i in range(g):
                     k = t - 1 - i
-                    if k >= 0 and eps[k] < 0.0:
-                        v += gamma[i] * eps[k] * eps[k]
+                    if k >= 0:
+                        side = eps[k].real if signs.shape[0] == 0 else signs[k]
+                        if side < 0.0:
+                            v += gamma[i] * eps[k] * eps[k]
             for j in range(p):
                 k = t - 1 - j
                 v += beta[j] * (s2[k] if k >= 0 else m)

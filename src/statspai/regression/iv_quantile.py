@@ -20,9 +20,9 @@ Capabilities
 - Scalar or multi-dimensional endogenous treatment
 - Multiple instruments (over-identified models handled via GMM-style
   quadratic form in ``b``)
-- Grid-search + local refinement over α (scalar) or BFGS over α
-  (multi-dim)
-- Bootstrap standard errors for α̂(τ) (pairs bootstrap)
+- Bracketed root search over α (scalar) or Gauss-Newton on the piecewise
+  linear b̂(α) (multi-dim)
+- Analytic (kernel) standard errors, or the pairs bootstrap
 - Multiple quantiles in one call
 
 Reference behaviour
@@ -32,10 +32,13 @@ of the instrument's coefficient in the auxiliary quantile regression; it
 reproduces that root computed with R ``quantreg::rq``
 (tests/reference_parity/test_rd_iv_R_parity.py). With more instruments
 than endogenous regressors the criterion here weights ``b(alpha)`` by the
-identity, with each instrument in standard deviations, whereas
-Chernozhukov & Hansen weight it by the inverse of its
-estimated covariance, so the over-identified estimates are a different
-(consistent) member of the family. (An earlier version of this docstring
+identity, with each instrument in standard deviations. Stata's
+``ivqregress iqr`` instead projects the endogenous regressor on the
+instruments and the controls and uses that projection as the one
+instrument; ``project=True`` does the same. The two estimates differ in a
+finite sample and are both consistent. The analytic standard errors are
+Stata's (tests/reference_parity/test_parts_m1_ivqreg_parity.py). (An
+earlier version of this docstring
 claimed agreement with Stata ``ivqreg2`` and "R's ``quantreg::ivqreg``";
 ``ivqreg2`` implements the Machado-Santos Silva moments estimator and
 ``quantreg`` has no ``ivqreg``.)
@@ -57,11 +60,11 @@ Regression: A Robust Inference Approach." *Journal of Econometrics*,
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
@@ -69,7 +72,7 @@ from ..core._label_guard import refuses_label_columns
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._units import binary_scale
 from ..core.results import EconometricResults
-from .quantile import _qreg_fit
+from ._ivqr_core import analytic_vcov, profile_fit
 
 
 @accepts_aliases(seed="random_state")
@@ -88,6 +91,9 @@ def ivqreg(
     add_constant: bool = True,
     verbose: bool = False,
     random_state: int = 1234,
+    project: bool = False,
+    kernel: str = "epan",
+    bwidth: Union[str, float] = "silverman",
 ) -> Union[EconometricResults, pd.DataFrame]:
     """
     Instrumental-variable quantile regression (Chernozhukov-Hansen).
@@ -109,15 +115,28 @@ def ivqreg(
         Grid resolution for the profile search over ``α`` (scalar case)
         — ignored when ``endog`` is multi-dimensional.
     refine : bool, default True
-        After the grid search, refine ``α̂`` with a local optimizer.
+        After the grid search, solve for ``α̂`` between the grid points.
+        ``False`` reports the best grid point.
     bootstrap : int, default 0
         Number of pairs-bootstrap replications for standard errors.
-        ``0`` disables bootstrap; asymptotic rank-test inversion is not
-        implemented in this MVP.
+        ``0`` reports the analytic ones, which need the density of the
+        residuals at zero (``kernel``, ``bwidth``).
     alpha : float, default 0.05
         Significance level for confidence intervals.
     add_constant : bool, default True
     random_state : int, default 1234
+    project : bool, default False
+        Replace the instruments by the least-squares projection of ``endog``
+        on them and the controls, as Stata's ``ivqregress iqr``. It changes
+        nothing with as many instruments as endogenous regressors.
+    kernel : str, default "epan"
+        Kernel of the density in the analytic standard errors: ``"epan"``
+        (Stata's default, the Epanechnikov kernel with unit variance),
+        ``"epanechnikov"`` (Stata's ``epan2``), ``"gaussian"``,
+        ``"biweight"``, ``"triangular"``, ``"uniform"``, ``"parzen"``,
+        ``"triweight"`` or ``"cosine"``.
+    bwidth : {"silverman", "hsheather", "bofinger"} or float
+        Bandwidth of that density, in units of ``y`` when a number.
 
     Returns
     -------
@@ -133,6 +152,15 @@ def ivqreg(
     variable. With more instruments than endogenous regressors the search
     minimises the sum of squared instrument coefficients, each per standard
     deviation of its instrument.
+
+    With one instrument the auxiliary coefficient can cross zero more than
+    once in a small sample. The middle crossing among those the grid shows
+    is reported, and ``diagnostics["b_hat_at_alpha"]`` is zero there.
+
+    .. versionchanged:: 1.62.0
+        The search used to descend from the best grid point and could stop
+        at a local minimum that does not solve the estimating equation. The
+        default standard errors were NaN; they are now analytic.
 
     .. versionchanged:: 1.62.0
         The grid, the stopping rules and, with more instruments than
@@ -188,16 +216,6 @@ def ivqreg(
             f"need at least {len(endog_list)} instruments for "
             f"{len(endog_list)} endogenous regressor(s), got {len(inst_list)}"
         )
-    # Multi-dim endogenous + no bootstrap = no inference. Warn loudly.
-    if len(endog_list) > 1 and (bootstrap is None or bootstrap <= 0):
-        warnings.warn(
-            f"ivqreg: endog has {len(endog_list)} dims but bootstrap=0 — "
-            f"standard errors will be NaN. Set bootstrap>=200 (or use a "
-            f"single endogenous variable) for inference.",
-            UserWarning,
-            stacklevel=2,
-        )
-
     # Drop NA
     cols = [y] + endog_list + inst_list + exog_list
     clean = data[cols].dropna().copy().reset_index(drop=True)
@@ -213,7 +231,11 @@ def ivqreg(
     else:
         exog_names_with_const = list(exog_list)
 
-    # The grid, Brent's and BFGS's stopping rules are for variables of order
+    if project and Z.shape[1] > D.shape[1]:
+        W_all = np.column_stack([X, Z])
+        Z = W_all @ np.linalg.lstsq(W_all, D, rcond=None)[0]
+
+    # The grid and the stopping rules are for variables of order
     # one. Powers of two are exact; with more instruments than endogenous
     # regressors the criterion adds coefficients of different instruments, so
     # there each instrument is put in standard deviations.
@@ -229,24 +251,30 @@ def ivqreg(
     Y, D, X, Z = Y / y_unit, D / d_unit, X / x_unit, Z / z_unit
     alpha_unit = y_unit / d_unit
 
-    # Aux regressor matrix  W = [X | Z]
-    W = np.column_stack([X, Z])
-
     rows_out: List[Dict[str, Any]] = []
 
     for tq in taus:
-        alpha_hat, b_final, beta_final, grid_vals, grid_crit = _fit_ivqreg_one(
-            Y,
-            D,
-            X,
-            Z,
-            W,
-            tq,
-            n_grid=n_grid,
-            refine=refine,
-            verbose=verbose,
-            alpha_unit=alpha_unit,
-        )
+        fit = profile_fit(Y, D, X, Z, tq, n_grid=n_grid, refine=refine)
+        alpha_hat, b_final, beta_final, grid_vals, grid_crit = fit
+        theta_unit = np.concatenate([alpha_unit, y_unit / x_unit])
+        if verbose:
+            shown = ", ".join(f"{v:.4f}" for v in alpha_hat * alpha_unit)
+            print(f"τ={tq:.3f}  α̂={shown}  ‖b̂‖²={float(b_final @ b_final):.3e}")
+        bw = None
+        if not (bootstrap and bootstrap > 0):
+            V, bw = analytic_vcov(
+                Y,
+                D,
+                X,
+                Z,
+                alpha_hat,
+                beta_final,
+                tq,
+                kernel=kernel,
+                bwidth=bwidth if isinstance(bwidth, str) else bwidth / y_unit,
+            )
+            V = V * np.outer(theta_unit, theta_unit)
+            bw = bw * y_unit
         alpha_hat = alpha_hat * alpha_unit
         beta_final = beta_final * y_unit / x_unit
         b_final = b_final * y_unit / z_unit
@@ -260,23 +288,20 @@ def ivqreg(
         n_boot_failed = 0
         if bootstrap and bootstrap > 0:
             rng = np.random.default_rng(random_state)
-            kd = D.shape[1]
-            boot = np.empty((bootstrap, kd))
+            boot = np.empty((bootstrap, len(theta_unit)))
             for b in range(bootstrap):
                 idx = rng.integers(0, n, size=n)
                 try:
-                    alpha_b, *_ = _fit_ivqreg_one(
+                    rep = profile_fit(
                         Y[idx],
                         D[idx],
                         X[idx],
                         Z[idx],
-                        np.column_stack([X[idx], Z[idx]]),
                         tq,
                         n_grid=max(21, n_grid // 2),
                         refine=refine,
-                        verbose=False,
                     )
-                    boot[b] = alpha_b * alpha_unit
+                    boot[b] = np.concatenate([rep.alpha, rep.beta]) * theta_unit
                 except Exception:
                     boot[b] = np.nan
                     n_boot_failed += 1
@@ -287,9 +312,14 @@ def ivqreg(
                     UserWarning,
                     stacklevel=2,
                 )
-            se_alpha = np.nanstd(boot, axis=0, ddof=1)
-        else:
-            se_alpha = np.full(D.shape[1], np.nan)
+            kept = boot[np.isfinite(boot).all(axis=1)]
+            V = (
+                np.atleast_2d(np.cov(kept, rowvar=False))
+                if len(kept) > 1
+                else np.full((len(theta_unit), len(theta_unit)), np.nan)
+            )
+        se_theta = np.sqrt(np.diag(V))
+        se_alpha = se_theta[: D.shape[1]]
 
         # Assemble per-τ output
         zcrit = stats.norm.ppf(1 - alpha / 2)
@@ -309,23 +339,19 @@ def ivqreg(
         record["_alpha_hat"] = alpha_hat
         record["_beta_hat"] = beta_final
         record["_b_hat"] = b_final
+        record["_vcov"] = V
+        record["_bwidth"] = bw
         rows_out.append(record)
 
     if len(taus) == 1:
         # Return EconometricResults object
         r = rows_out[0]
-        kd = len(endog_list)
         # Full parameter vector: [alpha | beta]
         alpha_hat = r["_alpha_hat"]
         beta_hat = r["_beta_hat"]
         names = endog_list + exog_names_with_const
         params = np.concatenate([alpha_hat, beta_hat])
-        ses = np.concatenate(
-            [
-                [r[f"{nm}_se"] for nm in endog_list],
-                np.full(len(beta_hat), np.nan),  # QR SEs for β not computed
-            ]
-        )
+        ses = np.sqrt(np.diag(r["_vcov"]))
         zstat = params / np.where(ses > 0, ses, np.nan)
         pvals = 2 * stats.norm.sf(np.abs(zstat))
         # reported as Intercept, endogenous, exogenous (the IV family's order)
@@ -336,6 +362,7 @@ def ivqreg(
         names = order
         params, ses, zstat, pvals = params[pos], ses[pos], zstat[pos], pvals[pos]
 
+        V = r["_vcov"][np.ix_(pos, pos)]
         params_s = pd.Series(params, index=names)
         se_s = pd.Series(ses, index=names)
 
@@ -350,6 +377,10 @@ def ivqreg(
             "n_grid": n_grid,
             "refine": refine,
             "bootstrap_reps": int(bootstrap),
+            "vce": "bootstrap" if bootstrap and bootstrap > 0 else "robust",
+            "kernel": kernel,
+            "bwidth": r["_bwidth"],
+            "projected_instruments": bool(project),
             "_citation_key": "ivqreg",
         }
         data_info = {
@@ -359,6 +390,7 @@ def ivqreg(
             "n_exog": len(exog_list),
             "endog_names": endog_list,
             "instrument_names": inst_list,
+            "var_cov": V,
         }
         diagnostics = {
             "ci_lower": ci_lo_s,
@@ -388,132 +420,9 @@ def ivqreg(
         r.pop("_alpha_hat", None)
         r.pop("_beta_hat", None)
         r.pop("_b_hat", None)
+        r.pop("_vcov", None)
+        r.pop("_bwidth", None)
     return pd.DataFrame(rows_out)
-
-
-# ---------------------------------------------------------------------------
-# Core profile fit
-# ---------------------------------------------------------------------------
-
-
-def _fit_ivqreg_one(
-    Y: np.ndarray,
-    D: np.ndarray,
-    X: np.ndarray,
-    Z: np.ndarray,
-    W: np.ndarray,
-    tau: float,
-    n_grid: int = 41,
-    refine: bool = True,
-    verbose: bool = False,
-    alpha_unit: Union[float, np.ndarray] = 1.0,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Single-τ profile fit returning  (α̂, b̂, β̂, grid_α, grid_crit).
-
-    Scalar ``D`` uses an explicit grid+refine search; vector ``D`` uses
-    BFGS on the quadratic criterion directly. The arrays are expected with
-    a spread of order one; ``alpha_unit`` only converts what is printed.
-    """
-    n, kd = D.shape
-    kx = X.shape[1]
-
-    def profile_crit(alpha_vec: np.ndarray) -> Tuple[float, np.ndarray, np.ndarray]:
-        """Quadratic criterion in b̂(α) at quantile τ."""
-        Y_tilde = Y - D @ alpha_vec
-        coef = _qreg_fit(Y_tilde, W, tau)  # (kx + kz,)
-        b_hat = coef[kx:]
-        # Identity weighting. Chernozhukov-Hansen weight by the inverse of
-        # b_hat's covariance; the two coincide only when the model is
-        # just identified (see the module docstring).
-        crit = float(b_hat @ b_hat)
-        return crit, coef, b_hat
-
-    # Scalar case — grid then refine
-    if kd == 1:
-        # Rough scaling of α: regress D on [X, Z] OLS for a reasonable centre
-        try:
-            # Coefficient on D proxy: regress Y on D with X,Z partialled out
-            X_all = np.column_stack([X, Z])
-            # residual maker applied to the two vectors, never formed: the
-            # n x n projection is 320 GB at n = 200,000
-            XtX_inv = np.linalg.pinv(X_all.T @ X_all)
-            Y_p = Y - X_all @ (XtX_inv @ (X_all.T @ Y))
-            D_p = D[:, 0] - X_all @ (XtX_inv @ (X_all.T @ D[:, 0]))
-            slope = float(D_p @ Y_p / (D_p @ D_p + 1e-12))
-        except Exception as exc:
-            from ..core._fallback import warn_fallback
-
-            warn_fallback(
-                "ivqreg starting slope for the alpha grid",
-                exc,
-                "centring the search grid at zero",
-            )
-            slope = 0.0
-        lo = slope - 5.0 * (abs(slope) + 1.0)
-        hi = slope + 5.0 * (abs(slope) + 1.0)
-        grid = np.linspace(lo, hi, n_grid)
-        crits = np.empty(n_grid)
-        best = None
-        for i, a in enumerate(grid):
-            c, coef, b = profile_crit(np.array([a]))
-            crits[i] = c
-            if best is None or c < best[0]:
-                best = (c, coef, b, a)
-        if best is None:
-            raise RuntimeError(
-                "ivqreg profile search did not evaluate any grid points."
-            )
-        alpha_hat = np.array([best[3]])
-        coef_hat = best[1]
-        b_hat = best[2]
-
-        if refine:
-            try:
-                res = optimize.minimize_scalar(
-                    lambda a: profile_crit(np.array([a]))[0],
-                    bracket=(
-                        best[3] - (hi - lo) / (n_grid - 1),
-                        best[3],
-                        best[3] + (hi - lo) / (n_grid - 1),
-                    ),
-                    method="brent",
-                    options={"xtol": 1e-6, "maxiter": 100},
-                )
-                c_ref, coef_ref, b_ref = profile_crit(np.array([res.x]))
-                if c_ref <= best[0]:
-                    alpha_hat = np.array([float(res.x)])
-                    coef_hat = coef_ref
-                    b_hat = b_ref
-            except Exception as exc:
-                shown = float((best[3] * np.atleast_1d(alpha_unit))[0])
-                warnings.warn(
-                    "ivqreg: Brent refinement of the profile objective "
-                    f"failed ({exc!r}); keeping the grid-search optimum "
-                    f"α̂={shown:.6g} (valid, but not locally refined).",
-                    stacklevel=2,
-                )
-
-        beta_hat = coef_hat[:kx]
-        if verbose:
-            print(
-                f"τ={tau:.3f}  α̂={(alpha_hat * alpha_unit)[0]:.4f}  "
-                f"‖b̂‖²={float(b_hat @ b_hat):.3e}"
-            )
-        return alpha_hat, b_hat, beta_hat, grid, crits
-
-    # Multi-dim D — use BFGS directly
-    a0 = np.zeros(kd)
-    res = optimize.minimize(
-        lambda a: profile_crit(a)[0],
-        a0,
-        method="BFGS",
-        options={"gtol": 1e-6, "maxiter": 200},
-    )
-    alpha_hat = res.x
-    _, coef_hat, b_hat = profile_crit(alpha_hat)
-    beta_hat = coef_hat[:kx]
-    return alpha_hat, b_hat, beta_hat, np.array([]), np.array([])
 
 
 # ---------------------------------------------------------------------------

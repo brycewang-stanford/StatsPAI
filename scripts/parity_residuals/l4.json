@@ -1,0 +1,329 @@
+{
+ "acf": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 Stata finds the same root to 1e-6. The defaults stop earlier: Stata's Nelder-Mead at a non-root, R 2.4e-6 away.",
+  "evidence": "tests/reference_parity/test_prodest_dispatcher_parity.py::test_acf_alias_lands_on_the_root_r_prodest_stops_next_to"
+ },
+ "ackerberg_caves_frazer": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 Stata finds the same root to 1e-6. The defaults stop earlier: Stata's Nelder-Mead at a non-root, R 2.4e-6 away.",
+  "evidence": "tests/reference_parity/test_prodest_parity.py::test_acf_returns_the_root_nearest_the_first_stage"
+ },
+ "assign_portfolios": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Discrete output: the group of every one of 5,928 rows equals Stata's xtile by period and R's quantile type 7.",
+  "evidence": "tests/reference_parity/test_portfolio_sort_parity.py::test_assignment_matches_xtile"
+ },
+ "bipoisson": {
+  "kind": "within",
+  "worst": 7.2e-13,
+  "reason": "Stata mybipoisson rerun at tolerance(1e-10) nrtolerance(1e-10).",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_bipoisson_matches_mybipoisson"
+ },
+ "bivariate_count": {
+  "kind": "reference_numerics",
+  "worst": 6.5e-05,
+  "reason": "bivcnto maximises with numerical derivatives. One Newton step with the exact score, taken from its estimates, lands on ours; its Frank-copula standard errors come from a finite-difference Hessian, ours equal the 40-digit one to 2e-8.",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_bivcnto_stops_where_its_numerical_score_vanishes"
+ },
+ "boxcox": {
+  "kind": "within",
+  "worst": 9.6e-07,
+  "reason": "Lambda, log likelihoods and LR statistics against Stata boxcox; the largest gap is an LR statistic of 0.018, a difference of two log likelihoods.",
+  "evidence": "tests/reference_parity/test_linear_model_extensions_parity.py::test_boxcox_matches_stata"
+ },
+ "cloglog": {
+  "kind": "within",
+  "worst": 8.1e-11,
+  "reason": "Coefficients and expected-information standard errors agree with R glm() run at epsilon = 1e-16; R's default fit stopped 2e-5 short of the maximum.",
+  "evidence": "tests/reference_parity/test_glm_ext_parity.py::test_cloglog_matches_R_glm"
+ },
+ "conformal_regression": {
+  "kind": "reference_numerics",
+  "worst": 0.2,
+  "reason": "Split, jackknife+ and CV+ agree at 1e-11. For full conformal conformalInference accepts or rejects 999 grid values, ours solves for the exact ends; our ends moved inward to that grid are its numbers to 1e-12.",
+  "evidence": "tests/reference_parity/test_conformal_regression_r_parity.py::test_full_conformal_rounded_to_its_grid_is_conformal_inference"
+ },
+ "count_reg": {
+  "kind": "reference_numerics",
+  "worst": 5.6e-05,
+  "reason": "Every untruncated, zero-inflated, heaped, censored and zero-truncated model is within 9.1e-7. The one larger gap is the standard errors of tnbreg with ll(1), which Stata takes from a finite-difference Hessian; ours equal the Hessian computed with 40 digits to 2e-8.",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_truncated_nb1_cluster_and_other_limit"
+ },
+ "cpoisson": {
+  "kind": "within",
+  "worst": 3.6e-08,
+  "reason": "One-sided censoring against cpoisson, two-sided against the likelihood written out in mlexp.",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_count_reg_matches_stata"
+ },
+ "eintreg": {
+  "kind": "within",
+  "worst": 2e-07,
+  "reason": "Coefficients, standard errors, teffects and margins all agree with Stata eintreg to 1e-6.",
+  "evidence": "tests/reference_parity/test_erm_stata_parity.py::test_estimates_and_standard_errors"
+ },
+ "eoprobit": {
+  "kind": "reference_numerics",
+  "worst": 1.6e-06,
+  "reason": "Coefficients, standard errors and teffects agree with Stata to 5e-7. Only margins standard errors differ, because Stata differentiates numerically; ours equals the delta method with a Richardson derivative to 1e-7.",
+  "evidence": "tests/reference_parity/test_erm_stata_parity.py::test_margins_se_is_the_delta_method"
+ },
+ "eprobit": {
+  "kind": "reference_numerics",
+  "worst": 0.00014,
+  "reason": "Coefficients, standard errors and teffects agree with Stata to 5e-7. Only margins standard errors differ, because Stata differentiates numerically; ours equals the delta method with a Richardson derivative to 1e-7.",
+  "evidence": "tests/reference_parity/test_erm_stata_parity.py::test_margins_se_is_the_delta_method"
+ },
+ "eregress": {
+  "kind": "reference_numerics",
+  "worst": 2.4e-06,
+  "reason": "Coefficients, standard errors and teffects agree with Stata to 5e-7. Only margins standard errors differ, because Stata differentiates numerically; ours equals the standard error of the same coefficient in Stata's own e(V).",
+  "evidence": "tests/reference_parity/test_erm_stata_parity.py::test_stata_margins_se_is_off_its_own_covariance"
+ },
+ "etregress": {
+  "kind": "within",
+  "worst": 1.2e-08,
+  "reason": "ML estimates and OIM, robust and clustered standard errors agree with Stata run at nrtolerance(1e-14); at Stata's default rule it stopped 2e-5 short of the maximum. The two-step agrees at 5e-9.",
+  "evidence": "tests/reference_parity/test_etregress_stata_parity.py::test_mle_standard_errors_match_stata"
+ },
+ "fmm": {
+  "kind": "reference_numerics",
+  "worst": 5.4e-06,
+  "reason": "All cases but one within 1e-6. In the two-class logit without class covariates fmm's e(ll) exceeds its own likelihood; Stata's mlexp with that likelihood written out and analytic derivatives gives our estimates to 1e-10 and our standard errors to 7e-8.",
+  "evidence": "tests/reference_parity/test_fmm_stata_parity.py::test_logit_mixture_equals_the_likelihood_written_out_in_mlexp"
+ },
+ "gam": {
+  "kind": "reference_numerics",
+  "worst": 0.082,
+  "reason": "Fits, criteria and selected smoothing parameters agree within 1e-6. summary.gam prints one of the two sign choices of a term's test statistic where ours is their mean, rounds the residual degrees of freedom and evaluates the p-value to 2e-5; with the sign, the rounding and mgcv's own tail function at 1e-10 both numbers agree at 1e-9.",
+  "evidence": "tests/reference_parity/test_linear_model_extensions_parity.py::test_gam_term_tests_match_summary_gam"
+ },
+ "gengam": {
+  "kind": "within",
+  "worst": 3e-07,
+  "reason": "Estimates, standard errors, predictions and margins agree with streg, distribution(ggamma) to 1e-6.",
+  "evidence": "tests/reference_parity/test_cost_regressions_parity.py::test_gengam_matches_streg"
+ },
+ "glm": {
+  "kind": "within",
+  "worst": 2.7e-08,
+  "reason": "Coefficients, log likelihood and standard errors agree with R glm() run at epsilon = 1e-15. At R's default 1e-8 its standard errors are the information of the previous iterate, 8e-5 away; the test rebuilds them.",
+  "evidence": "tests/reference_parity/test_glm_parity.py::test_standard_errors_aligned"
+ },
+ "glmnet": {
+  "kind": "within",
+  "worst": 8.3e-07,
+  "reason": "Both sides run to the minimiser (glmnet thresh = 1e-26, tol = 1e-26 here): coefficients agree at 1e-8 absolute, cross-validated errors at 8.3e-7. The earlier gaps in the design with more columns than rows were glmnet's stopping rule at 1e-14.",
+  "evidence": "tests/reference_parity/test_glmnet_r_parity.py::test_supplied_penalties_with_and_without_standardising"
+ },
+ "gnbreg": {
+  "kind": "within",
+  "worst": 9e-07,
+  "reason": "Estimates and standard errors (oim, robust, cluster, fweights, pweights) against Stata at tolerance(1e-10).",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_count_reg_matches_stata"
+ },
+ "gpoisson": {
+  "kind": "within",
+  "worst": 7.1e-07,
+  "reason": "Estimates and standard errors against Stata gpoisson and zigp at tolerance(1e-10).",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_count_reg_matches_stata"
+ },
+ "gsem": {
+  "kind": "within",
+  "worst": 7.8e-07,
+  "reason": "Same quadrature nodes, same likelihood: estimates and standard errors agree with Stata gsem to 1e-6; the largest gap is a margins standard error. The final Hessian now uses a fourth-order difference.",
+  "evidence": "tests/reference_parity/test_latent_models_stata_parity.py::test_estimates_match_stata"
+ },
+ "hevlogit": {
+  "kind": "convention",
+  "worst": 3.5e-07,
+  "reason": "R mlogit's vcov() for the heteroskedastic logit is the inverse outer product of the scores; ours defaults to the observed information. With its 40-point rule and vce='opg' both columns agree to 1e-6.",
+  "evidence": "tests/reference_parity/test_choice_models_parity.py::test_hevlogit_matches_mlogit_heterosc",
+  "switch": "vce=\"opg\", n_points=40"
+ },
+ "icc": {
+  "kind": "within",
+  "worst": 6.5e-07,
+  "reason": "Estimates and standard errors agree with Stata estat icc and performance::icc to 1e-6; the ordered-logit case agrees to 1e-7 once both sides use 25 points.",
+  "evidence": "tests/reference_parity/test_panel_icc_lrtest_parity.py::test_icc_matches_stata_estat_icc"
+ },
+ "ivprobit": {
+  "kind": "within",
+  "worst": 3e-07,
+  "reason": "Maximum likelihood and two-step estimates, standard errors and Wald tests agree with Stata ivprobit to 1e-6.",
+  "evidence": "tests/reference_parity/test_ivprobit_ivtobit_stata_parity.py::test_coefficients_and_standard_errors"
+ },
+ "keane_runkle": {
+  "kind": "reference_numerics",
+  "worst": 0.012,
+  "reason": "Coefficients agree at 1e-9. xtkr multiplies the covariance by the mean square of the filtered second-step residuals over their sample variance about the mean, a factor near one that has no counterpart in the estimator; with it every standard error agrees to 1e-14.",
+  "evidence": "tests/reference_parity/test_keane_runkle_parity.py::test_against_xtkr"
+ },
+ "levinsohn_petrin": {
+  "kind": "within",
+  "worst": 6.4e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 (Stata) or solnp (R) the state coefficient agrees to 1e-6 and the free input to 1e-12. Their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
+  "evidence": "tests/reference_parity/test_prodest_parity.py::test_oplp_state_coefficient_minimises_where_references_stop"
+ },
+ "levpet": {
+  "kind": "within",
+  "worst": 2.4e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 (Stata) or solnp (R) the state coefficient agrees to 1e-6 and the free input to 1e-12. Their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
+  "evidence": "tests/reference_parity/test_prodest_dispatcher_parity.py::test_levpet_matches_prodest"
+ },
+ "lrtest": {
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Statistic, degrees of freedom and p-value agree with Stata lrtest and R anova().",
+  "evidence": "tests/reference_parity/test_panel_icc_lrtest_parity.py::test_lrtest_random_slope_naive_matches_stata_and_r"
+ },
+ "mecloglog": {
+  "kind": "within",
+  "worst": 5.5e-07,
+  "reason": "With 30 adaptive points estimates and standard errors (robust and clustered too) agree with Stata mecloglog to 1e-6; the former 3e-6 was Stata's quadrature error at 12 points.",
+  "evidence": "tests/reference_parity/test_glmm_multilevel_parity.py::test_robust_and_cluster_covariance"
+ },
+ "melogit": {
+  "kind": "reference_numerics",
+  "worst": 0.0026,
+  "reason": "Agrees with Stata melogit and with glmmTMB at a zero gradient to 1e-6 or better. lme4 stops short of the maximum: in the Track A model its log likelihood is 2.6e-4 lower and its standard errors 2.6e-3 off, while Stata matches ours to 1.6e-7.",
+  "evidence": "tests/reference_parity/test_glmm_multilevel_parity.py::test_track_a_laplace_logit_gap_is_lme4s"
+ },
+ "meologit": {
+  "kind": "reference_numerics",
+  "worst": 4.2e-06,
+  "reason": "With 25 points on both sides everything agrees with Stata meologit to 1e-7; with fewer, Stata's Newton steps hold the nodes fixed and stop a quadrature error away. clmm2 is up to 2.7e-6 away in one model, where its own two optimisers end 1.9e-5 apart.",
+  "evidence": "tests/reference_parity/test_panel_glmm_parity.py::test_ologit_with_25_points_matches_stata"
+ },
+ "meoprobit": {
+  "kind": "reference_numerics",
+  "worst": 1.6e-06,
+  "reason": "Agrees with Stata meoprobit at 30 points and with clmm2 to 1e-6. Only gllamm with cutpoint covariates is further away; clmm2 fits the same model and agrees with ours.",
+  "evidence": "tests/reference_parity/test_ordinal_hetero_parity.py::test_clmm2"
+ },
+ "meprobit": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "With enough adaptive points (25 to 30) estimates and standard errors agree with Stata meprobit to 1e-6, and the Laplace fit with glmmTMB at a zero gradient. With few points Stata's fixed nodes leave its fit a quadrature error away.",
+  "evidence": "tests/reference_parity/test_glmm_multilevel_parity.py::test_nested_quadrature_25_points"
+ },
+ "mtreatreg": {
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Agrees with Stata gsem and, on the same Halton draws, with SSC mtreatreg to 1e-6. The former 5e-6 in the NB1 dispersion standard error was the truncation error of our own second-order Hessian difference, now fourth order.",
+  "evidence": "tests/reference_parity/test_latent_models_stata_parity.py::test_simulated_likelihood_matches_ssc_mtreatreg"
+ },
+ "mvprobit": {
+  "kind": "within",
+  "worst": 9.9e-07,
+  "reason": "On the same draws estimates and standard errors agree with Stata's biprobit and mvnp likelihoods to 1e-6. SSC mvprobit uses its own pseudo-random draws, so that comparison is bounded by simulation error.",
+  "evidence": "tests/reference_parity/test_probit_systems_parity.py::test_three_equations_on_the_same_draws_match_ml_with_mvnp"
+ },
+ "olley_pakes": {
+  "kind": "within",
+  "worst": 6.4e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 (Stata) or solnp (R) the state coefficient agrees to 1e-6 and the free input to 1e-12. Their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
+  "evidence": "tests/reference_parity/test_prodest_parity.py::test_oplp_state_coefficient_minimises_where_references_stop"
+ },
+ "opreg": {
+  "kind": "within",
+  "worst": 6.4e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 (Stata) or solnp (R) the state coefficient agrees to 1e-6 and the free input to 1e-12. Their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
+  "evidence": "tests/reference_parity/test_prodest_dispatcher_parity.py::test_opreg_matches_prodest"
+ },
+ "ordinal_model": {
+  "kind": "reference_numerics",
+  "worst": 3.6e-05,
+  "reason": "The references stop early: ocratio's IRLS ends at 1e-6 (a stacked binary regression confirms ours at 1e-9) and clm's cauchit fit reports a log likelihood that is not the Cauchy one at its own estimates, while our score there is a thousandth of its score or less.",
+  "evidence": "tests/reference_parity/test_discrete_choice_parity.py::test_clm_cauchit_is_off_the_cauchy_likelihood"
+ },
+ "panel_logit": {
+  "kind": "within",
+  "worst": 1.7e-10,
+  "reason": "Same mean-variance adaptive rule as Stata: at its default 12 nodes and at 60, estimates, standard errors, sigma_u and rho agree with a converged xtlogit, re to 1e-8.",
+  "evidence": "tests/reference_parity/test_panel_stata_parity.py::test_re_binary_matches_stata_node_for_node"
+ },
+ "panel_probit": {
+  "kind": "within",
+  "worst": 7e-07,
+  "reason": "Same mean-variance adaptive rule as Stata: at its default 12 nodes and at 60 everything agrees with a converged xtprobit, re to 1e-8; the largest gap, 7e-7, is a robust standard error on non-adaptive nodes.",
+  "evidence": "tests/reference_parity/test_panel_stata_parity.py::test_re_binary_matches_stata_node_for_node"
+ },
+ "path_analysis": {
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Estimates, standard errors, standardised solution, fit measures and factor scores agree with lavaan to 1e-6 once lavaan's optimiser is run down to rounding (its default stops up to 5e-6 short; a hand iteration of the constrained model confirms ours to 1e-12).",
+  "evidence": "tests/reference_parity/test_path_analysis_lavaan_parity.py::test_parameter_table_equals_lavaan"
+ },
+ "pglm": {
+  "kind": "reference_numerics",
+  "worst": 3.4e-06,
+  "reason": "Agrees with the Stata Journal program to 1e-6; only Stata gmm's standard errors differ, because gmm differentiates the moments numerically. A Richardson derivative of the same moments gives ours to 1e-7.",
+  "evidence": "tests/reference_parity/test_cost_regressions_parity.py::test_gmm_standard_errors_carry_its_numerical_derivatives"
+ },
+ "ppmlhdfe": {
+  "kind": "within",
+  "worst": 4.6e-07,
+  "reason": "Estimates agree with fixest and Stata ppmlhdfe to 1e-12 and standard errors to 4.6e-7 (fixest, on its small-sample convention) and 1.3e-11 (Stata).",
+  "evidence": "tests/reference_parity/test_track_a_convention_switches.py::test_committed_rows_agree_to_1e_6"
+ },
+ "prod_fn": {
+  "kind": "within",
+  "worst": 6.4e-07,
+  "reason": "With prodest's Newton-Raphson optimiser at tolerance 1e-14 (Stata) or solnp (R) the state coefficient agrees to 1e-6 and the free input to 1e-12. Their default optimisers stop up to 4.3e-3 (Stata) and 5.9e-6 (R) short of the same minimum.",
+  "evidence": "tests/reference_parity/test_prodest_dispatcher_parity.py::test_prod_fn_op_lp_match_prodest"
+ },
+ "sqreg": {
+  "kind": "convention",
+  "worst": 1.5e-13,
+  "reason": "Coefficients equal quantreg::rq. The default standard errors are Stata qreg's; vce='nid' gives summary.rq(se = 'nid').",
+  "evidence": "tests/reference_parity/test_sqreg_parity.py::test_nid_standard_errors_match_quantreg",
+  "switch": "vce=\"nid\""
+ },
+ "stepwise": {
+  "kind": "within",
+  "worst": 3e-07,
+  "reason": "Every move, coefficient and standard error agrees with Stata stepwise to 1e-6 in 125 runs, nbreg included.",
+  "evidence": "tests/reference_parity/test_stata_mtest_stepwise_parity.py::test_stepwise_steps_and_estimates"
+ },
+ "three_sls": {
+  "kind": "convention",
+  "worst": 2.6e-14,
+  "reason": "systemfit divides the residual covariance by sqrt((n - k_i)(n - k_j)) by default, StatsPAI and Stata by n; both divisors agree to rounding.",
+  "evidence": "tests/reference_parity/test_threesls_parity.py::test_standard_errors_match_under_either_divisor",
+  "switch": "dfk=True"
+ },
+ "tnbreg": {
+  "kind": "reference_numerics",
+  "worst": 0.0014,
+  "reason": "ll(0) agrees at 1e-6 or better. With ll(1) Stata differentiates its likelihood numerically and its standard errors move by up to 2e-3 between runs; ours equal the Hessian computed with 40 digits to 2e-8.",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_truncated_nb1_cluster_and_other_limit"
+ },
+ "xtheckman": {
+  "kind": "within",
+  "worst": 6.3e-07,
+  "reason": "Estimates and standard errors agree with Stata xtheckman to 1e-6 at equal quadrature points.",
+  "evidence": "tests/reference_parity/test_latent_models_stata_parity.py::test_estimates_match_stata"
+ },
+ "xtintreg": {
+  "kind": "reference_numerics",
+  "worst": 0.023,
+  "reason": "Estimates agree with Stata to 3e-7. The standard errors of its adaptive fits are not the curvature of its own likelihood; its non-adaptive 100-node fits, whose standard errors are, match ours to 1e-7.",
+  "evidence": "tests/test_xttobit_stata.py::test_xtintreg_se_matches_stata_nonadaptive"
+ },
+ "xtivreg": {
+  "kind": "reference_numerics",
+  "worst": 0.0025,
+  "reason": "Agrees with Stata and plm to 1e-12 except the re fits with two endogenous regressors, where Stata counts them as one in the divisor of sigma_e, against its manual; with that count put in, every number of those fits is reproduced to 1e-12.",
+  "evidence": "tests/test_xtivreg_stata.py::test_two_endogenous_re_matches_stata_under_its_k"
+ },
+ "zinb": {
+  "kind": "within",
+  "worst": 9.5e-07,
+  "reason": "Estimates and standard errors agree with pscl::zeroinfl to 1e-6 and with Stata zinb to 2e-10.",
+  "evidence": "tests/reference_parity/test_track_a_convention_switches.py::test_committed_rows_agree_to_1e_6"
+ }
+}

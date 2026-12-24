@@ -54,6 +54,11 @@ import scipy.linalg as sla
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
+
 _FIX = Path(__file__).resolve().parent / "_fixtures"
 _OPT = Path(__file__).resolve().parents[1] / "stata_parity" / "option_parity"
 

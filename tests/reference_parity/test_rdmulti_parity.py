@@ -49,8 +49,7 @@ with warnings.catch_warnings():
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 
 RTOL = 1e-9
-# Bandwidths come back through model_info, which rounds to six decimals.
-RTOL_BW = 1e-5
+RTOL_BW = 1e-9
 
 
 @pytest.fixture(scope="module")

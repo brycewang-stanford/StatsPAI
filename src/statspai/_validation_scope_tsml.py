@@ -1379,7 +1379,13 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     "theil_l",
                     "atkinson",
                 ),
-                "quantile_convention": ("statspai", "dineq", "rifreg", "not_used"),
+                "quantile_convention": (
+                    "statspai",
+                    "dineq",
+                    "rifreg",
+                    "rifhdreg",
+                    "not_used",
+                ),
             },
             _x_rifreg,
             (
@@ -1411,6 +1417,15 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     "dineq::rif, 1e-9",
                     statistic="iqr",
                     quantile_convention="dineq",
+                ),
+                row(
+                    _DEC,
+                    _EST_SE,
+                    "coefficients and OLS SEs at the 10th, 25th, 50th and 90th "
+                    "percentile and of the interquartile range vs Stata "
+                    "rifhdreg, 1e-9",
+                    statistic="quantile iqr",
+                    quantile_convention="rifhdreg",
                 ),
                 row(
                     _DEC,

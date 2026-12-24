@@ -21,6 +21,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 from statspai._result_serialize import ResultProtocolMixin
@@ -79,9 +80,14 @@ def test_vector_tidy_is_the_coefficient_table(cross):
     assert t["std_error"].tolist() == res.std_errors.tolist()
     assert t["p_value"].tolist() == res.pvalues.tolist()
     t90 = res.tidy(conf_level=0.90)
-    z = 1.6448536269514722
+    # t with N minus the regressor and the group means, as the p-values
+    df = len(cross) - 1 - cross["g"].nunique()
+    stat = (res.params / res.std_errors).abs()
+    np.testing.assert_allclose(res.pvalues, 2 * stats.t.sf(stat, df), rtol=1e-10)
     np.testing.assert_allclose(
-        t90["conf_high"] - t90["estimate"], z * res.std_errors.to_numpy(), rtol=1e-12
+        t90["conf_high"] - t90["estimate"],
+        stats.t.ppf(0.95, df) * res.std_errors.to_numpy(),
+        rtol=1e-8,
     )
 
 

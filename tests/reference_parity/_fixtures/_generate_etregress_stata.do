@@ -50,8 +50,11 @@ tempname fh
 file open `fh' using "etregress_stata.json", write replace text
 file write `fh' "{" _n
 
+* Stata's default stopping rule leaves the ML fits 1e-5 short of the maximum.
+local tight tolerance(1e-13) ltolerance(1e-15) nrtolerance(1e-14) iterate(100)
+
 * ---- 1. MLE (the default; no option) -------------------------------------
-quietly etregress wage experience education, treat(union = father_union region)
+quietly etregress wage experience education, treat(union = father_union region) `tight'
 file write `fh' `"  "mle": {"' _n
 file write `fh' `"    "cons": "' %21.16e (_b[wage:_cons]) `","' _n
 file write `fh' `"    "experience": "' %21.16e (_b[wage:experience]) `","' _n
@@ -90,7 +93,7 @@ file write `fh' `"    "sigma": "' %21.16e (e(sigma)) _n
 file write `fh' `"  },"' _n
 
 * ---- 3. MLE with vce(robust) --------------------------------------------
-quietly etregress wage experience education, treat(union = father_union region) vce(robust)
+quietly etregress wage experience education, treat(union = father_union region) vce(robust) `tight'
 file write `fh' `"  "mle_robust": {"' _n
 file write `fh' `"    "treat": "' %21.16e (_b[wage:1.union]) `","' _n
 file write `fh' `"    "se_cons": "' %21.16e (_se[wage:_cons]) `","' _n
@@ -100,7 +103,7 @@ file write `fh' `"    "se_sel_father_union": "' %21.16e (_se[union:father_union]
 file write `fh' `"  },"' _n
 
 * ---- 4. MLE with vce(cluster clust) -------------------------------------
-quietly etregress wage experience education, treat(union = father_union region) vce(cluster clust)
+quietly etregress wage experience education, treat(union = father_union region) vce(cluster clust) `tight'
 file write `fh' `"  "mle_cluster": {"' _n
 file write `fh' `"    "n_clusters": "' %21.16e (e(N_clust)) `","' _n
 file write `fh' `"    "treat": "' %21.16e (_b[wage:1.union]) `","' _n

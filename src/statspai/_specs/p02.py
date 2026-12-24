@@ -195,6 +195,15 @@ SPECS = [
             ),
             ParamSpec("alpha", "float", False, 0.05, "1 - confidence level"),
             _DATA,
+            ParamSpec(
+                "df",
+                "float",
+                False,
+                None,
+                "Degrees of freedom of a t reference distribution (default: "
+                "the fit's own; N minus the number of regressors gives "
+                "Stata's tobit)",
+            ),
         ],
         returns="MChangeResult",
         example='sp.mchange(sp.logit("y ~ x + w", data=df), amount=["one", "sd"])',

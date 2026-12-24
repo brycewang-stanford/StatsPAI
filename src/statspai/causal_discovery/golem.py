@@ -79,7 +79,13 @@ def _minimise(
         jac=True,
         method="L-BFGS-B",
         bounds=bounds,
-        options={"maxiter": max_iter, "ftol": 1e-14, "gtol": 1e-8, "maxfun": 10**6},
+        options={
+            "maxiter": max_iter,
+            "ftol": 0.0,
+            "gtol": 1e-10,
+            "maxfun": 10**6,
+            "maxcor": 30,
+        },
     )
     B = (fit.x[: d * d] - fit.x[d * d :]).reshape(d, d)
     return B, float(fit.fun), bool(fit.status != 1)

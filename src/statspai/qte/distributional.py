@@ -383,44 +383,31 @@ def _dte_cic(
     grid: np.ndarray,
     taus: np.ndarray,
 ) -> Dict[str, Any]:
-    """Changes-in-Changes distributional estimator.
+    """Changes-in-changes distribution of the untreated outcome.
 
     D encoding: 0=control-pre, 1=control-post, 2=treated-pre, 3=treated-post.
-    Counterfactual: F_{Y(0)|11}(y) = F_01( Q_00( F_10(y) ) )
+    The counterfactual sample is ``F_01^{-1}(F_00(y))`` over the treated-pre
+    outcomes ``y`` (Athey and Imbens 2006, eq. 9), so its distribution is
+    ``F_10(F_00^{-1}(F_01(y)))``, first index the group and second the period.
+    Quantile effects are differences of exact sample quantiles, as in
+    :func:`statspai.cic`.
     """
-    from scipy.interpolate import interp1d
+    from ..did.cic import _counterfactual_map, _quantile_func
 
-    groups = {g: Y[D == g] for g in range(4)}
-    if any(len(v) == 0 for v in groups.values()):
+    y00, y01, y10, y11 = (Y[D == g] for g in range(4))
+    if any(len(v) == 0 for v in (y00, y01, y10, y11)):
         raise ValueError(
             "CiC requires 4 groups: 0=ctrl-pre, 1=ctrl-post, 2=treat-pre, 3=treat-post."
         )
-
-    def _ecdf_f(v: np.ndarray) -> Any:
-        sv, c = np.sort(v), np.arange(1, len(v) + 1) / len(v)
-        return interp1d(sv, c, bounds_error=False, fill_value=(0.0, 1.0))
-
-    def _qf(v: np.ndarray) -> Any:
-        sv, c = np.sort(v), np.arange(1, len(v) + 1) / len(v)
-        return interp1d(c, sv, bounds_error=False, fill_value=(sv[0], sv[-1]))
-
-    F_10, F_01 = _ecdf_f(groups[2]), _ecdf_f(groups[1])
-    Q_00 = _qf(groups[0])
-
-    cdf_t = _weighted_ecdf(groups[3], np.ones(len(groups[3])), grid)
-    cdf_cf = np.array(
-        [float(F_01(Q_00(np.clip(float(F_10(g)), 0.001, 0.999)))) for g in grid]
-    )
-    cdf_cf = np.maximum.accumulate(np.clip(cdf_cf, 0, 1))
-
+    cf = _counterfactual_map(y00, y01, y10)
+    cdf_t = _weighted_ecdf(y11, np.ones(len(y11)), grid)
+    cdf_cf = _weighted_ecdf(cf, np.ones(len(cf)), grid)
     dte = cdf_t - cdf_cf
-    qt = _quantile_from_cdf(grid, cdf_t, taus)
-    qcf = _quantile_from_cdf(grid, cdf_cf, taus)
     return dict(
         cdf_treated=cdf_t,
         cdf_cf=cdf_cf,
         dte=dte,
-        qte=qt - qcf,
+        qte=_quantile_func(y11, taus) - _quantile_func(cf, taus),
         ks_stat=float(np.max(np.abs(dte))),
     )
 
@@ -463,6 +450,13 @@ def distributional_te(
         0-3 group encoding for CiC).
     x : list[str], optional — covariates (required for DR).
     method : {'ipw', 'dr', 'cic'}
+        ``'cic'`` is changes-in-changes, with the quantile effects of
+        :func:`statspai.cic`.
+
+        .. versionchanged:: 1.62.0
+           ``'cic'`` applied the control group's change over time in the
+           wrong direction (the treated-pre and control-post cells were
+           swapped) and interpolated the distribution functions.
     n_grid : int — grid points for CDF evaluation.
     quantiles : list[float] — QTE quantile indices.
     n_boot : int — bootstrap replications.

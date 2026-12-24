@@ -548,6 +548,7 @@ def xtoverid(
     id: str,
     cluster: Optional[str] = None,
     alpha: float = 0.05,
+    small_sample: bool = True,
 ) -> Dict[str, Any]:
     """Robust test of random effects against fixed effects.
 
@@ -574,6 +575,10 @@ def xtoverid(
         Cluster variable. Default: the panel identifier.
     alpha : float, default 0.05
         Level used in the interpretation.
+    small_sample : bool, default True
+        Multiply the clustered variance by ``G/(G-1) * (N-1)/(N-K)``, as
+        Stata ``xtoverid`` does. ``False`` leaves the factor out, as R
+        ``plm::phtest(method = "aux")`` with ``vcovHC(type = "HC0")``.
 
     Returns
     -------
@@ -584,7 +589,7 @@ def xtoverid(
     Notes
     -----
     The cluster-robust variance carries the factor ``G/(G-1) *
-    (N-1)/(N-K)`` and the statistic is referred to the chi-squared
+    (N-1)/(N-K)`` (``small_sample``) and the statistic is referred to the chi-squared
     distribution, which reproduces the Stata command ``xtoverid`` after
     ``xtreg, re vce(cluster)``. The same hypothesis is tested by the
     Mundlak regression, ``sp.panel(method='mundlak')``.
@@ -601,6 +606,12 @@ def xtoverid(
     ----------
     arellano1993testing; wooldridge2010econometric
     """
+    if not isinstance(small_sample, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"sp.xtoverid: small_sample must be True or False, got "
+            f"{small_sample!r}.",
+            recovery_hint="False gives the statistic of R plm::phtest.",
+        )
     xs = _columns(data, x, "sp.xtoverid")
     cols = [id, y] + xs + ([cluster] if cluster and cluster != id else [])
     check_columns(data, {"id": id, "y": y, "cluster": cluster}, function="sp.xtoverid")
@@ -655,7 +666,8 @@ def xtoverid(
     np.add.at(scores, g_codes, Z * resid[:, None])
     n_obs, n_coef = Z.shape
     cov = bread @ (scores.T @ scores) @ bread
-    cov *= (G / (G - 1.0)) * ((n_obs - 1.0) / (n_obs - n_coef))
+    if small_sample:
+        cov *= (G / (G - 1.0)) * ((n_obs - 1.0) / (n_obs - n_coef))
     idx = list(range(Xs.shape[1], Z.shape[1]))
     tested = coef[idx]
     stat = float(tested @ np.linalg.solve(cov[np.ix_(idx, idx)], tested))

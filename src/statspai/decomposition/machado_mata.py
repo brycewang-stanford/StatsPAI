@@ -19,7 +19,7 @@ Albrecht, Björklund, Vroman (2003). "Is There a Glass Ceiling in Sweden?"
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple
+from typing import Any, ClassVar, Dict, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -27,7 +27,7 @@ import pandas as pd
 from ..exceptions import MethodIncompatibility
 from ._common import add_constant
 from ._common import averaged_inverse_cdf as _q2
-from ._common import prepare_frame
+from ._common import check_pool_convention, counterfactual_quantile, prepare_frame
 from ._results import DecompResultMixin
 
 # ════════════════════════════════════════════════════════════════════════
@@ -91,7 +91,7 @@ class MachadoMataResult(DecompResultMixin):
     quantile_grid: pd.DataFrame  # τ, q_a, q_b, q_cf, gap, composition, structure
     overall: Dict[str, float]  # aggregated across grid
     reference: int
-    n_sim: int
+    n_sim: Optional[int]
     n_a: int
     n_b: int
     se: Optional[pd.DataFrame] = None
@@ -103,7 +103,8 @@ class MachadoMataResult(DecompResultMixin):
             "  Machado-Mata Quantile Decomposition",
             "━" * 72,
             f"  N_A = {self.n_a}   N_B = {self.n_b}   "
-            f"simulations = {self.n_sim}   reference = {self.reference}",
+            f"simulations = {'all pairs' if self.n_sim is None else self.n_sim}   "
+            f"reference = {self.reference}",
             "",
             f"  {'tau':>6s} {'q_A':>9s} {'q_B':>9s} {'q_CF':>9s} "
             f"{'gap':>9s} {'comp':>9s} {'struct':>9s}",
@@ -170,12 +171,13 @@ def machado_mata(
     x: Sequence[str],
     tau_grid: Optional[Sequence[float]] = None,
     reference: int = 0,
-    n_sim: int = 500,
+    n_sim: Optional[int] = 500,
     n_tau_qr: int = 100,
     inference: str = "none",
     n_boot: int = 199,
     alpha: float = 0.05,
     seed: Optional[int] = 12345,
+    quantile_convention: Literal["statspai", "counterfactual"] = "statspai",
 ) -> MachadoMataResult:
     """
     Machado-Mata (2005) quantile decomposition.
@@ -196,7 +198,14 @@ def machado_mata(
            ``reference=0`` means *A's X, B's β* (reweighting). Here,
            ``reference=0`` means *A's β, B's X* (coefficient swap).
            See ``dfl_decompose`` docstring for the full convention map.
-    n_sim : int — number of (τ, obs) draws per counterfactual
+    n_sim : int or None, default 500
+        Number of (τ, obs) draws per counterfactual. ``None`` evaluates every
+        pair instead of drawing, the limit of ``n_sim -> inf``: no simulation
+        noise, ``seed`` has no effect on the estimates, and they equal
+        :func:`melly_decompose`. This is what R's ``Counterfactual`` does.
+
+        .. versionchanged:: 1.62.0
+           ``None`` is accepted.
     n_tau_qr : int, default 100
         Number ``J`` of quantile regressions, fitted at the midpoints
         ``(j - 0.5)/J``; each simulated draw picks one of them uniformly,
@@ -209,6 +218,16 @@ def machado_mata(
     n_boot : int
     alpha : float
     seed : int or None
+    quantile_convention : {'statspai', 'counterfactual'}, default 'statspai'
+        How a quantile is read off the pooled fitted values. ``'statspai'``
+        inverts their distribution function (Stata ``cdeco``).
+        ``'counterfactual'`` gives the numbers of R's
+        ``Counterfactual::counterfactual(method = "qr")``: every fitted value
+        is raised by that package's ``trimming`` constant (0.005), and the
+        quantile is interpolated at position ``1 + (m - 1) tau`` of
+        ``m = J n_g / n``, with ``n_g`` the rows whose covariates are used.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -262,20 +281,44 @@ def machado_mata(
             f"inference must be 'none' or 'bootstrap', got {inference!r}"
         )
 
+    check_pool_convention(quantile_convention, "machado_mata")
+    if n_sim is not None and (
+        isinstance(n_sim, bool) or int(n_sim) != n_sim or n_sim < 1
+    ):
+        raise MethodIncompatibility(
+            f"machado_mata: n_sim must be a positive integer or None, got {n_sim!r}."
+        )
+
     tau_qr = _tau_process_grid(n_tau_qr)
     beta_a_grid = _qreg_grid(y_a, X_a, tau_qr)
     beta_b_grid = _qreg_grid(y_b, X_b, tau_qr)
 
     rng = np.random.default_rng(seed)
 
-    def simulate(beta_grid: np.ndarray, X_source: np.ndarray, n: int) -> np.ndarray:
-        """Draw n times: random τ, random row from X_source, predict y."""
+    def simulate(
+        beta_grid: np.ndarray, X_source: np.ndarray, n: Optional[int]
+    ) -> np.ndarray:
+        """Draw n times: random τ, random row from X_source, predict y.
+        ``n=None``: every pair once."""
         n_src = X_source.shape[0]
+        if n is None:
+            return np.asarray((beta_grid @ X_source.T).ravel())
         t_idx = rng.integers(0, len(tau_qr), size=n)
         r_idx = rng.integers(0, n_src, size=n)
         b = beta_grid[t_idx]  # (n, k)
         xrow = X_source[r_idx]  # (n, k)
         return np.asarray(np.sum(b * xrow, axis=1))
+
+    def quantile(sim: np.ndarray, t: Any, n_src: int) -> Any:
+        if quantile_convention == "statspai":
+            return _q2(sim, t)
+        pairs = n_src * len(tau_qr)
+        weight = 1.0 / len(y_vec)
+        if len(sim) != pairs:
+            weight *= pairs / len(sim)
+        return counterfactual_quantile(sim, t, weight)
+
+    n_cf = len(y_b) if reference == 0 else len(y_a)
 
     # Simulated (marginal) distributions
     y_a_sim = simulate(beta_a_grid, X_a, n_sim)
@@ -289,9 +332,9 @@ def machado_mata(
 
     rows = []
     for t in tau_arr:
-        q_a = float(_q2(y_a_sim, t))
-        q_b = float(_q2(y_b_sim, t))
-        q_cf = float(_q2(y_cf_sim, t))
+        q_a = float(quantile(y_a_sim, t, len(y_a)))
+        q_b = float(quantile(y_b_sim, t, len(y_b)))
+        q_cf = float(quantile(y_cf_sim, t, n_cf))
         gap = q_a - q_b
         if reference == 0:
             composition = q_a - q_cf  # effect of X being A-like vs B-like (A's coefs)
@@ -356,9 +399,9 @@ def machado_mata(
             gaps_b = []
             comps_b = []
             for t in tau_arr:
-                q_a_b = _q2(ya_sim, t)
-                q_b_b = _q2(yb_sim, t)
-                q_cf_b = _q2(ycf_sim, t)
+                q_a_b = quantile(ya_sim, t, len(y_a))
+                q_b_b = quantile(yb_sim, t, len(y_b))
+                q_cf_b = quantile(ycf_sim, t, n_cf)
                 gaps_b.append(q_a_b - q_b_b)
                 if reference == 0:
                     comps_b.append(q_a_b - q_cf_b)

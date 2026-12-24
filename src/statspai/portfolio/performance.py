@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -65,12 +65,19 @@ def _ratio(a: float, b: float) -> float:
 
 
 def _one_series(
-    r: np.ndarray, rf: float, periods: float, mar: float, alpha: float, geometric: bool
+    r: np.ndarray,
+    rf: float,
+    periods: float,
+    mar: float,
+    alpha: float,
+    geometric: bool,
+    es_rule: str = "fractional",
+    type: int = 7,
 ) -> Dict[str, float]:
     from scipy.stats import norm
 
     from ..risk.var import sample_quantile
-    from .risk import _cornish_fisher, _edgeworth_es
+    from .risk import _cornish_fisher, _edgeworth_es, beyond_quantile
 
     T = r.size
     m, sd = float(r.mean()), float(r.std(ddof=1))
@@ -92,6 +99,10 @@ def _one_series(
     z = float(norm.ppf(alpha))
     h = _cornish_fisher(z, skew, kurt)[0]
     worst = float(dd.max())
+    if es_rule == "strict":
+        es = -float(r[beyond_quantile(r, alpha, type, "performance_measures")].mean())
+    else:
+        es = tail_average(-r, alpha)[0]
     return {
         "mean": m,
         "sd": sd,
@@ -109,8 +120,8 @@ def _one_series(
         "pain_index": float(dd.mean()),
         "ulcer_index": float(np.sqrt(np.mean(dd**2))),
         "calmar_ratio": _ratio(ann, worst),
-        "var_historical": -float(sample_quantile(r, alpha)),
-        "es_historical": tail_average(-r, alpha)[0],
+        "var_historical": -float(sample_quantile(r, alpha, type=type)),
+        "es_historical": es,
         "var_normal": -m - z * s0,
         "es_normal": -m + float(norm.pdf(z)) / alpha * s0,
         "var_modified": -m - h * s0,
@@ -162,6 +173,8 @@ def performance_measures(
     mar: Optional[float] = None,
     alpha: float = 0.05,
     geometric: bool = True,
+    es_rule: Literal["fractional", "strict"] = "fractional",
+    type: int = 7,
 ) -> PerformanceResult:
     """Return, risk and drawdown measures of one or several return series.
 
@@ -184,6 +197,15 @@ def performance_measures(
         Tail probability of VaR and ES, reported as losses.
     geometric : bool, default True
         Compound the returns when annualising and for the drawdowns.
+    es_rule : {"fractional", "strict"}, default "fractional"
+        Periods that ``es_historical`` averages. ``"fractional"``: the worst
+        ``alpha * T``, the one at the edge counted in part. ``"strict"``:
+        those strictly below the ``alpha`` sample quantile, the rule of R
+        ``PerformanceAnalytics``.
+    type : int, default 7
+        Definition of the sample quantile, 1 to 9 as in
+        :func:`sample_quantile`, for ``var_historical`` and
+        ``es_rule="strict"``.
 
     Returns
     -------
@@ -207,8 +229,8 @@ def performance_measures(
     periods; the capture ratios compare the returns, compounded when
     ``geometric``, over the periods in which the benchmark rose or fell;
     ``es_historical`` is the mean of the worst ``alpha * T`` periods, the one
-    at the edge counted in part, where R averages the periods at or beyond the
-    quantile.
+    at the edge counted in part, where R averages the periods beyond the
+    quantile (``es_rule="strict"``).
 
     Examples
     --------
@@ -220,6 +242,7 @@ def performance_measures(
     True
     """
     from ..risk._common import check_alpha
+    from .risk import check_tail_options
 
     fn = "performance_measures"
     a = check_alpha(alpha, fn)
@@ -228,6 +251,7 @@ def performance_measures(
             f"{fn}: alpha={a} is the tail probability and must lie below 0.5.",
             recovery_hint="Use alpha=0.05 for the 95% VaR.",
         )
+    check_tail_options(fn, es_rule, type)
     if not float(periods) > 0:
         raise MethodIncompatibility(
             f"{fn}: periods={periods} must be positive.",
@@ -270,7 +294,9 @@ def performance_measures(
     cols: List[Dict[str, float]] = []
     for j in range(X.shape[1]):
         r = X[:, j]
-        row = _one_series(r, float(rf), float(periods), floor, a, geometric)
+        row = _one_series(
+            r, float(rf), float(periods), floor, a, geometric, es_rule, type
+        )
         if bench is not None:
             row.update(_against(r, bench, float(rf), float(periods), geometric))
         cols.append(row)

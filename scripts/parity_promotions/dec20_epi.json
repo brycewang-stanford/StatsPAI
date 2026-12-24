@@ -86,9 +86,12 @@
   ],
   "test": [
    "tests/reference_parity/test_article_alias_reference_parity.py",
-   "tests/reference_parity/_fixtures/teffects_Stata.json"
+   "tests/reference_parity/_fixtures/teffects_Stata.json",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "method='manski' under three assumptions, method='horowitz_manski' (equal to the unconditional worst-case bounds) and method='lee' (upper bound, its variance and the trimming share; the lower bound with the treatment flipped, where leebounds ships Lee's quantile rule). The lower Lee bound in the original coding differs from leebounds by a documented threshold rounding, pinned in test_teffects_R_parity.py. Not covered: method='iv' (no cross-language fixture)."
+  "note": "method='manski' under three assumptions, method='horowitz_manski' (equal to the unconditional worst-case bounds) and method='lee' (upper bound, its variance and the trimming share; the lower bound with the treatment flipped, where leebounds ships Lee's quantile rule). The lower Lee bound in the original coding differs from leebounds by a documented threshold rounding, pinned in test_teffects_R_parity.py. Options compared on 2026-12-24: method='iv' equals Stata imperfectiv, with and without controls, open sides included."
  },
  "gformula_mc": {
   "status": "aligned",
@@ -158,9 +161,11 @@
   ],
   "test": [
    "tests/reference_parity/test_match_distance_dos2_itos_parity.py",
-   "tests/reference_parity/_fixtures/match_distance_R.json"
+   "tests/reference_parity/_fixtures/match_distance_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "Seventeen cases: every documented term type with default and explicit options (linear and two-step calipers, symmetric and asymmetric widths, SD units, multiples of the largest earlier entry, custom quantiles) and a chain of five terms. A distance matrix has no standard error. Not covered: ps= fitted inside the call."
+  "note": "Seventeen cases: every documented term type with default and explicit options (linear and two-step calipers, symmetric and asymmetric widths, SD units, multiples of the largest earlier entry, custom quantiles) and a chain of five terms. A distance matrix has no standard error. Options compared on 2026-12-24: ps= fitted inside the call equals the distances built on glm's propensity."
  },
  "cardinality_match": {
   "status": "aligned",
@@ -196,9 +201,11 @@
   ],
   "test": [
    "tests/reference_parity/test_ps_select_psestimate_parity.py",
-   "tests/reference_parity/_fixtures/ps_select_Stata.json"
+   "tests/reference_parity/_fixtures/ps_select_Stata.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "NSW / PSID-1 sample; basic covariates, no basic covariates, raised thresholds, linear stage only. psestimate has no tolerance option: with earnings in dollars Stata's default rule leaves one of the four final fits 6e-6 short in the coefficients (its log-likelihood is 2.4e-11 below StatsPAI's). Refitted by Stata with tolerance(1e-13) the same specification agrees to 4e-11, which is why this is 'aligned' and not a defect. Not compared: the likelihood-ratio statistics of refused candidates (psestimate does not store them; a Stata loop in test_matching_b_dec08_parity.py does)."
+  "note": "NSW / PSID-1 sample; basic covariates, no basic covariates, raised thresholds, linear stage only. psestimate has no tolerance option: with earnings in dollars Stata's default rule leaves one of the four final fits 6e-6 short in the coefficients (its log-likelihood is 2.4e-11 below StatsPAI's). Refitted by Stata with tolerance(1e-13) the same specification agrees to 4e-11, which is why this is 'aligned' and not a defect. Options compared on 2026-12-24: The likelihood-ratio statistic of every candidate at every step, refused ones included, equals Stata lrtest."
  },
  "ps_blocks": {
   "status": "aligned",

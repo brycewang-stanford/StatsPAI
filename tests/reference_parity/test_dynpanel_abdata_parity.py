@@ -59,6 +59,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import IdentificationFailure
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(xtabond=None, xtdpdsys=None)
+
 FIXTURES = Path(__file__).parent / "_fixtures"
 DATA_CSV = FIXTURES / "dynpanel_abdata.csv"
 STATA_JSON = FIXTURES / "dynpanel_stata.json"

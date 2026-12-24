@@ -19,12 +19,14 @@ program define lpd_write
         if substr("`nm'", 1, 3) == "pre" local h = -real(substr("`nm'", 4, .))
         else local h = real(substr("`nm'", 4, .))
         file write `fh' "," _n `"  {"panel": "`panel'", "spec": "`spec'", "kind": "event", "h": `h', "estimate": "' ///
-            %24.16e (R[`i', 1]) `", "se": "' %24.16e (R[`i', 2]) `", "n": "' %12.0f (R[`i', 7]) "}"
+            %24.16e (R[`i', 1]) `", "se": "' %24.16e (R[`i', 2]) `", "p": "' %24.16e (R[`i', 4]) ///
+            `", "lo": "' %24.16e (R[`i', 5]) `", "hi": "' %24.16e (R[`i', 6]) `", "n": "' %12.0f (R[`i', 7]) "}"
     }
     local i = 1
     foreach nm in pre post {
         file write `fh' "," _n `"  {"panel": "`panel'", "spec": "`spec'", "kind": "pooled_`nm'", "h": null, "estimate": "' ///
-            %24.16e (P[`i', 1]) `", "se": "' %24.16e (P[`i', 2]) `", "n": "' %12.0f (P[`i', 7]) "}"
+            %24.16e (P[`i', 1]) `", "se": "' %24.16e (P[`i', 2]) `", "p": "' %24.16e (P[`i', 4]) ///
+            `", "lo": "' %24.16e (P[`i', 5]) `", "hi": "' %24.16e (P[`i', 6]) `", "n": "' %12.0f (P[`i', 7]) "}"
         local ++i
     }
 end

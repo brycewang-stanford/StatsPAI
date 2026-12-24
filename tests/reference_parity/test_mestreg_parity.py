@@ -23,6 +23,8 @@ import pytest
 
 import statspai as sp
 
+from ._exact_derivs import hessian, maximise
+
 FIX = Path(__file__).parent / "_fixtures"
 REF = pd.read_csv(FIX / "mestreg_stata.csv")
 
@@ -90,6 +92,105 @@ def test_stata(spec, data):
     assert fit.model_info["ll"] == pytest.approx(
         ll, rel=1e-7 if tol_b > 1e-6 else 1e-11
     )
+
+
+def _laplace(data, entry=False):
+    """The Weibull model with a normal intercept by the Laplace
+    approximation, written out: ``v`` holds the coefficients of x1, x2 and the
+    constant, ``ln_p`` and the log variance."""
+    codes = pd.factorize(data["g"])[0]
+    G = np.eye(codes.max() + 1)[codes]
+    X, e = data[["x1", "x2"]].to_numpy(), data["e"].to_numpy(float)
+    log_t, t0 = np.log(data["t"].to_numpy()), data["t0"].to_numpy()
+
+    def integral(A, D, s2):
+        u = np.zeros(A.size, dtype=A.dtype)
+        for _ in range(60):  # the mode, to rounding
+            q = np.exp(u) * A
+            u = u + (D - q - u / s2) / (q + 1 / s2)
+        q = np.exp(u) * A
+        return (D * u - q - u * u / 2 / s2 - 0.5 * np.log(1 + s2 * q)).sum()
+
+    def loglik(v):
+        p, eta, s2 = np.exp(v[3]), X @ v[:2] + v[2], np.exp(v[4])
+        out = (e * (eta + v[3] + (p - 1) * log_t)).sum()
+        out = out + integral(G.T @ np.exp(eta + p * log_t), G.T @ e, s2)
+        if entry:  # the survival to t0 is conditioned on
+            before = np.where(t0 > 0, np.exp(eta) * np.maximum(t0, 1e-300) ** p, 0)
+            out = out - integral(G.T @ before, 0 * (G.T @ e), s2)
+        return out
+
+    return loglik
+
+
+def _theta(fit):
+    return np.r_[
+        fit.params[["x1", "x2", "_cons", "ln_p"]],
+        np.log(fit.variance_components["estimate"].iloc[0]),
+    ]
+
+
+def test_laplace_is_exact_and_the_references_stop_short(data):
+    """Our estimates maximise the likelihood written out above to rounding,
+    and our standard errors are those of its exact Hessian. Stata's and
+    parfm's estimates lead there by Newton steps. Stata's likelihood is this
+    one at its estimates; its standard errors are not its curvature."""
+    spec = "weibull_ph_ri_laplace"
+    want = REF[REF["spec"] == spec]
+    val = {k: g["value"].astype(float).to_numpy() for k, g in want.groupby("stat")}
+    fit, loglik = _fit(data, spec), _laplace(data)
+    b = np.r_[val["b"][:4], np.log(val["b"][4])]
+    assert loglik(b) == pytest.approx(val["ll"][0], rel=1e-14)
+    top = maximise(loglik, b)
+    np.testing.assert_allclose(_theta(fit), top, rtol=1e-10)
+    assert np.abs(b - top).max() > 1e-6
+    exact = np.sqrt(np.diag(np.linalg.inv(-hessian(loglik, top))))
+    comp = fit.variance_components
+    se = np.r_[
+        fit.std_errors[["x1", "x2", "_cons", "ln_p"]],
+        comp["se"].iloc[0] / comp["estimate"].iloc[0],
+    ]
+    np.testing.assert_allclose(se, exact, rtol=1e-9)
+    stata = np.r_[val["se"][:4], val["se"][4] / val["b"][4]]
+    assert np.abs(stata / exact - 1).max() > 0.01
+
+
+@pytest.mark.parametrize("case", ["no_entry", "entry"])
+def test_parfm_stops_short_of_the_maximum(case, data):
+    ref = json.loads((FIX / "mestreg_parfm.json").read_text(encoding="utf-8"))[case]
+    r = dict(zip(ref["term"], ref["estimate"]))
+    b = np.r_[r["x1"], r["x2"], np.log([r["lambda"], r["rho"], r["sigma2"]])]
+    loglik = _laplace(data, case == "entry")
+    fit = sp.mestreg(
+        "t ~ x1 + x2",
+        data=data,
+        event="e",
+        group="g",
+        start="t0" if case == "entry" else None,
+        intmethod="laplace",
+    )
+    top = maximise(loglik, b)
+    np.testing.assert_allclose(_theta(fit), top, rtol=1e-10)
+    assert 1e-7 < np.abs(b - top).max() < 1e-5
+    # the value parfm reports is 1e-5 away from the likelihood at its own
+    # estimates: it locates the modes of the frailties to that accuracy
+    assert 5e-6 < ref["ll"] - loglik(b) < 2e-5
+
+
+def test_nested_rules_converge_to_the_same_integral(data):
+    """At 7 points the two rules for the inner level differ by 3e-4 in a
+    standard error; each is further than that (1e-3 and 8e-4) from its own
+    15-point answer, and at 15 points they are the same (``test_stata``)."""
+    name = {s.rsplit("_", 1)[1]: s for s in SPECS if "nested_mv" in s}
+    few, many = (
+        {t: (a, s) for t, a, _, s, _ in _pairs(_fit(data, name[k]), name[k])}
+        for k in ("mv7", "mv15")
+    )
+    ours = max(abs(few[t][1] / many[t][1] - 1) for t in many)
+    ref = {k: REF[(REF.spec == name[k]) & (REF.stat == "se")] for k in name}
+    a, b = (ref[k]["value"].astype(float).to_numpy() for k in ("mv7", "mv15"))
+    stata = np.abs(a / b - 1).max()
+    assert 5e-4 < ours < 2e-3 and 5e-4 < stata < 2e-3
 
 
 def test_laplace(data):

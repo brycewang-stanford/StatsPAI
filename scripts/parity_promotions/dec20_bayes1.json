@@ -34,9 +34,11 @@
   ],
   "test": [
    "tests/reference_parity/test_bayes1_R_parity.py",
-   "tests/reference_parity/_fixtures/bayes1_R.json"
+   "tests/reference_parity/_fixtures/bayes1_R.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "All four models. Binomial: successes out of trials with a Beta(2, 3) prior (Bolstad, bayesrules), and 0/1 outcomes under the Jeffreys prior, whole sample and by= groups (binom.bayes, central interval). Poisson: Gamma(2, 4) prior with unit exposure (Bolstad: mean, sd, quantiles, updated parameters) and with exposure= (bayesrules: updated parameters, mean, sd). Exponential under the Jeffreys prior: the posterior quantiles are the exact confidence limits of the rate (EnvStats::eexp). Normal with known sigma and a N(0.5, 2^2) prior (Bolstad, bayesrules); normal with unknown variance under the Jeffreys prior, where the posterior of the mean is the t interval and that of the variance the chi-square interval; one standard error per observation with a flat prior, the fixed-effect estimate (metafor). NOT compared with R: the log marginal likelihood, the proper normal-inverse-gamma prior of the unknown-variance model, prob() and predictive(), which are scipy distributions of the updated parameters."
+  "note": "All four models. Binomial: successes out of trials with a Beta(2, 3) prior (Bolstad, bayesrules), and 0/1 outcomes under the Jeffreys prior, whole sample and by= groups (binom.bayes, central interval). Poisson: Gamma(2, 4) prior with unit exposure (Bolstad: mean, sd, quantiles, updated parameters) and with exposure= (bayesrules: updated parameters, mean, sd). Exponential under the Jeffreys prior: the posterior quantiles are the exact confidence limits of the rate (EnvStats::eexp). Normal with known sigma and a N(0.5, 2^2) prior (Bolstad, bayesrules); normal with unknown variance under the Jeffreys prior, where the posterior of the mean is the t interval and that of the variance the chi-square interval; one standard error per observation with a flat prior, the fixed-effect estimate (metafor). Options compared on 2026-12-24: The log marginal likelihood equals the product of one-step-ahead predictive densities from extraDistr; the proper normal-inverse-gamma prior, prob() and predictive() are compared with R's distribution functions at 1e-10."
  },
  "savage_dickey": {
   "status": "bit-exact",
@@ -52,9 +54,11 @@
   ],
   "test": [
    "tests/reference_parity/test_bayes1_R_parity.py",
-   "tests/reference_parity/_fixtures/bayes1_R.json"
+   "tests/reference_parity/_fixtures/bayes1_R.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "sp.bayes_regress(model='conjugate') with two normal-inverse-gamma priors (zero-mean with variance 25 and IG(4/2, 3/2); non-zero means with unequal variances and IG(6/2, 2.5/2)), three coefficients each, restriction at zero. bayesics reports the ratio in favour of the alternative, StatsPAI bf01; the test inverts. This is the 'exact' estimator (two Student-t densities). NOT covered by a reference: the Rao-Blackwell estimator of the normal and probit models, the kernel estimator used otherwise, and value != 0; those have exact-posterior tests in test_bayes_regress_exact_posterior.py and test_bayes_extensions_exact_posterior.py."
+  "note": "sp.bayes_regress(model='conjugate') with two normal-inverse-gamma priors (zero-mean with variance 25 and IG(4/2, 3/2); non-zero means with unequal variances and IG(6/2, 2.5/2)), three coefficients each, restriction at zero. bayesics reports the ratio in favour of the alternative, StatsPAI bf01; the test inverts. This is the 'exact' estimator (two Student-t densities). NOT covered by a reference: the Rao-Blackwell estimator of the normal and probit models and the kernel estimator used otherwise; those have exact-posterior tests in test_bayes_regress_exact_posterior.py and test_bayes_extensions_exact_posterior.py. Options compared on 2026-12-24: value other than 0 equals bayesics on the outcome shifted by x times the value, at 1e-10."
  },
  "bayes_factor": {
   "status": "bit-exact",
@@ -109,9 +113,11 @@
   ],
   "test": [
    "tests/reference_parity/test_bayes1_R_parity.py",
-   "tests/reference_parity/_fixtures/bayes1_r2_R.json"
+   "tests/reference_parity/_fixtures/bayes1_r2_R.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "sp.bayes_r2 is a function of the posterior draws and the data. The test builds a bayes_regress result and replaces its draws by the 300 draws rstanarm::stan_glm produced (Gaussian with two regressors; Bernoulli logit), so the sampler is not part of the comparison and both sides summarise the same sample. Poisson and negative binomial fits are not covered by a reference (rstanarm's modelled variance for counts was not compared)."
+  "note": "sp.bayes_r2 is a function of the posterior draws and the data. The test builds a bayes_regress result and replaces its draws by the 300 draws rstanarm::stan_glm produced (Gaussian with two regressors; Bernoulli logit), so the sampler is not part of the comparison and both sides summarise the same sample. Options compared on 2026-12-24: rstanarm::bayes_R2 refuses count models; for Poisson and negative binomial fits the modelled variance is summed from dpois / dnbinom in R at the same draws and agrees to 1e-9."
  },
  "loo_r2": {
   "status": "aligned",

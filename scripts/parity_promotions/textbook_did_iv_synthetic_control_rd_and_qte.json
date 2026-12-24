@@ -6,7 +6,7 @@
       "Stata": "18",
       "twostepweakiv": "1.0.02"
     },
-    "tolerance": "1e-6 rel on the AR and K statistics, the weight a_diff and the 2SLS Wald statistic and variance; 2e-3 on gamma_hat and LC critical values, which Stata simulates",
+    "tolerance": "1e-6 rel on the AR and K statistics, the weight a_diff and the 2SLS Wald statistic and variance; LC = K + a AR with one a for every null (1e-6), that a and gamma_hat within 2e-3 of the exact values, because Stata simulates them",
     "sides": [
       "py",
       "Stata"
@@ -24,7 +24,7 @@
       "Stata": "18",
       "mtefe": "20190513"
     },
-    "tolerance": "1e-6 on coefficients, effects, the curve and analytic standard errors; 1e-5 rel in the tail of the semiparametric curve",
+    "tolerance": "1e-6 on coefficients, effects, the curve and analytic standard errors, 1e-5 rel in the tail of the semiparametric curve; 1e-9 throughout given Stata's first stage and its single-precision grid",
     "sides": [
       "py",
       "Stata"
@@ -60,16 +60,18 @@
       "Stata": "18",
       "ivqte": "2.1.15"
     },
-    "tolerance": "1e-5 abs on coefficients",
+    "tolerance": "method='aai' coefficients 1e-9 rel; unconditional effects 1e-12 with convention='ivqte'; complier share equal at the three decimals ivqte stores",
     "sides": [
       "py",
       "Stata"
     ],
     "test": [
+      "tests/reference_parity/test_beyond_average_late_ivqte_parity.py",
       "tests/reference_parity/test_ivqte_parity.py",
-      "tests/reference_parity/_fixtures/ivqte_weights_Stata.csv"
+      "tests/reference_parity/_fixtures/ivqte_weights_Stata.csv",
+      "tests/reference_parity/test_beyond_average_late_ivqte_parity.py"
     ],
-    "note": "method='aai' only: quantile regression coefficients at three quantiles and two trims, and the complier share. Standard errors are not compared as equal: ivqte uses the variance of a nonparametric weight step although both programs fit a linear one; StatsPAI's agrees with the bootstrap. The default method='unconditional' is covered by known-truth tests (tests/reference_parity/test_dist_iv_parity.py)."
+    "note": "method='aai': quantile regression coefficients at three quantiles and two trims, and the complier share. Standard errors are not compared as equal: ivqte uses the variance of a nonparametric weight step although both programs fit a linear one; StatsPAI's agrees with the bootstrap. Options compared on 2026-12-24: The default method='unconditional' equals ivqte's unconditional estimator, with and without covariates, under convention='ivqte'."
   },
   "binscatter": {
     "status": "aligned",
@@ -92,8 +94,11 @@
       "tests/test_binsreg_parity.py",
       "tests/reference_parity/_fixtures/binsreg_ties_R.csv",
       "tests/reference_parity/_fixtures/binsreg_ties_Stata.csv",
-      "tests/reference_parity/_fixtures/binscatter_ties_Stata.csv"
+      "tests/reference_parity/_fixtures/binscatter_ties_Stata.csv",
+      "tests/reference_parity/test_parts_m2_te_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
     ],
-    "note": "method='binsreg': the default bins against R, ties='stata' against Stata, five regressors on different scales with 28 to 50 bins, one control, and the default number of bins. The number of bins on a regressor with mass points and the simulated critical value of the band are not compared as equal. method='classic' with ties='stata' against Stata binscatter 7.02 (15 designs, 1e-6: its file holds seven digits)."
+    "note": "method='binsreg': the default bins against R, ties='stata' against Stata, five regressors on different scales with 28 to 50 bins, one control, and the default number of bins. The simulated critical value of the band is not compared as equal. method='classic' with ties='stata' against Stata binscatter 7.02 (15 designs, 1e-6: its file holds seven digits). Options compared on 2026-12-24: With 60 to 400 distinct values in the regressor the number of bins equals R binsregselect's, after a fix: distinct values were not counted."
   }
 }

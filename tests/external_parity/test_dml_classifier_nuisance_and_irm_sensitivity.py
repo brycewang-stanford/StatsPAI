@@ -39,6 +39,10 @@ from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LinearRegression, LogisticRegression
 
 import statspai as sp
+from ..reference_parity._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(dml=None)
 
 doubleml = pytest.importorskip("doubleml")
 

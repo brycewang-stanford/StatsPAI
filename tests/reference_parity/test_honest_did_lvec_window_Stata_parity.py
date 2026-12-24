@@ -13,13 +13,20 @@ all-zero units, see ``test_etwfe_poisson_jwdid_parity.py`` -- whose
 event-time coefficients equal Stata's ``r(b)`` to 1e-14, so both sides
 start from the same inputs.
 
-Tolerances: the FLCI is the same convex program on both sides; Stata's
-folded-normal quantile is simulated, which leaves ~3e-6, held to 1e-5.
+Tolerances. The FLCI is the same convex program on both sides, and its
+optimum, the half-length, agrees to 1e-8. The centre is not pinned down as
+well: the half-length is flat at its minimum, so an excess of 5e-11 in it
+leaves room for a centre 1e-5 half-lengths away, and that is where Stata's
+is (``test_flci_centre_gap_is_the_flat_optimum``). The interval ends are
+held to 1e-5.
+
 The Conditional relative-magnitudes set is deterministic, but its bounds
 are grid points and the two implementations lay the grid differently
 (StatsPAI follows R HonestDiD's 1,000 points over +/-20 SD of the target;
 the Stata port picks its range from the estimates), so each bound is held
-to one of StatsPAI's grid steps.
+to one of StatsPAI's grid steps. On a grid of 20,001 points around Stata's
+set, Stata's bounds are accepted by the test here and sit within two of
+StatsPAI's coarse steps of the edge.
 """
 
 from __future__ import annotations
@@ -31,6 +38,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
@@ -114,6 +122,57 @@ def test_conditional_rm_matches_stata(ref, fit, name, kw, lvec):
     step = 40.0 * float(np.sqrt(lvec @ post @ lvec)) / 999.0
     np.testing.assert_allclose(out["ci_lower"], R["lb"], rtol=0, atol=step)
     np.testing.assert_allclose(out["ci_upper"], R["ub"], rtol=0, atol=step)
+
+
+@pytest.mark.parametrize(
+    "name, kw", [("sd_avg", {"l_vec": "average"}), ("sd_e1", {"e": 1})]
+)
+def test_flci_centre_gap_is_the_flat_optimum(ref, fit, name, kw):
+    R = ref[name]
+    out = sp.honest_did(fit, method="smoothness", window=WINDOW, m_grid=R["M"], **kw)
+    lb, ub = np.array(R["lb"]), np.array(R["ub"])
+    half = ((out["ci_upper"] - out["ci_lower"]) / 2).to_numpy()
+    centre = ((out["ci_upper"] + out["ci_lower"]) / 2).to_numpy()
+    excess = (ub - lb) / 2 / half - 1
+    np.testing.assert_allclose(excess, 0, atol=2e-8)
+    # At M = 0 the interval is z times the standard deviation of the
+    # minimum-variance weights w. Weights w + d that keep the constraints have
+    # variance w'Sw + d'Sd, so the excess fixes |d|_S and Cauchy-Schwarz
+    # bounds the move of the centre by |d|_S |b|_{S^-1}.
+    assert R["M"][0] == 0 and excess[0] > 0
+    b, S, _ = _moments(fit)
+    sd = half[0] / stats.norm.ppf(0.975)
+    d_norm = sd * np.sqrt((1 + excess[0]) ** 2 - 1)
+    room = d_norm * np.sqrt(b @ np.linalg.solve(S, b))
+    gap = abs((ub[0] + lb[0]) / 2 - centre[0])
+    assert 1e-6 < gap < room
+
+
+@pytest.mark.parametrize(
+    "name, kw", [("rm_avg", {"l_vec": "average"}), ("rm_e1", {"e": 1})]
+)
+def test_conditional_rm_gap_is_the_grid(ref, fit, name, kw):
+    """Stata's bounds are inside the set a fine grid gives, near its edge."""
+    R = ref[name]
+    _, S, t = _moments(fit)
+    lvec = np.full(4, 0.25) if name == "rm_avg" else np.eye(4)[1]
+    post = S[np.ix_(t >= 0, t >= 0)]
+    step = 40.0 * float(np.sqrt(lvec @ post @ lvec)) / 999.0
+    for m, lo, hi in zip(R["M"], R["lb"], R["ub"]):
+        width = hi - lo
+        fine = sp.honest_did(
+            fit,
+            method="relative_magnitude",
+            honestdid_method="Conditional",
+            window=WINDOW,
+            m_grid=[m],
+            grid_lb=lo - 0.1 * width,
+            grid_ub=hi + 0.1 * width,
+            grid_points=20001,
+            **kw,
+        ).iloc[0]
+        assert 0 <= lo - fine["ci_lower"] < 2 * step
+        assert 0 <= fine["ci_upper"] - hi < 2 * step
 
 
 def test_l_vec_forms_agree(fit):

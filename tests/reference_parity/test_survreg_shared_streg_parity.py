@@ -18,6 +18,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(cox=None, survreg=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 REF = pd.read_csv(FIX / "survreg_shared_stata.csv")
 NAMES = {

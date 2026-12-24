@@ -83,7 +83,7 @@ CASES = [
     ("cox", lambda: _cox(cluster="cl", **SAMP), "estimate_only", "not_covered"),
     # R has no frequency-weight sandwich
     ("cox", lambda: _cox(robust="hc0", **FREQ), "estimate_only", "not_covered"),
-    ("cox", lambda: _cox(tvc="x2", texp="ln(_t)"), "covered", "not_covered"),
+    ("cox", lambda: _cox(tvc="x2", texp="ln(_t)"), "covered", "reference"),
     ("cox", lambda: _cox(tvc="x2", strata="st"), "estimate_only", "not_covered"),
     ("kaplan_meier", lambda: _km(), "covered", "reference"),
     ("kaplan_meier", lambda: _km(group="x2", conf_type="log"), "covered", "reference"),
@@ -98,8 +98,8 @@ CASES = [
     ("survreg", lambda: _sr(), "covered", "reference"),
     ("survreg", lambda: _sr(dist="ggamma", cluster="cl"), "covered", "reference"),
     ("survreg", lambda: _sr(metric="ph", start="entry"), "covered", "reference"),
-    ("survreg", lambda: _sr(frailty="gamma"), "covered", "not_covered"),
-    ("survreg", lambda: _sr(ancillary=["x2"]), "covered", "not_covered"),
+    ("survreg", lambda: _sr(frailty="gamma"), "covered", "reference"),
+    ("survreg", lambda: _sr(ancillary=["x2"]), "covered", "reference"),
     (
         "survreg",
         lambda: _sr(metric="ph", shared="cl"),
@@ -132,7 +132,7 @@ CASES = [
     ("mixed", lambda: _mixed(noconstant=True, x_random=["x"]), "not_covered", None),
     ("melogit", lambda: _melogit(), "covered", "reference"),
     ("melogit", lambda: _melogit(nAGQ=15, vce="robust"), "covered", "reference"),
-    ("melogit", lambda: _melogit(nAGQ=7), "covered", "not_covered"),
+    ("melogit", lambda: _melogit(nAGQ=7), "covered", "reference"),
     ("melogit", lambda: _melogit(nAGQ=7, vce="robust"), "estimate_only", None),
     ("melogit", lambda: _melogit("k", trials="m", nAGQ=15), "covered", "reference"),
     ("melogit", lambda: _melogit("k", trials="m"), "not_covered", "not_covered"),
@@ -145,7 +145,7 @@ CASES = [
         "reference",
     ),
     ("arima", lambda: _arima("j", (1, 1, 1), trend="c"), "covered", "reference"),
-    ("arima", lambda: _arima(method="css", vce="oim"), "covered", "not_covered"),
+    ("arima", lambda: _arima(method="css", vce="oim"), "covered", "reference"),
     ("arima", lambda: _arima(method="css"), "estimate_only", "not_covered"),
     # seasonal terms without differencing ran with a regressor only
     (
@@ -157,7 +157,7 @@ CASES = [
     ("arima", lambda: _arima(auto=True, max_p=1, max_q=1), "not_covered", None),
     ("var", lambda: _var(), "covered", "reference"),
     ("var", lambda: _var(trend="ct", se_df="unbiased"), "covered", "reference"),
-    ("var", lambda: _var(se_df="r"), "covered", "not_covered"),
+    ("var", lambda: _var(se_df="r"), "covered", "reference"),
     (
         "var",
         lambda: _var(constraints=["[y1]L.y3 = 0"], isure=False),
@@ -166,7 +166,7 @@ CASES = [
     ),
     ("var", lambda: _var(exog=["w"], trend="ct"), "not_covered", "not_covered"),
     ("var", lambda: _var(exog=["w"], exog_lags=1), "not_covered", None),
-    ("local_projections", lambda: _lp(), "covered", "not_covered"),
+    ("local_projections", lambda: _lp(), "covered", "reference"),
     (
         "local_projections",
         lambda: _lp(vce="robust", dfk=True, **KW_LP),

@@ -246,9 +246,20 @@ def test_rifreg_gini_matches_the_exact_gini_rif(cps):
     """
     r = sp.rifreg(_RIF_FM, data=cps, statistic="gini")
     np.testing.assert_allclose(r.params.to_numpy(), R["dineq_gini_lm"], rtol=1e-10)
-    # The stock rifreg Gini integrates the Lorenz curve numerically; the gap
-    # to the exact value is its quadrature error, not a convention.
-    np.testing.assert_allclose(r.params.to_numpy(), R["rifreg_gini_stock"], rtol=1e-4)
+    # The stock rifreg Gini integrates the Lorenz curve with stats::integrate;
+    # the gap is that quadrature's error (next test), not a convention.
+    np.testing.assert_allclose(r.params.to_numpy(), R["rifreg_gini_stock"], rtol=6e-5)
+
+
+def test_rifreg_gini_equals_rifreg_when_its_integral_is_exact(cps):
+    """``rifreg`` calls ``stats::integrate`` on a piecewise-linear Lorenz curve
+    with 3,000 kinks. With the trapezoid rule on the kinks, which is exact for
+    that function, in its place, the package returns our coefficients."""
+    tight = json.loads((_FIX / "rif_gini_tight_R.json").read_text(encoding="utf-8"))
+    r = sp.rifreg(_RIF_FM, data=cps, statistic="gini")
+    assert tight["calls"] > 0
+    np.testing.assert_allclose(tight["stock"], R["rifreg_gini_stock"], rtol=1e-12)
+    np.testing.assert_allclose(r.params.to_numpy(), tight["exact"], rtol=1e-9)
 
 
 def test_gini_rif_averages_to_the_gini(cps):
@@ -504,7 +515,7 @@ def test_bauer_sinning_logit_matches_mvdcmp(stata_data):
 def test_bauer_sinning_probit_is_aligned_with_mvdcmp(stata_data):
     """Aligned, not bit-exact: mvdcmp's probit stops at Stata's default
     tolerance (see the next test), which moves every term by <= 1e-6."""
-    _mv_check(stata_data, "probit", rtol=2e-6, atol=1e-12)
+    _mv_check(stata_data, "probit", rtol=1e-6, atol=1e-12)
 
 
 def test_statspai_probit_is_statas_tightly_converged_probit(stata_data):

@@ -28,12 +28,8 @@ on ``_fixtures/iv_hdfe_panel.csv`` read at full double precision::
     acreg shannon temp wind (policy = z), spatial latitude(lat) longitude(lon) ///
         dist(500) pfe1(county) pfe2(ym) hac bartlett lag(3) id(county) time(ym)
 
-Two documented convention gaps, both asserted here rather than papered over:
+One documented convention gap, asserted here:
 
-* **k-class robust/cluster meat.** StatsPAI builds the sandwich meat from
-  ``A X`` with ``A = I - kappa M_W`` (the k-class influence function);
-  ``ivreg2`` uses the 2SLS projection ``X_hat = P_W X`` even for LIML and
-  Fuller. The two agree to ``O(kappa - 1)``, here a few parts per million.
 * **GMM variance.** ``ivreg2 gmm2s`` reports the efficient-GMM variance
   ``q (X'W S^-1 W'X)^-1``; StatsPAI defaults to the full sandwich, which
   stays valid when the weight matrix is not the efficient one. Pass
@@ -62,6 +58,11 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
 
 FIXTURE = pathlib.Path(__file__).parent / "_fixtures" / "iv_hdfe_panel.csv"
 
@@ -178,14 +179,12 @@ def test_kleibergen_paap_wald_f_matches_ivreghdfe(panel):
     [
         ("2sls_cluster", {"cluster": "county"}, 1e-10),
         ("2sls_robust", {"robust": "hc1"}, 1e-10),
-        # LIML/Fuller: coefficients exact, SE within the documented
-        # k-class-meat convention gap (ivreg2 uses X_hat, StatsPAI uses AX).
-        ("liml_cluster", {"cluster": "county", "method": "liml"}, 5e-5),
-        ("liml_robust", {"robust": "hc1", "method": "liml"}, 5e-5),
+        ("liml_cluster", {"cluster": "county", "method": "liml"}, 1e-10),
+        ("liml_robust", {"robust": "hc1", "method": "liml"}, 1e-10),
         (
             "fuller_robust",
             {"robust": "hc1", "method": "fuller", "fuller_alpha": 1.0},
-            5e-5,
+            1e-10,
         ),
     ],
 )

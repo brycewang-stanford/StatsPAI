@@ -16,7 +16,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
-from . import _garch_numerics as _gn
+from . import _smooth_derivs as _sd
 
 VCE_KINDS = ("oim", "opg", "robust")
 
@@ -141,10 +141,10 @@ def likelihood_vcov(
 
     info = None
     if vce in ("oim", "robust"):
-        info = _gn.numeric_hessian(total, theta, scale, richardson=True)
+        info = _sd.information(total, theta, scale)
     meat = None
     if vce in ("opg", "robust"):
-        s = _gn.numeric_scores(terms, theta, scale)
+        s = _sd.scores(total, terms, theta, scale)
         meat = s.T @ s
     bread = info if info is not None else meat
     assert bread is not None

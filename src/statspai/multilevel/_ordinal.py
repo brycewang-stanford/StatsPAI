@@ -52,7 +52,7 @@ from __future__ import annotations
 
 import contextvars
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -534,6 +534,7 @@ def _meologit_impl(
     curvature: str = "observed",
     vce: str = "oim",
     cluster: Optional[str] = None,
+    mean_variance: bool = False,
 ) -> MEGLMResult:
     """Body of :func:`meologit` (the link is read from ``_ORD_LINK``)."""
     if cov_type not in ("unstructured", "diagonal", "identity"):
@@ -717,7 +718,29 @@ def _meologit_impl(
     if polish_ok:
         outer_converged = True
     fun_hat = float(_nll_at(theta_hat))
-    cov_full = _numerical_oim_cov(_nll_at, theta_hat)
+    if mean_variance:
+        from . import _glmm_mv as _mv
+
+        n_cut = K - 1
+
+        def _pieces(th: np.ndarray) -> Any:
+            kappa_t = _unpack_thresholds(th[p_fixed : p_fixed + n_cut])
+
+            def curv(eta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+                score = _ordinal_pieces(y_all, eta, kappa_t)[1]
+                return _ordinal_observed_weight(y_all, eta, kappa_t), score
+
+            return _mv.Pieces(
+                (X_all @ th[:p_fixed] if p_fixed else np.zeros(len(y_all))) + off_all,
+                float(_unpack_G(th[p_fixed + n_cut :], 1, cov_type)[0, 0]),
+                curv,
+                lambda eta: _ordinal_pieces(y_all, eta, kappa_t)[3],
+            )
+
+        mv_fit = _mv.fit(_pieces, theta_hat, gidx, len(blocks), nAGQ, "meologit")
+        theta_hat, fun_hat, cov_full, outer_converged = mv_fit
+    else:
+        cov_full = _numerical_oim_cov(_nll_at, theta_hat)
     if u_arr is not None:
         u_cache = [np.array([v]) for v in u_arr]
 
@@ -888,6 +911,8 @@ def _meologit_impl(
         eta_df = eta_df + df[offset].to_numpy(dtype=float)
     W_df = _ordinal_observed_weight(codes, eta_df, kappa_hat)
     method = "laplace" if nAGQ == 1 else f"AGHQ(nAGQ={nAGQ})"
+    if mean_variance:
+        method = f"mean-variance AGHQ(nAGQ={nAGQ})"
 
     return MEGLMResult(
         fixed_effects=(
@@ -956,6 +981,7 @@ def meologit(
     noconstant: "bool | Sequence[str]" = False,
     scale_covariates: Optional[Sequence[str]] = None,
     threshold_covariates: Optional[Sequence[str]] = None,
+    intmethod: Literal["mcaghermite", "mvaghermite"] = "mcaghermite",
 ) -> MEGLMResult:
     """
     Random-effects ordinal logit (Stata ``meologit``, R ``ordinal::clmm``).
@@ -988,9 +1014,8 @@ def meologit(
         1: Laplace approximation (Stata ``intmethod(laplace)``, ``clmm``'s
         default).  k: adaptive Gauss-Hermite quadrature with
         mode-curvature nodes (Stata ``intmethod(mcaghermite)
-        intpoints(k)``, ``clmm(nAGQ = k)``).  Stata's own default,
-        ``mvaghermite`` with 7 points, re-centres the nodes at the
-        posterior mean and is not implemented.
+        intpoints(k)``, ``clmm(nAGQ = k)``).  Stata's own default is
+        ``intmethod='mvaghermite', nAGQ=7``.
     maxiter, tol, alpha
         Optimiser controls and level of the intervals.  L-BFGS-B is
         finished with Newton steps on the numerical gradient and Hessian.
@@ -1018,6 +1043,10 @@ def meologit(
         (partial proportional odds): ``gllamm, thresh()``,
         ``clmm2(nominal = )``.  Reported in ``threshold_effects`` (rows
         cutpoints, columns covariates); not also in ``x_fixed``.
+    intmethod : {"mcaghermite", "mvaghermite"}, default "mcaghermite"
+        Nodes at the mode and curvature or at the posterior mean and
+        variance of each group, as in :func:`meglm`; the second for one
+        random intercept with ``vce="oim"``.
 
     Returns
     -------
@@ -1093,6 +1122,16 @@ def meologit(
             "level and no scale / threshold covariates only.",
             recovery_hint="Drop curvature=.",
         )
+    from ._glmm_mv import check_intmethod
+
+    mean_variance = check_intmethod(
+        intmethod,
+        int(nAGQ),
+        func,
+        not (general or x_random),
+        vce == "oim",
+        curvature == "observed",
+    )
     token = _ORD_LINK.set(link)
     try:
         if general:
@@ -1132,6 +1171,7 @@ def meologit(
             curvature,
             vce,
             cluster,
+            mean_variance,
         )
     finally:
         _ORD_LINK.reset(token)

@@ -27,7 +27,7 @@ Austin, P.C. (2011). Multivariate Behavioral Research, 46(3), 399-424. [@crump20
 """
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -367,7 +367,20 @@ def trimming(
 # ======================================================================
 
 
-def _group_variance(x: np.ndarray, w: Optional[np.ndarray]) -> float:
+_DIVISORS = ("effective", "count", "total")
+
+
+def _check_divisor(variance_divisor: str, function: str) -> None:
+    if variance_divisor not in _DIVISORS:
+        raise MethodIncompatibility(
+            f"{function}: variance_divisor must be one of {list(_DIVISORS)}; got "
+            f"{variance_divisor!r}"
+        )
+
+
+def _group_variance(
+    x: np.ndarray, w: Optional[np.ndarray], divisor: str = "effective"
+) -> float:
     """Variance of ``x`` within one group, with or without weights.
 
     Unweighted it is the usual ``n - 1`` variance. Weighted it is
@@ -379,6 +392,9 @@ def _group_variance(x: np.ndarray, w: Optional[np.ndarray]) -> float:
     the ``n - 1`` variance when all weights are equal, and equals the
     variance of the retained rows for 0/1 matching weights. ``cobalt`` and
     ``halfmoon`` use the same form for weighted variance ratios.
+
+    ``divisor="count"`` is ``sum(w) (n - 1) / n`` (Stata ``aweight``) and
+    ``"total"`` is ``sum(w) - 1`` for weights already on the scale wanted.
     """
     if w is None:
         return float(np.var(x, ddof=1)) if len(x) > 1 else 0.0
@@ -387,7 +403,12 @@ def _group_variance(x: np.ndarray, w: Optional[np.ndarray]) -> float:
         return float("nan")
     mean = float(np.sum(w * x) / total)
     ss = float(np.sum(w * (x - mean) ** 2))
-    denom = total - float(np.sum(w**2)) / total
+    if divisor == "count":
+        denom = total * (1.0 - 1.0 / len(x))
+    elif divisor == "total":
+        denom = total - 1.0
+    else:
+        denom = total - float(np.sum(w**2)) / total
     if denom <= 0:
         return ss / total
     return ss / denom
@@ -406,6 +427,7 @@ def _smd(
     w_t: Optional[np.ndarray] = None,
     w_c: Optional[np.ndarray] = None,
     sd_denom: str = "weighted",
+    divisor: str = "effective",
 ) -> float:
     """Standardized mean difference (Austin 2011; Austin and Stuart 2015).
 
@@ -419,7 +441,8 @@ def _smd(
     if sd_denom == "unweighted":
         var_t, var_c = _group_variance(x_t, None), _group_variance(x_c, None)
     else:
-        var_t, var_c = _group_variance(x_t, w_t), _group_variance(x_c, w_c)
+        var_t = _group_variance(x_t, w_t, divisor)
+        var_c = _group_variance(x_c, w_c, divisor)
 
     denom = np.sqrt((var_t + var_c) / 2.0)
     if not np.isfinite(denom) or not np.isfinite(mean_t - mean_c):
@@ -465,10 +488,11 @@ def _variance_ratio(
     x_c: np.ndarray,
     w_t: Optional[np.ndarray] = None,
     w_c: Optional[np.ndarray] = None,
+    divisor: str = "effective",
 ) -> float:
     """Variance ratio (treated / control)."""
-    var_t = _group_variance(x_t, w_t)
-    var_c = _group_variance(x_c, w_c)
+    var_t = _group_variance(x_t, w_t, divisor)
+    var_c = _group_variance(x_c, w_c, divisor)
     if var_c < 1e-12:
         return np.inf if var_t > 1e-12 else 1.0
     return float(var_t / var_c)
@@ -709,6 +733,7 @@ def ps_balance(
     weights: Optional[Union[np.ndarray, pd.Series]] = None,
     method: str = "logit",
     sd_denom: str = "weighted",
+    variance_divisor: Literal["effective", "count", "total"] = "effective",
 ) -> PSBalanceResult:
     """Compute comprehensive propensity score balance table.
 
@@ -734,6 +759,15 @@ def ps_balance(
         keeps the variances of the unweighted sample, the default of R
         ``cobalt``: the scale is then the same before and after weighting
         and weights cannot improve the statistic by inflating the spread.
+    variance_divisor : {'effective', 'count', 'total'}, default 'effective'
+        What a weighted sum of squares is divided by. ``'effective'``:
+        ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``:
+        ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as
+        Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after
+        scaling the weights to add up to the sample size, as Stata's
+        ``tebalance summarize``. The three agree for equal weights.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -773,6 +807,7 @@ def ps_balance(
     >>> fig, ax = bal.love_plot()  # doctest: +SKIP
     """
     _check_sd_denom(sd_denom)
+    _check_divisor(variance_divisor, "ps_balance")
     check_columns(
         data,
         {"treatment": treatment, "covariates": list(covariates)},
@@ -807,6 +842,8 @@ def ps_balance(
 
     treat_mask = D == 1
     ctrl_mask = D == 0
+    if variance_divisor == "total":
+        w = w * len(w) / float(np.sum(w))
 
     rows = []
     for cov in covariates:
@@ -819,9 +856,9 @@ def ps_balance(
         mean_t = np.mean(x_t)
         mean_c = np.mean(x_c)
         smd_raw = _smd(x_t, x_c)
-        smd_weighted = _smd(x_t, x_c, w_t, w_c, sd_denom=sd_denom)
+        smd_weighted = _smd(x_t, x_c, w_t, w_c, sd_denom, variance_divisor)
         vr_raw = _variance_ratio(x_t, x_c)
-        vr = _variance_ratio(x_t, x_c, w_t, w_c)
+        vr = _variance_ratio(x_t, x_c, w_t, w_c, variance_divisor)
         ks = _ks_stat(x_t, x_c, w_t, w_c)
 
         rows.append(
@@ -865,6 +902,7 @@ def balance_diagnostics(
     method: str = "logit",
     threshold: float = 0.1,
     sd_denom: str = "weighted",
+    variance_divisor: Literal["effective", "count", "total"] = "effective",
 ) -> BalanceDiagnosticsResult:
     """Unified balance diagnostics for matching and weighting estimators.
 
@@ -892,6 +930,15 @@ def balance_diagnostics(
         keeps the variances of the unweighted sample, the default of R
         ``cobalt``: the scale is then the same before and after weighting
         and weights cannot improve the statistic by inflating the spread.
+    variance_divisor : {'effective', 'count', 'total'}, default 'effective'
+        What a weighted sum of squares is divided by. ``'effective'``:
+        ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``:
+        ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as
+        Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after
+        scaling the weights to add up to the sample size, as Stata's
+        ``tebalance summarize``. The three agree for equal weights.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -950,6 +997,7 @@ def balance_diagnostics(
     True
     """
     _check_sd_denom(sd_denom)
+    _check_divisor(variance_divisor, "balance_diagnostics")
     check_columns(
         data,
         {"treatment": treatment, "covariates": list(covariates)},
@@ -980,13 +1028,15 @@ def balance_diagnostics(
 
     treat_mask = D == 1
     ctrl_mask = D == 0
+    if variance_divisor == "total":
+        w_vals = w_vals * len(w_vals) / float(np.sum(w_vals))
     rows = []
     for cov in covariates:
         x = df[cov].to_numpy(dtype=float)
         x_t, x_c = x[treat_mask], x[ctrl_mask]
         w_t, w_c = w_vals[treat_mask], w_vals[ctrl_mask]
         smd_raw = _smd(x_t, x_c)
-        smd_weighted = _smd(x_t, x_c, w_t, w_c, sd_denom=sd_denom)
+        smd_weighted = _smd(x_t, x_c, w_t, w_c, sd_denom, variance_divisor)
         rows.append(
             {
                 "variable": cov,
@@ -996,7 +1046,9 @@ def balance_diagnostics(
                 "weighted_mean_control": float(np.average(x_c, weights=w_c)),
                 "smd_raw": float(smd_raw),
                 "smd_weighted": float(smd_weighted),
-                "variance_ratio_weighted": float(_variance_ratio(x_t, x_c, w_t, w_c)),
+                "variance_ratio_weighted": float(
+                    _variance_ratio(x_t, x_c, w_t, w_c, variance_divisor)
+                ),
                 "ks_stat_weighted": float(_ks_stat(x_t, x_c, w_t, w_c)),
                 "balanced": bool(abs(smd_weighted) <= threshold),
             }

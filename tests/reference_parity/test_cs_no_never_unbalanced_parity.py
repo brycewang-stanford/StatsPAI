@@ -45,6 +45,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 _DIR = pathlib.Path(__file__).parent / "_fixtures"
 _JSON = _DIR / "cs_no_never_unbalanced_R.json"
 _DATA = {

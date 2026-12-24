@@ -19,7 +19,7 @@ to floating point (``tests/reference_parity/test_dml_did_doubleml_parity.py``).
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -134,9 +134,12 @@ def _panel_scores(
     m: Optional[np.ndarray],
     score: str,
     normalize: bool,
+    share: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """``(psi_a, psi_b)`` with ``theta = -mean(psi_b) / mean(psi_a)``."""
-    p = float(np.mean(d))
+    """``(psi_a, psi_b)`` with ``theta = -mean(psi_b) / mean(psi_a)``.
+
+    ``share`` is the treated share per row, the sample's when omitted."""
+    p: Any = float(np.mean(d)) if share is None else share
     resid0 = dy - g0
     if score == "observational":
         assert m is not None
@@ -266,6 +269,7 @@ def dml_did(
     ml_m: Any = None,
     score: str = "observational",
     in_sample_normalization: bool = True,
+    treated_share: Literal["sample", "fold"] = "sample",
     n_folds: int = 5,
     n_rep: int = 1,
     trimming_threshold: float = 0.01,
@@ -319,6 +323,15 @@ def dml_did(
         Normalise the weights to average one in the sample (Hajek-type,
         the ``DoubleML`` default). ``False`` gives the score of Chang
         (2020): ``(D - m(X)) / (p (1 - m(X))) * (dY - g0(X))``.
+    treated_share : {'sample', 'fold'}, default 'sample'
+        Where the treated share ``p`` of the score is taken: over the whole
+        sample (Python's ``DoubleMLDID``) or, with ``'fold'``, within each
+        held-out fold, as R's ``DoubleML::DoubleMLIRM(score = "ATTE")`` and
+        Stata's ``ddml estimate, atet`` do on the outcome change. ``'fold'``
+        needs a panel (or an outcome change), ``score='observational'`` and
+        ``in_sample_normalization=False``, the score those programs use.
+
+        .. versionadded:: 1.62.0
     n_folds : int, default 5
     n_rep : int, default 1
         Repetitions of the sample split; estimates are aggregated by the
@@ -392,6 +405,23 @@ def dml_did(
         raise MethodIncompatibility(
             f"dml_did: score must be one of {_SCORES}, got {score!r}.",
             recovery_hint="Use score='observational'.",
+        )
+    if treated_share not in ("sample", "fold"):
+        raise MethodIncompatibility(
+            "dml_did: treated_share must be 'sample' or 'fold', got "
+            f"{treated_share!r}."
+        )
+    if treated_share == "fold" and (
+        in_sample_normalization
+        or score != "observational"
+        or (time is not None and id is None)
+    ):
+        raise MethodIncompatibility(
+            "dml_did: treated_share='fold' is the score of DoubleMLIRM and "
+            "ddml: panel data, score='observational' and "
+            "in_sample_normalization=False.",
+            recovery_hint="Add in_sample_normalization=False, or keep "
+            "treated_share='sample'.",
         )
     if not isinstance(n_folds, (int, np.integer)) or n_folds < 2:
         raise MethodIncompatibility("dml_did: n_folds must be an integer >= 2.")
@@ -584,8 +614,20 @@ def dml_did(
                     g1[test] = _fit_predict(
                         reg, X, y_arr, train[d[train] == 1], test, "outcome"
                     )
+            share: Optional[np.ndarray] = None
+            if treated_share == "fold":
+                share = np.empty(n)
+                for _, test in splits:
+                    share[test] = np.mean(d[test])
+                if share.min() <= 0:
+                    raise DataInsufficient(
+                        "dml_did: a fold holds no treated unit, so its treated "
+                        "share is zero.",
+                        recovery_hint="Use treated_share='sample', or folds "
+                        "stratified by treat.",
+                    )
             psi_a, psi_b = _panel_scores(
-                y_arr, d, g0, g1, m_hat, score, bool(in_sample_normalization)
+                y_arr, d, g0, g1, m_hat, score, bool(in_sample_normalization), share
             )
             info["rmse_g0"] = float(np.sqrt(np.mean((y_arr - g0)[d == 0] ** 2)))
         else:
@@ -631,6 +673,7 @@ def dml_did(
         "layout": layout,
         "score": score,
         "in_sample_normalization": bool(in_sample_normalization),
+        "treated_share_by": treated_share,
         "n_folds": int(n_folds),
         "n_rep": int(n_rep),
         "ml_g": learner_class_name(reg),

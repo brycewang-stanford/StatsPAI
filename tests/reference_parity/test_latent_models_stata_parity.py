@@ -6,8 +6,7 @@ the two programs maximise the same function. Regenerate the reference with
 ``_fixtures/_generate_latent_models_Stata.do``.
 
 Estimates are compared in units of their standard error, standard errors
-relatively. Stata differentiates these likelihoods numerically, which bounds
-the agreement of the standard errors.
+relatively, both to 1e-6.
 """
 
 import functools
@@ -137,7 +136,7 @@ def test_estimates_match_stata(case):
         se = np.sqrt(var)
         worst[0] = max(worst[0], abs(fit.params[ours] - est) / se)
         worst[1] = max(worst[1], abs(fit.std_errors[ours] / se - 1))
-    assert worst[0] < 1e-5 and worst[1] < 1e-5, worst
+    assert worst[0] < 1e-6 and worst[1] < 1e-6, worst
     assert seen == set(fit.params.index)
 
 
@@ -214,8 +213,8 @@ def test_simulated_likelihood_matches_ssc_mtreatreg(case):
         names[f"{y}:_cons"] = f"{y}:_cons"
     for theirs, ours in names.items():
         se = np.sqrt(V[theirs])
-        assert abs(fit.params[ours] - b[theirs]) <= 2e-6 * se, ours
-        assert fit.std_errors[ours] == pytest.approx(se, rel=1e-5), ours
+        assert abs(fit.params[ours] - b[theirs]) <= 1e-6 * se, ours
+        assert fit.std_errors[ours] == pytest.approx(se, rel=1e-6), ours
     if case == "ssc_negbin2":
         assert fit.params["/lnalpha"] == pytest.approx(b["lnalpha:_cons"], abs=3e-6)
     if case == "ssc_normal":

@@ -36,6 +36,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(rdrobust=None)
+
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "rd_weights_R.json").read_text(encoding="utf-8"))
 TOL = 1e-10
@@ -122,8 +127,17 @@ def test_missing_rows_with_cluster_no_longer_crash(data):
 
 
 def test_cct_delegation_forwards_weights(data):
-    pytest.importorskip("rdrobust")
+    """The official Python package gets the weights and its answer comes back.
+
+    Compared with a direct call and not with R: from 2.1.4 the package removes
+    the rows of zero weight before it selects the bandwidths, as Stata does and
+    R does not (4.6e-5 in this estimate).
+    """
+    pkg = pytest.importorskip("rdrobust")
     r = _fit(data, y="y", weights="w", bwselect="cct")
+    direct = pkg.rdrobust(data["y"], data["x"], weights=data["w"])
     assert r.model_info["robust"]["estimate"] == pytest.approx(
-        R["sharp_mserd"]["coef"][2], rel=1e-8
+        float(direct.coef.iloc[2, 0]), rel=1e-12
     )
+    plain = pkg.rdrobust(data["y"], data["x"])
+    assert abs(float(plain.coef.iloc[2, 0]) - float(direct.coef.iloc[2, 0])) > 1e-4

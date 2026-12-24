@@ -23,6 +23,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 REF = json.loads((_FIX / "iv_card_R.json").read_text(encoding="utf-8"))
 DATA = pd.read_csv(_FIX / "iv_card.csv")
@@ -68,5 +73,6 @@ def test_scope_map_now_covers_the_card_listing_configuration():
         "identification": "just",
         "absorb": "none",
         "small": "true",
+        "convention": "default",
     }
     assert scope["status"] == "covered"

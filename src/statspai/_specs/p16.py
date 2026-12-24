@@ -469,6 +469,23 @@ SPECS = [
                 "Kernel half-width, in return units, of the historical VaR "
                 "components",
             ),
+            ParamSpec(
+                "es_rule",
+                "str",
+                False,
+                "fractional",
+                "Tail that the historical ES averages: the worst alpha * T "
+                "periods, or (strict, as in R PerformanceAnalytics) those "
+                "strictly beyond the sample quantile",
+                ["fractional", "strict"],
+            ),
+            ParamSpec(
+                "type",
+                "int",
+                False,
+                7,
+                "Definition of the sample quantile, 1 to 9 as in R quantile()",
+            ),
         ],
         returns="PortfolioRiskResult",
         example=(
@@ -570,6 +587,23 @@ SPECS = [
                 False,
                 True,
                 "Compound the returns when annualising and for the drawdowns",
+            ),
+            ParamSpec(
+                "es_rule",
+                "str",
+                False,
+                "fractional",
+                "Tail that the historical ES averages: the worst alpha * T "
+                "periods, or (strict, as in R PerformanceAnalytics) those "
+                "strictly beyond the sample quantile",
+                ["fractional", "strict"],
+            ),
+            ParamSpec(
+                "type",
+                "int",
+                False,
+                7,
+                "Definition of the sample quantile, 1 to 9 as in R quantile()",
             ),
         ],
         returns="PerformanceResult",

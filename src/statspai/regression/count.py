@@ -1912,6 +1912,7 @@ def nbreg(
     tol: float = 1e-8,
     alpha: float = 0.05,
     weights_as: Optional[str] = None,
+    information: str = "observed",
 ) -> EconometricResults:
     """
     Negative binomial regression (NB2 or NB1).
@@ -1971,6 +1972,18 @@ def nbreg(
         Convergence tolerance.
     alpha : float, default 0.05
         Significance level.
+
+    information : {'observed', 'expected'}, default 'observed'
+        Information matrix behind the standard errors. ``'observed'`` is the
+        joint observed information of the coefficients and the dispersion
+        (Stata ``nbreg``). ``'expected'`` is the expected information, which
+        is block diagonal in the two for NB2: the coefficients' block is
+        ``X'WX`` with ``W = mu / (1 + alpha mu)``, the standard errors
+        ``MASS::glm.nb`` reports, and with ``robust='hc0'`` / ``'hc1'`` the
+        bread of ``sandwich::vcovHC`` on that fit (whose HC1 factor
+        ``N/(N - K)`` counts the coefficients only). The dispersion keeps its
+        own observed information (as ``MASS::theta.ml``). Only for
+        ``dispersion='mean'``.
 
     Returns
     -------
@@ -2085,6 +2098,23 @@ def nbreg(
             diagnostics={"dispersion": dispersion, "valid": ["mean", "constant"]},
         )
     is_nb2 = dispersion.lower() == "mean"
+    information = str(information).lower()
+    if information not in ("observed", "expected"):
+        raise MethodIncompatibility(
+            f"nbreg: information must be 'observed' or 'expected', got "
+            f"{information!r}.",
+            recovery_hint="'observed' is Stata nbreg's, 'expected' glm.nb's.",
+            diagnostics={"information": information},
+        )
+    if information == "expected" and (not is_nb2 or want_opg):
+        raise MethodIncompatibility(
+            "nbreg: information='expected' is for the NB2 model with a "
+            "model-based, robust or cluster variance; NB1's expected "
+            "information is not block diagonal and has no closed form, and "
+            "robust='opg' uses no information matrix.",
+            recovery_hint="Drop information= or use dispersion='mean'.",
+            diagnostics={"dispersion": dispersion, "robust": robust},
+        )
     if is_nb2:
         beta, mu, disp_param, converged, n_iter = _nb2_fit(
             y_arr,
@@ -2214,6 +2244,20 @@ def nbreg(
             stacklevel=2,
         )
 
+    # The model-based information of beta alone (the dispersion held at its
+    # estimate): X' W X with W = mu / Var(y | mu). For NB2 this is the
+    # coefficient block of the expected information, whose cross block with
+    # the dispersion is zero; MASS::glm.nb reports these standard errors.
+    nb_var_ratio = (1 + disp_param * mu) if is_nb2 else np.full_like(mu, 1 + disp_param)
+    irls_w = mu / nb_var_ratio
+    if w_arr is not None:
+        irls_w = irls_w * w_arr
+    cov_conditional = np.linalg.pinv(X.T @ (X * irls_w[:, None]))
+    if information == "expected" and not at_boundary:
+        h_disp = float(np.linalg.inv(bread)[k, k])
+        bread = np.zeros((k + 1, k + 1))
+        bread[:k, :k] = cov_conditional
+        bread[k, k] = 1.0 / h_disp
     fw_mode, n_obs = _frequency_counts(weights_as, w_arr, n)
     if fw_mode and w_arr is not None:
         # Stata [fw=]: the variance of the expanded rows
@@ -2234,6 +2278,9 @@ def nbreg(
         robust = "opg"
     else:
         vcov_joint = ml_vcov(bread, scores, kind=robust, clusters=cluster_arr)
+        if information == "expected" and robust == "hc1" and cluster_arr is None:
+            # sandwich::vcovHC on glm.nb counts the coefficients only
+            vcov_joint = vcov_joint * ((n - bread.shape[0]) / (n - k))
     if at_boundary:
         padded = np.full((k + 1, k + 1), np.nan)
         padded[:k, :k] = vcov_joint
@@ -2241,15 +2288,8 @@ def nbreg(
     vcov = vcov_joint[:k, :k]
     se = np.sqrt(np.diag(vcov))
     se_ln_dispersion = float(np.sqrt(vcov_joint[k, k])) if not at_boundary else np.nan
-    # R's MASS::glm.nb reports a different, documented quantity: the
-    # model-based SE of beta *conditional on* the dispersion, i.e. the IRLS
-    # Fisher information (X' W X)^{-1} with W = mu / Var(y | mu). Kept for
-    # R users and for the glm.nb parity test; the reported SE is Stata's.
-    nb_var_ratio = (1 + disp_param * mu) if is_nb2 else np.full_like(mu, 1 + disp_param)
-    info_conditional = X.T @ (X * (mu / nb_var_ratio)[:, None])
     se_conditional = pd.Series(
-        np.sqrt(np.maximum(np.diag(np.linalg.pinv(info_conditional)), 0.0)),
-        index=var_names,
+        np.sqrt(np.maximum(np.diag(cov_conditional), 0.0)), index=var_names
     )
 
     # Log-likelihood
@@ -2327,6 +2367,7 @@ def nbreg(
         "n_fe_levels": fe_level_counts or None,
         "n_fe_params": n_fe_params,
         "robust": robust,
+        "information": information,
         "cluster": cluster,
         "irr": irr,
         "coef_label": coef_label,

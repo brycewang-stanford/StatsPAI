@@ -613,6 +613,8 @@ def _fit_ml(
         return _dists.logpdf(dist, data, t)
 
     _scores, H = ml_scores_hessian(natural, theta)
+    if dist in ("ged", "sged", "sstd"):
+        H = _dists.kinked_hessian(dist, natural, data, theta, H)
     vcov = inverse_information(H)
     if not conv:
         warnings.warn(

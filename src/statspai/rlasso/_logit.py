@@ -12,17 +12,18 @@ glmnet's binomial lasso at that single ``λ``.  :func:`_glmnet_logit_lasso`
 implements glmnet's algorithm directly — IRLS outer loop, weighted
 coordinate-descent inner loop, ``1/n``-scaled deviance objective,
 population-variance standardization and the ``pmin`` probability clamp —
-and agrees with R ``glmnet`` 4.1 to ~1e-6 on the coefficients **with the
-selected support matching exactly**.  Exact support is what matters: for
-the default ``post=True`` the final coefficients come from an
-*unpenalized* logistic refit on the selected set (:func:`_glm_logit`),
+and agrees with R ``glmnet`` 4.1 run at ``thresh = 1e-14`` to 1e-7 on the
+coefficients **with the selected support matching exactly**.  Exact
+support is what matters: for the default ``post=True`` the final
+coefficients come from an *unpenalized* logistic refit on the selected
+set (:func:`_glm_logit`),
 which matches R's ``glm`` to ~1e-8 whenever the support matches.
 
 Numerical contract (vs ``hdm`` 0.3.2 / ``glmnet`` 4.1, see
 ``tests/reference_parity/test_rlassologit_parity.py``): selected support
-**exact**; post-Lasso coefficients / intercept / residuals to ~1e-6;
-plain-Lasso (``post=False``) coefficients to ~1e-6 (glmnet's own
-convergence tolerance).
+**exact**; post-Lasso coefficients / intercept / residuals to 1e-8;
+plain-Lasso (``post=False``) coefficients to ~1e-6 on centred columns, which
+is glmnet's default convergence tolerance.
 
 The underlying logistic-lasso solver follows Friedman, Hastie &
 Tibshirani's coordinate-descent algorithm [@friedman2010regularization]
@@ -81,7 +82,10 @@ def _glmnet_logit_lasso(
     coefficient scale.  Minimises
     ``(1/n) Σ_i [−y_i η_i + log(1+e^{η_i})] + λ Σ_j |β_j|`` via IRLS +
     weighted coordinate descent on the (population-variance) standardized
-    design.
+    design. Without an intercept the columns are scaled but not centred:
+    centring would add ``-xbar'beta`` to every row's index. (Through 1.61.0
+    they were centred, which solved another problem unless the column means
+    were zero.)
     """
     n, p = X.shape
     xbar = X.mean(axis=0)
@@ -90,7 +94,7 @@ def _glmnet_logit_lasso(
         xs = np.where(xs > 0, xs, 1.0)
     else:
         xs = np.ones(p)
-    Xs = (X - xbar) / xs
+    Xs = (X - xbar) / xs if intercept else X / xs
 
     beta = np.zeros(p)
     ybar = float(y.mean())

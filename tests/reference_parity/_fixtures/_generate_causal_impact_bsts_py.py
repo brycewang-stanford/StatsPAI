@@ -37,6 +37,19 @@ Protocol, written before either side was run on these data:
   runs are not touched. At most one fresh study (new seeds 7 + 100000 k) after
   a sampler fix, with the first failure recorded.
 
+Seasonal component (added 2026-12-24, same protocol, written before the runs):
+cases ``sea7`` (``nseasons = 7``) and ``sea4d3`` (``nseasons = 4,
+season.duration = 3``), with the posterior mean and sd of sigma_seasonal among
+the quantities; against R only (Stata ``causalimpact`` was not run on them).
+
+Outcome of the seasonal runs: every quantity passes except the posterior mean
+of sigma_seasonal in ``sea7`` (gap 0.05 posterior sd, bound 0.146). The chain
+mixes slowly in it on both sides (between-run sd 0.17 posterior sd), so 20 runs
+of 10000 cannot settle a 0.1 margin. No rerun. The posterior itself, computed
+by quadrature in test_causal_impact_bsts_seasonal.py, has mean 0.09212; the
+averages are 0.0914 (StatsPAI) and 0.0934 (R), 0.5 and 0.9 standard errors
+from it.
+
 Not graded (S screen): one run of each side at the package defaults (R
 ``CausalImpact()`` itself, niter = 1000), reported in posterior sds.
 """
@@ -57,7 +70,8 @@ SEEDS = [
     int(os.environ.get("CI_BSTS_SEED0", "1000")) + 100000 * k for k in range(1, K + 1)
 ]
 NITER = int(os.environ.get("CI_BSTS_NITER", "10000"))
-CASES = {"ll": 61, "reg2": 71, "ss6": 71}
+CASES = {"ll": 61, "reg2": 71, "ss6": 71, "sea7": 85, "sea4d3": 73}
+SEASON = {"sea7": (7, 1), "sea4d3": (4, 3)}
 
 
 def load(case: str) -> pd.DataFrame:
@@ -69,6 +83,7 @@ def fit(case: str, seed: int, niter: int = NITER):
 
     d = load(case)
     cov = [c for c in d.columns if c not in ("t", "y")] or None
+    s, dur = SEASON.get(case, (None, 1))
     return sp.causal_impact(
         d,
         y="y",
@@ -78,6 +93,8 @@ def fit(case: str, seed: int, niter: int = NITER):
         method="bsts",
         niter=niter,
         seed=seed,
+        n_seasons=s,
+        season_duration=dur,
     )
 
 
@@ -94,7 +111,9 @@ def quantities(res, case: str):
     }
     sd = {"abs_effect": s["AbsEffect.sd"], "rel_effect": s["RelEffect.sd"]}
     burn = mi["burnin"]
-    for k in ("sigma_obs", "sigma_level"):
+    for k in ("sigma_obs", "sigma_level", "sigma_season"):
+        if k not in mi["draws"]:
+            continue
         v = np.asarray(mi["draws"][k])[burn:]
         mean[k], sd[k] = v.mean(), v.std(ddof=1)
     beta = np.asarray(mi["draws"]["beta"])[burn:]

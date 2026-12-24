@@ -26,7 +26,7 @@ and return a tidy :class:`FrontierSensitivityResult`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Literal, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -328,6 +328,7 @@ def calibrate_confounding_strength(
     alpha: float = 0.05,
     target_estimate: float = 0.0,
     multipliers: Optional[Sequence[float]] = None,
+    ci_dof: Literal["dof", "dof-1"] = "dof",
 ) -> FrontierSensitivityResult:
     """Calibrate the strength of an unobserved confounder required to
     explain the observed effect to a target value.
@@ -361,15 +362,18 @@ def calibrate_confounding_strength(
         Residual degrees of freedom of the regression. Required: the bias
         bound scales with ``√dof``.
     alpha : float, default 0.05
-        Level of the adjusted confidence interval, referred to t with
-        ``dof`` degrees of freedom as R ``sensemakr::ovb_bounds`` reports
-        it (sensemakr's stand-alone ``adjusted_ci`` uses ``dof - 1``).
+        Level of the adjusted confidence interval.
     target_estimate : float, default 0.0
         Effect value to explain away.
     multipliers : sequence of float, optional
         Values of ``k``; default ``np.linspace(0.5, 5.0, 19)``. A ``k`` that
         implies ``R²_{D~Z|X} >= 1`` is impossible and its row is NaN with
         ``feasible = False`` (sensemakr stops with an error instead).
+    ci_dof : {"dof", "dof-1"}, default "dof"
+        Degrees of freedom of the t quantile in the adjusted interval.
+        ``"dof"`` is what R ``sensemakr::ovb_bounds`` reports; ``"dof-1"``
+        (the confounder uses one) is Stata's ``sensemakr`` and R's
+        stand-alone ``adjusted_ci``.
 
     Notes
     -----
@@ -411,6 +415,11 @@ def calibrate_confounding_strength(
         raise MethodIncompatibility(f"`dof` must exceed 1; got {dof}.")
     if not se > 0:
         raise MethodIncompatibility(f"`se` must be positive; got {se}.")
+    if ci_dof not in ("dof", "dof-1"):
+        raise MethodIncompatibility(
+            f"`ci_dof` must be 'dof' or 'dof-1'; got {ci_dof!r}.",
+            recovery_hint="Use 'dof' (R ovb_bounds) or 'dof-1' (Stata sensemakr).",
+        )
     delta = estimate - target_estimate
     if delta == 0:
         raise ValueError(
@@ -425,8 +434,8 @@ def calibrate_confounding_strength(
     # t(dof), as sensemakr::ovb_bounds reports adjusted_lower_CI /
     # adjusted_upper_CI (tests/reference_parity/test_misc_sens_R_parity.py).
     # sensemakr 0.1.6 is not consistent here: its stand-alone adjusted_ci()
-    # refers the same adjusted SE to t(dof - 1).
-    z = stats.t.ppf(1 - alpha / 2, dof)
+    # refers the same adjusted SE to t(dof - 1), as Stata's sensemakr does.
+    z = stats.t.ppf(1 - alpha / 2, dof if ci_dof == "dof" else dof - 1)
     rows = []
     for k in grid:
         r2dz = k * r2d / (1.0 - r2d)

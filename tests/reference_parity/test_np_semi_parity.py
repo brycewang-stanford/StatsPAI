@@ -55,8 +55,7 @@ def test_equality_of_densities_npdeneqtest(d, R):
 def test_critical_bandwidths_multimode(d, R):
     for k, want in enumerate(R["crit"]):
         got = sp.silverman_test(d.z, modes=k + 1, n_boot=19).statistic
-        # bw.crit stops its bisection within 1e-5 of the support
-        assert got == pytest.approx(want, abs=1e-5)
+        assert got == pytest.approx(want, rel=1e-6)
 
 
 def test_functional_form_npcmstest(d, R):

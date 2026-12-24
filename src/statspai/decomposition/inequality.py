@@ -33,11 +33,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import combinations
 from math import factorial
-from typing import Any, ClassVar, List, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
+from ..exceptions import MethodIncompatibility
 from ._common import (
     add_constant,
     gini_population,
@@ -270,13 +271,16 @@ def subgroup_decompose(
     weights: Optional[Union[str, np.ndarray]] = None,
     eps: float = 1.0,
     alpha: Optional[float] = None,
+    gini: str = "corrected",
 ) -> SubgroupDecompResult:
     """
     Subgroup decomposition (between / within) of an inequality index.
 
-    Supported for additive GE family (theil_t, theil_l, mld, ge0, ge1,
-    ge2, cv2, atkinson(ε=1)). Gini returns Dagum (1997) Gini_B / Gini_W /
-    Gini_overlap.
+    The generalised-entropy indices (theil_t, theil_l, mld, ge0, ge1, ge2,
+    cv2, and any ``alpha``) split additively, ``total = within + between``.
+    The Atkinson index does not: its parts satisfy
+    ``1 - total = (1 - within) * (1 - between)``. The Gini leaves a third
+    part, ``total = within + between + overlap``.
 
     Parameters
     ----------
@@ -287,6 +291,27 @@ def subgroup_decompose(
     weights : str, array or None
     eps : float — Atkinson parameter
     alpha : float or None — GE parameter override
+    gini : {"corrected", "population"}, default "corrected"
+        Which Gini ``index="gini"`` uses for the total and within each
+        group, as in :func:`inequality_index`. ``"population"`` is the
+        plug-in Gini of Stata's ``ineqdeco`` and R's ``dineq::gini_decomp``.
+
+    Notes
+    -----
+    Atkinson: ``within = sum_g s_g A_g`` with income shares ``s_g``, and
+    ``between`` is the index of the groups' equally-distributed-equivalent
+    incomes, as Stata's ``ineqdeco`` reports them.
+
+    Gini: ``within = sum_g v_g s_g G_g`` with population share ``v_g``;
+    ``between`` is the Gini when everyone has the group mean; ``overlap`` is
+    the remainder, zero when the group distributions do not overlap (up to
+    the small-sample factor under ``gini="corrected"``).
+
+    .. versionchanged:: 1.62
+        The Gini ``between`` weighted each pair of groups by population
+        shares alone and ``overlap`` came out negative; the Atkinson
+        ``within`` and the ``within`` part for a general ``alpha`` weighted
+        groups by population share.
 
     Examples
     --------
@@ -309,10 +334,16 @@ def subgroup_decompose(
     groups = df[by].to_numpy()
     unique_g = np.unique(groups)
 
-    total = inequality_index(y_vec, index=index, weights=w, eps=eps, alpha=alpha)
+    total = inequality_index(
+        y_vec, index=index, weights=w, eps=eps, alpha=alpha, gini=gini
+    )
 
-    if index == "gini":
-        return _gini_subgroup(y_vec, w, groups, total)
+    if index == "gini" and alpha is None:
+        return _gini_subgroup(y_vec, w, groups, total, gini)
+
+    # GE(a): group weight v^(1 - a) s^a; Atkinson: income share s.
+    ge_power = {"theil_l": 0.0, "mld": 0.0, "ge0": 0.0, "ge2": 2.0, "cv2": 2.0}
+    power = ge_power.get(index, 1.0) if alpha is None else float(alpha)
 
     # Additive decomposition (GE / Theil / MLD)
     per_rows = []
@@ -328,15 +359,7 @@ def subgroup_decompose(
         mu_g = float(np.average(y_g, weights=w_g))
         share_y = (W_g * mu_g) / (W_pool * mu_pool) if mu_pool != 0 else 0.0
         idx_g = inequality_index(y_g, index=index, weights=w_g, eps=eps, alpha=alpha)
-        if index in ("theil_t", "ge1"):
-            contrib = share_y * idx_g
-        elif index in ("theil_l", "mld", "ge0"):
-            contrib = share_w * idx_g
-        elif index == "ge2" or index == "cv2":
-            contrib = (share_y**2 / share_w) * idx_g if share_w > 0 else 0.0
-        else:
-            # General fallback
-            contrib = share_w * idx_g
+        contrib = share_w * (share_y / share_w) ** power * idx_g
         within += contrib
         per_rows.append(
             {
@@ -348,7 +371,10 @@ def subgroup_decompose(
                 "contribution": contrib,
             }
         )
-    between = total - within
+    if index == "atkinson" and alpha is None:
+        between = 1.0 - (1.0 - total) / (1.0 - within) if within < 1.0 else 0.0
+    else:
+        between = total - within
     per_group = pd.DataFrame(per_rows)
 
     return SubgroupDecompResult(
@@ -361,67 +387,29 @@ def subgroup_decompose(
     )
 
 
-def _weighted_pairwise_mad(
-    y_h: np.ndarray,
-    w_h: np.ndarray,
-    y_k: np.ndarray,
-    w_k: np.ndarray,
-) -> float:
-    """
-    Weighted mean absolute difference E_{w_h, w_k}[|Y_h − Y_k|].
-
-    O((n_h + n_k) log(n_h + n_k)) via sorted-ECDF identity:
-
-        E|X − Y| = 2 [ E_X[X · F_Y(X)] − E_X[X] · E_Y[Y · F_X(Y)/F_X(Y)] ... ]
-
-    Closed form: sort by y; for each Y value compute fraction of the
-    other sample strictly below (weighted), then use
-      E|X−Y| = E_X[X (2 F_Y(X) − 1)] + E_Y[Y (1 − 2 F_X(Y))].
-    This is O(n log n) in total.
-    """
-    if len(y_h) == 0 or len(y_k) == 0:
-        return 0.0
-    W_h = w_h.sum()
-    W_k = w_k.sum()
-    # Sort y_k for ECDF lookups; build weighted ECDF
-    order_k = np.argsort(y_k)
-    y_k_s = y_k[order_k]
-    w_k_s = w_k[order_k]
-    F_k = np.cumsum(w_k_s) / W_k  # weighted ECDF at each y_k_s
-    # For each y_h[i], find F_Y(y_h[i]) = weighted share of y_k ≤ y_h[i]
-    idx_h = np.searchsorted(y_k_s, y_h, side="right") - 1
-    F_k_at_h = np.where(idx_h < 0, 0.0, F_k[np.clip(idx_h, 0, len(F_k) - 1)])
-    # Symmetrically, F_X at each y_k
-    order_h = np.argsort(y_h)
-    y_h_s = y_h[order_h]
-    w_h_s = w_h[order_h]
-    F_h = np.cumsum(w_h_s) / W_h
-    idx_k = np.searchsorted(y_h_s, y_k, side="right") - 1
-    F_h_at_k = np.where(idx_k < 0, 0.0, F_h[np.clip(idx_k, 0, len(F_h) - 1)])
-    # E_w|X - Y| identity:
-    #   = E_h[y_h (2 F_k(y_h) − 1)] + E_k[y_k (1 − 2 F_h(y_k))]
-    term_h = np.sum(w_h * y_h * (2.0 * F_k_at_h - 1.0)) / W_h
-    term_k = np.sum(w_k * y_k * (1.0 - 2.0 * F_h_at_k)) / W_k
-    return float(term_h + term_k)
-
-
 def _gini_subgroup(
-    y: np.ndarray, w: np.ndarray, groups: np.ndarray, total: float
+    y: np.ndarray, w: np.ndarray, groups: np.ndarray, total: float, gini: str
 ) -> SubgroupDecompResult:
-    """Dagum (1997) Gini subgroup decomposition with O(n log n) pairs."""
-    unique_g = np.unique(groups)
+    """Gini subgroup decomposition into within, between and overlap parts.
+
+    ``within = sum_g v_g s_g G_g`` with population share ``v_g`` and income
+    share ``s_g``; ``between`` is the Gini of the group means; ``overlap`` is
+    the remainder, Dagum's transvariation intensity.
+    """
     W = w.sum()
     mu = float(np.average(y, weights=w))
 
-    # Per-group stats
     per_rows = []
-    for gi in unique_g:
+    within = 0.0
+    for gi in np.unique(groups):
         mask = groups == gi
         y_g = y[mask]
         w_g = w[mask]
         W_g = w_g.sum()
         mu_g = float(np.average(y_g, weights=w_g))
-        G_g = _gini(y_g, w_g)
+        G_g = inequality_index(y_g, index="gini", weights=w_g, gini=gini)
+        contrib = (W_g / W) * (W_g * mu_g / (W * mu)) * G_g if mu > 0 else 0.0
+        within += contrib
         per_rows.append(
             {
                 "group": gi,
@@ -429,54 +417,21 @@ def _gini_subgroup(
                 "weight": W_g,
                 "mean": mu_g,
                 "gini_group": G_g,
-                "contribution": (
-                    (W_g / W) * (W_g * mu_g / (W * mu)) * G_g if mu > 0 else 0.0
-                ),
+                "contribution": contrib,
             }
         )
     per_group = pd.DataFrame(per_rows)
-
-    # Dagum's Gini_W = Σ_h (W_h/W)(W_h μ_h / (W μ)) G_h
-    within = 0.0
-    for _, row in per_group.iterrows():
-        if mu > 0:
-            within += (
-                (row["weight"] / W)
-                * (row["weight"] * row["mean"] / (W * mu))
-                * row["gini_group"]
-            )
-
-    # Dagum's Gross between:
-    #   G_B = Σ_{h≠k} (W_h/W)(W_k/W) D_hk / (μ_h + μ_k)
-    # where D_hk = E[|y_h − y_k|] is the weighted pairwise MAD.
-    # Iterating unordered pairs once gives the correct total.
-    between_gross = 0.0
-    g_list = list(unique_g)
-    for i_h, h in enumerate(g_list):
-        for k in g_list[i_h + 1 :]:
-            mask_h = groups == h
-            mask_k = groups == k
-            y_h_arr, w_h_arr = y[mask_h], w[mask_h]
-            y_k_arr, w_k_arr = y[mask_k], w[mask_k]
-            mu_h = float(np.average(y_h_arr, weights=w_h_arr))
-            mu_k = float(np.average(y_k_arr, weights=w_k_arr))
-            if mu_h + mu_k <= 0:
-                continue  # pragma: no cover
-            W_h = w_h_arr.sum() / W
-            W_k = w_k_arr.sum() / W
-            D_hk = _weighted_pairwise_mad(y_h_arr, w_h_arr, y_k_arr, w_k_arr)
-            # Dagum uses 2 W_h W_k to count both orderings in the gross Gini
-            between_gross += 2.0 * W_h * W_k * D_hk / (mu_h + mu_k)
-    # Standard Gini is on [0, 1); Dagum defines total = within + between_gross
-    # + transvariation (overlap). overlap = total − within − between_gross.
-    overlap = total - within - between_gross
-
+    between = (
+        gini_population(per_group["mean"].to_numpy(), per_group["weight"].to_numpy())
+        if len(per_group) > 1
+        else 0.0
+    )
     return SubgroupDecompResult(
         index="gini",
         total=float(total),
-        between=float(between_gross),
+        between=float(between),
         within=float(within),
-        overlap=float(overlap),
+        overlap=float(total - within - between),
         per_group=per_group,
     )
 
@@ -745,6 +700,7 @@ def shapley_inequality(
     x: Sequence[str],
     index: str = "theil_t",
     weights: Optional[Union[str, np.ndarray]] = None,
+    gini: Literal["corrected", "population"] = "corrected",
 ) -> ShapleyInequalityResult:
     """
     Shorrocks-Shapley decomposition of an inequality index across
@@ -760,6 +716,12 @@ def shapley_inequality(
     data, y, x : as usual
     index : str
     weights : str, array or None
+    gini : {"corrected", "population"}, default "corrected"
+        With ``index="gini"``: the small-sample corrected Gini (``n / (n - 1)``
+        times the plug-in) or the plug-in one, as R ``dineq`` computes it.
+        Same meaning as in :func:`inequality_index`.
+
+        .. versionadded:: 1.62.0
 
     Examples
     --------
@@ -789,7 +751,14 @@ def shapley_inequality(
     X_raw = df[list(x)].to_numpy(dtype=float)
     k = len(x)
 
+    if gini not in ("corrected", "population"):
+        raise MethodIncompatibility(
+            "shapley_inequality: gini must be 'corrected' or 'population', got "
+            f"{gini!r}"
+        )
     idx_fn = _INDEX_FN.get(index)
+    if index == "gini" and gini == "population":
+        idx_fn = gini_population
     if idx_fn is None:
         raise ValueError(f"unknown index {index!r}")
     I_total = float(idx_fn(y_vec, w))

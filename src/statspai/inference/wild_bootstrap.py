@@ -157,7 +157,8 @@ def wild_cluster_bootstrap(
     rng = np.random.default_rng(seed)
 
     # --- Prepare data ---
-    cols = [y] + x + [cluster]
+    # the cluster may also be a regressor: select no column twice
+    cols = list(dict.fromkeys([y, *x, cluster]))
     df = data[cols].dropna()
     Y = df[y].values.astype(float)
     X_df = df[x]

@@ -118,7 +118,9 @@ def fit_transform(
 class NormalGPS:
     """Maximum-likelihood normal model of ``g(T)`` given ``X``."""
 
-    def __init__(self, t: np.ndarray, X: np.ndarray, transform: str) -> None:
+    def __init__(
+        self, t: np.ndarray, X: np.ndarray, transform: str, sd: str = "ml"
+    ) -> None:
         n = len(t)
         self.A = np.column_stack([np.ones(n), X])
         k = self.A.shape[1]
@@ -141,7 +143,9 @@ class NormalGPS:
         self.fitted = self.A @ beta
         self.z = z
         self.resid = z - self.fitted
-        self.sigma = float(np.sqrt(np.mean(self.resid**2)))
+        #: RSS / n is multiplied by this (1 for maximum likelihood).
+        self.inflate = n / (n - k) if sd == "unbiased" else 1.0
+        self.sigma = float(np.sqrt(self.inflate * np.mean(self.resid**2)))
         if self.sigma <= 1e-10 * max(float(np.abs(z).max()), 1e-300):
             raise MethodIncompatibility(
                 "gpscore: the covariates determine the treatment exactly, so its "

@@ -25,12 +25,12 @@ never carry a numerical grade (`sp.parity_summary()['denominators']`).
 | Registered estimators | 1,355 | 100% |
 | With numerical evidence of any kind | 1,353 | 99.9% |
 | Compared on the same data with an R / Stata / author reference | 1,224 | 90.3% |
-| of which with an R or a Stata reference | 1,203 | 88.8% |
+| of which with an R or a Stata reference | 1,210 | 89.3% |
 | of which the same numbers (T2) | 1,164 | 85.9% |
 | of which seed-replicated equivalence of a random estimator (T3) | 59 | 4.4% |
 | of which a documented disagreement with the reference (T4) | 1 | 0.1% |
-| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 839 | 61.9% |
-| `aligned` (documented looser tolerance and mechanism, or T3) | 385 | 28.4% |
+| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 842 | 62.1% |
+| `aligned` (documented looser tolerance and mechanism, or T3) | 382 | 28.2% |
 | Known truth only (`analytical-only`) | 125 | 9.2% |
 | Published numbers reproduced (`external-replication`) | 4 | 0.3% |
 | No evidence (`unverified`, listed in section 4) | 2 | 0.1% |
@@ -44,7 +44,7 @@ is as follows (66 of them report a standard error):
 | Quantity | Median | 90th percentile | Maximum |
 | --- | ---: | ---: | ---: |
 | Point estimate | 5e-12 | 4e-07 | 6e-03 |
-| Standard error | 3e-10 | 3e-03 | 7e-02 |
+| Standard error | 3e-10 | 2e-03 | 7e-02 |
 
 Rows above 1e-6 each carry a registered mechanism
 (`tests/r_parity/compare.py::ROW_GAP_NOTES`); per-function detail is

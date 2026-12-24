@@ -105,11 +105,10 @@ def subcluster_wild_bootstrap(
         raise ValueError(f"test_var '{test_var}' not in x")
 
     rng = np.random.default_rng(seed)
-    # subcluster == cluster is the plain wild cluster bootstrap; the column
-    # must not be selected twice
-    extra = [subcluster] if subcluster and subcluster != cluster else []
-    cols = [y] + list(x) + [cluster] + extra
-    df = data[cols].dropna().copy()
+    # A (sub)cluster column can also be a regressor, and subcluster == cluster
+    # is the plain wild cluster bootstrap: no column may be selected twice.
+    cols = [y, *x, cluster] + ([subcluster] if subcluster else [])
+    df = data[list(dict.fromkeys(cols))].dropna().copy()
     Y = df[y].values.astype(float)
     X = np.column_stack([np.ones(len(df)), df[x].values.astype(float)])
     var_names = ["_const"] + list(x)

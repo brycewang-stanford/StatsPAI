@@ -69,11 +69,12 @@
 ## Parity closure round（2026-12-20，iv2 线）
 
 - **`iv/ivmte_lp.py::_target_weights`**：ATT / ATU / PRTE 的权重是多项式基的精确积分，且对**全样本**的 `p_i` 求平均（ATT `mean(∫_0^{p_i} b_k) / mean(p)`），和 `iv/mte.py` 同一口径。不要改回「处理组内的倾向得分分布 + 截断网格」的写法（⚠️ 2026-12-20 修正，ATT 下界 .0749 → .0525）。
-- **`sp.ivmte_bounds(criterion_tol=)`**：给数值时走 Mogstad-Santos-Torgovitsky 的两步法（先最小化矩条件的 ℓ1 偏离，再在 `Q <= Q_min * (1 + tol)` 下求界），与 R `ivmte` 1.4.0（`point=FALSE`，lpSolveAPI）在 43 个 `basis_degree <= 2` 的情形上一致到 7e-12。三次及以上差 2e-4，因为形状约束在各自的网格上施加（这里 51 点，不对外暴露）。默认 `None` 仍是旧的残差松弛规则，无解时现在告警。
-- **`sp.mte` 对 Stata `mtefe`**：只有无协变量的 `separate polynomial` 是同一个估计量。logit 首阶段的行差 1e-7 至 3.5e-5，来源是 Stata `logit` 默认收敛容差（fixture 里存了收紧容差后的系数作证据）。标准误差一个自由度因子（这里分臂 HC1，mtefe 合并）。mtefe 的 ATT / ATU 是 99 点网格求和，权重和不为 1。
+- **`sp.ivmte_bounds(criterion_tol=)`**：给数值时走 Mogstad-Santos-Torgovitsky 的两步法（先最小化矩条件的 ℓ1 偏离，再在 `Q <= Q_min * (1 + tol)` 下求界），与 R `ivmte` 1.4.0（`point=FALSE`，lpSolveAPI）在 43 个 `basis_degree <= 2` 的情形上一致到 7e-12。三次及以上差 2e-4，因为形状约束在各自的网格上施加（这里默认 51 点，`shape_grid=` 可改；2026-12-24 起）。两边都用 2,000 点时三次情形一致到 1e-6，误差随网格间距平方下降。默认 `None` 仍是旧的残差松弛规则，无解时现在告警。
+- **`sp.mte` 对 Stata `mtefe`**：只有无协变量的 `separate polynomial` 是同一个估计量。logit 首阶段的行差 1e-7 至 3.5e-5，来源是 Stata `logit` 默认收敛容差；把 Stata 自己的首阶段系数代入我们的第二阶段，所有 logit 行一致到 1e-8（2026-12-24）。`sp.local_iv(parity='stata')` 同理，另外 mtefe 把半参数曲线的取值点 0.01、0.02… 存成 float，两样都代入后全部一致到 1e-9。标准误差一个自由度因子（这里分臂 HC1，mtefe 合并）。mtefe 的 ATT / ATU 是 99 点网格求和，权重和不为 1。
 - **`actest, lags(1) robust`** 在 actest 2.0.16 里崩（r(3301)），滞后 1 的统计量从 `lags(2) robust` 的 `r(results)` 第一行取。
 
 ## `sp.balke_pearl` 的不等式（2026-12-20）
 
 - 工具变量不等式（对每个 d，`Σ_y max_z P(y,d|z) ≤ 1`）和无 defier 不等式都在结果里（`iv_inequality`、`monotonicity_inequality`），违反时发 `AssumptionWarning`。
 - 单元格满足无 defier 不等式时，加不加单调性，ATE 的界是同一组数；不满足时单调性下的界不存在，返回 NaN（R `bpbounds` 也不给）。所以不要去找「单调界更窄」的设计，那只出现在单调性已被数据否定的时候。
+- **两维聚类的口径（2026-12-24 起，`tests/reference_parity/test_iv_twoway_conventions_parity.py`）。** `sp.iv` 与 `sp.ivreg` 走同一条计算路径，只有默认值不同：`sp.iv` 默认把负特征值置零并用 `t(G_min - 1)`（即 fixest），`sp.ivreg` 默认报原始矩阵，1.62 起也用 `t(G_min - 1)`（⚠️，1.61 及以前是正态，那与 ivreg2、fixest 都不同；`crit_dist='normal'` 保留）。两个入口写同样的参数得到同样的数：`psd_correct=False` 是 `ivreg2, small`，加 `absorb=` 是 `ivreghdfe`；`psd_correct=False, small=False` 是不带 `small` 的 `ivreg2`；`psd_correct=True` 是 fixest。`psd_correct` 的默认值是否统一由 owner 定。CR2 / CR3 / Conley 的结果要连同 `data_info['var_cov']` 一起替换（`_replace_vcov`），否则联合检验用的是第一次拟合的协方差。Stata 18 的 `ivregress ..., vce(cluster a b)` 不报错，但只按 `a` 聚类，翻译器照做并写进 notes；`ivreg2` 才是真两维。

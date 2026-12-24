@@ -34,9 +34,12 @@
   "test": [
    "tests/reference_parity/test_bayes3_seed_equivalence.py",
    "tests/reference_parity/_fixtures/bayes3_cox_Stata.csv",
-   "tests/reference_parity/_fixtures/bayes3_cox_py.json"
+   "tests/reference_parity/_fixtures/bayes3_cox_py.json",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "Not parity: equivalence of the posterior sampled. baseline='piecewise' only: two centred regressors with N(0, 100) priors, three baseline levels Gamma(2, rate 2), written in Stata for their logarithms as logdensity(2 g - 2 exp(g)), 90 committed durations censored at 2. Our sampler integrates the levels out, Stata samples them. 20,000 kept draws per run. Largest upper bounds over 5 parameters: 0.018 posterior sd on the means, 0.009 on the log sd ratio (2 parameters, the others have no reported sd). Both sides also meet the same margins against the exact posterior (two-dimensional quadrature). Not covered: baseline='partial', the default, for which `bayes: stcox` stops with r(198) and no R package was found (grid comparison in test_bayes_new_models_exact_posterior.py)."
+  "note": "Not parity: equivalence of the posterior sampled. baseline='piecewise' only: two centred regressors with N(0, 100) priors, three baseline levels Gamma(2, rate 2), written in Stata for their logarithms as logdensity(2 g - 2 exp(g)), 90 committed durations censored at 2. Our sampler integrates the levels out, Stata samples them. 20,000 kept draws per run. Largest upper bounds over 5 parameters: 0.018 posterior sd on the means, 0.009 on the log sd ratio (2 parameters, the others have no reported sd). Both sides also meet the same margins against the exact posterior (two-dimensional quadrature). The posterior under baseline='partial', the default, has no sampler to compare with (`bayes: stcox` stops with r(198), no R package was found): grid comparison in test_bayes_new_models_exact_posterior.py. Options compared on 2026-12-24: The kernel of the default baseline='partial' equals the partial log likelihood of survival::coxph (Breslow and Efron ties) at given coefficients."
  },
  "bayes_shrink": {
   "status": "aligned",
@@ -98,9 +101,11 @@
   "test": [
    "tests/reference_parity/test_bayes3_seed_equivalence.py",
    "tests/reference_parity/_fixtures/bayes3_methods_R.json",
-   "tests/reference_parity/_fixtures/bayes3_methods_py.json"
+   "tests/reference_parity/_fixtures/bayes3_methods_py.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "Not parity: equivalence of the posterior sampled. 30 subjects with 4 pairs (committed data), subject_bias=True, proper priors: intercept N(0, 100), slope N(0, 4), mean true value N(0, 100), both subject-level variances IG(2, 1), error covariance InvWishart(4, I). Largest upper bounds over 8 parameters: 0.015 posterior sd on the means, 0.008 on the log sd ratio. The packaged implementation, MethComp::MCmcmc 1.30.2, fits another model: by its documentation the error terms are independent across methods apart from a shared item-by-replicate effect, the subject effect enters both methods, and no argument sets the priors. Not covered: the default vague variance priors, agreement()."
+  "note": "Not parity: equivalence of the posterior sampled. 30 subjects with 4 pairs (committed data), subject_bias=True, proper priors: intercept N(0, 100), slope N(0, 4), mean true value N(0, 100), both subject-level variances IG(2, 1), error covariance InvWishart(4, I). Largest upper bounds over 8 parameters: 0.015 posterior sd on the means, 0.008 on the log sd ratio. The packaged implementation, MethComp::MCmcmc 1.30.2, fits another model: by its documentation the error terms are independent across methods apart from a shared item-by-replicate effect, the subject effect enters both methods, and no argument sets the priors. Not covered: the default vague variance priors. Options compared on 2026-12-24: agreement() is compared at 1e-12 with the limits of agreement computed in R from the same draws."
  },
  "bayes_principal_strat": {
   "status": "aligned",

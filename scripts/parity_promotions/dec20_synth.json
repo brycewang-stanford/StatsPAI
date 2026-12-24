@@ -13,9 +13,11 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_synth_R_parity.py",
-   "tests/reference_parity/_fixtures/dec20_synth_R.json"
+   "tests/reference_parity/_fixtures/dec20_synth_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "The panel has more pre-periods than donors and donors in general position, so the simplex-constrained least-squares weights are unique (as in Track A module 52_scm_unique); the comparison does not depend on which optimum a solver returns. K = 2, 3 and 4 blocks at alpha 0.05 and 0.1, 24 pre-periods, 8 post-periods, 8 donors, no ridge penalty. scinference reports no p-value: ours is checked as the t test (K - 1 degrees of freedom) that its interval inverts. penalization > 0 is not compared."
+  "note": "The panel has more pre-periods than donors and donors in general position, so the simplex-constrained least-squares weights are unique (as in Track A module 52_scm_unique); the comparison does not depend on which optimum a solver returns. K = 2, 3 and 4 blocks at alpha 0.05 and 0.1, 24 pre-periods, 8 post-periods, 8 donors, no ridge penalty. scinference reports no p-value: ours is checked as the t test (K - 1 degrees of freedom) that its interval inverts. Options compared on 2026-12-24: penalization > 0 equals the ridge problem solved by quadprog::solve.QP, with the t test on top."
  },
  "synthdid_placebo": {
   "status": "bit-exact",
@@ -31,9 +33,11 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_synth_R_parity.py",
-   "tests/reference_parity/_fixtures/dec20_synth_R.json"
+   "tests/reference_parity/_fixtures/dec20_synth_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "kind='time' for method 'sdid' and 'did' against synthdid_placebo. synthdid 0.0.9's synthdid_placebo stops on an sc_estimate fit (the error text is in the fixture), so method='sc' is held to synthdid_estimate run on the pre-period panel with the options stored in the fit and zero time weights; the same construction reproduces synthdid_placebo for a did_estimate fit to 1e-13. This comparison found that method='sc' used uniform time weights (fixed 2026-12-20). kind='unit': the eight in-space placebo estimates for 'sdid' and 'did'. Its standard errors come from random placebo draws and are not compared; kind='unit' with method='sc' is not compared."
+  "note": "kind='time' for method 'sdid' and 'did' against synthdid_placebo. synthdid 0.0.9's synthdid_placebo stops on an sc_estimate fit (the error text is in the fixture), so method='sc' is held to synthdid_estimate run on the pre-period panel with the options stored in the fit and zero time weights; the same construction reproduces synthdid_placebo for a did_estimate fit to 1e-13. This comparison found that method='sc' used uniform time weights (fixed 2026-12-20). kind='unit': the eight in-space placebo estimates for 'sdid' and 'did'. Its standard errors come from random placebo draws and are not compared. Options compared on 2026-12-24: kind='unit' with method='sc' equals sc_estimate with each control as the treated unit."
  },
  "sequential_sdid": {
   "status": "bit-exact",
@@ -108,9 +112,12 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_spatial_R_parity.py",
-   "tests/reference_parity/_fixtures/dec20_spatial_R.json"
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "60 units, 6 periods, staggered 0/1 treatment, 5-nearest-neighbour weights, with and without a covariate, clustering on the unit and on a coarser region. Mechanisms of the gaps to the references' defaults, each pinned by a test: (1) our small-sample factor counts the slopes only, which is fixest's K.fixef = 'none'; fixest's default also counts the time effects and gives standard errors 0.85% larger here; (2) conleyreg applies no small-sample factor, ours multiplies the variance by n / (n - k), 0.28% in standard errors here; (3) conleyreg's great-circle distances use an earth radius of 6371.01 km, ours 6371.0. p-values use the normal distribution (fixest: t with G - 1 degrees of freedom) and are not compared. The event-study path and the residual diagnostics are not compared."
+  "note": "60 units, 6 periods, staggered 0/1 treatment, 5-nearest-neighbour weights, with and without a covariate, clustering on the unit and on a coarser region. Mechanisms of the gaps to the references' defaults, each pinned by a test: (1) our small-sample factor counts the slopes only, which is fixest's K.fixef = 'none'; fixest's default also counts the time effects and gives standard errors 0.85% larger here; (2) conleyreg applies no small-sample factor, ours multiplies the variance by n / (n - k), 0.28% in standard errors here; (3) conleyreg's great-circle distances use an earth radius of 6371.01 km, ours 6371.0. Options compared on 2026-12-24: parity='r' (or 'stata') applies fixest's default factor and t(G - 1): standard errors, p-values and limits equal feols' defaults. The default keeps the slopes-only factor and the normal distribution. The event-study path equals feols on the same dummies. The residual Moran statistic equals spdep::moran."
  },
  "sdem": {
   "status": "bit-exact",
@@ -202,9 +209,11 @@
   "test": [
    "tests/reference_parity/test_dec20_spatial_R_parity.py",
    "tests/reference_parity/_fixtures/dec20_spatial_R.json",
-   "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+   "tests/reference_parity/test_spatial_gini_pointpattern_parity.py",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "200 points in a fixed square window, 25 distances. Convention: spatstat's uncorrected K divides the pair count by n (n - 1), ours and pointpats' by n^2, so K differs by exactly n / (n - 1) (0.5% here). No edge correction is implemented, so spatstat's default (edge-corrected) estimates are not reproduced. Not compared: the F function (spatstat evaluates it on a pixel grid, ours at random locations) and the simulation envelopes and p-values (random draws)."
+  "note": "200 points in a fixed square window, 25 distances. Convention: spatstat's uncorrected K divides the pair count by n (n - 1), ours and pointpats' by n^2, so K differs by exactly n / (n - 1) (0.5% here). No edge correction is implemented, so spatstat's default (edge-corrected) estimates are not reproduced. Options compared on 2026-12-24: F is evaluated at random locations here and on pixels in spatstat: with 400,000 locations ours is within 4 standard errors of the exact area of the union of discs, spatstat within 2e-3 of it. The simulation envelopes and p-values are random and not compared."
  },
  "spatial_gini": {
   "status": "bit-exact",

@@ -38,7 +38,7 @@
     "reference_versions": {
       "Stata": "18"
     },
-    "tolerance": "scores 2e-6, curves 2e-7; scores after the zero-skewness transforms 2e-4 and 2e-3, where Stata stops early; balance table to the printed digits",
+    "tolerance": "scores and balance table to single precision or the printed digits; scores after the zero-skewness transforms 1e-6 with Stata's zero(1e-11), 2e-4 and 2e-3 at its default",
     "sides": [
       "py",
       "Stata"
@@ -58,7 +58,7 @@
       "sensitivitymv": "1.4.4",
       "sensitivityfull": "1.5.6"
     },
-    "tolerance": "p-values and deviates 1e-10 rel; interval ends 1.3e-4 (uniroot tolerance in R)",
+    "tolerance": "p-values and deviates 1e-10 rel; interval ends 1e-6 with a tight uniroot (5e-5 at its default tolerance)",
     "sides": [
       "py",
       "R"
@@ -109,7 +109,7 @@
       "R": "4.5.2",
       "sensitivitymult": "1.0.2"
     },
-    "tolerance": "1.5e-5 rel (root tolerance in R)",
+    "tolerance": "joint level equal to alpha to 1e-9 (planScheffe's own critical values miss it by 1e-5 to 4e-5; the values differ by 9.5e-6)",
     "sides": [
       "py",
       "R"

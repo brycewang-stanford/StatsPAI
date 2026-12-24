@@ -1,0 +1,271 @@
+{
+ "anderson_rubin_ci": {
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "Both endpoints equal ivmodel's AR confidence set.",
+  "evidence": "tests/reference_parity/test_weakiv_meta_parity.py::test_anderson_rubin_ci_matches_ivmodel"
+ },
+ "augsynth": {
+  "kind": "reference_numerics",
+  "worst": 7.9e-06,
+  "reason": "augsynth solves the simplex weights with OSQP at a tolerance of 1e-8; against a run of the same quadratic program solved tightly the ATT and the weights agree to 1e-8.",
+  "evidence": "tests/reference_parity/test_synth_family_R_parity.py::test_augsynth_matches_r"
+ },
+ "beyond_average_late": {
+  "kind": "convention",
+  "worst": 1e-12,
+  "reason": "ivqte inverts the two complier distribution functions at the first order statistic that reaches the quantile; the default inverts their monotone rearrangement. With ivqte's rule the effects are the same order statistics.",
+  "evidence": "tests/reference_parity/test_beyond_average_late_ivqte_parity.py::test_ivqte_convention_reproduces_stata",
+  "switch": "convention='ivqte'"
+ },
+ "breakdown_m": {
+  "kind": "reference_numerics",
+  "worst": 0.00043,
+  "reason": "HonestDiD draws the folded-normal quantile from 1e6 simulations. With that quantile exact and nothing else changed, the breakdown value found in R equals ours to 1e-10.",
+  "evidence": "tests/reference_parity/test_did_synth_R_parity.py::test_breakdown_matches_honestdid_with_exact_quantile"
+ },
+ "cardinality_match": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The optimal match size is an integer and is equal in every cell; each side's set satisfies the other's constraints.",
+  "evidence": "tests/reference_parity/test_cardinality_match_designmatch_parity.py::test_optimal_size_equals_cardmatch"
+ },
+ "cate_eval": {
+  "kind": "stochastic",
+  "worst": 0.026,
+  "reason": "grf's standard error is a half-sample bootstrap; ours is analytic. The point estimates and the TOC curve, which are deterministic, agree to 1e-14.",
+  "evidence": "tests/reference_parity/test_ml_causal_R_parity.py::test_rate_point_and_toc_match_grf"
+ },
+ "causal_discovery": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Graphs are compared for equality, mark by mark.",
+  "evidence": "tests/reference_parity/test_article_alias_reference_parity.py::test_causal_discovery_pc_is_pcalgs_cpdag"
+ },
+ "causal_dqn": {
+  "kind": "within",
+  "worst": 1.4e-15,
+  "reason": "State values, action values and the policy equal MDPtoolbox's.",
+  "evidence": "tests/reference_parity/test_causal_rl_core_parity.py::test_causal_dqn_converges_to_the_mdptoolbox_solution"
+ },
+ "cbps": {
+  "kind": "reference_numerics",
+  "worst": 4.8,
+  "reason": "CBPS leaves optim() before its criterion is stationary, far from it for the over-identified ATT (coefficients up to 476% away). The same package with the optimiser run to convergence returns our coefficients, weights and effects (exact 2e-14, over-identified 3e-7), ATT included.",
+  "evidence": "tests/reference_parity/test_cbps_R_parity.py::test_matches_cbps_when_its_optimiser_converges"
+ },
+ "cohort_anchored_event_study": {
+  "kind": "stochastic",
+  "worst": 0.04,
+  "reason": "The standard error is a bootstrap and did's is analytic. The event-time estimates and the headline, which are deterministic, agree to 4e-15.",
+  "evidence": "tests/reference_parity/test_cohort_anchored_parity.py::test_event_time_estimates_match_did_aggte_dynamic"
+ },
+ "conditional_density": {
+  "kind": "reference_numerics",
+  "worst": 5.4e-05,
+  "reason": "sl3 evaluates its kernel density by linear interpolation in density()'s 512 points; ours is the exact kernel sum. Our errors put through that grid give sl3's numbers to 1e-9. The hazard method agrees to 1e-9.",
+  "evidence": "tests/reference_parity/test_tmle_shift_parity.py::test_location_scale_density_on_sl3s_grid"
+ },
+ "conditional_lr_ci": {
+  "kind": "within",
+  "worst": 1.5e-07,
+  "reason": "The endpoints of the integrated conditional likelihood-ratio set equal ivmodel's.",
+  "evidence": "tests/reference_parity/test_weakiv_meta_parity.py::test_clr_confidence_set_matches_ivmodel_exactly"
+ },
+ "cv_folds": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Row sets are compared for equality.",
+  "evidence": "tests/test_cv_folds.py::test_fixed_schemes_equal_origami"
+ },
+ "dag": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Adjustment sets, independencies, instruments and d-separation answers are compared for equality.",
+  "evidence": "tests/reference_parity/test_dag_dagitty_parity.py::test_d_separation_statements_are_dagittys"
+ },
+ "did_few_treated": {
+  "kind": "within",
+  "worst": 6.4e-08,
+  "reason": "The coefficient and the placebo draws equal the authors' code, which stores them as floats; the Ferman-Pinto pieces agree to 1e-12.",
+  "evidence": "tests/reference_parity/test_did_few_treated_conley_taber_Stata.py::test_placebo_draws_match_conley_taber_code"
+ },
+ "didregress": {
+  "kind": "reference_numerics",
+  "worst": 3e-06,
+  "reason": "Everything agrees to 1e-9 except estat ptrends, which puts the trend on raw years near 2005. The same regression run in Stata with centred time gives our statistic to 1e-10.",
+  "evidence": "tests/reference_parity/test_didregress_stata.py::test_atet_and_tests_match_stata"
+ },
+ "discos": {
+  "kind": "reference_numerics",
+  "worst": 1.6e-06,
+  "reason": "DiSCo's mixture weights come from the first-order solver SCS; the exact simplex solution (GLPK) equals ours to 1e-12 and has a lower objective. Quantile weights and counterfactuals agree to 1e-10.",
+  "evidence": "tests/reference_parity/test_did_synth_synthvar_parity.py::test_discos_mixture_matches_glpk_and_disco"
+ },
+ "dist_iv": {
+  "kind": "convention",
+  "worst": 1e-12,
+  "reason": "For the unconditional effects ivqte inverts the complier distribution functions at the first order statistic that reaches the quantile, the default at their monotone rearrangement. method='aai' equals ivqte to 1e-9 without a switch.",
+  "evidence": "tests/reference_parity/test_beyond_average_late_ivqte_parity.py::test_ivqte_convention_reproduces_stata",
+  "switch": "convention='ivqte'"
+ },
+ "dml_sensitivity": {
+  "kind": "reference_numerics",
+  "worst": 0.0033,
+  "reason": "Only RVa differs: doubleml attaches each bound's standard error to the other bound (finite differences give our sign). With the two exchanged our search returns its RVa to 1e-6; bias, bounds and RV agree to 1e-7.",
+  "evidence": "tests/external_parity/test_dml_sensitivity_parity.py::test_rva_equals_doublemls_once_the_standard_errors_are_exchanged"
+ },
+ "ebalance": {
+  "kind": "within",
+  "worst": 3.2e-07,
+  "reason": "The ATT and the weights equal ebal's, whose dual stops at a relative moment gap near 1e-7.",
+  "evidence": "tests/reference_parity/test_matching_r_parity.py::TestEntropyBalancing::test_ebalance_matches_r"
+ },
+ "fci": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Partial ancestral graphs are compared for equality, mark by mark.",
+  "evidence": "tests/reference_parity/test_fci_pcalg_parity.py::test_pag_equals_pcalg_fci"
+ },
+ "genmatch": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "The weight matrix comes from a genetic search on both sides. At a given weight matrix the assignment is equal and the effect with tied controls pooled agrees to 1e-10.",
+  "evidence": "tests/reference_parity/test_matching_r_parity.py::TestGenMatchKernel::test_effect_at_a_fixed_w_equals_match_with_ties_pooled"
+ },
+ "ges": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Essential graphs are compared for equality, edge by edge.",
+  "evidence": "tests/reference_parity/test_ges_pcalg_parity.py::test_ges_matches_pcalg_on_every_graph"
+ },
+ "gpscore": {
+  "kind": "reference_numerics",
+  "worst": 0.002,
+  "reason": "gpscore calls lnskew0 and bcskew0, which stop once |skewness| < 0.001. With zero(1e-11) its scores equal ours to 5e-7; without a transform they agree to single precision.",
+  "evidence": "tests/reference_parity/test_gps_hirano_imbens_parity.py::test_zero_skewness_scores_when_stata_converges"
+ },
+ "hal_tmle": {
+  "kind": "reference_numerics",
+  "worst": 5.7e-07,
+  "reason": "glmnet stops its lasso short of the optimum (score condition 2.5e-9 against 1e-16 for ours). The TMLE estimates, standard errors and intervals agree to 1.4e-8.",
+  "evidence": "tests/reference_parity/test_hal_tmle_R_parity.py::test_glmnet_stops_short_of_the_lasso_optimum"
+ },
+ "honest_did_from_moments": {
+  "kind": "reference_numerics",
+  "worst": 0.0047,
+  "reason": "HonestDiD's smoothness interval uses a folded-normal quantile from 1e6 draws and two optimisers stopped early. With the quantile exact and both converged it equals ours to 1e-6, or is longer than ours. Relative-magnitude sets agree to 1e-10.",
+  "evidence": "tests/reference_parity/test_honest_did_converged_R_parity.py::test_flci_equals_honestdid_run_to_convergence"
+ },
+ "honest_did_from_result": {
+  "kind": "reference_numerics",
+  "worst": 0.0047,
+  "reason": "Same program as honest_did_from_moments: the gap is HonestDiD's simulated quantile and early-stopped optimisers.",
+  "evidence": "tests/reference_parity/test_honest_did_converged_R_parity.py::test_flci_equals_honestdid_run_to_convergence"
+ },
+ "ivmte_bounds": {
+  "kind": "convention",
+  "worst": 0.0023,
+  "reason": "Shape restrictions are imposed on a grid of u, and the two programs use different grids; this matters from cubic MTRs on. On fine grids on both sides the bounds agree to 1e-6; the other 43 cases agree to 1e-8 as they are.",
+  "evidence": "tests/reference_parity/test_ivmte_bounds_R_parity.py::test_cubic_mtrs_agree_on_a_fine_shape_grid",
+  "switch": "shape_grid=2001"
+ },
+ "lingam": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The causal order is a permutation and is equal on every data set.",
+  "evidence": "tests/reference_parity/test_lingam_package_parity.py::test_causal_order_is_the_packages"
+ },
+ "local_iv": {
+  "kind": "reference_numerics",
+  "worst": 3.1e-05,
+  "reason": "mtefe runs its first stage at Stata's default tolerance and stores the evaluation grid of the semiparametric curve as float. With both put into our code everything agrees to 1e-9.",
+  "evidence": "tests/reference_parity/test_local_iv_parity.py::test_the_gap_is_statas_first_stage_and_its_single_precision_grid"
+ },
+ "mte": {
+  "kind": "reference_numerics",
+  "worst": 3.5e-05,
+  "reason": "mtefe fits its logit at Stata's default tolerance, 1e-7 short of the maximum, and the cubic basis magnifies it. Given Stata's own first-stage coefficients every logit row agrees to 1e-8.",
+  "evidence": "tests/reference_parity/test_mte_mtefe_parity.py::test_logit_rows_agree_given_statas_first_stage"
+ },
+ "nonlinear_icp": {
+  "kind": "reference_numerics",
+  "worst": 0.00017,
+  "reason": "mgcv's Newton search stops on a flat GCV score. With mgcv at conv.tol = 1e-13 (and at the lower of two minima in one subset) residual sums of squares and p-values agree to 2e-7.",
+  "evidence": "tests/reference_parity/test_nonlinear_icp_r_parity.py::test_levene_wilcoxon_pvalues_equal_the_package_on_converged_fits"
+ },
+ "power_did": {
+  "kind": "convention",
+  "worst": null,
+  "reason": "pc_dd_analytic uses Student-t quantiles with n degrees of freedom and one rejection region, the default the normal and both tails. It prints four decimals, and ours rounded to four are equal.",
+  "evidence": "tests/reference_parity/test_design2_power_parity.py::test_power_did_t_is_pc_dd_analytic_power",
+  "switch": "test='t'"
+ },
+ "power_logistic": {
+  "kind": "within",
+  "worst": 3.7e-07,
+  "reason": "Power and sample size equal WebPower's; the remainder is integrate() and uniroot() at their default tolerances.",
+  "evidence": "tests/reference_parity/test_power_logistic_parity.py::test_power_and_sample_size_match_webpower"
+ },
+ "identify_transport": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The answer is identified or not, equal on every diagram.",
+  "evidence": "tests/reference_parity/test_dec20_graph2_parity.py::test_identify_transport_agrees_with_dosearch_on_every_diagram"
+ },
+ "bauer_sinning": {
+  "kind": "within",
+  "worst": 2.8e-07,
+  "reason": "Logit terms equal mvdcmp's to 1e-9; the probit terms carry Stata's default probit tolerance.",
+  "evidence": "tests/reference_parity/test_decomp_R_parity.py::test_bauer_sinning_probit_is_aligned_with_mvdcmp"
+ },
+ "disparity_decompose": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "method='smi' simulates the remaining disparity on both sides and is compared by equivalence test. method='pocr', which has no simulation, agrees to 4e-15.",
+  "evidence": "tests/reference_parity/test_dec22_disparity_parity.py::test_pocr_matches_causal_decomp"
+ },
+ "fairlie": {
+  "kind": "reference_numerics",
+  "worst": 1.6e-06,
+  "reason": "Standard errors differ through Stata's default logit tolerance; with the logit and probit tightly converged contributions and standard errors agree to 1e-12.",
+  "evidence": "tests/reference_parity/test_decomp_qte_parity.py::test_fairlie_matches_stata"
+ },
+ "rifreg": {
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "The quantile, the bandwidth of the density and the treatment of ties are each program's own choice; the default is no other program's. One argument reproduces each: 'rifhdreg' (Stata), 'rifreg' and 'dineq' (R). The other statistics need no switch.",
+  "evidence": "tests/reference_parity/test_scope_decomposition_parity.py::test_rifreg_quantiles_equal_stata",
+  "switch": "quantile_convention='rifhdreg'"
+ },
+ "yun_nonlinear": {
+  "kind": "within",
+  "worst": 2.8e-07,
+  "reason": "Logit terms equal mvdcmp's to 1e-9; the probit terms carry Stata's default probit tolerance. GeneralOaxaca's glm stops at 1e-8.",
+  "evidence": "tests/reference_parity/test_nonpar1_decomp_parity.py::test_yun_nonlinear_matches_mvdcmp"
+ },
+ "grapple": {
+  "kind": "reference_numerics",
+  "worst": 0.001,
+  "reason": "GRAPPLE stops optim, uniroot and integrate at their default tolerances. With tight versions of those routines it returns our estimates to 1e-12.",
+  "evidence": "tests/reference_parity/test_misc_sens_R_parity.py::test_grapple_equals_grapple_when_its_routines_converge"
+ },
+ "mr_clust": {
+  "kind": "within",
+  "worst": 3e-08,
+  "reason": "BIC path, cluster means and assignments equal mrclust's wherever both reach the same optimum.",
+  "evidence": "tests/reference_parity/test_mr_clust_mrclust_parity.py::test_selected_fit_equals_mrclust_on_three_groups"
+ },
+ "mr_lap": {
+  "kind": "reference_numerics",
+  "worst": 4.4e-06,
+  "reason": "MRlap's optimiser stops short of the root of the polygenicity equation, which ours solves to 1e-12. At MRlap's polygenicity the corrected effect agrees to 1e-12. The bootstrap standard error is random on both sides.",
+  "evidence": "tests/reference_parity/test_mr_lap_mrlap_parity.py::test_corrected_effect_given_mrlap_architecture"
+ },
+ "mr_raps": {
+  "kind": "reference_numerics",
+  "worst": 0.0015,
+  "reason": "mr.raps stops uniroot at its default tolerance and integrate at 1.2e-4. With tight versions of both it returns our robust fits to 1e-12.",
+  "evidence": "tests/reference_parity/test_mr_R_parity.py::test_raps_robust_equals_mr_raps_when_its_routines_converge"
+ }
+}

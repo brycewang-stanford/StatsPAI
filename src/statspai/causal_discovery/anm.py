@@ -90,17 +90,22 @@ def _predict(
     return np.asarray(B @ np.linalg.lstsq(A, y, rcond=None)[0])
 
 
-def _independence(u: np.ndarray, V: np.ndarray, test: str) -> Tuple[float, float]:
+def _independence(
+    u: np.ndarray, V: np.ndarray, test: str, hsic_rule: str = "dhsic"
+) -> Tuple[float, float]:
     """Statistic and p-value of ``u`` independent of the columns of ``V``."""
     u = u.reshape(-1, 1)
     if test == "kci":
         return _k.kci_marginal(V, u)
+    lingam = hsic_rule == "lingam"
+    bandwidth = _k.median_bandwidth_lingam if lingam else _k.median_bandwidth
     kernels = []
     for M in (u, V):
         D2 = _k.squared_distances(M)
-        kernels.append(np.exp(-D2 / (2.0 * _k.median_bandwidth(D2) ** 2)))
+        kernels.append(np.exp(-D2 / (2.0 * bandwidth(D2) ** 2)))
     stat = len(u) * _k.hsic_statistic(kernels)
-    return stat, _k.gamma_pvalue(stat, *_k.hsic_gamma_moments(kernels))
+    moments = _k.hsic_gamma_moments_pairs if lingam else _k.hsic_gamma_moments
+    return stat, _k.gamma_pvalue(stat, *moments(kernels))
 
 
 def _complete(data: pd.DataFrame, names: Sequence[str], function: str) -> np.ndarray:
@@ -429,6 +434,7 @@ def resit(
     alpha: float = 0.05,
     regressor: Union[Literal["gp", "spline", "linear"], Any] = "gp",
     test: Literal["hsic", "kci"] = "hsic",
+    hsic_rule: Literal["dhsic", "lingam"] = "dhsic",
 ) -> RESITResult:
     """
     Learn a directed graph under a nonlinear additive-noise model (RESIT).
@@ -457,6 +463,13 @@ def resit(
         additive in them, ``'gp'`` is not restricted.
     test : {'hsic', 'kci'}, default 'hsic'
         Independence test of residual and regressors.
+    hsic_rule : {'dhsic', 'lingam'}, default 'dhsic'
+        Finite-sample details of ``test="hsic"``. ``'dhsic'`` is the test of
+        :func:`sp.hsic_test` and R's ``dHSIC``. ``'lingam'`` is that of the
+        Python package ``lingam``: the median distance behind the
+        bandwidth comes from the first 100 rows with the two middle values
+        averaged, and the null moments leave the kernel diagonals out.
+        P-values differ by order ``1 / n``.
 
     Returns
     -------
@@ -493,6 +506,11 @@ def resit(
             f"resit: test={test!r} is not 'hsic' or 'kci'.",
             recovery_hint="Use test='hsic'.",
         )
+    if hsic_rule not in ("dhsic", "lingam"):
+        raise MethodIncompatibility(
+            f"resit: hsic_rule={hsic_rule!r} is not 'dhsic' or 'lingam'.",
+            recovery_hint="Use hsic_rule='dhsic'.",
+        )
     names = list(variables) if variables is not None else numeric_columns(data)
     check_columns(data, {"variables": names}, function="sp.resit")
     if len(names) < 2 or len(set(names)) < len(names):
@@ -516,7 +534,7 @@ def resit(
         scores = []
         for j in left:
             rest = [i for i in left if i != j]
-            stat, p = _independence(residual(j, rest), Z[:, rest], test)
+            stat, p = _independence(residual(j, rest), Z[:, rest], test, hsic_rule)
             scores.append((stat, p))
         sink = left[_least_dependent(scores, test)]
         left.remove(sink)
@@ -530,11 +548,13 @@ def resit(
         before = list(parents[j])
         for k in before:
             keep_out = [i for i in parents[j] if i != k]
-            stat, p = _independence(residual(j, keep_out), Z[:, before], test)
+            stat, p = _independence(
+                residual(j, keep_out), Z[:, before], test, hsic_rule
+            )
             if p > alpha:
                 parents[j].remove(k)
             tests.append((names[k], names[j], stat, p, p <= alpha))
-        stat, p = _independence(residual(j, parents[j]), Z[:, before], test)
+        stat, p = _independence(residual(j, parents[j]), Z[:, before], test, hsic_rule)
         final.append((names[j], stat, p))
     A = np.zeros((d, d), dtype=int)
     for j, ps in parents.items():
@@ -552,6 +572,7 @@ def resit(
         model_info={
             "regressor": regressor if isinstance(regressor, str) else repr(regressor),
             "test": test,
+            "hsic_rule": hsic_rule if test == "hsic" else None,
         },
     )
 

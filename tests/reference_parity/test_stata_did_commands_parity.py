@@ -8,10 +8,9 @@ things at once: the line is translated to the right call, and the call
 computes Stata's number.
 
 Tolerances. Regression-only estimators agree to rounding (1e-9). Estimators
-with a logit or tilting propensity score inherit the stopping rule of the
-optimiser on each side: Stata's ``logit`` stops at its default ``tolerance``
-while StatsPAI iterates to machine precision, which moves the estimate in
-about the seventh digit, so those are held to 1e-5 (measured: at most 2e-6).
+with a logit or tilting propensity score are held to 1e-7; the largest gap
+measured is 4e-8, in the ``drimp`` standard errors, and the ``dripw`` cells
+agree to 1e-12.
 """
 
 from __future__ import annotations
@@ -27,11 +26,23 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    callaway_santanna=None,
+    aggte=None,
+    drdid=None,
+    gardner_did=None,
+    etwfe=None,
+    etwfe_emfx=None,
+)
+
 _FIX = Path(__file__).parent / "_fixtures"
 _REF = json.loads((_FIX / "did_commands_Stata.json").read_text(encoding="utf-8"))
 
 RTOL_REG = 1e-9
-RTOL_PS = 1e-5
+RTOL_PS = 1e-7
 
 _TWO = "if (g == 2004 | g == 0) & (year == 2003 | year == 2005)"
 

@@ -259,14 +259,14 @@ def _id(row):
 )
 def test_power_did_t_is_pc_dd_analytic_power(row):
     """``pc_dd_analytic, n() mde() pre() post() p() sd() ar1()``. pcpanel
-    prints four decimals, so the comparison is absolute at half a unit of
-    the last one. It uses Student-t quantiles with n degrees of freedom and
+    prints four decimals, so our number is rounded to four before the
+    comparison, which is then an equality. It uses Student-t quantiles with n degrees of freedom and
     one rejection region: ``test='t'``. The default ``test='z'`` has the
     same standard error and is larger by the normal-for-t difference."""
     _, n, mde, power, *design = row
     kw = _did_kwargs(*design)
     got = sp.power_did(n, mde, test="t", **kw).power
-    assert got == pytest.approx(power, abs=5.1e-5)
+    assert round(float(got), 4) == power
     assert sp.power("did", n=n, effect_size=mde, test="t", **kw).power == got
     # the default: same standard error, normal quantiles, both tails
     z = float(sp.power_did(n, mde, **kw).power)
@@ -282,7 +282,7 @@ def test_power_did_t_is_pc_dd_analytic_power(row):
 def test_power_did_t_is_pc_dd_analytic_mde(row):
     _, n, mde, power, *design = row
     got = sp.power("did", n=n, power=power, test="t", **_did_kwargs(*design))
-    assert got.effect_size == pytest.approx(mde, abs=5.1e-5)
+    assert round(float(got.effect_size), 4) == mde
 
 
 @pytest.mark.parametrize("row", [r for r in PCPANEL if r[0] == "n"], ids=_id)
@@ -315,7 +315,7 @@ def test_pc_dd_analytic_without_serial_correlation_changes_degrees_of_freedom():
         se = np.sqrt(variance * (1 / pre + 1 / post) / (p * (1 - p) * n))
         df = n * periods - n - periods
         want = stats.t.cdf(mde / se - stats.t.ppf(0.975, df), df)
-        assert want == pytest.approx(power, abs=5.1e-5)
+        assert round(float(want), 4) == power
         # ours at rho = 0 has that standard error: recover it from the power
         kw = _did_kwargs(p, pre, post, variance, 0.0)
         got = float(sp.power_did(n, mde, test="t", **kw).power)
@@ -337,7 +337,7 @@ def test_pc_dd_analytic_negative_ar1_is_not_an_ar1_process():
         signed = np.where(lag == 0, 1.0, -np.abs(ar1) ** lag)
         se = np.sqrt(variance * (c @ signed @ c) / (p * (1 - p) * n))
         want = stats.t.cdf(mde / se - stats.t.ppf(0.975, n), n)
-        assert want == pytest.approx(power, abs=5.1e-5)
+        assert round(float(want), 4) == power
         ours = sp.power_did(
             n, mde, test="t", **_did_kwargs(p, pre, post, variance, ar1)
         ).power

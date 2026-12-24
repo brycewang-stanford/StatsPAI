@@ -34,6 +34,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 _FIXTURES = Path(__file__).parent / "_fixtures"
 _PANEL = _FIXTURES / "cs_weighted_panel.csv"
 _REFERENCE = _FIXTURES / "cs_weighted_reference.csv"

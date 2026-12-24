@@ -25,6 +25,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import clusters, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(sun_abraham=clusters("i", "id", "unit"), did_multiplegt_dyn=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 RTOL = 1e-6
 

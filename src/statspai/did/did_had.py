@@ -271,10 +271,15 @@ def did_had(
     alpha : float, default 0.05
         1 − α confidence level.
     dynamic : bool, default False
-        Scale effect ℓ by the average **cumulative** dose from F to
-        ``F-1+ℓ`` instead of the dose at ``F-1+ℓ``. The current-dose
+        Divide effect ℓ by the average **cumulative** dose from F to
+        ``F-1+ℓ`` instead of the average dose at ``F-1+ℓ``. The current-dose
         normalization is right under a static model, the cumulative one
-        under a dynamic model where past treatment still matters.
+        under a dynamic model where past treatment still matters. The local
+        polynomial runs on the dose at ``F-1+ℓ`` either way.
+
+        .. versionchanged:: 1.62.0
+           The polynomial ran on the cumulative dose too, which gives other
+           numbers when a group's dose changes over time.
     yatchew : bool, default False
         Report the Yatchew differencing test alongside each horizon.
         Effects are tested for **linearity** in the dose (order 1),
@@ -288,8 +293,13 @@ def did_had(
         nonparametric machinery is doing real work.
     trends_lin : bool, default False
         Allow group-specific linear trends, estimated from each group's
-        ``F-2`` to ``F-1`` evolution and subtracted. Costs one placebo,
-        and needs at least three pre-treat periods.
+        ``F-2`` to ``F-1`` evolution and subtracted. That evolution cannot
+        be tested, so placebo ℓ compares ``F-1`` with ``F-2-ℓ`` and one
+        placebo fewer is available. Needs at least two pre-treat periods.
+
+        .. versionchanged:: 1.62.0
+           Placebo ℓ compared ``F-1`` with ``F-1-ℓ``, so that placebo 1 was
+           zero by construction.
 
     Returns
     -------
@@ -363,7 +373,7 @@ def did_had(
     if trends_lin:
         if f_idx < 2:
             raise ValueError(
-                "trends_lin needs at least three pre-treat periods so "
+                "trends_lin needs at least two pre-treat periods so "
                 "each group's F-2 to F-1 evolution can proxy its trend; "
                 f"adoption at {f_period} leaves too few."
             )
@@ -412,20 +422,22 @@ def did_had(
                 dy = dy - h_rel * lin_trend
         else:
             k = -h_rel
-            t_idx = f_idx - 1 - k  # period F-1-l
-            dy = y_mat[:, t_idx] - base
+            # With trends_lin the change from F-2 to F-1 is spent on the
+            # trend, so placebo l looks l + 1 periods back.
+            back = k if lin_trend is None else k + 1
+            dy = y_mat[:, f_idx - 1 - back] - base  # period F-1-l
             if lin_trend is not None:
-                dy = dy + k * lin_trend
+                dy = dy + back * lin_trend
             # The placebo carries the dose of the SYMMETRIC post period,
             # so it asks the same question of the pre-period evolution.
             t_idx = f_idx + k - 1
 
-        if dynamic:
-            dose = d_mat[:, f_idx : t_idx + 1].sum(axis=1)
-        else:
-            dose = d_mat[:, t_idx]
+        # dynamic= changes the denominator only: the local polynomial runs on
+        # the dose of the period either way, as in did_had.
+        dose = d_mat[:, t_idx]
+        scale = d_mat[:, f_idx : t_idx + 1].sum(axis=1) if dynamic else dose
 
-        ok = np.isfinite(dy) & np.isfinite(dose)
+        ok = np.isfinite(dy) & np.isfinite(dose) & np.isfinite(scale)
         dy_k, dose_k = dy[ok], dose[ok]
         if dy_k.size < 5:
             raise ValueError(
@@ -433,8 +445,8 @@ def did_had(
                 "outcome evolution and a dose; too few to fit."
             )
 
-        mean_dose = float(dose_k.mean())
-        if abs(mean_dose) <= 1e-12 * float(np.abs(dose_k).max()):
+        mean_dose = float(scale[ok].mean())
+        if abs(mean_dose) <= 1e-12 * float(np.abs(scale[ok]).max()):
             raise ValueError(
                 f"horizon {h_rel}: the average dose is {mean_dose:.3g}, so "
                 "the effect per unit of treatment is not identified — "

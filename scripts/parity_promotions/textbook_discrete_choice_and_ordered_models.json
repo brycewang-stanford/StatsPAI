@@ -60,7 +60,7 @@
       "VGAM": "1.1.14",
       "R": "4.5.2"
     },
-    "tolerance": "cumulative models: coefficients and standard errors 1e-6 rel, log-likelihood 1e-11 rel (cauchit against clm 2e-5 and 1e-5); stopping and continuation ratios against the stacked binary regression 1e-9 rel; VGAM coefficients 1e-6 rel (cloglog 5e-6)",
+    "tolerance": "cumulative models: coefficients and standard errors 1e-6 rel, log-likelihood 1e-11 rel (cauchit against clm 2e-5 and 1e-5: clm's fit is off the Cauchy likelihood, shown by a test); stopping and continuation ratios against the stacked binary regression 1e-9 rel; VGAM coefficients 1e-6 rel (cloglog 1e-8)",
     "sides": [
       "py",
       "R",
@@ -80,7 +80,7 @@
       "R": "4.5.2",
       "mlogit": "2.0.0"
     },
-    "tolerance": "with n_points=40: coefficients 1e-5 rel, log-likelihood 1e-12 rel",
+    "tolerance": "with n_points=40 and vce='opg': coefficients and standard errors 1e-6 rel (observed 3.5e-7), log-likelihood 1e-12 rel",
     "sides": [
       "py",
       "R"
@@ -98,7 +98,7 @@
       "R": "4.5.2",
       "mlogit": "2.0.0"
     },
-    "tolerance": "statistic 1e-5 rel or better",
+    "tolerance": "statistic 1e-6 rel or better",
     "sides": [
       "py",
       "R"
@@ -115,7 +115,7 @@
     "reference_versions": {
       "Stata": "18.0 MP"
     },
-    "tolerance": "biprobit 1e-5 rel; three equations on the same uniform draws: log-likelihood 1e-12, coefficients 1e-6, standard errors 1e-5 rel; mvprobit with its own 400 draws 0.08 standard errors",
+    "tolerance": "biprobit 1e-6 rel; three equations on the same uniform draws: log-likelihood 1e-12, coefficients and standard errors 1e-6 rel; mvprobit with its own 400 draws 0.08 standard errors",
     "sides": [
       "py",
       "Stata"
@@ -152,7 +152,7 @@
       "R": "4.5.2",
       "WebPower": "0.9.5"
     },
-    "tolerance": "power 1e-12 rel (Bernoulli), 1e-6 rel (other predictors); sample size 1e-5 rel",
+    "tolerance": "power 1e-12 rel (Bernoulli), 1e-6 rel (other predictors); sample size 1e-6 rel (observed 1.7e-8)",
     "sides": [
       "py",
       "R"

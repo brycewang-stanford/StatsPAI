@@ -7,6 +7,9 @@
 * and quantity) and event_study_returns_Stata_ar.csv (the abnormal returns
 * of the market model, one column per security).
 clear all
+* estudy creates its working variables in the default storage type; in single
+* precision its CARs carry six digits
+set type double
 set more off
 import delimited using "event_study_events.csv", clear case(preserve) varnames(1) stringcols(_all)
 gen double evd = date(event_date, "YMD")

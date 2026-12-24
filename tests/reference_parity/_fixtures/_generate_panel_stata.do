@@ -17,9 +17,8 @@
 *    conditional FE logit, where the constant is differenced out, and wrong
 *    for RE, where it is a parameter. Both estimates and the log-likelihood
 *    are recorded so the test can check convergence rather than a single
-*    tolerance: StatsPAI integrates with non-adaptive Gauss-Hermite while
-*    Stata's default is adaptive, so agreement improves with n_quadrature
-*    and that improvement is the evidence the likelihood is right.
+*    tolerance: the rule is the same mean-variance adaptive one, and at 60
+*    nodes both sides have the likelihood to rounding.
 *
 * Data comes from the committed CSV so both sides read the same bytes.
 * ---------------------------------------------------------------------------
@@ -48,27 +47,27 @@ file write `fh' `"    "x1": "' %21.16e (_b[x1]) `","' _n
 file write `fh' `"    "se_x1": "' %21.16e (_se[x1]) _n
 file write `fh' `"  },"' _n
 
-quietly xtlogit ybin x1 x2, re
-file write `fh' `"  "xtlogit_re": {"' _n
-file write `fh' `"    "x1": "' %21.16e (_b[x1]) `","' _n
-file write `fh' `"    "x2": "' %21.16e (_b[x2]) `","' _n
-file write `fh' `"    "cons": "' %21.16e (_b[_cons]) `","' _n
-file write `fh' `"    "se_x1": "' %21.16e (_se[x1]) `","' _n
-file write `fh' `"    "sigma_u": "' %21.16e (e(sigma_u)) `","' _n
-file write `fh' `"    "rho": "' %21.16e (e(rho)) `","' _n
-file write `fh' `"    "ll": "' %21.16e (e(ll)) _n
-file write `fh' `"  },"' _n
-
-quietly xtprobit ybin x1 x2, re
-file write `fh' `"  "xtprobit_re": {"' _n
-file write `fh' `"    "x1": "' %21.16e (_b[x1]) `","' _n
-file write `fh' `"    "x2": "' %21.16e (_b[x2]) `","' _n
-file write `fh' `"    "cons": "' %21.16e (_b[_cons]) `","' _n
-file write `fh' `"    "se_x1": "' %21.16e (_se[x1]) `","' _n
-file write `fh' `"    "sigma_u": "' %21.16e (e(sigma_u)) `","' _n
-file write `fh' `"    "rho": "' %21.16e (e(rho)) `","' _n
-file write `fh' `"    "ll": "' %21.16e (e(ll)) _n
-file write `fh' `"  },"' _n
+* 12 adaptive nodes (the default) and 60, both run to convergence: the default
+* nrtolerance(1e-5) leaves up to 2e-6 in sigma_u
+foreach cmd in logit probit {
+    foreach q in 12 60 {
+        quietly xt`cmd' ybin x1 x2, re intpoints(`q') nrtolerance(1e-13) tolerance(1e-13)
+        local key = cond(`q' == 12, "xt`cmd'_re", "xt`cmd'_re_q`q'")
+        file write `fh' `"  "`key'": {"' _n
+        file write `fh' `"    "x1": "' %21.16e (_b[x1]) `","' _n
+        file write `fh' `"    "x2": "' %21.16e (_b[x2]) `","' _n
+        file write `fh' `"    "cons": "' %21.16e (_b[_cons]) `","' _n
+        file write `fh' `"    "se_x1": "' %21.16e (_se[x1]) `","' _n
+        file write `fh' `"    "se_x2": "' %21.16e (_se[x2]) `","' _n
+        file write `fh' `"    "se_cons": "' %21.16e (_se[_cons]) `","' _n
+        file write `fh' `"    "lnsig2u": "' %21.16e (_b[/lnsig2u]) `","' _n
+        file write `fh' `"    "se_lnsig2u": "' %21.16e (_se[/lnsig2u]) `","' _n
+        file write `fh' `"    "sigma_u": "' %21.16e (e(sigma_u)) `","' _n
+        file write `fh' `"    "rho": "' %21.16e (e(rho)) `","' _n
+        file write `fh' `"    "ll": "' %21.16e (e(ll)) _n
+        file write `fh' `"  },"' _n
+    }
+}
 
 file write `fh' `"  "_meta": {"' _n
 file write `fh' `"    "stata_version": "' `"""' "`c(stata_version)'" `"""' `","' _n

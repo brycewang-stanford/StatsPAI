@@ -463,7 +463,11 @@ class ArmaRegression:
                     H[i, j] = H[j, i] = tot / (4 * h[i] * h[j])
             return H
 
-        H = (4.0 * hessian(0.5) - hessian(1.0)) / 3.0
+        levels = [hessian(2.0), hessian(1.0), hessian(0.5)]
+        a, b = ((4.0 * levels[i + 1] - levels[i]) / 3.0 for i in range(2))
+        H = (16.0 * b - a) / 15.0
+        if not np.isfinite(H).all():  # the wide step leaves the valid region
+            H = b
         if not np.isfinite(H).all():
             return np.full((k, k), np.nan)
         d = 1.0 / np.sqrt(np.maximum(np.abs(np.diag(H)), 1e-300))

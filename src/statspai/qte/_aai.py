@@ -99,6 +99,46 @@ def aai_covariances(
     return np.array(out)
 
 
+def ivqte_covariances(
+    Y: np.ndarray,
+    Z: np.ndarray,
+    D: np.ndarray,
+    W: np.ndarray,
+    X1: np.ndarray,
+    pi: np.ndarray,
+    kappa: np.ndarray,
+    weights: np.ndarray,
+    coef: np.ndarray,
+    taus: np.ndarray,
+) -> np.ndarray:
+    """The variance of Abadie, Angrist and Imbens (2002) as Stata ``ivqte,
+    aai variance`` evaluates it.
+
+    ``psi = kappa m + H(X) (Z - pi)``, ``H(X) = E(m dkappa/dpi | X)``, with
+    ``H`` the least-squares fit on the covariates. The density in ``J`` has a
+    biweight kernel of half-width ``sd(u) N^(-1/5)``. Everything runs over the
+    ``N`` rows with a positive projected weight. The article leaves the kernel,
+    the width and those rows open; they were read off ``e(V)`` for weights and
+    scores chosen by us, where they reproduce it to 1e-14.
+    """
+    keep = weights > 0
+    Y, Z, D, W, X1, pi = (a[keep] for a in (Y, Z, D, W, X1, pi))
+    kappa, weights = kappa[keep], weights[keep]
+    slope = -D * (1.0 - Z) / (1.0 - pi) ** 2 + (1.0 - D) * Z / pi**2
+    tiny = 1e-9 * max(1.0, float(np.abs(Y).max()))
+    out = []
+    for b, tau in zip(coef, taus):
+        u = Y - W @ b
+        m = W * (tau - (u < -tiny))[:, None]
+        H = X1 @ np.linalg.lstsq(X1, m * slope[:, None], rcond=None)[0]
+        psi = kappa[:, None] * m + H * (Z - pi)[:, None]
+        h = float(np.std(u, ddof=1)) * len(u) ** -0.2
+        k = 0.9375 * np.maximum(1.0 - (u / h) ** 2, 0.0) ** 2 / h
+        J = np.linalg.inv((W * (weights * k)[:, None]).T @ W)
+        out.append(J @ (psi.T @ psi) @ J.T)
+    return np.array(out)
+
+
 def _sandwich(
     psi: np.ndarray, W: np.ndarray, u: np.ndarray, w: np.ndarray
 ) -> np.ndarray:

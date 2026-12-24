@@ -25,9 +25,10 @@ exactly zero to ln L and are dropped, as Stata does.
 
 estimated over (β, ln r, ln s).
 
-Both are fitted by Newton-Raphson on the analytic score, with the Hessian
-taken as the central-difference Jacobian of that score (accurate to
-~1e-10), and standard errors from its inverse (``vce(oim)``).  The
+Both are fitted by Newton-Raphson on the analytic score and Hessian, with
+standard errors from the inverse Hessian (``vce(oim)``).  A Hessian from
+differences of the score put the standard error of a weakly identified
+constant up to 3e-6 off, by an amount that changed with the platform.  The
 likelihoods are the ones printed in Stata's [XT] ``xtnbreg`` Methods and
 formulas.
 """
@@ -129,21 +130,65 @@ def re_score(
     return np.concatenate([X.T @ (g * lam), [r * d_r, s * d_s]])
 
 
-def _jacobian(
-    score: Callable[[np.ndarray], np.ndarray], theta: np.ndarray, h: float = 1e-5
-) -> Any:
-    k = theta.size
-    J = np.empty((k, k))
-    for j in range(k):
-        e = np.zeros(k)
-        e[j] = h * max(1.0, abs(theta[j]))
-        J[:, j] = (score(theta + e) - score(theta - e)) / (2.0 * e[j])
-    return 0.5 * (J + J.T)
+def _trigamma(x: Any) -> np.ndarray:
+    return np.asarray(special.polygamma(1, x))
+
+
+def _beta_block(
+    X: Any, lam: Any, y: Any, gidx: Any, n_groups: Any, c: Any, dc: Any
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``d2 lnL / d beta d beta'`` and the group sums of ``lam * x``.
+
+    ``c`` is the group term of the score, ``dc`` its derivative in the group
+    total of ``lam``.
+    """
+    h = special.digamma(lam + y) - special.digamma(lam) + c[gidx]
+    w = lam * h + lam**2 * (_trigamma(lam + y) - _trigamma(lam))
+    S = np.column_stack(
+        [_segment(lam * X[:, j], gidx, n_groups) for j in range(X.shape[1])]
+    )
+    return X.T @ (w[:, None] * X) + S.T @ (dc[:, None] * S), S
+
+
+def fe_hessian(
+    theta: Any, X: Any, y: Any, off: Any, gidx: Any, n_groups: Any
+) -> np.ndarray:
+    lam, Lam, Y, _ = _hhg_parts(theta, X, y, off, gidx, n_groups)
+    c = special.digamma(Lam) - special.digamma(Lam + Y)
+    dc = _trigamma(Lam) - _trigamma(Lam + Y)
+    return _beta_block(X, lam, y, gidx, n_groups, c, dc)[0]
+
+
+def re_hessian(
+    theta: Any, X: Any, y: Any, off: Any, gidx: Any, n_groups: Any
+) -> np.ndarray:
+    k = X.shape[1]
+    r, s = np.exp(theta[k]), np.exp(theta[k + 1])
+    lam, Lam, Y, _ = _hhg_parts(theta[:k], X, y, off, gidx, n_groups)
+    tot = r + s + Lam + Y
+    psi, tri = special.digamma(tot), _trigamma(tot)
+    c, dc = special.digamma(r + Lam) - psi, _trigamma(r + Lam) - tri
+    H = np.empty((k + 2, k + 2))
+    H[:k, :k], S = _beta_block(X, lam, y, gidx, n_groups, c, dc)
+    H[:k, k] = H[k, :k] = r * (S.T @ dc)
+    H[:k, k + 1] = H[k + 1, :k] = -s * (S.T @ tri)
+    d_r = np.sum(special.digamma(r + s) - special.digamma(r) + c)
+    d_s = np.sum(
+        special.digamma(r + s) + special.digamma(s + Y) - special.digamma(s) - psi
+    )
+    both = _trigamma(r + s)
+    H[k, k] = r * d_r + r**2 * np.sum(both - _trigamma(r) + dc)
+    H[k + 1, k + 1] = s * d_s + s**2 * np.sum(
+        both + _trigamma(s + Y) - _trigamma(s) - tri
+    )
+    H[k, k + 1] = H[k + 1, k] = r * s * np.sum(both - tri)
+    return H
 
 
 def _newton(
     loglik: Callable[[np.ndarray], float],
     score: Callable[[np.ndarray], np.ndarray],
+    hessian: Callable[[np.ndarray], np.ndarray],
     theta0: np.ndarray,
     maxiter: int,
     tol: float,
@@ -154,7 +199,7 @@ def _newton(
     it = 0
     for it in range(1, maxiter + 1):
         g = score(theta)
-        H = _jacobian(score, theta)
+        H = hessian(theta)
         # Newton direction on -H.  Where -H is not positive definite (far
         # from the optimum) take the curvature by modulus, moves capped at 1:
         # a plain gradient step crawled, and the random-effects model ran out
@@ -219,7 +264,7 @@ def fit_hhg(
     _, gidx = np.unique(np.asarray(groups)[keep], return_inverse=True)
     n_groups = int(gidx.max()) + 1
 
-    # The start values, the Jacobian steps and the stopping rule are in units
+    # The start values and the stopping rule are in units
     # of the linear predictor, so each covariate is brought to a size near 1.
     s_x = column_scales(X_k)
     X_k = X_k / s_x
@@ -230,16 +275,18 @@ def fit_hhg(
     if model == "fe":
         ll = lambda th: fe_loglik(th, *args)  # noqa: E731
         sc = lambda th: fe_score(th, *args)  # noqa: E731
+        hs = lambda th: fe_hessian(th, *args)  # noqa: E731
         theta0 = np.asarray(beta_start, float)
     elif model == "re":
         ll = lambda th: re_loglik(th, *args)  # noqa: E731
         sc = lambda th: re_score(th, *args)  # noqa: E731
+        hs = lambda th: re_hessian(th, *args)  # noqa: E731
         theta0 = np.concatenate([np.asarray(beta_start, float), [0.0, 0.0]])
     else:  # pragma: no cover - guarded by the caller
         raise ValueError(model)
 
-    theta, f, converged, it, g = _newton(ll, sc, theta0, maxiter, tol)
-    H = _jacobian(sc, theta)
+    theta, f, converged, it, g = _newton(ll, sc, hs, theta0, maxiter, tol)
+    H = hs(theta)
     try:
         vcov = np.linalg.inv(-H)
     except np.linalg.LinAlgError as exc:

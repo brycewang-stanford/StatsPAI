@@ -40,6 +40,9 @@ class _Design:
     cluster: Optional[np.ndarray]
     periods: List[Any]
     n_cat: int
+    #: pool the comparisons as R Rfuzzydid: switchers of both periods, and
+    #: each ratio weighted by its own denominator
+    r_pooling: bool = False
 
 
 @dataclass
@@ -130,6 +133,7 @@ def _did_tc_from_stats(
     want: Sequence[str],
     numerator: bool,
     n_cat: int,
+    r_pooling: bool = False,
 ) -> Tuple[np.ndarray, List[Dict[str, Any]]]:
     """Wald-DID / Wald-TC (or numerators) from atom sums; complex-safe."""
     num = {k: 0.0 for k in want}
@@ -149,7 +153,7 @@ def _did_tc_from_stats(
         dd = mean(post, sd) - mean(pre, sd)
         did_y = dy - (mean(cpost, sy) - mean(cpre, sy))
         did_d = dd - (mean(cpost, sd) - mean(cpre, sd))
-        weight = s * n[post].sum()
+        weight = s * (n[post].sum() + (n[pre].sum() if r_pooling else 0))
         rec = {"did_y": did_y, "did_d": did_d, "dd": dd, "weight": weight}
         if "did" in want:
             num["did"] += weight * did_y
@@ -180,8 +184,9 @@ def _did_tc_from_stats(
                 delta = mean(m1, sy) - mean(m0, sy)
                 corr = corr + (npq / n_pre) * delta
             tc_num = dy - corr
-            num["tc"] += weight * did_d * tc_num / dd
-            den["tc"] += weight * did_d
+            stage = dd if r_pooling else did_d
+            num["tc"] += weight * stage * tc_num / dd
+            den["tc"] += weight * stage
             rec["tc"] = tc_num / dd
             rec["tc_num"] = tc_num
         parts.append(rec)
@@ -256,9 +261,10 @@ def _cic(
         dd = d[post].mean() - d[pre].mean()
         did_d = dd - (d[cpost].mean() - d[cpre].mean())
         cic_num = y[post].mean() - cf
-        weight = s * post.sum()
-        num += weight * did_d * cic_num / dd
-        den += weight * did_d
+        weight = s * (post.sum() + (pre.sum() if des.r_pooling else 0))
+        stage = dd if des.r_pooling else did_d
+        num += weight * stage * cic_num / dd
+        den += weight * stage
         parts.append({"cic": cic_num / dd, "cic_num": cic_num})
     if numerator:
         return parts[0]["cic_num"], parts
@@ -378,7 +384,7 @@ def _did_tc_cov(
         md_pre = m(pre, d, m_d)
         did_y = y[post].mean() - (my_pre + m(cpost, y, m_y) - m(cpre, y, m_y))
         did_d = d[post].mean() - (md_pre + m(cpost, d, m_d) - m(cpre, d, m_d))
-        weight = s * post.sum()
+        weight = s * (post.sum() + (pre.sum() if des.r_pooling else 0))
         rec = {"did_y": did_y, "did_d": did_d, "weight": weight}
         if "did" in want:
             num["did"] += weight * did_y
@@ -410,8 +416,9 @@ def _did_tc_cov(
                 )
                 cf = cf + pq * delta
             tc_num = y[post].mean() - cf.mean()
-            num["tc"] += weight * did_d * tc_num / dd
-            den["tc"] += weight * did_d
+            stage = dd if des.r_pooling else did_d
+            num["tc"] += weight * stage * tc_num / dd
+            den["tc"] += weight * stage
             rec["tc"] = tc_num / dd
             rec["tc_num"] = tc_num
         parts.append(rec)
@@ -461,7 +468,7 @@ def _estimate(
                 atoms = _Atoms(des, rows)
                 n, sy, sd = atoms.stats(des)
                 vals, p = _did_tc_from_stats(
-                    atoms, comps, n, sy, sd, dt, numerator, des.n_cat
+                    atoms, comps, n, sy, sd, dt, numerator, des.n_cat, des.r_pooling
                 )
             else:
                 vals, p = _did_tc_cov(des, rows, comps, dt, numerator, modelx)
@@ -500,7 +507,15 @@ def _analytic_if(
         z = base.copy()
         z[j] += 1j * h
         v, _ = _did_tc_from_stats(
-            atoms, comps, z[:k], z[k : 2 * k], z[2 * k :], want, numerator, des.n_cat
+            atoms,
+            comps,
+            z[:k],
+            z[k : 2 * k],
+            z[2 * k :],
+            want,
+            numerator,
+            des.n_cat,
+            des.r_pooling,
         )
         grad[j] = np.imag(v) / h
     a = atoms.atom_of_row

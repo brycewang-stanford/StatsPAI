@@ -35,10 +35,11 @@ def df():
     [
         # Stata's ml stops at 4e-9 of sigma, which the tails of the normal
         # density magnify (observed 6e-7)
-        ("log", "ln", 2e-6),
-        ("boxcox", "boxcox", 2e-6),
+        ("log", "ln", 1e-6),
+        ("boxcox", "boxcox", 1e-6),
         # the zero-skewness commands stop at a skewness of 3e-5 and 3e-4;
-        # the root here is exact (observed 1.1e-4 and 1.7e-3 in the tails)
+        # the root here is exact (observed 1.1e-4 and 1.7e-3 in the tails;
+        # 5e-7 against the commands run to convergence, next test)
         ("bcskew0", "bcskew0", 2e-4),
         ("lnskew0", "lnskew0", 2e-3),
     ],
@@ -48,6 +49,23 @@ def test_scores(df, transform, name, tol):
     res = sp.gpscore(df, "t", X, transform=transform, cutpoints=[1, 2, 3], gps_blocks=4)
     assert res.sigma == pytest.approx(ref[f"s_{name}"][0], rel=min(tol, 2e-4))
     assert np.asarray(res.gps) == pytest.approx(ref[f"r_{name}"].to_numpy(), rel=tol)
+
+
+@pytest.mark.parametrize("transform, tag", [("bcskew0", "bc"), ("lnskew0", "ln")])
+def test_zero_skewness_scores_when_stata_converges(df, transform, tag):
+    """The whole gap of the two rows above is lnskew0 / bcskew0 stopping at
+    |skewness| < 0.001. Passing gpscore the treatment those commands produce
+    by default reproduces the stock scores; with ``zero(1e-11)`` the scores
+    and sigma are StatsPAI's
+    (``_fixtures/_generate_gps_skew0_tight_Stata.do``)."""
+    rerun = pd.read_csv(FIX / "gps_skew0_tight_scores.csv")
+    stock = pd.read_csv(FIX / "gps_hirano_imbens_scores.csv")
+    np.testing.assert_allclose(
+        rerun[f"r_{tag}_default"], stock[f"r_{transform}"], rtol=1e-12
+    )
+    res = sp.gpscore(df, "t", X, transform=transform, cutpoints=[1, 2, 3], gps_blocks=4)
+    assert res.sigma == pytest.approx(rerun[f"s_{tag}_tight"][0], rel=1e-7)
+    np.testing.assert_allclose(np.asarray(res.gps), rerun[f"r_{tag}_tight"], rtol=1e-6)
 
 
 def _balance_tables():
@@ -68,9 +86,12 @@ def test_balance_tests(df, label, stata):
     ours = res.balance[["difference", "std_error", "t"]].to_numpy()
     assert ours.shape == stata.shape == (12, 3)
     # Stata prints the differences and errors with five decimals and the
-    # t statistics with five significant digits
-    assert ours[:, :2] == pytest.approx(stata[:, :2], abs=6e-6)
-    assert ours[:, 2] == pytest.approx(stata[:, 2], abs=6e-5)
+    # t statistics with five significant digits, at most five decimals. Half
+    # a unit of the last printed digit, plus 1% for ties.
+    assert np.max(np.abs(ours[:, :2] - stata[:, :2])) <= 5.05e-6
+    size = np.floor(np.log10(np.abs(ours[:, 2])))
+    unit = 10.0 ** np.maximum(size - 4, -5)
+    assert np.all(np.abs(ours[:, 2] - stata[:, 2]) <= 0.505 * unit)
 
 
 @pytest.mark.parametrize("spec", list(CURVES))
@@ -94,6 +115,8 @@ def test_curves(df, spec):
     assert res.detail["response"].to_numpy() == pytest.approx(
         ref.dr.to_numpy(), rel=2e-7
     )
-    assert res.detail["delta_effect"].to_numpy() == pytest.approx(
-        ref.diff_dr.to_numpy(), abs=5e-7
-    )
+    # the effect is a difference of two such numbers: its error is at most
+    # one single-precision spacing of the larger of them
+    gap = np.abs(res.detail["delta_effect"].to_numpy() - ref.diff_dr.to_numpy())
+    larger = np.maximum(ref.dr.abs(), (ref.dr + ref.diff_dr).abs())
+    assert np.all(gap <= np.spacing(larger.to_numpy(dtype=np.float32)) * 1.01)

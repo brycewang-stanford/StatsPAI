@@ -16,6 +16,8 @@ import pytest
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from ._intervals import check_lpdid_limits
+
 FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 SPECS = {
     "stab4_k4": dict(nonabsorbing=4, pre_mean=4),
@@ -50,6 +52,7 @@ def test_matches_lpdid_pmd(panel, spec):
         assert int(got[2]) == int(r["n"]), (r["kind"], r["h"])
         assert got[0] == pytest.approx(r["estimate"], rel=1e-9, abs=1e-11)
         assert got[1] == pytest.approx(r["se"], rel=1e-9)
+    assert check_lpdid_limits(fit, ref) >= 27
 
 
 def test_one_baseline_period_is_the_default():

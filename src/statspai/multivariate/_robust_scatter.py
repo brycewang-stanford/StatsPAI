@@ -237,10 +237,15 @@ def _singular(fn: str) -> IdentificationFailure:
 
 
 def _reweight(
-    X: np.ndarray, m: np.ndarray, V: np.ndarray, small: Optional[float]
+    X: np.ndarray,
+    m: np.ndarray,
+    V: np.ndarray,
+    small: Optional[float],
+    by_share: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Classical moments of the rows within the 97.5% ellipsoid of ``(m, V)``,
-    made consistent at the normal."""
+    made consistent at the normal. ``by_share`` takes the factor of the share
+    of rows kept instead of that of 97.5%."""
     from scipy.stats import chi2
 
     p = X.shape[1]
@@ -248,7 +253,8 @@ def _reweight(
     Y = X[keep]
     W = np.atleast_2d(np.cov(Y, rowvar=False))
     if not keep.all():
-        W = W * _consistency(p, _CUT) * (1.0 if small is None else small)
+        share = float(keep.mean()) if by_share else _CUT
+        W = W * _consistency(p, share) * (1.0 if small is None else small)
     return Y.mean(axis=0), W, keep.astype(float)
 
 

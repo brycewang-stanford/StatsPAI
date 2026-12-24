@@ -142,7 +142,8 @@ def test_icc_matches_stata_estat_icc(fits, key, spec):
 def test_ologit_icc_point_estimate_matches_stata(fits):
     r = sp.icc(fits["olog"])
     # 2.4e-6: Stata's Laplace-ologit optimum sits that far from ours in
-    # var(_cons) (see test_panel_glmm_parity.py); rtol 5e-6.
+    # var(_cons), which is quadrature error: with 25 points both agree to 2e-7
+    # (test_ologit_with_25_points_matches_stata in test_panel_glmm_parity.py).
     np.testing.assert_allclose(r.estimate, S["ologit_laplace_icc"]["icc"], rtol=5e-6)
 
 

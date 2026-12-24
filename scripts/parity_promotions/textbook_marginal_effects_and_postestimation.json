@@ -63,7 +63,7 @@
       "Stata": "18",
       "R": "4.5.2"
     },
-    "tolerance": "order of every move identical; final coefficients and standard errors 1e-6 rel, nbreg 1e-5 (Stata); AIC / BIC after every move and final log likelihood 1e-9 rel (R)",
+    "tolerance": "order of every move identical; final coefficients and standard errors 1e-6 rel (Stata); AIC / BIC after every move and final log likelihood 1e-9 rel (R)",
     "sides": [
       "py",
       "Stata",

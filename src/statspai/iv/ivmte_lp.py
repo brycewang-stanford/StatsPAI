@@ -426,6 +426,7 @@ def ivmte_bounds(
     add_const: bool = True,
     include_bmw_point: bool = True,
     criterion_tol: Optional[float] = None,
+    shape_grid: int = 51,
 ) -> IVMTEBounds:
     """
     Sharp identified bounds for an MTE-type target parameter — MST (2018).
@@ -459,6 +460,11 @@ def ivmte_bounds(
         of the saturated regression ``y ~ 0 + d:bin + (1 - d):bin`` that
         ``ivmte(ivlike = ...)`` would be given. ``ivmte``'s default is
         ``criterion.tol = 1e-4``.
+    shape_grid : int, default 51
+        Number of equally spaced values of ``u`` in [0, 1] at which
+        ``bounds_outcome`` and ``decreasing_mte`` are imposed. Raise it when
+        ``basis_degree`` is 3 or more; the error of the bounds falls with the
+        square of the spacing.
 
     Returns
     -------
@@ -466,15 +472,16 @@ def ivmte_bounds(
 
     Notes
     -----
-    The shape restrictions are imposed at 51 equally spaced values of
-    ``u``. That is exact for an outcome bound on linear MTRs and for a
+    The shape restrictions are imposed at ``shape_grid`` equally spaced
+    values of ``u``. That is exact for an outcome bound on linear MTRs and for a
     decreasing MTE on linear or quadratic MTRs; for higher degrees the
     restriction can be violated between grid points, by an amount that
     moved a bound by 6e-5 in the cubic case of the reference comparison.
     R's ``ivmte`` audits on its own grid and states monotonicity as
     differences between neighbouring grid points, so the two agree to
     solver precision where the grid does not bind and to about 1e-4
-    otherwise.
+    otherwise. With 2,000 points on both sides (``shape_grid=2001`` here,
+    ``audit.nu`` there) the cubic case agrees to 1e-6.
 
     The ATT, ATU and PRTE weights are exact integrals of the polynomial
     basis over the whole sample: a unit with propensity ``p`` is treated
@@ -504,6 +511,15 @@ def ivmte_bounds(
     >>> bool(b.lower_bound <= b.upper_bound)
     True
     """
+    if int(shape_grid) != shape_grid or shape_grid < 2:
+        from ..exceptions import MethodIncompatibility
+
+        raise MethodIncompatibility(
+            f"sp.ivmte_bounds: shape_grid={shape_grid!r} must be a whole number "
+            "of at least 2, so that both ends of [0, 1] are on the grid.",
+            recovery_hint="Use the default 51, or more for basis_degree >= 3.",
+            diagnostics={"shape_grid": shape_grid},
+        )
     if criterion_tol is not None:
         from ..exceptions import MethodIncompatibility
 
@@ -572,6 +588,7 @@ def ivmte_bounds(
             else (bounds_outcome[0] / level, bounds_outcome[1] / level)
         ),
         decreasing_mte=decreasing_mte,
+        u_discretisation=int(shape_grid),
     )
 
     n_vars = 2 * (K + 1)

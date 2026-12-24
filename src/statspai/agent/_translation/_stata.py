@@ -1440,6 +1440,11 @@ def _h_ivreg2(cmd: StataCommand) -> Dict[str, Any]:
     Also serves ``ivregress`` and the legacy ``ivreg``. ``sp.ivreg`` reports
     small-sample standard errors, which is what ``ivreg`` always does and
     what ``ivreg2`` / ``ivregress`` do under ``small``.
+
+    ``ivreg2 ..., liml`` / ``fuller(#)`` and ``cluster(a b)`` go to
+    ``sp.iv``, the last with ``psd_correct=False``: ivreg2 reports the raw
+    two-way matrix. ``ivregress`` accepts ``vce(cluster a b)`` and clusters
+    on ``a`` alone (Stata 18).
     """
     command = cmd.command or "ivreg2"
     if not cmd.varlist:
@@ -1469,10 +1474,24 @@ def _h_ivreg2(cmd: StataCommand) -> Dict[str, Any]:
     # same and sp.iv makes no such check
     if cmd.command == "ivregress":
         cmd.options.pop("perfect", None)
-    cluster = _vce_cluster(cmd) or cmd.options.get("cluster")
-    if cluster:
-        cluster = cluster.split()[0]
+    clusters = _cluster_vars(cmd)
+    multiway = command == "ivreg2" and len(clusters) > 1
+    cluster: Any = clusters if multiway else (clusters[0] if clusters else None)
     args: Dict[str, Any] = {"formula": formula}
+    if command == "ivreg2":
+        if "fuller" in cmd.options:
+            try:
+                args["fuller_alpha"] = float(cmd.options.get("fuller") or "")
+            except ValueError:
+                return _emit_error(
+                    "ivreg2: fuller() needs a number, as in fuller(1)",
+                    command=command,
+                )
+            method = "fuller"
+            # fuller() is LIML with an adjusted k; `liml` next to it adds nothing
+            cmd.options.pop("liml", None)
+        elif "liml" in cmd.options:
+            method = "liml"
     if method:
         args["method"] = method
     robust = _robust_kind(cmd)
@@ -1486,7 +1505,7 @@ def _h_ivreg2(cmd: StataCommand) -> Dict[str, Any]:
     # counterpart (HC0).
     large_sample_lost = False
     if not small:
-        if method in (None, "2sls", "liml"):
+        if method in (None, "2sls", "liml", "fuller"):
             args["small"] = False
         elif robust == "hc1" and not cluster:
             robust = "hc0"
@@ -1496,9 +1515,22 @@ def _h_ivreg2(cmd: StataCommand) -> Dict[str, Any]:
         args["robust"] = robust
     if cluster:
         args["cluster"] = cluster
+    if multiway:
+        args["psd_correct"] = False
     notes: List[str] = []
-    if cluster:
+    if multiway:
+        notes.append(
+            f"Mapped ivreg2 cluster({' '.join(clusters)}) to multiway clustering "
+            "with psd_correct=False: ivreg2 reports the raw matrix, sp.iv "
+            "projects it by default."
+        )
+    elif cluster:
         notes.append(f"Mapped Stata cluster({cluster}) to sp.ivreg cluster=.")
+        if len(clusters) > 1:
+            notes.append(
+                f"{command} clusters on {cluster} alone: Stata 18 ignores the "
+                "further names in vce(cluster ...)."
+            )
     if "first" in cmd.options:
         notes.append(
             "`first` (first-stage display) not translated; the sp "
@@ -1517,18 +1549,31 @@ def _h_ivreg2(cmd: StataCommand) -> Dict[str, Any]:
             f"for 2SLS and LIML only; for {method} they differ by a "
             "degrees-of-freedom factor of about sqrt(N/(N-K))."
         )
-    if method in {"liml", "gmm"}:
+    if command == "ivregress" and method in {"liml", "gmm"}:
         notes.append(
             f"Mapped official `ivregress {method}` syntax to "
             f"sp.ivreg(..., method={method!r})."
         )
     code_pairs = ["data=df"]
-    for key in ("method", "robust", "cluster", "small"):
+    for key in (
+        "method",
+        "fuller_alpha",
+        "robust",
+        "cluster",
+        "psd_correct",
+        "small",
+    ):
         if key in args:
             code_pairs.append(f"{key}={args[key]!r}")
-    # small= is an argument of sp.iv; sp.ivreg always reports the `small`
-    # convention.
-    tool = "iv" if args.get("small") is False else "ivreg"
+    # sp.iv also for ivreg2's estimators and for two-way clustering, where
+    # its t(G_min - 1) is the reference distribution of ivreg2, small
+    tool = (
+        "iv"
+        if args.get("small") is False
+        or multiway
+        or (command == "ivreg2" and method is not None)
+        else "ivreg"
+    )
     python = f"sp.{tool}({formula!r}, {', '.join(code_pairs)})"
     return _emit(tool, args, python, notes)
 

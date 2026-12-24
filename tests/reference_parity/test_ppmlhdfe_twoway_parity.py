@@ -20,6 +20,11 @@ import pytest
 
 from statspai.regression.count import ppmlhdfe
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(ppmlhdfe=None)
+
 # Frozen Stata ppmlhdfe references (see module docstring).
 STATA_ONEWAY_CA = {"x1": 0.0197737, "x2": 0.01600301}
 STATA_TWOWAY = {"x1": 0.01820187, "x2": 0.01793071}

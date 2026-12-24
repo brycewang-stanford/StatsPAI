@@ -65,6 +65,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(did_imputation=None)
+
 _OPT = pathlib.Path(__file__).resolve().parents[1] / "stata_parity" / "option_parity"
 _DATA = _OPT / "data_94_bjs_options.csv"
 STATA = json.loads(

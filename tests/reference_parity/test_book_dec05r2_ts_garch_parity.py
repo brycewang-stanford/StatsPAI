@@ -20,8 +20,11 @@ from math import gamma
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.special import loggamma
 
 import statspai as sp
+
+from ._exact_derivs import gradient, hessian, maximise
 
 
 def _durations() -> np.ndarray:
@@ -68,6 +71,47 @@ def dur():
 # ------------------------------------------------------------------ ACD
 
 
+def _acd_loglik(x, dist, order=(1, 1)):
+    """Conditional ACD log likelihood for real or complex parameters, with
+    Tsay's presample (``psi`` starts at the mean, and the starting periods
+    leave the sum)."""
+    r, s = order
+    t0 = max(r, s)
+
+    def f(p):
+        psi = np.full(x.size, x.mean(), dtype=complex)
+        for t in range(t0, x.size):
+            psi[t] = p[0] + sum(p[1 + i] * x[t - 1 - i] for i in range(r))
+            psi[t] += sum(p[1 + r + j] * psi[t - 1 - j] for j in range(s))
+        psi = psi[t0:]
+        e = x[t0:] / psi
+        if dist == "exponential":
+            return (-e - np.log(psi)).sum()
+        k = p[1 + r + s]
+        m = p[2 + r + s] if dist == "gengamma" else 1.0
+        lam = np.exp(loggamma(m) - loggamma(m + 1 / k))
+        out = np.log(k) - loggamma(m) + (m * k - 1) * np.log(e)
+        return (out - m * k * np.log(lam) - (e / lam) ** k - np.log(psi)).sum()
+
+    return f
+
+
+def _check_acd_gap(fit, f, coef, ll, short):
+    """The reference's own likelihood value at its estimates, ours at a higher
+    point with a zero score, and exact Newton steps from one to the other."""
+    ours, coef = fit.params.to_numpy(float), np.asarray(coef)
+    assert f(coef).real == pytest.approx(ll, rel=1e-12)
+    assert f(ours).real == pytest.approx(fit.log_likelihood, rel=1e-12)
+    assert fit.log_likelihood > ll
+    info = -hessian(f, ours)
+    g0, g1 = gradient(f, ours), gradient(f, coef)
+    assert np.sqrt(g0 @ np.linalg.solve(info, g0)) < 1e-8  # standard errors
+    assert np.sqrt(g1 @ np.linalg.solve(info, g1)) > short
+    np.testing.assert_allclose(maximise(f, coef), ours, rtol=1e-7)
+    exact = np.sqrt(np.diag(np.linalg.inv(info)))
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), exact, rtol=2e-7)
+
+
 @pytest.mark.parametrize(
     "dist, coef, se, ll",
     [
@@ -107,6 +151,7 @@ def test_acd_matches_tsay(dur, dist, coef, se, ll):
     # 0.1% (central differences with different steps on both sides)
     assert np.all(np.abs(fit.params.to_numpy() - coef) <= 0.01 * np.asarray(se))
     np.testing.assert_allclose(fit.std_errors.to_numpy(), se, rtol=1e-3)
+    _check_acd_gap(fit, _acd_loglik(dur, dist), coef, ll, 1e-6)
 
 
 def test_acd_order_1_2_matches_tsay(dur):
@@ -121,8 +166,12 @@ def test_acd_order_1_2_matches_tsay(dur):
             0.4803113366386951,
             0.2514404316434694,
         ],
-        atol=2e-4,  # a flat ridge between the two beta terms
+        atol=2e-6,
     )
+    coef = [0.1226085527984590, 0.1622483981976813]
+    coef += [0.4803113366386951, 0.2514404316434694]
+    f = _acd_loglik(dur, "exponential", (1, 2))
+    _check_acd_gap(fit, f, coef, -1613.261557405025, 1e-6)
 
 
 @pytest.mark.parametrize(
@@ -143,6 +192,8 @@ def test_acd_acdm_presample(dur, dist, coef, ll):
     assert fit.log_likelihood >= ll - 1e-9
     assert abs(fit.log_likelihood - ll) < 2e-5
     np.testing.assert_allclose(fit.params.to_numpy(), coef, atol=5e-4)
+    # polished to the maximum of its own likelihood ACDm gives our estimates
+    # and standard errors: test_ts1_dynamic_parity.py::test_acd_matches_acdm
 
 
 # ----------------------------------------------------- Keenan and Tsay

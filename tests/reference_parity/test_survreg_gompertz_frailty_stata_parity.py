@@ -27,6 +27,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(cox=None, survreg=None)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp
@@ -122,8 +127,8 @@ def test_weibull_ph_gamma_frailty(data):
         ],
         -1.87560030261206e03,
     )
-    # LR test of theta = 0: chibar2(01) = 79.81 (Stata output)
-    assert r.model_info["lr_theta_chi2"] == pytest.approx(79.81, abs=5e-3)
+    # LR test of theta = 0: e(chi2_c) of streg with nrtolerance(1e-12)
+    assert r.model_info["lr_theta_chi2"] == pytest.approx(79.811453244031327, rel=1e-8)
 
 
 def test_weibull_ph_invgaussian_frailty(data):
@@ -148,8 +153,8 @@ def test_weibull_ph_invgaussian_frailty(data):
         ],
         -1.88519481869444e03,
     )
-    # LR test of theta = 0: chibar2(01) = 60.62 (Stata output)
-    assert r.model_info["lr_theta_chi2"] == pytest.approx(60.62, abs=5e-3)
+    # LR test of theta = 0: e(chi2_c) of streg with nrtolerance(1e-12)
+    assert r.model_info["lr_theta_chi2"] == pytest.approx(60.622421079272499, rel=1e-8)
 
 
 def test_weibull_aft_invgaussian_frailty(data):
@@ -262,8 +267,8 @@ def test_weibull_shared_gamma(data):
         ],
         rtol=1e-5,
     )
-    # LR test of theta = 0: chibar2(01) = 6.17 (streg output)
-    assert r.model_info["lr_theta_chi2"] == pytest.approx(6.17, abs=5e-3)
+    # LR test of theta = 0: e(chi2_c) of streg with nrtolerance(1e-12)
+    assert r.model_info["lr_theta_chi2"] == pytest.approx(6.1720914041438846, rel=1e-8)
 
 
 def test_weibull_shared_invgaussian(data):

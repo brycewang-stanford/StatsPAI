@@ -35,6 +35,18 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+
+#: every fit below also has its p-values and limits checked
+#: against t(G - 1), as the regression it stands for; the corrected variance
+#: keeps the normal of Stata did2s
+def _stage2_df(fit, data, *args, **kwargs):
+    return data["countyreal"].nunique() - 1 if kwargs.get("vce") == "stage2" else None
+
+
+_limits = every_fit(gardner_did=_stage2_df)
+
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 REF = json.loads(
     (pathlib.Path(__file__).parent / "_fixtures" / "gardner_stage2_R.json").read_text(

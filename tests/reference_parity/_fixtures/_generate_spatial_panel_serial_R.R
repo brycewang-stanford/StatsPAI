@@ -56,14 +56,19 @@ out$hess_semsrre <- take(spreml(f, d, w = W, errors = "semsrre", lag = TRUE,
 d$e <- round(rnorm(N * TT), 4)
 write.csv(d, "spatial_panel_serial.csv", row.names = FALSE)
 pd <- pdata.frame(d, index = c("id", "year"))
+# the observed statistic, from the same correlations: plm's local CD tests
+u <- d[-c(3, 4, 50, 120, 121, 122), ]
+pu <- pdata.frame(u, index = c("id", "year"))
+for (te in c("rho", "cd", "sclm")) {
+  out[[paste0("pcd_", te)]] <- n(pcdtest(pd$e, w = W, test = te)$statistic)
+  out[[paste0("pcd_unbal_", te)]] <- n(pcdtest(pu$e, w = W, test = te)$statistic)
+}
 rw <- function(...) as.numeric(rwtest(...)$p.value)
 for (te in c("rho", "cd", "sclm")) for (o in 1:2)
   for (a in c("twosided", "onesided", "symmetric"))
     out[[paste("rw", te, o, a, sep = "_")]] <-
       rw(pd$e, w = W, replications = 19999, seed = 10 * o, order = o, test = te,
          alternative = a)
-u <- d[-c(3, 4, 50, 120, 121, 122), ]
-pu <- pdata.frame(u, index = c("id", "year"))
 out$rw_unbal <- rw(pu$e, w = W, replications = 19999, seed = 5,
                    alternative = "onesided")
 # heterogeneous regressions of each unit (the default of the formula method)

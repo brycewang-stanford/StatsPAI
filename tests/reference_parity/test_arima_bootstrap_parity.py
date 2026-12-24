@@ -79,8 +79,7 @@ def test_resampled_residuals_match_tsa_up_to_centring():
 def test_stationary_bootstrap_equals_direct_simulation_in_r(key):
     fit, cols = _fit(key)
     ref = REF["direct"][key]
-    # two optimisers on a flat maximum: far below the simulation error
-    np.testing.assert_allclose(fit.params[cols], ref["est"], rtol=5e-5)
+    np.testing.assert_allclose(fit.params[cols], ref["est"], rtol=1e-6)
     _same_distribution(sp.arima_bootstrap(fit, N_BOOT, seed=13).draws, ref, cols)
 
 

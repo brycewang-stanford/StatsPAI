@@ -63,7 +63,10 @@ def _check_oplp(panel, r, method, degree):
     ref = ST[f"{method}_poly{degree}"]["b"]
     # stage 1 is one OLS on both sides
     np.testing.assert_allclose(r.coef["l"], ref["l"], rtol=1e-12)
-    # stage 2: a minimiser, compared within the reference optimiser's stop
+    # stage 2: a minimiser. Stata's Newton-Raphson reaches it; the default
+    # optimisers stop short
+    newton = ST[f"{method}_poly{degree}_nr"]["b"]["k"]
+    np.testing.assert_allclose(r.coef["k"], newton, rtol=1e-6)
     assert abs(r.coef["k"] - ref["k"]) / abs(r.coef["k"]) < 1e-2
     assert _sse(panel, method, degree, r.coef["k"]) <= _sse(
         panel, method, degree, ref["k"]
@@ -94,6 +97,8 @@ def test_acf_alias_lands_on_the_root_r_prodest_stops_next_to(panel):
     with pytest.warns(RuntimeWarning, match="distinct roots"):
         r = sp.acf(panel, proxy="m", polynomial_degree=2, **KW)
     beta = np.array([r.coef["l"], r.coef["k"]])
+    newton = ST["acf_poly2_nr"]["b"]
+    np.testing.assert_allclose(beta, [newton["l"], newton["k"]], rtol=1e-6)
     # R stops with criterion 9e-16, 5e-7 / 2.4e-6 from the exact root
     np.testing.assert_allclose(beta, R["acf"]["pars"], rtol=1e-5)
 
@@ -120,6 +125,10 @@ def test_prod_fn_default_is_acf_and_matches_r_prodest(panel):
         r = sp.prod_fn(panel, proxy="m", polynomial_degree=2, **KW)
     assert r.method == "acf"
     np.testing.assert_allclose([r.coef["l"], r.coef["k"]], R["acf"]["pars"], rtol=1e-5)
+    newton = ST["acf_poly2_nr"]["b"]
+    np.testing.assert_allclose(
+        [r.coef["l"], r.coef["k"]], [newton["l"], newton["k"]], rtol=1e-6
+    )
 
 
 @pytest.mark.parametrize("degree", [2, 3])

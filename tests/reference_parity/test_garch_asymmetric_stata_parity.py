@@ -13,10 +13,11 @@ of ``alpha`` is a different linear combination and is not compared. For
 EGARCH ``theta = earch`` (signed shock) and ``gamma = earch_a`` (its
 magnitude).
 
-Tolerances are those of two optimisers stopping independently on a
-likelihood that is flat in some directions: coefficients 2e-4 absolute
-(two hundredths of a standard error or less), OPG standard errors 2e-3
-relative, log-likelihood 1e-8 relative. The pre-sample conventions were
+Tolerances are the distance from the maximum at which Stata's search stops:
+coefficients 5e-5 absolute (5e-6 for the models without a kink), OPG standard
+errors 3e-4 relative, log-likelihood 1e-8 relative.
+``test_garch_stata_gap_parity.py`` shows for every model that Newton steps
+lead from Stata's numbers to ours. The pre-sample conventions were
 identified by evaluating our likelihood at Stata's estimates
 (``test_same_objective_at_statas_estimates``).
 """
@@ -64,18 +65,18 @@ def test_threshold_garch(data, stata, name):
     o = 1 + int(has_ar)  # Stata: mu, [ar], arch, tarch, garch, omega, [lndfm2]
     fit = sp.garch("r", data=data, model="gjr", vce="opg", **kwargs)
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)
-    assert fit.mu == pytest.approx(b[0], abs=2e-4)
-    assert fit.gamma[0] == pytest.approx(-b[o + 1], abs=2e-4)
-    assert fit.alpha[0] == pytest.approx(b[o] + b[o + 1], abs=2e-4)
-    assert fit.beta[0] == pytest.approx(b[o + 2], abs=2e-4)
-    assert fit.omega == pytest.approx(b[o + 3], abs=2e-4)
-    assert fit.std_errors["gamma[1]"] == pytest.approx(se[o + 1], rel=2e-3)
-    assert fit.std_errors["beta[1]"] == pytest.approx(se[o + 2], rel=2e-3)
-    assert fit.std_errors["omega"] == pytest.approx(se[o + 3], rel=2e-3)
+    assert fit.mu == pytest.approx(b[0], abs=5e-5)
+    assert fit.gamma[0] == pytest.approx(-b[o + 1], abs=5e-5)
+    assert fit.alpha[0] == pytest.approx(b[o] + b[o + 1], abs=5e-5)
+    assert fit.beta[0] == pytest.approx(b[o + 2], abs=5e-5)
+    assert fit.omega == pytest.approx(b[o + 3], abs=5e-5)
+    assert fit.std_errors["gamma[1]"] == pytest.approx(se[o + 1], rel=5e-5)
+    assert fit.std_errors["beta[1]"] == pytest.approx(se[o + 2], rel=5e-5)
+    assert fit.std_errors["omega"] == pytest.approx(se[o + 3], rel=5e-5)
     if has_ar:
-        assert fit.ar[0] == pytest.approx(b[1], abs=2e-4)
+        assert fit.ar[0] == pytest.approx(b[1], abs=5e-5)
     if has_t:
-        assert fit.nu == pytest.approx(2 + np.exp(b[-1]), rel=2e-3)
+        assert fit.nu == pytest.approx(2 + np.exp(b[-1]), rel=5e-5)
 
 
 @pytest.mark.parametrize("name,dist", [("eg", "normal"), ("egt", "t")])
@@ -94,11 +95,11 @@ def test_egarch(data, stata, name, dist):
     ]
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)
     got = [fit.mu, fit.theta[0], fit.gamma[0], fit.beta[0], fit.omega]
-    np.testing.assert_allclose(got, b[:5], atol=2e-4)
+    np.testing.assert_allclose(got, b[:5], atol=5e-5)
     ours = fit.std_errors[["mu", "theta[1]", "gamma[1]", "beta[1]", "omega"]]
-    np.testing.assert_allclose(ours.to_numpy(), se[:5], rtol=2e-3)
+    np.testing.assert_allclose(ours.to_numpy(), se[:5], rtol=3e-4)
     if dist == "t":
-        assert fit.nu == pytest.approx(2 + np.exp(b[5]), rel=2e-3)
+        assert fit.nu == pytest.approx(2 + np.exp(b[5]), rel=5e-5)
 
 
 def test_egarch_with_two_shock_lags(data, stata):
@@ -106,9 +107,9 @@ def test_egarch_with_two_shock_lags(data, stata):
     b = _vec(ref, "b", 7)  # mu, earch1, earch2, earch_a1, earch_a2, egarch, omega
     fit = sp.garch("r", data=data, model="egarch", q=2, vce="opg")
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)
-    np.testing.assert_allclose(fit.theta, b[1:3], atol=2e-4)
-    np.testing.assert_allclose(fit.gamma, b[3:5], atol=2e-4)
-    assert fit.beta[0] == pytest.approx(b[5], abs=2e-4)
+    np.testing.assert_allclose(fit.theta, b[1:3], atol=5e-5)
+    np.testing.assert_allclose(fit.gamma, b[3:5], atol=5e-5)
+    assert fit.beta[0] == pytest.approx(b[5], abs=5e-5)
 
 
 def test_same_objective_at_statas_estimates(data, stata):
@@ -157,10 +158,10 @@ def test_variance_in_mean(data, stata, name):
     fit = sp.garch("r", data=data, in_mean=True, vce="opg", **kwargs)
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)
     # the mean and the in-mean coefficient are nearly collinear, so the
-    # likelihood is flat along them: 1e-4 is still 0.003 standard errors
-    np.testing.assert_allclose(fit.params[order].to_numpy(), b, atol=1e-4)
-    np.testing.assert_allclose(fit.std_errors[order].to_numpy(), se, rtol=2e-3)
-    assert fit.archm == pytest.approx(b[1], abs=1e-4)
+    # likelihood is flat along them: 3e-5 is under 0.001 standard errors
+    np.testing.assert_allclose(fit.params[order].to_numpy(), b, atol=3e-5)
+    np.testing.assert_allclose(fit.std_errors[order].to_numpy(), se, rtol=3e-4)
+    assert fit.archm == pytest.approx(b[1], abs=3e-5)
 
 
 def test_variance_in_mean_with_threshold_and_with_t(data, stata):
@@ -168,15 +169,15 @@ def test_variance_in_mean_with_threshold_and_with_t(data, stata):
     b = _vec(stata["mgjr"], "b", 6)
     fit = sp.garch("r", data=data, model="gjr", in_mean=True, vce="opg")
     assert fit.log_likelihood == pytest.approx(stata["mgjr"]["ll"], rel=1e-8)
-    assert fit.archm == pytest.approx(b[1], abs=1e-4)
-    assert fit.gamma[0] == pytest.approx(-b[3], abs=2e-4)
-    assert fit.alpha[0] == pytest.approx(b[2] + b[3], abs=2e-4)
+    assert fit.archm == pytest.approx(b[1], abs=3e-5)
+    assert fit.gamma[0] == pytest.approx(-b[3], abs=5e-5)
+    assert fit.alpha[0] == pytest.approx(b[2] + b[3], abs=5e-5)
     # Stata: mu, sigma2, arch, garch, omega, ln(df - 2)
     b = _vec(stata["mt"], "b", 6)
     fit = sp.garch("r", data=data, dist="t", in_mean=True, vce="opg")
     assert fit.log_likelihood == pytest.approx(stata["mt"]["ll"], rel=1e-8)
-    assert fit.archm == pytest.approx(b[1], abs=1e-4)
-    assert fit.nu == pytest.approx(2 + np.exp(b[5]), rel=2e-3)
+    assert fit.archm == pytest.approx(b[1], abs=3e-5)
+    assert fit.nu == pytest.approx(2 + np.exp(b[5]), rel=5e-5)
 
 
 def test_presample_value_is_held_fixed_as_in_stata(data, stata):
@@ -266,9 +267,9 @@ def test_transformed_and_lagged_variance_in_mean(data, stata, name):
     fit = sp.garch("r", data=data, vce="opg", **kwargs)
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)
     # several in-mean terms are close to collinear with each other and
-    # with the constant: 3e-4 is under 0.005 of the smallest standard error
-    np.testing.assert_allclose(fit.params[order].to_numpy(), b, atol=3e-4)
-    np.testing.assert_allclose(fit.std_errors[order].to_numpy(), se, rtol=3e-3)
+    # with the constant: 5e-6 is under 1e-4 of the smallest standard error
+    np.testing.assert_allclose(fit.params[order].to_numpy(), b, atol=5e-6)
+    np.testing.assert_allclose(fit.std_errors[order].to_numpy(), se, rtol=1e-5)
 
 
 def test_standard_deviation_in_mean_with_threshold(data, stata):
@@ -277,8 +278,8 @@ def test_standard_deviation_in_mean_with_threshold(data, stata):
     b = _vec(ref, "b", 6)
     fit = sp.garch("r", data=data, model="gjr", in_mean="sd", vce="opg")
     assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-8)
-    assert fit.archm == pytest.approx(b[1], abs=3e-4)
-    assert fit.gamma[0] == pytest.approx(-b[3], abs=3e-4)
+    assert fit.archm == pytest.approx(b[1], abs=5e-6)
+    assert fit.gamma[0] == pytest.approx(-b[3], abs=5e-6)
 
 
 def test_stata_does_not_transform_the_presample_variance_of_a_lagged_term(data, stata):

@@ -94,6 +94,7 @@ def robust_cov(
     n_resample: int = 500,
     n_iter: int = 2,
     seed: Optional[int] = 0,
+    consistency: Literal["nominal", "kept"] = "nominal",
 ) -> RobustCovResult:
     """Location and covariance matrix that outlying rows cannot spoil.
 
@@ -144,6 +145,11 @@ def robust_cov(
         Orthogonalisation steps of ``"ogk"``.
     seed : int, optional
         Seed of the subset search.
+    consistency : {"nominal", "kept"}, default "nominal"
+        Factor that makes the reweighted covariance of ``"mcd"`` and
+        ``"mve"`` consistent at the normal distribution: that of the 97.5%
+        ellipsoid behind the weights, as in R ``robustbase::covMcd``, or
+        that of the share of rows really kept, as in Stata ``robmv mcd``.
 
     Returns
     -------
@@ -200,6 +206,11 @@ def robust_cov(
         raise MethodIncompatibility(
             f"{fn}: efficiency_of={efficiency_of!r} is not supported.",
             recovery_hint="Use 'shape' or 'location'.",
+        )
+    if consistency not in ("nominal", "kept"):
+        raise MethodIncompatibility(
+            f"{fn}: consistency={consistency!r} is not supported.",
+            recovery_hint="Use 'nominal' (R robustbase) or 'kept' (Stata robmv).",
         )
     if not 0.5 <= float(coverage) <= 1.0:
         raise MethodIncompatibility(
@@ -267,7 +278,7 @@ def robust_cov(
             "search": how,
         }
         if reweight:
-            m, V, w = _reweight(Z, m, V, fix)
+            m, V, w = _reweight(Z, m, V, fix, consistency == "kept")
         else:
             w = np.zeros(n)
             w[rows] = 1.0

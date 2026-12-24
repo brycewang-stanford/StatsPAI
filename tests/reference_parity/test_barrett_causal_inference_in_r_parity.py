@@ -41,6 +41,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None, match=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 X = ["x1", "x2", "b"]
 TIGHT = 1e-9

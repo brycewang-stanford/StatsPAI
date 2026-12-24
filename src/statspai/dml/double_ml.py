@@ -19,7 +19,7 @@ Treatment and Structural Parameters." *Econometrics Journal*, 21(1), C1-C68.
 [@chernozhukov2018double]
 """
 
-from typing import Any, List, Optional, Sequence, Union
+from typing import Any, List, Literal, Optional, Sequence, Union
 
 import pandas as pd
 
@@ -66,6 +66,7 @@ def dml(
     store_oof: bool = False,
     observation_ids: Optional[Sequence[str]] = None,
     design: Optional[Any] = None,
+    se_aggregation: Literal["median", "doubleml_r", "doubleml_py"] = "median",
 ) -> CausalResult:
     """
     Estimate causal effect using Double/Debiased Machine Learning.
@@ -134,6 +135,7 @@ def dml(
         value must agree with them.
     n_rep : int, default 1
         Repeated cross-fitting splits (median aggregation).
+        ``se_aggregation`` sets how the standard errors are combined.
     alpha : float, default 0.05
     random_state : int, default 42
         Seed for the cross-fitting fold assignment. Repeat splits use
@@ -240,6 +242,20 @@ def dml(
         ``sample_weight=``, ``cluster=``, ``external_predictions`` or
         ``store_oof``; with ``model='irm'`` only the unnormalised ATE score
         is weighted.
+    se_aggregation : {'median', 'doubleml_r', 'doubleml_py'}, default 'median'
+        With ``n_rep > 1``, how the standard errors of the repetitions are
+        combined around the median estimate; ``dev_r`` is the distance of
+        repetition ``r`` from it.
+
+        - ``'median'`` : ``se^2 = median(se_r^2 + dev_r^2)``
+        - ``'doubleml_r'`` : ``se^2 = median(n se_r^2 + dev_r^2) / n``, the
+          number of R ``DoubleML``. The dispersion across splits enters
+          divided by ``n``, so it hardly counts.
+        - ``'doubleml_py'`` : ``(median(theta_r + 1.96 se_r) - theta) /
+          1.96``, the number of Python ``DoubleML``.
+
+        The estimate and the repetitions do not depend on it. Retained
+        out-of-fold records (``store_oof``) need ``'median'``.
 
     Returns
     -------
@@ -421,6 +437,7 @@ def dml(
         trimming_threshold=trimming_threshold,
         cluster=cluster,
         design=design,
+        se_aggregation=se_aggregation,
     )
     if design is not None and store_oof:
         raise MethodIncompatibility(
@@ -455,6 +472,7 @@ def dml(
             "trimming_threshold": trimming_threshold,
             "fold_indices": fold_indices if isinstance(fold_indices, str) else None,
             "cluster": cluster,
+            "se_aggregation": se_aggregation,
             "sample_weight": sample_weight if isinstance(sample_weight, str) else None,
             # Keep learner objects out of the JSON-serialisable lineage record.
             "ml_g": type(ml_g).__name__ if ml_g is not None else None,

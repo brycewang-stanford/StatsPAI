@@ -1,0 +1,140 @@
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+User-provided within-unit average correlations of idiosyncratic errors: 
+avgcor_pre   =.30625 (avg correlation between pre-treatment periods) 
+avgcor_post  =.30625 (avg correlation between post-treatment periods) 
+avgcor_cross =.075078125 (avg correlation across pre/post-treatment periods) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var        
+   --------------------------------------------------------------------
+     200     .2     0.3717      .5     5     5     1.0000 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+User-provided within-unit average correlations of idiosyncratic errors: 
+avgcor_pre   =.74666666667 (avg correlation between pre-treatment periods) 
+avgcor_post  =.58068114286 (avg correlation between post-treatment periods) 
+avgcor_cross =.36729426895 (avg correlation across pre/post-treatment periods) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var        
+   --------------------------------------------------------------------
+     200     .2     0.1125      .3     3     7     4.0000 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+User-provided within-unit average correlations of idiosyncratic errors: 
+avgcor_pre   =.6 (avg correlation between pre-treatment periods) 
+avgcor_post  =.361664 (avg correlation between post-treatment periods) 
+avgcor_cross =.1906688 (avg correlation across pre/post-treatment periods) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.9} and sample size n={24} 
+
+
+   --------------------------------------------------------------------
+      n     mde    power      p     pre   post    var        
+   --------------------------------------------------------------------
+     24     .9     0.6080      .5     2     6     1.0000 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+User-provided within-unit average correlations of idiosyncratic errors: 
+avgcor_pre   =.74078746071 (avg correlation between pre-treatment periods) 
+avgcor_post  =.8415 (avg correlation between post-treatment periods) 
+avgcor_cross =.55086279323 (avg correlation across pre/post-treatment periods) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.15} and sample size n={500} 
+
+
+   --------------------------------------------------------------------
+       n     mde     power      p     pre   post    var        
+   --------------------------------------------------------------------
+     500     .15     0.5970      .6     8     4     1.0000 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+User-provided within-unit average correlations of idiosyncratic errors: 
+avgcor_pre   =-.21333333333 (avg correlation between pre-treatment periods) 
+avgcor_post  =-.21333333333 (avg correlation between post-treatment periods) 
+avgcor_cross =-.02567111111 (avg correlation across pre/post-treatment periods) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={1.5} and sample size n={12} 
+
+
+   --------------------------------------------------------------------
+      n     mde     power       p     pre   post    var        
+   --------------------------------------------------------------------
+     12     1.5     0.3233      .25     3     3     4.0000 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------

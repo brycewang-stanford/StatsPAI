@@ -24,7 +24,7 @@ autoregression fitted by Yule-Walker with the order chosen by AIC.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -226,7 +226,51 @@ class MCMCDiagnostic(ResultProtocolMixin):
 # --------------------------------------------------------------------------
 
 
-def mcmc_ess(chain: ChainLike) -> pd.Series:
+def _check_convention(convention: str) -> str:
+    if convention not in ("coda", "stata"):
+        raise MethodIncompatibility(
+            f"convention must be 'coda' or 'stata'; got {convention!r}."
+        )
+    return convention
+
+
+def _ess_autocorrelation(x: np.ndarray, cap: bool = True) -> float:
+    """ESS of Stata ``bayesstats ess`` at its default ``corrlag()`` and
+    ``corrtol()``: ``n / (1 + 2 sum of autocorrelations)``, the sum stopping
+    before the first autocorrelation below 0.01 in absolute value, at most
+    ``min(500, n / 2)`` lags, and the result never above ``n``
+    (``cap=False``: as it is, which is what Stata puts into the MCSE)."""
+    n = x.size
+    z = x - x.mean()
+    s0 = float(z @ z)
+    if n < 2 or s0 <= 1e-20 * n * max(float(np.max(np.abs(x))), 1e-300) ** 2:
+        return 0.0
+    total = 0.0
+    for lag in range(1, min(500, n // 2) + 1):
+        rho = float(z[: n - lag] @ z[lag:]) / s0
+        if abs(rho) < 0.01:
+            break
+        total += rho
+    if total <= -0.5:
+        return float(n)
+    ess = float(n / (1.0 + 2.0 * total))
+    return min(ess, float(n)) if cap else ess
+
+
+def _order_quantile(v: np.ndarray, q: float) -> float:
+    """Quantile as Stata ``bayesstats summary`` reports it: the
+    ``ceil(n q)``-th smallest draw, or the mean of draws ``n q`` and
+    ``n q + 1`` when ``n q`` is a whole number."""
+    n, s = v.size, np.sort(v)
+    k = round(n * q)
+    if abs(n * q - k) <= 1e-12 * n:
+        return float(0.5 * (s[max(k, 1) - 1] + s[min(k + 1, n) - 1]))
+    return float(s[int(np.ceil(n * q)) - 1])
+
+
+def mcmc_ess(
+    chain: ChainLike, convention: Literal["coda", "stata"] = "coda"
+) -> pd.Series:
     """Effective sample size of each parameter of an MCMC chain.
 
     The number of independent draws that would estimate the posterior mean
@@ -238,6 +282,11 @@ def mcmc_ess(chain: ChainLike) -> pd.Series:
     ----------
     chain : array-like, DataFrame or fitted Bayesian result
         Draws, one row per iteration and one column per parameter.
+    convention : {'coda', 'stata'}, default 'coda'
+        ``'stata'`` sums the sample autocorrelations instead, up to the
+        first below 0.01 in absolute value and at most 500 lags, and never
+        exceeds the number of draws: Stata ``bayesstats ess``. The two estimate the same quantity.
+        For several chains Stata adds the sizes of the single chains.
 
     Returns
     -------
@@ -256,9 +305,10 @@ def mcmc_ess(chain: ChainLike) -> pd.Series:
     ----------
     plummer2006coda
     """
+    one = _ess_1d if _check_convention(convention) == "coda" else _ess_autocorrelation
     df = _as_draws(chain)
     return pd.Series(
-        [_ess_1d(df[c].to_numpy()) for c in df.columns], index=df.columns, name="ess"
+        [one(df[c].to_numpy()) for c in df.columns], index=df.columns, name="ess"
     )
 
 
@@ -312,6 +362,7 @@ def mcmc_summary(
     chain: ChainLike,
     quantiles: Sequence[float] = (0.025, 0.25, 0.5, 0.75, 0.975),
     hpd: Optional[float] = None,
+    convention: Literal["coda", "stata"] = "coda",
 ) -> pd.DataFrame:
     """Posterior summary of an MCMC chain.
 
@@ -330,6 +381,13 @@ def mcmc_summary(
     hpd : float, optional
         If given, also report the highest posterior density interval with
         this mass (columns ``hpd_lower``, ``hpd_upper``).
+    convention : {'coda', 'stata'}, default 'coda'
+        ``'stata'`` reports the numbers of Stata ``bayesstats summary``:
+        ``ess`` from the sample autocorrelations (see
+        :func:`statspai.mcmc_ess`), ``ts_se = sd / sqrt(ess)`` with the size
+        before its cap (Stata's MCSE),
+        and quantiles that are draws, or the mean of two, not
+        interpolated values.
 
     Returns
     -------
@@ -360,18 +418,29 @@ def mcmc_summary(
         )
     if hpd is not None and not 0.0 < float(hpd) < 1.0:
         raise MethodIncompatibility(f"hpd must be in (0, 1); got {hpd}.")
+    stata = _check_convention(convention) == "stata"
     df = _as_draws(chain)
     n = df.shape[0]
     out = pd.DataFrame(index=df.columns)
     out["mean"] = df.mean(axis=0)
     out["sd"] = df.std(axis=0, ddof=1)
     out["naive_se"] = out["sd"] / np.sqrt(n)
-    s0 = np.array([_spectrum0_ar(df[c].to_numpy()) for c in df.columns])
-    out["ts_se"] = np.sqrt(s0 / n)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        out["ess"] = np.where(s0 > 0, n * out["sd"].to_numpy() ** 2 / s0, 0.0)
-    for q in quantiles:
-        out[f"q{100 * q:g}"] = df.quantile(q, axis=0)
+    if stata:
+        raw = np.array([_ess_autocorrelation(df[c].to_numpy(), False) for c in df])
+        sd = out["sd"].to_numpy()
+        out["ts_se"] = np.where(raw > 0, sd / np.sqrt(np.where(raw > 0, raw, 1)), 0.0)
+        out["ess"] = np.minimum(raw, n)
+    else:
+        s0 = np.array([_spectrum0_ar(df[c].to_numpy()) for c in df.columns])
+        out["ts_se"] = np.sqrt(s0 / n)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out["ess"] = np.where(s0 > 0, n * out["sd"].to_numpy() ** 2 / s0, 0.0)
+    for q in qs:
+        out[f"q{100 * q:g}"] = (
+            [_order_quantile(df[c].to_numpy(), q) for c in df.columns]
+            if stata
+            else df.quantile(q, axis=0)
+        )
     if hpd is not None:
         iv = hpd_interval(df, prob=hpd)
         out["hpd_lower"] = iv["lower"]

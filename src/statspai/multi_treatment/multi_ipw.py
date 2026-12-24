@@ -48,6 +48,7 @@ def multi_treatment(
     random_state: int = 42,
     outcome_model: str = "gbm",
     se_method: str = "bootstrap",
+    normalize: bool = False,
 ) -> CausalResult:
     """
     Estimate effects of multi-valued treatments via AIPW.
@@ -83,6 +84,14 @@ def multi_treatment(
         error of Stata's ``teffects aipw`` with a multivalued
         treatment. Both analytic options require
         ``outcome_model='linear'``.
+    normalize : bool, default False
+        How the weighted residuals of an arm are averaged. ``False``
+        divides their sum by ``n``, as Stata's ``teffects aipw``.
+        ``True`` divides it by the sum of the arm's inverse-probability
+        weights (Hajek), as R's ``PSweight::PSweight(augmentation = TRUE,
+        weight = "IPW")``; the standard errors follow.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -128,6 +137,7 @@ def multi_treatment(
         random_state=random_state,
         outcome_model=outcome_model,
         se_method=se_method,
+        normalize=normalize,
     )
     return est.fit()
 
@@ -176,6 +186,7 @@ class MultiTreatment:
         random_state: int = 42,
         outcome_model: str = "gbm",
         se_method: str = "bootstrap",
+        normalize: bool = False,
     ):
         if outcome_model not in ("gbm", "linear"):
             raise MethodIncompatibility(
@@ -194,6 +205,11 @@ class MultiTreatment:
             )
         self.outcome_model = outcome_model
         self.se_method = se_method
+        if not isinstance(normalize, (bool, np.bool_)):
+            raise MethodIncompatibility(
+                f"multi_treatment: normalize must be True or False; got {normalize!r}."
+            )
+        self.normalize = bool(normalize)
         self.data = data
         self.y = y
         self.treat = treat
@@ -266,7 +282,7 @@ class MultiTreatment:
             po_se = None
         else:
             if self.se_method == "sandwich":
-                ifs = _stacked_if(X, D, Y, levels, parts, phi, ey)
+                ifs = _stacked_if(X, D, Y, levels, parts, phi, ey, self.normalize)
                 ses = [
                     float(np.sqrt(np.mean((ifs[r["treatment"]] - ifs[ref]) ** 2) / n))
                     for r in detail_rows
@@ -314,6 +330,7 @@ class MultiTreatment:
             "potential_outcomes_se": po_se,
             "outcome_model": self.outcome_model,
             "se_method": self.se_method,
+            "normalize": self.normalize,
             "propensity_model": "multinomial logit (unpenalized MLE)",
         }
 
@@ -384,7 +401,14 @@ class MultiTreatment:
             d_k = (D == k).astype(float)
             e_k = np.clip(gps[:, j], 0.01, 0.99)
             e_clip[k] = e_k
-            phi[k] = mu_hats[k] + d_k * (Y - mu_hats[k]) / e_k
+            w_k, r_k = d_k / e_k, Y - mu_hats[k]
+            if self.normalize:
+                # Hajek: mean(mu) + sum(w r) / sum(w), written as a mean of
+                # terms that are also its influence values at known nuisances.
+                shift = float(np.sum(w_k * r_k) / np.sum(w_k))
+                phi[k] = mu_hats[k] + shift + w_k * (r_k - shift) / np.mean(w_k)
+            else:
+                phi[k] = mu_hats[k] + w_k * r_k
             ey[k] = float(np.mean(phi[k]))
         parts = {"gps": gps, "gamma": gamma, "Xc": Xc, "mu": mu_hats, "beta": betas}
         return ey, phi, parts
@@ -446,7 +470,14 @@ def _mlogit_gps(X: np.ndarray, D: np.ndarray, levels: np.ndarray) -> Any:
 
 
 def _stacked_if(
-    X: Any, D: Any, Y: Any, levels: Any, parts: Any, phi: Any, ey: Any
+    X: Any,
+    D: Any,
+    Y: Any,
+    levels: Any,
+    parts: Any,
+    phi: Any,
+    ey: Any,
+    normalize: bool = False,
 ) -> Any:
     """Influence functions of the AIPW means under the stacked M-estimator.
 
@@ -455,7 +486,9 @@ def _stacked_if(
     ``-A^{-1} psi_i`` for ``m_k``: the centred AIPW moment plus
     ``E[d psi_m / d gamma] IF_gamma + E[d psi_m / d beta_k] IF_beta_k``.
     Assumes no propensity clipping bound (the derivative of a clipped
-    score is zero, not the logit derivative).
+    score is zero, not the logit derivative). With ``normalize`` the
+    weighted residual mean solves ``E[w (r - c)] = 0``, whose bread is
+    ``E[w]``.
     """
     gps, Xc = parts["gps"], parts["Xc"]
     n, p = Xc.shape
@@ -485,16 +518,23 @@ def _stacked_if(
         d_k = (D == k).astype(float)
         e_k = gps[:, j]
         r_k = Y - parts["mu"][k]
+        total = 1.0
+        shift = 0.0
+        if normalize:
+            total = float(np.mean(d_k / e_k))
+            shift = float(np.mean(d_k * r_k / e_k)) / total
         # d e_k / d gamma_a = e_k (1{k = a} - e_a) x, a over non-base levels
         grad_g = np.concatenate(
             [
-                (Xc * (-d_k * r_k * ((j == a + 1) - P[:, a]) / e_k)[:, None]).mean(
-                    axis=0
-                )
+                (
+                    Xc
+                    * (-d_k * (r_k - shift) * ((j == a + 1) - P[:, a]) / e_k)[:, None]
+                ).mean(axis=0)
                 for a in range(K - 1)
             ]
         )
-        grad_b = (Xc * (1 - d_k / e_k)[:, None]).mean(axis=0)
+        grad_g = grad_g / total
+        grad_b = (Xc * (1 - d_k / e_k / total)[:, None]).mean(axis=0)
         bread_b = (Xc * d_k[:, None]).T @ Xc / n
         if_b = np.linalg.solve(bread_b, (Xc * (d_k * r_k)[:, None]).T).T
         out[k] = phi[k] - ey[k] + if_gamma @ grad_g + if_b @ grad_b

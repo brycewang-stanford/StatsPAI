@@ -34,6 +34,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 _DIR = pathlib.Path(__file__).parent / "_fixtures"
 _CSV = _DIR / "cs_notyet_cutoff_data.csv"
 _JSON = _DIR / "cs_notyet_cutoff_R.json"

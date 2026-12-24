@@ -20,7 +20,7 @@ event type the bracket is ``S(t0) / S(t)``.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -223,11 +223,14 @@ def target(
     t0: int,
     max_iter: int,
     targeted: bool = True,
+    conditional: bool = False,
 ) -> Tuple[float, np.ndarray, bool]:
     """Cumulative incidence of type ``j`` by period ``t0`` in one arm.
 
     ``weight`` is ``1 / (g G)``, units by periods. Returns the estimate, its
     influence function and whether the score equation was solved.
+    ``conditional`` moves each hazard on the scale of what the other types
+    leave, one type after the other.
     """
     m = t0
     hz = [np.clip(h[:, :m], 1e-12, 1 - 1e-12) for h in fit.hazard]
@@ -235,10 +238,15 @@ def target(
     r, c = np.nonzero(at)
     n, w = len(d.w), d.w
     solved = False
-    for it in range(max_iter + 1):
+
+    def clever() -> Tuple[List[np.ndarray], List[np.ndarray]]:
         S, F = _curves(hz)
         rest = np.divide(F[j][:, -1:] - F[j], S, out=np.zeros_like(S), where=S > 1e-14)
         H = [weight[:, :m] * ((1.0 if q == j else 0.0) - rest) for q in range(d.L)]
+        return F, H
+
+    for it in range(max_iter + 1):
+        F, H = clever()
         score = np.zeros((n, d.L))
         for q in range(d.L):
             resid = d.jump[q][r, c] - hz[q][r, c]
@@ -250,6 +258,15 @@ def target(
         if solved or not targeted or it == max_iter:
             break
         for q in range(d.L):
+            if conditional and d.L > 1:
+                room = np.clip(1 - sum(hz) + hz[q], 1e-12, 1.0)
+                h = clever()[1][q] * room
+                part = np.clip(hz[q] / room, 1e-12, 1 - 1e-12)
+                eps = fl.solve_epsilon(
+                    d.jump[q][r, c] / room[r, c], part[r, c], h[r, c], w[r], _FN
+                )
+                hz[q] = np.clip(fl.move(part, eps, h) * room, 1e-12, 1 - 1e-12)
+                continue
             eps = fl.solve_epsilon(
                 d.jump[q][r, c].astype(float), hz[q][r, c], H[q][r, c], w[r], _FN
             )
@@ -286,6 +303,7 @@ def survival_tmle(
     max_iter: int = 100,
     alpha: float = 0.05,
     random_state: int = 42,
+    fluctuation: Literal["hazard", "conditional"] = "hazard",
 ) -> CausalResult:
     """Survival curves under each treatment by targeted maximum likelihood.
 
@@ -342,6 +360,15 @@ def survival_tmle(
         Most targeting steps per curve and time.
     alpha : float, default 0.05
     random_state : int, default 42
+    fluctuation : {'hazard', 'conditional'}, default 'hazard'
+        With several event types, how the targeting step moves a hazard: on
+        the logit of the hazard itself, or on the logit of its share of what
+        the other types leave, one type at a time (the submodel of R
+        ``survtmle``, under which the hazards never add up to more than
+        one). Both solve the same score equation and differ by a second-order
+        term; with one event type they are the same.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -395,6 +422,12 @@ def survival_tmle(
         raise MethodIncompatibility(
             f"{_FN}: estimator must be 'tmle' or 'onestep', got {estimator!r}.",
             recovery_hint="Use 'tmle'.",
+        )
+    if fluctuation not in ("hazard", "conditional"):
+        raise MethodIncompatibility(
+            f"{_FN}: fluctuation must be 'hazard' or 'conditional', got "
+            f"{fluctuation!r}.",
+            recovery_hint="Use 'hazard'.",
         )
     if not 0 < censoring_bound < 1 or not 0 < alpha < 1:
         raise MethodIncompatibility(
@@ -515,6 +548,7 @@ def survival_tmle(
                     t,
                     int(max_iter),
                     estimator == "tmle",
+                    fluctuation == "conditional",
                 )
                 if not ok:
                     open_.append(f"{levels[k]} at {grid[t - 1]:g}")

@@ -24,11 +24,9 @@ Two defects this file was written to close, and they are different in kind:
   Gauss-Hermite rule that is merely coarse converges as points are added.
   One that is integrating the wrong likelihood does not.
 
-The RE assertions below are therefore written as **convergence**
-assertions, not fixed tolerances. Stata integrates adaptively and StatsPAI
-does not, so the two cannot agree at machine level at any fixed number of
-points; what a correct likelihood must do is get closer as the rule gets
-finer, and that is what is checked.
+Both sides now integrate with the same mean-variance adaptive rule, so the RE
+fits are compared node for node: 1e-8 at Stata's default of 12 points and at
+60, estimates and standard errors.
 """
 
 from __future__ import annotations
@@ -111,62 +109,26 @@ def test_two_step_and_igls_are_different_estimators(data):
 # ── random-effects binary models ─────────────────────────────────────────
 
 
+@pytest.mark.parametrize("nodes", [12, 60])
 @pytest.mark.parametrize(
     "fn,key",
     [(sp.panel_logit, "xtlogit_re"), (sp.panel_probit, "xtprobit_re")],
 )
-def test_re_binary_includes_an_intercept(fn, key, sjson, data):
-    """The constant must be estimated, and estimated correctly."""
-    res = _binary(fn, data, method="re", n_quadrature=60)
-    assert "_cons" in res.params.index
-    assert float(res.params["_cons"]) == pytest.approx(sjson[key]["cons"], rel=1e-3)
-
-
-@pytest.mark.parametrize(
-    "fn,key",
-    [(sp.panel_logit, "xtlogit_re"), (sp.panel_probit, "xtprobit_re")],
-)
-def test_re_binary_converges_to_stata_with_quadrature(fn, key, sjson, data):
-    """Convergence, not a fixed tolerance.
-
-    Stata integrates adaptively; StatsPAI does not. A correct likelihood
-    must therefore approach Stata's answer as the rule is refined, and a
-    wrong one will sit at a constant distance — which is exactly how the
-    missing intercept was found.
-    """
-    ref = sjson[key]
-
-    def err(n_quad):
-        res = _binary(fn, data, method="re", n_quadrature=n_quad)
-        return max(
-            abs(float(res.params["x1"]) - ref["x1"]) / abs(ref["x1"]),
-            abs(float(res.params["x2"]) - ref["x2"]) / abs(ref["x2"]),
+def test_re_binary_matches_stata_node_for_node(fn, key, nodes, sjson, data):
+    """Both sides use mean-variance adaptive Gauss-Hermite quadrature, so the
+    fits agree at any number of nodes, Stata's default of 12 included, the
+    constant and every standard error too."""
+    ref = sjson[key if nodes == 12 else f"{key}_q{nodes}"]
+    res = _binary(fn, data, method="re", n_quadrature=nodes)
+    for ours, theirs in (("x1", "x1"), ("x2", "x2"), ("_cons", "cons")):
+        assert float(res.params[ours]) == pytest.approx(ref[theirs], rel=1e-8)
+        assert float(res.std_errors[ours]) == pytest.approx(
+            ref[f"se_{theirs}"], rel=1e-8
         )
-
-    coarse = err(8)
-    fine = err(60)
-    assert fine < coarse
-    assert fine < 1e-5
-
-
-@pytest.mark.parametrize(
-    "fn,key",
-    [(sp.panel_logit, "xtlogit_re"), (sp.panel_probit, "xtprobit_re")],
-)
-def test_re_binary_log_likelihood_matches_stata(fn, key, sjson, data):
-    """The likelihood is the sharpest single check: same objective, same optimum."""
-    res = _binary(fn, data, method="re", n_quadrature=60)
-    assert res.model_info["log_likelihood"] == pytest.approx(sjson[key]["ll"], rel=1e-7)
-
-
-@pytest.mark.parametrize(
-    "fn,key",
-    [(sp.panel_logit, "xtlogit_re"), (sp.panel_probit, "xtprobit_re")],
-)
-def test_re_binary_variance_components_match_stata(fn, key, sjson, data):
-    res = _binary(fn, data, method="re", n_quadrature=60)
-    assert res.model_info["sigma_u"] == pytest.approx(sjson[key]["sigma_u"], rel=1e-4)
-    assert res.model_info["rho"] == pytest.approx(sjson[key]["rho"], rel=1e-4)
+    info = res.model_info
+    assert info["log_likelihood"] == pytest.approx(ref["ll"], rel=1e-11)
+    for name in ("sigma_u", "rho", "lnsig2u", "se_lnsig2u"):
+        assert info[name] == pytest.approx(ref[name], rel=1e-8), name
 
 
 def test_conditional_fe_logit_has_no_intercept(data):

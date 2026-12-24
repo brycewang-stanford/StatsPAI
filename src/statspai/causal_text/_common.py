@@ -146,8 +146,11 @@ def ols_hc1(
     *,
     not_identified: str,
     recovery_hint: str,
+    classical: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, int]:
     """Least squares with an HC1 covariance on a possibly deficient design.
+
+    ``classical=True`` returns ``s^2 (X'X)^-1`` instead.
 
     ``X`` has the intercept in column 0. The other controls are scanned next
     and the columns ``treat_idx`` last, so a redundant control is the one
@@ -188,5 +191,10 @@ def ols_hc1(
     beta = np.zeros(p)
     beta[keep] = b
     cov = np.zeros((p, p))
-    cov[np.ix_(keep, keep)] = sandwich_vcov(r_inv @ r_inv.T, scores, correction="hc1")
+    bread = r_inv @ r_inv.T
+    if classical:
+        e = y - Z @ b
+        cov[np.ix_(keep, keep)] = bread * float(e @ e) / (len(y) - len(keep))
+    else:
+        cov[np.ix_(keep, keep)] = sandwich_vcov(bread, scores, correction="hc1")
     return beta, cov, len(keep)

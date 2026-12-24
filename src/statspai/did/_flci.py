@@ -42,7 +42,10 @@ Accuracy note
 Monte Carlo error — at ``mu = 0`` it returns 1.96224 where the exact value is
 ``z_{0.975} = 1.95996``.  :func:`_folded_normal_quantile` here inverts the
 folded-normal CDF exactly, so this implementation is *more* accurate than the
-reference and agrees with it to about that same 2e-3.
+reference and agrees with it to about that same 2e-3.  With ``HonestDiD``'s own
+quantile replaced by the exact one, and its cone program and its search over the
+standard error run to convergence, the two agree to 1e-6
+(``tests/reference_parity/test_honest_did_converged_R_parity.py``).
 
 References
 ----------
@@ -353,6 +356,8 @@ class _FLCIProgram:
         jac_plus = np.hstack([eye, tril])
         jac_sum = np.concatenate([np.zeros(n_pre), np.ones(n_pre)])
         self._variance = variance
+        self._var_parts = (a_quad, a_lin, a_const)
+        self._sum_target = sum_target
         self._variance_jac = lambda x: a_sym @ x + a_lin
         # Linear objective and constraints: exact Jacobians, so SLSQP does not
         # finite-difference them (and is not limited by that step's error).
@@ -492,6 +497,103 @@ class _FLCIProgram:
             return float(m_bar * b)
         return float(folded_normal_quantile(1 - alpha, m_bar * b / h) * h)
 
+    def _solve_stationary(
+        self, v0: np.ndarray, m_bar: float, alpha: float
+    ) -> Optional[tuple]:
+        """Solve the first-order conditions of the half-length exactly.
+
+        The half-length is flat at its minimum while the centre of the
+        interval is not, so a minimiser stopped on the value of the
+        half-length leaves the centre with half the digits (5e-6 of the
+        half-length on HonestDiD's ``BCdata``). The conditions themselves
+        have no such loss. In ``v = cumsum(w)``, whose last entry is fixed,
+        the bias is ``c + sum |v_j|`` and the variance is quadratic, so for
+        given signs and zeros of ``v`` the frontier ``v(mu)`` (``mu`` the
+        multiplier of the bias) is linear in ``mu`` and the minimum of
+        ``h q(M b / h)`` is the root of one equation in ``mu``:
+
+            M q'(t) h = (q(t) - t q'(t)) mu,   t = M b / h.
+
+        ``v0`` supplies the starting signs and zeros; they are corrected
+        until every sign and every multiplier of a zero is consistent.
+        Returns ``(half_length, h, bias, w)`` or ``None``.
+        """
+        k = self.n_pre
+        p = 1.0 - alpha
+        step = np.linalg.inv(self._tril)  # w = step @ v
+        a_quad, a_lin, a_const = self._var_parts
+        hess = step.T @ a_quad[k:, k:] @ step
+        hess = 0.5 * (hess + hess.T)
+        grad0 = 0.5 * step.T @ a_lin[k:]
+        last = self._sum_target
+        scale = max(abs(last), float(np.max(np.abs(v0))), 1e-300)
+        sign = np.where(np.abs(v0[:-1]) > 1e-5 * scale, np.sign(v0[:-1]), 0.0)
+
+        def at(mu: float, free: np.ndarray) -> tuple:
+            v = np.zeros(k)
+            v[-1] = last
+            if free.size:
+                rhs = hess[free, -1] * last + grad0[free] + mu * sign[free]
+                v[free] = -np.linalg.solve(hess[np.ix_(free, free)], rhs)
+            var = float(v @ hess @ v + 2.0 * grad0 @ v + a_const)
+            h = float(np.sqrt(max(var, 0.0)))
+            bias = self.const + abs(last) + float(sign @ v[:-1])
+            return v, h, bias
+
+        def slopes(h: float, bias: float) -> tuple:
+            t = m_bar * bias / h
+            q = folded_normal_quantile(p, t)
+            # q'(t) = tanh(q t) from the implicit derivative of the CDF
+            dq = float(np.tanh(q * t))
+            return q, m_bar * dq * h, q - t * dq
+
+        seen = set()
+        for _ in range(8 * k + 8):
+            key = tuple(sign)
+            if key in seen:
+                return None
+            seen.add(key)
+            free = np.flatnonzero(sign)
+
+            def gap(mu: float) -> float:
+                _, h, bias = at(mu, free)
+                if h <= 0.0:
+                    return -np.inf
+                _, a, b = slopes(h, bias)
+                return float(a - b * mu)
+
+            try:
+                if free.size == 0:
+                    v, h, bias = at(0.0, free)
+                    if h <= 0.0:
+                        return None
+                    _, a, b = slopes(h, bias)
+                    mu = a / b
+                else:
+                    top = 1.0
+                    while gap(top) > 0.0:
+                        top *= 4.0
+                        if top > 1e18:
+                            return None
+                    mu = float(optimize.brentq(gap, 0.0, top, xtol=1e-300, rtol=1e-14))
+                    v, h, bias = at(mu, free)
+            except (np.linalg.LinAlgError, ValueError):
+                return None
+            flipped = free[v[free] * sign[free] < 0.0]
+            if flipped.size:
+                worst = flipped[int(np.argmax(np.abs(v[flipped])))]
+                sign[worst] = 0.0
+                continue
+            zero = np.flatnonzero(sign == 0.0)
+            pull = (hess @ v + grad0)[zero]
+            if zero.size and np.max(np.abs(pull)) > mu * (1.0 + 1e-9):
+                worst_z = int(np.argmax(np.abs(pull)))
+                sign[zero[worst_z]] = -np.sign(pull[worst_z])
+                continue
+            q = folded_normal_quantile(p, m_bar * bias / h)
+            return q * h, h, bias, step @ v
+        return None
+
     def ci_m0(self, alpha: float) -> Optional[FLCIResult]:
         """The FLCI at ``M = 0`` in closed form, or ``None`` if ``Sigma_pre``
         is singular.
@@ -578,6 +680,10 @@ class _FLCIProgram:
 
         n_pre = self.n_pre
         w = x_star[n_pre:]
+        if refine:
+            exact = self._solve_stationary(self._tril @ w, m_bar, alpha)
+            if exact is not None and exact[0] <= half_length * (1.0 + 1e-7):
+                half_length, h_star, bias_star, w = exact
         w_to_l = np.eye(n_pre)
         for col in range(n_pre - 1):
             w_to_l[col + 1, col] = -1.0

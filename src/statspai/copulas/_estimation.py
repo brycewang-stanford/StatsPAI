@@ -271,6 +271,18 @@ def _maximise(spec: _Spec, U: np.ndarray, start: np.ndarray) -> Tuple[np.ndarray
     return spec.to_natural(v), bool(float(np.abs(g).max()) < 1e-5)
 
 
+def _margin_step(u: np.ndarray) -> np.ndarray:
+    """Difference step in a margin, small next to the distance to 0 and 1."""
+    return np.asarray(0.02 * np.minimum(np.minimum(u, 1.0 - u), 5e-2))
+
+
+def _fourth_order(shifted: Callable[[float], np.ndarray], h: np.ndarray) -> np.ndarray:
+    """Central difference of ``shifted(m)``, the function ``m`` steps away."""
+    return np.asarray(
+        (8 * (shifted(1) - shifted(-1)) - (shifted(2) - shifted(-2))) / (12 * h)
+    )
+
+
 def _rank_adjusted(
     f_model: Callable[[np.ndarray, np.ndarray], np.ndarray],
     U: np.ndarray,
@@ -284,16 +296,54 @@ def _rank_adjusted(
     n, d = U.shape
     out = scores.copy()
     for j in range(d):
-        h = 0.2 * np.minimum(np.minimum(U[:, j], 1.0 - U[:, j]), 5e-3)
-        up, down = U.copy(), U.copy()
-        up[:, j] += h
-        down[:, j] -= h
-        cross = (
-            _numeric_scores(lambda q: f_model(up, q), par, lower)
-            - _numeric_scores(lambda q: f_model(down, q), par, lower)
-        ) / (2 * h)[:, None]
+        h = _margin_step(U[:, j])
+
+        def shifted(m: float) -> np.ndarray:
+            W = U.copy()
+            W[:, j] += m * h
+            return _numeric_scores(lambda q: f_model(W, q), par, lower)
+
+        cross = _fourth_order(shifted, h[:, None])
         order = np.argsort(U[:, j], kind="stable")
         tail = np.cumsum(cross[order][::-1], axis=0)[::-1]
         first = np.searchsorted(U[order, j], U[:, j], side="left")
         out += tail[first] / n
     return np.asarray(out - out.mean(axis=0))
+
+
+def _rank_adjusted_model(
+    f_model: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    U: np.ndarray,
+    par: np.ndarray,
+    scores: np.ndarray,
+) -> np.ndarray:
+    """The same effect with the model taken as true. Integration by parts
+    turns ``d score / d u_j`` into minus the score times ``d log c / d u_j``;
+    R ``copula`` sums over ``U_ij < U_kj``."""
+    n, d = U.shape
+    out = scores.copy()
+    for j in range(d):
+        h = _margin_step(U[:, j])
+
+        def shifted(m: float) -> np.ndarray:
+            W = U.copy()
+            W[:, j] += m * h
+            return f_model(W, par)
+
+        slope = _fourth_order(shifted, h)
+        cross = scores * slope[:, None]
+        order = np.argsort(U[:, j], kind="stable")
+        tail = np.vstack([np.cumsum(cross[order][::-1], axis=0)[::-1], 0 * cross[:1]])
+        out -= tail[np.searchsorted(U[order, j], U[:, j], side="right")] / n
+    return np.asarray(out - out.mean(axis=0))
+
+
+def _empirical_copula(U: np.ndarray, i: int, j: int) -> np.ndarray:
+    """Share of the rows that are no larger in both margins, at each row."""
+    n = U.shape[0]
+    out = np.empty(n)
+    for start in range(0, n, 512):
+        rows = slice(start, start + 512)
+        below = (U[:, i] <= U[rows, i][:, None]) & (U[:, j] <= U[rows, j][:, None])
+        out[rows] = below.mean(axis=1)
+    return out

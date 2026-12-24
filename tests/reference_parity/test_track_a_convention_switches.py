@@ -106,3 +106,25 @@ def test_mediate_delta_is_paramed():
             stata[stat]["estimate"], rel=1e-9
         )
         assert detail.loc[label, "se"] == pytest.approx(stata[stat]["se"], rel=1e-9)
+
+
+@pytest.mark.parametrize("module", ["37_ppmlhdfe", "64_zinb"])
+def test_committed_rows_agree_to_1e_6(module):
+    """Every estimate and standard error of these modules, R and Stata."""
+    root = Path(__file__).resolve().parents[1]
+
+    def rows(side, folder):
+        text = (root / folder / "results" / f"{module}_{side}.json").read_text(
+            encoding="utf-8"
+        )
+        return {r["statistic"]: r for r in json.loads(text)["rows"]}
+
+    py, seen = rows("py", "r_parity"), 0
+    for ref in (rows("R", "r_parity"), rows("Stata", "stata_parity")):
+        for name in set(py) & set(ref):
+            for field in ("estimate", "se"):
+                want = ref[name].get(field)
+                if want is not None and py[name].get(field) is not None:
+                    assert py[name][field] == pytest.approx(want, rel=1e-6), name
+                    seen += 1
+    assert seen >= 8

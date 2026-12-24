@@ -493,11 +493,13 @@ def honest_fit(
     sigma2: Optional[np.ndarray] = None,
     cluster: Optional[np.ndarray] = None,
     rho: float = 0.0,
+    se_method: str = "nn",
 ) -> Dict[str, float]:
     """One honest RD fit at a given bandwidth ``h`` and bound ``M``.
 
     The standard error uses ``sigma2`` when supplied, otherwise the
-    nearest-neighbour variances; with ``cluster`` it is the cluster-robust
+    nearest-neighbour variances (``se_method="ehw"``: squared local linear
+    residuals); with ``cluster`` it is the cluster-robust
     sum over clusters of the weighted local linear residuals. Returns the
     estimate, standard error, worst-case bias, critical value, interval,
     one-sided limits, effective observations, maximal leverage and p-value.
@@ -512,7 +514,9 @@ def honest_fit(
         sg = np.bincount(inv, weights=w * e)
         se = float(np.sqrt(np.sum(sg * sg)))
     else:
-        if sigma2 is None:
+        if sigma2 is None and se_method == "ehw":
+            s2 = _ll_residuals(x, y, c, h, kernel)[0] ** 2
+        elif sigma2 is None:
             inwin = _kern((x - c) / h, kernel) > 0
             s2 = _nn_variance_by_side(x, y, c, J, inwin)
         else:
@@ -718,6 +722,7 @@ def honest_rd(
     J: int = 3,
     cluster: Optional[np.ndarray] = None,
     beta: float = 0.8,
+    se_method: str = "nn",
 ) -> Tuple[Dict[str, float], bool]:
     """Full honest RD: rule-of-thumb ``M`` and optimal ``h`` when not given.
 
@@ -734,5 +739,7 @@ def honest_rd(
         h = honest_bandwidth(
             x, y, c, M, kernel, opt_criterion.upper(), alpha, beta, sclass, cluster
         )
-    fit = honest_fit(x, y, c, h, M, kernel, alpha, sclass, J, cluster=cluster)
+    fit = honest_fit(
+        x, y, c, h, M, kernel, alpha, sclass, J, cluster=cluster, se_method=se_method
+    )
     return fit, M_estimated

@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
+from scipy import stats as stats_dist
 
 from ..exceptions import MethodIncompatibility
 from ._table_exports import TableExports, with_interval
@@ -254,6 +255,7 @@ def mchange(
     trim: float = 0.0,
     alpha: float = 0.05,
     data: Optional[pd.DataFrame] = None,
+    df: Optional[float] = None,
 ) -> MChangeResult:
     """Marginal and discrete changes in a model's prediction.
 
@@ -302,6 +304,11 @@ def mchange(
     data : pd.DataFrame, optional
         The estimation data, needed when the DataFrame the model was
         fitted on is no longer in memory.
+    df : float, optional
+        Degrees of freedom of a t reference distribution for the p-values
+        and intervals. Default: the fit's own distribution, which is the
+        normal after ``sp.tobit``; Stata's ``tobit`` uses ``N`` minus the
+        number of regressors, the constant not counted.
 
     Returns
     -------
@@ -350,12 +357,17 @@ def mchange(
             "mchange: predict= is empty.", recovery_hint="Drop predict=."
         )
 
+    if df is not None and not float(df) > 0:
+        raise MethodIncompatibility(
+            f"mchange: df must be positive, got {df!r}.",
+            recovery_hint="Stata uses N minus the number of regressors after tobit.",
+        )
     rows: List[Dict[str, Any]] = []
     base: Dict[Any, float] = {}
-    label, nobs, df = "", 0, float("inf")
+    label, nobs, used_df = "", 0, float("inf")
     for stat in stats:
         engine = make_engine(result, data, at, atmeans, stat, alpha)
-        nobs, df = len(engine.sample), engine.df
+        nobs, used_df = len(engine.sample), engine.df
         label = engine.label if not label else label
         names = engine.variables
         if variables is not None:
@@ -396,7 +408,13 @@ def mchange(
                     row["end"] = float(start[j]) + cell[0]
                     rows.append(row)
     table = pd.DataFrame(rows)
+    if df is not None:
+        used_df = float(df)
+        half = stats_dist.t.ppf(1 - alpha / 2, used_df) * table["std_error"]
+        table["p_value"] = 2 * stats_dist.t.sf(table["statistic"].abs(), used_df)
+        table["conf_low"] = table["estimate"] - half
+        table["conf_high"] = table["estimate"] + half
     table.attrs["conf_level"] = 1.0 - alpha
     return MChangeResult(
-        table, pd.Series(base), "the predictions" if several else label, nobs, df
+        table, pd.Series(base), "the predictions" if several else label, nobs, used_df
     )

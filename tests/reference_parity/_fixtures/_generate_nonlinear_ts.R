@@ -67,8 +67,15 @@ m <- STVAR(data = Y, p = 1, M = 2, params = p, weight_function = "logistic",
            weightfun_pars = c(2, 1), cond_dist = "Gaussian",
            calc_std_errors = TRUE)
 again <- quiet(iterate_more(m, maxit = 100))
+# calc_std_errors differences the likelihood with one step of 1e-3 and is off by
+# 1e-5; the same likelihood differenced with Richardson extrapolation
+ll <- function(q) as.numeric(STVAR(data = Y, p = 1, M = 2, params = q,
+  weight_function = "logistic", weightfun_pars = c(2, 1),
+  cond_dist = "Gaussian")$loglik)
+H <- numDeriv::hessian(ll, p, method.args = list(d = 1e-2, r = 4))
 out$stvar <- list(params = p, loglik = as.numeric(m$loglik),
                   se = as.numeric(m$std_errors),
+                  se_richardson = sqrt(diag(solve(-H))),
                   loglik_iterated = as.numeric(again$loglik))
 
 # -- tsDyn::TVECM and TVECM.HStest -------------------------------------------

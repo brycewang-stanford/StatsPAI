@@ -468,6 +468,27 @@ def test_ologit_mcagh7_se_match_stata():
         _close(r.thresholds_se.iloc[i], se[c], rtol=2e-6, msg=c)
 
 
+def test_ologit_with_25_points_matches_stata():
+    """Stata holds the adaptive nodes fixed within its Newton steps, so the
+    gaps with one and seven points above are quadrature error: with 25 on
+    both sides everything, the variance component included, is within 1e-7."""
+    ref = json.loads((_FIX / "panel_ologit_q25_Stata.json").read_text(encoding="utf-8"))
+    r = _quiet(lambda: sp.meologit(D, "y_ord", ["x1", "x2"], "gid", nAGQ=25))
+    _close(r.log_likelihood, ref["ll"], rtol=1e-12)
+    cuts = ["/cut1", "/cut2", "/cut3"]
+    keys = ["y_ord:x1", "y_ord:x2", *cuts, "/var(_cons[gid])"]
+    var = "var(_cons)"
+    ours_b = [*r.params, *r.thresholds, r.variance_components[var]]
+    ours_se = [*r.bse, *r.thresholds_se, r.variance_components_se[var]]
+    for k, b, se in zip(keys, ours_b, ours_se):
+        _close(b, ref["b"][k], rtol=1e-7, msg=k)
+        _close(se, ref["se"][k], rtol=2e-7, msg=k)
+    icc = sp.icc(r)
+    got = {"icc": icc.estimate, "se": icc.se, "lb": icc.ci_lower, "ub": icc.ci_upper}
+    for k, value in got.items():
+        _close(value, ref["icc"][k], rtol=2e-7, msg=k)
+
+
 # ---------------------------------------------------------------------------
 # 4. Reference-free identities
 # ---------------------------------------------------------------------------

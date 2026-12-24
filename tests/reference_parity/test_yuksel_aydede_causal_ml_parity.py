@@ -47,6 +47,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 COV = ["income", "cont", "bin"]
 TIGHT = 1e-9

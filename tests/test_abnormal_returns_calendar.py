@@ -283,6 +283,9 @@ def test_refusals():
         sp.abnormal_returns(data, events, calendar="nyse", **KW)
     with pytest.raises(MethodIncompatibility, match="calendar must be"):
         sp.abnormal_returns(data, events, calendar=[], **KW)
+    # the rules of Stata estudy and of R EventStudy do not mix
+    with pytest.raises(MethodIncompatibility, match="two different programs"):
+        sp.abnormal_returns(data, events, variance="estudy", standardize="daily", **KW)
     # a calendar that lacks a date of the security is not a calendar of it
     with pytest.raises(MethodIncompatibility, match="not in calendar"):
         sp.abnormal_returns(data, events, calendar=days[::2], **KW)

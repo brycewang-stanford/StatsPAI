@@ -28,6 +28,7 @@ from ..exceptions import NumericalInstability
 from . import _garch_dists as _gd
 from . import _garch_numerics as _gn
 from . import _mgarch_core as _mc
+from . import _smooth_derivs as _sd
 from ._garch_ext_filter import RUGARCH_MODELS, Layout, filter_ext
 from ._mgarch_models import corr_vector, dcc_path, ll_terms, tri_index, vcc_path
 
@@ -300,8 +301,8 @@ def two_step_vcov(
         def raw(r: np.ndarray, m: Marginal = m) -> float:
             return float(-np.sum(m.filter(r)[2]))
 
-        H1[lo:hi, lo:hi] = _gn.numeric_hessian(raw, th, m.scale, richardson=True)
-        S1[:, lo:hi] = _gn.numeric_scores(terms, th, m.scale)
+        H1[lo:hi, lo:hi] = _sd.information(raw, th, m.scale)
+        S1[:, lo:hi] = _sd.scores(raw, terms, th, m.scale)
 
     seen: Dict[Any, np.ndarray] = {}
 

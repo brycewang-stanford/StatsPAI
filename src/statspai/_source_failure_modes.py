@@ -940,6 +940,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "symptom": "sp.<who>: alpha=<alpha> is not " "between 0 and 1.",
         },
         {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "'frequency' is Stata's wntestb, "
+            "'ordinate' R's bartlettB.test.",
+            "symptom": "sp.<who>: line=<line> is not " "'frequency' or 'ordinate'.",
+        },
+        {
             "exception": "statspai.DataInsufficient",
             "remedy": "The test needs at least four " "observations.",
             "symptom": "sp.<who>: <n> observations.",
@@ -1049,6 +1055,14 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
         },
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "Pass exact_match=False, or drop " "estimation_method=.",
+            "symptom": "did_multiplegt_stat: "
+            "estimation_method='ra' belongs to "
+            "exact_match=False; with exact matching "
+            "there is no regression.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "Recode the treatment as a number.",
             "symptom": "did_multiplegt_stat: treatment column "
             "<treat> must be numeric.",
@@ -1058,16 +1072,6 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "remedy": "Aggregate to one row per unit and period " "first.",
             "symptom": "did_multiplegt_stat: the data hold more "
             "than one row for some unit and period.",
-        },
-        {
-            "exception": "statspai.DataInsufficient",
-            "remedy": "Check that the treatment takes repeated "
-            "values and that some units keep it; for a "
-            "continuous treatment pass "
-            "exact_match=False.",
-            "symptom": "did_multiplegt_stat: no period has "
-            "switchers with stayers at the same "
-            "previous treatment.",
         },
     ],
     "discrim": [
@@ -1623,9 +1627,9 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
         },
         {
             "exception": "statspai.MethodIncompatibility",
-            "remedy": "E.g. modelx=('ols', 'logit').",
-            "symptom": "fuzzy_did: modelx takes two or three of "
-            "<list(_MODELS)>; got <list(modelx)>.",
+            "remedy": "Use 'fuzzydid' (Stata) or 'Rfuzzydid' (R).",
+            "symptom": "fuzzy_did: pooling must be 'fuzzydid' or "
+            "'Rfuzzydid'; got <pooling>.",
         },
     ],
     "gev_fit": [
@@ -2063,11 +2067,18 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
     "ivmte_bounds": [
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use the default 51, or more for basis_degree >= " "3.",
+            "symptom": "sp.ivmte_bounds: shape_grid=<shape_grid> must "
+            "be a whole number of at least 2, so that both "
+            "ends of [0, 1] are on the grid.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "Pass criterion_tol=1e-4 (R ivmte's default) or "
             "leave it at None for the residual-slack rule.",
             "symptom": "sp.ivmte_bounds: criterion_tol=<criterion_tol> "
             "must be a finite number that is not negative.",
-        }
+        },
     ],
     "jackknife": [
         {
@@ -2622,6 +2633,13 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "group; the intraclass correlation needs at least "
             "two.",
         },
+    ],
+    "mq": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "variant='mts' is R MTS::mq, 'ljung_box' Stata wntstmvq.",
+            "symptom": "mq: variant must be 'mts' or 'ljung_box', got " "<variant>.",
+        }
     ],
     "msprt": [
         {
@@ -3420,6 +3438,11 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "remedy": "Use a shorter window.",
             "symptom": "rolling: window=<window> exceeds the <n> usable "
             "observations.",
+        },
+        {
+            "exception": "statspai.DataInsufficient",
+            "remedy": "Use a shorter window.",
+            "symptom": "rolling: window=<window> periods is longer than the " "series.",
         },
     ],
     "rolling_var": [
@@ -4233,6 +4256,13 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
         },
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "7 interpolates, 2 is the rule of Stata " "bootstrap.",
+            "symptom": "two_step_bootstrap: "
+            "quantile_type=<quantile_type> is not 7 or "
+            "2.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "Use a few hundred replications or more.",
             "symptom": "two_step_bootstrap: n_boot=<n_boot>; at "
             "least 10 replications are needed for a "
@@ -4242,11 +4272,6 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.MethodIncompatibility",
             "remedy": "Pass cluster= or drop idcluster=.",
             "symptom": "two_step_bootstrap: idcluster= requires " "cluster=.",
-        },
-        {
-            "exception": "statspai.ColumnNotFound",
-            "remedy": "Pass an existing cluster column.",
-            "symptom": "two_step_bootstrap: cluster=<cluster> is " "not a column.",
         },
     ],
     "ucm": [
@@ -4527,6 +4552,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
         }
     ],
     "xtoverid": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "False gives the statistic of R plm::phtest.",
+            "symptom": "sp.xtoverid: small_sample must be True or False, "
+            "got <small_sample>.",
+        },
         {
             "exception": "statspai.MethodIncompatibility",
             "remedy": "The test compares within and between variation.",

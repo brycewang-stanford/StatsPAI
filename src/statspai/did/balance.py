@@ -34,7 +34,7 @@ baker2026difference, imbens2015causal
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Literal, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -284,19 +284,23 @@ def _wmean(v: np.ndarray, w: np.ndarray) -> float:
     return float(np.dot(w, v) / tot) if tot > 0 else float("nan")
 
 
-def _wvar(v: np.ndarray, w: np.ndarray) -> float:
+def _wvar(v: np.ndarray, w: np.ndarray, divisor: str = "effective") -> float:
     """Frequency-weighted variance with the (n-1)-style bias correction.
 
     Uses the reliability-weight form ``sum(w (v - vbar)^2) / (sum w -
     sum(w^2)/sum w)``, which reduces to the usual ``ddof=1`` sample
-    variance when every weight is 1.
+    variance when every weight is 1. ``divisor="count"`` divides by
+    ``sum w (n - 1) / n``, as Stata's ``summarize [aweight]``.
     """
     tot = float(w.sum())
     if tot <= 0:
         return float("nan")
     mu = _wmean(v, w)
     num = float(np.dot(w, (v - mu) ** 2))
-    denom = tot - float(np.dot(w, w)) / tot
+    if divisor == "count":
+        denom = tot * (1.0 - 1.0 / len(v))
+    else:
+        denom = tot - float(np.dot(w, w)) / tot
     return num / denom if denom > 0 else float("nan")
 
 
@@ -305,6 +309,7 @@ def _norm_diff(
     v_c: np.ndarray,
     w_t: np.ndarray,
     w_c: np.ndarray,
+    divisor: str = "effective",
 ) -> Dict[str, float]:
     """Imbens-Rubin normalized difference and the two group means.
 
@@ -321,7 +326,7 @@ def _norm_diff(
       imbalanced, and the magnitude is not meaningfully finite)
     """
     m_t, m_c = _wmean(v_t, w_t), _wmean(v_c, w_c)
-    s2_t, s2_c = _wvar(v_t, w_t), _wvar(v_c, w_c)
+    s2_t, s2_c = _wvar(v_t, w_t, divisor), _wvar(v_c, w_c, divisor)
     pooled = float(np.sqrt((s2_t + s2_c) / 2.0))
     gap = m_t - m_c
 
@@ -360,6 +365,7 @@ def did_balance(
     cohort: Optional[Any] = None,
     control_group: str = "nevertreated",
     threshold: float = _IR_THRESHOLD,
+    variance_divisor: Literal["effective", "count"] = "effective",
 ) -> DiDBalanceResult:
     """Covariate balance in levels **and** changes for a DiD design.
 
@@ -418,6 +424,12 @@ def did_balance(
     threshold : float, default 0.25
         Absolute normalized difference above which a covariate is
         flagged (Imbens and Rubin 2015, p. 277).
+    variance_divisor : {'effective', 'count'}, default 'effective'
+        What the weighted sums of squares are divided by: ``sum(w) -
+        sum(w^2) / sum(w)`` or, with ``'count'``, ``sum(w) (n - 1) / n`` as
+        Stata's ``summarize [aweight]``. No effect without ``weights``.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -436,6 +448,11 @@ def did_balance(
     ----------
     baker2026difference, imbens2015causal
     """
+    if variance_divisor not in ("effective", "count"):
+        raise MethodIncompatibility(
+            "did_balance: variance_divisor must be 'effective' or 'count'; got "
+            f"{variance_divisor!r}."
+        )
     covariates = list(covariates)
     if not covariates:
         raise MethodIncompatibility(
@@ -598,7 +615,9 @@ def did_balance(
                 "abs_norm_diff": abs(unw["norm_diff"]),
             }
             if weights is not None:
-                wtd = _norm_diff(v[tm], v[cm], w_units[tm], w_units[cm])
+                wtd = _norm_diff(
+                    v[tm], v[cm], w_units[tm], w_units[cm], variance_divisor
+                )
                 row.update(
                     {
                         "w_mean_treated": wtd["mean_treated"],

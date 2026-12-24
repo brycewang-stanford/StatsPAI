@@ -4329,8 +4329,9 @@ class CausalResult(DiDAccessorsMixin):
 
     @property
     def tvalues(self) -> pd.Series:
-        t = self.estimate / self.se if self.se > 0 else np.nan
-        return pd.Series({self.estimand: t})
+        """The statistic behind :attr:`pvalue`: ``estimate / se``, or
+        ``log(estimate) / se_log`` for a ratio tested on the log scale."""
+        return pd.Series({self.estimand: self._headline_statistic()})
 
     @property
     def pvalues(self) -> pd.Series:
@@ -4381,9 +4382,10 @@ class CausalResult(DiDAccessorsMixin):
         At the fit-time ``alpha`` the headline row is the interval the
         estimator reported (``result.ci`` -- a bootstrap or t interval stays
         what it was).  Any other ``alpha`` gives the pointwise interval
-        ``estimate -/+ crit * se`` on the fit's own reference distribution:
-        t with ``model_info['df_resid']`` degrees of freedom when the fit
-        recorded them, the normal otherwise. This is the interval
+        ``estimate -/+ crit * se`` on the fit's own reference distribution,
+        the one behind ``pvalue`` and ``ci`` (t(G - 1) for a clustered event
+        study, say; before 1.62 the normal unless the fit recorded
+        ``model_info['df_resid']``). This is the interval
         :meth:`tidy` (``conf_level=1 - alpha``) and :meth:`summary`
         (``alpha=``) report; before 1.42 this method always used the
         normal.
@@ -4421,6 +4423,10 @@ class CausalResult(DiDAccessorsMixin):
         ):
             lower = pd.Series([float(ci[0])], index=params.index)
             upper = pd.Series([float(ci[1])], index=params.index)
+        elif len(params) == 1 and self._log_scale() is not None:
+            lo, hi = self._headline_interval(a)
+            lower = pd.Series([lo], index=params.index)
+            upper = pd.Series([hi], index=params.index)
         return pd.DataFrame(
             {f"{a / 2:.3f}": lower, f"{1 - a / 2:.3f}": upper},
             index=params.index,
@@ -4703,10 +4709,8 @@ class CausalResult(DiDAccessorsMixin):
         ci_lo, ci_hi = self.ci[0], self.ci[1]
         level_note: Optional[str] = None
         if abs(alpha - fit_alpha) > 1e-9:
-            if self._ci_is_symmetric(fit_alpha):
-                crit = self._interval_crit(alpha)
-                ci_lo = self.estimate - crit * self.se
-                ci_hi = self.estimate + crit * self.se
+            if self._log_scale() is not None or self._ci_is_symmetric(fit_alpha):
+                ci_lo, ci_hi = self._headline_interval(alpha)
             else:
                 level_note = (
                     f"  (alpha={alpha:g} not applied: this interval is not "
@@ -5018,21 +5022,78 @@ class CausalResult(DiDAccessorsMixin):
             and abs(hi - (est + half)) <= 1e-6 * half
         )
 
-    def _interval_crit(self, alpha: float) -> float:
-        """Critical value of a ``1 - alpha`` pointwise interval.
+    def _reference_df(self) -> float:
+        """Degrees of freedom behind the reported p-value and interval.
 
-        t with ``model_info['df_resid']`` degrees of freedom when the fit
-        recorded them (small-sample estimators), the normal otherwise.
+        ``inf`` is the normal. Read off the fit's own ``pvalue`` and ``ci``
+        when they determine it, else the recorded
+        ``model_info['conventions']['crit_df']`` or ``model_info['df_resid']``,
+        else the normal.
         """
+        from ._reference_dist import recorded_dfs, reference_df
+
+        recorded = recorded_dfs(self)
+        ci = self.ci
+        lo, hi = (
+            (ci[0], ci[1])
+            if isinstance(ci, (tuple, list, np.ndarray)) and len(ci) == 2
+            else (None, None)
+        )
+        df = reference_df(
+            self.estimate, self.se, self.pvalue, lo, hi, self._fit_alpha(), recorded
+        )
+        if df is not None:
+            return df
+        conventions = self.model_info.get("conventions")
+        if isinstance(conventions, dict) and "crit_dist" in conventions:
+            if conventions.get("crit_dist") == "normal":
+                return float("inf")
+            crit_df = conventions.get("crit_df")
+            if crit_df is not None:
+                return float(crit_df)
         df_resid = self.model_info.get("df_resid", None)
-        stats = _scipy_stats()
         try:
-            usable = df_resid is not None and bool(np.isfinite(df_resid))
+            if df_resid is not None and np.isfinite(df_resid) and df_resid > 0:
+                return float(df_resid)
         except TypeError:
-            usable = False
-        if usable and df_resid > 0:
-            return float(stats.t.ppf(1 - alpha / 2, df_resid))
-        return float(stats.norm.ppf(1 - alpha / 2))
+            pass
+        return float("inf")
+
+    def _log_scale(self) -> Optional[Tuple[float, float]]:
+        """``(se_log, df)`` when the headline is a ratio whose p-value and
+        interval are built on the log scale, else ``None``."""
+        from ._reference_dist import log_scale_fit
+
+        ci = self.ci
+        if not (isinstance(ci, (tuple, list, np.ndarray)) and len(ci) == 2):
+            return None
+        return log_scale_fit(
+            self.estimate, self.se, self.pvalue, ci[0], ci[1], self._fit_alpha()
+        )
+
+    def _headline_statistic(self) -> float:
+        """``estimate / se``, on the log scale for a ratio tested there."""
+        on_log = self._log_scale()
+        if on_log is not None:
+            return float(np.log(self.estimate) / on_log[0])
+        return self.estimate / self.se if self.se > 0 else float("nan")
+
+    def _headline_interval(self, alpha: float) -> Tuple[float, float]:
+        """Pointwise interval of the headline at a level other than the
+        fit-time one, on the scale the fit-time interval was built on."""
+        from ._reference_dist import log_scale_interval
+
+        on_log = self._log_scale()
+        if on_log is not None:
+            return log_scale_interval(float(self.estimate), *on_log, alpha)
+        half = self._interval_crit(alpha) * self.se
+        return self.estimate - half, self.estimate + half
+
+    def _interval_crit(self, alpha: float) -> float:
+        """Critical value of a ``1 - alpha`` pointwise interval of this fit."""
+        from ._reference_dist import critical_value
+
+        return critical_value(alpha, self._reference_df())
 
     @boundary_method
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
@@ -5050,9 +5111,9 @@ class CausalResult(DiDAccessorsMixin):
             Interval level; defaults to the fit-time level, at which the
             stored intervals are reported as they are. At any other level
             every row is the pointwise ``estimate -/+ crit * se``, with
-            ``crit`` from t(``model_info['df_resid']``) when recorded and
-            the normal otherwise (uniform bands and bootstrap intervals
-            exist only at the fit-time level).
+            ``crit`` from the distribution the row's own p-value and
+            interval use, t or normal (uniform bands and bootstrap
+            intervals exist only at the fit-time level).
 
         Columns
         -------
@@ -5085,15 +5146,26 @@ class CausalResult(DiDAccessorsMixin):
         # 95% bounds under the requested label.
         rescale = abs(alpha - fit_alpha) > 1e-9
         crit = self._interval_crit(alpha)
-        if rescale:
-            lo, hi = (self.estimate - crit * self.se, self.estimate + crit * self.se)
-        else:
-            lo, hi = self.ci
+        lo, hi = self._headline_interval(alpha) if rescale else self.ci
+
+        from ._reference_dist import critical_value, reference_df, two_sided_p
+
+        headline_df = self._reference_df()
 
         def _bounds(r: "pd.Series", est: Any, se: Any) -> Tuple[Any, Any]:
             """Interval of one table row at the requested level."""
+            row_df = reference_df(
+                est,
+                se,
+                r.get("pvalue"),
+                r.get("ci_lower"),
+                r.get("ci_upper"),
+                fit_alpha,
+                (headline_df,),
+            )
+            row_crit = crit if row_df is None else critical_value(alpha, row_df)
             fallback = (
-                (est - crit * se, est + crit * se)
+                (est - row_crit * se, est + row_crit * se)
                 if pd.notna(est) and pd.notna(se)
                 else (np.nan, np.nan)
             )
@@ -5105,7 +5177,7 @@ class CausalResult(DiDAccessorsMixin):
             "term": self.estimand,
             "estimate": self.estimate,
             "std_error": self.se,
-            "statistic": self.estimate / self.se if self.se > 0 else np.nan,
+            "statistic": self._headline_statistic(),
             "p_value": self.pvalue,
             "conf_low": lo,
             "conf_high": hi,
@@ -5128,7 +5200,7 @@ class CausalResult(DiDAccessorsMixin):
                 se = r.get("se")
                 pv = r.get("pvalue", np.nan)
                 if pd.isna(pv) and pd.notna(att) and pd.notna(se) and se > 0:
-                    pv = float(2 * _scipy_stats().norm.sf(abs(att / se)))
+                    pv = two_sided_p(float(att / se), headline_df)
                 lo_r, hi_r = _bounds(r, att, se)
                 term = f"event_{int(e):+d}" if pd.notna(e) else "event"
                 if by_cohort and pd.notna(r.get("cohort")):

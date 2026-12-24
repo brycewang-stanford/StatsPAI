@@ -22,6 +22,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(aipw=None, ipw=None, tmle=None, match=None)
+
 X = ["age", "education", "black", "hispanic", "married", "nodegree", "re74", "re75"]
 
 # rtol: deterministic estimator, same bytes on both sides. The loosest

@@ -24,6 +24,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import clusters, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(stacked_did=clusters("group"))
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 STATA = json.loads((_FIX / "stacked_events_Stata.json").read_text(encoding="utf-8"))
 K = {-3: "m3", -2: "m2", 0: "p0", 1: "p1", 2: "p2", 3: "p3", 4: "p4"}

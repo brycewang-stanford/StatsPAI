@@ -38,7 +38,8 @@ class CrossSpectrumResult(ResultProtocolMixin):
         minus the imaginary part of the cross-spectrum ``f_xy``),
         ``coherence`` (squared coherence ``|f_xy|^2 / (f_x f_y)``) and
         ``phase`` (``arg f_xy``, radians), plus ``coh_lower`` /
-        ``coh_upper``, a pointwise interval for the squared coherence.
+        ``coh_upper`` and ``phase_lower`` / ``phase_upper``, pointwise
+        intervals for the squared coherence and the phase.
     df : float
         Equivalent degrees of freedom of each smoothed ordinate.
     bandwidth : float
@@ -171,6 +172,13 @@ class CrossSpectrumResult(ResultProtocolMixin):
             ax.set_ylim(0.0, 1.0)
             ax.set_ylabel("squared coherence")
         else:
+            ax.fill_between(
+                tab["freq"],
+                tab["phase_lower"],
+                tab["phase_upper"],
+                color="C0",
+                alpha=0.15,
+            )
             ax.set_ylabel("phase (radians)")
         ax.set_xlabel("frequency")
         return ax
@@ -271,6 +279,7 @@ def cross_spectrum(
         ``coh_lower`` / ``coh_upper`` form a pointwise ``1 - alpha``
         interval for the squared coherence (Fisher's z on the coherence,
         variance ``1 / df``, as R's ``plot.spec.coherency``).
+        ``phase_lower`` / ``phase_upper``: the same for the phase.
     frequency : float, default 1
         Observations per unit of time: frequencies are multiplied by it and
         spectra divided by it, as :func:`statspai.periodogram`.
@@ -288,7 +297,13 @@ def cross_spectrum(
     time-invariant filter of ``x``. The phase ``arg f_xy`` is in radians,
     with R's sign: for ``y_t = x_{t-k}`` the phase is ``2 pi f k``. The
     interval is ``tanh(atanh(c) -/+ z / sqrt(df))`` squared, ``c`` the
-    coherence, clipped at zero.
+    coherence, clipped at zero. The interval of the phase is ``phase -/+
+    arcsin(t * sqrt(g (1 / C - 1) / (2 (1 - g))))`` with ``C`` the squared
+    coherence, ``g = 2 / df`` and ``t`` the ``1 - alpha / 2`` quantile of
+    Student's t with ``df - 2`` degrees of freedom; where the argument is
+    above 1 the data do not restrict the phase and the limits are ``phase
+    -/+ pi``. R's ``plot(spec, plot.type = "phase", ci = 0.95)`` puts the
+    0.95 quantile there, not the 0.975 one: its band is ``alpha=0.10`` here.
 
     Examples
     --------
@@ -399,6 +414,14 @@ def cross_spectrum(
     root = np.arctanh(np.sqrt(np.clip(coh, 0.0, 1.0 - 1e-15)))
     lo = np.tanh(np.maximum(root - z / np.sqrt(df), 0.0)) ** 2
     hi = np.tanh(root + z / np.sqrt(df)) ** 2
+    half = np.full(coh.shape, np.nan)
+    if df > 2.0:
+        g = 2.0 / df
+        t_crit = float(stats.t.ppf(1.0 - alpha / 2.0, df - 2.0))
+        with np.errstate(divide="ignore"):
+            odds = np.maximum(1.0 / coh - 1.0, 0.0)
+        sine = t_crit * np.sqrt(g * odds / (2.0 * (1.0 - g)))
+        half = np.where(sine < 1.0, np.arcsin(np.minimum(sine, 1.0)), np.pi)
     table = pd.DataFrame(
         {
             "freq": freq * per_unit,
@@ -410,6 +433,8 @@ def cross_spectrum(
             "phase": phase,
             "coh_lower": lo,
             "coh_upper": hi,
+            "phase_lower": phase - half,
+            "phase_upper": phase + half,
         }
     )
     return CrossSpectrumResult(

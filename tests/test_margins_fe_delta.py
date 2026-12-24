@@ -27,6 +27,8 @@ import pytest
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from .reference_parity._intervals import table_follows
+
 F = Path(__file__).parent / "fixtures" / "margins_fe"
 R = json.loads((F / "stata_margins_fe_delta.json").read_text(encoding="utf-8"))
 D1 = pd.read_csv(F / "fep.csv")
@@ -47,6 +49,7 @@ def test_one_way_margins_match_stata(vce):
     r = sp.fepois("y ~ x | g", data=D1, vcov=VCE[vce])
     k = R[f"fep_{vce}_bx"][1] / r.std_errors["x"]
     m = sp.margins(r, data=D1)
+    table_follows(m)  # Stata: z after poisson
     np.testing.assert_allclose(m["dy/dx"], _est(R[f"fep_{vce}_dydx"]), rtol=1e-9)
     np.testing.assert_allclose(m["se"] * k, _se(R[f"fep_{vce}_dydx"]), rtol=1e-8)
     at = sp.margins_at(r, data=D1, at={"x": [0, 1]})
@@ -72,6 +75,7 @@ def test_two_way_margins_match_stata(vce):
     r = sp.fepois("y ~ x1 + x2 + d | g + h", data=D2, vcov=VCE[vce])
     k = R[f"fep2_{vce}_b"][0][1] / r.std_errors["x1"]
     m = sp.margins(r, data=D2)
+    table_follows(m)  # Stata: z after poisson
     np.testing.assert_allclose(m["dy/dx"], _est(R[f"fep2_{vce}_dydx"]), rtol=1e-8)
     np.testing.assert_allclose(m["se"] * k, _se(R[f"fep2_{vce}_dydx"]), rtol=1e-6)
     at = sp.margins_at(r, data=D2, at={"d": [0, 1]})
@@ -80,10 +84,47 @@ def test_two_way_margins_match_stata(vce):
     np.testing.assert_allclose(c["se"] * k, _se(R[f"fep2_{vce}_atcontrast"]), rtol=1e-6)
 
 
+@pytest.mark.parametrize("vce", list(VCE))
+def test_stata_poisson_standard_errors_without_a_factor(vce):
+    """``ssc=sp.ssc('poisson')`` drops fixest's (n-1)/(n-K): the coefficient
+    and margins SEs are Stata's as printed. Stata's vce(robust) after an ML
+    command carries n/(n-1), which is the clustered variance with every row
+    its own cluster."""
+    data = D2.assign(row=np.arange(len(D2)))
+    vcov = {"CRV1": "row"} if vce == "robust" else VCE[vce]
+    r = sp.fepois(
+        "y ~ x1 + x2 + d | g + h",
+        data=data,
+        vcov=vcov,
+        ssc=sp.ssc("poisson"),
+        iwls_tol=1e-12,
+    )
+    np.testing.assert_allclose(r.std_errors, _se(R[f"fep2_{vce}_b"]), rtol=1e-8)
+    m = sp.margins(r, data=data)
+    table_follows(m)  # Stata: z after poisson
+    np.testing.assert_allclose(m["se"], _se(R[f"fep2_{vce}_dydx"]), rtol=1e-8)
+
+
+def test_stata_poisson_weighted_clustered_standard_errors_without_a_factor():
+    r = sp.fepois(
+        "y ~ x1 + x2 + d | g + h",
+        data=D2,
+        vcov={"CRV1": "g"},
+        weights="w",
+        ssc=sp.ssc("poisson"),
+        iwls_tol=1e-12,
+    )
+    np.testing.assert_allclose(r.std_errors, _se(R["fep2_w_b"]), rtol=1e-8)
+    m = sp.margins(r, data=D2)
+    table_follows(m)  # Stata: z after poisson
+    np.testing.assert_allclose(m["se"], _se(R["fep2_w_dydx"]), rtol=1e-8)
+
+
 def test_weighted_clustered_margins_match_stata():
     r = sp.fepois("y ~ x1 + x2 + d | g + h", data=D2, vcov={"CRV1": "g"}, weights="w")
     k = R["fep2_w_b"][0][1] / r.std_errors["x1"]
     m = sp.margins(r, data=D2)
+    table_follows(m)  # Stata: z after poisson
     np.testing.assert_allclose(m["dy/dx"], _est(R["fep2_w_dydx"]), rtol=1e-8)
     np.testing.assert_allclose(m["se"] * k, _se(R["fep2_w_dydx"]), rtol=1e-6)
     # marginaleffects reports a 0/1 regressor as the 1 - 0 contrast, which
@@ -115,6 +156,7 @@ def test_one_way_oim_closed_form():
     and S = sum mu x~^2 (x~ demeaned within g with weights mu)."""
     r = sp.fepois("y ~ x | g", data=D1, vcov="iid")
     m = sp.margins(r, data=D1)
+    table_follows(m)  # Stata: z after poisson
     mu = r.data_info["fitted_values"]
     x = D1["x"].to_numpy()
     g = D1["g"].to_numpy()

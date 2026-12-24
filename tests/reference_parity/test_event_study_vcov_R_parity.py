@@ -49,6 +49,17 @@ from scipy import stats
 
 import statspai as sp
 
+from ._intervals import clusters, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    callaway_santanna=None,
+    etwfe=None,
+    gardner_did=None,
+    event_study=clusters("unit"),
+    sun_abraham=clusters("i", "id", "unit"),
+)
+
 _ROOT = Path(__file__).resolve().parents[2]
 _FIXTURE = Path(__file__).resolve().parent / "_fixtures" / "event_study_vcov_R.json"
 _MPDTA = _ROOT / "tests" / "r_parity" / "data" / "05_sunab.csv"

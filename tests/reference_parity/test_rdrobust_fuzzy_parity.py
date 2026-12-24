@@ -30,6 +30,11 @@ import warnings
 import pandas as pd
 import pytest
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(rdrobust=None)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp

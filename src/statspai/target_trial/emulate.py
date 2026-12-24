@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from .protocol import TargetTrialProtocol
 
@@ -27,9 +28,9 @@ class TargetTrialResult(ResultProtocolMixin):
     estimate : float
         Point estimate of the causal contrast under the protocol.
     se : float
-        Sandwich (HC0) standard error of the weighted mean difference,
+        Sandwich standard error (HC0, or HC1 with ``vce="hc1"``) of the weighted mean difference,
         weights treated as known (``lm(y ~ a, weights = w)`` with
-        ``sandwich::vcovHC(type = "HC0")``).
+        ``sandwich::vcovHC``).
     ci : tuple[float, float]
         95% confidence interval.
     n_eligible : int
@@ -114,6 +115,7 @@ class TargetTrialResult(ResultProtocolMixin):
         return _to_paper(self, fmt=fmt_lit, title=title)
 
 
+@records_call("target_trial_emulate")
 def emulate(
     protocol: TargetTrialProtocol,
     data: pd.DataFrame,
@@ -121,6 +123,7 @@ def emulate(
     treatment_col: str,
     time_zero_filter: Callable[[pd.DataFrame], pd.Series] | None = None,
     weights: np.ndarray | None = None,
+    vce: Literal["hc0", "hc1"] = "hc0",
 ) -> TargetTrialResult:
     """Emulate the target trial defined by ``protocol``.
 
@@ -159,6 +162,10 @@ def emulate(
         One inverse-probability weight per row of ``data`` (treatment,
         censoring, or their product). Treated as known in the standard
         error.
+    vce : {'hc0', 'hc1'}, default 'hc0'
+        Sandwich variance of the weighted mean difference. ``'hc1'``
+        multiplies it by ``n / (n - 2)``, ``n`` the eligible subjects with a
+        positive weight: Stata's ``regress y a [pw=w], vce(robust)``.
 
     Returns
     -------
@@ -195,6 +202,11 @@ def emulate(
     ----------
     hernan2016using
     """
+    if vce not in ("hc0", "hc1"):
+        raise MethodIncompatibility(
+            f"target_trial_emulate: vce must be 'hc0' or 'hc1', got {vce!r}.",
+            recovery_hint="'hc1' is Stata's regress, vce(robust).",
+        )
     n_total = len(data)
 
     if time_zero_filter is not None:
@@ -293,7 +305,15 @@ def emulate(
     # weights were rescaled; with unit weights the two agree.
     v1 = float(np.sum(w**2 * a * (y - m1) ** 2) / sum_w1**2)
     v0 = float(np.sum(w**2 * (1 - a) * (y - m0) ** 2) / sum_w0**2)
-    se = float(np.sqrt(v1 + v0))
+    n_used = int(np.count_nonzero(w))
+    if vce == "hc1" and n_used <= 2:
+        raise DataInsufficient(
+            "target_trial_emulate: vce='hc1' needs more than two subjects "
+            f"with a positive weight, got {n_used}.",
+            recovery_hint="Use vce='hc0'.",
+        )
+    scale = n_used / (n_used - 2) if vce == "hc1" else 1.0
+    se = float(np.sqrt((v1 + v0) * scale))
     ci = (estimate - 1.96 * se, estimate + 1.96 * se)
 
     _result = TargetTrialResult(
@@ -316,6 +336,7 @@ def emulate(
                 "outcome_col": outcome_col,
                 "treatment_col": treatment_col,
                 "n_eligible": int(n_eligible),
+                "vce": vce,
                 "analysis_plan": str(protocol.analysis_plan),
             },
             data=data,

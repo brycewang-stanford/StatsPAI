@@ -33,6 +33,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(ppmlhdfe=None)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 REF = json.loads((_FIX / "ppmlhdfe_singletons_Stata.json").read_text(encoding="utf-8"))
 

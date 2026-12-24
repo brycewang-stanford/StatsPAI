@@ -38,6 +38,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ._intervals import every_fit, residual
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    regress=residual, logit=None, probit=None, poisson=None, nbreg=None, glm=None
+)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp

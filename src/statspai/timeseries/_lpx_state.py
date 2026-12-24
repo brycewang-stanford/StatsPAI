@@ -97,6 +97,27 @@ class StateDependentLPResult(ResultProtocolMixin):
             )
         return pd.concat(blocks, ignore_index=True)
 
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """One row per regime and horizon (``state1_h0``, ...), then the
+        differences (``diff_h0``, ...) where they have a standard error.
+
+        z statistics, normal p-values and limits at ``conf_level`` (default:
+        the level of the fit).
+        """
+        alpha = self.alpha if conf_level is None else 1 - conf_level
+        blocks = [
+            C.response_table(
+                [f"{name}_h{int(h)}" for h in self.horizons], irf, se, alpha
+            )
+            for name, irf, se in (
+                ("state1", self.irf_state1, self.se_state1),
+                ("state0", self.irf_state0, self.se_state0),
+                ("diff", self.diff, self.se_diff),
+            )
+            if name != "diff" or np.isfinite(se).any()
+        ]
+        return pd.concat(blocks, ignore_index=True)
+
     def difference_frame(self) -> pd.DataFrame:
         """Response in ``F = 1`` minus response in ``F = 0``, by horizon."""
         return pd.DataFrame(

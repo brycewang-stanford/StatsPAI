@@ -322,7 +322,7 @@ class TestAdversarial:
             )
 
     def test_ivqreg_multidim_warns_when_bootstrap_zero(self):
-        """B5: multi-dim endog without bootstrap must warn about NaN SEs."""
+        """B5: multi-dim endog without bootstrap reports analytic SEs, not NaN."""
         rng = np.random.default_rng(0)
         n = 300
         Z1 = rng.normal(size=n)
@@ -333,16 +333,18 @@ class TestAdversarial:
         D2 = 0.5 * Z2 + 0.2 * X + 0.3 * u + 0.3 * rng.normal(size=n)
         Y = 1.0 * D1 + 0.5 * D2 + 0.3 * X + u
         df = pd.DataFrame({"y": Y, "d1": D1, "d2": D2, "z1": Z1, "z2": Z2, "x": X})
-        with pytest.warns(UserWarning, match="bootstrap=0"):
-            sp.ivqreg(
-                df,
-                y="y",
-                endog=["d1", "d2"],
-                instruments=["z1", "z2"],
-                exog=["x"],
-                tau=0.5,
-                bootstrap=0,
-            )
+        r = sp.ivqreg(
+            df,
+            y="y",
+            endog=["d1", "d2"],
+            instruments=["z1", "z2"],
+            exog=["x"],
+            tau=0.5,
+            bootstrap=0,
+        )
+        assert np.abs(r.diagnostics["b_hat_at_alpha"]).max() < 1e-12
+        z = (r.params[["d1", "d2"]] - [1.0, 0.5]) / r.std_errors[["d1", "d2"]]
+        assert z.abs().max() < 3
 
     def test_dml_pliv_rejects_multi_instrument_list(self):
         """H7: passing 2+ instruments must raise (no silent truncation)."""

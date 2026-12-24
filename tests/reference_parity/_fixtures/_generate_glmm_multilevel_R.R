@@ -14,21 +14,37 @@ out <- list(`_R` = R.version.string, `_glmmTMB` = ver("glmmTMB"), `_lme4` = ver(
             `_ordinal` = ver("ordinal"), `_marginaleffects` = ver("marginaleffects"))
 
 # --- joint Laplace approximation -------------------------------------------
+# nlminb stops up to 1e-5 (relative) short of the maximum and vcov() is a
+# finite-difference Hessian, so finish with Newton steps on TMB's own gradient
+# and take the covariance from its (Richardson) derivative there.
 tmb <- function(form, family) {
-  ctl <- glmmTMBControl(optCtrl = list(iter.max = 2000, eval.max = 2000,
-                                       rel.tol = 1e-15, x.tol = 1e-13))
-  m <- glmmTMB(form, data = d, family = family, control = ctl)
-  V <- vcov(m, full = TRUE)
-  th <- m$fit$par[names(m$fit$par) == "theta"]
-  k <- which(names(m$fit$par) == "theta")
-  list(ll = as.numeric(logLik(m)), b = as.list(fixef(m)$cond),
-       se = as.list(sqrt(diag(V))[seq_along(fixef(m)$cond)]),
-       var = unname(exp(2 * th)), se_var = unname(2 * exp(2 * th) * sqrt(diag(V))[k]),
-       terms = names(ranef(m)$cond))
+  m <- glmmTMB(form, data = d, family = family)
+  gr <- m$obj$gr; p <- m$fit$par; nm <- names(p)
+  hess <- function(p) {
+    J <- sapply(seq_along(p), function(j) {
+      D <- function(h) {
+        e <- replace(0 * p, j, h)
+        as.numeric(gr(p + e) - gr(p - e)) / (2 * h)
+      }
+      (4 * D(5e-4) - D(1e-3)) / 3
+    })
+    (J + t(J)) / 2
+  }
+  for (i in 1:4) p <- p - solve(hess(p), as.numeric(gr(p)))
+  stopifnot(max(abs(gr(p))) < 1e-8)
+  se <- sqrt(diag(solve(hess(p))))
+  b <- which(nm == "beta"); k <- which(nm == "theta"); v <- exp(2 * p[k])
+  names(p)[b] <- names(se)[b] <- names(fixef(m)$cond)
+  list(ll = -as.numeric(m$obj$fn(p)), b = as.list(p[b]), se = as.list(se[b]),
+       var = unname(v), se_var = unname(2 * v * se[k]), terms = names(ranef(m)$cond))
 }
 out$tmb_cr_logit <- tmb(ycr ~ x + grp + (1 | rater) + (1 | cl), binomial())
 out$tmb_cr_pois <- tmb(ysum ~ x + grp + (1 | rater) + (1 | cl), poisson())
 out$tmb_n3_logit <- tmb(ybin ~ x + grp + (1 | cl) + (1 | cl:sub), binomial())
+# the models of the lme4 predictions below; with a random slope `var` is the
+# first two elements of theta only and not compared
+out$tmb_gl1 <- tmb(ybin ~ x + f + (1 + x | cl), binomial())
+out$tmb_gl2 <- tmb(ycnt ~ x + grp + (1 | cl), poisson())
 
 # --- predictions with the random effects and their standard errors ---------
 new <- d[c(1:6, 200:203), ]
@@ -82,6 +98,10 @@ out$clmm2_scale_logit <- pk(clmm2(y5 ~ x + grp, scale = ~ w, random = cl, data =
   link = "logistic", Hess = TRUE, nAGQ = 25, control = cc))
 out$clmm2_nominal_logit <- pk(clmm2(y5 ~ x, nominal = ~ grp, random = cl, data = d,
   link = "logistic", Hess = TRUE, nAGQ = 25, control = cc))
+# the same fit with clmm2's other optimiser: the two stop 2e-6 apart
+cn <- clmm2.control(method = "nlminb", gradTol = 1e-9, maxIter = 500, innerCtrl = "noWarn")
+out$clmm2_nominal_logit_nlminb <- pk(clmm2(y5 ~ x, nominal = ~ grp, random = cl, data = d,
+  link = "logistic", Hess = TRUE, nAGQ = 25, control = cn))
 out$clmm2_both_probit <- pk(clmm2(y4 ~ x, scale = ~ w, nominal = ~ grp, random = cl,
   data = d, link = "probit", Hess = TRUE, nAGQ = 25, control = cc))
 writeLines(toJSON(out, digits = 15, auto_unbox = TRUE, pretty = TRUE), "glmm_multilevel_R.json")

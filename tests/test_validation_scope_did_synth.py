@@ -249,7 +249,6 @@ def test_status_of_a_fit(case):
     [
         lambda: lp(crit_dist="normal"),
         lambda: two(sp.ddd, "sub", cluster="cl", crit_dist="residual"),
-        lambda: two(sp.drdid, ["x1"], id="id", est_method="ipw"),
     ],
 )
 def test_intervals_without_a_reference_are_not_claimed(fit):
@@ -259,7 +258,12 @@ def test_intervals_without_a_reference_are_not_claimed(fit):
 
 
 @pytest.mark.parametrize(
-    "fit", [lambda: lp(), lambda: two(sp.ddd, "sub", cluster="cl")]
+    "fit",
+    [
+        lambda: lp(),
+        lambda: two(sp.ddd, "sub", cluster="cl"),
+        lambda: two(sp.drdid, ["x1"], id="id", est_method="ipw"),
+    ],
 )
 def test_default_intervals_have_a_reference(fit):
     assert sp.validation_scope(fit())["outputs"]["interval"]["status"] == "reference"

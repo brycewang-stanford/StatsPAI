@@ -53,12 +53,10 @@ def _check(out, ref):
     np.testing.assert_allclose(out["ci_upper"], ref["hi"], rtol=1e-6, atol=1e-7)
 
 
-# The default number of bins on "coarse" (mass points) is a documented
-# difference: the mass-point adjustment of the selection is not implemented.
+# "coarse" has 294 distinct values in 700 rows: its default number of bins
+# needs the mass-point adjustment of the selection.
 STATA_CASES = [
-    (x, s)
-    for x, s in STATA[["x", "spec"]].drop_duplicates().itertuples(index=False)
-    if (x, s) != ("coarse", "auto")
+    (x, s) for x, s in STATA[["x", "spec"]].drop_duplicates().itertuples(index=False)
 ]
 
 

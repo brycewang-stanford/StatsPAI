@@ -155,7 +155,8 @@ def test_grid_rows_claim_only_what_the_stata_table_has():
                 "feglm_logit",
             }:  # those two are R's, pinned below
                 continue
-            dims = sorted(row.config)
+            # lincom's crit_dist= changes our side, not the Stata cell
+            dims = sorted(set(row.config) - {"convention"})
             for values in itertools.product(*(sorted(row.config[d]) for d in dims)):
                 cell = dict(zip(dims, values))
                 assert (function, *sorted(cell.items())) in have, (function, cell)
@@ -219,11 +220,11 @@ def test_partial_cells_say_which_output_is_missing():
         "se": "disclosure",
         "interval": "not_covered",
     }
-    # LDV margins compare no p-value or limit
+    # LDV margins compare p-values and limits too
     cell = _full("margins", dict(fit="tobit", vce="classical", predict="ystar"))
     scope = sp.validation_scope(function="margins", **cell)
-    assert scope["status"] == "estimate_only"
-    assert scope["outputs"]["interval"]["status"] == "not_covered"
+    assert scope["status"] == "covered"
+    assert scope["outputs"]["interval"]["status"] == "reference"
 
 
 def test_absorbed_glm_tests_and_combinations_are_the_r_rows():

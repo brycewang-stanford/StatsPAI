@@ -4,8 +4,10 @@
 ``sp.tnbreg(dispersion=)``, ``sp.qcount``, ``sp.bivariate_count`` and
 ``sp.bipoisson`` on the same bytes as the reference: ``b7_count_data.csv``,
 numbers in ``b7_count_models_stata.csv``, both written by the do-files beside
-them. Stata maximised with ``tolerance(1e-10) nrtolerance(1e-10)``, so what is
-left between the two optima is about 1e-7 in the coefficients.
+them. Stata maximised with ``tolerance(1e-10) nrtolerance(1e-10)``; every
+coefficient and standard error of a univariate model is then within 1e-6
+relative (3e-6 of a standard error). What is larger is a numerical derivative
+of the reference, shown as such where it occurs.
 """
 
 from functools import lru_cache
@@ -59,7 +61,7 @@ def _label(name, own):
 OUTCOMES = ("y", "yg", "yz", "yh", "yw", "yzw", "yf", "yzf", "xb", "")
 
 
-def _compare(fit, case, b_tol=3e-6, se_rtol=2e-6, skip=()):
+def _compare(fit, case, b_tol=3e-6, se_rtol=1e-6, skip=()):
     """Every coefficient (difference in standard errors), standard error and
     the log-likelihood of ``case``."""
     ref = _ref(case)
@@ -145,7 +147,7 @@ def test_famoye_matches_nbregf_up_to_its_constant(case, opts):
     theirs = _ref(case).b[f"{y}:_cons"]
     se = fit.std_errors["Intercept"]
     ours = fit.params["Intercept"] - fit.params["lntheta"]
-    assert abs(ours - theirs) <= 1e-5 * se
+    assert abs(ours - theirs) <= 1e-6 * se
 
 
 @pytest.mark.parametrize(
@@ -166,7 +168,7 @@ def test_waring_matches_nbregw(case, opts):
     # the standard error nbregw prints beside ln(rho - 2) is that of
     # ln(rho - 1): the delta method turns one into the other
     rho_m2 = np.exp(b)
-    assert abs(se * rho_m2 / (1 + rho_m2) / row.se - 1) <= 1e-5
+    assert abs(se * rho_m2 / (1 + rho_m2) / row.se - 1) <= 1e-6
 
 
 def test_named_entries_are_the_dispatcher():
@@ -303,12 +305,67 @@ def _joint_compare(fit, case, y1, y2, b_tol, se_rtol):
 @pytest.mark.parametrize("case", list(JOINT))
 def test_bivariate_models_match_bivcnto(case):
     fit = sp.bivariate_count(f"b1 ~ {F}", f"b2 ~ {F}", data=_data(), **JOINT[case])
-    # bivcnto stops at Stata's default ml tolerance: the log-likelihoods
-    # agree to 1e-7 and the coefficients to 3e-4 of a standard error
-    # the Hessian of the Frank copula with a negative binomial margin is a
-    # finite difference in bivcnto, off by 1.3e-4 in the variance of
-    # ln(alpha): test_frank_copula_standard_errors_are_exact
-    _joint_compare(fit, case, "b1", "b2", 3e-4, 2e-4 if case == "bivcnto6" else 1e-4)
+    # bivcnto differentiates its likelihood numerically, so its estimates stop
+    # where a finite-difference score is zero:
+    # test_bivcnto_stops_where_its_numerical_score_vanishes; its standard
+    # errors for the Frank copula: test_frank_copula_standard_errors_are_exact
+    b_tol, se_tol = (1e-4, 1e-4) if case == "bivcnto6" else (2e-5, 2e-6)
+    _joint_compare(fit, case, "b1", "b2", b_tol, se_tol)
+
+
+@pytest.mark.parametrize("case", ["bivcnto3", "bivcnto4", "bivcnto6"])
+def test_bivcnto_stops_where_its_numerical_score_vanishes(case, monkeypatch):
+    """One Newton step with the exact score, taken from bivcnto's estimates,
+    lands on ours: the score there is not zero, and is zero here."""
+    from statspai.regression import bicount
+    from statspai.regression._index_ml import index_derivatives
+
+    seen = {}
+    original = bicount.fit_index_ml
+
+    def spy(obs, designs, starts, **kw):
+        if "obs" not in seen:  # the full model comes before the null one
+            seen.update(obs=obs, designs=designs)
+        return original(obs, designs, starts, **kw)
+
+    monkeypatch.setattr(bicount, "fit_index_ml", spy)
+    fit = sp.bivariate_count(f"b1 ~ {F}", f"b2 ~ {F}", data=_data(), **JOINT[case])
+    own = list(fit.params.index)
+    ref = _ref(case).b
+    theirs = pd.Series(np.nan, index=own)
+    for name, value in ref.items():
+        key = name.replace("_cons", "Intercept")
+        if name[:-1] in ("/lnalpha", "/atanhdelta"):
+            key = f"b{name[-1]}:{name[1:-1]}"
+        elif name.startswith("/"):
+            key = own[-1]
+        if key in own:
+            theirs[key] = value
+    assert theirs.notna().all()
+
+    X = seen["designs"]
+    cut = np.cumsum([x.shape[1] for x in X])[:-1]
+
+    def newton(theta):
+        etas = [x @ t for x, t in zip(X, np.split(np.asarray(theta, float), cut))]
+        _, G, Hi = index_derivatives(seen["obs"], etas, fine=True)
+        g = np.concatenate([x.T @ G[:, e] for e, x in enumerate(X)])
+        H = np.block(
+            [
+                [x.T @ (Hi[:, e, f][:, None] * z) for f, z in enumerate(X)]
+                for e, x in enumerate(X)
+            ]
+        )
+        step = -np.linalg.solve(H, g)
+        return step, float(g @ step)
+
+    step, crit = newton(theirs)
+    ours_step, ours_crit = newton(fit.params)
+    se = fit.std_errors.to_numpy()
+    gap = np.max(np.abs(fit.params - theirs) / se)
+    assert np.max(np.abs(theirs + step - fit.params) / se) < 1e-2 * gap
+    assert np.max(np.abs(ours_step) / se) < 1e-3 * gap
+    assert ours_crit < 1e-4 * crit
 
 
 def test_frank_copula_standard_errors_are_exact():
@@ -358,9 +415,9 @@ def test_bivariate_nb_on_overdispersed_counts():
     fit = sp.bivariate_count(
         f"y ~ {F}", f"yg ~ {F}", data=_data(), model="famoye", dist1="nb2"
     )
-    _joint_compare(fit, "bivcnto8", "y", "yg", 3e-4, 1e-4)
+    _joint_compare(fit, "bivcnto8", "y", "yg", 1e-5, 1e-6)
 
 
 def test_bipoisson_matches_mybipoisson():
     fit = sp.bipoisson(f"b1 ~ {F}", "b2 ~ x1", data=_data())
-    _joint_compare(fit, "mybipoisson", "b1", "b2", 3e-4, 1e-4)
+    _joint_compare(fit, "mybipoisson", "b1", "b2", 1e-6, 1e-6)

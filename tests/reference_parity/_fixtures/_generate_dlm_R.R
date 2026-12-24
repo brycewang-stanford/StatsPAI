@@ -22,11 +22,25 @@ out$tvp = pack(d$y, dlmModReg(d$x, dV = 0.3, dW = c(0.05, 0.02), m0 = c(0, 0), C
 out$tvp_prior = pack(d$y, dlmModReg(d$x, dV = 0.2, dW = c(0.08, 0), m0 = c(1, 0.5), C0 = diag(c(4, 1))))
 ## local level at fixed variances
 out$level = pack(d$level, dlmModPoly(1, dV = 1.2, dW = 0.1, m0 = 0, C0 = 1e7))
-## maximum likelihood
+## maximum likelihood; polish() moves dlmMLE's answer to the maximum of the
+## same likelihood (dlmLL) by Newton steps on extrapolated differences
+polish = function(y, b, build) {
+  f = function(b) dlmLL(y, build(b))
+  for (k in 1:3) {
+    H = numDeriv::hessian(f, b, method.args = list(eps = 1e-2, d = 5e-2, r = 5))
+    g = numDeriv::grad(f, b, method.args = list(eps = 1e-2, d = 5e-2, r = 5))
+    b = b - solve(H, g)
+  }
+  list(par = exp(b), se = exp(b) * sqrt(diag(solve(H))), negll = f(b))
+}
 fit = dlmMLE(d$y, parm = c(0, 0, 0), function(p) dlmModReg(d$x, dV = exp(p[1]), dW = exp(p[2:3])),
              control = list(maxit = 2000, factr = 10))
 out$mle_tvp = list(par = exp(fit$par), negll = fit$value, convergence = fit$convergence)
 fit = dlmMLE(d$level, parm = c(0, 0), function(p) dlmModPoly(1, dV = exp(p[1]), dW = exp(p[2])),
              control = list(maxit = 2000, factr = 10))
 out$mle_level = list(par = exp(fit$par), negll = fit$value, convergence = fit$convergence)
+out$polished_tvp = polish(d$y, log(out$mle_tvp$par),
+  function(p) dlmModReg(d$x, dV = exp(p[1]), dW = exp(p[2:3])))
+out$polished_level = polish(d$level, log(out$mle_level$par),
+  function(p) dlmModPoly(1, dV = exp(p[1]), dW = exp(p[2])))
 write_json(out, file.path(here, "dlm_R.json"), digits = 17, auto_unbox = TRUE)

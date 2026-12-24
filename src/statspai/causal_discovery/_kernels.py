@@ -63,6 +63,15 @@ def median_bandwidth(D2: np.ndarray) -> float:
     return 1.0
 
 
+def median_bandwidth_lingam(D2: np.ndarray) -> float:
+    """The median heuristic as ``lingam`` computes it: over the first 100
+    rows, nonzero distances only, the two middle values averaged."""
+    D2 = D2[:100, :100]
+    upper = D2[np.triu_indices_from(D2, k=1)]
+    upper = upper[upper > 0]
+    return float(np.sqrt(0.5 * np.median(upper))) if upper.size else 1.0
+
+
 def hsic_statistic(kernels: Sequence[np.ndarray]) -> float:
     """V-statistic estimate of the d-variable HSIC (Pfister et al. 2018)."""
     n = kernels[0].shape[0]
@@ -91,6 +100,25 @@ def hsic_gamma_moments(kernels: Sequence[np.ndarray]) -> Tuple[float, float]:
     # E k(X, X') k(X, X'')
     e2 = np.array([(K.mean(axis=0) ** 2).mean() for K in kernels])
     return _gamma_mean(e0), _gamma_variance(e0, e1, e2, n)
+
+
+def hsic_gamma_moments_pairs(kernels: Sequence[np.ndarray]) -> Tuple[float, float]:
+    """The same moments for two kernels, estimated from distinct pairs only.
+
+    The estimates of Gretton et al. (2008): the diagonal of the kernels is
+    left out of their means, and the variance comes from the centred
+    kernels. The two sets of moments agree to order ``1 / n``.
+    """
+    K, L = kernels
+    n = K.shape[0]
+    pairs = n * (n - 1.0)
+    mu_k = (float(K.sum()) - float(np.trace(K))) / pairs
+    mu_l = (float(L.sum()) - float(np.trace(L))) / pairs
+    mean = (1.0 - mu_k) * (1.0 - mu_l)
+    v = (center(K) * center(L)) ** 2
+    variance = (float(v.sum()) - float(np.trace(v))) / pairs
+    variance *= 2.0 * n * (n - 4.0) * (n - 5.0) / ((n - 1.0) * (n - 2.0) * (n - 3.0))
+    return mean, variance
 
 
 def _prod_without(v: np.ndarray, *skip: int) -> float:

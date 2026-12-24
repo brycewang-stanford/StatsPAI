@@ -878,7 +878,7 @@ def _design_from_result(
 
     # --- fallback: formula re-parse (plain-OLS design) -----------------------
     y_var, x_vars = _parse_formula(result.model_info.get("formula", ""), result)
-    cols = [y_var] + x_vars + [cluster]
+    cols = list(dict.fromkeys([y_var, *x_vars, cluster]))
     cols = [c for c in cols if c in data.columns]
     df = data[cols].dropna()
     y = df[y_var].to_numpy(dtype=float)
@@ -1009,7 +1009,7 @@ def set_cluster_t_inference(base: Any, se: "pd.Series", n_clusters: int) -> int:
     base.pvalues = pd.Series(
         2 * _stats.t.sf(np.abs(t_stat), df), index=base.params.index
     )
-    crit = _stats.t.ppf(0.975, df)
+    crit = _stats.t.ppf(1 - getattr(base, "alpha", 0.05) / 2, df)
     base.conf_int_lower = base.params - crit * se
     base.conf_int_upper = base.params + crit * se
     info = dict(base.data_info)
@@ -1046,6 +1046,7 @@ def cr_vcov_ols(
     cluster_codes: np.ndarray,
     power: float = 0.5,
     small_sample: bool = True,
+    symmetric: bool = False,
 ) -> "pd.Series":
     """Pustejovsky-Tipton CR2/CR3 cluster-robust SE on the stored OLS design.
 
@@ -1073,9 +1074,17 @@ def cr_vcov_ols(
         )
     X = np.asarray(iv["X"], dtype=float)
     y = np.asarray(iv["y"], dtype=float).ravel()
-    X, y = _weighted_design(X, y, iv.get("analytic_weights"))
+    weights = iv.get("analytic_weights")
+    X, y = _weighted_design(X, y, weights)
     names = list(iv["var_names"])
-    vcov = cr_vcov_matrix(X, y, cluster_codes, power=power, small_sample=small_sample)
+    vcov = cr_vcov_matrix(
+        X,
+        y,
+        cluster_codes,
+        power=power,
+        small_sample=small_sample,
+        symmetric_weights=weights if symmetric else None,
+    )
     return pd.Series(np.sqrt(np.maximum(np.diag(vcov), 0)), index=names)
 
 
@@ -1085,12 +1094,21 @@ def cr_vcov_matrix(
     cluster_codes: np.ndarray,
     power: float = 0.5,
     small_sample: bool = True,
+    symmetric_weights: Any = None,
 ) -> np.ndarray:
     """Full Pustejovsky-Tipton CR vcov matrix for an explicit OLS design.
 
     The computation behind :func:`cr_vcov_ols`, exposed for callers that hold
     the (within-transformed) design directly and need the full covariance
     matrix rather than just the SE diagonal (e.g. ``sp.hdfe_ols``).
+
+    ``symmetric_weights`` are the analytic weights already applied to ``X``
+    and ``y`` (as ``sqrt(w)``). When given with ``power=0.5`` the CR2
+    adjustment is the symmetric form of Pustejovsky and Tipton,
+    ``A = D (D M D)^(-1/2) D`` with ``M = W^-1 - X (X'WX)^-1 X'`` and
+    ``D = W^(-1/2)`` (R ``clubSandwich``, ``inverse_var = TRUE``), instead of
+    the adjustment of the ``sqrt(w)``-scaled design. On the scaled design
+    that is ``(W^-1 (I - H) W^-1)^(-1/2) W^-1``.
     """
     n, k = X.shape
     if cluster_codes.shape != (n,):
@@ -1102,6 +1120,12 @@ def cr_vcov_matrix(
     bread = np.linalg.inv(X.T @ X)  # (X'X)^-1
     beta = bread @ (X.T @ y)
     resid = y - X @ beta
+    inv_w: Optional[np.ndarray] = None
+    if symmetric_weights is not None and power == 0.5:
+        w = np.asarray(symmetric_weights, dtype=float).ravel()
+        # a common scale cancels from A; mean one keeps the eigenvalue floor
+        # relative to the design, whatever the units of the weights
+        inv_w = float(np.mean(w)) / w
 
     meat = np.zeros((k, k))
     g_set = int(cluster_codes.max()) + 1
@@ -1112,6 +1136,10 @@ def cr_vcov_matrix(
         ng = int(idx.sum())
         H_gg = X_g @ bread @ X_g.T
         i_h = np.eye(ng) - H_gg
+        if inv_w is not None:
+            d_g = inv_w[idx]
+            i_h = i_h * d_g[:, None] * d_g[None, :]
+            r_g = d_g * r_g
         evals, evecs = np.linalg.eigh(i_h)
         evals = np.maximum(evals, 1e-12)
         a_g = evecs @ np.diag(evals ** (-power)) @ evecs.T

@@ -85,7 +85,7 @@ _NAMES = ["education", "experience", "_cons"]
         # canonical link: Stata's default tolerance reaches the maximum
         ("logit", 1e-9),
         # mvdcmp's probit stops two iterations short (see the docstring)
-        ("probit", 2e-6),
+        ("probit", 1e-6),
     ],
 )
 def test_yun_nonlinear_matches_mvdcmp(data, model, rtol):

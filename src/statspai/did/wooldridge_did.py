@@ -63,6 +63,7 @@ from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import fe_dof_not_nested as _fe_dof_not_nested
 from ._core import scaled_pinv as _scaled_pinv
 from ._core import varying_columns as _varying_columns
+from ._crit import check_crit_dist, conventions, crit_spec, resolve_crit_dist
 from ._drdid_cells import _CellsEstimate
 from ._drdid_cells import cluster_codes as _drdid_cluster_codes
 from ._drdid_cells import cluster_se as _drdid_cluster_se
@@ -248,7 +249,7 @@ def _cohort_atts_from_cells(
     event_vcov: Optional[np.ndarray],
     cohorts: List[Any],
     cohort_sizes: Dict[int, int],
-    df_resid: int,
+    df_resid: float,
     alpha: float,
 ) -> Tuple[pd.DataFrame, np.ndarray, float, float, float, Tuple[float, float]]:
     """Aggregate saturated cohort x period cells into cohort-level ATTs.
@@ -282,6 +283,7 @@ def _cohort_atts_from_cells(
     n_cells = int(V.shape[0]) if V is not None else 0
     W = np.zeros((len(cohorts), n_cells)) if n_cells else None
 
+    t_crit = float(stats.t.ppf(1 - alpha / 2, max(df_resid, 1)))
     rows: List[Dict[str, Any]] = []
     atts: List[float] = []
     ses: List[float] = []
@@ -328,6 +330,8 @@ def _cohort_atts_from_cells(
                 "se": se_g,
                 "tstat": t_g,
                 "pvalue": p_g,
+                "ci_lower": att_g - t_crit * se_g,
+                "ci_upper": att_g + t_crit * se_g,
                 "n_obs": int(cohort_sizes.get(int(g), 0)),
                 "n_treated_obs": int(total) if np.isfinite(total) else 0,
             }
@@ -356,7 +360,6 @@ def _cohort_atts_from_cells(
         if np.isfinite(t_overall)
         else np.nan
     )
-    t_crit = stats.t.ppf(1 - alpha / 2, max(df_resid, 1))
     ci = (att_overall - t_crit * att_se, att_overall + t_crit * att_se)
     return detail, cohort_vcov, att_overall, att_se, p_overall, ci
 
@@ -382,6 +385,7 @@ def wooldridge_did(
     controls: Optional[List[str]] = None,
     cluster: Optional[str] = None,
     alpha: float = 0.05,
+    crit_dist: Optional[Literal["t", "residual"]] = None,
 ) -> CausalResult:
     """
     Wooldridge (2021) extended TWFE estimator for staggered DID.
@@ -435,6 +439,15 @@ def wooldridge_did(
         (unit-level clustering).
     alpha : float, default 0.05
         Significance level for confidence intervals.
+    crit_dist : {'t', 'residual'}, optional
+        Reference distribution of the p-values and limits; estimates and
+        standard errors do not depend on it. ``'t'`` (the default) is t
+        with ``G - 1`` degrees of freedom, ``G`` the number of clusters,
+        as Stata ``reghdfe`` and R ``fixest`` print for this regression;
+        ``'residual'`` is t with ``N - K``.
+
+        .. versionchanged:: 1.62
+           The default was ``'residual'``.
 
     Returns
     -------
@@ -457,6 +470,11 @@ def wooldridge_did(
     >>> bool(result.detail is not None)  # cohort-specific ATTs
     True
     """
+    crit = resolve_crit_dist(
+        check_crit_dist(
+            crit_dist, None, function="wooldridge_did", legacy="residual", since="1.62"
+        )
+    )
     check_columns(
         data,
         {
@@ -625,7 +643,16 @@ def wooldridge_did(
     beta, se, vcov = _ols_fit(X, y_vec, cluster=cl_arr, dof_k=dof_k)
 
     n_obs = len(y_vec)
-    df_resid = max(n_obs - dof_k, 1)
+    n_clusters = len(np.unique(cl_arr))
+    _, crit_df = crit_spec(
+        None,
+        clustered=True,
+        n_clusters=n_clusters,
+        df_resid=None,
+        default=("residual", float(max(n_obs - dof_k, 1))),
+        crit_dist=crit,
+    )
+    assert crit_df is not None  # both rules are t distributions
     n_event = len(event_cols)
     event_vcov = vcov[1 : 1 + n_event, 1 : 1 + n_event]
 
@@ -664,7 +691,7 @@ def wooldridge_did(
         event_vcov,
         [int(g) for g in cohorts],
         cohort_sizes,
-        df_resid,
+        crit_df,
         alpha,
     )
     weights = detail["n_obs"].to_numpy(dtype=float)
@@ -682,7 +709,8 @@ def wooldridge_did(
         "n_units": df[group].nunique(),
         "controls": controls or [],
         "cluster_var": cluster or group,
-        "n_clusters": len(np.unique(cl_arr)) if cl_arr is not None else None,
+        "n_clusters": n_clusters,
+        "conventions": conventions(None, crit, crit_df),
         "cohort_weights": {int(g): float(w) for g, w in zip(cohorts, weights)},
         "cohort_weighting": "cohort",
         "cohort_vcov": cohort_vcov,
@@ -719,6 +747,7 @@ def wooldridge_did(
                 "controls": controls,
                 "cluster": cluster,
                 "alpha": alpha,
+                "crit_dist": crit_dist,
             },
             data=data,
             overwrite=False,
@@ -745,6 +774,7 @@ def _etwfe_glm(
     xvar: Optional[Any] = None,
     separated: str = "keep",
     response_se: str = "profile",
+    ssc: str = "fixest",
 ) -> CausalResult:
     """Nonlinear ETWFE; implementation in :mod:`._etwfe_nonlinear`."""
     return _etwfe_glm_impl(
@@ -764,6 +794,7 @@ def _etwfe_glm(
         xvar=xvar,
         separated=separated,
         response_se=response_se,
+        ssc_rule=ssc,
     )
 
 
@@ -799,6 +830,7 @@ def etwfe(
     hettype: Optional[str] = None,
     separated: str = "keep",
     response_se: str = "profile",
+    ssc: str = "fixest",
 ) -> CausalResult:
     """Public ``sp.etwfe`` entry point — see ``_dispatch_etwfe_impl`` for
     the full docstring on options and behaviour.
@@ -907,6 +939,20 @@ def etwfe(
     ``xvar="i.region"`` treats ``region`` as categorical (``jwdid y
     i.region``).  :func:`sp.jwdid` takes Stata's option names directly.
 
+    ``ssc`` is the small-sample factor of the clustered covariance.
+    ``'fixest'`` (default) is R ``etwfe``'s
+    ``G/(G - 1) * (n - 1)/(n - K)`` with ``K`` counting the cohort and period
+    levels. ``'stata'`` gives the standard errors ``jwdid, ivar()`` prints:
+    in the linear model ``K`` counts, as ``reghdfe``, the unit and period
+    effects that are not nested in the cluster variable (so with the default
+    unit clusters the cohort levels drop out of it); with
+    ``family='poisson'`` / ``'logit'`` and cohort dummies the factor is
+    ``G/(G - 1)`` alone, as after Stata's ``poisson`` / ``logit``. The two
+    differ by a scalar (6e-4 on ``mpdta``); point estimates are the same.
+    ``fe='unit'`` and ``hettype=`` already follow Stata, and ``panel=False``
+    is ``jwdid`` without ``ivar()``, which counts the cohort levels too, so
+    there ``ssc`` changes nothing.
+
     Thin wrapper around the 4-branch dispatcher (panel-with-xvar /
     panel-never-only / panel-notyet / repeated-cross-section) that
     attaches a :class:`Provenance` record to the returned result so
@@ -982,6 +1028,12 @@ def etwfe(
     # in each branch; leave that contract alone and guard only the case that
     # previously slipped through — cohorts present, but no post cell.
     _validate_agg_weights(agg_weights)
+    if ssc not in ("fixest", "stata"):
+        raise MethodIncompatibility(
+            f"etwfe: ssc must be 'fixest' or 'stata'; got {ssc!r}.",
+            recovery_hint="'fixest' (default) is R etwfe's factor, 'stata' " "jwdid's.",
+            diagnostics={"ssc": ssc},
+        )
     if weights is not None:
         data = _validate_etwfe_weights(data, weights)
 
@@ -1081,6 +1133,7 @@ def etwfe(
             xvar=xvar,
             separated=separated,
             response_se=response_se,
+            ssc=ssc,
         )
     elif fam_key not in (None, "gaussian", "normal"):
         raise MethodIncompatibility(
@@ -1176,7 +1229,9 @@ def etwfe(
                 cgroup=cgroup,
                 weights=weights,
                 agg_weights=agg_weights,
+                ssc=ssc,
             )
+    _result.model_info["ssc_convention"] = ssc
     if _last_cohort_ref is not None:
         _result.model_info["last_cohort_reference"] = _last_cohort_ref
     if _always_treated is not None:
@@ -1205,6 +1260,7 @@ def etwfe(
                 "hettype": hettype,
                 "separated": separated,
                 "response_se": response_se,
+                "ssc": ssc,
             },
             data=data,
             overwrite=False,
@@ -1355,6 +1411,7 @@ def _dispatch_etwfe_impl(
     cgroup: str = "notyet",
     weights: Optional[str] = None,
     agg_weights: str = "estimation",
+    ssc: str = "fixest",
 ) -> CausalResult:
     """
     Extended Two-Way Fixed Effects (ETWFE) — Wooldridge (2021).
@@ -1606,6 +1663,7 @@ def _dispatch_etwfe_impl(
             cgroup="never",
             weights=weights,
             agg_weights=agg_weights,
+            stata_unit=group if ssc == "stata" else None,
         )
         return _etwfe_with_simple_headline(
             base,
@@ -1634,6 +1692,7 @@ def _dispatch_etwfe_impl(
         cgroup="notyet",
         weights=weights,
         agg_weights=agg_weights,
+        stata_unit=group if ssc == "stata" else None,
     )
     return _etwfe_with_simple_headline(
         base,
@@ -1752,8 +1811,12 @@ def _etwfe_repeated_cs(
     cgroup: str = "notyet",
     weights: Optional[str] = None,
     agg_weights: str = "estimation",
+    stata_unit: Optional[str] = None,
 ) -> CausalResult:
     """ETWFE with cohort and period fixed effects (no unit fixed effects).
+
+    ``stata_unit`` names the unit id when ``K`` is to be the one ``reghdfe``
+    counts for ``jwdid, ivar(unit)`` (``ssc='stata'``).
 
     This is the design R ``etwfe::etwfe(ivar = NULL)`` fits (``fe = "feo"``):
     cohort dummies, period dummies and cohort-by-period treatment cells, with
@@ -1934,10 +1997,17 @@ def _etwfe_repeated_cs(
     cl_arr = dfv[cluster].values if cluster else None
     w_vec = dfv["_w"].to_numpy(dtype=float) if weights is not None else None
     _warn_if_rank_deficient(X)
-    beta, se, vcov = _ols_fit(X, y_vec, cluster=cl_arr, weights=w_vec)
+    k_ssc = int(X.shape[1])
+    if stata_unit is not None and cluster:
+        # jwdid, ivar(): reghdfe absorbs unit and period effects and leaves
+        # those nested in the cluster out of K; the constant always counts.
+        n_slopes = X.shape[1] - 1 - len(coh_dummies) - len(time_dummies)
+        k_ssc = n_slopes + max(_fe_dof_not_nested(dfv, [stata_unit, time], cluster), 1)
+    beta, se, vcov = _ols_fit(
+        X, y_vec, cluster=cl_arr, weights=w_vec, dof_k=k_ssc if cluster else None
+    )
     n_obs = len(y_vec)
-    df_resid = max(n_obs - X.shape[1], 1)
-    t_crit = stats.t.ppf(1 - alpha / 2, df_resid)
+    z_crit = stats.norm.ppf(1 - alpha / 2)
 
     event_start = 1 + len(coh_dummies) + len(time_dummies)
     ev_rows = []
@@ -1957,6 +2027,13 @@ def _etwfe_repeated_cs(
                 "period": time_val,
                 "estimate": float(beta[idx_j]),
                 "se": float(se[idx_j]),
+                "pvalue": (
+                    float(2 * stats.norm.sf(abs(beta[idx_j] / se[idx_j])))
+                    if se[idx_j] > 0
+                    else np.nan
+                ),
+                "ci_lower": float(beta[idx_j] - z_crit * se[idx_j]),
+                "ci_upper": float(beta[idx_j] + z_crit * se[idx_j]),
                 "_vcov_idx": j + 1,
                 "n_cell_obs": n_cell,
                 "n_treated_obs": n_cell if rel_val >= 0 else 0,
@@ -1994,7 +2071,7 @@ def _etwfe_repeated_cs(
         att = float(r["estimate"])
         s_ = float(r["se"])
         t_ = att / s_ if s_ > 0 else np.nan
-        p = float(2 * stats.t.sf(abs(t_), df_resid)) if np.isfinite(t_) else np.nan
+        p = float(2 * stats.norm.sf(abs(t_))) if np.isfinite(t_) else np.nan
         coh_mask = (dfv["_ft"] == r["cohort"]).to_numpy()
         post_mask = coh_mask & (t_np >= r["cohort"])
         cohort_rows.append(
@@ -2004,6 +2081,8 @@ def _etwfe_repeated_cs(
                 "se": s_,
                 "tstat": t_,
                 "pvalue": p,
+                "ci_lower": att - z_crit * s_,
+                "ci_upper": att + z_crit * s_,
                 "n_obs": int(coh_mask.sum()),
                 "n_treated_obs": int(post_mask.sum()),
                 "w_obs": (
@@ -2049,7 +2128,7 @@ def _etwfe_repeated_cs(
                 z = np.where(sl_se > 0, sl / sl_se, np.nan)
             detail[f"slope_{x}"] = sl
             detail[f"slope_{x}_se"] = sl_se
-            detail[f"slope_{x}_pvalue"] = 2 * stats.t.sf(np.abs(z), df_resid)
+            detail[f"slope_{x}_pvalue"] = 2 * stats.norm.sf(np.abs(z))
         if len(xvar) == 1:
             only = xvar[0]
             detail["slope_wrt_x"] = detail[f"slope_{only}"]
@@ -2062,10 +2141,8 @@ def _etwfe_repeated_cs(
     base_vcov = np.asarray(grp_vcov, dtype=float)
     att_se = float(np.sqrt(max(w @ base_vcov @ w, 0.0)))
     t_stat = att_overall / att_se if att_se > 0 else np.nan
-    p_overall = (
-        float(2 * stats.t.sf(abs(t_stat), df_resid)) if np.isfinite(t_stat) else np.nan
-    )
-    ci = (att_overall - t_crit * att_se, att_overall + t_crit * att_se)
+    p_overall = float(2 * stats.norm.sf(abs(t_stat))) if np.isfinite(t_stat) else np.nan
+    ci = (att_overall - z_crit * att_se, att_overall + z_crit * att_se)
     n_clusters = int(len(np.unique(cl_arr))) if cl_arr is not None else None
 
     return CausalResult(
@@ -2107,7 +2184,7 @@ def _etwfe_repeated_cs(
             "cell_weight_column": cell_weight_col,
             "ssc": {
                 "n": n_obs,
-                "K": int(X.shape[1]),
+                "K": k_ssc,
                 "n_clusters": n_clusters,
                 "sum_weights": (
                     float(w_vec.sum()) if w_vec is not None else float(n_obs)
@@ -2197,6 +2274,7 @@ def _etwfe_never_only(
                 controls=controls,
                 cluster=cluster,
                 alpha=alpha,
+                crit_dist="residual",
             )
         rows.append(
             {
@@ -3711,16 +3789,15 @@ def etwfe_emfx(
                     se_vec = es["se"].astype(float).to_numpy()
                     se = float(np.sqrt(np.sum((w * se_vec) ** 2)))
                     se_method = "event-cell independent-coefficient approximation"
-                df_resid = max(result.n_obs - len(cohorts), 1)
-                t_crit = stats.t.ppf(1 - alpha / 2, df_resid)
+                z_crit = stats.norm.ppf(1 - alpha / 2)
                 t_stat = est / se if se > 0 else np.nan
                 p = (
-                    float(2 * stats.t.sf(abs(t_stat), df_resid))
+                    float(2 * stats.norm.sf(abs(t_stat)))
                     if not np.isnan(t_stat)
                     else np.nan
                 )
                 ci = (
-                    (est - t_crit * se, est + t_crit * se)
+                    (est - z_crit * se, est + z_crit * se)
                     if np.isfinite(se)
                     else (np.nan, np.nan)
                 )
@@ -3775,16 +3852,11 @@ def etwfe_emfx(
             se = float(np.sqrt(np.sum((w * se_vec) ** 2)))
             se_method = "independent-coefficient approximation (fallback)"
 
-        df_resid = max(result.n_obs - len(cohorts), 1)
-        t_crit = stats.t.ppf(1 - alpha / 2, df_resid)
+        z_crit = stats.norm.ppf(1 - alpha / 2)
         t_stat = est / se if se > 0 else np.nan
-        p = (
-            float(2 * stats.t.sf(abs(t_stat), df_resid))
-            if not np.isnan(t_stat)
-            else np.nan
-        )
+        p = float(2 * stats.norm.sf(abs(t_stat))) if not np.isnan(t_stat) else np.nan
         ci = (
-            (est - t_crit * se, est + t_crit * se)
+            (est - z_crit * se, est + z_crit * se)
             if np.isfinite(se)
             else (np.nan, np.nan)
         )
@@ -3846,8 +3918,7 @@ def etwfe_emfx(
     # `by` variable is the cell coefficients averaged with the cells' own
     # observation counts.  `weighting` governs only how cohorts enter the
     # simple headline; the per-level rows are defined by the cells alone.
-    df_resid = max(result.n_obs - len(cohorts), 1)
-    t_crit = stats.t.ppf(1 - alpha / 2, df_resid)
+    z_crit = stats.norm.ppf(1 - alpha / 2)
     has_cells = event_study is not None and len(event_study) > 0
 
     if type == "group" and not has_cells:
@@ -3872,8 +3943,8 @@ def etwfe_emfx(
                     "estimate": est,
                     "se": se,
                     "pvalue": float(r[p_col]) if p_col in r.index else np.nan,
-                    "ci_low": est - t_crit * se,
-                    "ci_high": est + t_crit * se,
+                    "ci_low": est - z_crit * se,
+                    "ci_high": est + z_crit * se,
                     "n_obs": int(r["n_obs"]),
                 }
             )
@@ -3960,18 +4031,14 @@ def etwfe_emfx(
         est = float(r["estimate"])
         se = float(r["se"])
         t_stat = est / se if se > 0 else np.nan
-        p = (
-            float(2 * stats.t.sf(abs(t_stat), df_resid))
-            if not np.isnan(t_stat)
-            else np.nan
-        )
+        p = float(2 * stats.norm.sf(abs(t_stat))) if not np.isnan(t_stat) else np.nan
         row: Dict[str, Any] = {
             label_col: int(r[key_col]),
             "estimate": est,
             "se": se,
             "pvalue": p,
-            "ci_low": est - t_crit * se,
-            "ci_high": est + t_crit * se,
+            "ci_low": est - z_crit * se,
+            "ci_high": est + z_crit * se,
         }
         if type == "group":
             row["n_obs"] = cohort_n_obs.get(int(r[key_col]), int(r["n_obs"]))
@@ -4039,8 +4106,8 @@ def etwfe_emfx(
         )
     if np.isfinite(mean_se) and mean_se > 0:
         t_head = mean_est / mean_se
-        p_head_m = float(2 * stats.t.sf(abs(t_head), df_resid))
-        ci_head_m = (mean_est - t_crit * mean_se, mean_est + t_crit * mean_se)
+        p_head_m = float(2 * stats.norm.sf(abs(t_head)))
+        ci_head_m = (mean_est - z_crit * mean_se, mean_est + z_crit * mean_se)
     else:
         p_head_m, ci_head_m = np.nan, (np.nan, np.nan)
     event_study_frame = None

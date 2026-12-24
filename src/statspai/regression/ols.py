@@ -3,7 +3,18 @@ OLS regression implementation with comprehensive features
 """
 
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Literal,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+    cast,
+)
 
 import numpy as np
 import pandas as pd
@@ -2443,6 +2454,7 @@ def regress(
     hac_bandwidth: Optional[Union[float, str]] = None,
     hac_prewhite: int = 0,
     cluster_df: str = "min",
+    convention: Optional[Literal["stata", "clubsandwich"]] = None,
     **kwargs: Any,
 ) -> EconometricResults:
     """
@@ -2487,6 +2499,20 @@ def regress(
         a b)``, ``vcemway`` and R ``sandwich::vcovCL(multi0=FALSE)`` do.
         Both use ``(N - 1)/(N - K)`` and t inference on ``G_min - 1``
         degrees of freedom. One-way clustering is the same either way.
+    convention : {'stata', 'clubsandwich'}, optional
+        Which form of a bias-reduced cluster variance to report, where
+        Stata and R ``clubSandwich`` define it differently.
+        ``vce='cr3'`` (alias ``'jackknife'``): the default is
+        ``sum_g (b_(g) - b)(b_(g) - b)'``, clubSandwich's CR3;
+        ``'stata'`` multiplies it by ``(G - 1)/G``, as ``regress,
+        vce(jackknife, cluster(g) mse)`` does. ``vce='cr2'`` with
+        ``weights=``: the default applies the adjustment to the
+        ``sqrt(w)``-scaled design, as Stata's ``vce(hc2 g)`` with ``[aw=]``;
+        ``'clubsandwich'`` is the symmetric Pustejovsky-Tipton form,
+        ``vcovCR(type = "CR2", inverse_var = TRUE)``. Both are unbiased
+        under the working model. In the other cells the two programs agree
+        and the argument changes nothing. Only with ``vce='cr2'`` /
+        ``'cr3'`` and without ``dfadjust=True``.
     weights : str or array-like, optional
         Analytic regression weights (Stata ``aweight`` semantics). Pass a
         column name or an array of length ``nobs``. Fits WLS — point
@@ -2826,6 +2852,8 @@ def regress(
                 dfadjust=dfadjust,
                 missing=missing,
                 coef_only=coef_only,
+                cluster_df=cluster_df,
+                convention=convention,
                 **_hac_extra,
                 **kwargs,
             ),
@@ -3004,6 +3032,23 @@ def regress(
         known=("weights",)
         + (("wild_reps", "wild_weight_type", "seed") if _is_wild else ()),
     )
+    if convention is not None:
+        _kind = vce_kw.lower() if isinstance(vce_kw, str) else ""
+        if convention not in ("stata", "clubsandwich"):
+            raise MethodIncompatibility(
+                "regress: convention must be 'stata' or 'clubsandwich'; got "
+                f"{convention!r}.",
+                recovery_hint="Leave it out for the default forms.",
+            )
+        if _kind not in ("cr2", "cr3", "jackknife") or dfadjust:
+            raise MethodIncompatibility(
+                "regress: convention= chooses between two forms of the CR2 / "
+                "CR3 cluster variance; this call asks for "
+                f"{vce_kw!r}{' with dfadjust=True' if dfadjust else ''}.",
+                recovery_hint="Use it with vce='cr2' or vce='cr3' (alias "
+                "'jackknife') and cluster=, or drop it. Two-way clustering "
+                "has cluster_df=.",
+            )
     if dfadjust:
         kind_adj = vce_kw.lower() if isinstance(vce_kw, str) else ""
         if kind_adj not in ("hc2", "cr2") or (kind_adj == "cr2" and cluster is None):
@@ -3090,9 +3135,17 @@ def regress(
         from ..inference.jackknife import cr_vcov_ols
 
         cl_codes = _sample_codes(base, data, cluster)
+        symmetric = kind == "CR2" and convention == "clubsandwich"
+        n_g = len(np.unique(cl_codes))
+        # Stata's vce(jackknife, cluster()) is (G - 1)/G of the CR3 matrix.
+        scale = (n_g - 1) / n_g if kind == "CR3" and convention == "stata" else 1.0
         se = cr_vcov_ols(
-            base, cl_codes, power=0.5 if kind == "CR2" else 1.0, small_sample=False
-        )
+            base,
+            cl_codes,
+            power=0.5 if kind == "CR2" else 1.0,
+            small_sample=False,
+            symmetric=symmetric,
+        ) * np.sqrt(scale)
         base.std_errors = se
         # Reference distribution: t(G - 1), as Stata's vce(hc2 clustvar)
         # and vce(jackknife, cluster()) use. Through 1.36.0 this was the
@@ -3112,12 +3165,15 @@ def regress(
                 base.data_info.get("analytic_weights"),
             )
             base.data_info = dict(base.data_info)
-            base.data_info["var_cov"] = cr_vcov_matrix(
+            base.data_info["var_cov"] = scale * cr_vcov_matrix(
                 _Xw,
                 _yw,
                 cl_codes,
                 power=0.5 if kind == "CR2" else 1.0,
                 small_sample=False,
+                symmetric_weights=(
+                    base.data_info.get("analytic_weights") if symmetric else None
+                ),
             )
         base.model_info = dict(base.model_info)
         base.model_info["vcov_type"] = (
@@ -3125,6 +3181,8 @@ def regress(
             "sandwich::vcovCL)"
         )
         base.model_info["cluster"] = cluster
+        if convention is not None:
+            base.model_info["convention"] = convention
         return base
 
     if isinstance(vce_kw, str) and vce_kw.lower() == "conley":

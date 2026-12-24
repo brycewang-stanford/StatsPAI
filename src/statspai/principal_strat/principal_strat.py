@@ -187,10 +187,17 @@ def principal_strat(
         (standard errors and intervals are then NaN) and returns the point
         estimates, including ``strata_proportions``, at once.
     seed : int, optional
-    trimming : {'quantile', 'exact'}, default 'quantile'
+    trimming : {'quantile', 'exact', 'floor'}, default 'quantile'
         Trimming rule for the Zhang-Rubin SACE bounds (monotonicity
-        method); same meaning as in :func:`sp.lee_bounds`, with which the
-        bounds coincide.
+        method); ``'quantile'`` and ``'exact'`` have the same meaning as in
+        :func:`sp.lee_bounds`, with which the bounds coincide.
+        ``'floor'`` keeps the whole units that fit into the kept share,
+        ``floor(n (1 - p))`` of them, as ``basic_lee_bound`` of the R code
+        for Semenova's Lee bounds does; on a sample of ``n`` survivors the
+        three rules differ by at most one unit.
+
+        .. versionchanged:: 1.62.0
+           ``'floor'`` added.
 
     Returns
     -------
@@ -240,9 +247,9 @@ def principal_strat(
         raise ValueError(
             f"method must be 'monotonicity' or 'principal_score', got '{method}'"
         )
-    if trimming not in ("quantile", "exact"):
+    if trimming not in ("quantile", "exact", "floor"):
         raise MethodIncompatibility(
-            f"trimming must be 'quantile' or 'exact', got {trimming!r}"
+            f"trimming must be 'quantile', 'exact' or 'floor', got {trimming!r}"
         )
 
     covariates = list(covariates or [])
@@ -1101,10 +1108,17 @@ def survivor_average_causal_effect(
     n_boot : int, default 500
         Bootstrap replications for the endpoint CIs.
     seed : int, optional
-    trimming : {'quantile', 'exact'}, default 'quantile'
+    trimming : {'quantile', 'exact', 'floor'}, default 'quantile'
         Trimming rule; see :func:`sp.lee_bounds`. Under monotonicity the
         Zhang-Rubin SACE bounds are Lee (2009) bounds, and the two
         functions return the same endpoints.
+        ``'floor'`` keeps the whole units that fit into the kept share,
+        ``floor(n (1 - p))`` of them, as ``basic_lee_bound`` of the R code
+        for Semenova's Lee bounds does; on a sample of ``n`` survivors the
+        three rules differ by at most one unit.
+
+        .. versionchanged:: 1.62.0
+           ``'floor'`` added.
 
     References
     ----------

@@ -445,6 +445,37 @@ def test_grapple_fit_is_aligned_and_solves_the_equations(loss):
     assert abs(score(ref["beta"], ref["tau2"])) > 1e-4
 
 
+@pytest.mark.parametrize("loss", ["tukey", "huber", "l2"])
+def test_grapple_equals_grapple_when_its_routines_converge(loss):
+    """grappleRobustEst with the ``optim`` / ``uniroot`` / ``integrate`` it
+    calls run at tight tolerances (``_generate_mr_tight_R.R``) gives
+    StatsPAI's beta and tau2 (observed 1e-12) and, for Huber and l2, its
+    standard errors. The Tukey ones differ by GRAPPLE's mixed scale of the
+    biweight; with that scale the same sandwich gives GRAPPLE's numbers."""
+    from statspai.mendelian.frontier.grapple import (
+        _grapple_vcov,
+        _loss_moments,
+        _robust_rho,
+    )
+
+    ref = json.loads((_FIX / "mr_tight_R.json").read_text(encoding="utf-8"))
+    ref = ref["grapple"][loss]
+    g = sp.grapple(BX, BY, SX, SY, loss=loss)
+    _close(g.estimate, ref["beta"], rtol=1e-9)
+    _close(g.tau2, ref["tau2"], rtol=1e-9)
+    if loss != "tukey":
+        _close(g.se, ref["se"], rtol=1e-9)
+        _close(g.tau2_se, ref["tau2_se"], rtol=1e-9)
+        return
+    k = 4.685
+    rho = _robust_rho("tukey", k)
+    m = _loss_moments("tukey", rho, k)
+    args = (g.estimate, g.tau2, BX, BY, SX**2, SY**2, rho, m["score_sq"])
+    V = _grapple_vcov(*args, m["rho_var"] * (6 / k**2) ** 2, m["slope"], m["slope"])
+    _close(np.sqrt(V[0, 0]), ref["se"], rtol=1e-9)
+    _close(g.tau2_se * 6 / k**2, ref["tau2_se"], rtol=1e-9)
+
+
 # --------------------------------------------------------------------------
 # Transport / evidence synthesis
 # --------------------------------------------------------------------------

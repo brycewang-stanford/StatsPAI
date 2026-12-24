@@ -206,3 +206,40 @@ def test_weights_are_the_hajek_weights(name, est, variant):
     w1, w0 = cb._arm_weights(T, pi, est == "att")
     ours = np.where(T == 1, w1 / w1.sum(), w0 / w0.sum())
     np.testing.assert_allclose(ours, ref["weights_std"], rtol=1e-9, atol=1e-15)
+
+
+# ── CBPS with its optimisers run to convergence ──────────────────────────
+#
+# ``_generate_cbps_tight_R.R`` runs the same CBPS with the ``optim`` /
+# ``optimize`` it calls replaced by the stock functions at tight tolerances
+# (and without the gradient CBPS supplies). Everything above that needs a
+# loose tolerance is therefore CBPS stopping early, and nothing else.
+
+TIGHT = json.loads((_FIX / "cbps_tight_R.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("name,est", CASES)
+@pytest.mark.parametrize("variant", ["over", "exact"])
+def test_matches_cbps_when_its_optimiser_converges(name, est, variant):
+    """Coefficients, scores, criterion and effect at 1e-6 in all twelve fits,
+    the over-identified ATT included, where stock CBPS is 22-476% away in the
+    coefficients: the minimum of the objective CBPS itself hands to optim is
+    StatsPAI's estimate. Observed: 2e-14 (exact), 2.9e-7 (over)."""
+    res = _fit(name, est, variant)
+    ref = TIGHT[name][f"{est}_{variant}"]
+    tol = 1e-6 if variant == "over" else 1e-12
+    np.testing.assert_allclose(res.model_info["beta"], ref["coef"], rtol=tol)
+    assert float(res.estimate) == pytest.approx(ref["effect"], rel=tol)
+    X = _data(name)[4]
+    np.testing.assert_allclose(
+        1 / (1 + np.exp(-X @ res.model_info["beta"])), ref["fitted"], rtol=tol
+    )
+    if variant == "over":
+        assert res.model_info["gmm_objective"] == pytest.approx(ref["J"], rel=tol)
+
+
+@pytest.mark.parametrize("name", list(SETS))
+def test_converged_cbps_is_below_the_stock_att_fit(name):
+    """The tight run lowers CBPS's own reported J: the stock ATT fit stopped
+    short of the minimum of its own criterion."""
+    assert TIGHT[name]["att_over"]["J"] < R[name]["att_over"]["J"] * (1 - 1e-3)

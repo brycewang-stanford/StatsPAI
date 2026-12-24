@@ -24,7 +24,7 @@ from __future__ import annotations
 import re
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -654,6 +654,58 @@ class GAMResult(ResultProtocolMixin):
         }
 
 
+def _refine_minimum(
+    fun: Callable[[np.ndarray], float], x: np.ndarray, low: float, high: float
+) -> np.ndarray:
+    """Newton steps on finite-difference derivatives from a found minimum.
+
+    Comparing values of a function locates its minimum to the square root of
+    their rounding error only; the zero of a fourth-order difference gradient
+    is good to about 1e-9. A coordinate on a flat stretch or at a bound (a
+    smooth pushed to its limit) stays where it is.
+    """
+    h, J = 1e-2, x.size
+    unit = np.eye(J) * h
+    start, f0 = x.copy(), fun(x)
+    x, last = x.copy(), np.inf
+    for _ in range(8):
+        fx = fun(x)
+        up = np.array([fun(x + u) for u in unit])
+        dn = np.array([fun(x - u) for u in unit])
+        up2 = np.array([fun(x + 2 * u) for u in unit])
+        dn2 = np.array([fun(x - 2 * u) for u in unit])
+        grad = (8.0 * (up - dn) - (up2 - dn2)) / (12.0 * h)
+        H = np.diag((up - 2.0 * fx + dn) / h**2)
+        for i in range(J):
+            for j in range(i + 1, J):
+                both = fun(x + unit[i] + unit[j]) - fun(x + unit[i] - unit[j])
+                both += fun(x - unit[i] - unit[j]) - fun(x - unit[i] + unit[j])
+                H[i, j] = H[j, i] = both / (4.0 * h**2)
+        curve = np.diag(H)
+        if not (np.all(np.isfinite(grad)) and np.all(np.isfinite(H))):
+            return np.asarray(start)
+        free = np.flatnonzero(
+            (curve > 1e-5 * max(1.0, float(curve.max())))
+            & (x > low + 0.1)
+            & (x < high - 0.1)
+        )
+        if free.size == 0:
+            break
+        block = H[np.ix_(free, free)]
+        if np.min(np.linalg.eigvalsh(block)) <= 0:
+            break
+        step = -np.linalg.solve(block, grad[free])
+        size = float(np.max(np.abs(step)))
+        if size > min(0.5, 0.5 * last):  # rounding error from here on
+            break
+        x[free] += step
+        last = size
+        if size < 1e-9:
+            break
+    better = fun(x) <= f0 + 1e-10 * max(1.0, abs(f0))
+    return np.asarray(x if better else start)
+
+
 @records_call("gam")
 def gam(
     formula: str,
@@ -1023,12 +1075,6 @@ def gam(
     ]
     null_dim = p - int(sum(ranks))
 
-    def total_penalty(lams: np.ndarray) -> np.ndarray:
-        S = np.zeros((p, p))
-        for lam, (sm, _), g in zip(lams, pens, grams):
-            S[sm.cols, sm.cols] += lam * g
-        return S
-
     def log_penalty_det(lams: np.ndarray) -> float:
         """log of the product of the non-zero eigenvalues of the penalty,
         term by term. With one penalty it is rank * log(lambda) plus a
@@ -1051,6 +1097,8 @@ def gam(
     # square root of the penalty, [sqrt(W) M; E] with E'E = S, never through
     # M'WM + S itself: the normal equations square the condition number,
     # and a smooth pushed to a straight line has a penalty of order 1e12.
+    # The penalty rows, the large ones then, go first: Householder QR keeps
+    # the small rows' accuracy only in that order.
     gaussian_identity = fam_key == "gaussian" and lnk.name == "identity"
     if gaussian_identity:
         Qm, Rm = np.linalg.qr(M)
@@ -1065,14 +1113,13 @@ def gam(
         return np.vstack(rows)
 
     def fit_at(lams: np.ndarray) -> Dict[str, Any]:
-        S = total_penalty(lams)
         E = penalty_root(lams)
         pad = np.zeros(E.shape[0])
         if gaussian_identity:
             top, rhs = Rm, fm
-            R = np.asarray(np.linalg.qr(np.vstack([top, E]), mode="r"))
+            R = np.asarray(np.linalg.qr(np.vstack([E, top]), mode="r"))
             beta = np.linalg.lstsq(
-                np.vstack([top, E]), np.concatenate([rhs, pad]), rcond=None
+                np.vstack([E, top]), np.concatenate([pad, rhs]), rcond=None
             )[0]
             mu = M @ beta
             ok = True
@@ -1087,8 +1134,8 @@ def gam(
                 sw = 1.0 / np.sqrt(fam.variance(mu) * gp**2)
                 z = eta + (y - mu) * gp
                 beta = np.linalg.lstsq(
-                    np.vstack([M * sw[:, None], E]),
-                    np.concatenate([sw * z, pad]),
+                    np.vstack([E, M * sw[:, None]]),
+                    np.concatenate([pad, sw * z]),
                     rcond=None,
                 )[0]
                 eta = M @ beta
@@ -1101,7 +1148,7 @@ def gam(
             gp = lnk.deriv(mu)
             sw = 1.0 / np.sqrt(fam.variance(mu) * gp**2)
             top = np.asarray(np.linalg.qr(M * sw[:, None], mode="r"))
-            R = np.asarray(np.linalg.qr(np.vstack([top, E]), mode="r"))
+            R = np.asarray(np.linalg.qr(np.vstack([E, top]), mode="r"))
         # (M'WM + S)^-1 = R^-1 R^-T; the hat matrix has trace ||top R^-1||^2
         Rinv = np.linalg.solve(R, np.eye(p))
         B = Rinv @ Rinv.T
@@ -1122,7 +1169,7 @@ def gam(
         # with D_p the deviance plus the penalty b'Sb, and phi profiled out
         # when it is unknown, which turns the first term into
         # (n - M0) log(D_p) / 2 (M0 = dimension left unpenalised).
-        d_pen = dev + float(beta @ S @ beta)
+        d_pen = dev + float(np.sum((E @ beta) ** 2))
         log_pen = log_penalty_det(lams)
         if known_scale:
             reml = 0.5 * d_pen + 0.5 * logdet - 0.5 * log_pen
@@ -1187,6 +1234,7 @@ def gam(
             options={"xatol": 1e-8, "fatol": 1e-15, "maxiter": 400 * J},
         )
         rho = polish.x if polish.fun < res.fun else res.x
+        rho = _refine_minimum(objective, rho, -12.0, _RHO_MAX)
         lams = np.exp(np.clip(rho, -12.0, _RHO_MAX))
         best = fit_at(lams)
     if not best["ok"]:

@@ -37,7 +37,7 @@ Reference implementation: Stata ``estudy`` [@pacicco2018event].
 from __future__ import annotations
 
 import warnings
-from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
+from typing import Any, ClassVar, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -194,13 +194,18 @@ class AbnormalReturnsResult(ResultProtocolMixin):
 
 
 def _car_tests(
-    scar: np.ndarray, dof: np.ndarray, car: np.ndarray, r_bar: float
+    scar: np.ndarray,
+    dof: np.ndarray,
+    car: np.ndarray,
+    r_bar: float,
+    patell_scar: Optional[np.ndarray] = None,
 ) -> pd.DataFrame:
     """Tests of the mean CAR from the standardised CARs.
 
     ``scar`` holds each event's CAR over its standard deviation, ``dof``
     the degrees of freedom of the variance estimate behind that standard
     deviation, ``r_bar`` the mean cross-correlation of abnormal returns.
+    ``patell_scar`` replaces ``scar`` in the Patell statistic.
     """
     from scipy import stats
 
@@ -210,7 +215,8 @@ def _car_tests(
     rows["cross_sectional"] = (cs, 2 * stats.t.sf(abs(cs), n - 1))
     # a standardised CAR is t(dof) under the null, with variance
     # dof / (dof - 2): (M - 2) / (M - 4) for the market model
-    patell = scar.sum() / np.sqrt(np.sum(dof / (dof - 2.0)))
+    total = scar.sum() if patell_scar is None else patell_scar.sum()
+    patell = total / np.sqrt(np.sum(dof / (dof - 2.0)))
     rows["patell"] = (patell, 2 * stats.norm.sf(abs(patell)))
     bmp = scar.mean() / (scar.std(ddof=1) / np.sqrt(n))
     rows["bmp"] = (bmp, 2 * stats.norm.sf(abs(bmp)))
@@ -225,6 +231,37 @@ def _car_tests(
     out = pd.DataFrame(rows, index=["statistic", "pvalue"]).T
     out.index.name = "test"
     return out
+
+
+def _estudy_variance(
+    model: str,
+    resid: np.ndarray,
+    length: int,
+    x_win: np.ndarray,
+    x_est: np.ndarray,
+    k: int,
+) -> Tuple[float, int]:
+    """Variance of a CAR, and its degrees of freedom, as ``estudy`` has them.
+
+    The residual sum of squares is divided by ``n - 1`` in every model. The
+    market model adds ``L^2 / n + (sum (x - mean))^2 / (m Var(x))``, with the
+    mean and variance of the market over all ``m`` estimation days, also those
+    without a return of the security; the factor model adds nothing. The
+    degrees of freedom are ``n - 2`` where fewer than two coefficients are
+    estimated.
+    """
+    n = len(resid)
+    s2 = float(resid @ resid) / (n - 1)
+    if model == "market_adjusted":  # nothing is estimated: spread about the mean
+        s2 = float(np.var(resid, ddof=1))
+    bracket = float(length)
+    if model == "market":
+        x = x_est[:, 0]
+        away = float(np.sum(x_win[:, 0] - x.mean()))
+        bracket += length**2 / n + away**2 / (len(x) * float(np.var(x, ddof=1)))
+    elif model == "mean_adjusted":
+        bracket += length**2 / n
+    return s2 * bracket, n - max(k, 2)
 
 
 def _grank(standardised: Dict[Any, pd.Series], scar: np.ndarray) -> Tuple[float, float]:
@@ -380,6 +417,8 @@ def abnormal_returns(
     inference: bool = True,
     calendar: Any = "market",
     incomplete: str = "skip",
+    variance: str = "forecast",
+    standardize: Literal["car", "daily"] = "car",
 ) -> AbnormalReturnsResult:
     """Event study: abnormal returns around events, and tests of their mean.
 
@@ -465,6 +504,26 @@ def abnormal_returns(
         days are left out as under ``'sum'``. ``result.events`` gives
         ``window_days`` and ``n_days`` (days with a return), so incomplete
         events can be told apart and filtered afterwards.
+    variance : {'forecast', 'estudy'}, default 'forecast'
+        The variance of a CAR. ``'forecast'``: of the forecast error (see
+        Notes). ``'estudy'``: the rules of Stata's ``estudy``, to reproduce
+        its standard deviations, p-values and Patell, BMP and
+        Kolari-Pynnonen statistics (the last two with
+        ``correlation='event'``). It leaves the error of the estimated
+        coefficients out of a factor model, so its standard deviations are
+        too small there.
+
+        .. versionadded:: 1.62.0
+    standardize : {'car', 'daily'}, default 'car'
+        What the Patell, BMP and Kolari-Pynnonen tests standardise.
+        ``'car'``: each CAR by its forecast-error standard deviation.
+        ``'daily'``: the statistics of the R package ``EventStudy``. Patell
+        adds up the daily abnormal returns, each over its own forecast-error
+        standard deviation; BMP and KP divide the CAR by ``s sqrt(L)``,
+        without the coefficient-error term; and the variance of a
+        standardised return counts the estimation days less the estimated
+        coefficients, with none to deduct under ``'market_adjusted'``. The
+        ``events`` table and the other tests do not change.
 
     Returns
     -------
@@ -494,9 +553,10 @@ def abnormal_returns(
     days of the window [@brown1985using]. Each CAR is referred to a t
     distribution with ``n - k`` degrees of freedom.
 
-    ``estudy`` uses the residual variance on ``n - 1`` degrees of freedom
-    and a slightly different market term, so its market-model standard
-    deviations are about ``1 / (2n)`` smaller; for a factor model it uses
+    ``estudy`` (``variance='estudy'`` here) uses the residual variance on
+    ``n - 1`` degrees of freedom and a slightly different market term, so its
+    market-model standard deviations are about ``1 / (2n)`` smaller; for a
+    factor model it uses
     ``L * RSS / (n - 1)`` with no coefficient-error term, 1 to 6 percent
     smaller on eleven-day windows; given the same standardised CARs the
     parametric test statistics here and there are equal. Its group row is
@@ -577,6 +637,25 @@ def abnormal_returns(
             f"abnormal_returns: inference must be True or False, got {inference!r}."
         )
     infer = bool(inference)
+    if variance not in ("forecast", "estudy"):
+        raise MethodIncompatibility(
+            "abnormal_returns: variance must be 'forecast' or 'estudy', "
+            f"got {variance!r}.",
+            recovery_hint="variance='estudy' reproduces Stata's estudy.",
+        )
+    if standardize not in ("car", "daily"):
+        raise MethodIncompatibility(
+            "abnormal_returns: standardize must be 'car' or 'daily', got "
+            f"{standardize!r}.",
+            recovery_hint="'daily' gives the statistics of R EventStudy.",
+        )
+    if standardize == "daily" and variance == "estudy":
+        raise MethodIncompatibility(
+            "abnormal_returns: variance='estudy' and standardize='daily' are the "
+            "rules of two different programs.",
+            recovery_hint="Pass one of the two.",
+        )
+    daily: List[Tuple[float, float]] = []  # (Patell, BMP) standardised CARs
     gaps = str(incomplete).lower()
     if gaps not in _INCOMPLETE:
         raise MethodIncompatibility(
@@ -804,6 +883,7 @@ def abnormal_returns(
         est = sec.iloc[start:stop]
         rel_est = cpos[start:stop] - pos
         ok = est[[ret] + regressors].notna().all(axis=1).to_numpy()
+        benchmark_est = est[regressors].dropna().to_numpy(dtype=float)
         est, rel_est = est[ok], rel_est[ok]
         n = len(est)
         if n < max(int(min_obs), k + 3):
@@ -816,6 +896,7 @@ def abnormal_returns(
             ar = y_win - x_win[:, 0]
             s2 = float(np.var(res_est, ddof=1))
             var_car = s2 * n_used
+            var_day = np.full(n_used, s2)
             dof = n - 1
         else:
             X = np.column_stack(
@@ -831,7 +912,13 @@ def abnormal_returns(
             dof = n - k
             s2 = float(res_est @ res_est) / dof
             ones = Xw.sum(axis=0)
-            var_car = s2 * (n_used + float(ones @ np.linalg.solve(X.T @ X, ones)))
+            XtX = X.T @ X
+            var_car = s2 * (n_used + float(ones @ np.linalg.solve(XtX, ones)))
+            var_day = s2 * (1.0 + np.sum(Xw.T * np.linalg.solve(XtX, Xw.T), axis=0))
+        if variance == "estudy":
+            var_car, dof = _estudy_variance(
+                model_key, res_est, n_used, x_win, benchmark_est, k
+            )
         # A return series the model reproduces exactly (a return equal to
         # the market's, a suspended security with zero returns) leaves a
         # residual variance that is rounding noise: the standardised CAR
@@ -849,6 +936,10 @@ def abnormal_returns(
             continue
         se = float(np.sqrt(var_car))
         t = car / se
+        root = np.sqrt(n_used)
+        daily.append(
+            (float(np.sum(ar / np.sqrt(var_day))) / root, car / np.sqrt(s2) / root)
+        )
         records.append(
             {
                 **head,
@@ -936,13 +1027,15 @@ def abnormal_returns(
             stacklevel=2,
         )
         r_bar = 0.0
-    tests = _car_tests(
-        table["scar"].to_numpy(dtype=float),
-        table["dof"].to_numpy(dtype=float),
-        table["car"].to_numpy(dtype=float),
-        r_bar,
-    )
     scar = table["scar"].to_numpy(dtype=float)
+    dof_all = table["dof"].to_numpy(dtype=float)
+    car_all = table["car"].to_numpy(dtype=float)
+    if standardize == "daily":
+        z_patell, z_bmp = np.array(daily).T
+        free = table["n_est"].to_numpy(dtype=float) - k
+        tests = _car_tests(z_bmp, free, car_all, r_bar, z_patell)
+    else:
+        tests = _car_tests(scar, dof_all, car_all, r_bar)
     tests.loc["grank"] = _grank(standardised, scar)
     tests.loc["sign_rank"] = _sign_rank(table["car"].to_numpy(dtype=float))
     return AbnormalReturnsResult(

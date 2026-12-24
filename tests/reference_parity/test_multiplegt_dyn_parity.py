@@ -46,6 +46,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(did_multiplegt_dyn=None)
+
 _FIXTURE = pathlib.Path(__file__).parent / "_fixtures" / "multiplegt_dyn_panel.csv"
 
 # DIDmultiplegtDYN: (estimate, switchers) keyed by StatsPAI horizon.

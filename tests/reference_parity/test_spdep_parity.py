@@ -283,8 +283,8 @@ def test_slx_matches_lmSLX(rjson, data, lattice):
 def test_sac_matches_sacsarlm(rjson, data, lattice):
     res = sp.sac(lattice, data, "y ~ x1 + x2", row_normalize=True)
     ref = rjson["sac"]
-    assert float(res.params["rho"]) == pytest.approx(ref["rho"], rel=1e-5)
-    assert float(res.params["lambda"]) == pytest.approx(ref["lambda"], rel=1e-5)
+    assert float(res.params["rho"]) == pytest.approx(ref["rho"], rel=1e-6)
+    assert float(res.params["lambda"]) == pytest.approx(ref["lambda"], rel=1e-6)
     assert float(res.params["x1"]) == pytest.approx(ref["coef"]["x1"], rel=1e-6)
     assert float(res.params["x2"]) == pytest.approx(ref["coef"]["x2"], rel=1e-6)
 

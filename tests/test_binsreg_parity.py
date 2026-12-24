@@ -217,14 +217,17 @@ def test_binsreg_method_refuses_what_it_does_not_implement():
         sp.binscatter(d, y="y", x="x", weights="w", method="binsreg")
 
 
-def test_repeated_x_values_warn_that_mass_points_are_not_adjusted():
+def test_repeated_x_values_lower_the_number_of_bins():
+    """The sample size of the selection is the number of distinct values."""
     rng = np.random.default_rng(0)
     # 200 possible values: above the one-bin-per-value cutoff
     x = rng.integers(0, 200, 600).astype(float)
     y = np.sin(x / 50) + rng.normal(size=600)
-    with pytest.warns(sp.AssumptionWarning, match="mass points"):
-        sel = select_nbins(x, y)
+    sel = select_nbins(x, y)
     assert sel["n_unique"] == len(np.unique(x)) and not sel.get("veryfew")
+    # the same rows with every value made distinct
+    apart = select_nbins(x + 1e-7 * np.arange(600), y)
+    assert sel["rot"] < apart["rot"]
 
 
 # --------------------------------------------------------------------------

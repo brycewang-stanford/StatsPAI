@@ -3,8 +3,8 @@ packages rmgarch 1.4.3, MTS 1.2.1 and mgarchBEKK 0.0.5.
 
 Fixture ``mgarch_R.csv`` (``_generate_mgarch_R.R``) on the simulated
 ``mgarch_data.csv``. The R optimisers stop early, so a fit is compared in two
-ways: the covariance path at R's own estimates (the recursions, 1e-7 or
-better), and the maximum reached (ours is never lower).
+ways: everything at R's own estimates (the recursions, 1e-12), and the
+estimates, which Newton steps on the common likelihood carry from R's to ours.
 """
 
 from pathlib import Path
@@ -16,9 +16,12 @@ import pytest
 import statspai as sp
 from statspai.timeseries import _mgarch_fit
 from statspai.timeseries import _mgarch_twostep as two
+from statspai.timeseries import _smooth_derivs as sd
 from statspai.timeseries._mgarch_angles import AngleCopula
 from statspai.timeseries._mgarch_factor import Ewma, sym_roots
 from statspai.timeseries._mgarch_models import dcc_path
+
+from ._exact_derivs import newton_steps
 
 FIX = Path(__file__).parent / "_fixtures"
 DATA = pd.read_csv(FIX / "mgarch_data.csv")
@@ -74,17 +77,22 @@ def dcc():
 
 
 def test_dcc_two_step_estimates(dcc):
-    b = ref("rm_dcc", "b")
-    # rugarch / rmgarch stop within 1% of a standard error of the maximum
-    assert (np.abs(dcc.params.to_numpy() - b) / dcc.std_errors.to_numpy()).max() < 0.03
+    """rugarch and rmgarch stop within 3% of a standard error of the maximum.
+    Newton steps on each step's likelihood, which is theirs to 1e-9 at their
+    estimates (previous test), carry their numbers to ours."""
+    b, se = ref("rm_dcc", "b"), dcc.std_errors.to_numpy()
+    ours = dcc.params.to_numpy()
+    assert 1e-3 < (np.abs(ours - b) / se).max() < 0.03
     assert 0.0 <= dcc.log_likelihood - ref("rm_dcc", "ll")[0] < 1e-3
-
-
-def test_dcc_forecasts(dcc):
-    H = dcc.forecast(5)[[0, 1, 4]]
-    # a is .0853 here and .0849 in rmgarch (likelihoods 5e-4 apart); the rule
-    # itself is compared to 1e-10 in the next test
-    assert low(H) == pytest.approx(ref("rm_dcc", "fc"), rel=2e-3)
+    ms, ab = margins()
+    first = [
+        newton_steps(lambda th, m=m: m.filter(th)[2], m.theta, m.scale, 4) for m in ms
+    ]
+    z = two.first_step_state(ms, first, copula=False)
+    step = two.CorrelationStep(z, "dcc", "normal", "rugarch", 4)
+    second = newton_steps(step.terms, ab, step.scale, 5)
+    moved = np.concatenate([*first, second])
+    assert (np.abs(ours - moved) / se).max() < 1e-7
 
 
 def test_dcc_forecast_rule_at_rmgarchs_estimates():
@@ -105,12 +113,62 @@ def test_dcc_forecast_rule_at_rmgarchs_estimates():
     assert np.abs(low(H) - ref("rm_dcc", "fc")).max() < 1e-10
 
 
-def test_dcc_standard_errors_are_those_of_rmgarch_up_to_its_hessian(dcc):
-    """rmgarch differentiates with one coarse step and treats the target as a
-    function of the first step, so this is a check of size only (10%). The
-    formula itself is checked against brute force in tests/test_mgarch.py."""
-    ratio = dcc.std_errors.to_numpy() / ref("rm_dcc", "se")
-    assert np.abs(ratio - 1).max() < 0.10
+def _rmgarchs_sandwich():
+    """The pieces of the two-step covariance at rmgarch's estimates: ``J`` the
+    derivative of the stacked scores, ``S`` their crossproduct."""
+    ms, ab = margins()
+    v = np.concatenate([*[m.theta for m in ms], ab])
+    scale = np.concatenate([*[m.scale for m in ms], np.ones(2)])
+
+    def second(v):
+        z = two.first_step_state(ms, [v[4 * k : 4 * k + 4] for k in range(3)], False)
+        return two.CorrelationStep(z, "dcc", "normal", "rugarch", 4).terms(v[12:])
+
+    J, G = np.zeros((14, 14)), np.empty((800, 14))
+    for k, m in enumerate(ms):
+        s = slice(4 * k, 4 * k + 4)
+
+        def raw(th, m=m):
+            return -m.filter(th)[2].sum()
+
+        J[s, s] = sd.information(raw, m.theta, m.scale)
+        G[:, s] = sd.scores(raw, lambda th, m=m: m.filter(th)[2], m.theta, m.scale)
+
+    def joint(v):  # plus the first step, so that the curvatures are positive
+        first = sum(m.filter(v[4 * k : 4 * k + 4])[2] for k, m in enumerate(ms))
+        return second(v) + first
+
+    def raw_joint(v):
+        return -joint(v).sum()
+
+    J[12:] = sd.information(raw_joint, v, scale)[12:]
+    G[:, 12:] = sd.scores(raw_joint, joint, v, scale)[:, 12:]
+    return J, G.T @ G
+
+
+def test_dcc_standard_errors_of_rmgarch_miss_a_transpose(dcc):
+    """The covariance of a two-step estimator is J^-1 S J^-T with J block
+    lower triangular. rmgarch returns T / (T - 1) J^-1 S J^-1: without the
+    transpose the first-step block picks up a cross term and the matrix is not
+    symmetric. Its standard errors (up to 9% away from ours) are reproduced
+    that way; ours are J^-1 S J^-T, checked against brute force in
+    tests/test_mgarch.py."""
+    J, S = _rmgarchs_sandwich()
+    # rmgarch stacks scores of the negative first-step and of the positive
+    # second-step log likelihood
+    sign = np.r_[np.ones(12), -np.ones(2)]
+    Ji = np.linalg.inv(J * sign[:, None])
+    V = Ji @ (S * np.outer(sign, sign)) @ Ji * 800 / 799
+    se = ref("rm_dcc", "se")
+    assert np.sqrt(np.diag(V)) == pytest.approx(se, rel=2e-4)
+    right = np.sqrt(np.diag(Ji @ (S * np.outer(sign, sign)) @ Ji.T))
+    assert 0.04 < np.abs(right / se - 1).max() < 0.10
+    # ours, at a point up to 3% of a standard error away. For a and b ours also
+    # count the sampling error of the correlation target, which rmgarch leaves
+    # out (4% of the standard error of a)
+    se = dcc.std_errors.to_numpy()
+    assert se[:12] == pytest.approx(right[:12], rel=2e-3)
+    assert se[12:] == pytest.approx(right[12:], rel=0.05)
 
 
 # -- rmgarch: copula ------------------------------------------------------
@@ -144,15 +202,35 @@ def test_gogarch_with_rmgarchs_rotation():
     res = sp.mgarch(
         DATA, y=Y3, model="gogarch", rotation=U, presample="rugarch"
     )  # fmt: skip
-    # rugarch stops 3e-6 of the coefficients away from the maximum
     assert res.log_likelihood == pytest.approx(ref("rm_gogarch", "ll")[0], abs=1e-6)
-    assert res.params.to_numpy() == pytest.approx(ref("rm_gogarch", "b"), rel=5e-5)
-    assert low(res.covariances[DATES]) == pytest.approx(
-        ref("rm_gogarch", "H"), rel=5e-5
-    )
-    assert low(res.forecast(5)[[0, 1, 4]]) == pytest.approx(
-        ref("rm_gogarch", "fc"), rel=5e-5
-    )
+    # rugarch stops 1e-5 of the coefficients away from the maximum of the
+    # factors' likelihoods; Newton steps lead from its numbers to ours
+    b = ref("rm_gogarch", "b").reshape(3, 3)
+    assert res.params.to_numpy() == pytest.approx(b.ravel(), rel=5e-5)
+    fac = res.extra["factors"].to_numpy()
+    none = np.empty((800, 0))
+    ms, moved = [], []
+    for i, row in enumerate(b):
+        m = two.Marginal(
+            fac[:, i], "f", none, [], False, 1, 1, "rugarch", "stationary"
+        )  # fmt: skip
+        ms.append(m)
+        moved.append(newton_steps(lambda th, m=m: m.filter(th)[2], row, m.scale, 2))
+    assert res.params.to_numpy() == pytest.approx(np.ravel(moved), rel=1e-7)
+    # and at rmgarch's numbers the covariances and the forecasts are its own,
+    # once the factors carry the mean of a few 1e-7 that rmgarch leaves in them
+    fac = fac + ref("rm_gogarch", "factor_mean")
+    for i, m in enumerate(ms):
+        m.y = np.ascontiguousarray(fac[:, i])
+    S2 = np.column_stack([m.filter(row)[0] for m, row in zip(ms, b)])
+    X = np.asarray(res.extra["loadings"])
+    H = np.einsum("ik,tk,jk->tij", X, S2[DATES], X)
+    assert low(H) == pytest.approx(ref("rm_gogarch", "H"), rel=1e-10)
+    s2 = [b[:, 0] + b[:, 1] * fac[-1] ** 2 + b[:, 2] * S2[-1]]
+    for _ in range(4):
+        s2.append(b[:, 0] + (b[:, 1] + b[:, 2]) * s2[-1])
+    fc = np.einsum("ik,tk,jk->tij", X, np.array(s2)[[0, 1, 4]], X)
+    assert low(fc) == pytest.approx(ref("rm_gogarch", "fc"), rel=1e-10)
 
 
 # -- MTS ------------------------------------------------------------------
@@ -172,16 +250,35 @@ def test_cholesky_volatility():
     assert res.n_obs == int(ref("mts_chol", "nrow")[0]) == 764
     b = res.extra["components"].to_numpy()[rows]
     assert np.abs(b.T.ravel() - ref("mts_chol", "bt")).max() < 1e-13
-    # fGarch's estimates are a few 1e-6 from the maximum
-    assert low(res.covariances[rows]) == pytest.approx(ref("mts_chol", "H"), rel=2e-5)
+    # fGarch's estimates are a few 1e-6 from the maximum: one Newton step on
+    # its likelihood leads to ours, and at its numbers the covariances are its
+    x, theirs = res.extra["components"].to_numpy(), ref("mts_chol", "b").reshape(3, 3)
+    vol = np.empty_like(x)
+    for i, row in enumerate(theirs):
+        m = two.Marginal(
+            x[:, i], "x", np.empty((764, 0)), [], False, 1, 1, "stata", "stationary"
+        )
+        ours = res.params.to_numpy()[3 * i : 3 * i + 3]
+        assert ours == pytest.approx(row, rel=5e-5)
+        moved = newton_steps(lambda th, m=m: m.filter(th)[2], row, m.scale)
+        assert ours == pytest.approx(moved, rel=1e-8)
+        vol[:, i] = m.filter(row)[0]
+    assert vol[rows].T.ravel() == pytest.approx(ref("mts_chol", "vol"), rel=1e-8)
+    H = res.covariances[rows]
+    assert low(H) == pytest.approx(ref("mts_chol", "H"), rel=1e-5)
 
 
 @pytest.fixture(scope="module")
 def std_resid():
     fits = [sp.garch(E[:, i], mean=False) for i in range(3)]
     b = ref("mts_pre", "b").reshape(3, 3)
-    for f, row in zip(fits, b):
+    for i, (f, row) in enumerate(zip(fits, b)):
         assert f.coef == pytest.approx(row, rel=3e-6)  # fGarch stops early
+        m = two.Marginal(
+            E[:, i], "e", np.empty((800, 0)), [], False, 1, 1, "stata", "stationary"
+        )
+        moved = newton_steps(lambda th, m=m: m.filter(th)[2], row, m.scale)
+        assert f.coef == pytest.approx(moved, rel=1e-8)
     return np.column_stack([f.std_residuals for f in fits])
 
 

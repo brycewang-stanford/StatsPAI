@@ -44,6 +44,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(drdid=None)
+
 _FIXTURES = Path(__file__).parent / "_fixtures"
 _LONG = _FIXTURES / "drdid_family_long.csv"
 _REFERENCE = _FIXTURES / "drdid_family_reference.csv"

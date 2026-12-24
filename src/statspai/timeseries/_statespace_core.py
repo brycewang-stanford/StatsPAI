@@ -20,6 +20,7 @@ import numpy as np
 from scipy import optimize
 
 from ..exceptions import MethodIncompatibility
+from . import _smooth_derivs as _sd
 
 _LOG_2PI = float(np.log(2.0 * np.pi))
 
@@ -519,16 +520,24 @@ def maximise(
         cand, fc = run("BFGS", cand)
         if fc <= fbest:
             best, fbest = cand, fc
+    # Newton steps with extrapolated derivatives: the searches above stop
+    # about 1e-5 standard errors away
+    best = _sd.polish(nll, nll, contributions, best, ref)
+    fbest = float(nll(best))
     sg = scaled(best, fbest)
 
     h_best = hessian_steps(nll, best)
-    H = num_hessian(nll, best, steps=h_best)
+    smooth = _sd.smooth_information(nll, best, ref)
+    H = num_hessian(nll, best, steps=h_best) if smooth is None else smooth
     eig = np.linalg.eigvalsh(0.5 * (H + H.T))
     hessian_pd = bool(np.all(eig > 0))
     cov: np.ndarray = np.full((k, k), np.nan)
     opg: np.ndarray = np.zeros((k, k))
     if vce in ("opg", "robust"):
-        scores = num_jacobian(contributions, best, steps=1e-2 * h_best)
+        if smooth is None:
+            scores = num_jacobian(contributions, best, steps=1e-2 * h_best)
+        else:
+            scores = _sd.scores(nll, contributions, best, ref)
         opg = scores.T @ scores
     if vce == "opg":
         cov = np.linalg.pinv(opg)

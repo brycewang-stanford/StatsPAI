@@ -146,9 +146,12 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_ts2_parity.py",
-   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "200 quarters, 12 monthly lags (6 for the second regressor). The R side is BFGS with analytic weight gradients and reltol 1e-15; it stops within 1e-6 of the minimiser and the test asserts our sum of squares is never larger. exog= and intercept=False are not compared."
+  "note": "200 quarters, 12 monthly lags (6 for the second regressor). The R side is BFGS with analytic weight gradients and reltol 1e-15; it stops within 1e-6 of the minimiser and the test asserts our sum of squares is never larger. Options compared on 2026-12-24: exog= and intercept=False equal midasr at 1e-6 (observed 2e-8)."
  },
  "midas_lags": {
   "status": "bit-exact",
@@ -186,9 +189,10 @@
    "tests/reference_parity/test_dec20_ts2_parity.py",
    "tests/reference_parity/_fixtures/dec20_ts2_R.json",
    "tests/reference_parity/test_panel_var_fe_parity.py",
-   "tests/reference_parity/_fixtures/panel_var_fe_stata.txt"
+   "tests/reference_parity/_fixtures/panel_var_fe_stata.txt",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "80 units, 9 periods, two variables: six GMM designs (fod / fd, one-step robust and two-step Windmeijer standard errors, max_instr_lags=3, two lags with collapsed instruments), system_instruments = FALSE and min_instr_dependent_vars = 2 on the R side. Hansen J for the two-step fits. method='fe' is each equation's xtreg, fe on balanced and gappy samples, conventional and cluster-robust. Impulse responses and stability are not compared."
+  "note": "80 units, 9 periods, two variables: six GMM designs (fod / fd, one-step robust and two-step Windmeijer standard errors, max_instr_lags=3, two lags with collapsed instruments), system_instruments = FALSE and min_instr_dependent_vars = 2 on the R side. Hansen J for the two-step fits. method='fe' is each equation's xtreg, fe on balanced and gappy samples, conventional and cluster-robust. Companion eigenvalues, orthogonalised and generalized impulse responses (irf()) equal panelvar's stability, oirf and girf after the forward orthogonal transformation. After first differences panelvar uses the variance of the differenced residuals, twice the innovations', and its responses are sqrt(2) times ours; pvarfeols keeps unit means in its residuals (both shown in the test). Bands are bootstrap there and not offered here."
  },
  "clark_west": {
   "status": "bit-exact",
@@ -263,9 +267,12 @@
   ],
   "test": [
    "tests/reference_parity/test_dec20_ts2_parity.py",
-   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Four units, two variables, 120 periods, p = 1 and p = 2 with as many foreign lags. Conventions the numbers depend on: GVARX keeps weights in columns and stores the stacked matrices with equations in columns (transposes of ours); it loses 2p initial periods, so ours is run on the periods after the first p; its standard errors divide the residual variance by T - k, ours by T. GVARX is archived on CRAN (2026-08-21) and was installed from the archive. Impulse responses, variance decompositions, forecasts and weak_exogeneity() are not compared; F is checked by G0 F = G."
+  "note": "Four units, two variables, 120 periods, p = 1 and p = 2 with as many foreign lags. Conventions the numbers depend on: GVARX keeps weights in columns and stores the stacked matrices with equations in columns (transposes of ours); it loses 2p initial periods, so ours is run on the periods after the first p; its standard errors divide the residual variance by T - k, ours by T. GVARX is archived on CRAN (2026-08-21) and was installed from the archive. Options compared on 2026-12-24: Generalised and orthogonal impulse responses, variance shares and forecasts equal the same matrices composed in R from the fitted system. weak_exogeneity() equals the F tests computed in R."
  },
  "mfvar": {
   "status": "bit-exact",
@@ -284,9 +291,12 @@
   "test": [
    "tests/reference_parity/test_dec20_ts2_parity.py",
    "tests/reference_parity/_fixtures/dec20_ts2_R.json",
-   "tests/reference_parity/_fixtures/dec20_ts2_Stata.txt"
+   "tests/reference_parity/_fixtures/dec20_ts2_Stata.txt",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "No R or Stata package implements the stacked mixed-frequency VAR as such; it is a VAR of the stacked vector, so the reference scripts stack the monthly file themselves (reshape wide in Stata, matrix(byrow) in R) and fit a VAR. One and two lags, and a system with two series at each frequency. se_df='stata' against Stata, se_df='r' against vars. mixed_granger is Stata's test of the months of the quarter in the low-frequency equation. Date-index alignment and mixed_irf are not compared."
+  "note": "No R or Stata package implements the stacked mixed-frequency VAR as such; it is a VAR of the stacked vector, so the reference scripts stack the monthly file themselves (reshape wide in Stata, matrix(byrow) in R) and fit a VAR. One and two lags, and a system with two series at each frequency. se_df='stata' against Stata, se_df='r' against vars. mixed_granger is Stata's test of the months of the quarter in the low-frequency equation. Options compared on 2026-12-24: mixed_irf equals vars::irf on the stacked system, and the alignment by date (time stamps or periods) equals R's calendar."
  },
  "mswitch_lrtest": {
   "status": "aligned",
@@ -325,9 +335,12 @@
   ],
   "test": [
    "tests/reference_parity/test_dynamic_modelling_parity.py",
-   "tests/reference_parity/_fixtures/dynamic_modelling_R.json"
+   "tests/reference_parity/_fixtures/dynamic_modelling_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Existing comparison, credited in this round. Two break points on a committed synthetic file against strucchange (frozen JSON). The Stata values of estat sbknown are constants in the test, produced by the committed _generate_dynamic_modelling_Stata.do on the same CSV; Stata stores the CSV in float where it fits, hence 1e-7. Robust variants are not compared."
+  "note": "Existing comparison, credited in this round. Two break points on a committed synthetic file against strucchange (frozen JSON). The Stata values of estat sbknown are constants in the test, produced by the committed _generate_dynamic_modelling_Stata.do on the same CSV; Stata stores the CSV in float where it fits, hence 1e-7. Options compared on 2026-12-24: vce='hc1' equals the Wald test with sandwich in R and Stata's test after regress, vce(robust)."
  },
  "corrgram": {
   "status": "bit-exact",
@@ -382,9 +395,12 @@
   ],
   "test": [
    "tests/reference_parity/test_forecasting_r_parity.py",
-   "tests/reference_parity/_fixtures/forecasting_R.json"
+   "tests/reference_parity/_fixtures/forecasting_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Existing comparison, credited in this round: test-set accuracy of seasonal naive and drift forecasts of a quarterly series, MASE scaled by the training sample. Theil's U and interval scores are not compared."
+  "note": "Existing comparison, credited in this round: test-set accuracy of seasonal naive and drift forecasts of a quarterly series, MASE scaled by the training sample. Options compared on 2026-12-24: Theil's U, added in this round, equals forecast::accuracy. The interval scores and the CRPS equal their definitions written out in R."
  },
  "tscv": {
   "status": "bit-exact",
@@ -400,8 +416,11 @@
   ],
   "test": [
    "tests/reference_parity/test_forecasting_r_parity.py",
-   "tests/reference_parity/_fixtures/forecasting_R.json"
+   "tests/reference_parity/_fixtures/forecasting_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Existing comparison, credited in this round: drift forecasts three steps ahead and seasonal naive forecasts four steps ahead on a rolling origin. R's row i is the origin after i observations; rolling windows (window=) and model refits other than the benchmark methods are not compared."
+  "note": "Existing comparison, credited in this round: drift forecasts three steps ahead and seasonal naive forecasts four steps ahead on a rolling origin. R's row i is the origin after i observations. Options compared on 2026-12-24: window= and a refitted autoregression equal forecast::tsCV with the same forecast function."
  }
 }

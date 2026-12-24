@@ -54,9 +54,12 @@
   "test": [
    "tests/reference_parity/test_forecasting_r_parity.py",
    "tests/reference_parity/_fixtures/forecasting_R.json",
-   "tests/reference_parity/_fixtures/forecasting_hts_base.csv"
+   "tests/reference_parity/_fixtures/forecasting_hts_base.csv",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "A hierarchy of eleven series in two levels below the total, with base forecasts and residuals given to both sides: mint_shrink, mint_cov, ols, wls_var, wls_struct. Bottom-up, top-down and middle-out are not compared (hts offers them only inside forecast.gts, with its own base forecasts); they are checked by their definitions in tests/test_forecasting_toolkit.py. The reconciled standard deviations (sd=) are not compared."
+  "note": "A hierarchy of eleven series in two levels below the total, with base forecasts and residuals given to both sides: mint_shrink, mint_cov, ols, wls_var, wls_struct. Options compared on 2026-12-24: Bottom-up, top-down and middle-out equal hts on the same base forecasts. The reconciled standard deviations equal sqrt(diag(S G W G' S')) in R for each method."
  },
  "dare": {
   "status": "bit-exact",
@@ -155,7 +158,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "forecast": "9.0.2"
   },
-  "tolerance": "components 1e-7 relative (multi-seasonal remainder 1e-6); 1e-4 with the default fifteen robustness iterations (observed 2e-5)",
+  "tolerance": "components 1e-7 relative (multi-seasonal remainder 1e-6), 1e-12 after one and two robustness iterations; 1e-4 with the default fifteen (observed 2e-5)",
   "sides": [
    "py",
    "R"
@@ -164,7 +167,7 @@
    "tests/reference_parity/test_forecasting_r_parity.py",
    "tests/reference_parity/_fixtures/forecasting_R.json"
   ],
-  "note": "Default, periodic, exact (no interpolation jumps) and two-iteration robust fits agree to 1e-7, as do mstl with two periods and the naive forecast of stlf. The gap is in robust=True at its default of fifteen outer iterations: the Fortran and the Cython loess part ways at about 1e-3 around the third to fifth iteration, where rounding decides on which side of a weight threshold an observation falls, and come back together as the weights converge (1e-13 after two iterations, 2e-5 after fifteen). The strength measures used by nsdiffs agree to 1e-9."
+  "note": "Default, periodic, exact (no interpolation jumps) and two-iteration robust fits agree to 1e-7, as do mstl with two periods and the naive forecast of stlf. The gap is in robust=True at its default of fifteen outer iterations: from the third iteration on R scales the bisquare weights by the average of the 72nd and 74th of 144 ordered absolute remainders, where the median takes the 72nd and 73rd. That rule reproduces R's weights to 1e-10; the gap is about 1e-3 around the third to fifth iteration and 2e-5 after fifteen. The strength measures used by nsdiffs agree to 1e-9."
  },
  "svar": {
   "status": "bit-exact",
@@ -221,9 +224,12 @@
   ],
   "test": [
    "tests/reference_parity/test_ts3_closure_parity.py",
-   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+   "tests/reference_parity/_fixtures/ts3_closure_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Two-regime VAR simulated for 250 periods; four settings: lags 2 with delay 1 and 2, lags 1 with trim 0.10, and no constant. Regime sizes equal. No standard errors on either side (the threshold is estimated). The bootstrap p-value of the linearity test is random and not compared; only its statistic is. One threshold only: tsDyn's nthresh = 2 and its external thVar are not covered."
+  "note": "Two-regime VAR simulated for 250 periods; four settings: lags 2 with delay 1 and 2, lags 1 with trim 0.10, and no constant. Regime sizes equal. No standard errors on either side (the threshold is estimated). The bootstrap p-value of the linearity test is random and not compared; only its statistic is. One threshold only: tsDyn's nthresh = 2 is not covered. Options compared on 2026-12-24: threshold_var= equals tsDyn's thVar on threshold, sum of squares and coefficients."
  },
  "ts_features": {
   "status": "bit-exact",
@@ -369,9 +375,12 @@
   ],
   "test": [
    "tests/reference_parity/test_ts3_closure_parity.py",
-   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
+   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Six converged models on 160 periods: smooth trend, random walk with drift, local level, local level with deterministic trend, with and without a quarterly seasonal and a regressor, Stata iterated to nrtolerance(1e-11). The likelihood at Stata's estimates equals Stata's e(ll) to 1e-10 in all seven models. In the seventh (local level, seasonal, regressor) the irregular variance is zero at the maximum: Stata backs up for 500 iterations and ends with e(converged) = 0 at a log-likelihood 0.16 below ours, so only the likelihood function is compared there. Reaching 1e-6 needed the Newton steps added to sp.ucm on 2026-12-20; before them the variances agreed to 2e-5. Stata's cycle() is not offered; vce='opg' and the forecasts are not compared."
+  "note": "Six converged models on 160 periods: smooth trend, random walk with drift, local level, local level with deterministic trend, with and without a quarterly seasonal and a regressor, Stata iterated to nrtolerance(1e-11). The likelihood at Stata's estimates equals Stata's e(ll) to 1e-10 in all seven models. In the seventh (local level, seasonal, regressor) the irregular variance is zero at the maximum: Stata backs up for 500 iterations and ends with e(converged) = 0 at a log-likelihood 0.16 below ours, so only the likelihood function is compared there. Reaching 1e-6 needed the Newton steps added to sp.ucm on 2026-12-20; before them the variances agreed to 2e-5. Stata's cycle() is not offered; vce='opg' is not compared. Options compared on 2026-12-24: Dynamic forecasts and their root mean squared errors equal Stata's predict, dynamic() rmse()."
  },
  "unitroot": {
   "status": "aligned",

@@ -4,8 +4,8 @@
   "n_functions": 93,
   "n_with_defects": 0,
   "enum_values": {
-    "ok": 716,
-    "precondition": 107,
+    "ok": 759,
+    "precondition": 114,
     "rejected": 0
   },
   "functions": [
@@ -99,6 +99,16 @@
           },
           "per_term": {
             "status": "ok"
+          }
+        },
+        "convention": {
+          "stata": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: convention= chooses between two forms of the CR2 / CR3 cluster variance; this call asks for 'nonrobust'.\n  -> recovery: Use it with"
+          },
+          "clubsandwich": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: convention= chooses between two forms of the CR2 / CR3 cluster variance; this call asks for 'nonrobust'.\n  -> recovery: Use it with"
           }
         },
         "hac_kernel": {
@@ -198,6 +208,14 @@
           "quadraticspectral": {
             "status": "precondition",
             "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
+          }
+        },
+        "crit_dist": {
+          "t": {
+            "status": "ok"
+          },
+          "normal": {
+            "status": "ok"
           }
         }
       },
@@ -390,6 +408,14 @@
             "error": "MethodIncompatibility: robust='hac' needs hac_lags= (the number of lags, as in Stata's vce(hac bartlett #) / wmatrix(hac bartlett #); ivreg2's bw() is # + 1).\n  ->"
           }
         },
+        "crit_dist": {
+          "t": {
+            "status": "ok"
+          },
+          "normal": {
+            "status": "ok"
+          }
+        },
         "wmatrix": {
           "robust": {
             "status": "precondition",
@@ -546,6 +572,14 @@
             "with": {
               "weights": "ypos"
             }
+          }
+        },
+        "information": {
+          "observed": {
+            "status": "ok"
+          },
+          "expected": {
+            "status": "ok"
           }
         }
       },
@@ -993,15 +1027,15 @@
         "crit_dist": {
           "t": {
             "status": "precondition",
-            "error": "MethodIncompatibility: sp.did: crit_dist='t' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callaway-San"
+            "error": "MethodIncompatibility: sp.did: crit_dist='t' is implemented by the 2x2, DDD and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callawa"
           },
           "residual": {
             "status": "precondition",
-            "error": "MethodIncompatibility: sp.did: crit_dist='residual' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Calla"
+            "error": "MethodIncompatibility: sp.did: crit_dist='residual' is implemented by the 2x2, DDD and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option ("
           },
           "normal": {
             "status": "precondition",
-            "error": "MethodIncompatibility: sp.did: crit_dist='normal' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callawa"
+            "error": "MethodIncompatibility: sp.did: crit_dist='normal' is implemented by the 2x2, DDD and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Ca"
           },
           "legacy": {
             "status": "ok"
@@ -1114,7 +1148,16 @@
           "dr": {
             "status": "ok"
           },
+          "drimp": {
+            "status": "ok"
+          },
           "ipw": {
+            "status": "ok"
+          },
+          "stdipw": {
+            "status": "ok"
+          },
+          "ipw_abadie": {
             "status": "ok"
           },
           "reg": {
@@ -1191,6 +1234,23 @@
           "earlier": {
             "status": "precondition",
             "error": "MethodIncompatibility: callaway_santanna: weights_period='earlier' needs weights=.\n  -> recovery: Pass the weight column as weights=."
+          }
+        },
+        "method": {
+          "dripw": {
+            "status": "ok"
+          },
+          "drimp": {
+            "status": "ok"
+          },
+          "reg": {
+            "status": "ok"
+          },
+          "stdipw": {
+            "status": "ok"
+          },
+          "ipw": {
+            "status": "ok"
           }
         }
       },
@@ -1452,6 +1512,14 @@
           "none": {
             "status": "ok"
           }
+        },
+        "crit_dist": {
+          "normal": {
+            "status": "ok"
+          },
+          "t": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -1564,6 +1632,14 @@
           "drop": {
             "status": "precondition",
             "error": "MethodIncompatibility: etwfe(separated='drop') applies to family='poisson' with fe='unit'.\n  -> recovery: Drop separated= for the linear ETWFE."
+          }
+        },
+        "ssc": {
+          "fixest": {
+            "status": "ok"
+          },
+          "stata": {
+            "status": "ok"
           }
         },
         "response_se": {
@@ -2354,6 +2430,17 @@
             "error": "MethodIncompatibility: dml.iivm: model='iivm' requires an 'instrument' argument"
           }
         },
+        "se_aggregation": {
+          "median": {
+            "status": "ok"
+          },
+          "doubleml_r": {
+            "status": "ok"
+          },
+          "doubleml_py": {
+            "status": "ok"
+          }
+        },
         "score": {
           "partialling out": {
             "status": "ok"
@@ -3099,6 +3186,14 @@
           "constant": {
             "status": "ok"
           }
+        },
+        "information": {
+          "observed": {
+            "status": "ok"
+          },
+          "expected": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -3217,6 +3312,14 @@
           "qs": {
             "status": "precondition",
             "error": "MethodIncompatibility: glm: hac_kernel='qs' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'.\n  -> recovery: Pass robust='hac', lags=4"
+          }
+        },
+        "crit_dist": {
+          "normal": {
+            "status": "ok"
+          },
+          "t": {
+            "status": "ok"
           }
         }
       },
@@ -3488,6 +3591,14 @@
           "scls": {
             "status": "ok"
           }
+        },
+        "crit_dist": {
+          "normal": {
+            "status": "ok"
+          },
+          "t": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -3539,6 +3650,14 @@
             "with": {
               "weights": "ypos"
             }
+          }
+        },
+        "information": {
+          "observed": {
+            "status": "ok"
+          },
+          "expected": {
+            "status": "ok"
           }
         }
       },
@@ -3710,6 +3829,14 @@
           "mle": {
             "status": "ok"
           }
+        },
+        "crit_dist": {
+          "normal": {
+            "status": "ok"
+          },
+          "t": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -3871,6 +3998,14 @@
           "stochastic": {
             "status": "ok"
           }
+        },
+        "vce": {
+          "robust": {
+            "status": "ok"
+          },
+          "analytic": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -3997,6 +4132,14 @@
           "over": {
             "status": "ok"
           }
+        },
+        "weighting_point": {
+          "scaled": {
+            "status": "ok"
+          },
+          "mle": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -4057,6 +4200,14 @@
             "status": "ok"
           },
           "leebounds": {
+            "status": "ok"
+          }
+        },
+        "quantile_type": {
+          "2": {
+            "status": "ok"
+          },
+          "7": {
             "status": "ok"
           }
         }
@@ -4181,6 +4332,14 @@
           "T": {
             "status": "ok"
           }
+        },
+        "se_method": {
+          "nn": {
+            "status": "ok"
+          },
+          "ehw": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -4233,7 +4392,16 @@
         "actual": "CausalResult",
         "matches": true
       },
-      "enums": {},
+      "enums": {
+        "crit_dist": {
+          "t": {
+            "status": "ok"
+          },
+          "residual": {
+            "status": "ok"
+          }
+        }
+      },
       "alternatives": [
         {
           "name": "callaway_santanna",
@@ -4289,6 +4457,18 @@
           },
           "never_treated": {
             "status": "ok"
+          },
+          "stabilized": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: clean_controls='stabilized' needs the stabilization window: units return to the control group once their treatment status has been stable fo"
+          }
+        },
+        "crit_dist": {
+          "t": {
+            "status": "ok"
+          },
+          "normal": {
+            "status": "ok"
           }
         }
       },
@@ -4307,6 +4487,18 @@
         },
         {
           "name": "gardner_did",
+          "exists": true
+        },
+        {
+          "name": "did_multiplegt_dyn",
+          "exists": true
+        },
+        {
+          "name": "fect",
+          "exists": true
+        },
+        {
+          "name": "panel_match",
           "exists": true
         },
         {
@@ -6224,6 +6416,16 @@
           "xie_liu": {
             "status": "ok"
           }
+        },
+        "crit_dist": {
+          "t": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: kaplan_meier: crit_dist= goes with a survey design.\n  -> recovery: Drop crit_dist=: without a design the limits are normal in Stata sts and "
+          },
+          "normal": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: kaplan_meier: crit_dist= goes with a survey design.\n  -> recovery: Drop crit_dist=: without a design the limits are normal in Stata sts and "
+          }
         }
       },
       "alternatives": [
@@ -6288,6 +6490,16 @@
             "with": {
               "weights": "wt"
             }
+          }
+        },
+        "crit_dist": {
+          "t": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.cox: crit_dist= goes with a linearised survey design.\n  -> recovery: Drop crit_dist=: without a design the p-values are normal in Stata s"
+          },
+          "normal": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.cox: crit_dist= goes with a linearised survey design.\n  -> recovery: Drop crit_dist=: without a design the p-values are normal in Stata s"
           }
         }
       },

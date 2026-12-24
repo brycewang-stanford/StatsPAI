@@ -161,7 +161,7 @@
   "reference_versions": {
    "Stata": "18 MP"
   },
-  "tolerance": "coefficients and chi-squared 1e-6 relative; p-value 1e-5",
+  "tolerance": "coefficients, chi-squared and p-value 1e-6 relative",
   "sides": [
    "py",
    "Stata"

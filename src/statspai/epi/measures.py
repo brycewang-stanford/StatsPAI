@@ -842,6 +842,7 @@ def attributable_risk(
     *,
     alpha: float = 0.05,
     prevalence: str = "estimated",
+    ddof: int = 0,
 ) -> ARResult:
     """Attributable fractions in exposed + in population (Levin 1953).
 
@@ -862,11 +863,15 @@ def attributable_risk(
       enters the interval. The variance is the multinomial delta method
       on the four cells. This is Stata ``punaf, vce(unconditional)``
       after ``glm y x, family(binomial) link(log) vce(robust)`` except for
-      the robust ``N / (N - 1)`` factor, which is left out here.
+      the robust ``N / (N - 1)`` factor, which is left out here;
+      ``ddof=1`` applies it and gives Stata's interval.
     * ``"fixed"``: the exposure groups were sampled separately with sizes
       fixed by design and ``P_e`` is known. The variance is the Katz
       variance of ``log RR`` scaled by ``d log(1 - PAF) / d log RR``, as
       Stata ``punaf`` with the default conditional ``margins`` variance.
+
+    ``ddof`` (0 or 1) multiplies the variance of the ``"estimated"``
+    interval by ``N / (N - ddof)``.
 
     Under random sampling the ``"fixed"`` interval is too narrow when the
     outcome is common: with ``P_e = 0.3``, ``R_0 = 0.45``, ``RR = 2`` and
@@ -900,6 +905,12 @@ def attributable_risk(
             "sample and 'fixed' when the exposure groups were sampled "
             "separately with fixed sizes.",
             diagnostics={"prevalence": prevalence},
+        )
+    if ddof not in (0, 1) or (ddof and prevalence == "fixed"):
+        raise MethodIncompatibility(
+            f"ddof={ddof!r}: use 0 or 1, and only with prevalence='estimated'.",
+            recovery_hint="ddof=1 is the N / (N - 1) of Stata punaf, "
+            "vce(unconditional).",
         )
     n1 = a + b
     n0 = c + d
@@ -956,6 +967,7 @@ def attributable_risk(
                 ]
             )
             se_lnq = float(np.sqrt(np.sum(g**2 * np.array([a, b, c, d]))))
+            se_lnq *= float(np.sqrt(n_total / (n_total - ddof)))
         one_minus_paf = 1 - paf
         lo = 1 - np.exp(np.log(one_minus_paf) + z * se_lnq)
         hi = 1 - np.exp(np.log(one_minus_paf) - z * se_lnq)
@@ -992,6 +1004,7 @@ def incidence_rate_ratio(
     *,
     alpha: float = 0.05,
     method: str = "exact",
+    p_method: str = "minlike",
 ) -> IRRResult:
     """Person-time incidence rate ratio with exact Poisson CI.
 
@@ -1008,6 +1021,13 @@ def incidence_rate_ratio(
         c(PT1, PT0))``; with non-integer counts the p-value is the Wald one.
         "wald": ``log IRR +/- z se`` with ``se = sqrt(1/D1 + 1/D0)`` and the
         Wald test, a zero count replaced by 0.5 in both.
+    p_method : {"minlike", "central", "midp"}
+        Two-sided rule of the exact test. "minlike" (default) adds up the
+        outcomes no more likely than the observed one, as R
+        ``poisson.test``. "central" doubles the smaller tail, as Stata
+        ``iri`` (``r(p_twosided_exact)``); it agrees with the exact
+        interval, which is central. "midp" is the central rule with half
+        the probability of the observed count (``r(p_twosided_midp)``).
 
     Examples
     --------
@@ -1026,6 +1046,15 @@ def incidence_rate_ratio(
                 "method='wald' for asymptotic inference."
             ),
             diagnostics={"method": method},
+        )
+    if p_method not in ("minlike", "central", "midp"):
+        raise MethodIncompatibility(
+            "p_method must be 'minlike', 'central' or 'midp'",
+            recovery_hint=(
+                "Use p_method='minlike' for the R poisson.test rule or "
+                "p_method='central' for the Stata iri rule."
+            ),
+            diagnostics={"p_method": p_method},
         )
     try:
         events_exposed = float(events_exposed)
@@ -1151,15 +1180,18 @@ def incidence_rate_ratio(
     if method == "exact" and integer_counts:
         # Exact conditional test, the companion of the exact interval:
         # D1 ~ Binomial(D1 + D0, PT1 / (PT1 + PT0)) under IRR = 1, two-sided
-        # as R poisson.test(c(D1, D0), c(PT1, PT0)). Until 1.40.2 the exact
+        # as R poisson.test(c(D1, D0), c(PT1, PT0)) by default. Until 1.40.2 the exact
         # method reported the Wald p-value.
-        p = float(
-            stats.binomtest(
-                int(events_exposed),
-                int(events_exposed + events_unexposed),
-                pt_exposed / (pt_exposed + pt_unexposed),
-            ).pvalue
-        )
+        k1, k_all = int(events_exposed), int(events_exposed + events_unexposed)
+        share = pt_exposed / (pt_exposed + pt_unexposed)
+        if p_method == "minlike":
+            p = float(stats.binomtest(k1, k_all, share).pvalue)
+        else:
+            half = 0.5 * stats.binom.pmf(k1, k_all, share)
+            drop = half if p_method == "midp" else 0.0
+            lower = stats.binom.cdf(k1, k_all, share) - drop
+            upper = stats.binom.sf(k1 - 1, k_all, share) - drop
+            p = float(min(1.0, 2.0 * min(lower, upper)))
     else:
         # Two-sided Wald p-value on log-IRR (non-integer counts have no
         # exact binomial test)

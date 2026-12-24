@@ -26,6 +26,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(melogit=None)
+
 FIX = Path(__file__).resolve().parent / "_fixtures"
 RTOL = 1e-6
 D = pd.read_csv(FIX / "scope_mix_data.csv")

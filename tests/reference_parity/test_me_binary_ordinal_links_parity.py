@@ -6,11 +6,13 @@ by Stata with ``import delimited ..., asdouble``;
 ``gen double trt_month = treatment*month``; for schiz
 ``recode imps (0/2.4=1) (2.5/4.4=2) (4.5/5.4=3) (5.5/7=4), gen(impso)``,
 ``gen double weeksqrt = sqrt(week)``,
-``gen double interact = weeksqrt*treatment``.  Commands next to the numbers.
+``gen double interact = weeksqrt*treatment``.  Commands next to the numbers or
+in ``_fixtures/_generate_me_links_{Stata.do,R.R}``.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +23,11 @@ import statspai as sp
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "book_dec05r2_multilevel"
 X = ["treatment", "month", "trt_month"]
+
+
+def _reference(name: str) -> dict:
+    path = Path(__file__).parent / "_fixtures" / name
+    return dict(json.loads(path.read_text(encoding="utf-8")))
 
 
 def _toenail() -> pd.DataFrame:
@@ -40,33 +47,17 @@ def _schiz() -> pd.DataFrame:
 
 
 def test_meprobit_laplace_matches_glmmtmb() -> None:
-    # R: glmmTMB(outcome ~ treatment + month + trt_month + (1|patient),
-    #    family = binomial(link = "probit")): logLik -644.045436338,
-    #    beta -1.1007335577151 -0.1739141107080 -0.1893312664036
-    #    -0.0610597401279; SE 0.3227367299251 0.3538719064223
-    #    0.0207279724947 0.0309261710349; var 4.41694716007 (SE 1.11494698027).
-    # Stata meprobit ..., intmethod(laplace) stops at e(ll) -644.0454365216
-    # (2.3e-7 lower, var(_cons) 1.2e-4 away), so glmmTMB is the reference.
+    # glmmTMB at a zero gradient (me_links_R.json). Stata meprobit ...,
+    # intmethod(laplace) stops at e(ll) -644.0454365216 (2.3e-7 lower,
+    # var(_cons) 1.2e-4 away), so glmmTMB is the reference.
+    ref = _reference("me_links_R.json")
     fit = sp.meprobit(_toenail(), "outcome", X, "patient")
-    assert fit.log_likelihood == pytest.approx(-644.045436338, rel=1e-10)
-    # Tolerance 1e-5 on the estimates: glmmTMB's nlminb stops 4e-8 below
-    # our log-likelihood (flat surface); 5e-6 on the standard errors.
-    np.testing.assert_allclose(
-        fit.fixed_effects.to_numpy(),
-        [-1.1007335577151, -0.1739141107080, -0.1893312664036, -0.0610597401279],
-        rtol=1e-5,
-    )
-    np.testing.assert_allclose(
-        fit.std_errors.to_numpy(),
-        [0.3227367299251, 0.3538719064223, 0.0207279724947, 0.0309261710349],
-        rtol=5e-6,
-    )
-    assert fit.variance_components["var(_cons)"] == pytest.approx(
-        4.41694716007, rel=2e-6
-    )
-    assert fit.variance_components_se["var(_cons)"] == pytest.approx(
-        1.11494698027, rel=2e-6
-    )
+    assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-11)
+    np.testing.assert_allclose(fit.fixed_effects, ref["b"], rtol=1e-6)
+    np.testing.assert_allclose(fit.std_errors, ref["se"], rtol=1e-6)
+    var, se = fit.variance_components, fit.variance_components_se
+    assert var["var(_cons)"] == pytest.approx(ref["var"], rel=1e-6)
+    assert se["var(_cons)"] == pytest.approx(ref["se_var"], rel=1e-6)
 
 
 def test_mecloglog_laplace_matches_stata() -> None:
@@ -100,45 +91,26 @@ def test_mecloglog_laplace_matches_stata() -> None:
     )
 
 
-def test_meoprobit_aghq_matches_stata_and_clmm() -> None:
-    # Stata: meoprobit impso weeksqrt treatment interact || id:,
-    #   intmethod(mcaghermite) intpoints(10): e(ll) -1699.7365716241350,
-    #   b -.459132545178252 -.0516682698219099 -.672261408049685,
-    #   cuts -3.36637663529288 -1.6370660639766 -.426659565133042,
-    #   var(_cons) 1.22738413950399; SE .0747096126598066 .179111266348972
-    #   .0861153071609329, cuts .184006712860471 .164234576105175
-    #   .157475744322937, var .145797226261346.
+def test_meoprobit_aghq_matches_stata() -> None:
+    ref = _reference("me_links_Stata.json")["meoprobit_q30"]
+    fit = sp.meoprobit(
+        _schiz(), "impso", ["weeksqrt", "treatment", "interact"], "id", nAGQ=30
+    )
+    assert fit.log_likelihood == pytest.approx(ref["ll"], rel=1e-12)
+    # Stata: slopes, cutpoints, var(_cons)
+    b = [*fit.fixed_effects, *fit.thresholds, fit.variance_components["var(_cons)"]]
+    se = [
+        *fit.std_errors,
+        *fit.thresholds_se,
+        fit.variance_components_se["var(_cons)"],
+    ]
+    np.testing.assert_allclose(b, list(ref["b"].values()), rtol=1e-6)
+    np.testing.assert_allclose(se, list(ref["se"].values()), rtol=1e-6)
+
+
+def test_meoprobit_10_points_matches_clmm() -> None:
     # R: clmm(..., link = "probit", nAGQ = 10): logLik -1699.7365716239.
     fit = sp.meoprobit(
         _schiz(), "impso", ["weeksqrt", "treatment", "interact"], "id", nAGQ=10
     )
     assert fit.log_likelihood == pytest.approx(-1699.7365716239, rel=1e-11)
-    # Tolerance 5e-6 relative / 1e-6 absolute: Stata's ML convergence rule;
-    # treatment is near zero.
-    np.testing.assert_allclose(
-        fit.fixed_effects.to_numpy(),
-        [-0.459132545178252, -0.0516682698219099, -0.672261408049685],
-        rtol=5e-6,
-        atol=1e-6,
-    )
-    np.testing.assert_allclose(
-        fit.thresholds.to_numpy(),
-        [-3.36637663529288, -1.6370660639766, -0.426659565133042],
-        rtol=5e-6,
-    )
-    np.testing.assert_allclose(
-        fit.std_errors.to_numpy(),
-        [0.0747096126598066, 0.179111266348972, 0.0861153071609329],
-        rtol=5e-6,
-    )
-    np.testing.assert_allclose(
-        fit.thresholds_se.to_numpy(),
-        [0.184006712860471, 0.164234576105175, 0.157475744322937],
-        rtol=5e-6,
-    )
-    assert fit.variance_components["var(_cons)"] == pytest.approx(
-        1.22738413950399, rel=5e-6
-    )
-    assert fit.variance_components_se["var(_cons)"] == pytest.approx(
-        0.145797226261346, rel=5e-6
-    )

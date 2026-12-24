@@ -52,7 +52,9 @@ def test_ogk_is_robustbase(ref):
     "method, rtol",
     [
         ("s", 1e-7),
-        ("mm", 1e-4),  # CovMMest stops its reweighting after a coarse change
+        # CovMMest stops its reweighting after a coarse change; run on, it is
+        # within 1e-7 (test_tight_references_parity.py)
+        ("mm", 2e-5),
         ("m", 1e-9),
     ],
 )
@@ -73,12 +75,8 @@ def test_skew_t_law_is_sn(sn):
     st, normal = skew_t(XI, OMEGA, ALPHA, 5), skew_t(XI, OMEGA, ALPHA)
     np.testing.assert_allclose(st.pdf(sn["q"]), sn["dst"], rtol=1e-11)
     np.testing.assert_allclose(normal.pdf(sn["q"]), sn["dsn"], rtol=1e-10)
-    # Multivariate probabilities by quasi-Monte Carlo on our side, to the
-    # 1e-5 the docstring states. sn's normal values are exact here (2-d
-    # quadrature agrees to 1e-15); ours are 6e-7 to 3e-6 off depending on
-    # the QMC seed, SciPy version and platform (2.1e-6 on Linux CI)
-    np.testing.assert_allclose(st.cdf(sn["q"]), sn["pst"], atol=2e-5)
-    np.testing.assert_allclose(normal.cdf(sn["q"]), sn["psn"], atol=1e-5)
+    np.testing.assert_allclose(st.cdf(sn["q"]), sn["pst"], rtol=1e-8, atol=1e-12)
+    np.testing.assert_allclose(normal.cdf(sn["q"]), sn["psn"], rtol=1e-8, atol=1e-12)
     np.testing.assert_allclose(st.mean(), sn["mean"], rtol=1e-12)
     np.testing.assert_allclose(np.ravel(st.cov()), sn["vcov"], rtol=1e-12)
 
@@ -86,7 +84,7 @@ def test_skew_t_law_is_sn(sn):
 def test_univariate_skew_t_and_portfolio_are_sn(sn):
     one = skew_t(0.1, 1.3**2, 2.0, 4)
     np.testing.assert_allclose(one.pdf([-1, 0, 2]), sn["u"]["pdf"], rtol=1e-11)
-    np.testing.assert_allclose(one.cdf([-1, 0, 2]), sn["u"]["cdf"], atol=1e-9)
+    np.testing.assert_allclose(one.cdf([-1, 0, 2]), sn["u"]["cdf"], rtol=1e-8)
     np.testing.assert_allclose(one.ppf([0.01, 0.5, 0.99]), sn["u"]["q"], rtol=1e-6)
     p = skew_t(XI, OMEGA, ALPHA, 5).affine([0.3, 0.7], shift=0.5)
     loc, omega, slant, df = sn["affine"]
@@ -99,6 +97,7 @@ def test_skew_t_fit_is_selm(sn, family, key):
     fit = skew_t_fit(np.array(sn["y"]), family)
     want = sn[key]
     assert fit.loglik == pytest.approx(want["loglik"], abs=1e-6)
-    # selm stops at a relative change of the likelihood of about 1e-8
-    np.testing.assert_allclose(fit.coef["estimate"], want["dp"], rtol=2e-3)
-    np.testing.assert_allclose(fit.coef["se"], want["se"], rtol=2e-2)
+    # selm stops at a relative change of the likelihood of about 1e-8; run to
+    # convergence it is within 1e-6 (test_tight_references_parity.py)
+    np.testing.assert_allclose(fit.coef["estimate"], want["dp"], rtol=1e-4)
+    np.testing.assert_allclose(fit.coef["se"], want["se"], rtol=1e-4)

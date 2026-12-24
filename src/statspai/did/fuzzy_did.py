@@ -167,6 +167,7 @@ def fuzzy_did(
     cic_quantile: Literal["exact", "stata"] = "exact",
     alpha: float = 0.05,
     seed: Optional[int] = None,
+    pooling: Literal["fuzzydid", "Rfuzzydid"] = "fuzzydid",
 ) -> FuzzyDiDResult:
     """Fuzzy difference-in-differences: Wald-DID, Wald-TC and Wald-CIC.
 
@@ -246,6 +247,14 @@ def fuzzy_did(
         Level of the intervals.
     seed : int, optional
         Bootstrap seed.
+    pooling : {'fuzzydid', 'Rfuzzydid'}, default 'fuzzydid'
+        How several (period pair, direction) comparisons are averaged.
+        ``'fuzzydid'`` (Stata) weights every estimator of a comparison by
+        ``n_k |DID_D,k|``, with ``n_k`` the switching group's rows of the
+        later period. ``'Rfuzzydid'`` (R) counts its rows of both periods
+        and weights the Wald-TC and Wald-CIC by their own denominator, the
+        change of the switching group's treatment rate. A single comparison
+        does not depend on it.
 
     Returns
     -------
@@ -317,6 +326,13 @@ def fuzzy_did(
             f"{cic_quantile!r}.",
             recovery_hint="Use 'exact' (default) or 'stata' to reproduce fuzzydid.",
             diagnostics={"cic_quantile": cic_quantile},
+        )
+    if pooling not in ("fuzzydid", "Rfuzzydid"):
+        raise MethodIncompatibility(
+            f"fuzzy_did: pooling must be 'fuzzydid' or 'Rfuzzydid'; got "
+            f"{pooling!r}.",
+            recovery_hint="Use 'fuzzydid' (Stata) or 'Rfuzzydid' (R).",
+            diagnostics={"pooling": pooling},
         )
     modelx = tuple(str(m).lower() for m in modelx)
     if len(modelx) == 2:
@@ -431,6 +447,7 @@ def fuzzy_did(
         cluster=cl,
         periods=list(periods),
         n_cat=n_cat,
+        r_pooling=pooling == "Rfuzzydid",
     )
     nobs = len(sub)
     rows = np.arange(nobs)
@@ -590,6 +607,7 @@ def fuzzy_did(
         "eqtest": eq,
         "ci_type": {"bootstrap": "percentile", "analytic": "normal"}.get(se_method),
         "cic_quantile": cic_quantile if "cic" in want else None,
+        "pooling": pooling,
     }
     if draws is not None:
         model_info["bootstrap_draws"] = pd.DataFrame(draws, columns=labels)

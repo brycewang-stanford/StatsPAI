@@ -14,6 +14,9 @@ References, all run as black boxes:
 Everything is closed form, so the tolerance is 1e-9 relative (observed
 below 1e-11).
 
+``quantile_convention='rifhdreg'`` is Stata's quantile rule, read off
+``rifvar`` output on data that separate the candidates
+(``_generate_rif_quantile_Stata.do``).
 ``quantile_convention='statspai'``, the default of ``sp.rifreg``, is not a
 reference's rule: it interpolates the empirical distribution function and
 uses the 1.06 sd n^(-1/5) bandwidth. Stata and the two R packages use their
@@ -33,6 +36,12 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+# (rifhdreg: t(N - K), test_intervals_misc_parity.py)
+_limits = every_fit(rifreg=lambda fit, formula, data, **k: len(data) - len(fit.params))
 
 FIX = pathlib.Path(__file__).parent / "_fixtures"
 DATA = pd.read_csv(FIX / "scope_dec_data.csv")
@@ -176,3 +185,67 @@ def test_rifreg_default_quantile_rule_is_close_to_stata_not_equal(q):
     gap = np.abs(m.params.to_numpy() - s.b.to_numpy()) / s.se.to_numpy()
     assert 1e-6 < gap.max() < 0.1
     close(m.std_errors, s.se, rtol=0.02)
+
+
+# --------------------------------------------------------------------------
+# quantile_convention="rifhdreg": Stata's quantile RIF
+# --------------------------------------------------------------------------
+_RQ = pd.read_csv(FIX / "rif_quantile_Stata.csv")
+
+
+@pytest.mark.parametrize("q", [10, 25, 50, 90])
+def test_rifreg_quantiles_equal_stata(q):
+    s = STATA[f"rif.q{q}"].loc[["_cons"] + X]
+    m = _rif("y", "quantile", tau=q / 100, quantile_convention="rifhdreg")
+    close(m.params, s.b)
+    close(m.std_errors, s.se)
+
+
+def test_rifreg_interquartile_range_equals_stata():
+    s = STATA["rif.iqr"].loc[["_cons"] + X]
+    m = _rif("y", "iqr", quantile_convention="rifhdreg")
+    close(m.params, s.b)
+    close(m.std_errors, s.se)
+
+
+@pytest.mark.parametrize("weight", [None, "w", "fw"])
+@pytest.mark.parametrize("q", [10, 50, 85])
+@pytest.mark.parametrize("v", ["a", "b", "c"])
+def test_rifhdreg_values_equal_rifvar(v, q, weight):
+    """Row by row against ``rifvar``: sd below IQR/1.349 (a), ties (b), sd
+    above IQR/1.349 (c), without weights, with sampling and frequency weights."""
+    from statspai.decomposition._common import influence_function
+
+    prefix = {None: "u", "w": "w", "fw": "f"}[weight]
+    ours = influence_function(
+        _RQ[v].to_numpy(),
+        "quantile",
+        tau=q / 100,
+        w=None if weight is None else _RQ[weight].to_numpy(float),
+        quantile_convention="rifhdreg",
+    )
+    np.testing.assert_allclose(ours, _RQ[f"{prefix}_{v}_{q}"], rtol=1e-11, atol=1e-12)
+
+
+def test_rifhdreg_iqr_values_equal_rifvar():
+    from statspai.decomposition._common import influence_function
+
+    for v in "abc":
+        ours = influence_function(
+            _RQ[v].to_numpy(), "iqr", quantile_convention="rifhdreg"
+        )
+        np.testing.assert_allclose(ours, _RQ[f"u_{v}_iqr"], rtol=1e-11, atol=1e-11)
+
+
+def test_rifhdreg_refuses_weights_that_sum_to_one():
+    from statspai.decomposition._common import influence_function
+    from statspai.exceptions import MethodIncompatibility
+
+    y = _RQ["a"].to_numpy()
+    with pytest.raises(MethodIncompatibility, match="sum to more than 1"):
+        influence_function(
+            y,
+            "quantile",
+            w=np.full(len(y), 1.0 / len(y)),
+            quantile_convention="rifhdreg",
+        )

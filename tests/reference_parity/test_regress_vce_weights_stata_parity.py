@@ -45,6 +45,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp

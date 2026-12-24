@@ -135,7 +135,7 @@
    "splm": "1.6.5",
    "plm": "2.6.7"
   },
-  "tolerance": "p-values within Monte Carlo error (4 standard errors at 4999 and 19999 draws)",
+  "tolerance": "p-values within Monte Carlo error (4 standard errors at 4999 and 19999 draws); observed statistic 1e-12 against plm's local CD tests",
   "sides": [
    "py",
    "R"
@@ -207,7 +207,7 @@
    "R": "4.5.2",
    "Benchmarking": "0.33"
   },
-  "tolerance": "2e-5 rel on fitted values (tolerance of the QP solver in R)",
+  "tolerance": "1e-5 rel on fitted values (tolerance of the QP solver in R)",
   "sides": [
    "py",
    "R"
@@ -225,7 +225,7 @@
    "R": "4.5.2",
    "Benchmarking": "0.33"
   },
-  "tolerance": "2e-5 rel on frontier and sigma_u",
+  "tolerance": "1e-5 rel on frontier and sigma_u (tolerance of the first-stage solver in R)",
   "sides": [
    "py",
    "R"

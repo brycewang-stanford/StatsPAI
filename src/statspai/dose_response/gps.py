@@ -80,6 +80,7 @@ def dose_response(
     interaction: bool = True,
     outcome_type: str = "linear",
     delta: Optional[float] = None,
+    density_sd: str = "ml",
 ) -> CausalResult:
     """
     Estimate the dose-response function for a continuous treatment.
@@ -183,6 +184,13 @@ def dose_response(
     delta : float, optional
         ``method='hirano_imbens'``: also report the effect of raising the
         dose by ``delta`` (columns ``delta_effect``, ``delta_se``).
+    density_sd : {'ml', 'unbiased'}, default 'ml'
+        ``method='hirano_imbens'``: residual standard deviation of the normal
+        treatment model. ``'ml'`` divides the residual sum of squares by
+        ``n`` (Stata ``doseresponse``), ``'unbiased'`` by ``n`` minus the
+        number of coefficients (R ``causaldrf::hi_est``).
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -265,6 +273,7 @@ def dose_response(
             "interaction": None if interaction else False,
             "outcome_type": None if outcome_type == "linear" else outcome_type,
             "delta": delta,
+            "density_sd": None if density_sd == "ml" else density_sd,
         },
     )
     if method == "hirano_imbens" and (
@@ -323,6 +332,7 @@ def dose_response(
         "gps_degree": gps_degree,
         "interaction": bool(interaction),
         "outcome_type": outcome_type,
+        "density_sd": density_sd,
     }
     est.delta = delta
     return est.fit()

@@ -18,7 +18,7 @@ Imbens, G. and Kalyanaraman, K. (2012).
 
 import warnings
 from math import factorial
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -472,7 +472,10 @@ def rdrobust(
         ``rdrobust(weights=)``: they multiply the kernel weights in every
         local regression -- all three stages of the bandwidth selector,
         the conventional and bias-corrected fits, and the sandwich
-        variance. Rows with zero weight drop out of the windows; rows with a
+        variance. Rows with zero weight drop out of the windows, but they
+        stay in the steps of the bandwidth selector that do not use the
+        weights, as in R. Stata removes them first: pass the rows with
+        a positive weight for its bandwidths and N. Rows with a
         missing weight are removed with the other incomplete cases.
         Supported on the default CCT path and on ``bwselect='cct'``; not
         with ``bootstrap='rbc'``.
@@ -1922,6 +1925,7 @@ def rdplot(
     y_label: Optional[str] = None,
     masspoints: str = "adjust",
     support: Optional[Tuple[float, float]] = None,
+    parity: Optional[Literal["r", "stata"]] = None,
 ) -> Tuple[Any, Any]:
     """
     RD plot: binned scatter with polynomial fit on each side of the cutoff.
@@ -2005,6 +2009,17 @@ def rdplot(
         width 5 even when the data stop short of 100. The global
         polynomial is then drawn over the extended range too (unless ``h``
         is given). Default is the sample range.
+    parity : {'r', 'stata'}, optional
+        Whose bins to draw where R's and Stata's ``rdplot`` differ. ``None``
+        and ``'r'`` follow R. ``'stata'`` cuts quantile-spaced bins at
+        ``pctile``'s quantiles instead of R's default (type 7) ones, and lets
+        the two innermost of them end at the cutoff; with
+        ``covs`` it takes the standard error of a bin from the fitted values
+        of ``y`` on the bin indicators and the covariates, which leaves the
+        residuals out; and a bin with one observation has a missing standard
+        error instead of zero.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -2067,6 +2082,7 @@ def rdplot(
         masspoints=masspoints,
         cluster=Cl,
         support=support,
+        parity=parity,
     )
     vb, vp = res["vars_bins"], res["vars_poly"]
     n_left_bins = int(np.sum(vb["rdplot_mean_bin"] < c))

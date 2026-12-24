@@ -17,7 +17,7 @@ Supports:
 import re
 import warnings
 from itertools import product as itertools_product
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -69,6 +69,7 @@ def margins(
     vce: str = "delta",
     alternative: Any = None,
     tidy: bool = False,
+    crit_dist: Optional[Literal["normal"]] = None,
 ) -> pd.DataFrame:
     """
     Compute marginal effects from a fitted model.
@@ -253,6 +254,14 @@ def margins(
         ``result.tidy()`` whatever ``slope`` is: ``term``, ``estimate``,
         ``std_error``, ``statistic``, ``p_value``, ``conf_low``,
         ``conf_high``. The ``outcome`` and ``at`` columns keep their names.
+    crit_dist : {'normal'}, optional
+        Distribution of the p-values and limits. The default is the one of
+        the fit's own coefficient table: t after ``sp.regress``, ``sp.iv``,
+        ``sp.panel`` and ``sp.feols``, normal after likelihood models.
+        ``'normal'`` uses the normal throughout, as Stata's ``margins``
+        does after ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``
+        (its ``df(#)`` option gives our default there). Estimates and
+        standard errors do not depend on it.
 
     Returns
     -------
@@ -311,6 +320,25 @@ def margins(
             f"margins: method must be 'ame' or 'mem', got {method!r}."
         )
     check_slope(slope)
+    if _check_crit_dist(crit_dist, "margins"):
+        table = margins(
+            result,
+            data,
+            variables,
+            at,
+            method,
+            eps,
+            alpha,
+            subset,
+            predict,
+            category,
+            vcov,
+            slope,
+            expression,
+            vce,
+            alternative,
+        )
+        return _refer_to_normal(table, alpha)
     unconditional = check_unconditional(vce, method, subset)
     grid = at_grid(at)
     if grid is not None:
@@ -1389,6 +1417,34 @@ def _require_model_variable(ctx: "_MarginsContext", variable: str, fn: str) -> N
         )
 
 
+def _check_crit_dist(crit_dist: Any, fn: str) -> bool:
+    """Whether the call asks for the normal instead of the fit's law."""
+    if crit_dist is None:
+        return False
+    if crit_dist == "normal":
+        return True
+    raise MethodIncompatibility(
+        f"{fn}: crit_dist must be 'normal' or None, got {crit_dist!r}.",
+        recovery_hint="None keeps the distribution of the fit.",
+    )
+
+
+def _refer_to_normal(table: pd.DataFrame, alpha: float) -> pd.DataFrame:
+    """The p-values and limits of a margins table on the normal."""
+    if "se" not in table.columns:  # vcov=False
+        return table
+    effect = next(c for c in MARGINS_TIDY if c != "variable" and c in table.columns)
+    est = table[effect].to_numpy(dtype=float)
+    se = table["se"].to_numpy(dtype=float)
+    out = table.copy()
+    half = stats.norm.ppf(1 - alpha / 2) * se
+    if "z" in table.columns:  # a table of margins has limits only
+        out["pvalue"] = 2 * stats.norm.sf(np.abs(table["z"].to_numpy(dtype=float)))
+    out["ci_lower"] = est - half
+    out["ci_upper"] = est + half
+    return out
+
+
 def _t_or_z(df: float) -> Tuple[Any, Any]:
     """(ppf, sf) of the reference law: t(df) after regress, N(0,1) after ML."""
     if np.isfinite(df):
@@ -1432,6 +1488,7 @@ def margins_at(
     expression: Any = None,
     alternative: Any = None,
     tidy: bool = False,
+    crit_dist: Optional[Literal["normal"]] = None,
 ) -> pd.DataFrame:
     """
     Compute predictive margins at specific covariate values.
@@ -1501,6 +1558,11 @@ def margins_at(
         or ``contrast``), ``std_error``, ``conf_low``, ``conf_high``, and
         with ``contrast`` also ``statistic`` and ``p_value``. The *at*
         columns keep their names.
+    crit_dist : {'normal'}, optional
+        ``'normal'`` refers the p-values and limits to the normal instead
+        of the fit's own distribution, as Stata ``margins`` does after
+        ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``; see
+        :func:`margins`.
 
     Returns
     -------
@@ -1537,11 +1599,13 @@ def margins_at(
             f"margins_at: contrast must be None, 'first' or 'adjacent'; "
             f"got {contrast!r}"
         )
+    normal = _check_crit_dist(crit_dist, "margins_at")
     if choice_state(result) is not None:
         _choice_options(
             "margins_at", predict=predict, category=category, expression=expression
         )
         out = choice_margins_at(result, data, at, alpha, contrast, alternative, subset)
+        out = _refer_to_normal(out, alpha) if normal else out
         return out if vcov else _without_inference(out)
     _refuse_alternative(alternative, "margins_at")
     ldv = ldv_model(result) or count_model(result, predict)
@@ -1552,11 +1616,14 @@ def margins_at(
         )
     if ldv is not None:
         out = ldv_margins_at(ldv, data, at, alpha, contrast, subset, predict, category)
+        out = _refer_to_normal(out, alpha) if normal else out
         return out if vcov else _without_inference(out)
     _reject_ldv_options(predict, category, "margins_at", result)
     ctx = _MarginsContext(
         result, data, alpha=alpha, subset=subset, vcov=vcov, expression=expression
     )
+    if normal:
+        ctx.df = float("inf")
     for v in at:
         _require_model_variable(ctx, v, "margins_at")
     # a contrast of linear predictions is free of the absorbed effects
@@ -1772,6 +1839,7 @@ def contrast(
     subset: Any = None,
     within: Optional[str] = None,
     interaction: Optional[str] = None,
+    crit_dist: Optional[Literal["normal"]] = None,
 ) -> pd.DataFrame:
     """
     Compute contrasts of predictive margins across levels of a variable.
@@ -1845,6 +1913,11 @@ def contrast(
         factor, optionally with its operator as ``"a.other"`` (default
         ``r``). Each row is the double difference ``sum_ab W[i,a] W2[j,b]
         m(a, b)`` of the cell margins.
+    crit_dist : {'normal'}, optional
+        ``'normal'`` refers the p-values and limits to the normal instead
+        of the fit's own distribution, as Stata ``margins`` does after
+        ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``; see
+        :func:`margins`.
 
     Returns
     -------
@@ -1901,6 +1974,8 @@ def contrast(
         or interaction is not None
     )
     ctx = _MarginsContext(result, data, alpha=alpha, subset=subset)
+    if _check_crit_dist(crit_dist, "contrast"):
+        ctx.df = float("inf")
     ctx.check_fe("contrast", ctx.link != "identity")
     _require_model_variable(ctx, variable, "contrast")
     if general:
@@ -2070,6 +2145,7 @@ def pwcompare(
     variable: str,
     adjust: str = "none",
     alpha: float = 0.05,
+    crit_dist: Optional[Literal["normal"]] = None,
 ) -> pd.DataFrame:
     """
     Pairwise comparisons of predictive margins across all levels.
@@ -2098,6 +2174,11 @@ def pwcompare(
           (Tukey-Kramer), and simultaneous intervals.
     alpha : float, default 0.05
         Significance level for (adjusted) confidence intervals.
+    crit_dist : {'normal'}, optional
+        ``'normal'`` refers the p-values and limits to the normal instead
+        of the fit's own distribution, as Stata ``margins`` does after
+        ``ivregress, small``, ``xtreg, fe`` and ``reghdfe``; see
+        :func:`margins`.
 
     Returns
     -------
@@ -2126,6 +2207,8 @@ def pwcompare(
     True
     """
     ctx = _MarginsContext(result, data, alpha=alpha)
+    if _check_crit_dist(crit_dist, "pwcompare"):
+        ctx.df = float("inf")
     ctx.check_fe("pwcompare", ctx.link != "identity")
     _require_model_variable(ctx, variable, "pwcompare")
     ppf, sf = _t_or_z(ctx.df)

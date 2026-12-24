@@ -81,14 +81,13 @@ class TestCBPS:
     @pytest.mark.parametrize(
         "estimand,variant,rtol",
         [
-            # Just-identified: both sides solve the same K equations in K
-            # unknowns, so the only gap is R's optimiser slack (CBPS stops
-            # around 1e-10 on the balance loss; StatsPAI reaches ~1e-20).
-            ("ATT", "exact", 2e-3),
-            ("ATE", "exact", 2e-3),
-            # Over-identified ATE: same frozen weighting matrix, same
-            # optimum, agreement limited by BFGS termination on both sides.
-            ("ATE", "over", 5e-3),
+            # The whole gap is CBPS's optimiser stopping early: with its
+            # optim() run to convergence all four fits agree to 1e-6 or
+            # better, the over-identified ATT included
+            # (test_cbps_R_parity.py::test_matches_cbps_when_its_optimiser_converges).
+            ("ATT", "exact", 7e-4),
+            ("ATE", "exact", 2e-4),
+            ("ATE", "over", 8e-4),
         ],
     )
     def test_cbps_matches_r(self, lalonde, R, estimand, variant, rtol):
@@ -190,7 +189,7 @@ class TestEntropyBalancing:
             res = sp.ebalance(lalonde, y="re78", treat="treat", covariates=COV)
         want = R["ebal_att"]["att"]
         assert (
-            _rel(float(res.estimate), want) < 1e-5
+            _rel(float(res.estimate), want) < 1e-6
         ), f"ebalance ATT {float(res.estimate):.6f} vs ebal {want:.6f}"
 
     def test_ebalance_balance_is_at_least_as_exact_as_ebal(self, lalonde, R):
@@ -606,3 +605,22 @@ class TestGenMatchKernel:
             f"{len(mismatches)}/{len(want_t)} uniquely-matched treated units "
             f"disagree with Matching::Match; first: {mismatches[:3]}"
         )
+
+    def test_effect_at_a_fixed_w_equals_match_with_ties_pooled(self, lalonde, R):
+        """The effect ``Matching::Match`` reports for that W, all 185 treated
+        units included: it averages the controls within 1e-5 of the smallest
+        squared distance. The same rule on StatsPAI's distances gives the same
+        pair count and the same number, so only the random search over W is
+        left between the two programs."""
+        from statspai.matching.genmatch import _weighted_sq_distances
+
+        ref = R["genmatch_weight_matrix"]
+        X = lalonde[COV].to_numpy(float)
+        T = lalonde["treat"].to_numpy(int)
+        Y = lalonde["re78"].to_numpy(float)
+        it, ic = np.flatnonzero(T == 1), np.flatnonzero(T == 0)
+        d = _weighted_sq_distances(X[it], X[ic], np.asarray(ref["w_diag"], float))
+        tied = d <= d.min(axis=1, keepdims=True) + 1e-5
+        assert int(tied.sum()) == ref["n_pair_rows"]
+        att = float(np.mean(Y[it] - (tied @ Y[ic]) / tied.sum(axis=1)))
+        assert _rel(att, ref["est_all"]) < 1e-10

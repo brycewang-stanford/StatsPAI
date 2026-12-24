@@ -1,0 +1,920 @@
+{
+ "abnormal_returns": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R EventStudy (CRAN): CSectTTest, PatellZTest, BMPTest, KolariPynnonenTest",
+  "worst": 2.1e-13,
+  "compares": "abnormal returns, residual standard deviations, AAR, CAAR and four test statistics under three models",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_abnormal_returns",
+  "reason": "Abnormal returns, averages and the cross-sectional test agree without a switch. EventStudy pairs residuals by event day for Kolari-Pynnonen, adds up standardised daily returns in the Patell statistic, leaves the coefficient-error term out of BMP and KP, and deducts no degree of freedom for the market-adjusted model; the default standardises each CAR by its forecast error.",
+  "switch": "correlation=\"event\", standardize=\"daily\""
+ },
+ "ancova": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm, sandwich::vcovHC / vcovCL(type='HC1')",
+  "worst": 3.9e-14,
+  "compares": "estimate, SE, p-value, limits: HC1, classical, clustered",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_ancova"
+ },
+ "ar_yw": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata pac, yw",
+  "worst": 2.3e-13,
+  "compares": "last coefficient of the AR(1) to AR(6) Yule-Walker fits and the partial autocorrelations",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_ar_yw"
+ },
+ "arimax": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 arima with regressors",
+  "worst": 7e-07,
+  "compares": "log likelihood, coefficients, SEs, sigma for an ARMA with two regressors, a numerator lag and a seasonal model with an additive outlier; the denominator filter through its profile likelihood",
+  "evidence": "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_arimax; tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_arimax_denominator"
+ },
+ "arma_acf": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata estat acplot after arima at given parameters (iterate(0))",
+  "worst": 0.0,
+  "compares": "theoretical autocorrelations",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_arma_acf_and_ma_weights"
+ },
+ "arma_roots": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata estat aroots after arima",
+  "worst": 5.6e-16,
+  "compares": "companion eigenvalues, the inverses of the roots reported here",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_arma_roots"
+ },
+ "arma_spectrum": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata psdensity after arima",
+  "worst": 1.8e-15,
+  "compares": "spectral density at every frequency",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_arma_spectrum",
+  "reason": "psdensity reports the density per radian divided by the variance of the process; the default is the unnormalised density per cycle, as R's TSA::ARMAspec.",
+  "switch": "scale=\"radians\", normalize=True"
+ },
+ "arma_to_ar": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata irf create after arima, AR and MA polynomials exchanged",
+  "worst": 0.0,
+  "compares": "pi weights, read as the psi weights of the exchanged model",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_arma_to_ar_is_the_model_with_the_polynomials_exchanged"
+ },
+ "arma_to_ma": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata irf create after arima at given parameters (iterate(0))",
+  "worst": 0.0,
+  "compares": "psi weights",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_arma_acf_and_ma_weights"
+ },
+ "asymptotic_pca": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata pca, covariance",
+  "worst": 4.6e-15,
+  "compares": "factors, loadings, eigenvalues up to sign",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_asymptotic_pca"
+ },
+ "benjamini_hochberg": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata qqvalue (SSC, R. Newson), method(simes)",
+  "worst": 0.0,
+  "compares": "all adjusted p-values",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_adjusted_pvalues_match_qqvalue[benjamini_hochberg-simes]"
+ },
+ "bonferroni": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata qqvalue (SSC, R. Newson), method(bonferroni)",
+  "worst": 0.0,
+  "compares": "all adjusted p-values",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_adjusted_pvalues_match_qqvalue[bonferroni-bonferroni]"
+ },
+ "bootstrap": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 bstat on the 999 replicates boot::boot drew",
+  "worst": 1.9e-13,
+  "compares": "estimate, SE, bias, normal, percentile and BCa limits",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_bootstrap_intervals_match_bstat",
+  "reason": "Stata reads interval quantiles as order statistics (_pctile); the default here interpolates as NumPy and R type 7 do. quantile_type=2 gives Stata's limits.",
+  "switch": "quantile_type=2"
+ },
+ "calibrate_confounding_strength": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata sensemakr, benchmark() kd() ky() (SSC)",
+  "worst": 8.1e-16,
+  "compares": "bounds on both partial R2, adjusted estimates, SEs and limits at one, two and three times the benchmark",
+  "evidence": "tests/reference_parity/test_side_s4_sens_Stata_parity.py::test_calibrate_confounding_strength",
+  "reason": "Stata's sensemakr takes the t quantile of the adjusted interval on dof - 1, R's ovb_bounds and our default on dof (4e-6 of the limits at dof = 395). Everything else agrees without a switch.",
+  "switch": "ci_dof=\"dof-1\""
+ },
+ "clone_censor_weight": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata logit on the at-risk person-periods of each strategy, running product by unit",
+  "worst": 4.6e-15,
+  "compares": "uncensored rows, unstabilised and stabilised weights of both strategies",
+  "evidence": "tests/reference_parity/test_side_s4_sens_Stata_parity.py::test_clone_censor_weight"
+ },
+ "conley": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R conleyreg::conleyreg",
+  "worst": 4.4e-07,
+  "compares": "coefficients and SEs at three cutoffs, uniform and Bartlett kernels, cross-section; SEs of a panel with within-unit lags 0 and 3. conleyreg measures distance on a sphere of 6371.01 km, ours on 6371 km, which moves Bartlett SEs by this much; with the cutoff rescaled they agree at 1e-12",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_conley; tests/reference_parity/test_side_s4_infer_R_parity.py::test_conley_panel"
+ },
+ "conley_sensitivity": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R conleyreg::conleyreg over three cutoffs",
+  "worst": 4.4e-07,
+  "compares": "coefficients and SEs of all terms, OLS with distance='haversine', both kernels; conleyreg has no 2SLS. conleyreg measures distance on a sphere of 6371.01 km, ours on 6371 km, which moves Bartlett SEs by this much; with the cutoff rescaled they agree at 1e-12",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_conley_sensitivity"
+ },
+ "cortab": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata reshape wide and correlate, averaged by pair of groups",
+  "worst": 4.2e-16,
+  "compares": "the 3 x 3 matrix",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_cortab"
+ },
+ "cronbach_alpha": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R psych 2.6.5 alpha",
+  "worst": 1.4e-15,
+  "compares": "raw and standardised alpha, average inter-item correlation, alpha if deleted, item-test and item-rest correlations",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_cronbach_alpha"
+ },
+ "cumulative_periodogram_test": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R hwwntest::cumperiod and bartlettB.test",
+  "worst": 4e-15,
+  "compares": "cumulative periodogram, statistic, p-value",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_cumulative_periodogram",
+  "reason": "The cumulated curve is the same. bartlettB.test measures its distance from (k + 1)/q at the k-th ordinate; the default, as Stata's wntestb and R's cpgram, uses the line 2k/n.",
+  "switch": "line=\"ordinate\""
+ },
+ "difference_in_means": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 ttest, unequal; regress, vce(hc2 cluster, dfadjust)",
+  "worst": 5.8e-15,
+  "compares": "estimate, SE, Welch / Bell-McCaffrey df, p-value, limits (95 and 90): simple, clustered; blocked composed from ttest by block",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_difference_in_means_simple_and_blocked; tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_difference_in_means_clustered"
+ },
+ "dm_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata dmariano (SSC), kernel(uniform | bartlett), crit(MSE | MAE)",
+  "worst": 4.4e-16,
+  "compares": "statistic and p-value without the Harvey correction (harvey=False), which dmariano does not have",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_dm_test"
+ },
+ "ets": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata etsauto (SSC)",
+  "worst": 6.8e-06,
+  "compares": "log likelihood, point forecasts and prediction limits at the parameters etsauto returns, seven models",
+  "evidence": "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_ets",
+  "reason": "etsauto ports the Nelder-Mead search of R's ets(), which stops before the maximum. The likelihood, forecasts and limits agree at 1e-9 at its parameters; sp.ets reaches a log likelihood 4e-7 to 3.9 higher, so the estimates differ by that much."
+ },
+ "fit_distribution": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata gammafit, weibullfit, betafit, lognfit, paretofit (SSC); official poisson, nbreg, mlexp, ksmirnov; Mata optimize() on the written-out densities of the skewed, hyperbolic and lambda laws",
+  "worst": 3.2e-07,
+  "compares": "log likelihood, estimates and observed-information SEs by maximum likelihood of all twenty-four laws; Kolmogorov-Smirnov statistic of the gamma fit. method='lmom' was not compared here",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_fit_distribution; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_fit_distribution_counts; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_fit_distribution_return_laws; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_fit_distribution_pareto; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_fit_distribution_ks"
+ },
+ "fluctuation_test": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata giacross (Rossi and Soupre)",
+  "worst": 2e-08,
+  "compares": "statistic path and maximum",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_fluctuation_test",
+  "reason": "giacross estimates the long-run variance again in every window; the default here uses the full sample, as the published statistic is written.",
+  "switch": "variance='window'"
+ },
+ "forecast_accuracy": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata fcstats (SSC)",
+  "worst": 1.9e-16,
+  "compares": "RMSE, MAE, MAPE",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_forecast_accuracy"
+ },
+ "fourier_terms": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata generate with sin() and cos() of the time index",
+  "worst": 0.0,
+  "compares": "every column",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_fourier_terms_and_seasonal_dummies"
+ },
+ "gev_fit": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata extreme gev (SSC)",
+  "worst": 1.1e-11,
+  "compares": "log likelihood, mu, sigma, xi and SEs, for block maxima and the two and four largest values",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_gev_fit"
+ },
+ "hclust": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata cluster singlelinkage / completelinkage / averagelinkage / waveragelinkage / wardslinkage / centroidlinkage / medianlinkage, cluster generate",
+  "worst": 6.1e-16,
+  "compares": "all 39 merge heights and the groups at k = 4 and 7 for ten method and metric pairs (Stata forms no groups from the non-monotone centroid and median trees)",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_hclust"
+ },
+ "hegy_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata hegy (Stata Journal st0453)",
+  "worst": 8.4e-14,
+  "compares": "t and F statistics at every frequency, monthly and quarterly, three deterministic specifications; p-values are simulated in both and not compared",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_hegy_monthly; tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_hegy_quarterly"
+ },
+ "heterogeneity_of_effect": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 meta summarize, random(dlaird)",
+  "worst": 5e-15,
+  "compares": "tau2, Q, p-value, I2",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_heterogeneity_of_effect"
+ },
+ "hill": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata hillplot (SSC)",
+  "worst": 4.3e-15,
+  "compares": "tail index at three numbers of order statistics, both tails; the command has no SE",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_hill"
+ },
+ "holm": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata qqvalue (SSC, R. Newson), method(holm)",
+  "worst": 0.0,
+  "compares": "all adjusted p-values",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_adjusted_pvalues_match_qqvalue[holm-holm]"
+ },
+ "huber_location": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata robstat (SSC, B. Jann), statistics(huber95 mad)",
+  "worst": 6e-11,
+  "compares": "location and MAD at the bend of 95 percent efficiency, stated through k",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_huber_location"
+ },
+ "iv_wild_bootstrap": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R base: the restricted efficient wild bootstrap written out (LIML for the other endogenous regressor), all 4,096 sign vectors",
+  "worst": 4e-08,
+  "compares": "t statistic and p-value of six designs, one and two endogenous regressors; every end of the confidence set of three, one of them in two pieces, within 1e-7 standard errors. fwildclusterboot offers the IV bootstrap only through its Julia engine, which is not installed",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_iv_wild_bootstrap; tests/reference_parity/test_side_s4_infer_R_parity.py::test_iv_wild_bootstrap_confidence_set"
+ },
+ "jackknife": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R bootstrap::jackknife",
+  "worst": 2.7e-10,
+  "compares": "standard error, bias, replicates, mse=True variant, delete-one-cluster",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_jackknife"
+ },
+ "jarque_bera": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 summarize, detail",
+  "worst": 1.4e-14,
+  "compares": "skewness, kurtosis, statistic, p-value",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_jarque_bera"
+ },
+ "johansen_lrtest": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 vec with bconstraints() | aconstraints()",
+  "worst": 1.4e-10,
+  "compares": "LR statistic, df, p-value and restricted vectors: common restriction on beta, one known vector, zero loadings; three trend cases; vec's lags(3) is lags=2 here",
+  "evidence": "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_johansen_lrtest"
+ },
+ "kalman_filter": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 sspace at given parameters (iterate(0))",
+  "worst": 5.4e-15,
+  "compares": "log likelihood, one-step, filtered and smoothed states with their standard errors: AR(2) plus noise, two observables with correlated errors, random walk with a diffuse start",
+  "evidence": "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_kalman_filter_stationary; tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_kalman_filter_diffuse"
+ },
+ "ksmirnov": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::ks.test",
+  "worst": 1.1e-13,
+  "compares": "one- and two-sample D, both one-sided D, asymptotic p-values; exact two-sample p-value",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_ksmirnov_two_sample; tests/reference_parity/test_side_s4_classic_R_parity.py::test_ksmirnov_one_sample"
+ },
+ "kwallis": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::kruskal.test",
+  "worst": 1.2e-16,
+  "compares": "tie-corrected chi-squared, df, p-value",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_kwallis"
+ },
+ "lm_lin": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 regress y i.d##c.(centred x), vce(ols | robust | hc2 | hc3 | cluster | hc2 cluster, dfadjust)",
+  "worst": 2e-14,
+  "compares": "estimate, SE, df, p-value, limits",
+  "evidence": "tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_lm_lin; tests/reference_parity/test_side_s4_classic_Stata_parity.py::test_lm_lin_clustered"
+ },
+ "lmoments": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata lmoments (SSC)",
+  "worst": 2.2e-13,
+  "compares": "first four L-moments and their ratios",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_lmoments"
+ },
+ "loneway": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::anova; psych 2.6.5 ICC (ICC1)",
+  "worst": 9.4e-15,
+  "compares": "F, p-value, sums of squares, unbalanced ICC; on a balanced subset psych's ICC1 with its F interval (exact=True). The asymptotic standard error has no R command",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_loneway"
+ },
+ "lrvar": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata ivreg2 (SSC) of the series on a constant, robust bw() kernel()",
+  "worst": 6.2e-15,
+  "compares": "long-run variance for six kernels at fixed bandwidths; the avar command multiplies the lag-j autocovariance by an extra (T-j)/T, which is tested as such",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_lrvar; tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_avar_rescales_the_autocovariances"
+ },
+ "mecloglog": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lme4 deviance function with 25 adaptive nodes, polished with numDeriv",
+  "worst": 4.9e-10,
+  "compares": "log likelihood, coefficients, observed-information SEs, random-intercept standard deviation",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_mecloglog"
+ },
+ "median_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::chisq.test on the above-median table; coin::median_test",
+  "worst": 2.5e-14,
+  "compares": "chi-squared, df, p-value with two and three groups; coin's statistic is ours times (n-1)/n",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_median_test"
+ },
+ "mendelian_randomization": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mregger, mrmedian",
+  "worst": 9.8e-15,
+  "compares": "IVW and Egger rows (estimate, SE, p, limits), weighted median estimate, intercept p-value",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mendelian_randomization"
+ },
+ "meta_analysis": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 meta summarize, fixed | random(dlaird | reml | mle) [se(khartung)]",
+  "worst": 1.6e-10,
+  "compares": "effect, SE, limits, Q, p-values, tau2, I2, H2",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_meta_analysis"
+ },
+ "moulton": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::lm and anova, assembled with the Moulton formula",
+  "worst": 2.2e-15,
+  "compares": "intraclass correlations of the residual and regressors, corrected standard errors (icc='anova')",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_moulton"
+ },
+ "mq": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata wntstmvq (SSC)",
+  "worst": 5.1e-14,
+  "compares": "statistic at each lag and p-value",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_mq",
+  "reason": "wntstmvq uses uncentred autocovariances scaled by T(T+2)/(T-k); the default follows R's MTS::mq, centred with T^2/(T-k).",
+  "switch": "variant='ljung_box'"
+ },
+ "mr_egger": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mregger [, tdist]",
+  "worst": 9.8e-15,
+  "compares": "slope and intercept with SEs, p-value and limits (tdist option)",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_egger_and_intercept"
+ },
+ "mr_heterogeneity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mregger [, ivw] heterogi",
+  "worst": 6.2e-09,
+  "compares": "Q, df, p-value, I-squared for IVW and Egger; heterogi receives Q rounded to nine digits, which is the 2.4e-9 gap",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_heterogeneity"
+ },
+ "mr_ivw": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mregger, ivw [fe]",
+  "worst": 8.1e-15,
+  "compares": "estimate, SE, p-value, limits, residual standard error; default and fixed-effect models",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_ivw"
+ },
+ "mr_leave_one_out": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mregger, ivw on each subset",
+  "worst": 6.5e-16,
+  "compares": "all 28 estimates and SEs",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_leave_one_out"
+ },
+ "mr_median": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mrmedian [, weighted | penweighted]",
+  "worst": 0.0,
+  "compares": "point estimates of the three weightings; bootstrap standard errors are random on both sides",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_median_penalized_centre",
+  "reason": "Only the penalised median differs: mrmedian measures each variant's heterogeneity from the IVW estimate, MendelianRandomization (the default here) from the weighted median. The weighted and simple medians agree at 1e-15.",
+  "switch": "penalty_center='ivw'"
+ },
+ "mr_mode": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mrmodal [, weighted] [nome]",
+  "worst": 0.0,
+  "compares": "point estimates, simple and weighted, with and without NOME; bootstrap standard errors are random on both sides",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_mode"
+ },
+ "mr_multivariable": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mrmvivw",
+  "worst": 1.4e-14,
+  "compares": "coefficients, SEs, p-values, limits for three exposures",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_multivariable"
+ },
+ "mr_pleiotropy_egger": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mrrobust (T. Palmer, GitHub) mregger, tdist",
+  "worst": 9.8e-15,
+  "compares": "intercept, SE, p-value",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_mr_egger_and_intercept"
+ },
+ "mswitch": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R depmixS4 forward recursion from the ergodic distribution, maximised with optim and numDeriv",
+  "worst": 6.3e-07,
+  "compares": "log likelihood, coefficients, transition probabilities, SEs, smoothed probabilities, four models; MSwM::msmFit was also run and estimates the initial distribution as extra parameters, so its likelihood is another one",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_mswitch"
+ },
+ "ndiffs": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata kpss (SSC) applied to successive differences",
+  "worst": 0,
+  "compares": "number of differences",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_ndiffs"
+ },
+ "negd": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm, sandwich::vcovHC / vcovCL(type='HC1')",
+  "worst": 1.5e-14,
+  "compares": "estimate, SE, p-value, limits: ANCOVA HC1 and clustered, change score",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_negd"
+ },
+ "nsdiffs": {
+  "side": "Stata",
+  "status": "not_comparable",
+  "reference": "Stata ocsb (SSC)",
+  "worst": null,
+  "compares": "number of seasonal differences chosen on three series",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_nsdiffs_is_another_criterion_than_ocsb",
+  "reason": "Stata has no seasonal-strength rule (STL). The only command that chooses a seasonal difference, ocsb, applies a regression test. It was run on the three series: it agrees on the quarterly one and the random walk and picks 0 where the strength rule picks 1 on the monthly one, so equality is not implied by either definition."
+ },
+ "panel_fgls": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R base, weighted least squares with panel variances from lm residuals",
+  "worst": 1.7e-16,
+  "compares": "coefficients and SEs",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_panel_fgls"
+ },
+ "panel_logit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lme4 (25 adaptive nodes, polished with numDeriv); survival::clogit, exact, for the conditional model",
+  "worst": 7.9e-13,
+  "compares": "log likelihood, coefficients, SEs, sigma_u and its SE",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_panel_random_effects; tests/reference_parity/test_side_s4_panel_R_parity.py::test_panel_logit_conditional"
+ },
+ "panel_probit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lme4 (25 adaptive nodes, polished with numDeriv)",
+  "worst": 7.9e-13,
+  "compares": "log likelihood, coefficients, SEs, sigma_u and its SE",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_panel_random_effects"
+ },
+ "panel_system": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata xtsur (SSC), one-step and multi-step",
+  "worst": 7.1e-08,
+  "compares": "seven coefficients and SEs at the command's covariance matrices, 40 and 12 units with seven periods each; on units of unequal lengths the GLS objective and the likelihood at both answers",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_panel_system; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_panel_system_unequal_lengths_xtsur_is_not_gls; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_panel_system_unequal_lengths_unit_numbers",
+  "reason": "xtsur reports the unit covariance with divisor N - 1 but weights with divisor N; with its two matrices and this argument the GLS step is ours. Its matrices are not the moments of the residuals at its coefficients (1e-4 to 8e-4 off), so iterate=True ends 2e-5 to 2e-3 away. On units of unequal lengths xtsur is at fault: its coefficients do not minimise the GLS objective at the covariances it reports, its answer has the lower likelihood, and it changes when the unit numbers are reversed.",
+  "switch": "sigma_e=e(sigma_e), sigma_u=e(sigma_u), sigma_u_divisor=\"N-1\""
+ },
+ "pggls": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata xtgls, panels(correlated) with units and periods exchanged; the same two steps in Mata for the within and unbalanced cells",
+  "worst": 3.3e-15,
+  "compares": "coefficients and SEs, pooled, first-difference and within, balanced and unbalanced pooled",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_pggls"
+ },
+ "portfolio_frontier": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata efrontier (SSC)",
+  "worst": 2.6e-13,
+  "compares": "standard deviations and weights at the command's target returns, with and without short sales",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_portfolio_frontier",
+  "reason": "efrontier uses exp(mean of log returns) - 1 as the expected return.",
+  "switch": "mean=np.expm1(returns.mean()), cov=returns.cov()"
+ },
+ "portfolio_optimize": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata gmvport and ovport (SSC)",
+  "worst": 3.5e-14,
+  "compares": "weights, percentage risk contributions, return, standard deviation and Sharpe ratio of the minimum variance (with and without shorts) and tangency (with shorts) portfolios",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_portfolio_optimize",
+  "reason": "The commands read the data as log returns and use exp(mean) - 1 as the expected return; ours takes the mean of the data as given. Two of their options are not optima and are bounded in the tests instead: ovport, noshort keeps the best of nport() frontier points, and gmvport with a binding maxweight() returns a variance 9 percent above the feasible minimum.",
+  "switch": "mean=np.expm1(returns.mean()), cov=returns.cov()"
+ },
+ "positive_correlation_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R GJRM::gjrm(copula = 'N', probit margins), mvtnorm for the likelihood; glm for the residual version",
+  "worst": 6.5e-07,
+  "compares": "rho, SE of athrho, six coefficients, log likelihood, LR statistic; score statistic with and without clusters. gjrm's own logLik is 7e-6 off because it approximates the bivariate normal probability",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_positive_correlation_biprobit; tests/reference_parity/test_side_s4_infer_R_parity.py::test_positive_correlation_residuals"
+ },
+ "price_change_model": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R stats::glm, binomial and geometric likelihood",
+  "worst": 9.6e-13,
+  "compares": "coefficients, SEs, log likelihoods of the four parts",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_price_change_model"
+ },
+ "pseudo_observations": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata egen rank() (default, track, field) over n + 1",
+  "worst": 1.1e-15,
+  "compares": "every value, three tie rules",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_pseudo_observations"
+ },
+ "ranksum": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::wilcox.test(exact=FALSE, correct=FALSE); coin::wilcox_test",
+  "worst": 1.6e-15,
+  "compares": "rank sum (as Mann-Whitney U), z with tie correction, p-value",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_ranksum"
+ },
+ "robust_cov": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata robmv s, mm and mcd (SSC)",
+  "worst": 1.5e-09,
+  "compares": "S, MM and MCD centres and covariances, MCD objective and weights; robmv m is a monotone Huber estimator, not the redescending one of method='m'",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_robust_cov_s_and_mm; tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_robust_cov_mcd",
+  "reason": "S, MM and raw MCD agree without a switch. For the reweighted MCD, robustbase and the default use the consistency factor of the nominal 97.5 percent; robmv uses the share of observations really kept and stores that factor in e(cdelta).",
+  "switch": "consistency=\"kept\""
+ },
+ "robvar": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R car 3.1-5 leveneTest (center mean, median, and the 10-90 percentile mean passed as a function)",
+  "worst": 6.3e-15,
+  "compares": "W0, W50, W10, degrees of freedom and p-values; R's own trim=0.1 cuts a different set of values, so the Stata centre is handed to leveneTest",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_robvar"
+ },
+ "rolling_var": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata _pctile and summarize on each window",
+  "worst": 7.3e-16,
+  "compares": "historical (type=2) and normal value at risk",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_rolling_var"
+ },
+ "romano_wolf": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R lm and sandwich on the recorded resamples; wildrwolf:::get_rwolf_pval",
+  "worst": 6e-16,
+  "compares": "coefficients, HC1 and clustered SEs, step-down p-values",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_romano_wolf",
+  "reason": "wildrwolf counts the observed statistic as one more draw, (c + 1)/(B + 1); the default reports the share of draws c/B. wildrwolf::rwolf itself draws wild cluster weights, another bootstrap, so its step-down rule is applied to the resamples this function draws.",
+  "switch": "plus_one=True"
+ },
+ "runtest": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R DescTools 0.99.60 RunsTest; randtests runs.test",
+  "worst": 9.3e-16,
+  "compares": "z, p-value with and without continuity correction, threshold 0, number of runs",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_runtest"
+ },
+ "seasonal_dummies": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata tabulate, generate()",
+  "worst": 0.0,
+  "compares": "every column",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_fourier_terms_and_seasonal_dummies"
+ },
+ "sharpened_qvalues": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R mutoss::two.stage at each level of the 0.001 grid, and by bisection on the level",
+  "worst": 1e-10,
+  "compares": "q-values of 43 p-values in four families, grid and exact; the family built to sit on a grid point differs by one step because Anderson's do-file, which the default follows, stores single precision",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_sharpened_qvalues"
+ },
+ "simple_forecast": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata regress on a constant with predict, stdf",
+  "worst": 3.5e-15,
+  "compares": "mean, naive, seasonal naive and drift forecasts, SEs and limits; the mean method's Student-t limits are the default",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_simple_forecast"
+ },
+ "skew_t": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata tden(), t() and normal() for the density; Mata Quadrature() for the distribution function and quantiles",
+  "worst": 1e-09,
+  "compares": "univariate density, distribution function and quantiles; bivariate density and distribution function",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_skew_t"
+ },
+ "skew_t_fit": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata mskewtreg and mskewnreg, postdp (Stata Journal st0207)",
+  "worst": 1.5e-08,
+  "compares": "log likelihood, locations, scale matrix, slants, degrees of freedom and SEs",
+  "evidence": "tests/reference_parity/test_side_s4_multi_Stata_parity.py::test_skew_t_fit"
+ },
+ "spearman": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats::cor.test(method='spearman', exact=FALSE)",
+  "worst": 8.9e-14,
+  "compares": "rho and its t-based p-value",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_spearman"
+ },
+ "star_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R stats::anova on the auxiliary regression; Wilks' test for the vector case",
+  "worst": 4.4e-13,
+  "compares": "F, degrees of freedom, p-value",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_star_test"
+ },
+ "statespace": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 sspace, maximum likelihood",
+  "worst": 2.4e-08,
+  "compares": "log likelihood, AIC, ten parameters and their SEs of a dynamic factor behind three series",
+  "evidence": "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_statespace"
+ },
+ "subcluster_wild_bootstrap": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R fwildclusterboot::boottest(clustid, bootcluster)",
+  "worst": 6.4e-14,
+  "compares": "t statistic and p-value over all 4,096 sign vectors at three null values",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_subcluster_wild_bootstrap"
+ },
+ "subgroup_analysis": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm, sandwich::vcovHC(type='HC1'), car::linearHypothesis",
+  "worst": 2.6e-14,
+  "compares": "overall and per-level estimates, standard errors, limits, joint F and chi-squared with p-values, robust and classical",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_subgroup_analysis"
+ },
+ "suest": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm with sandwich::estfun / bread, stacked (composed)",
+  "worst": 2.4e-16,
+  "compares": "coefficients and the full joint covariance, robust and clustered",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_suest"
+ },
+ "summary_index": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R 4.5.2 stats: z-scores and solve(cov()) (composed)",
+  "worst": 1.8e-15,
+  "compares": "index values for klk and anderson, with and without rescaling, with missing components (available), Anderson weights",
+  "evidence": "tests/reference_parity/test_side_s4_classic_R_parity.py::test_summary_index"
+ },
+ "synthesise_evidence": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 meta summarize, fixed (two studies)",
+  "worst": 1.5e-16,
+  "compares": "pooled effect, SE, limits",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_synthesise_evidence"
+ },
+ "tar": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata threshold",
+  "worst": 1.6e-13,
+  "compares": "threshold, regime coefficients, SEs, residual sum of squares",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_tar",
+  "reason": "threshold pools one error variance ssr/(N-k) over the regimes; the default, like R's TSA::tar, estimates one per regime. Coefficients and threshold agree without a switch.",
+  "switch": "error_variance=\"pooled\""
+ },
+ "target_trial_emulate": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata logit and regress [pw], vce(robust)",
+  "worst": 1.7e-15,
+  "compares": "estimate and SE among the eligible, unweighted and with unstabilised and stabilised weights",
+  "evidence": "tests/reference_parity/test_side_s4_sens_Stata_parity.py::test_target_trial_emulate",
+  "reason": "The default is the HC0 sandwich; Stata's regress, vce(robust) reports HC1.",
+  "switch": "vce=\"hc1\""
+ },
+ "trim_and_fill": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 meta trimfill, estimator(linear | run) fixed | random(dlaird)",
+  "worst": 6.1e-16,
+  "compares": "number and values of the imputed studies, pooled effect, limits",
+  "evidence": "tests/reference_parity/test_side_s4_evidence_Stata_parity.py::test_trim_and_fill"
+ },
+ "tscv": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata regress in a rolling loop",
+  "worst": 4.2e-14,
+  "compares": "all rolling-origin forecast errors",
+  "evidence": "tests/reference_parity/test_side_s4_ts_Stata_parity.py::test_tscv"
+ },
+ "tsfilter": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R mFilter hpfilter, bkfilter, cffilter; Pollock's finite-sample formula in base R for the Butterworth filter",
+  "worst": 2.8e-15,
+  "compares": "cycle and trend of nine filters; mFilter::bwfilter leaves a straight line in the cycle and is not used, which is tested",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_tsfilter; tests/reference_parity/test_side_s4_ts_R_parity.py::test_mfilter_butterworth_does_not_remove_a_line"
+ },
+ "tvp_var": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 Mata, conditional mean and variance of the joint normal vector",
+  "worst": 4.2e-11,
+  "compares": "log likelihood, filtered and smoothed coefficients and SEs of each equation at given variances; sspace does not accept time-varying coefficients on observed regressors",
+  "evidence": "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py::test_tvp_var"
+ },
+ "two_step_bootstrap": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata regress, probit, areg on the recorded resamples; bstat and estat bootstrap, percentile",
+  "worst": 1.2e-10,
+  "compares": "estimates, all 80 replicates, covariance matrix and SEs for row, cluster and idcluster resampling; percentile limits after the switch",
+  "evidence": "tests/reference_parity/test_side_s4_sens_Stata_parity.py::test_two_step_bootstrap",
+  "reason": "estat bootstrap averages the two order statistics around B p; the default percentile interval interpolates as R's quantile(type = 7). Estimates, replicates and SEs agree without a switch.",
+  "switch": "quantile_type=2"
+ },
+ "ucm": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R KFAS 1.6.0 exact diffuse likelihood, maximised with optim and numDeriv",
+  "worst": 4.9e-07,
+  "compares": "log likelihood (KFAS omits log(2 pi)/2 per diffuse state), variances, regression coefficient, SEs, six models",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_ucm"
+ },
+ "unified_sensitivity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata sensemakr and evalue smd (SSC)",
+  "worst": 8.8e-14,
+  "compares": "robustness values RV_q and RV_qa, E-values of the point estimate and of the confidence limit",
+  "evidence": "tests/reference_parity/test_side_s4_sens_Stata_parity.py::test_unified_sensitivity"
+ },
+ "westfall_young": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R multtest::mt.maxT(test = 't.equalvar', B = 0); NRejections::adj_Wstep on enumerated HC1 p-values",
+  "worst": 7.6e-16,
+  "compares": "t statistics, single and step-down adjusted p-values over all 924 assignments",
+  "evidence": "tests/reference_parity/test_side_s4_infer_R_parity.py::test_westfall_young"
+ },
+ "xtdpdsys": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R plm::pgmm(transformation = 'ld') and pdynmc(w.mat = 'identity')",
+  "worst": 1e-10,
+  "compares": "coefficients and robust or Windmeijer SEs, one-step and two-step",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xtdpdsys",
+  "reason": "The defaults follow Stata's xtdpdsys (level constant, h(2) one-step weight). plm has no constant and the h(3) weight, pdynmc's identity weight is h(1); with those arguments each package is reproduced. The switch is plm's; pdynmc's is constant=False, h=1.",
+  "switch": "constant=False, h=3"
+ },
+ "xtheckman": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R PanelSelect::panel_select, adaptive quadrature with 15 nodes, observed information",
+  "worst": 3.2e-07,
+  "compares": "log likelihood, eleven parameters and their SEs",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xtheckman"
+ },
+ "xthtaylor": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R plm::plm(random.method = 'ht'); Amemiya-MaCurdy instruments built in base R",
+  "worst": 6.4e-15,
+  "compares": "coefficients and SEs of both estimators on the balanced panels; plm's own inst.method = 'am' uses another instrument set, and on the unbalanced panel plm weights the variance components differently",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xthtaylor"
+ },
+ "xtoverid": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R plm::phtest(method = 'aux', vcov = vcovHC(method = 'arellano', type = 'HC0'))",
+  "worst": 1.6e-14,
+  "compares": "statistic and degrees of freedom, balanced panels",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xtoverid",
+  "reason": "plm leaves out the small-sample factor of the clustered variance that Stata's xtoverid and the default apply.",
+  "switch": "small_sample=False"
+ },
+ "xtregar": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm on quasi-differenced data; exact GLS with an AR(1) plus common-effect covariance",
+  "worst": 6.1e-16,
+  "compares": "fixed effects: rho, coefficients, SEs, sigma_e; random effects: coefficients and SEs at the same rho, sigma_u, sigma_e, on panels with gaps",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xtregar"
+ },
+ "xtserial": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm on differenced data with sandwich::vcovCL",
+  "worst": 8.1e-15,
+  "compares": "rho, F, degrees of freedom, p-value; plm::pwfdtest pairs observations across gaps and does not cluster, so it is another statistic",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xtserial"
+ },
+ "xtsum": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R xtsum (CRAN)",
+  "worst": 0.0,
+  "compares": "means, overall, between and within standard deviations, minima, maxima and counts; the package prints 12 decimals",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xtsum"
+ },
+ "xttobit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R censReg on a pdata.frame, 60 quadrature nodes",
+  "worst": 1.2e-08,
+  "compares": "log likelihood, coefficients, sigma_u, sigma_e and SEs (delta method from the log scale), two-sided and one-sided censoring",
+  "evidence": "tests/reference_parity/test_side_s4_panel_R_parity.py::test_xttobit"
+ }
+}

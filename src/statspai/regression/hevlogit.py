@@ -170,8 +170,10 @@ def hevlogit(
         Default: a quadrature rule accurate to about 1e-12. A number asks for
         that many Gauss-Laguerre points instead; ``n_points=40`` is what R
         ``mlogit`` uses.
-    vce : {None, 'nonrobust', 'robust', 'cluster'}, optional
+    vce : {None, 'nonrobust', 'opg', 'robust', 'cluster'}, optional
         The case is the unit of the sandwich. ``None``: observed information.
+        ``'opg'`` inverts the outer product of the scores of the cases, which
+        is what R ``mlogit(heterosc = TRUE)`` reports.
     cluster : str, optional
         Cluster variable; cases must be nested in the clusters.
     maxiter : int, default 200
@@ -235,9 +237,11 @@ def hevlogit(
             recovery_hint="Use 2 to 150 points, or None for the accurate rule.",
         )
     from ..core._vcov_spec import parse_se_request
+    from ._count_vce import opg_vcov, split_opg_request
 
+    kind, is_opg = split_opg_request(vce, cluster, None, "hevlogit")
     req = parse_se_request(
-        vce, cluster, function="hevlogit", supported=("nonrobust", "robust", "cluster")
+        kind, cluster, function="hevlogit", supported=("nonrobust", "robust", "cluster")
     )
     names: List[str]
     if formula is not None and formula.split("~", 1)[-1].strip() in ("", "1"):
@@ -285,7 +289,10 @@ def hevlogit(
     else:
         if not fit.converged:
             warn_not_converged("hevlogit", fit.n_iter)
-        V = ml_covariance(fit, req.kind, cd.clusters, "hevlogit")
+        if is_opg:
+            V = opg_vcov(fit.scores, "hevlogit")
+        else:
+            V = ml_covariance(fit, req.kind, cd.clusters, "hevlogit")
     prob = hev_probabilities(cd.X @ beta, cd.present, scale, laguerre)
     prob_rows = pd.Series(prob[cd.case_code, cd.alt_code], index=cd.frame.index)
     lr = 2.0 * (fit.ll - ll_homo)
@@ -307,7 +314,11 @@ def hevlogit(
         "at_boundary": at_boundary,
         "n_iter": fit.n_iter,
         "iterations": fit.n_iter,
-        "robust": req.kind if req.cluster is None else f"cluster({req.cluster})",
+        "robust": (
+            "opg"
+            if is_opg
+            else req.kind if req.cluster is None else f"cluster({req.cluster})"
+        ),
     }
     result = likelihood_result(
         names=cd.names + [f"scale:{cd.levels[j]}" for j in free],

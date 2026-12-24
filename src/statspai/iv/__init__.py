@@ -408,7 +408,12 @@ def _dispatch(
           ``'cluster'``; ``'cr2'`` / ``'cr3'`` / ``'wild'`` / ``'conley'``
           (2SLS only) are the variances of :func:`statspai.ivreg`.
         - ``cluster`` (str or list of str): cluster variable(s); several
-          give multiway clustering.
+          give multiway clustering. ``psd_correct=False`` then reports the
+          raw inclusion-exclusion matrix, as Stata ``ivreg2``, instead of
+          setting its negative eigenvalues to zero.
+        - ``crit_dist`` ({'t', 'normal'}, optional): reference distribution
+          of the p-values and limits. The default is t (``t(G - 1)`` when
+          clustered) and, under ``small=False``, the normal.
         - ``fuller_alpha`` (float, default 1.0), ``absorb``, ``alpha``,
           ``gmm_vcov``, ``wmatrix``: see :func:`statspai.regression.iv.iv`.
     missing : {'drop', 'raise'} or dict, default 'drop'
@@ -466,7 +471,12 @@ def _dispatch(
         vcov = kwargs.pop("vcov", None)
         small = kwargs.pop("small", True)
 
-        from ..regression.iv import _apply_small, _iv_absorb_run, _normalise_absorb
+        from ..regression.iv import (
+            _apply_crit_dist,
+            _apply_small,
+            _iv_absorb_run,
+            _normalise_absorb,
+        )
 
         absorb_terms = _normalise_absorb(absorb)
         if vce is not None or vcov is not None:
@@ -500,6 +510,7 @@ def _dispatch(
                     model.fit(robust="nonrobust", cluster=cluster)
                     _attach_augmented_diagnostics(model, result)
                 return _iv_provenance(result, formula, data, canon, cluster, kwargs)
+        crit_dist = kwargs.pop("crit_dist", None)
         if absorb_terms:
             result, model, _pre = _iv_absorb_run(
                 formula=formula,
@@ -520,6 +531,7 @@ def _dispatch(
             )
             result = model.fit(robust=robust, cluster=cluster, **kwargs)
         _apply_small(result, small, canon, bool(absorb_terms))
+        _apply_crit_dist(result, crit_dist, small)
         if augmented_diagnostics:
             _attach_augmented_diagnostics(model, result)
         return _iv_provenance(result, formula, data, canon, cluster, kwargs)

@@ -15,6 +15,7 @@
 *
 * Run: cd tests/reference_parity/_fixtures && stata-mp -b do _generate_pscore_Stata.do
 version 18
+set processors 1
 clear all
 set more off
 set type double
@@ -121,7 +122,20 @@ forvalues k = 1/`K' {
             local first 0
         }
     }
-    file write `fh' "]}"
+    * the same model refitted by Stata's own command to machine precision:
+    * pscore runs it at the default tolerance, which leaves the standard
+    * errors at the last-but-one iterate
+    local cmd = cond(strpos("`s`k''", "logit"), "logit", "probit")
+    qui `cmd' treat `x`k'', tolerance(1e-13) ltolerance(0) nrtolerance(1e-13)
+    matrix V = e(V)
+    file write `fh' `"], "se_converged": {"'
+    local j = 0
+    foreach nm of local names {
+        local ++j
+        if `j' > 1 file write `fh' ", "
+        file write `fh' `""`nm'": "' %23.16e (sqrt(V[`j',`j']))
+    }
+    file write `fh' "}}"
 }
 file write `fh' _n "}" _n
 file close `fh'

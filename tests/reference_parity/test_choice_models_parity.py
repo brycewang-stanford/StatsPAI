@@ -66,28 +66,25 @@ def test_hevlogit_matches_mlogit_heterosc(choice):
         alt="alt",
         case_vars=["income"],
         n_points=40,
+        vce="opg",
     )
     order = [
         "b:Intercept", "c:Intercept", "d:Intercept", "price", "time",
         "b:income", "c:income", "d:income", "scale:b", "scale:c", "scale:d",
     ]  # fmt: skip
     # mlogit's BFGS stops with a scaled gradient of 5e-13
-    np.testing.assert_allclose(fit.params[order], _vec("hev.b", 11), rtol=1e-5)
+    np.testing.assert_allclose(fit.params[order], _vec("hev.b", 11), rtol=1e-6)
     np.testing.assert_allclose(fit.model_info["ll"], R["hev.ll"], rtol=1e-12)
     # vcov() of mlogit(heterosc = TRUE) is the inverse outer product of the
     # scores; StatsPAI's default is the observed information
-    from statspai.regression._choice_data import prepare_choice
-    from statspai.regression._hev_likelihood import HevProblem, hev_derivatives
+    np.testing.assert_allclose(fit.std_errors[order], _vec("hev.se", 11), rtol=1e-6)
 
-    cd = prepare_choice(
-        choice, "choice", ["price", "time"], "case", "alt", ["income"], None, True,
-        None, "test",
-    )  # fmt: skip
-    _, S, _ = hev_derivatives(
-        fit.params.to_numpy(), HevProblem(cd.X, cd.present, cd.chosen, [1, 2, 3], 40)
-    )
-    opg = pd.Series(np.sqrt(np.diag(np.linalg.inv(S.T @ S))), index=fit.params.index)
-    np.testing.assert_allclose(opg[order], _vec("hev.se", 11), rtol=1e-5)
+
+def test_hevlogit_opg_is_refused_with_clusters(choice):
+    with pytest.raises(sp.MethodIncompatibility, match="opg"):
+        sp.hevlogit(
+            "choice ~ price", choice, group="case", alt="alt", vce="opg", cluster="case"
+        )
 
 
 # --------------------------------------------------------- mixed distributions
@@ -230,5 +227,5 @@ def test_score_test_of_correlation_after_mixlogit_matches_mlogit(mixed, panel):
     # the statistic is small and quadratic in a score of order 1e-2, so the
     # 1e-7 the two optimisers differ by shows up magnified
     np.testing.assert_allclose(
-        test["statistic"], R[f"score.mixed_cor_panel{panel}"], rtol=1e-5
+        test["statistic"], R[f"score.mixed_cor_panel{panel}"], rtol=1e-6
     )

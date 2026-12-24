@@ -16,13 +16,13 @@
   "status": "aligned",
   "reference": "Stata SSC xtkr",
   "reference_versions": {"stata": "18"},
-  "tolerance": "coefficients 1e-9 relative with set type double; standard errors up to one scalar common to all coefficients (0.998 to 1.007), checked to be common to 1e-8",
+  "tolerance": "coefficients 1e-9 relative with set type double; standard errors 1e-9 rel after xtkr's scalar, the mean of the squared filtered residuals over their variance (0.998 to 1.007)",
   "sides": ["py", "Stata"],
   "test": [
    "tests/reference_parity/test_keane_runkle_parity.py",
    "tests/reference_parity/_fixtures/xtkr_stata.txt"
   ],
-  "note": "The scalar of xtkr's standard errors is not located; a simulation in tests/test_keane_runkle.py and the report back ours. xtkr refuses unbalanced panels, so those rest on simulation."
+  "note": "xtkr multiplies its standard errors by that scalar; a simulation in tests/test_keane_runkle.py backs ours. xtkr refuses unbalanced panels, so those rest on simulation."
  },
  "panel_system": {
   "status": "aligned",

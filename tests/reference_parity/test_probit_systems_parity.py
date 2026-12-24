@@ -89,9 +89,9 @@ def test_independent_mprobit_matches_stata_mprobit(long, tag, options):
     fit = _mprobit(long, start=start, **options)
     # Stata's rule has 64 points in one dimension, ours 24 in two
     np.testing.assert_allclose(fit.model_info["ll"], V[f"mprobit.{tag}.ll"], rtol=1e-8)
-    np.testing.assert_allclose(fit.params, start, rtol=0, atol=1e-5)
+    np.testing.assert_allclose(fit.params, start, rtol=0, atol=1e-6)
     np.testing.assert_allclose(
-        fit.std_errors, _stata(f"mprobit.{tag}", "se"), rtol=1e-5
+        fit.std_errors, _stata(f"mprobit.{tag}", "se"), rtol=1e-6
     )
 
 
@@ -160,7 +160,7 @@ def test_two_equations_match_biprobit(mvp, tag, options):
     for stat, got in (("b", fit.params), ("se", fit.std_errors)):
         # the quadrature of the second equation is good to about 1e-7
         ref = _constants_first(_stata(tag, stat), (2, 3))
-        np.testing.assert_allclose(got, ref, rtol=1e-5)
+        np.testing.assert_allclose(got, ref, rtol=1e-6)
 
 
 @pytest.mark.parametrize("tag, options", VCE)
@@ -172,7 +172,7 @@ def test_three_equations_on_the_same_draws_match_ml_with_mvnp(mvp, tag, options)
     se = _constants_first(_stata(tag, "se"), (2, 3, 2))
     # Stata's ml lf has numerical derivatives; ours are closed form
     np.testing.assert_allclose(fit.params, b, rtol=1e-6)
-    np.testing.assert_allclose(fit.std_errors, se, rtol=1e-5)
+    np.testing.assert_allclose(fit.std_errors, se, rtol=1e-6)
 
 
 def test_default_fit_within_simulation_error_of_mvprobit(mvp):

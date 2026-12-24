@@ -27,6 +27,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 _HERE = pathlib.Path(__file__).parent
 REF = json.loads(
     (_HERE / "_fixtures" / "cs_balance_full_R.json").read_text(encoding="utf-8")

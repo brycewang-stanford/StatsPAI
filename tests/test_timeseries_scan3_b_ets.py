@@ -640,10 +640,16 @@ class TestSimpleForecast:
         assert fit.sigma == pytest.approx(sigma)
         fc = fit.forecast(3, level=95)
         np.testing.assert_allclose(fc["forecast"], y.mean())
+        sd = sigma * np.sqrt(1 + 1 / n)
         np.testing.assert_allclose(
-            fc["upper_95"] - fc["forecast"],
-            stats.norm.ppf(0.975) * sigma * np.sqrt(1 + 1 / n),
+            fc["upper_95"] - fc["forecast"], stats.t.ppf(0.975, n - 1) * sd
         )
+        old = fit.forecast(3, level=95, dist="normal")
+        np.testing.assert_allclose(
+            old["upper_95"] - old["forecast"], stats.norm.ppf(0.975) * sd
+        )
+        with pytest.raises(sp.MethodIncompatibility):
+            fit.forecast(3, dist="t", bootstrap=True)
 
     def test_naive(self):
         y = _series()

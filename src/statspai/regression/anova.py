@@ -14,8 +14,9 @@ model's residual mean square:
   other terms, with every factor coded as sum-to-zero effects, so that a main
   effect is the average over the levels of the factors it interacts with.
 
-The degrees of freedom of a term are the rank it adds, so empty cells and
-collinear columns are handled the way Stata does.
+The degrees of freedom of a type I or II term are the rank it adds. With empty
+cells the type III hypotheses are built directly (:mod:`._anova_type3`), as
+Stata does.
 
 ``anova(m1, m2, ...)`` compares fitted models instead
 (:mod:`._anova_models`).
@@ -67,6 +68,17 @@ def _rhs(terms: Sequence[Any], recode: Any) -> str:
         parts.append(":".join(recode(f.code) for f in t.factors))
     has_int = any(not t.factors for t in terms)
     return ("1" if has_int else "0") + "".join(f" + {p}" for p in parts)
+
+
+def _used_rows(frame: pd.DataFrame, formula: str, env: Any) -> pd.DataFrame:
+    """The rows the design keeps, whatever the index of ``frame``."""
+    import patsy
+
+    plain = frame.reset_index(drop=True)
+    y_df, _ = patsy.dmatrices(
+        formula, plain, eval_env=env, NA_action="drop", return_type="dataframe"
+    )
+    return plain.loc[y_df.index]
 
 
 def _rss_rank(X: np.ndarray, y: np.ndarray) -> Tuple[float, int]:
@@ -239,10 +251,30 @@ def anova(
     against every term that does not contain it (``a`` is tested without
     ``a:b``). Type III tests each term against all other terms with the
     factors coded as sum-to-zero effects (``C(a, Sum)``), whatever contrasts
-    the formula names; continuous variables enter as given. The F statistic
+    the formula names; continuous variables enter as given. When a cell of an
+    interaction has no observations, the hypotheses of the type III tests are
+    the estimable functions of the term that are orthogonal to those of the
+    terms containing it, which is what Stata's ``anova`` and SAS test;
+    ``car::Anova(type = 3)`` stops in that case. When a term adds
+    nothing to the terms written before it (``2x`` after ``x``, a coarser
+    grouping after a finer one), types I and III keep the earlier terms and
+    give it ``df = 0``, as Stata's ``anova`` and, for type I, R's; type II
+    follows ``car::Anova(type = 2)``, where neither ``x`` nor ``2x`` adds
+    anything to the other and both have ``df = 0``. A term that repeats only
+    a part of a later one (a coarser grouping before a finer one) has
+    ``df = 0`` in types II and III; Stata tests it against an arbitrary
+    level of the later factor. The F statistic
     of every row uses the full model's residual mean square. Without
     interactions types II and III coincide and each row equals the joint
     test of the term's coefficients (Stata ``testparm``).
+
+    .. versionchanged:: 1.62.0
+        With an empty cell the type III rows of the factors inside the
+        interaction had too few degrees of freedom (possibly 0, without a
+        test) and a sum of squares that depended on the coding.
+
+    .. versionchanged:: 1.62.0
+        Type III gave both of two collinear terms ``df = 0``.
 
     In a comparison the F statistics of all rows share one denominator, the
     residual mean square (or dispersion) of the model with the fewest
@@ -363,6 +395,30 @@ def anova(
         key=lambda i: position[built_terms[i]],
     )
     int_idx = [i for i, t in enumerate(built_terms) if not t.factors]
+    type3: Dict[int, Tuple[float, int]] = {}
+    present = list(range(len(built_terms)))
+    if typ == 3 and rank_full < X.shape[1]:
+        # a term that adds nothing to the terms before it is left out, so that
+        # these keep their tests; a margin of an earlier interaction stays
+        # (Stata's anova does both)
+        before, rank_before = list(int_idx), _rss_rank(cols(int_idx), y)[1]
+        for i in term_idx:
+            rank_with = _rss_rank(cols(before + [i]), y)[1]
+            margin = any(fsets[i] < fsets[j] for j in before)
+            if rank_with > rank_before or margin:
+                before.append(i)
+                rank_before = rank_with
+        present = sorted(before)
+    if typ == 3 and rank_full < cols(present).shape[1]:
+        from ._anova_type3 import full_dummy_blocks, type3_sums
+
+        used = _used_rows(frame, fit_formula, env)
+        blocks, cats, nums = full_dummy_blocks(
+            [built_terms[i] for i in present], used, env
+        )
+        if weights is not None:
+            blocks = [b * sw[:, None] for b in blocks]
+        type3 = dict(zip(present, type3_sums(blocks, cats, nums, y)))
     rows: List[Dict[str, Any]] = []
     for pos, i in enumerate(term_idx):
         if typ == 1:
@@ -370,11 +426,14 @@ def anova(
         elif typ == 2:
             base = int_idx + [j for j in term_idx if j != i and not fsets[i] < fsets[j]]
         else:
-            base = [j for j in range(len(built_terms)) if j != i]
-        rss0, r0 = _rss_rank(cols(base), y)
-        rss1, r1 = _rss_rank(cols(base + [i]), y)
-        df_t = r1 - r0
-        ss = max(rss0 - rss1, 0.0)
+            base = [j for j in present if j != i]
+        if i in type3:
+            ss, df_t = type3[i]
+        else:
+            rss0, r0 = _rss_rank(cols(base), y)
+            rss1, r1 = _rss_rank(cols(base + [i]), y)
+            df_t = r1 - r0
+            ss = max(rss0 - rss1, 0.0)
         F = (ss / df_t) / mse if df_t > 0 else np.nan
         rows.append(
             {

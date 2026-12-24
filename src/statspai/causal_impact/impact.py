@@ -58,6 +58,7 @@ def causal_impact(
     niter: int = 1000,
     burnin: Optional[int] = None,
     prior_level_sd: float = 0.01,
+    season_duration: int = 1,
 ) -> CausalResult:
     """
     Estimate the causal impact of an intervention on a time series.
@@ -83,9 +84,11 @@ def causal_impact(
         Level of the intervals: posterior (``bsts``) or frequentist
         prediction intervals (``plugin``).
     n_seasons : int, optional
-        Accepted for API compatibility but not used by either method: there
-        is no seasonal component (``CausalImpact``'s ``nseasons`` is not
-        implemented); a value > 1 warns.
+        ``bsts`` only: number of seasons in a cycle, 7 for a weekly pattern in
+        daily data (``CausalImpact`` ``nseasons``). Default none. The
+        seasonal pattern sums to zero over a cycle and may drift; its
+        posterior mean is ``detail['season']``. ``plugin`` has no seasonal
+        component and warns.
     weights : None
         Not supported, and refused with ``MethodIncompatibility`` rather
         than ignored: the data are one series, one row per period, so
@@ -122,6 +125,11 @@ def causal_impact(
         local-level innovations, in units of the pre-period standard
         deviation of ``y`` (``CausalImpact`` ``prior.level.sd``); 0.1
         lets the counterfactual drift more.
+    season_duration : int, default 1
+        ``bsts`` only: number of periods each season lasts, e.g. 24 with
+        ``n_seasons=7`` for a day-of-week pattern in hourly data
+        (``CausalImpact`` ``season.duration``). The first row starts a
+        season.
 
     Returns
     -------
@@ -155,6 +163,12 @@ def causal_impact(
     Posterior equivalence with R ``bsts`` and Stata ``causalimpact`` is
     checked by 20 seeds per side (T3), not digit by digit.
 
+    ``n_seasons`` adds the seasonal state of ``bsts::AddSeasonal`` with the
+    default priors of the object R builds. Its sd ``sigma_season`` mixes
+    slowly: raise ``niter`` when it is itself of interest.
+    ``CausalImpact``'s ``dynamic.regression`` (time-varying coefficients) is
+    not implemented.
+
     For ``method="plugin"``: ``estimate`` is the average post-period effect
     and ``se`` the standard
     deviation of the error of the forecast actually made,
@@ -169,7 +183,8 @@ def causal_impact(
     simulates the studentised forecast error with the covariance re-fitted
     on every draw. ``model_info['crit']`` is the larger of that quantile
     and the t quantile, and the p-value the larger of the bootstrap share
-    and the t p-value, so the interval is never shorter than the t one. The t quantile alone covered 89.5% for a nominal 95% at
+    and the t p-value, so the interval is never shorter than the
+    t one. The t quantile alone covered 89.5% for a nominal 95% at
     n_pre = 40, rho = 0.9 (see ``tests/reference_parity/
     test_causal_impact_uncertainty.py`` for the calibrated figures); the
     pointwise bands in ``detail`` keep the t quantile. Until 2026-10-19 the SE took all
@@ -177,6 +192,10 @@ def causal_impact(
     number is kept as ``model_info['se_avg_conditional']``. The
     ``detail`` column ``effect_se`` carries the pointwise version
     (``predicted_se`` stays the filter's conditional one-step value).
+
+    .. versionchanged:: 1.62.0
+        ``n_seasons`` adds the seasonal component of ``CausalImpact`` (it was
+        ignored with a warning), with ``season_duration``.
 
     .. versionchanged:: 1.62.0
         ``method="bsts"``, the model of R ``CausalImpact``, is the default
@@ -255,6 +274,7 @@ def causal_impact(
         niter=niter,
         burnin=burnin,
         prior_level_sd=prior_level_sd,
+        season_duration=season_duration,
     )
     _result = estimator.fit()
     try:
@@ -276,6 +296,7 @@ def causal_impact(
                 "niter": niter,
                 "burnin": burnin,
                 "prior_level_sd": prior_level_sd,
+                "season_duration": season_duration,
             },
             data=data,
             overwrite=False,
@@ -312,7 +333,7 @@ class CausalImpactEstimator:
     alpha : float, default 0.05
         Level of the intervals.
     n_seasons : int, optional
-        Not used (no seasonal component); a value > 1 warns.
+        ``bsts`` only: seasons per cycle (see :func:`causal_impact`).
     n_boot : int, default 199
         ``plugin`` only: bootstrap draws per pass for the critical value;
         0 for the t quantile (see :func:`causal_impact`).
@@ -328,6 +349,8 @@ class CausalImpactEstimator:
     prior_level_sd : float, default 0.01
         ``bsts`` only: prior guess of the local-level innovation sd, in
         pre-period sds of ``y``.
+    season_duration : int, default 1
+        ``bsts`` only: periods per season.
 
     Examples
     --------
@@ -367,6 +390,7 @@ class CausalImpactEstimator:
         niter: int = 1000,
         burnin: Optional[int] = None,
         prior_level_sd: float = 0.01,
+        season_duration: int = 1,
     ) -> None:
         if method not in ("bsts", "plugin"):
             raise MethodIncompatibility(
@@ -398,14 +422,36 @@ class CausalImpactEstimator:
         self.intervention_time = intervention_time
         self.covariates = covariates or []
         self.alpha = alpha
-        self.n_seasons = n_seasons
-        if n_seasons is not None and int(n_seasons) > 1:
+        for name, value in (
+            ("n_seasons", 1 if n_seasons is None else n_seasons),
+            ("season_duration", season_duration),
+        ):
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, np.integer))
+                or value < 1
+            ):
+                raise MethodIncompatibility(
+                    f"causal_impact: {name} must be a positive integer, got "
+                    f"{value!r}.",
+                    recovery_hint="n_seasons=7 for a weekly pattern in daily data; "
+                    "season_duration=1 unless a season lasts several rows.",
+                )
+        self.n_seasons = 1 if n_seasons is None else int(n_seasons)
+        self.season_duration = int(season_duration)
+        if self.season_duration > 1 and self.n_seasons == 1:
+            raise MethodIncompatibility(
+                f"causal_impact: season_duration={season_duration} needs n_seasons=.",
+                recovery_hint="Give the number of seasons, e.g. n_seasons=7.",
+            )
+        if method == "plugin" and self.n_seasons > 1:
             # Fail loudly: the argument used to be accepted and silently
             # ignored.
             warnings.warn(
-                f"causal_impact: n_seasons={n_seasons} is ignored -- the "
-                "model has no seasonal component. Deseasonalise the series "
-                "or include seasonal dummies / control series as covariates.",
+                f"causal_impact: n_seasons={n_seasons} is ignored -- the plugin "
+                "model has no seasonal component. Use method='bsts', "
+                "deseasonalise the series or include seasonal dummies as "
+                "covariates.",
                 UserWarning,
                 stacklevel=3,
             )
@@ -507,6 +553,14 @@ class CausalImpactEstimator:
         if self.n_post < 1:
             raise ValueError("Need at least 1 post-intervention period")
 
+        cycle = self.n_seasons * self.season_duration
+        if self.method == "bsts" and self.n_seasons > 1 and self.n_pre < cycle:
+            raise MethodIncompatibility(
+                f"causal_impact: {self.n_pre} pre-intervention periods do not "
+                f"cover one cycle of {cycle} (n_seasons * season_duration), so "
+                "some seasons are never observed before the intervention.",
+                recovery_hint="Use a shorter cycle or a longer pre-period.",
+            )
         if self.method == "bsts" and not np.std(self.Y[self.pre_mask]) > 0:
             raise MethodIncompatibility(
                 "sp.causal_impact: the outcome is constant over the pre-period, "

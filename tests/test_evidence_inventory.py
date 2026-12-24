@@ -80,10 +80,12 @@ def test_counts_agree_with_direct_queries(built):
     # x 2 aggregations x 2 share conventions x 3 window rules
     # x 3 critical-value distributions (normal, t(N-K), t(G-1))
     assert sa["cells"] == 108
-    # intervals: never-treated, event-time aggregation, 'report', both
-    # share conventions x the two t's (tests/reference_parity/
-    # test_es_crit_parity.py); the normal default has no reference.
-    assert sa["by_output"]["interval"]["reference"] == 4
+    # intervals with the t(G-1) limits of fixest. 'report': never treated by
+    # event time (2 share conventions) and as fixest's ATT (fixed shares), the
+    # other two control groups (2 x 2 aggregations x 2 shares). 'bin': one.
+    # 'reference': 2 control groups x 2 x 2. Then t(N-K) for the first pair.
+    # The normal default has no reference.
+    assert sa["by_output"]["interval"]["reference"] == (2 + 1 + 8) + 1 + 8 + 2
 
     forest = built["functions"]["causal_forest"]
     # A forest is never a same-byte reference: T3 / S / B only.
@@ -98,11 +100,12 @@ def test_no_function_is_fully_covered_on_its_whole_grid(built):
         for name, inv in built["functions"].items()
         if inv["overall"].get("covered", 0) == inv["cells"]
     }
-    # Estimate and SE are compared for every covariance option of these four
-    # (one or two dimensions); their intervals still are not under hc0 / hc1.
+    # Estimate, SE and interval are compared for every covariance option of
+    # these four, whose maps have one or two dimensions.
     assert full == {"biprobit", "ologit", "oprobit", "zip_model"}
     for name in full:
-        assert built["functions"][name]["by_output"]["interval"]["not_covered"] > 0
+        assert built["functions"][name]["cells"] <= 10
+        assert set(built["functions"][name]["by_output"]["interval"]) == {"reference"}
     assert len(built["functions"]) >= 14
 
 

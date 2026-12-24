@@ -251,3 +251,66 @@ def tail_mean(dist: str, alpha: float, theta: np.ndarray) -> float:
     else:
         val, _err = integrate.quad(integrand, -np.inf, q, limit=200)
     return float(val / tail)
+
+
+# ---------------------------------------------------------------------------
+# Hessian of a density with a kink
+# ---------------------------------------------------------------------------
+
+
+def kink(dist: str, theta: Any) -> Any:
+    """Where the log density of ``dist`` is not smooth (complex-safe)."""
+    if dist in ("ged", "vg"):
+        return theta[0]
+    mean, sd, nu, xi = theta
+    mu, sigma = _skew_moments(_BASES[dist][1](nu), xi)
+    return mean - sd * mu / sigma
+
+
+def kinked_hessian(
+    dist: str,
+    f: Callable[[Any], Any],
+    x: np.ndarray,
+    theta: np.ndarray,
+    H: np.ndarray,
+) -> np.ndarray:
+    """``H`` with the derivatives that move the kink taken on one side of it.
+
+    The skewed laws, ``ged`` and ``vg`` have a second (or a higher)
+    derivative that jumps or diverges at the kink. A common difference step
+    carries it across the nearest observations. Here the step of each
+    observation stays below a hundredth of its distance to the kink. ``f``
+    maps the parameters, which may hold one value per observation, to the
+    log densities.
+    """
+    k = theta.size
+    eps = 1e-30
+    at = float(np.real(kink(dist, theta)))
+    away = np.abs(x - at)
+    away = np.where(away > 0, away, np.inf)
+    out = np.array(H, dtype=float)
+    for j in range(k):
+        tc = theta.astype(complex)
+        tc[j] += 1j * eps
+        moves = abs(float(np.imag(kink(dist, tc)))) / eps
+        if not moves > 1e-8:
+            continue
+        # 1e-3 standard errors, with the information of the smooth formula
+        base = 1e-3 / np.sqrt(max(-H[j, j], 1e-300))
+        step = np.minimum(base, away / (100.0 * moves))
+        diffs = []
+        for h in (step, 2.0 * step):
+            col = np.empty(k)
+            for m in range(k):
+                side = []
+                for sign in (1.0, -1.0):
+                    vec = [complex(v) for v in theta]
+                    vec[m] += 1j * eps
+                    vec[j] = vec[j] + sign * h
+                    side.append(np.imag(f(vec)) / eps)
+                col[m] = float(np.sum((side[0] - side[1]) / (2.0 * h)))
+            diffs.append(col)
+        column = (4.0 * diffs[0] - diffs[1]) / 3.0
+        out[:, j] = column
+        out[j, :] = column
+    return out

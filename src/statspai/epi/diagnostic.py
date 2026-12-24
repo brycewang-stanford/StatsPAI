@@ -678,6 +678,7 @@ def cohen_kappa(
     *,
     weights: str = "unweighted",
     alpha: float = 0.05,
+    test_se: str = "asymptotic",
 ) -> KappaResult:
     """Cohen's (1960) kappa for two raters.
 
@@ -688,6 +689,14 @@ def cohen_kappa(
     weights : {"unweighted", "linear", "quadratic"}
         Weighting scheme for disagreements across an ordered category
         scale.  "unweighted" recovers the classic Cohen kappa.
+    alpha : float, default 0.05
+        One minus the level of the interval.
+    test_se : {"asymptotic", "null"}, default "asymptotic"
+        Standard error behind ``z`` and ``p_value``. ``"asymptotic"``: the
+        one reported as ``se``. ``"null"``: the standard error under the
+        hypothesis that kappa is zero, as Stata ``kap`` and R
+        ``irr::kappa2``. ``se`` and the interval do not change. The p-value
+        is two-sided; Stata prints the one-sided one.
 
     Examples
     --------
@@ -708,6 +717,8 @@ def cohen_kappa(
     ----------
     [@cohen1960coefficient]
     """
+    if test_se not in ("asymptotic", "null"):
+        raise ValueError(f"test_se must be 'asymptotic' or 'null'; got {test_se!r}.")
     a = np.asarray(rater_a)
     b = np.asarray(rater_b)
     if a.shape != b.shape:
@@ -771,7 +782,15 @@ def cohen_kappa(
 
     z_crit = float(stats.norm.ppf(1 - alpha / 2))
     ci = (kappa - z_crit * se, kappa + z_crit * se)
-    z = kappa / se if se > 0 else 0.0
+    se_test = se
+    if test_se == "null" and pe < 1:
+        # Fleiss, Cohen & Everitt (1969) at kappa = 0
+        v = 1.0 - w
+        v_row, v_col = v @ marg_b / n, marg_a @ v / n
+        spread = (v - v_row[:, None] - v_col[None, :]) ** 2
+        var0 = float(marg_a @ spread @ marg_b) / n**2 - pe**2
+        se_test = float(np.sqrt(max(var0, 0.0) / n) / (1 - pe))
+    z = kappa / se_test if se_test > 0 else 0.0
     p = float(2 * stats.norm.sf(abs(z)))
 
     return KappaResult(

@@ -20,7 +20,9 @@ seed0 <- as.integer(Sys.getenv("CI_BSTS_SEED0", "1000"))
 seeds <- seed0 + 100000 * (1:K)
 niter <- as.integer(Sys.getenv("CI_BSTS_NITER", "10000"))
 tag <- Sys.getenv("CI_BSTS_TAG", "")
-t0 <- c(ll = 61, reg2 = 71, ss6 = 71)
+t0 <- c(ll = 61, reg2 = 71, ss6 = 71, sea7 = 85, sea4d3 = 73)
+# nseasons, season.duration (added 2026-12-24)
+season <- list(sea7 = c(7, 1), sea4d3 = c(4, 3))
 ns <- asNamespace("CausalImpact")
 
 rd <- function(case) {
@@ -30,7 +32,7 @@ rd <- function(case) {
 periods <- function(case, data) list(pre = c(1, t0[[case]] - 1),
                                      post = c(t0[[case]], nrow(data)))
 
-# CausalImpact:::RunWithData + ConstructModel (static regression, no season)
+# CausalImpact:::RunWithData + ConstructModel (static regression)
 # with bsts's seed as an argument.
 Fit <- function(case, seed, niter) {
   data <- rd(case); pp <- periods(case, data)
@@ -43,6 +45,9 @@ Fit <- function(case, seed, niter) {
   sd.prior <- SdPrior(sigma.guess = 0.01 * sdy, upper.limit = sdy,
                       sample.size = ns$kLocalLevelPriorSampleSize)
   ss <- AddLocalLevel(list(), y, sigma.prior = sd.prior)
+  if (!is.null(season[[case]]))
+    ss <- AddSeasonal(ss, y, nseasons = season[[case]][1],
+                      season.duration = season[[case]][2])
   if (ncol(dm) == 1) {
     m <- bsts(y, state.specification = ss, niter = niter, seed = seed, ping = 0,
               model.options = BstsOptions(save.prediction.errors = TRUE),
@@ -77,6 +82,11 @@ Quantities <- function(case, f) {
     nm <- sub(".", "_", k, fixed = TRUE)
     mean[nm] <- mean(v); sd[nm] <- sd(v)
   }
+  g <- grep("^sigma.seasonal", names(m))
+  if (length(g)) {
+    v <- m[[g]][-seq_len(burn)]
+    mean["sigma_season"] <- mean(v); sd["sigma_season"] <- sd(v)
+  }
   if (!is.null(m$coefficients)) {
     b <- m$coefficients[-seq_len(burn), -1, drop = FALSE]
     for (j in colnames(b)) {
@@ -99,10 +109,15 @@ out <- function(x, name)
                     na = "null"), file.path(here, name))
 
 # ---- the rebuilt call is CausalImpact() at seed 1 -----------------------------
-for (case in names(t0)) {
+# (the seasonal cases first: bsts draws for the prior slots from R's own
+# stream, so the last case sets the state the pins below start from, and the
+# pins of the cases without a season stay those of 2026-12-22)
+for (case in c(names(season), setdiff(names(t0), names(season)))) {
   data <- rd(case); pp <- periods(case, data)
   set.seed(7); ref <- CausalImpact(data, pp$pre, pp$post,
-                                   model.args = list(niter = 300))
+                                   model.args = c(list(niter = 300),
+    if (!is.null(season[[case]])) list(nseasons = season[[case]][1],
+                                       season.duration = season[[case]][2])))
   set.seed(7); f <- Fit(case, 1L, 300L)
   stopifnot(identical(ref$summary, f$inf$summary),
             identical(ref$model$bsts.model$sigma.obs, f$model$sigma.obs))
@@ -111,8 +126,8 @@ cat("rebuilt call identical to CausalImpact()\n")
 
 # ---- deterministic pieces ----------------------------------------------------
 if ("pins" %in% want) {
-  pins <- list(versions = versions)
-  for (case in names(t0)) {
+  pins <- season_pins <- list(versions = versions)
+  for (case in c(setdiff(names(t0), names(season)), names(season))) {
     f <- Fit(case, 1L, 200L)
     m <- f$model; dm <- f$dm; n0 <- f$pp$pre[2]
     sc <- lapply(seq_len(ncol(f$data)), function(j) {
@@ -126,6 +141,15 @@ if ("pins" %in% want) {
                              sigma = lev$initial.state.prior$sigma),
               loglik = m$log.likelihood, sigma_obs = m$sigma.obs,
               sigma_level = m$sigma.level, burn = SuggestBurn(0.1, m))
+    if (!is.null(season[[case]])) {
+      sea <- m$state.specification[[2]]
+      p$season <- list(guess = sea$sigma.prior$prior.guess,
+                       df = sea$sigma.prior$prior.df,
+                       upper = sea$sigma.prior$upper.limit,
+                       mu = sea$initial.state.prior$mu,
+                       sigma = sea$initial.state.prior$sigma,
+                       draws = m[[grep("^sigma.seasonal", names(m))]])
+    }
     if (is.null(m$prior$siginv)) {
       p$obs_prior <- list(guess = m$prior$prior.guess, df = m$prior$prior.df,
                           upper = m$prior$upper.limit)
@@ -157,9 +181,10 @@ if ("pins" %in% want) {
       p$point_pred_post <- as.numeric(f$inf$series$point.pred[post])
       p$summary <- f$inf$summary
     }
-    pins[[case]] <- p
+    if (is.null(season[[case]])) pins[[case]] <- p else season_pins[[case]] <- p
   }
   out(pins, "ci_bsts_pins_R.json")
+  out(season_pins, "ci_bsts_season_pins_R.json")
   cat("pins done\n")
 }
 
@@ -182,7 +207,7 @@ for (case in intersect(want, names(t0))) {
 # ---- S screen: CausalImpact() itself at its defaults --------------------------
 if ("screen" %in% want) {
   scr <- list(versions = versions)
-  for (case in names(t0)) {
+  for (case in setdiff(names(t0), names(season))) {
     data <- rd(case); pp <- periods(case, data)
     set.seed(1); ci <- CausalImpact(data, pp$pre, pp$post)
     scr[[case]] <- ci$summary

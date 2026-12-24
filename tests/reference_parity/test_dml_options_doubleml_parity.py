@@ -3,7 +3,7 @@
 Track A modules 08 and 71 pin ``sp.dml`` against R DoubleML at five
 folds, one repetition and the default score and propensity processing of
 each model. This file covers the options around those cells, against
-doubleml-for-py 0.11.3 on the same CSV and the same folds
+doubleml-for-py 0.11.5 on the same CSV and the same folds
 (``_fixtures/_generate_dml_options_doubleml.py``):
 
 * ``n_folds`` 2, 3 and 10 for all four models;
@@ -29,6 +29,8 @@ themselves disagree, by 1.8e-3 relative on this sample:
 * Python DoubleML: ``se = (median(theta_r + 1.96 se_r) - theta_med) / 1.96``
 * ``sp.dml``:      ``se^2 = median(se_r^2 + (theta_r - theta_med)^2)``
 
+``se_aggregation='doubleml_r'`` and ``'doubleml_py'`` return the first two.
+
 The R rule adds the squared deviation to the *asymptotic* variance
 ``n se_r^2`` without scaling it, so the sample-splitting term enters with
 weight 1/n; ``sp.dml`` adds it to the variance of the estimate, where
@@ -49,8 +51,11 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
+from sklearn.neighbors import KNeighborsRegressor
 
 from statspai.core._sklearn_compat import logistic_regression
+
+from ._intervals import check_headline
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -109,11 +114,19 @@ def _data() -> pd.DataFrame:
     return pd.read_csv(_FIX / "dml_options_data.csv")
 
 
+def _fold_labels(name: str) -> np.ndarray:
+    if name == "mod4":
+        return np.arange(len(_data())) % 4
+    return _data()[name].to_numpy()
+
+
 @lru_cache(maxsize=None)
-def _fit(key: str):
+def _fit(key: str, se_aggregation: str = "median"):
     ref = _py()[key]
     spec = dict(MODELS[ref["model"]])
     learners = spec.pop("learners")()
+    if ref.get("learner") == "knn":
+        learners = {k: KNeighborsRegressor(n_neighbors=15) for k in learners}
     kw: Dict[str, Any] = dict(model=ref["model"], covariates=COVARIATES, **spec)
     if ref["model"] in ("plr", "irm"):
         kw["score"] = ref["score"]
@@ -124,8 +137,15 @@ def _fit(key: str):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         if ref["n_rep"] > 1:
-            return sp.dml(df, n_folds=5, n_rep=ref["n_rep"], **kw, **learners)
-        folds = df[ref["folds"]].to_numpy()
+            return sp.dml(
+                df,
+                n_folds=5,
+                n_rep=ref["n_rep"],
+                se_aggregation=se_aggregation,
+                **kw,
+                **learners,
+            )
+        folds = _fold_labels(ref["folds"])
         return sp.dml(
             df,
             n_folds=len(np.unique(folds)),
@@ -149,7 +169,7 @@ def test_fixture_covers_the_intended_cells():
         for k in (2, 3, 10):
             assert (model, f"f{k}") in cells, (model, k)
     assert {"plr_po_rep3", "plr_ivtype_rep3", "irm_ate_rep3"} <= set(REPEATED)
-    assert _py()["_meta"]["doubleml_version"] == "0.11.3"
+    assert _py()["_meta"]["doubleml_version"] == "0.11.5"
 
 
 def test_trimming_and_normalisation_move_the_estimate():
@@ -170,7 +190,24 @@ def test_estimate_and_se_match_doubleml(key):
     np.testing.assert_allclose(res.se, ref["se"], rtol=RTOL)
     mi = res.model_info
     assert mi["fold_source"] == "user"
-    assert mi["n_folds"] == int(ref["folds"][1:])
+    assert mi["n_folds"] == len(np.unique(_fold_labels(ref["folds"])))
+
+
+@pytest.mark.parametrize("key", SINGLE)
+def test_p_value_and_limits_match_doubleml(key):
+    """DoubleML's ``summary`` and ``confint``: normal, at 95% and 90%."""
+    ref = _py()[key]
+    check_headline(_fit(key), {"b": ref["theta"], **ref})
+
+
+def test_normalized_iivm_weights_are_normalized_over_the_instrument():
+    """⚠️ correctness fix: ``m = P(Z = 1 | X)`` weights the instrument arms.
+    Through 1.61 the treatment was used, as DoubleML did until 0.11.4 or
+    0.11.5 (0.11.3 gave 0.6264 (0.2549) on this file; 0.11.5 gives 0.9658
+    (0.2001), the unnormalized estimate is 0.97)."""
+    ref = _py()["iivm_normalized_k3"]
+    assert _fit("iivm_normalized_k3").estimate == pytest.approx(ref["theta"], rel=1e-9)
+    assert abs(ref["theta"] - _py()["iivm_k3"]["theta"]) < 0.02
 
 
 @pytest.mark.parametrize("key", REPEATED)
@@ -231,6 +268,24 @@ def test_aggregated_se_is_accounted_for_under_each_rule(key):
         assert _r()[key]["se"] == pytest.approx(rules["r"], rel=1e-12)
         # the two DoubleML ports disagree with each other beyond the budget
         assert abs(_r()[key]["se"] / _py()[key]["se"] - 1) > 1e-4
+
+
+@pytest.mark.parametrize("key", REPEATED)
+def test_se_aggregation_gives_each_ports_standard_error(key):
+    """The switch returns the aggregated SE of either DoubleML."""
+    py = _fit(key, "doubleml_py")
+    np.testing.assert_allclose(py.se, _py()[key]["se"], rtol=RTOL)
+    assert py.estimate == _fit(key).estimate
+    assert py.model_info["se_aggregation"] == "doubleml_py"
+    if key in _r():
+        np.testing.assert_allclose(
+            _fit(key, "doubleml_r").se, _r()[key]["se"], rtol=RTOL
+        )
+
+
+def test_unknown_aggregation_is_refused():
+    with pytest.raises(sp.MethodIncompatibility, match="se_aggregation"):
+        _fit("plr_po_rep3", "mean")
 
 
 def test_repetitions_widen_the_interval_only_through_split_dispersion():

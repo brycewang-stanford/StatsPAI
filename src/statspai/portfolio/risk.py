@@ -9,12 +9,43 @@ import numpy as np
 import pandas as pd
 
 from .._dict_result import DictResult
-from ..exceptions import IdentificationFailure, MethodIncompatibility
+from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from ._inputs import as_vector, read_assets
 from ._scenario_lp import tail_average
 
 RiskMeasure = Literal["sd", "var", "es"]
 RiskMethod = Literal["normal", "modified", "historical"]
+TailRule = Literal["fractional", "strict"]
+
+
+def check_tail_options(fn: str, es_rule: str, type: Any) -> None:
+    """Refuse an unknown tail rule or quantile definition."""
+    if es_rule not in ("fractional", "strict"):
+        raise MethodIncompatibility(
+            f"{fn}: es_rule={es_rule!r} is not supported.",
+            recovery_hint="Use 'fractional' (the worst alpha * T periods) or "
+            "'strict' (the periods beyond the sample quantile).",
+        )
+    if isinstance(type, bool) or type not in range(1, 10):
+        raise MethodIncompatibility(
+            f"{fn}: type={type!r} is not a quantile definition.",
+            recovery_hint="Use an integer from 1 to 9, as in sp.sample_quantile.",
+        )
+
+
+def beyond_quantile(returns: np.ndarray, alpha: float, type: int, fn: str) -> Any:
+    """Which periods have a return strictly below the ``alpha`` sample
+    quantile (Hyndman and Fan's definition ``type``)."""
+    from ..risk.var import sample_quantile
+
+    tail = returns < float(sample_quantile(returns, alpha, type=type))
+    if not tail.any():
+        raise DataInsufficient(
+            f"{fn}: no period lies strictly beyond the {alpha:g} quantile, so "
+            "es_rule='strict' has nothing to average.",
+            recovery_hint="Use es_rule='fractional', a larger alpha, or more periods.",
+        )
+    return tail
 
 
 def concentration(weights: np.ndarray, cov: np.ndarray) -> Tuple[float, float, float]:
@@ -117,6 +148,8 @@ def portfolio_risk(
     alpha: float = 0.05,
     ddof: Optional[int] = None,
     bandwidth: Optional[float] = None,
+    es_rule: TailRule = "fractional",
+    type: int = 7,
 ) -> PortfolioRiskResult:
     """Risk of a portfolio and the contribution of every asset to it.
 
@@ -161,6 +194,17 @@ def portfolio_risk(
         portfolio's VaR (Epanechnikov kernel with this half-width, in return
         units). Default ``2.575 * sd * T**(-1/5)``. The components are then
         rescaled to add up to the VaR.
+    es_rule : {"fractional", "strict"}, default "fractional"
+        Which scenarios the historical ES averages. ``"fractional"``: the
+        worst ``alpha * T``, the one at the edge counted in part.
+        ``"strict"``: those with a portfolio return strictly below its
+        ``alpha`` sample quantile, the rule of R ``PerformanceAnalytics``.
+    type : int, default 7
+        Definition of the sample quantile, 1 to 9 as in
+        :func:`sample_quantile`, for the historical VaR and for
+        ``es_rule="strict"``. With ``es_rule="strict"``, 7 reproduces R
+        ``ES(p, method = "historical")`` of the portfolio's own returns and
+        1 the version with ``portfolio_method = "component"``.
 
     Returns
     -------
@@ -178,9 +222,8 @@ def portfolio_risk(
     sd``) and of R ``PerformanceAnalytics`` with ``portfolio_method =
     "component"`` (its one-series ``VaR(p, method = "gaussian")`` has the
     divisor ``T``, here ``ddof=0``). R's ``method = "historical"`` averages the
-    scenarios strictly beyond the quantile and reports the components of VaR
-    under a different scaling; here the tail is the worst ``alpha * T``
-    scenarios, so that the components add up.
+    scenarios strictly beyond the quantile (``es_rule="strict"``) and reports
+    components of VaR that do not add up to it; here they do.
 
     Examples
     --------
@@ -226,6 +269,21 @@ def portfolio_risk(
             f"{fn}: ddof= applies to the sample covariance, but cov= is given.",
             recovery_hint="Give one of the two.",
         )
+    check_tail_options(fn, es_rule, type)
+    historical_es = method == "historical" and measure == "es"
+    if es_rule != "fractional" and not historical_es:
+        raise MethodIncompatibility(
+            f"{fn}: es_rule= applies to measure='es', method='historical' only.",
+            recovery_hint="Drop it, or ask for the historical ES.",
+        )
+    if type != 7 and not (
+        method == "historical" and (measure == "var" or es_rule == "strict")
+    ):
+        raise MethodIncompatibility(
+            f"{fn}: type= picks the sample quantile, which only the historical VaR "
+            "and es_rule='strict' use.",
+            recovery_hint="Drop it, or use method='historical'.",
+        )
     assets = read_assets(data, mean, cov, fn)
     w = as_vector(weights, assets.names, "weights", fn)
     S = assets.cov
@@ -265,7 +323,13 @@ def portfolio_risk(
     elif method == "modified":
         risk, marginal = _modified(assets.returns, w, measure, a, ddof or 0)
     else:
-        risk, marginal = _historical(assets.returns, w, measure, a, bandwidth)
+        assert assets.returns is not None
+        if es_rule == "strict":
+            tail = beyond_quantile(assets.returns @ w, a, type, fn)
+            marginal = -assets.returns[tail].mean(axis=0)
+            risk = float(w @ marginal)
+        else:
+            risk, marginal = _historical(assets.returns, w, measure, a, bandwidth, type)
     component = w * marginal
     table = pd.DataFrame(
         {
@@ -329,7 +393,12 @@ def _modified(
 
 
 def _historical(
-    X: Any, w: np.ndarray, measure: str, a: float, bandwidth: Optional[float]
+    X: Any,
+    w: np.ndarray,
+    measure: str,
+    a: float,
+    bandwidth: Optional[float],
+    type: int = 7,
 ) -> Tuple[float, Any]:
     loss = -(X @ w)
     T = loss.size
@@ -356,7 +425,11 @@ def _historical(
         )
     from ..risk.var import sample_quantile
 
-    var = float(sample_quantile(loss, 1.0 - a))
+    var = (
+        float(sample_quantile(loss, 1.0 - a))
+        if type == 7
+        else -float(sample_quantile(X @ w, a, type=type))
+    )
     kern = np.maximum(1.0 - ((loss - var) / h) ** 2, 0.0)
     marginal = -(kern @ X) / kern.sum()
     total = float(w @ marginal)

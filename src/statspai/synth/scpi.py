@@ -30,7 +30,7 @@ References
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Literal, Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -529,6 +529,7 @@ def scpi(
     rho: Union[str, float, None] = None,
     rho_max: float = 0.2,
     draws: Optional[np.ndarray] = None,
+    e_quantiles: Literal["restricted", "unrestricted"] = "restricted",
 ) -> CausalResult:
     """Prediction intervals for synthetic control methods.
 
@@ -606,6 +607,14 @@ def scpi(
         Upper bound on the data-driven rho.
     draws : np.ndarray, optional
         Standard normal draws, ``(n_donors, sims)``; overrides ``seed``.
+    e_quantiles : {'restricted', 'unrestricted'}, default 'restricted'
+        Regression quantiles of the out-of-sample error. ``'restricted'``
+        keeps them from crossing, as R's ``scpi`` (``Qtools::rrq``).
+        ``'unrestricted'`` fits each quantile by itself, as Stata's and
+        Python's ``scpi``. They enter the quantile-regression bounds and,
+        through the interquartile range, the variance of the other two.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -657,6 +666,13 @@ def scpi(
             f"e_method must be 'gaussian', 'ls', or 'qreg', got {e_method!r}.",
             recovery_hint="Use e_method='gaussian' (default); all three are "
             "in model_info['bounds'].",
+        )
+    if e_quantiles not in ("restricted", "unrestricted"):
+        raise MethodIncompatibility(
+            "e_quantiles must be 'restricted' or 'unrestricted', got "
+            f"{e_quantiles!r}.",
+            recovery_hint="Use e_quantiles='restricted' (default, R scpi) or "
+            "'unrestricted' (Stata scpi).",
         )
     if int(sims) < 10:
         raise MethodIncompatibility(
@@ -710,7 +726,9 @@ def scpi(
         rho=rho,
         rho_max=rho_max,
         aggregate=True,
+        e_quantiles=e_quantiles,
     )
+    inf["e_quantiles"] = e_quantiles
     return _assemble(sc, est, inf, pi_type, e_method, u_alpha, e_alpha)
 
 
@@ -816,6 +834,7 @@ def _assemble(
         "e_T",
         "e_params",
         "e_order",
+        "e_quantiles",
         "failed_sims",
         "n_slsqp_fallback",
         "sims",

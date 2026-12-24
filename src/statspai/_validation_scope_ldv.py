@@ -236,7 +236,7 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     ("se",),
                     "R glm reports expected-information SEs, Stata and this "
                     "package observed-information; they differ on a "
-                    "non-canonical link (budget 1e-2)",
+                    "non-canonical link; information='expected' reports R's",
                     "sp.probit(formula=...)",
                 ),
                 _Row(
@@ -276,8 +276,8 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     ("se",),
                     "R sandwich::vcovHC builds its bread from glm's expected "
                     "information, this package (like Stata) from the observed "
-                    "one: 2-3% apart on probit; sp.glm(information='expected') "
-                    "reproduces R to 1e-8",
+                    "one: 2-3% apart on probit; information='expected' "
+                    "reports R's",
                     "sp.probit(...)",
                 ),
                 _Row(
@@ -464,7 +464,8 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     },
                     ("se",),
                     "glm.nb's SEs are conditional on the dispersion estimate; "
-                    "this package's (and Stata's) are joint (1.4e-3 apart)",
+                    "this package's (and Stata's) are joint (1.4e-3 apart); "
+                    "information='expected' reports glm.nb's",
                     "sp.nbreg(formula=...)",
                 ),
                 _Row(

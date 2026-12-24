@@ -51,6 +51,22 @@ for (cal in c(0.01, 0.005)) {
 # without replacement; the rows are processed in data order
 res$match_nn1_norepl <- c(fit(replace = FALSE), cmd = "Match(X = ps, replace = FALSE)")
 
+# Match(caliper=) on eleven units: treated units 4, 5 and 6 have no control
+# within the caliper and are dropped. y2 differs from y in unit 4 only, so
+# the estimate is the same number and only the reported SE can move.
+x <- c(1.0, 1.3, 1.5, 9.0, 9.2, 9.9, 1.05, 1.25, 2.6, 2.8, 20)
+tr <- c(1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0)
+y <- c(2, 1, 4, 3, 7, 5, 1, 3, 2, 6, 4)
+y2 <- replace(y, 4, 103)  # treated unit 4 is dropped
+toy <- function(yy) {
+  m <- Matching::Match(Y = yy, Tr = tr, X = x, estimand = "ATT", M = 1L,
+                       distance.tolerance = TOL, sample = TRUE, Var.calc = 1L,
+                       caliper = 0.5 / sd(x))
+  list(est = unname(m$est[1]), se = unname(m$se[1]), dropped = m$index.dropped)
+}
+res$toy_caliper <- list(x = x, tr = tr, y = y, y2 = y2, caliper = 0.5,
+                        fit = toy(y), fit2 = toy(y2))
+
 res$`_meta` <- list(
   matching_version = as.character(packageVersion("Matching")),
   r_version = R.version.string,

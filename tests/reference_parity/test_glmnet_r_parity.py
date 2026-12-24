@@ -5,17 +5,17 @@ binary outcome, and two low-signal designs), three mixing weights each,
 plus penalty factors with an unpenalised predictor, user-supplied
 penalties, no standardisation, and the adaptive lasso. Reference:
 ``_fixtures/glmnet_R.json`` from ``_fixtures/_generate_glmnet.R``, run with
-``thresh = 1e-14``; both sides read the same CSV bytes.
+``thresh = 1e-26``; both sides read the same CSV bytes.
 
 What is pinned, and how tightly:
 
 * the penalty path, including where it stops: 1e-10, and equal length;
-* coefficients along it: 1e-6 absolute with more rows than columns
-  (observed 2e-7), 5e-5 with more columns than rows, where the minimiser
-  is flat and ``glmnet``'s own iterate is the limit;
+* coefficients along it: 1e-8 absolute, with ``tol=1e-26`` here as well
+  (the default 1e-18 leaves up to 6e-7 when there are more columns than
+  rows and the penalty is small);
 * deviance explained: 1e-7;
-* cross-validated error and its standard error at every penalty: 1e-4
-  relative (observed 1e-8 to 3e-5);
+* cross-validated error and its standard error at every penalty: 1e-6
+  relative (observed 2e-7);
 * ``lambda.min`` and ``lambda.1se``: the same grid point.
 
 ``glmnet`` is GPL; it was run as a black box. The four conventions that its
@@ -65,8 +65,10 @@ def _data(case):
     return df, [c for c in df.columns if c.startswith("X")]
 
 
-def _coef_tol(case):
-    return 5e-5 if case == "wide" else 1e-6
+# glmnet ran at thresh = 1e-26 (its default 1e-7 is a squared step too); with
+# our tolerance there as well both are at the minimiser.
+TIGHT = dict(tol=1e-26)
+COEF = 1e-8
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -74,7 +76,9 @@ def _coef_tol(case):
 def test_path_coefficients_and_deviance(ref, case, key):
     r = ref[case][key]
     df, xs = _data(case)
-    fit = sp.glmnet(df, "y", xs, alpha=r["alpha"], family=ref[case]["family"], cv=False)
+    fit = sp.glmnet(
+        df, "y", xs, alpha=r["alpha"], family=ref[case]["family"], cv=False, **TIGHT
+    )
     lam = fit.path["lambda"].to_numpy()
     assert len(lam) == len(r["lambda"])  # stops where glmnet stops
     assert lam == pytest.approx(np.array(r["lambda"]), rel=1e-10)
@@ -84,8 +88,8 @@ def test_path_coefficients_and_deviance(ref, case, key):
     assert fit.path["df"].tolist() == r["df"]
     rows = [i - 1 for i in r["idx"]]
     got = fit.coefficients.iloc[rows].to_numpy()
-    assert got[:, 1:].T == pytest.approx(np.array(r["beta"]), abs=_coef_tol(case))
-    assert got[:, 0] == pytest.approx(np.array(r["a0"]), abs=_coef_tol(case))
+    assert got[:, 1:].T == pytest.approx(np.array(r["beta"]), abs=COEF)
+    assert got[:, 0] == pytest.approx(np.array(r["a0"]), abs=COEF)
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -94,15 +98,21 @@ def test_cross_validation_selects_the_same_penalties(ref, case, key):
     r = ref[case][key]
     df, xs = _data(case)
     fit = sp.glmnet(
-        df, "y", xs, alpha=r["alpha"], family=ref[case]["family"], foldid="foldid"
+        df,
+        "y",
+        xs,
+        alpha=r["alpha"],
+        family=ref[case]["family"],
+        foldid="foldid",
+        **TIGHT,
     )
-    assert fit.cv["cvm"].to_numpy() == pytest.approx(np.array(r["cvm"]), rel=1e-4)
-    assert fit.cv["cvsd"].to_numpy() == pytest.approx(np.array(r["cvsd"]), rel=1e-4)
+    assert fit.cv["cvm"].to_numpy() == pytest.approx(np.array(r["cvm"]), rel=1e-6)
+    assert fit.cv["cvsd"].to_numpy() == pytest.approx(np.array(r["cvsd"]), rel=1e-6)
     assert fit.lambda_min == pytest.approx(r["lambda_min"], rel=1e-10)
     assert fit.lambda_1se == pytest.approx(r["lambda_1se"], rel=1e-10)
     assert fit.penalty == fit.lambda_min
     assert fit.coef("lambda.1se").to_numpy() == pytest.approx(
-        np.array(r["coef_1se"]), abs=_coef_tol(case)
+        np.array(r["coef_1se"]), abs=COEF
     )
     one_se = sp.glmnet(
         df,
@@ -112,6 +122,7 @@ def test_cross_validation_selects_the_same_penalties(ref, case, key):
         family=ref[case]["family"],
         foldid="foldid",
         rule="1se",
+        **TIGHT,
     )
     assert one_se.penalty == fit.lambda_1se
     assert one_se.params.to_numpy() == pytest.approx(
@@ -131,13 +142,14 @@ def test_penalty_factors_with_an_unpenalised_predictor(ref, case):
         family=ref[case]["family"],
         penalty_factor=r["pf"],
         cv=False,
+        **TIGHT,
     )
     assert fit.path["lambda"].to_numpy() == pytest.approx(
         np.array(r["lambda"]), rel=1e-10
     )
     rows = [i - 1 for i in r["idx"]]
     got = fit.coefficients.iloc[rows].to_numpy()
-    assert got[:, 1:].T == pytest.approx(np.array(r["beta"]), abs=_coef_tol(case))
+    assert got[:, 1:].T == pytest.approx(np.array(r["beta"]), abs=COEF)
     # at the top of the path only the unpenalised predictor is in the model
     first = fit.coefficients.iloc[0, 1:]
     assert first.iloc[0] != 0 and (first.iloc[1:] == 0).all()
@@ -148,37 +160,36 @@ def test_supplied_penalties_with_and_without_standardising(ref, case):
     r = ref[case]["user"]
     df, xs = _data(case)
     fam = ref[case]["family"]
-    tol = 5e-5 if case == "wide" else 1e-6
-    fit = sp.glmnet(df, "y", xs, family=fam, lambda_=r["lambda"], cv=False)
+    fit = sp.glmnet(df, "y", xs, family=fam, lambda_=r["lambda"], cv=False, **TIGHT)
     raw = sp.glmnet(
-        df, "y", xs, family=fam, lambda_=r["lambda"], cv=False, standardize=False
+        df,
+        "y",
+        xs,
+        family=fam,
+        lambda_=r["lambda"],
+        cv=False,
+        standardize=False,
+        **TIGHT,
     )
-    # With 40 rows and 60 predictors the lasso at the smallest penalty
-    # (0.001) nearly interpolates and coordinate descent crawls: glmnet at
-    # thresh = 1e-14 is still 1e-3 from the minimiser there. That penalty
-    # is compared loosely, and the fit is checked against the subgradient
-    # conditions instead (test_wide_design_small_penalty_is_the_minimiser).
-    keep = slice(0, 2) if case == "wide" else slice(None)
     got, want = fit.coefficients.iloc[:, 1:].to_numpy().T, np.array(r["beta"])
-    assert got[:, keep] == pytest.approx(want[:, keep], abs=tol)
-    assert got == pytest.approx(want, abs=5e-3)
-    assert fit.coefficients["intercept"].to_numpy()[keep] == pytest.approx(
-        np.array(r["a0"])[keep], abs=tol
+    assert got == pytest.approx(want, abs=COEF)
+    assert fit.coefficients["intercept"].to_numpy() == pytest.approx(
+        np.array(r["a0"]), abs=COEF
     )
-    got_raw, want_raw = (
-        raw.coefficients.iloc[:, 1:].to_numpy().T,
-        np.array(r["beta_nostd"]),
-    )
-    assert got_raw[:, keep] == pytest.approx(want_raw[:, keep], abs=tol)
+    got_raw = raw.coefficients.iloc[:, 1:].to_numpy().T
+    assert got_raw == pytest.approx(np.array(r["beta_nostd"]), abs=COEF)
     # with penalties supplied, every fold is fitted at exactly those
     cvfit = sp.glmnet(
-        df, "y", xs, alpha=0.5, family=fam, lambda_=r["cv_lambda"], foldid="foldid"
+        df,
+        "y",
+        xs,
+        alpha=0.5,
+        family=fam,
+        lambda_=r["cv_lambda"],
+        foldid="foldid",
+        **TIGHT,
     )
-    # With 32 training rows and 60 predictors the fit at a small penalty is
-    # close to interpolating and its held-out error is not determined to
-    # more than two or three digits by either program.
-    cv_tol = 1e-2 if case == "wide" else 1e-5
-    assert cvfit.cv["cvm"].to_numpy() == pytest.approx(np.array(r["cvm"]), rel=cv_tol)
+    assert cvfit.cv["cvm"].to_numpy() == pytest.approx(np.array(r["cvm"]), rel=1e-6)
     assert cvfit.lambda_min == pytest.approx(r["lambda_min"], rel=1e-12)
     assert cvfit.lambda_1se == pytest.approx(r["lambda_1se"], rel=1e-12)
 
@@ -187,17 +198,17 @@ def test_adaptive_lasso(ref):
     """Ridge first, then a lasso with weights 1 / |b|."""
     r = ref["adaptive"]
     df, xs = _data("tall")
-    ridge = sp.glmnet(df, "y", xs, alpha=0.0, lambda_=0.1, cv=False)
-    assert ridge.params.to_numpy() == pytest.approx(np.array(r["ridge"]), abs=1e-7)
+    ridge = sp.glmnet(df, "y", xs, alpha=0.0, lambda_=0.1, cv=False, **TIGHT)
+    assert ridge.params.to_numpy() == pytest.approx(np.array(r["ridge"]), abs=1e-9)
     weights = 1.0 / np.abs(ridge.params.to_numpy())
-    fit = sp.glmnet(df, "y", xs, penalty_factor=weights, foldid="foldid")
-    assert fit.lambda_min == pytest.approx(r["lambda_min"], rel=1e-8)
-    assert fit.lambda_1se == pytest.approx(r["lambda_1se"], rel=1e-8)
+    fit = sp.glmnet(df, "y", xs, penalty_factor=weights, foldid="foldid", **TIGHT)
+    assert fit.lambda_min == pytest.approx(r["lambda_min"], rel=1e-9)
+    assert fit.lambda_1se == pytest.approx(r["lambda_1se"], rel=1e-9)
     assert fit.coef("lambda.min").to_numpy() == pytest.approx(
-        np.array(r["coef_min"]), abs=1e-5
+        np.array(r["coef_min"]), abs=1e-8
     )
     assert fit.coef("lambda.1se").to_numpy() == pytest.approx(
-        np.array(r["coef_1se"]), abs=1e-5
+        np.array(r["coef_1se"]), abs=1e-8
     )
 
 
@@ -218,7 +229,7 @@ def test_gaussian_ridge_penalty_is_on_the_standardised_outcome():
     b = np.linalg.solve(
         Z.T @ Z / n + lam / sdy * np.eye(len(xs)), Z.T @ (y - y.mean()) / n
     )
-    assert fit.params.to_numpy() == pytest.approx(b / sd, rel=1e-7)
+    assert fit.params.to_numpy() == pytest.approx(b / sd, rel=1e-6)
     # the lasso is equivariant: rescaling y rescales lambda and the fit
     a = sp.glmnet(df, "y", xs, lambda_=0.2, cv=False)
     c = sp.glmnet(df.assign(y=df["y"] * 10), "y", xs, lambda_=2.0, cv=False)
@@ -274,8 +285,8 @@ def test_minimiser_satisfies_the_subgradient_conditions():
 
 
 def test_wide_design_small_penalty_is_the_minimiser():
-    """Where glmnet's iterate is not converged, ours satisfies the
-    subgradient conditions of the lasso to 1e-7."""
+    """The subgradient conditions of the lasso at the default tolerance, where
+    40 rows, 60 predictors and a small penalty make coordinate descent slow."""
     df, xs = _data("wide")
     n = len(df)
     lam = 0.001

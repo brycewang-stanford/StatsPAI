@@ -19,6 +19,7 @@ from ..exceptions import (
     MethodIncompatibility,
 )
 from . import _garch_numerics as _gn
+from . import _smooth_derivs as _sd
 from ._nlts_common import CoefMixin, check_int, likelihood_vcov
 
 #: families by code; the code is what the compiled loop sees
@@ -359,6 +360,13 @@ def maximise(
             lambda r: value(full(r)),
             lambda r: terms(full(r)),
             theta[free],
+            scale[free],
+        )
+        r = _sd.polish(
+            guarded,
+            lambda r: value(full(r)),
+            lambda r: terms(full(r)),
+            r,
             scale[free],
         )
         theta = full(r)

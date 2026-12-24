@@ -28,6 +28,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(xtabond=None, xtdpdsys=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 PCA_VARS = ["y", "endog", "x1", "x2", "z1", "z2"]
 

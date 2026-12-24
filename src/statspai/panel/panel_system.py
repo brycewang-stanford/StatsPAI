@@ -194,6 +194,7 @@ def panel_system(
     constraints: Optional[Sequence[str]] = None,
     vce: Literal["nonrobust", "robust"] = "nonrobust",
     alpha: float = 0.05,
+    sigma_u_divisor: Literal["N", "N-1"] = "N",
 ) -> PanelSystemResult:
     """
     Systems of panel equations with error components (SUR, EC3SLS).
@@ -260,6 +261,12 @@ def panel_system(
         GLS variance, or robust to any correlation and heteroskedasticity
         within units (clustered on ``id``).
     alpha : float, default 0.05
+    sigma_u_divisor : {'N', 'N-1'}, default 'N'
+        How a known ``sigma_u`` divided the between sum of squares.
+        ``'N-1'`` converts it to the divisor ``N`` before weighting. Stata
+        ``xtsur`` reports ``e(sigma_u)`` with ``N - 1`` and weights with
+        ``N``: pass ``sigma_e=e(sigma_e)``, ``sigma_u=e(sigma_u)`` and this to
+        get its coefficients. Balanced panels only.
 
     Returns
     -------
@@ -356,6 +363,14 @@ def panel_system(
     if sigma_u is not None and (sigma_e is None or model == "fe"):
         raise MethodIncompatibility(
             f"{_FN}: pass sigma_u= together with sigma_e=, and only for " "model='re'.",
+        )
+    if sigma_u_divisor not in ("N", "N-1") or (
+        sigma_u_divisor == "N-1" and sigma_u is None
+    ):
+        raise MethodIncompatibility(
+            f"{_FN}: sigma_u_divisor must be 'N' or 'N-1', the latter with "
+            f"sigma_u=; got {sigma_u_divisor!r}.",
+            recovery_hint="It says how the sigma_u= you pass was computed.",
         )
     if sigma_e is not None and model == "re" and sigma_u is None:
         raise MethodIncompatibility(
@@ -472,6 +487,13 @@ def panel_system(
     if sigma_e is not None:
         Se = _fixed_sigma(sigma_e, n_eq, "sigma_e")
         Su = _fixed_sigma(sigma_u, n_eq, "sigma_u") if model == "re" else None
+        if Su is not None and sigma_u_divisor == "N-1":
+            if Ti.min() != Ti.max():
+                raise MethodIncompatibility(
+                    f"{_FN}: sigma_u_divisor='N-1' needs a balanced panel.",
+                    recovery_hint="Convert sigma_u= yourself, or estimate it.",
+                )
+            Su = ((Ti[0] * Su + Se) * (N - 1) / N - Se) / Ti[0]
         source = "known"
     elif model == "fe":
         Se, Su = within_covariance(eqs, panel, random_method == "swar"), None

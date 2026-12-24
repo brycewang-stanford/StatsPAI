@@ -142,7 +142,7 @@
       "R": "4.5.2",
       "nnet": "7.3-20"
     },
-    "tolerance": "5e-6 abs on weights, 1e-6 on predictions",
+    "tolerance": "1e-6 rel on weights, 1e-7 on predictions",
     "sides": [
       "py",
       "R"
@@ -180,7 +180,7 @@
       "R": "4.5.2",
       "laGP": "1.5-10"
     },
-    "tolerance": "equal local designs; 1e-6 rel on predictions, 3e-6 on variances, 3e-5 on lengthscale and nugget",
+    "tolerance": "equal local designs; lengthscale, nugget, predictions and variances 1e-6 rel at the maximum of laGP's likelihood (3e-5 as its search stops)",
     "sides": [
       "py",
       "R"

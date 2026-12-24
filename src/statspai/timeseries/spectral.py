@@ -13,7 +13,7 @@ over ``(-pi, pi]`` is the variance: the textbook
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar, Dict, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -892,7 +892,11 @@ class CumulativePeriodogramResult(ResultProtocolMixin):
 
 
 def cumulative_periodogram_test(
-    data: ArrayLike, y: Optional[str] = None, *, alpha: float = 0.05
+    data: ArrayLike,
+    y: Optional[str] = None,
+    *,
+    alpha: float = 0.05,
+    line: Literal["frequency", "ordinate"] = "frequency",
 ) -> CumulativePeriodogramResult:
     """Bartlett's cumulative-periodogram test that a series is white noise.
 
@@ -904,6 +908,11 @@ def cumulative_periodogram_test(
         Column of ``data``.
     alpha : float, default 0.05
         Level of the band reported in ``.band`` and drawn by ``.plot()``.
+    line : {'frequency', 'ordinate'}, default 'frequency'
+        The straight line the curve is compared with. ``'frequency'`` is
+        ``2 k / n`` at the ``k``-th ordinate (Stata ``wntestb``, R
+        ``cpgram``). ``'ordinate'`` is ``(k + 1) / q``, one frequency ahead
+        of it, the line of R ``hwwntest::bartlettB.test``.
 
     Returns
     -------
@@ -951,6 +960,12 @@ def cumulative_periodogram_test(
             f"sp.{who}: alpha={alpha} is not between 0 and 1.",
             recovery_hint="Pass e.g. alpha=0.05.",
         )
+    if line not in ("frequency", "ordinate"):
+        raise MethodIncompatibility(
+            f"sp.{who}: line={line!r} is not 'frequency' or 'ordinate'.",
+            recovery_hint="'frequency' is Stata's wntestb, 'ordinate' R's "
+            "bartlettB.test.",
+        )
     x = _series(data, y, who)
     n = x.size
     if n < 4:
@@ -968,8 +983,9 @@ def cumulative_periodogram_test(
     pg[0] = 0.0
     cumulative = np.cumsum(pg) / pg.sum()
     freq = np.arange(q) / n
-    expected = 2.0 * freq
-    statistic = float(np.sqrt(q) * np.max(np.abs(cumulative - expected)))
+    expected = 2.0 * freq if line == "frequency" else np.arange(1, q + 1) / q
+    # the zero frequency carries nothing: the comparison starts at k = 1
+    statistic = float(np.sqrt(q) * np.max(np.abs(cumulative - expected)[1:]))
     table = pd.DataFrame({"freq": freq, "cumulative": cumulative, "expected": expected})
     return CumulativePeriodogramResult(
         statistic=statistic,

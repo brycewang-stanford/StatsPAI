@@ -24,6 +24,8 @@ import pytest
 from statspai.timeseries import _mswitch_core as core
 from statspai.timeseries.mswitch import mswitch
 
+from ._exact_derivs import hessian
+
 FIX = Path(__file__).parent / "_fixtures"
 DATA = pd.read_csv(FIX / "mswitch.csv")
 REF: Dict[str, Any] = {}
@@ -201,6 +203,32 @@ def test_optimum_matches_stata(key: str) -> None:
         np.testing.assert_allclose(d["estimate"] - z * d["se"], dur[2], rtol=2e-5)
         np.testing.assert_allclose(d["estimate"] + z * d["se"], dur[3], rtol=2e-5)
         assert (got[0] > dur[2]).all()
+
+
+@pytest.mark.parametrize("key", ["mean", "k3", "drlagsw", "ar1", "arsw", "varrob"])
+def test_gap_to_stata_is_its_stopping_point_and_its_derivatives(key: str) -> None:
+    """The log likelihoods agree to 1e-12 at Stata's estimates (first test).
+    With the exact gradient, Newton steps from there end at our estimates;
+    and at Stata's own point our covariance is the inverse of the exact
+    Hessian, which its numerical one misses by up to 5e-6."""
+    s = _setup(key)
+
+    def grad(t):
+        return core.gradient(s["spec"], s["dat"], t)
+
+    size = np.sqrt(np.diag(s["V"]))
+    b, H = s["b"], None
+    for step in range(3):
+        at = hessian(None, b, step=0.02, scale=size, grad=grad)
+        H = at if H is None else H
+        b = b - np.linalg.solve(at, grad(b))
+    fit = mswitch(data=DATA, seed=1, **s["kw"])
+    assert (np.abs(fit.theta.to_numpy() - b) / size).max() < 1e-8
+    if "vce" not in s["kw"]:
+        vcov, _ = core.covariance(s["spec"], s["dat"], s["b"], "oim")
+        np.testing.assert_allclose(vcov, np.linalg.inv(-H), rtol=1e-6, atol=1e-13)
+        se = np.sqrt(np.diag(np.linalg.inv(-H)))
+        np.testing.assert_allclose(np.sqrt(np.diag(vcov)), se, rtol=1e-8)
 
 
 def test_three_state_ar_beats_stata_end_point() -> None:

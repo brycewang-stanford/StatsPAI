@@ -247,7 +247,9 @@ def test_pate_calibration_reports_balance_it_cannot_reach():
 
 @pytest.mark.parametrize(
     "method, est",
-    [("ipw", 1.3286330645634084), ("calibration", 1.3375150318623752)],
+    # calibration: solved to rounding error since 1.62 (WeightIt's ebal, see
+    # test_parts_m1_multi_parity.py); L-BFGS alone gave 1.3375150318623752
+    [("ipw", 1.3286330645634084), ("calibration", 1.3375148216396517)],
 )
 def test_pate_converged_fit_is_unchanged(method, est):
     exp, tg = _pate_data(0.5)

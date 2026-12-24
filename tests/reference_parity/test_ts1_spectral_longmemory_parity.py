@@ -180,9 +180,107 @@ def test_arfima_exact_ml_matches_stata(key):
     res = sp.arfima(FD[col], **kw)
     assert res.log_likelihood == pytest.approx(STATA[f"{key}_ll"][0], rel=1e-8)
     np.testing.assert_allclose(
-        res.params[names].to_numpy(), STATA[f"{key}_b"], rtol=0, atol=2e-6
+        res.params[names].to_numpy(), STATA[f"{key}_b"], rtol=5e-7
     )
-    np.testing.assert_allclose(res.se[names].to_numpy(), STATA[f"{key}_se"], rtol=5e-5)
+    se = res.se[names].to_numpy()
+    if key == "arfima_z_ma1":  # from() refuses a pure MA model: e(V) only
+        np.testing.assert_allclose(se, STATA[f"{key}_se"], rtol=7e-7)
+        return
+    # e(V) is built from differences of numerical scores (up to 1e-5 off).
+    # Differencing the log likelihood that arfima itself returns, with
+    # extrapolation, gives ours
+    np.testing.assert_allclose(se, STATA[f"{key}_se"], rtol=5e-5)
+    # the constant of z: see test_stata_arfima_likelihood_is_approximate
+    rtol = [2.5e-6, 5e-7, 5e-7] if key == "arfima_z" else 5e-7
+    gap = np.abs(se / STATA[f"{key}_senum"] - 1)
+    assert np.all(gap <= rtol)
+
+
+def test_stata_arfima_likelihood_is_approximate_as_d_nears_one_half():
+    """At Stata's own estimates of z (d = 0.43) the Gaussian density with the
+    exact covariance matrix is our log likelihood, and Stata's e(ll) is 5e-6
+    away from it. That is where the 2e-6 on the constant's standard error
+    comes from; at d = 0.15 (y) the same difference is 7e-8."""
+    from scipy.linalg import toeplitz
+    from scipy.special import gammaln
+    from scipy.stats import multivariate_normal
+
+    from statspai.timeseries.arfima import _full_loglik
+
+    z = FD["z"].to_numpy()
+    mu, d, s2 = STATA["arfima_z_b"]
+    h = np.arange(z.size)
+    g = s2 * np.exp(
+        gammaln(1 - 2 * d)
+        + gammaln(h + d)
+        - gammaln(d)
+        - gammaln(1 - d)
+        - gammaln(h + 1 - d)
+    )
+    exact = multivariate_normal(np.full(z.size, mu), toeplitz(g)).logpdf(z)
+    ours = _full_loglik(np.array([mu, d, s2]), z, np.ones((z.size, 1)), 0, 0)
+    assert ours == pytest.approx(exact, rel=1e-12)
+    assert 1e-6 < abs(STATA["arfima_z_ll"][0] - exact) < 1e-5
+
+
+def test_arfima_constant_standard_error_against_forty_digits():
+    """The likelihood of ``arfima z`` in 40-digit arithmetic: Durbin-Levinson
+    with the closed-form partial autocorrelations ``d / (k - d)``, no truncated
+    or approximated autocovariance. Its Hessian gives our standard errors to
+    1e-9. The constant's is 1.9e-6 away from what Stata's likelihood gives."""
+    mp = pytest.importorskip("mpmath")
+    z = FD["z"].to_numpy()
+    n = z.size
+    fit = sp.arfima(FD["z"])
+    names = ["const", "d", "sigma2"]
+    with mp.workdps(40):
+        x = [mp.mpf(float(v)) for v in z]
+        mu, d, s2 = (mp.mpf(float(fit.params[k])) for k in names)
+        h = mp.mpf(10) ** -8
+
+        def quadratic(d):
+            """Sums over the prediction errors of z and of a column of ones."""
+            phi, v = [], mp.gamma(1 - 2 * d) / mp.gamma(1 - d) ** 2
+            var, ez, e1 = [v], [x[0]], [mp.mpf(1)]
+            for t in range(1, n):
+                k = d / (t - d)
+                phi = [phi[j] - k * phi[t - 2 - j] for j in range(t - 1)] + [k]
+                v *= 1 - k * k
+                var.append(v)
+                ez.append(x[t] - mp.fdot(phi, x[t - 1 :: -1]))
+                e1.append(1 - mp.fsum(phi))
+            return (
+                mp.fsum(a * a / v for a, v in zip(ez, var)),
+                mp.fsum(a * b / v for a, b, v in zip(ez, e1, var)),
+                mp.fsum(b * b / v for b, v in zip(e1, var)),
+                mp.fsum(mp.log(v) for v in var),
+            )
+
+        at = {j: quadratic(d + j * h) for j in (-1, 0, 1)}
+
+        def f(i, j, k):
+            a, b, c, logs = at[j]
+            m, s = mu + i * h, s2 + k * h
+            return (
+                -(n * mp.log(2 * mp.pi * s) + logs + (a - 2 * m * b + m * m * c) / s)
+                / 2
+            )
+
+        H, unit = mp.matrix(3), np.eye(3, dtype=int)
+        for i in range(3):
+            H[i, i] = (f(*unit[i]) - 2 * f(0, 0, 0) + f(*-unit[i])) / h**2
+            for j in range(i):
+                p, m = unit[i] + unit[j], unit[i] - unit[j]
+                H[i, j] = H[j, i] = (f(*p) - f(*m) - f(*-m) + f(*-p)) / (4 * h * h)
+        V = (-H) ** -1
+        exact = np.array([float(mp.sqrt(V[i, i])) for i in range(3)])
+        slope = [(f(*e) - f(*-e)) / (2 * h) for e in unit]
+        away = np.array([float(v) for v in V * mp.matrix(slope)]) / exact
+        ll = float(f(0, 0, 0))
+    assert fit.log_likelihood == pytest.approx(ll, rel=1e-13)
+    assert np.max(np.abs(away)) < 1e-9
+    np.testing.assert_allclose(fit.se[names], exact, rtol=2e-9)
+    assert 1e-6 < abs(STATA["arfima_z_senum"][0] / exact[0] - 1) < 2.5e-6
 
 
 def test_arfima_with_a_regressor_matches_stata():
@@ -191,16 +289,12 @@ def test_arfima_with_a_regressor_matches_stata():
     res = sp.arfima("y", ar=1, exog=["t"], data=FD)
     assert res.log_likelihood == pytest.approx(STATA["arfima_y_t_ar1_ll"][0], rel=1e-8)
     np.testing.assert_allclose(
-        res.params[names].to_numpy(), STATA["arfima_y_t_ar1_b"], rtol=0, atol=2e-6
+        res.params[names].to_numpy(), STATA["arfima_y_t_ar1_b"], rtol=1e-6
     )
-    # d is 0.055 here and the AR root carries the persistence: the two
-    # numerical Hessians agree to 2e-4 on ar and d (observed 1.9e-4 and
-    # 2.1e-4), 2e-5 on the regression coefficients
+    # d is 0.055 and the AR root carries the persistence: arfima's own
+    # numerical Hessian is 2e-4 off on ar and d
     np.testing.assert_allclose(
-        res.se[names].to_numpy(), STATA["arfima_y_t_ar1_se"], rtol=5e-4
-    )
-    np.testing.assert_allclose(
-        res.se[["t", "const"]].to_numpy(), STATA["arfima_y_t_ar1_se"][:2], rtol=5e-5
+        res.se[names].to_numpy(), STATA["arfima_y_t_ar1_senum"], rtol=1e-6
     )
 
 
@@ -211,15 +305,13 @@ def test_arfima_1_d_1_matches_stata_where_it_is_identified():
     res = sp.arfima(FD["y"], ar=1, ma=1)
     assert res.log_likelihood == pytest.approx(STATA["arfima_y_arma11_ll"][0], rel=1e-8)
     np.testing.assert_allclose(
-        res.params[names].to_numpy(), STATA["arfima_y_arma11_b"], rtol=0, atol=2e-6
+        res.params[names].to_numpy(), STATA["arfima_y_arma11_b"], rtol=5e-7, atol=1e-8
     )
-    ours, ref = res.se[names].to_numpy(), STATA["arfima_y_arma11_se"]
-    # mean and innovation variance are orthogonal to the ridge
-    np.testing.assert_allclose(ours[[0, 4]], ref[[0, 4]], rtol=5e-5)
-    # along the ridge the two numerical Hessians differ by 0.2% (ar), 0.7%
-    # (ma) and 0.01% (d): a difference of differencing steps on a nearly
-    # flat surface, not of the likelihood, whose maximum agrees to 1e-10
-    np.testing.assert_allclose(ours[1:4], ref[1:4], rtol=1e-2)
+    # along the ridge arfima's e(V) is off by 0.2% (ar) and 0.7% (ma); its own
+    # log likelihood, differenced with extrapolation, gives ours
+    ours = res.se[names].to_numpy()
+    np.testing.assert_allclose(ours, STATA["arfima_y_arma11_senum"], rtol=5e-7)
+    np.testing.assert_allclose(ours, STATA["arfima_y_arma11_se"], rtol=1e-2)
 
 
 @pytest.mark.parametrize("key, q", [("d0q0", 0), ("d0q1", 1)])
@@ -228,12 +320,18 @@ def test_arfima_whittle_matches_longmemo(key, q):
     ref = R["whittle"][key]
     coef, se = np.atleast_1d(ref["coef"]), np.atleast_1d(ref["se"])
     res = sp.arfima(FD["z"], ma=q, method="whittle")
-    # longmemo's optim() stops about 1e-5 from the minimum of the criterion
+    # Qeta(), longmemo's criterion, minimised to the end, and CetaARIMA(), its
+    # rectangle rule for the asymptotic covariance, taken to the limit
+    limit = R["whittle"][f"{key}_limit"]
+    b, s = np.atleast_1d(limit["coef"]), np.atleast_1d(limit["se"])
+    names = ["d"] + ["ma.L1"] * q
+    np.testing.assert_allclose(res.params[names], b - np.r_[0.5, [0.0] * q], rtol=1e-7)
+    np.testing.assert_allclose(res.se[names], s, rtol=1e-7)
+    # WhittleEst's optim() stops about 1e-5 from the minimum of the criterion
     # (test_arfima_parity.py checks that ours is the lower of the two)
     assert res.params["d"] == pytest.approx(coef[0] - 0.5, abs=1e-4)
-    # longmemo integrates the asymptotic covariance numerically; for
-    # fractional noise ours is the closed form sqrt(6 / (pi^2 n)), from
-    # which longmemo's value is 0.5% away
+    # and with 10,000 rectangles the covariance is 0.5% off; for fractional
+    # noise it is the closed form sqrt(6 / (pi^2 n)), which ours equals
     assert res.se["d"] == pytest.approx(se[0], rel=1e-2)
     if q:
         assert res.params["ma.L1"] == pytest.approx(coef[1], abs=1e-4)

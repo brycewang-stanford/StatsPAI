@@ -487,6 +487,14 @@ SPECS: List[FunctionSpec] = [
                 ("max_iter", "int", 100, "Most targeting steps per curve point"),
                 _ALPHA,
                 _STATE,
+                (
+                    "fluctuation",
+                    "str",
+                    "hazard",
+                    "Submodel of the targeting step with several event types; "
+                    "'conditional' is that of R survtmle",
+                    ("hazard", "conditional"),
+                ),
             ],
         ),
         returns=(

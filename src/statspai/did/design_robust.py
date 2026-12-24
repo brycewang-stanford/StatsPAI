@@ -21,16 +21,16 @@ regression. None of them is implemented here.
 from __future__ import annotations
 
 import warnings
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
-from ._core import scaled_pinv
+from . import _crit
+from ._core import fe_dof_not_nested, scaled_pinv
 
 
 def _implicit_weights(
@@ -76,6 +76,8 @@ def design_robust_event_study(
     lags: int = 4,
     cluster: Optional[str] = None,
     alpha: float = 0.05,
+    parity: Optional[Literal["r", "stata"]] = None,
+    crit_dist: Optional[Literal["t", "normal"]] = None,
 ) -> CausalResult:
     """
     Two-way fixed-effects event study with clustered standard errors.
@@ -101,6 +103,21 @@ def design_robust_event_study(
         ``-leads`` stay in the reference category with ``-1``.
     cluster : str, optional
     alpha : float
+    parity : {'r', 'stata'}, optional
+        Report the standard errors, p-values and limits of
+        ``fixest::feols(cluster =)`` (``'r'``) or Stata ``reghdfe,
+        vce(cluster)`` (``'stata'``), which agree. The covariance is
+        multiplied by ``G / (G - 1) * (N - 1) / (N - K)``, where ``K``
+        counts the dummies and every fixed effect not nested in the
+        clusters, and the reference distribution is t with ``G - 1``
+        degrees of freedom. By default ``K`` leaves out the fixed effects
+        and ``N`` replaces ``N - 1``, which gives smaller standard errors.
+    crit_dist : {'t', 'normal'}, optional
+        Reference distribution of the p-values and limits; estimates and
+        standard errors do not change. ``'t'`` (the default since 1.62) is
+        what ``fixest::feols`` and Stata ``reghdfe`` use: t with
+        ``G - 1`` degrees of freedom, ``G`` the number of clusters.
+        ``'normal'`` keeps the rule of 1.61 and earlier.
 
     Returns
     -------
@@ -164,6 +181,16 @@ def design_robust_event_study(
     >>> diag['n_obs_binned_post']  # treated rows later than ``lags``
     61
     """
+    parity = _crit.check_parity(parity, "design_robust_event_study")
+    crit_rule = _crit.resolve_crit_dist(
+        _crit.check_crit_dist(
+            crit_dist,
+            parity,
+            function="design_robust_event_study",
+            legacy="normal",
+            since="1.62",
+        )
+    )
     # ``cluster`` may name the unit column itself: selecting it twice would
     # make ``df[id]`` a two-column frame (AttributeError before 2026-12-20).
     keep_cols = list(
@@ -263,6 +290,9 @@ def design_robust_event_study(
             meat += np.outer(score, score)
         n_c = len(unique_clusters)
         adj = (n_c / max(n_c - 1, 1)) * (n / max(n - X.shape[1], 1))
+        if parity is not None:
+            k_all = X.shape[1] + fe_dof_not_nested(df, [id, time], cluster_col)
+            adj = (n_c / max(n_c - 1, 1)) * ((n - 1) / max(n - k_all, 1))
         vcov = adj * XtX_inv @ meat @ XtX_inv
         se_beta = np.sqrt(np.maximum(np.diag(vcov), 0.0))
     except np.linalg.LinAlgError:
@@ -284,13 +314,21 @@ def design_robust_event_study(
         rel_times,
     )
 
+    ref_dist, crit_df = _crit.crit_spec(
+        parity,
+        clustered=True,
+        n_clusters=df[cluster_col].nunique(),
+        df_resid=None,
+        crit_dist=crit_rule,
+    )
+    crit = _crit.crit_value(alpha, ref_dist, crit_df)
     es_df = pd.DataFrame(
         {
             "rel_time": rel_times,
             "att": beta,
             "se": se_beta,
-            "ci_low": beta - stats.norm.ppf(1 - alpha / 2) * se_beta,
-            "ci_high": beta + stats.norm.ppf(1 - alpha / 2) * se_beta,
+            "ci_low": beta - crit * se_beta,
+            "ci_high": beta + crit * se_beta,
         }
     )
 
@@ -336,10 +374,9 @@ def design_robust_event_study(
         "binned_post_coef": binned_post_coef,
     }
 
-    z_crit = float(stats.norm.ppf(1 - alpha / 2))
-    ci = (att_avg - z_crit * se_avg, att_avg + z_crit * se_avg)
+    ci = (att_avg - crit * se_avg, att_avg + crit * se_avg)
     z = att_avg / se_avg if se_avg > 0 else 0.0
-    pvalue = float(2 * stats.norm.sf(abs(z)))
+    pvalue = _crit.two_sided_p(z, ref_dist, crit_df)
 
     _result = CausalResult(
         method="Event-Study (TWFE, relative-time dummies)",
@@ -355,6 +392,7 @@ def design_robust_event_study(
             "event_study": es_df,
             "weights": weights,
             "diagnostics": diagnostics,
+            "conventions": _crit.conventions(parity, ref_dist, crit_df),
             "reference": (
                 "Related work, not implemented: Wright (2026), arXiv 2601.18801"
             ),
@@ -376,6 +414,8 @@ def design_robust_event_study(
                 "lags": lags,
                 "cluster": cluster,
                 "alpha": alpha,
+                "parity": parity,
+                "crit_dist": crit_dist,
             },
             data=data,
             overwrite=False,

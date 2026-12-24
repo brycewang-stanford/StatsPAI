@@ -251,7 +251,6 @@ class TestWeights:
         for kw in (
             dict(vce="cr2", cluster="g"),
             dict(vce="cr3", cluster="g"),
-            dict(cluster=["g", "h"]),
             dict(vce="wild", cluster="g", wild_reps=19, seed=1),
             dict(vce="conley", conley_lat="lat", conley_lon="lon", conley_cutoff=5),
         ):
@@ -313,14 +312,12 @@ class TestClustersAndSmallSample:
         df = _data()
         with pytest.raises(MethodIncompatibility, match="True or False"):
             _fit(F, df, small=1)
-        with pytest.raises(MethodIncompatibility, match="2SLS, LIML and GMM"):
+        with pytest.raises(MethodIncompatibility, match="2SLS, LIML, Fuller and GMM"):
             _fit(F, df, small=False, method="jive")
         with pytest.raises(MethodIncompatibility, match="no HC3 variance"):
             _fit(F, df, small=False, robust="hc3")
         with pytest.raises(MethodIncompatibility, match="not defined with absorb"):
             _fit(F, df, small=False, absorb="g")
-        with pytest.raises(MethodIncompatibility, match="one-way clustering"):
-            _fit(F, df, small=False, cluster=["g", "h"])
 
     def test_absorb_equals_dummies(self):
         df = _data()

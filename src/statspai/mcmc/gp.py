@@ -127,7 +127,7 @@ def _gradient(
     if not ard:
         by_length = np.array([by_length.sum()])
     by_noise = 0.0 if interpolate else 0.5 * noise_var * float(np.trace(G))
-    return np.r_[by_length, 0.5 * float((G * Kf).sum()), by_noise]
+    return np.asarray(np.r_[by_length, 0.5 * float((G * Kf).sum()), by_noise])
 
 
 @dataclass
@@ -315,6 +315,7 @@ def gp_regress(
     level: float = 0.95,
     interpolate: bool = False,
     likelihood: str = "reml",
+    nugget: Optional[float] = None,
 ) -> GPResult:
     """Gaussian process regression.
 
@@ -366,6 +367,11 @@ def gp_regress(
         convention of kriging software such as R's ``rkriging`` and
         ``DiceKriging``). They differ in small samples; REML gives
         somewhat larger variances.
+    nugget : float, optional
+        With ``interpolate=True``, the noise variance kept in the kernel
+        matrix as a share of the signal variance, a convention of kriging
+        software (R's ``rkriging`` uses 1e-6). By default the noise variance
+        is ``1e-8`` times the variance of the outcome.
 
     Returns
     -------
@@ -427,6 +433,11 @@ def gp_regress(
         raise MethodIncompatibility(
             "interpolate=True fixes the noise variance; do not pass noise_var."
         )
+    if nugget is not None and not (interpolate and float(nugget) > 0):
+        raise MethodIncompatibility(
+            "nugget must be positive and belongs to interpolate=True; got "
+            f"nugget={nugget!r}, interpolate={interpolate!r}."
+        )
     if "~" in str(formula) and drops_intercept(str(formula).split("~", 1)[1]):
         raise MethodIncompatibility(
             "sp.gp_regress has no intercept term to remove: the constant is "
@@ -475,6 +486,8 @@ def gp_regress(
         sn0 = jitter
         if signal_var is None:
             sf0 = vy
+        if nugget is not None:
+            sn0 = float(nugget) * sf0
     if np.any(len0 <= 0) or sf0 <= 0 or sn0 < 0:
         raise MethodIncompatibility(
             "length_scale and signal_var must be positive, noise_var non-negative."
@@ -492,6 +505,13 @@ def gp_regress(
     mean_s = None if mean is None else float(mean) / y_unit
     units = np.r_[x_unit, y_unit**2, y_unit**2]
 
+    def noise(theta: np.ndarray) -> float:
+        if not interpolate:
+            return float(np.exp(theta[n_len + 1]))
+        if nugget is not None:
+            return float(nugget) * float(np.exp(theta[n_len]))
+        return jitter_s
+
     def neg(theta: np.ndarray) -> float:
         try:
             out = _fit_pieces(
@@ -500,7 +520,7 @@ def gp_regress(
                 y_s,
                 expand(np.exp(theta[:n_len])),
                 float(np.exp(theta[n_len])),
-                jitter_s if interpolate else float(np.exp(theta[n_len + 1])),
+                noise(theta),
                 mean_s,
                 reml,
             )
@@ -511,16 +531,20 @@ def gp_regress(
     def neg_and_gradient(theta: np.ndarray) -> Any:
         lengths = expand(np.exp(theta[:n_len]))
         sf_s = float(np.exp(theta[n_len]))
-        sn_s = jitter_s if interpolate else float(np.exp(theta[n_len + 1]))
+        sn_s = noise(theta)
         try:
             out = _fit_pieces(kind, X_s, y_s, lengths, sf_s, sn_s, mean_s, reml)
         except linalg.LinAlgError:
             return 1e25, np.zeros(theta.size)
         if not np.isfinite(out["lml"]):
             return 1e25, np.zeros(theta.size)
-        return -out["lml"], _gradient(
-            kind, X_s, lengths, sf_s, sn_s, out, reml, ard, interpolate
+        grad = _gradient(
+            kind, X_s, lengths, sf_s, sn_s, out, reml, ard, interpolate and not nugget
         )
+        if nugget is not None:  # the noise variance moves with the signal variance
+            grad[n_len] += grad[n_len + 1]
+            grad[n_len + 1] = 0.0
+        return -out["lml"], grad
 
     estimation = "fixed by the user"
     length, sf, sn = len0, sf0, sn0
@@ -611,7 +635,7 @@ def gp_regress(
         length, sf, sn = (
             np.exp(th[:n_len]) * x_unit,
             float(np.exp(th[n_len])) * y_unit**2,
-            jitter if interpolate else float(np.exp(th[n_len + 1])) * y_unit**2,
+            jitter if interpolate and nugget is None else noise(th) * y_unit**2,
         )
         estimation = "maximum marginal likelihood"
         at_bound = np.isclose(th, lo, atol=1e-6) | np.isclose(th, hi, atol=1e-6)

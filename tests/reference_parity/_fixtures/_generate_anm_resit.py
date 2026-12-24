@@ -10,6 +10,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import lingam
+import lingam.resit
 import numpy as np
 from causallearn.search.FCMBased.ANM.ANM import ANM
 from sklearn.neighbors import KNeighborsRegressor
@@ -34,13 +35,27 @@ for k in range(6):
     pairs.append({"data": D.tolist(), "forward": float(f), "backward": float(b)})
 
 graphs = []
-for s in range(12):
-    r, n = np.random.default_rng(s), 100
+calls = []
+_hsic = lingam.resit.hsic_test_gamma
+
+
+def logged(*args):
+    out = _hsic(*args)
+    calls.append([float(v) for v in out])
+    return out
+
+
+lingam.resit.hsic_test_gamma = logged
+for s in range(14):
+    # beyond 100 rows lingam takes its bandwidth from the first 100
+    r, n = np.random.default_rng(s), 100 if s < 12 else 160
     a = r.uniform(-2, 2, n)
     b = np.sin(2 * a) + 0.3 * r.uniform(-1, 1, n)
     c = b**2 + 0.5 * a + 0.3 * r.uniform(-1, 1, n)
     e = np.tanh(c - a) + 0.3 * r.normal(size=n)
-    D = np.round(np.c_[e, b, c, a], 5)
+    # 9 digits: with 5 the ninth neighbour is tied up to rounding once
+    D = np.round(np.c_[e, b, c, a], 9)
+    calls.clear()
     m = lingam.RESIT(regressor=KNeighborsRegressor(9), alpha=0.05).fit(z(D))
     graphs.append(
         {
@@ -48,6 +63,8 @@ for s in range(12):
             "order": [int(i) for i in m.causal_order_],
             # lingam stores A[child, parent]
             "adjacency": m.adjacency_matrix_.T.astype(int).tolist(),
+            # statistic and p-value of the pruning tests, in lingam's order
+            "tests": calls[-6:],
         }
     )
 out = {

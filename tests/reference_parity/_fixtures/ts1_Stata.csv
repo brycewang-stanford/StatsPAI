@@ -9,6 +9,10 @@ arfima_y_ar1_se,2,      .11154963262266347
 arfima_y_ar1_se,3,      .10098404540081815
 arfima_y_ar1_se,4,     .065234188963667422
 arfima_y_ar1_ll,1,     -717.55632565883002
+arfima_y_ar1_senum,1,      .23204352966182837
+arfima_y_ar1_senum,2,      .11155034593233322
+arfima_y_ar1_senum,3,      .10098474708164928
+arfima_y_ar1_senum,4,     .065234194106376001
 arfima_z_ma1_b,1,     -.16260053423468435
 arfima_z_ma1_b,2,      .24199624285967625
 arfima_z_ma1_b,3,      .27928328750545217
@@ -23,6 +27,8 @@ arfima_z_nocons_b,2,      1.0645783265248441
 arfima_z_nocons_se,1,     .038021766185457467
 arfima_z_nocons_se,2,     .067344700699859053
 arfima_z_nocons_ll,1,     -726.22233277132352
+arfima_z_nocons_senum,1,     .038021779661202078
+arfima_z_nocons_senum,2,     .067344701361418929
 arfima_z_b,1,     -.17070423762731796
 arfima_z_b,2,       .4284896018185621
 arfima_z_b,3,      1.0645392998771328
@@ -30,6 +36,9 @@ arfima_z_se,1,      1.0500802169738057
 arfima_z_se,2,     .038170099541217146
 arfima_z_se,3,     .067342183264972391
 arfima_z_ll,1,     -726.20919171053981
+arfima_z_senum,1,      1.0500802294484113
+arfima_z_senum,2,       .0381704603583084
+arfima_z_senum,3,     .067342184505398486
 arfima_y_t_ar1_b,1,    -.002291494206312009
 arfima_y_t_ar1_b,2,      11.022379947277104
 arfima_y_t_ar1_b,3,      .58895657062531614
@@ -41,6 +50,11 @@ arfima_y_t_ar1_se,3,      .12532188056489552
 arfima_y_t_ar1_se,4,      .12344693328641211
 arfima_y_t_ar1_se,5,     .064666882383010882
 arfima_y_t_ar1_ll,1,     -715.29836619377193
+arfima_y_t_ar1_senum,1,   .00098532764281344704
+arfima_y_t_ar1_senum,2,      .28788317945964881
+arfima_y_t_ar1_senum,3,      .12534561845221551
+arfima_y_t_ar1_senum,4,      .12347227592682793
+arfima_y_t_ar1_senum,5,     .064666882644839038
 arfima_y_arma11_b,1,      10.434195102159492
 arfima_y_arma11_b,2,      .50815369430791224
 arfima_y_arma11_b,3,   -.0028912738501322027
@@ -52,6 +66,11 @@ arfima_y_arma11_se,3,     .079215960362833932
 arfima_y_arma11_se,4,      .10127466148975811
 arfima_y_arma11_se,5,     .065234040467202895
 arfima_y_arma11_ll,1,      -717.5556696408546
+arfima_y_arma11_senum,1,      .23204369138306646
+arfima_y_arma11_senum,2,      .13040436299173294
+arfima_y_arma11_senum,3,     .079787991316345272
+arfima_y_arma11_senum,4,      .10128552372614098
+arfima_y_arma11_senum,5,     .065234049177930048
 gphudak_y_05,1,      .10264062367725146
 gphudak_y_05,2,      .15139844697446847
 gphudak_y_05,3,      .17037955456681489

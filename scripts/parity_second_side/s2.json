@@ -1,0 +1,946 @@
+{
+ "attrition_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R chisq.test (with and without correction); lm",
+  "worst": 5.8e-15,
+  "compares": "statistic and p; coefficient, SE and p by covariate",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_attrition_test"
+ },
+ "bal_tab": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata pstest (psmatch2); ksmirnov; summarize",
+  "worst": 1.1e-15,
+  "compares": "raw and weighted standardised differences (pooled and treated SD), variance ratios, KS distances",
+  "reason": "For a binary covariate the default standardises by p (1 - p), as R cobalt with binary=\"std\"; pstest uses the n - 1 sample variance. Continuous covariates agree directly.",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_bal_tab",
+  "switch": "binary=\"std_sample\""
+ },
+ "balance_check": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R t.test (pooled and Welch); anova of nested lm",
+  "worst": 2e-13,
+  "compares": "means, t, p, normalised differences, omnibus F and p",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_balance_check"
+ },
+ "balke_pearl": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata bpboundsi / bpbounds (st0232)",
+  "worst": 1e-15,
+  "compares": "ACE bounds and bounds under monotonicity on eight tables. bpbounds with frequency weights counts an empty cell as one observation (upper bound .00557 instead of .00539 on the vitamin A data); the immediate form does not, and adding that one observation reproduces it",
+  "evidence": "tests/reference_parity/test_side_s2_misc_parity.py::test_balke_pearl_bpbounds"
+ },
+ "bayes_changepoint": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata bayesmh with the break as a parameter",
+  "worst": null,
+  "compares": "twenty seeds; posterior mean and sd of both regime parameters and of the first period of the new regime, Poisson and Bernoulli series, one change",
+  "reason": "The posterior is closed form here and sampled there. Upper 95 percent bounds: means within 0.1 posterior sd, sds within 5 percent.",
+  "evidence": "tests/reference_parity/test_side_s2_bayesclosed_parity.py::test_bayes_changepoint"
+ },
+ "bayes_conjugate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata betaden(), gammaden(), lnigammaden(), lnnormalden(), binomialp(), poissonp(), invibeta(), invgammap(), invt(); bayesmh",
+  "worst": 1.4e-15,
+  "compares": "log marginal likelihood from prior x likelihood at 3 to 4 parameter values, credible limits and medians of the binomial, Poisson (exposure), exponential and normal models; twenty bayesmh runs of the same models place mean and sd (bounds 0.1 sd, 5 percent)",
+  "evidence": "tests/reference_parity/test_side_s2_bayesclosed_parity.py::test_bayes_conjugate_one_parameter"
+ },
+ "bayes_cox": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors (piecewise exponential hazard)",
+  "worst": null,
+  "compares": "two coefficients and three hazard levels (sds of the coefficients only)",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.021 posterior sd (margin 0.1), sds 0.8 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[cox]"
+ },
+ "bayes_custom": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R MCMCpack 1.7.2 MCMCmetrop1R on the same log posterior",
+  "worst": null,
+  "compares": "the three logit coefficients",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.014 posterior sd (margin 0.1), sds 1.1 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[custom]"
+ },
+ "bayes_did": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, the documented model and priors written out",
+  "worst": null,
+  "compares": "att, group, period and covariate coefficients, sigma; the model without unit and time effects (the version with both effects stays compared with Stan only). Our runs are the committed ones of the PyMC function (_generate_bayescomp_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.033 posterior sd (margin 0.1), sds 1.5 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[did]"
+ },
+ "bayes_factor": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata bayesstats ic, bayesfactor; bayestest model, prior()",
+  "worst": 5e-15,
+  "compares": "Bayes factors, log Bayes factors and posterior model probabilities (equal and unequal priors) of three models from the log marginal likelihoods Stata reports; end to end those lie 0.14 to 0.19 above our Chib value, the error of the Laplace-Metropolis approximation",
+  "evidence": "tests/reference_parity/test_side_s2_bayesclosed_parity.py::test_bayes_factor"
+ },
+ "bayes_fuzzy_rd": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, the documented model and priors written out",
+  "worst": null,
+  "compares": "late, both jumps, slopes, lambda, both error sds; linear, bandwidth 0.8. Our runs are the committed ones of the PyMC function (_generate_bayescomp_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.039 posterior sd (margin 0.1), sds 1.7 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[fuzzy]"
+ },
+ "bayes_heckman": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "both equations, sigma, rho",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.027 posterior sd (margin 0.1), sds 1.8 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[heckman]"
+ },
+ "bayes_hte_iv": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, the documented model and priors written out",
+  "worst": null,
+  "compares": "late, slope of the modifier, first stage, error sds; the priors of the committed study. Our runs are the committed ones of the PyMC function (_generate_bayescomp_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.040 posterior sd (margin 0.1), sds 2.7 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[hte]"
+ },
+ "bayes_its": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "the level change. Our runs are the committed ones of the PyMC function (_generate_bayes1_seed_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.021 posterior sd (margin 0.1), sds 1.0 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[its]"
+ },
+ "bayes_iv": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, the documented model and priors written out",
+  "worst": null,
+  "compares": "late, first stage, control function, both error sds; two instruments, default priors. Every Stata chain starts at the control-function fit: from zero coefficients 3 of 20 stayed for the whole run at a point some 58 log units below the mode. Our runs are the committed ones of the PyMC function (_generate_bayescomp_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.038 posterior sd (margin 0.1), sds 2.2 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[iv]"
+ },
+ "bayes_ivreg": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, likelihood(mvnormal()) with an inverse Wishart prior",
+  "worst": null,
+  "compares": "both equations, both variances, error correlation",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.035 posterior sd (margin 0.1), sds 1.9 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[ivreg]"
+ },
+ "bayes_method_comparison": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, the documented model and priors written out",
+  "worst": null,
+  "compares": "intercept, slope, five sds and the correlation",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.054 posterior sd (margin 0.1), sds 2.1 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[methods]"
+ },
+ "bayes_mixlogit": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata bayesmixedlogit (Baker, SSC)",
+  "worst": null,
+  "compares": "means, variances and covariance of two random coefficients at the fixed priors of the command: mean_precision=1e-8, scale_prior=(1+1e-6, 2I) on our side",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.049 posterior sd (margin 0.1), sds 3.0 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_mixlogit_equals_bayesmixedlogit"
+ },
+ "bayes_mte": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, the documented model and priors written out; propensity from logit",
+  "worst": null,
+  "compares": "ATE, ATT, ATU, the curve at 0.1, 0.5, 0.9 and its coefficients; plug-in propensity, quadratic curve (the joint, latent and normal modes stay compared with Stan only). Our runs are the committed ones of the PyMC function (_generate_bayescomp_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.054 posterior sd (margin 0.1), sds 2.1 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[mte]"
+ },
+ "bayes_mvn": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "three coefficients and the six elements of Sigma",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.014 posterior sd (margin 0.1), sds 1.6 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[mvn]"
+ },
+ "bayes_mvprobit": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, llf() with binormal(), covariance unrestricted with the inverse Wishart prior and rescaled after sampling",
+  "worst": null,
+  "compares": "coefficients of two equations and the correlation (bivariate case)",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.028 posterior sd (margin 0.1), sds 1.8 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[mvp]"
+ },
+ "bayes_nl": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "every parameter of the nonlinear mean and the error scale",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.024 posterior sd (margin 0.1), sds 2.8 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[nl]"
+ },
+ "bayes_ordered_treatment": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "every coefficient and cut point of the ordered outcome model; the normal outcome model likewise in test_posterior_equals_r[ordered_normal]",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.026 posterior sd (margin 0.1), sds 2.2 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[ordered]"
+ },
+ "bayes_rd": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "the jump at the cutoff. Our runs are the committed ones of the PyMC function (_generate_bayes1_seed_py.py); PyMC is not in the environment this was run in.",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.020 posterior sd (margin 0.1), sds 1.9 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[rd]"
+ },
+ "bayes_recurrent": {
+  "side": "R",
+  "status": "stochastic",
+  "reference": "R rstan 2.32.7, a Stan program of the documented model and priors",
+  "worst": null,
+  "compares": "coefficients, Weibull shape, frailty sd (gap time)",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.025 posterior sd (margin 0.1), sds 1.9 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_r[recurrent]"
+ },
+ "bayes_sur": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, likelihood(mvnormal()) with an inverse Wishart prior",
+  "worst": null,
+  "compares": "six coefficients, covariance matrix, correlation",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.054 posterior sd (margin 0.1), sds 2.3 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_posterior_equals_bayesmh[sur]"
+ },
+ "cate_summary": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 summarize, detail; centile",
+  "worst": 1.3e-16,
+  "compares": "every row of the table",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_mad_sd_and_cate_summary"
+ },
+ "cluster_cate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 cluster kmeans; ttest, unequal",
+  "worst": 2e-15,
+  "compares": "cluster sizes, group effects, SEs (normal limits by formula; ttest prints Welch limits)",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_cluster_cate"
+ },
+ "comparisons": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 margins, contrast(atcontrast(r)); nlcom",
+  "worst": 1.8e-08,
+  "compares": "row-level +1 changes; average +5, SD, 2 SD, min-max and fixed-pair changes; ratio and log ratio of averages",
+  "reason": "t versus normal reference distribution after regress.",
+  "evidence": "tests/reference_parity/test_side_s2_postest_parity.py::test_comparisons",
+  "switch": "df=\"model\" (linear models)"
+ },
+ "conditional_lr_ci": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata weakiv (small), CLR p-value inverted by bisection",
+  "worst": 5.3e-09,
+  "compares": "both ends of the 95% CLR set",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_conditional_lr_ci"
+ },
+ "conjugate_mvreg": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata lniwishartden(), lnmvnormalden(); bayesmh with the prior as pseudo-data",
+  "worst": 1.7e-16,
+  "compares": "log marginal likelihood from prior x likelihood at two values of (B, Sigma); twenty bayesmh runs place mean and sd of the four coefficients and of Sigma (bounds 0.1 sd, 5 percent)",
+  "evidence": "tests/reference_parity/test_side_s2_bayesclosed_parity.py::test_conjugate_mvreg"
+ },
+ "contrast": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R emmeans 2.0.3 contrast(); marginaleffects 0.32.0",
+  "worst": 1.6e-08,
+  "compares": "reference, sequential, other-base and weighted grand-mean contrasts after regress (classical, HC1, interaction) and logit: estimate, SE, statistic, p, limits",
+  "evidence": "tests/reference_parity/test_side_s2_postest_R_parity.py::test_contrast"
+ },
+ "countfit": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R glm, MASS::glm.nb, pscl::zeroinfl / predprob / vuong",
+  "worst": 6.6e-08,
+  "compares": "observed and predicted count shares, Pearson terms, AIC and BIC differences, LR and Vuong statistics for the four models",
+  "evidence": "tests/reference_parity/test_side_s2_postest_R_parity.py::test_countfit"
+ },
+ "cuped": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 regress, ttest, vce(cluster)",
+  "worst": 7.9e-13,
+  "compares": "theta, estimate, SE, df, p, limits: one and two pre-period covariates, clustered, Lin adjustment",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_cuped"
+ },
+ "dea": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata teradial (st0444)",
+  "worst": 8e-15,
+  "compares": "24 scores, crs / nirs / vrs, input and output; slacks and superefficiency have no counterpart in teradial",
+  "evidence": "tests/reference_parity/test_side_s2_misc_parity.py::test_dea_teradial"
+ },
+ "dea_boot": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata teradialbc (st0444), 3000 replications",
+  "worst": null,
+  "compares": "output-based scores under crs, random on both sides: 24 corrected scores within 4.5 Monte Carlo standard errors, SEs within 10%, interval ends rebuilt from the replicates in teradialbc's ratio form d^2 / q (ours is the basic form 2 d - q). Bandwidth calibrated on the sum of the biases, since the command does not report it. Input-based run not equal in law (the command works on the score, ours on its reciprocal); rts(vrs) aborts Stata",
+  "evidence": "tests/reference_parity/test_side_s2_misc_parity.py::test_dea_boot_teradialbc"
+ },
+ "demeaned_synth": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata allsynth 1.32, transform(y, demean), customV",
+  "worst": 8.4e-08,
+  "compares": "synth rounds its unit weights to three decimals; every weight agrees to those three decimals and Stata's gap path equals the data times the rounded weights (1e-6). Gap path and ATT, demeaned variant, after undoing the rounding; inference not compared",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_demeaned_synth_allsynth"
+ },
+ "did_estimate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata sdid, method(did)",
+  "worst": 6.2e-16,
+  "compares": "estimate on Prop. 99 and a five-unit panel, jackknife SE",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_did_and_sc_estimate"
+ },
+ "didregress": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R fixest 0.14 feols, ssc(K.fixef = \"full\" / \"nonnested\")",
+  "worst": 1.8e-13,
+  "compares": "ATET, SE, p, limits: didregress and xtdidregress degrees of freedom, two-group and staggered, with and without a covariate",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_didregress"
+ },
+ "dirichlet_multinomial": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata invibeta(), lngamma()",
+  "worst": 1.6e-15,
+  "compares": "limits and medians of four categories, log marginal likelihood of the sequence",
+  "evidence": "tests/reference_parity/test_side_s2_bayesclosed_parity.py::test_dirichlet_multinomial"
+ },
+ "discrete_hazard": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R glm(binomial(\"cloglog\")) on person periods; numDeriv Hessian",
+  "worst": 3.8e-08,
+  "compares": "coefficients, observed-information SEs, log likelihood without frailty (no R command found for the frailty versions)",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_discrete_hazard"
+ },
+ "distributional_te": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit weights; weighted ecdf",
+  "worst": 5.4e-15,
+  "compares": "both distribution functions on 100 grid points and the KS distance, unadjusted and IPW; not the doubly robust variant",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_distributional_te"
+ },
+ "dml_model_averaging": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata ddml partial, shortstack, foldvar()",
+  "worst": 1e-09,
+  "compares": "at Stata's weights: coefficient and robust SE in both conventions (ddml keeps a constant and uses HC1; ours has none and divides by n). End to end the estimates differ by 3.6e-6",
+  "reason": "The stacking weights of pystacked / ddml come from a general-purpose optimiser: feasible, with a loss above ours by less than 1e-6 relative; ours is the exact solution of the quadratic programme and equals R's quadprog. Weights differ by up to 7e-4 in absolute terms.",
+  "evidence": "tests/reference_parity/test_side_s2_ml_parity.py::test_dml_model_averaging_ddml"
+ },
+ "dml_sensitivity": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R dml.sensemakr 0.2.3.9000",
+  "worst": 2e-09,
+  "compares": "confidence bounds at two degrees of adversity for a partially linear and an interactive model, estimate and SE, robustness values (1e-5: the reference searches them numerically)",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_dml_sensitivity_irm"
+ },
+ "evalue_rr": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata evalue rr (SSC)",
+  "worst": 3.5e-16,
+  "compares": "E-values for the estimate and the limit, four risk ratios",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_evalue_rr"
+ },
+ "fitstat": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R logLik/AIC/BIC, DescTools::PseudoR2 0.99.60, pscl::pR2 1.5.9, ordinal::clm, MASS::glm.nb, pscl::zeroinfl",
+  "worst": 4e-12,
+  "compares": "log-likelihoods, AIC, BIC, LR test, McFadden (adjusted), Cox-Snell, Nagelkerke, Efron, Tjur, McKelvey-Zavoina",
+  "reason": "DescTools divides Var(x'b) in the McKelvey-Zavoina R2 by n, SPost13 and the default of sp.fitstat by n - 1; every other measure agrees directly.",
+  "evidence": "tests/reference_parity/test_side_s2_postest_R_parity.py::test_fitstat_pseudo_r2",
+  "switch": "mz_divisor=\"n\""
+ },
+ "fuzzy_did": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R Rfuzzydid 1.1.2",
+  "worst": 2.7e-07,
+  "compares": "Wald-DID, TC, CIC: 2x2, ordered treatment, covariates (OLS, logit, probit), numerators, newcateg; multi-period designs, all three estimators",
+  "reason": "Multi-period designs only: Rfuzzydid weights a comparison of periods by the switchers of both periods and by the estimator's own denominator, Stata fuzzydid and our default by those of the later period and the DiD of the treatment (0.2 percent). Its CIC also computes ceil(u n) in floating point (cic_quantile=\"stata\"). glm tolerance on the probit row (3e-7).",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_fuzzy_did",
+  "switch": "pooling=\"Rfuzzydid\""
+ },
+ "gelman_rubin": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata bayesstats grubin",
+  "worst": 2.2e-16,
+  "compares": "Rc of three chains, three parameters, the draws in the fixture",
+  "evidence": "tests/reference_parity/test_side_s2_bayesdiag_parity.py::test_gelman_rubin_bayesstats"
+ },
+ "gformula_mc": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata gformula (SSC), controlled direct effect, minsim",
+  "worst": 4e-09,
+  "compares": "contrast of two static regimes with a confounder affected by the first treatment, common random numbers; the closed-form limit from Stata's own coefficients (1e-10). The time-varying syntax stops with a conformability error in Stata 18",
+  "evidence": "tests/reference_parity/test_side_s2_misc_parity.py::test_gformula_mc_gformula"
+ },
+ "gpscore": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm + dnorm; pooled-variance block differences in base R",
+  "worst": 1e-09,
+  "compares": "sigma, unit scores, 12 block-adjusted balance differences with SEs",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_gpscore"
+ },
+ "group_sequential": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R gsDesign 4.0.0 (r = 80); rpact 5.0.0",
+  "worst": 2.6e-07,
+  "compares": "efficacy and futility bounds, information inflation, expected information: O'Brien-Fleming, Pocock, Wang-Tsiatis, Lan-DeMets, power, Hwang-Shih-DeCani spending, binding and nonbinding futility",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_group_sequential"
+ },
+ "honest_did_from_result": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata honestdid 1.3.0 (mcaceresb)",
+  "worst": 5.8e-05,
+  "compares": "conditional relative-magnitude sets on a common grid (1e-9), smoothness FLCI ends (8e-6 absolute), C-LF ends within one step (0.0015) of the grid; first-period and average targets",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_honest_did_from_result",
+  "reason": "FLCI: the reference minimises the interval length numerically (5.8e-5 relative at worst). C-LF: the least-favourable critical value is simulated on both sides, so an end can move by one grid point."
+ },
+ "hpd_interval": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata bayesstats summary, hpd",
+  "worst": 0.0,
+  "compares": "limits at three levels, whole and fractional n * prob, single and pooled chains",
+  "evidence": "tests/reference_parity/test_side_s2_bayesdiag_parity.py::test_hpd_interval_bayesstats"
+ },
+ "hypotheses": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 lincom, nlcom",
+  "worst": 1.8e-08,
+  "compares": "linear and nonlinear functions of coefficients and of a contrasts table: estimate, SE, p, limits",
+  "reason": "t versus normal reference distribution after regress.",
+  "evidence": "tests/reference_parity/test_side_s2_postest_parity.py::test_hypotheses_linear",
+  "switch": "df=\"model\" (linear models)"
+ },
+ "influence_functions": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata csdid, saverif(); csdid_stats",
+  "worst": 1e-09,
+  "compares": "2,500 influence values (absolute 1e-9); simple, group, calendar and event aggregates rebuilt from the exported file, estimate and SE",
+  "reason": "Only the SE of the group-average differs (1.3%): csdid_stats treats the cohort shares as known, did::aggte and sp add their influence. sp.aggte_from_influence(share_variance=False) takes the shares as known and gives Stata's number.",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_influence_functions",
+  "switch": "sp.aggte_from_influence(share_variance=False)"
+ },
+ "jwdid": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R etwfe + emfx, ssc(K.adj = FALSE); glm with unit dummies and a hand delta method",
+  "worst": 6.1e-08,
+  "compares": "Poisson: simple, group, calendar, event effects on both scales, link-scale SEs, response-scale SE under response_se=\"profile\" (emfx itself has no SE with unit effects)",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_jwdid"
+ },
+ "kci_test": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R CondIndTests 0.1.5 KCI(GP = FALSE, thresh = 0)",
+  "worst": 1.1e-11,
+  "compares": "statistic and gamma p-value on eight data sets, three conditioning sets, automatic and given width",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_kci_test"
+ },
+ "lee_bounds": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R basic_lee_bound (github vsemenova/leebounds, 8c79595)",
+  "worst": 6.7e-15,
+  "compares": "both bounds on eight samples; analytic SE not covered (the script returns none)",
+  "reason": "The script's threshold is R's default type-7 quantile, our default Stata's _pctile (type 2).",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_lee_bounds",
+  "switch": "quantile_type=7"
+ },
+ "listcoef": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R summary.glm, effectsize::standardize_parameters 1.0.2, lm.beta 1.7.3",
+  "worst": 4.9e-13,
+  "compares": "coefficients, SE, z, p (logit); x-, y- and fully standardised coefficients and factor changes (logit, probit, regress)",
+  "evidence": "tests/reference_parity/test_side_s2_postest_R_parity.py::test_listcoef"
+ },
+ "local_iv": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R glm probit + lm of the outcome on x, p x and the Mills term; sandwich; stacked equations",
+  "worst": 1.4e-10,
+  "compares": "normal model: seven coefficients; iid and HC1 SEs with the score taken as known, default SEs carrying the first stage. localIV::mte is a maximum-likelihood (normal) or loess-binned (semiparametric) variant, a different estimator",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_local_iv"
+ },
+ "mad_sd": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 summarize, detail",
+  "worst": 1.3e-16,
+  "compares": "1.4826 times the median absolute deviation",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_mad_sd_and_cate_summary"
+ },
+ "marginal_policy_effect": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 logit; newey",
+  "worst": 9.2e-12,
+  "compares": "estimate, SE and per-treatment effect, known and fitted propensity",
+  "reason": "newey multiplies the variance by n / (n - 1); the default is sandwich::NeweyWest without adjustment.",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_marginal_policy_effect",
+  "switch": "small_sample=True"
+ },
+ "mchange": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R marginaleffects 0.32.0 avg_comparisons / avg_slopes, Richardson Jacobian; ordinal::clm",
+  "worst": 3e-08,
+  "compares": "0-1, +1, +SD, range and marginal changes, centred and not, after logit, poisson and ologit: estimate, SE, z, p, limits",
+  "evidence": "tests/reference_parity/test_side_s2_postest_R_parity.py::test_mchange_logit"
+ },
+ "mcmc_ess": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata bayesstats ess",
+  "worst": 1.6e-15,
+  "compares": "ESS of three parameters in three chains and their sum over chains",
+  "reason": "The default is the spectral estimate of coda; Stata sums sample autocorrelations up to the first below 0.01, at most 500 lags, capped at the number of draws.",
+  "evidence": "tests/reference_parity/test_side_s2_bayesdiag_parity.py::test_mcmc_ess_bayesstats",
+  "switch": "convention=\"stata\""
+ },
+ "mcmc_summary": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata bayesstats summary",
+  "worst": 1e-14,
+  "compares": "mean, sd, MCSE, median and limits at three levels, three chains and the pooled draws",
+  "reason": "The default is coda: spectral MCSE and interpolated quantiles. Stata sums sample autocorrelations and reports draws. Pooled chains: mean, median and limits agree; Stata's sd there is the root of (n-1)/n W + B/n (0.9 percent), which the table of one pooled chain does not hold and the test rebuilds from the chain summaries.",
+  "evidence": "tests/reference_parity/test_side_s2_bayesdiag_parity.py::test_mcmc_summary_bayesstats",
+  "switch": "convention=\"stata\""
+ },
+ "mte": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R glm + lm arm by arm; sandwich HC1",
+  "worst": 5.8e-10,
+  "compares": "polynomial MTRs of degree 1-3, logit and probit first stages: coefficients, SEs, ATE with SE, ATT. ivmte's direct regression needs a commercial solver",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_mte"
+ },
+ "optimal_design": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R rpact 5.0.0 getSampleSizeMeans(normalApproximation = TRUE)",
+  "worst": 1.4e-16,
+  "compares": "sample sizes (four designs, two unequal) and the detectable effect; not the cluster version",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_optimal_design"
+ },
+ "overlap_weighted_did": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit + weighted regression; gmm (stacked score)",
+  "worst": 1.7e-08,
+  "compares": "estimate, SE and limits with one and two covariates",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_overlap_weighted_did"
+ },
+ "pci_mtp": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 ivregress 2sls",
+  "worst": 1.1e-15,
+  "compares": "shift effect (delta times the 2SLS coefficient), just- and over-identified; the bootstrap SE is not compared",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_pci_mtp"
+ },
+ "ppc": {
+  "side": "Stata",
+  "status": "stochastic",
+  "reference": "Stata 18 bayesmh, bayespredict, bayesstats ppvalues",
+  "worst": null,
+  "compares": "mean and sd of seven replicated statistics and the seven predictive p-values (within 0.01)",
+  "reason": "Both sides are Markov chains, so the posteriors are compared over seeds 1000 + 100000 k. Largest upper 95 percent bound: means 0.016 posterior sd (margin 0.1), sds 0.8 percent (margin 5).",
+  "evidence": "tests/reference_parity/test_side_s2_bayesmc_parity.py::test_ppc_bayespredict"
+ },
+ "predictions": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 margins",
+  "worst": 2.1e-09,
+  "compares": "average, by-group and row-level predictions after logit / probit / poisson / regress: estimate, SE, statistic, p, limits",
+  "reason": "After regress margins uses t with the residual df; the default here (as in marginaleffects) is the normal distribution.",
+  "evidence": "tests/reference_parity/test_side_s2_postest_parity.py::test_predictions",
+  "switch": "df=\"model\" (linear models)"
+ },
+ "pretrends_equivalence": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 test, Ftail(), nF() on the by-period ATTs and bootstrap draws of Stata fect",
+  "worst": 2.8e-16,
+  "compares": "F statistic, F p-value, F-equivalence p-value. The F that Stata fect prints (.40926) is another quantity: it uses the covariance of the draws where the Wald statistic uses its inverse, and the mean of the draws in place of the estimates. The test rebuilds the printed number to 1e-12",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_pretrends_equivalence; tests/reference_parity/test_side_s2_did_parity.py::test_the_f_stata_fect_prints_does_not_invert_the_covariance"
+ },
+ "profile_ci": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 constrained refits (offset) solved to 1e-13; pllf 1.0.1 (st0132)",
+  "worst": 5e-08,
+  "compares": "95% profile limits after logit, probit and poisson at 5e-8; pllf's own grid-interpolated limits at 1e-6",
+  "evidence": "tests/reference_parity/test_side_s2_postest_parity.py::test_profile_ci"
+ },
+ "propensity_score": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit / probit, predict pr",
+  "worst": 1.8e-11,
+  "compares": "fitted probabilities, logit and probit",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_propensity_score"
+ },
+ "ps_weights": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit weights by formula; teffects ipw pomeans",
+  "worst": 1e-09,
+  "compares": "ATE, ATT, ATC, matching and overlap weights unit by unit, stabilised ATE; weighted means equal teffects ipw potential-outcome means",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_ps_weights"
+ },
+ "psmatch2": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R MatchIt 4.7.2 nearest, replace = TRUE; var()",
+  "worst": 3.1e-13,
+  "compares": "scores, ATT, matched treated, sum of squared weights and the help-file SE: 1 and 3 neighbours, with and without a caliper",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_psmatch2"
+ },
+ "qdid": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata cic, did ([qdid]) for method=\"mdid\"; type-7 quantiles by Mata for method=\"qdid\"",
+  "worst": 1e-09,
+  "compares": "eight percentiles; Stata cic calls [qdid] what qte calls mdid",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_qdid"
+ },
+ "rd2d_bw": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdbw2d / rdbw2d_distance 1.0.1",
+  "worst": 6.7e-13,
+  "compares": "bandwidths at five boundary points: default, certwo + radial, fuzzy ITT, unstandardised separate fits; distance version default, certwo, cqt + uniform",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rd2d_bw"
+ },
+ "rd_compare": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdrobust 11.1.1; rdhonest 0.2",
+  "worst": 1e-07,
+  "compares": "rdrobust row (estimate, SE, p, limits); honest row at the reference bandwidth with EHW and one-neighbour SEs",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rd_compare"
+ },
+ "rd_discrete": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata rdhonest 0.2",
+  "worst": 8.3e-05,
+  "compares": "method=\"bsd\": estimate, SE (three neighbours, ties), bias, interval, M at 1e-9 given the bandwidth; selected bandwidth to 1e-4",
+  "reason": "Only the selected bandwidth differs: rdhonest stops its search early. method=\"bme\" has no Stata command.",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rd_discrete"
+ },
+ "rd_external_validity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 regress + test, summarize, ksmirnov; rdrobust 11.1.1",
+  "worst": 2.9e-13,
+  "compares": "F tests of the score on each side, local and target means, standardised differences, KS distance (not its p-value: Stata conditions on ties)",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rd_external_validity"
+ },
+ "rd_honest": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata rdhonest 0.2 (github tbarmstr/RDHonest-vStata)",
+  "worst": 8.1e-05,
+  "compares": "M rule of thumb, estimate, worst-case bias, EHW and one-neighbour SEs and intervals (1e-9 at the reference bandwidth); selected bandwidth under MSE, FLCI and OCI",
+  "reason": "rdhonest stops its bandwidth search early (up to 8e-5; the criterion at our bandwidth is no larger) and its default three-neighbour variance does not use the three nearest units on a continuous score (a brute-force search gives our number and R's).",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rd_honest"
+ },
+ "rd_robustness_table": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdrobust 11.1.1",
+  "worst": 4.3e-07,
+  "compares": "36 cells: kernel x selector x order x donut, conventional and robust rows, bandwidths, counts; covariates with HC1",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rd_robustness_table"
+ },
+ "rdbwhte": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdbwhte (rdhte 0.2.1)",
+  "worst": 4.5e-09,
+  "compares": "joint bandwidth (continuous moderator) and per-group bandwidths",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rdbwhte"
+ },
+ "rdhte": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata rdhte 0.2.1 (rdpackages, 2026-05-27)",
+  "worst": 5.5e-09,
+  "compares": "subgroup and slope estimates, bias-corrected estimates, SEs, full covariance; HC0-HC3, CR1, three kernels, p=2, selected and fixed bandwidths",
+  "reason": "Stata rdhte vce(hc0) prints its vce(hc1) numbers digit for digit; compared with vce=\"hc1\". Every other option agrees directly.",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rdhte",
+  "switch": "vce=\"hc1\" for Stata's vce(hc0)"
+ },
+ "rdplacebo": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdrobust 11.1.1",
+  "worst": 5.9e-08,
+  "compares": "estimate, SE, p and limits at four placebo cutoffs",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rdplacebo"
+ },
+ "rdplotdensity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rddensity, plot genvars() (lpdensity)",
+  "worst": 5.4e-11,
+  "compares": "grid, bandwidths, densities and robust limits on both sides, two data sets",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rdplotdensity"
+ },
+ "rdrbounds": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdlocrand rdrbounds",
+  "worst": null,
+  "compares": "upper and lower bounds at three Gamma, 4000 draws on each side, within four binomial standard errors (random on both sides)",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rdrbounds"
+ },
+ "rdsensitivity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rdlocrand rdsensitivity / rdrandinf",
+  "worst": 1.1e-15,
+  "compares": "window estimates exactly; randomisation p-values (4000 draws each side) within four binomial standard errors",
+  "evidence": "tests/reference_parity/test_side_s2_rd_parity.py::test_rdsensitivity"
+ },
+ "rlasso_effects": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata pdslasso, fe, one target at a time",
+  "worst": 1.2e-15,
+  "compares": "four targets, double selection and partialling out, robust and cluster: coefficients and variances",
+  "evidence": "tests/reference_parity/test_side_s2_ml_parity.py::test_rlasso_effects_pdslasso"
+ },
+ "rlassologit_effect": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata rlassologit + rlasso, gamma() + logit (lassopack)",
+  "worst": 5.3e-11,
+  "compares": "selected controls, coefficient, SE. dslogit uses its own plug-in penalties and keeps three of the four controls; its coefficient (.87736 against .87649) is the logit on those three",
+  "evidence": "tests/reference_parity/test_side_s2_ml_parity.py::test_rlassologit_effect_lassopack"
+ },
+ "rmst": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata strmst2 (SSC)",
+  "worst": 3.1e-07,
+  "compares": "RMST and RMTL by arm with SEs and limits; difference, ratio and RMTL ratio with limits and p, two horizons (strmst2 sums in single precision: 8e-9 in the estimates)",
+  "evidence": "tests/reference_parity/test_side_s2_misc_parity.py::test_rmst_strmst2"
+ },
+ "robust_synth": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata scdata, constant + scest, name(ols) (4.0.0)",
+  "worst": 8e-07,
+  "compares": "eight weights, intercept, whole path of the unconstrained variant; the penalised variants have no scest counterpart",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_robust_synth_scest"
+ },
+ "sc_estimate": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata sdid, method(sc)",
+  "worst": 4.7e-15,
+  "compares": "estimate on Prop. 99 and a five-unit panel, jackknife SE",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_did_and_sc_estimate"
+ },
+ "scest": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata scdata + scest 4.0.0",
+  "worst": 1.7e-06,
+  "compares": "simplex, lasso, ridge, ols, L1-L2 on the German panel: radius, weights, post-period path",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_scest_scest",
+  "reason": "Only the ridge path is looser than 1e-6 (1.7e-6; the others are below 2e-8). scest hands it to an iterative solver that stops strictly inside the ball, with an objective 3.9e-8 (relative) above ours; the test shows the point is feasible, never better, and as close as that gap allows."
+ },
+ "selection_bounds": {
+  "side": "R",
+  "status": "convention",
+  "reference": "R basic_lee_bound (github vsemenova/leebounds, 8c79595); Lee's rule in base R by cell",
+  "worst": 6.7e-15,
+  "compares": "unconditional bounds on eight samples; bounds tightened by one and two covariates",
+  "reason": "Same quantile definition as lee_bounds (type 7 against type 2). The authors' script takes no covariates; the tightened bounds are compared with Lee's rule by cell in base R.",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_lee_bounds",
+  "switch": "quantile_type=7"
+ },
+ "sequential_sdid": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata sdid 2.0, vce(jackknife), by cohort",
+  "worst": 1.8e-14,
+  "compares": "cohort ATTs and jackknife SEs on three sub-panels; the pooled effect is their weighted mean, no command",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_sequential_sdid_sdid"
+ },
+ "shift_share_political": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 ivregress; reg_ss (SSC); regress",
+  "worst": 1.8e-15,
+  "compares": "estimate, HC1 SE, AKM SE, share-balance F, p, R2",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_shift_share_political"
+ },
+ "shift_share_political_panel": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata ivreg2, cluster()",
+  "worst": 7.9e-15,
+  "compares": "estimate and SE, balanced and unbalanced: two-way, unit, time effects; unit, time, two-way clusters",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_shift_share_political_panel"
+ },
+ "slopes": {
+  "side": "Stata",
+  "status": "convention",
+  "reference": "Stata 18 margins, dydx() eyex() eydx() dyex()",
+  "worst": 1.8e-08,
+  "compares": "row-level and average slopes, elasticities, by group, weighted: estimate, SE, statistic, p, limits",
+  "reason": "t versus normal reference distribution after regress.",
+  "evidence": "tests/reference_parity/test_side_s2_postest_parity.py::test_slopes",
+  "switch": "df=\"model\" (linear models)"
+ },
+ "spillover_did": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata csdid, long2 agg(simple), one call per ring",
+  "worst": 3.3e-16,
+  "compares": "direct and two ring effects with SEs, one cohort and staggered",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_spillover_did"
+ },
+ "srm_test": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata chitesti (tab_chi)",
+  "worst": 2.1e-15,
+  "compares": "chi-squared, df and p for four allocations",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_srm_test"
+ },
+ "staggered_cs": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata staggered, cs",
+  "worst": 4.3e-16,
+  "compares": "estimate, adjusted and Neyman SE: simple, cohort, calendar",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_staggered_cs"
+ },
+ "standardize_coefs": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R lm.beta 1.7.3, effectsize(refit), sandwich, ivreg, fixest on z-scored data",
+  "worst": 3.6e-14,
+  "compares": "standardised coefficients; HC1, clustered, 2SLS clustered and fixed-effect clustered SEs",
+  "evidence": "tests/reference_parity/test_side_s2_postest_R_parity.py::test_standardize_coefs"
+ },
+ "stteffects": {
+  "side": "R",
+  "status": "compared",
+  "reference": "R survreg + glm with stacked estimating equations (numDeriv)",
+  "worst": 9.6e-11,
+  "compares": "RA for ATE and ATET, IPW with modelled censoring: effect and potential-outcome mean with SEs. riskRegression::ate targets risks, not mean survival times",
+  "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_stteffects"
+ },
+ "super_learner": {
+  "side": "Stata",
+  "status": "reference_numerics",
+  "reference": "Stata pystacked, finalest(nnls1), foldvar()",
+  "worst": 4.9e-08,
+  "compares": "cross-validated predictions (1e-9), ensemble prediction at Stata's weights (4.9e-8, stored in float), regression with three learners and classification with two",
+  "reason": "The stacking weights of pystacked / ddml come from a general-purpose optimiser: feasible, with a loss above ours by less than 1e-6 relative; ours is the exact solution of the quadratic programme and equals R's quadprog. Weights differ by up to 3e-4 in absolute terms.",
+  "evidence": "tests/reference_parity/test_side_s2_ml_parity.py::test_super_learner_pystacked"
+ },
+ "synth_donor_sensitivity": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata synth on each donor subset, customV",
+  "worst": 1e-06,
+  "compares": "synth rounds its unit weights to three decimals; every weight agrees to those three decimals and Stata's gap path equals the data times the rounded weights (1e-6). Donor draws, ATT and pre-period RMSE of every subset",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_synth_donor_sensitivity_synth"
+ },
+ "synth_rmspe_filter": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata synth on every unit; synth_runner, pre_limit_mult()",
+  "worst": 1e-06,
+  "compares": "synth rounds its unit weights to three decimals; every weight agrees to those three decimals and Stata's gap path equals the data times the rounded weights (1e-6). Pre-period RMSPE and RMSPE ratio of ten fits; placebo counts and p at three limits for two treated units, through p = (1 + n p_std) / (1 + n)",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_synth_rmspe_filter_synth_runner"
+ },
+ "synthdid_placebo": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata sdid 2.0",
+  "worst": 3.7e-13,
+  "compares": "in time (sdid, sc, did) and in space (three methods, eight controls). In time the regularisation of the original fit is kept, as in R; sdid derives a new one unless zeta_omega(), zeta_lambda() and min_dec() are given (0.3% here)",
+  "evidence": "tests/reference_parity/test_side_s2_synth_parity.py::test_synthdid_placebo_sdid"
+ },
+ "weightit": {
+  "side": "Stata",
+  "status": "compared",
+  "reference": "Stata 18 logit; psweight cbps; ebalance",
+  "worst": 2.1e-07,
+  "compares": "normalised unit weights: logit ATE/ATT/ATC, just-identified CBPS ATE/ATT, entropy balancing",
+  "evidence": "tests/reference_parity/test_side_s2_design_parity.py::test_weightit"
+ },
+ "xtevent_smpath": {
+  "side": "R",
+  "status": "reference_numerics",
+  "reference": "R eventstudyr 1.2.1 EventStudyPlot(smpath = TRUE)",
+  "worst": 0.005,
+  "compares": "event-time coefficients (1e-9), polynomial order, the path itself (1e-9 at degree 1)",
+  "reason": "From degree 2 eventstudyr minimises numerically: its leading coefficient is 1.0003 times ours over the same Wald region, ours is the closed-form minimum.",
+  "evidence": "tests/reference_parity/test_side_s2_did_parity.py::test_xtevent_smpath"
+ }
+}

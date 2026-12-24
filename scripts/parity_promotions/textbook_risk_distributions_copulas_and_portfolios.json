@@ -14,9 +14,10 @@
     ],
     "test": [
       "tests/reference_parity/test_portfolio_parity.py",
-      "tests/reference_parity/_fixtures/portfolio_parity.json"
+      "tests/reference_parity/_fixtures/portfolio_parity.json",
+      "tests/reference_parity/test_parts_m1_risk_parity.py"
     ],
-    "note": "260 simulated periods, five assets. Not compared with R: risk_parity, min_tail_dependence, min_cvar, max_utility and the CVaR limit; tests/test_portfolio.py checks them by optimality conditions, closed forms or an independently written linear programme. FRAPO's PGMV (cccp interior point) is less precise than quadprog and was not used."
+    "note": "260 simulated periods, five assets. risk_parity equals the Newton root of the log-barrier problem to 9e-16 (FRAPO's optimiser stops 2e-6 from it); min_tail_dependence and max_utility equal quadprog; min_cvar and the CVaR limit equal the linear programme solved by GLPK. FRAPO's PGMV (cccp interior point) is less precise than quadprog and was not used."
   },
   "portfolio_risk": {
     "status": "bit-exact",
@@ -33,9 +34,10 @@
     ],
     "test": [
       "tests/reference_parity/test_portfolio_parity.py",
-      "tests/reference_parity/_fixtures/portfolio_parity.json"
+      "tests/reference_parity/_fixtures/portfolio_parity.json",
+      "tests/reference_parity/test_parts_m1_risk_parity.py"
     ],
-    "note": "At ddof=1, which is the default for sd and normal; R's component version of the modified measures uses the divisor T - 1, its one-series version T (our default for method='modified'). method='historical' follows another convention than R (documented in the docstring) and is not compared."
+    "note": "At ddof=1, which is the default for sd and normal; R's component version of the modified measures uses the divisor T - 1, its one-series version T (our default for method='modified'). method='historical': es_rule='strict' is R's rule (type=7 for one series, type=1 for its component version). R's historical VaR components do not add up to the VaR (shown in the test) and are not reproduced."
   },
   "performance_measures": {
     "status": "bit-exact",
@@ -51,9 +53,10 @@
     ],
     "test": [
       "tests/reference_parity/test_portfolio_parity.py",
-      "tests/reference_parity/_fixtures/portfolio_parity.json"
+      "tests/reference_parity/_fixtures/portfolio_parity.json",
+      "tests/reference_parity/test_parts_m1_risk_parity.py"
     ],
-    "note": "22 measures of one simulated series of 260 periods against a benchmark. VaR and ES change sign (ours are losses). Historical ES averages exactly alpha*T periods, R those beyond the quantile: not compared."
+    "note": "22 measures of one simulated series of 260 periods against a benchmark. VaR and ES change sign (ours are losses). Historical ES averages exactly alpha*T periods by default; es_rule='strict' averages those beyond the quantile as R does and equals it."
   },
   "tail_dependence": {
     "status": "bit-exact",
@@ -99,7 +102,7 @@
       "copula": "1.1.7",
       "QRM": "0.4.35"
     },
-    "tolerance": "1e-6 abs on the log likelihood and 1e-5 abs on the parameters (2e-3 on the degrees of freedom) for mpl; 1e-8 rel on the itau estimates; 1e-6 rel and 1e-5 rel on estimate and standard error for ml",
+    "tolerance": "1e-6 rel on estimates against fitCopula run to convergence; variances of mpl, itau and irho 1e-6 with vce='model', after correcting two defects of the package (the slope of Frank's tau, the rho of Clayton and Gumbel)",
     "sides": [
       "py",
       "R"
@@ -119,7 +122,7 @@
       "rrcov": "1.7.7",
       "MASS": "7.3.65"
     },
-    "tolerance": "1e-10 rel for mcd and ogk (raw and reweighted), 1e-9 for m and t, 1e-7 for s, 1e-4 for mm",
+    "tolerance": "1e-10 rel for mcd and ogk (raw and reweighted), 1e-9 for m and t, 1e-7 for s; mm 1e-7 with CovMMest run on (1.4e-5 as it stops)",
     "sides": [
       "py",
       "R"
@@ -137,7 +140,7 @@
       "R": "R version 4.5.2 (2025-10-31)",
       "sn": "2.1.3"
     },
-    "tolerance": "1e-11 rel on densities, 1e-12 on moments and affine transformations, 2e-5 abs on bivariate probabilities (quasi-Monte Carlo on both sides), 1e-9 abs and 1e-6 rel on univariate probabilities and quantiles",
+    "tolerance": "1e-11 rel on densities, 1e-12 on moments and affine transformations, 1e-8 on bivariate and univariate probabilities, 1e-6 on quantiles",
     "sides": [
       "py",
       "R"
@@ -155,7 +158,7 @@
       "R": "R version 4.5.2 (2025-10-31)",
       "sn": "2.1.3"
     },
-    "tolerance": "1e-6 abs on the log likelihood, 2e-3 rel on the parameters, 2e-2 rel on the standard errors",
+    "tolerance": "1e-12 rel on the log likelihood, 1e-6 on parameters and standard errors against selm run to convergence (4.6e-5 as it stops)",
     "sides": [
       "py",
       "R"
@@ -192,7 +195,7 @@
       "R": "R version 4.5.2 (2025-10-31)",
       "extRemes": "2.2.1"
     },
-    "tolerance": "1e-7 abs on the negative log likelihood, 3e-5 abs on the estimates, 5e-4 rel on the standard errors",
+    "tolerance": "1e-6 rel on estimates and standard errors against fevd run to convergence (2e-4 as optim stops)",
     "sides": [
       "py",
       "R"
@@ -229,7 +232,7 @@
       "evir": "1.7.4",
       "evd": "2.3.7.1"
     },
-    "tolerance": "1e-10 rel on the PWM estimates and standard errors; 2e-5 rel on the return level, 2e-5 abs on the shape; 2e-4 abs on quantiles below and above the threshold",
+    "tolerance": "1e-10 rel on the PWM estimates and standard errors; 1e-6 on shape, return level, quantiles and shortfalls against the package functions run to convergence (2e-5 to 2e-3 as optim stops)",
     "sides": [
       "py",
       "R"
@@ -249,7 +252,7 @@
       "lmom": "3.3",
       "evd": "2.3.7.1"
     },
-    "tolerance": "1e-7 abs on the negative log likelihood, 3e-5 abs on the estimates, 2e-4 rel on the standard errors; 2e-6 for PWM (the rational approximation in pelgev); 1e-3 rel on the profile end points",
+    "tolerance": "1e-6 rel on estimates, standard errors, return levels, PWM and profile end points against the package functions run to convergence (3e-5 to 1e-3 as optim, pelgev and the profile grid stop)",
     "sides": [
       "py",
       "R"

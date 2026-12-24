@@ -18,6 +18,8 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import check_lpdid_limits
+
 FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 SPECS = {
     "stab4": dict(nonabsorbing=4),
@@ -77,6 +79,7 @@ def test_matches_lpdid_nocomp(panel, spec):
         else:
             p = fit.model_info["pooled"][r["kind"].split("_")[1]]
             _close((p["estimate"], p["se"], p["n_obs"]), r)
+    assert check_lpdid_limits(fit, ref) >= 27
 
 
 def test_spells_with_a_window_meet_lpdid_at_the_last_horizon():

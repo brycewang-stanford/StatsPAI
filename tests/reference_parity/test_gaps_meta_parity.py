@@ -347,6 +347,10 @@ def test_trim_and_fill_matches_metafor(data, ref, dataset, method, estimator, si
     assert got.se == pytest.approx(want["se_tight"], rel=RTOL)
     if method != "fixed":
         assert got.tau2 == pytest.approx(want["tau2_tight"], rel=RTOL, abs=1e-15)
+    est, se = want["estimate_tight"], want["se_tight"]
+    z = stats.norm.ppf(0.975)
+    assert list(got.ci) == pytest.approx([est - z * se, est + z * se], rel=1e-7)
+    assert got.p_value == pytest.approx(2 * stats.norm.sf(abs(est / se)), rel=1e-6)
     # trimfill's own output: exact for the closed-form models, within its
     # stopping rule for the iterative ones
     loose = 1e-10 if method in ("DL", "fixed") else 1e-3

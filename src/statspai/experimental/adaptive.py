@@ -95,15 +95,17 @@ def _apply_floor(prob: np.ndarray, floor: float) -> np.ndarray:
             f"prob_floor={floor} is infeasible with {K} arms (needs floor <= 1/K)"
         )
     p = prob.copy()
+    low = np.zeros(K, dtype=bool)
     for _ in range(K):
-        low = p < floor
-        if not low.any():
+        below = (p < floor) & ~low
+        if not below.any():
             break
-        free = ~low
-        mass = 1.0 - floor * low.sum()
+        # an arm once at the floor stays there; the others share the rest in
+        # the proportions they came with
+        low |= below
         p[low] = floor
-        if free.any():
-            p[free] = p[free] / p[free].sum() * mass
+        if not low.all():
+            p[~low] = prob[~low] / prob[~low].sum() * (1.0 - floor * low.sum())
     return np.asarray(p / p.sum())
 
 

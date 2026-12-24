@@ -17,9 +17,12 @@
     "test": [
       "tests/reference_parity/test_mediation_cmed_parity.py",
       "tests/reference_parity/_fixtures/mediation_cmed_stata.csv",
-      "tests/reference_parity/_fixtures/mediation_cmed_r.csv"
+      "tests/reference_parity/_fixtures/mediation_cmed_r.csv",
+      "tests/reference_parity/test_parts_m2_te_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
     ],
-    "note": "Point estimates of natural, path-specific, controlled direct and interventional effects, with and without products. Both packages bootstrap their errors, so standard errors are not compared; the sandwich here is checked against the bootstrap in tests/test_mediate_several_mediators.py."
+    "note": "Point estimates of natural, path-specific, controlled direct and interventional effects, with and without products. Options compared on 2026-12-24: cmed and cmedR bootstrap their errors. With one mediator the robust standard errors equal Stata mediate, with and without the interaction. With two mediators they equal Stata gmm on the stacked moments followed by nlcom."
   },
   "mediate_ipw": {
     "status": "aligned",
@@ -122,7 +125,7 @@
       "R": "4.5.2",
       "sl3": "1.4.5"
     },
-    "tolerance": "hazards 1e-9 rel; location-scale density 1e-4 abs",
+    "tolerance": "hazards 1e-9 rel; location-scale density 1e-9 rel on sl3's 512-point interpolation grid, 1e-4 abs with our exact kernel sum",
     "sides": [
       "py",
       "R"
@@ -147,9 +150,12 @@
     ],
     "test": [
       "tests/reference_parity/test_survival_tmle_parity.py",
-      "tests/reference_parity/_fixtures/survival_tmle_r.csv"
+      "tests/reference_parity/_fixtures/survival_tmle_r.csv",
+      "tests/reference_parity/test_parts_m2_te_parity.py",
+      "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+      "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
     ],
-    "note": "survtmle divides the variance by n, this function by n - 1; the test applies the factor. With two event types the estimates agree within a tenth of a standard error (the fluctuations stop at different points) and are not claimed as aligned."
+    "note": "survtmle divides the variance by n, this function by n - 1; the test applies the factor. Options compared on 2026-12-24: With two event types fluctuation='conditional' uses survtmle's submodel. survtmle 1.1.3 multiplies its clever covariate twice by one minus the other types' hazards and then does not solve its own equation; without the extra factor it equals ours (estimates 5e-8, standard errors 1e-6)."
   },
   "cv_folds": {
     "status": "bit-exact",

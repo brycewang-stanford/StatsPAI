@@ -1,6 +1,7 @@
 """``sp.qte(parity='stata')`` and ``sp.dist_iv(method='aai')`` against Stata
 ``ivqte`` 2.1.15, same CSV bytes."""
 
+import itertools
 from pathlib import Path
 
 import numpy as np
@@ -70,10 +71,13 @@ def test_aai_coefficients(data, stata, trim):
     for _, row in spec.iterrows():
         if row["term"] == "compliers":
             # ivqte rounds the share to three decimals
-            assert res.complier_share == pytest.approx(row["value"], abs=5.1e-4)
+            assert round(res.complier_share, 3) == pytest.approx(
+                row["value"], abs=1e-12
+            )
             continue
-        # 1e-5: quantile regression at a vertex, with Stata's float weights
-        assert got[(row["tau"], row["term"])] == pytest.approx(row["value"], abs=1e-5)
+        # quantile regression at a vertex: the solution of a linear system in
+        # four observations, whatever the rounding of the weights
+        assert got[(row["tau"], row["term"])] == pytest.approx(row["value"], rel=1e-9)
         n += 1
     assert n == 12
     assert (res.model_info["n_trimmed"] > 0) == (trim == 0.25)
@@ -81,7 +85,8 @@ def test_aai_coefficients(data, stata, trim):
 
 def test_aai_standard_errors_are_not_those_of_ivqte(data, stata):
     """ivqte uses the variance of a weight step without functional form, while
-    both programs compute a linear one. Ours agrees with the bootstrap."""
+    both programs compute a linear one. Ours agrees with the bootstrap;
+    ``se='ivqte'`` gives Stata's (next test)."""
     spec = stata[(stata["spec"] == "aai.001") & (stata["tau"] == 0.5)]
     theirs = spec.set_index("term")["se"]
     kw = dict(covariates=["x", "b"], quantiles=[0.5], method="aai")
@@ -93,3 +98,51 @@ def test_aai_standard_errors_are_not_those_of_ivqte(data, stata):
         # 200 draws: standard error of a bootstrap SE is 5 percent
         assert ours[term] == pytest.approx(boot[term], rel=0.2)
     assert theirs["x"] > 1.7 * ours["x"]
+
+
+@pytest.mark.parametrize("trim", [0.001, 0.25])
+@pytest.mark.parametrize("tau", [0.25, 0.5, 0.75])
+def test_aai_standard_errors_of_ivqte(data, stata, monkeypatch, tau, trim):
+    """``se='ivqte'``. The fit passes through four observations. ivqte's score
+    counts such a residual as negative when rounding leaves it below zero; we
+    count none. One of the 16 assignments gives all four of its numbers."""
+    from statspai.qte import _aai
+
+    calls = []
+    original = _aai.ivqte_covariances
+
+    def spy(*args):
+        calls.append(args)
+        return original(*args)
+
+    monkeypatch.setattr(_aai, "ivqte_covariances", spy)
+    res = sp.dist_iv(
+        data, "y", "d", "z", ["x", "b"], [tau], method="aai", trim=trim, se="ivqte"
+    )
+    spec = stata[
+        (stata["spec"] == "aai" + f"{trim:g}".replace("0.", "."))
+        & (stata["tau"] == tau)
+        & (stata["term"] != "compliers")
+    ].set_index("term")
+    want = spec["se"].to_numpy()
+    assert len(want) == 4
+    got = res.coefficients.set_index("term").loc[spec.index, "se"].to_numpy()
+    np.testing.assert_allclose(got, want, rtol=0.03)
+
+    y, *rest = calls[0]
+    coef = rest[7][0]
+    zero = np.flatnonzero(np.abs(y - rest[2] @ coef) < 1e-9)
+    assert len(zero) == 4
+    order = [list(res.coefficients["term"]).index(t) for t in spec.index]
+    gaps = []
+    for side in itertools.product([0.0, 1.0], repeat=4):
+        moved = y.copy()
+        moved[zero] -= 1e-7 * np.array(side)
+        V = original(moved, *rest)[0]
+        gaps.append(np.abs(np.sqrt(np.diag(V))[order] / want - 1).max())
+    assert min(gaps) < 3e-7
+
+
+def test_ivqte_standard_errors_need_the_aai_estimator(data):
+    with pytest.raises(sp.MethodIncompatibility):
+        sp.dist_iv(data, "y", "d", "z", ["x", "b"], [0.5], se="ivqte")

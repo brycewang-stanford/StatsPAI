@@ -29,11 +29,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.decomposition.inequality import (
-    _atkinson,
-    _ge_index,
-    _weighted_pairwise_mad,
-)
+from statspai.decomposition.inequality import _atkinson, _ge_index
 
 # ════════════════════════════════════════════════════════════════════════
 # inequality_index — indices, equal-distribution identities, weight=None
@@ -106,14 +102,10 @@ def _grouped_frame(seed=0, n=200, ngroups=3):
 
 
 @pytest.mark.parametrize(
-    "index", ["theil_t", "ge1", "theil_l", "mld", "ge0", "ge2", "cv2", "atkinson"]
+    "index", ["theil_t", "ge1", "theil_l", "mld", "ge0", "ge2", "cv2"]
 )
 def test_additive_subgroup_between_plus_within_equals_total(index):
-    """Additive GE/Theil/MLD/CV/Atkinson: between+within == total exactly.
-
-    Exercises every contribution branch (theil_t/ge1, theil_l/mld/ge0,
-    ge2/cv2, and the general fallback for atkinson).
-    """
+    """Additive GE/Theil/MLD/CV: between+within == total exactly."""
     df = _grouped_frame()
     r = sp.subgroup_decompose(df, y="y", by="g", index=index)
     assert r.between + r.within == pytest.approx(r.total, abs=1e-12)
@@ -133,12 +125,30 @@ def test_subgroup_contribution_sum_matches_within():
     )
 
 
-def test_weighted_pairwise_mad_empty_group_is_zero():
-    """Empty-group guard (line 304): MAD against an empty sample is 0."""
-    yk = np.array([1.0, 2.0, 5.0])
-    wk = np.array([1.0, 1.0, 1.0])
-    assert _weighted_pairwise_mad(np.array([]), np.array([]), yk, wk) == 0.0
-    assert _weighted_pairwise_mad(yk, wk, np.array([]), np.array([])) == 0.0
+def test_gini_subgroup_parts_of_separated_groups():
+    """Groups that do not overlap leave no overlap term (known truth)."""
+    df = pd.DataFrame({"y": [1.0, 2, 3, 10, 11, 12, 30, 40], "g": [0] * 3 + [1] * 5})
+    r = sp.subgroup_decompose(df, y="y", by="g", index="gini", gini="population")
+    assert r.overlap == pytest.approx(0.0, abs=1e-14)
+    # Gini of two group means: income share of the richer minus its size share
+    assert r.between == pytest.approx(103 / 109 - 5 / 8, abs=1e-14)
+
+
+def test_general_ge_subgroup_between_is_the_index_of_group_means():
+    df = _grouped_frame()
+    m = df.groupby("g")["y"].transform("mean")
+    for alpha in (-1.0, 0.5, 3.0):
+        r = sp.subgroup_decompose(df, y="y", by="g", alpha=alpha)
+        assert r.between == pytest.approx(
+            sp.inequality_index(m, alpha=alpha), rel=1e-10
+        )
+
+
+def test_atkinson_subgroup_parts_multiply():
+    df = _grouped_frame()
+    r = sp.subgroup_decompose(df, y="y", by="g", index="atkinson", eps=2.0)
+    assert (1 - r.within) * (1 - r.between) == pytest.approx(1 - r.total, rel=1e-12)
+    assert r.within > 0 and r.between > 0
 
 
 def test_gini_subgroup_components_sum_to_total_and_summary_overlap():
@@ -147,6 +157,7 @@ def test_gini_subgroup_components_sum_to_total_and_summary_overlap():
     r = sp.subgroup_decompose(df, y="y", by="g", index="gini")
     assert r.overlap is not None
     assert r.between + r.within + r.overlap == pytest.approx(r.total, abs=1e-9)
+    assert r.between > 0 and r.overlap > 0
     # summary() (line 186) appends the overlap line for the Gini case.
     txt = r.summary()
     assert "Overlap:" in txt

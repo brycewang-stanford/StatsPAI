@@ -22,22 +22,50 @@ def _hall_york(alpha: float) -> float:
     return float(np.polyval(_HY_NUM, alpha) / np.polyval(_HY_DEN, alpha))
 
 
+def _slope(v: np.ndarray, h: float, g: np.ndarray) -> np.ndarray:
+    """Derivative of the Gaussian kernel density at ``g``, up to a factor."""
+    slope = np.empty(g.size)
+    step = max(1, 4_000_000 // v.size)
+    for s in range(0, g.size, step):
+        u = (v[None, :] - g[s : s + step, None]) / h
+        slope[s : s + step] = np.einsum("gn,gn->g", u, np.exp(-0.5 * u * u))
+    return slope
+
+
 def _count_modes(
-    v: np.ndarray, h: float, support: Optional[Tuple[float, float]], nodes: int
+    v: np.ndarray,
+    h: float,
+    support: Optional[Tuple[float, float]],
+    nodes: int,
+    refine: bool = False,
 ) -> int:
     """Modes of the Gaussian kernel density with bandwidth ``h``: sign
-    changes of its derivative from positive to negative."""
+    changes of its derivative from positive to negative.
+
+    With ``refine`` the derivative is also evaluated where it comes closest
+    to zero between two grid points without a sign change on the grid. Just
+    below a critical bandwidth the new mode is narrower than any grid.
+    """
     lo, hi = (float(v.min()), float(v.max())) if support is None else support
     g = np.linspace(lo, hi, nodes)
     if support is None:
         # the derivative is >= 0 at the smallest and <= 0 at the largest
         # observation, so every mode lies between them
         g = np.concatenate([[lo - 1e-3 * h], g, [hi + 1e-3 * h]])
-    slope = np.empty(g.size)
-    step = max(1, 4_000_000 // v.size)
-    for s in range(0, g.size, step):
-        u = (v[None, :] - g[s : s + step, None]) / h
-        slope[s : s + step] = np.einsum("gn,gn->g", u, np.exp(-0.5 * u * u))
+    slope = _slope(v, h, g)
+    if refine:
+        a, b, c = slope[:-2], slope[1:-1], slope[2:]
+        turn = ((b > 0) & (b <= a) & (b <= c)) | ((b < 0) & (b >= a) & (b >= c))
+        turn &= a - 2.0 * b + c != 0.0
+        i = np.flatnonzero(turn) + 1
+        if i.size:
+            # minimum of the parabola through the three points
+            d1 = (slope[i + 1] - slope[i]) / (g[i + 1] - g[i])
+            d0 = (slope[i] - slope[i - 1]) / (g[i] - g[i - 1])
+            curve = (d1 - d0) / (g[i + 1] - g[i - 1])
+            at = 0.5 * (g[i] + g[i - 1]) - 0.5 * d0 / curve
+            slope = np.concatenate([slope, _slope(v, h, at)])
+            slope = slope[np.argsort(np.concatenate([g, at]), kind="stable")]
     sign = np.sign(slope)
     sign = sign[sign != 0]
     return int(np.sum((sign[:-1] > 0) & (sign[1:] < 0)))
@@ -57,7 +85,8 @@ def _critical_bandwidth(
     hi = 1.06 * float(v.std(ddof=1)) * v.size ** (-0.2)
 
     def many(h: float) -> bool:
-        return _count_modes(v, h, support, 4 * _nodes(v, h, support)) > modes
+        nodes = 4 * _nodes(v, h, support)
+        return _count_modes(v, h, support, nodes, refine=True) > modes
 
     k = 0
     while many(hi):
@@ -75,7 +104,7 @@ def _critical_bandwidth(
                 f"silverman_test: the sample never shows more than {modes} modes.",
                 recovery_hint="Test a smaller number of modes.",
             )
-    while hi - lo > 1e-7 * hi:
+    while hi - lo > 1e-11 * hi:
         mid = 0.5 * (lo + hi)
         if many(mid):
             lo = mid

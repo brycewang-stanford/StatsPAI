@@ -20,7 +20,8 @@ for (l in c("logit", "probit", "cloglog", "loglog", "cauchit")) {
   emitv(paste0("clm.", l, "_scale.se"), sqrt(diag(solve(m$Hessian)))[c(4:6, 1:3, 7)])
   emit(paste0("clm.", l, "_scale.ll"), logLik(m))
 }
-vc <- vglm.control(epsilon = 1e-13, maxit = 200)
+# the change of the coefficients, not of the deviance, decides when to stop
+vc <- vglm.control(criterion = "coefficients", epsilon = 1e-12, maxit = 500)
 fam <- list(cratio = cratio, sratio = sratio, acat = acat)
 for (f in names(fam)) for (p in c(TRUE, FALSE)) {
   m <- vglm(of ~ x1 + x2 + b, family = fam[[f]](parallel = p), data = d, control = vc)

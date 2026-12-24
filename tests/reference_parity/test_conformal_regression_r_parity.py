@@ -16,12 +16,9 @@ least squares on the 101 train + calibration rows of the ``wcp`` block:
 * full conformal: ``conformalInference::conformal.pred`` searches 999 trial
   outcomes on ``[-1.25 max|y|, 1.25 max|y|]`` and reports the hull of the
   accepted ones; StatsPAI solves for the end points of the accepted set
-  exactly. The reference's ends therefore lie inside ours, by less than
-  one grid step (0.0111), except where its grid stops short of the
-  interval: the new point with the largest prediction has an upper end
-  above the top of the grid, and the reference returns the top of the
-  grid there. The brute-force check on a 0.005 grid in
-  ``test_linear_model_extensions_parity.py`` is the tighter evidence.
+  exactly. Our ends moved inward to that grid are the reference's numbers
+  to 1e-12, including the one upper end the grid stops short of, where it
+  reports its last point.
 
 ``conformal_cfcausal_R.json`` (``_generate_conformal_cfcausal_R.R``,
 ``cfcausal`` on supplied splits) pins the split method in
@@ -115,24 +112,21 @@ def test_cv_plus_with_one_row_per_fold_equals_predictset():
 
 
 @pytest.mark.parametrize("alpha", sorted(REG["full"]))
-def test_full_conformal_contains_the_grid_search_of_conformal_inference(alpha):
+def test_full_conformal_rounded_to_its_grid_is_conformal_inference(alpha):
+    """conformalInference tries 999 outcomes and reports the outermost ones it
+    accepts; the exact ends moved inward to that grid are its numbers. The
+    grid stops short of one interval, where it reports its last point."""
     ref = REG["full"][alpha]
-    step = REG["full_grid_step"]
-    grid_top = 1.25 * np.abs(_FIT["y"]).max()
+    top = 1.25 * np.abs(_FIT["y"]).max()
+    grid = np.linspace(-top, top, 999)
+    assert grid[1] - grid[0] == pytest.approx(REG["full_grid_step"], rel=1e-12)
     out = sp.conformal_regression(FORMULA, _FIT, _TE, method="full", alpha=float(alpha))
     np.testing.assert_allclose(out["yhat"], _num(ref["point"]), rtol=1e-12)
-    lower, upper = _num(ref["lower"]), _num(ref["upper"])
-    # the accepted grid points lie inside the exact set ...
-    assert (out["lower"].to_numpy() <= lower + 1e-9).all()
-    assert (out["upper"].to_numpy() >= upper - 1e-9).all()
-    # ... and its ends are within one grid step of the exact ends
-    assert (lower - out["lower"].to_numpy() <= step).all()
-    inside = upper < grid_top - step
-    assert (out["upper"].to_numpy()[inside] - upper[inside] <= step).all()
-    # the one point the grid cannot reach: the reference stops at its top
-    assert (~inside).sum() == 1
-    assert upper[~inside][0] == pytest.approx(grid_top, abs=step)
-    assert out["upper"].to_numpy()[~inside][0] > grid_top
+    lower = [grid[grid >= v].min() for v in out["lower"]]
+    upper = [grid[grid <= v].max() for v in out["upper"]]
+    np.testing.assert_allclose(lower, _num(ref["lower"]), rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(upper, _num(ref["upper"]), rtol=1e-12, atol=1e-12)
+    assert (out["upper"] > top).sum() == 1
 
 
 # ---------------------------------------------------------------------------

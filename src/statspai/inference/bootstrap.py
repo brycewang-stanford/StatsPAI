@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -134,6 +134,20 @@ def _estimate_and_se(value: Any) -> Tuple[float, float]:
         ) from None
 
 
+#: R's quantile types under their numpy names
+_QUANTILE_METHOD: Dict[int, Any] = {
+    2: "averaged_inverted_cdf",
+    6: "weibull",
+    7: "linear",
+}
+
+
+def _limit(draws: np.ndarray, prob: float, quantile_type: int) -> float:
+    """One quantile of the replicates."""
+    rule = _QUANTILE_METHOD[quantile_type]
+    return float(np.percentile(draws, 100 * prob, method=rule))
+
+
 def bootstrap(
     data: pd.DataFrame,
     statistic: Callable[[pd.DataFrame], float],
@@ -147,6 +161,7 @@ def bootstrap(
     idcluster: Optional[str] = None,
     indices: Optional[Any] = None,
     return_indices: bool = False,
+    quantile_type: int = 7,
 ) -> Union[BootstrapResult, "EconometricResults"]:
     """
     General-purpose bootstrap inference.
@@ -208,6 +223,14 @@ def bootstrap(
         scalar statistic) or ``model_info['indices']`` (a vector one), one
         row per replicate in ``boot_distribution``, failed replicates
         excluded. Row resampling only.
+    quantile_type : {7, 6, 2}, default 7
+        Quantile of the replicates behind the percentile and studentized
+        limits, in R's numbering. 7 interpolates linearly, as numpy and
+        ``rsample::int_pctl`` / ``int_t`` do. 6 takes the order statistic
+        ``(B + 1) * p`` that ``boot::boot.ci`` reports when it is an
+        integer (999 replicates at 95%). 2 takes the order statistic, or the
+        mean of two when the rank is an integer, as Stata ``bootstrap`` and
+        ``bstat`` do. BCa limits use 2 when asked for it and 7 otherwise.
 
     Returns
     -------
@@ -251,6 +274,12 @@ def bootstrap(
         raise MethodIncompatibility(
             f"Unknown ci_method: {ci_method}. Use 'percentile', 'normal', "
             "'bca' or 'studentized'."
+        )
+    if quantile_type not in _QUANTILE_METHOD:
+        raise MethodIncompatibility(
+            f"bootstrap: quantile_type={quantile_type!r} is not 2, 6 or 7.",
+            recovery_hint="7 is numpy's default, 6 the rule of boot::boot.ci, "
+            "2 that of Stata bootstrap.",
         )
     if idcluster is not None and cluster is None:
         raise MethodIncompatibility("idcluster= requires cluster=.")
@@ -318,6 +347,7 @@ def bootstrap(
             seed=seed,
             indices=indices,
             return_indices=return_indices,
+            quantile_type=quantile_type,
         )
     theta_hat = float(theta_vec)
 
@@ -343,7 +373,7 @@ def bootstrap(
             idx=idx,
         )
         try:
-            boot_stats[b] = statistic(boot_data)
+            boot_stats[b] = _as_statistic_vector(statistic(boot_data))[1]
             boot_se[b] = last_se[0]
         except Exception:
             boot_stats[b] = np.nan
@@ -375,19 +405,28 @@ def bootstrap(
 
     # Confidence interval
     if ci_method == "percentile":
-        ci_lower = float(np.percentile(boot_stats, 100 * alpha / 2))
-        ci_upper = float(np.percentile(boot_stats, 100 * (1 - alpha / 2)))
+        ci_lower = _limit(boot_stats, alpha / 2, quantile_type)
+        ci_upper = _limit(boot_stats, 1 - alpha / 2, quantile_type)
     elif ci_method == "normal":
         z = sp_stats.norm.ppf(1 - alpha / 2)
         ci_lower = theta_hat - z * se
         ci_upper = theta_hat + z * se
     elif ci_method == "bca":
         ci_lower, ci_upper = _bca_ci(
-            theta_hat, boot_stats, data, statistic, alpha, rng, cluster, block
+            theta_hat,
+            boot_stats,
+            data,
+            statistic,
+            alpha,
+            rng,
+            cluster,
+            block,
+            2 if quantile_type == 2 else 7,
         )
     elif studentized:
         t_star = (boot_stats - theta_hat) / boot_se
-        q_lo, q_hi = np.percentile(t_star, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+        q_lo = _limit(t_star, alpha / 2, quantile_type)
+        q_hi = _limit(t_star, 1 - alpha / 2, quantile_type)
         ci_lower = float(theta_hat - q_hi * se_hat)
         ci_upper = float(theta_hat - q_lo * se_hat)
     else:  # pragma: no cover - ci_method is validated on entry
@@ -574,10 +613,12 @@ def _bootstrap_vector(
     seed: Optional[int],
     indices: Optional[np.ndarray] = None,
     return_indices: bool = False,
+    quantile_type: int = 7,
 ) -> "EconometricResults":
     """Stata ``bootstrap _b``: SEs and covariance from the replicates."""
     from ._replicate_results import ReplicateResults
 
+    rule = _QUANTILE_METHOD[quantile_type]
     p = len(names)
     draws: np.ndarray = np.full((n_boot, p), np.nan)
     rows = _cluster_rows(data, cluster) if cluster is not None else None
@@ -628,8 +669,10 @@ def _bootstrap_vector(
     se = np.sqrt(np.diag(V))
     pct = pd.DataFrame(
         {
-            "ci_lower": np.percentile(draws, 100 * alpha / 2, axis=0),
-            "ci_upper": np.percentile(draws, 100 * (1 - alpha / 2), axis=0),
+            "ci_lower": np.percentile(draws, 100 * alpha / 2, axis=0, method=rule),
+            "ci_upper": np.percentile(
+                draws, 100 * (1 - alpha / 2), axis=0, method=rule
+            ),
         },
         index=names,
     )
@@ -679,6 +722,7 @@ def _bca_ci(
     rng: np.random.RandomState,
     cluster: Optional[str],
     block: Optional[str],
+    quantile_type: int = 7,
 ) -> tuple:
     """Bias-corrected and accelerated (BCa) confidence interval."""
     # Bias correction factor z0
@@ -765,7 +809,7 @@ def _bca_ci(
     a1 = sp_stats.norm.cdf(z0 + (z0 + z_alpha) / (1 - a * (z0 + z_alpha)))
     a2 = sp_stats.norm.cdf(z0 + (z0 + z_1alpha) / (1 - a * (z0 + z_1alpha)))
 
-    ci_lower = float(np.percentile(boot_stats, 100 * np.clip(a1, 0.001, 0.999)))
-    ci_upper = float(np.percentile(boot_stats, 100 * np.clip(a2, 0.001, 0.999)))
+    ci_lower = _limit(boot_stats, float(np.clip(a1, 0.001, 0.999)), quantile_type)
+    ci_upper = _limit(boot_stats, float(np.clip(a2, 0.001, 0.999)), quantile_type)
 
     return ci_lower, ci_upper

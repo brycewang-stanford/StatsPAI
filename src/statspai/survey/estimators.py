@@ -104,6 +104,33 @@ class SurveyResult(ResultProtocolMixin):
     def p_values(self) -> pd.Series:
         return 2 * sp_stats.t.sf(np.abs(self.t_values), df=self.dof)
 
+    @property
+    def pvalues(self) -> pd.Series:
+        """:attr:`p_values`, under the name every other result uses."""
+        return pd.Series(self.p_values, index=self.estimate.index)
+
+    @property
+    def conf_int_lower(self) -> pd.Series:
+        """Lower limits at the level of the fit (read by :meth:`tidy`)."""
+        return self.ci_lower
+
+    @property
+    def conf_int_upper(self) -> pd.Series:
+        """Upper limits at the level of the fit (read by :meth:`tidy`)."""
+        return self.ci_upper
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Confidence limits at level ``1 - alpha`` (default: of the fit).
+
+        Another level is the Wald interval under t with :attr:`dof` degrees
+        of freedom.
+        """
+        lower, upper = self.ci_lower, self.ci_upper
+        if alpha is not None and abs(alpha - self.alpha) > 1e-12:
+            half = float(sp_stats.t.ppf(1 - alpha / 2, self.dof)) * self.std_error
+            lower, upper = self.estimate - half, self.estimate + half
+        return pd.DataFrame({"lower": lower, "upper": upper})
+
     def summary(self) -> pd.DataFrame:
         """Pretty summary table."""
         tbl = pd.DataFrame(

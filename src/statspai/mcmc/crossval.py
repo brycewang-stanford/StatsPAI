@@ -41,7 +41,7 @@ def _gpd_fit(x: np.ndarray) -> Tuple[float, float]:
     shrunk toward 0.5 with the weight of ten observations, as Vehtari
     et al. (2024, appendix) do to stabilise small tails.
 
-    ``x`` must be sorted ascending and positive.
+    ``x`` must be sorted ascending, with a positive lower quartile.
     """
     n = x.size
     m = 30 + int(np.sqrt(n))
@@ -86,7 +86,12 @@ def _psis_one(lw: np.ndarray, r_eff: float) -> Tuple[np.ndarray, float]:
             exceed = np.exp(tail) - exp_cutoff
             positive = exceed > 0
             if positive.sum() >= _MIN_TAIL:
-                khat, sigma = _gpd_fit(exceed[positive])
+                # A tie with the cutoff (a repeated draw) is an exceedance of
+                # zero and stays in the fit: dropping it would make the shape
+                # jump at a tie. Only a lower quartile of zero, which the
+                # estimator divides by, forces the tied draws out.
+                ties_ok = exceed[int(tail_len / 4.0 + 0.5) - 1] > 0
+                khat, sigma = _gpd_fit(exceed if ties_ok else exceed[positive])
                 if np.isfinite(khat):
                     probs = (np.arange(1, tail_len + 1) - 0.5) / tail_len
                     smoothed = np.log(_gpd_quantile(probs, khat, sigma) + exp_cutoff)

@@ -609,7 +609,7 @@ def stabilized_weights(
     """
     Compute stabilized IPTW weights for time-varying treatments.
 
-    Returns one weight per row (long-format). For treatment :math:`A_t`
+    Returns one weight per row (long-format), in the row order of ``data``. For treatment :math:`A_t`
     with history :math:`\\bar{A}_{t-1}`, time-varying confounders
     :math:`\\bar{L}_t` (must be pre-treatment), and baseline V:
 
@@ -624,7 +624,7 @@ def stabilized_weights(
     Parameters
     ----------
     data : pd.DataFrame
-        Sorted long-format panel (one row per unit-time).
+        Long-format panel (one row per unit-time), in any row order.
     treat : str
         Treatment column (binary 0/1 or continuous).
     id, time : str
@@ -651,7 +651,9 @@ def stabilized_weights(
     Returns
     -------
     np.ndarray
-        Stabilized weight for each row.
+        Stabilized weight for each row of ``data``, in its order. Up to
+        1.61 the weights came back sorted by ``id`` and ``time``, which
+        misplaced them when ``data`` was not sorted that way.
 
     Examples
     --------
@@ -695,7 +697,8 @@ def stabilized_weights(
         },
         function="sp.stabilized_weights",
     )
-    df = data.sort_values([id, time]).reset_index(drop=True)
+    position = np.arange(len(data))
+    df = data.assign(_row=position).sort_values([id, time]).reset_index(drop=True)
 
     if treat_type == "auto":
         treat_type = (
@@ -742,7 +745,9 @@ def stabilized_weights(
     df["_ratio"] = ratio
     sw = df.groupby(id, sort=False)["_ratio"].cumprod().values
 
-    return np.asarray(sw, dtype=float)
+    out = np.empty(len(df))
+    out[df["_row"].to_numpy()] = np.asarray(sw, dtype=float)
+    return out
 
 
 def _logit_proba(X: np.ndarray, y: np.ndarray) -> np.ndarray:

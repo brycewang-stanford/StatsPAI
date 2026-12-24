@@ -52,18 +52,28 @@ put version v
 * ---- ARFIMA by exact maximum likelihood ----------------------------------
 import delimited ts1_fd.csv, clear asdouble
 tsset t
-arfima y, ar(1) tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
-keep_est arfima_y_ar1
+* e(V) of arfima comes from differences of numerical scores: it moves in the
+* sixth digit with the stopping rule. The _senum rows difference the log
+* likelihood arfima itself returns instead.
+run _numhess.do
+capture program drop arfima_case
+program arfima_case
+    args item cmd step
+    `cmd' tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
+    keep_est `item'
+    numhess, cmd(`cmd') step(`step')
+    tempname S
+    matrix `S' = r(se)
+    put `item'_senum `S'
+end
+arfima_case arfima_y_ar1 "arfima y, ar(1)" .02
+* (a pure MA model is refused by from(): "the MA polynomial has a unit root")
 arfima z, ma(1) tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
 keep_est arfima_z_ma1
-arfima z, noconstant tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
-keep_est arfima_z_nocons
-arfima z, tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
-keep_est arfima_z
-arfima y t, ar(1) tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
-keep_est arfima_y_t_ar1
-arfima y, ar(1) ma(1) tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
-keep_est arfima_y_arma11
+arfima_case arfima_z_nocons "arfima z, noconstant" .02
+arfima_case arfima_z "arfima z," .02
+arfima_case arfima_y_t_ar1 "arfima y t, ar(1)" .02
+arfima_case arfima_y_arma11 "arfima y, ar(1) ma(1)" .02
 
 * ---- GPH log-periodogram regression (SSC gphudak) -------------------------
 foreach v in y z {

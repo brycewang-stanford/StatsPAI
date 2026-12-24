@@ -40,7 +40,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -52,6 +52,9 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core.results import SummaryText, _to_jsonable
+from ..did import _crit
+from ..did._core import fe_dof_not_nested
+from ..did._sa_within import TwoWayFE
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 _EPS = 1e-12
@@ -147,10 +150,15 @@ class SpatialDiDResult(ResultProtocolMixin):
     pvalue_total: float = np.nan
     alpha: float = 0.05
     se_type: str = "cluster"
+    crit_dist: str = "normal"
+    crit_df: Optional[float] = None
     vcov: Optional[np.ndarray] = None
     detail: Dict[str, Any] = field(default_factory=dict)
     model_info: Dict[str, Any] = field(default_factory=dict)
     data_info: Dict[str, Any] = field(default_factory=dict)
+
+    def _crit(self, alpha: float) -> float:
+        return _crit.crit_value(alpha, self.crit_dist, self.crit_df)
 
     @property
     def params(self) -> pd.Series:
@@ -177,7 +185,10 @@ class SpatialDiDResult(ResultProtocolMixin):
                 index=self.coefficients["variable"].astype(str),
             )
         return pd.Series(
-            2 * stats.norm.sf(np.abs(self.tvalues.to_numpy())),
+            [
+                _crit.two_sided_p(z, self.crit_dist, self.crit_df)
+                for z in self.tvalues.to_numpy()
+            ],
             index=self.params.index,
         )
 
@@ -188,7 +199,7 @@ class SpatialDiDResult(ResultProtocolMixin):
                 self.coefficients["ci_lower"].to_numpy(),
                 index=self.coefficients["variable"].astype(str),
             )
-        return self.params - stats.norm.ppf(1 - self.alpha / 2) * self.std_errors
+        return self.params - self._crit(self.alpha) * self.std_errors
 
     @property
     def conf_int_upper(self) -> pd.Series:
@@ -197,7 +208,7 @@ class SpatialDiDResult(ResultProtocolMixin):
                 self.coefficients["ci_upper"].to_numpy(),
                 index=self.coefficients["variable"].astype(str),
             )
-        return self.params + stats.norm.ppf(1 - self.alpha / 2) * self.std_errors
+        return self.params + self._crit(self.alpha) * self.std_errors
 
     @property
     def diagnostics(self) -> Dict[str, Any]:
@@ -289,8 +300,7 @@ class SpatialDiDResult(ResultProtocolMixin):
         conf_level: float = 0.95,
         include_event_study: bool = True,
     ) -> pd.DataFrame:
-        alpha = 1 - conf_level
-        crit = stats.norm.ppf(1 - alpha / 2)
+        crit = self._crit(1 - conf_level)
         rows = [
             {
                 "term": "direct",
@@ -705,26 +715,28 @@ def _resolve_unit_order(
 
 
 def _twoway_within(
-    df: pd.DataFrame,
-    cols: Sequence[str],
-    unit: str,
-    time: str,
-    *,
-    tol: float = 1e-10,
-    max_iter: int = 1000,
+    df: pd.DataFrame, cols: Sequence[str], unit: str, time: str
 ) -> pd.DataFrame:
-    """Two-way within transformation, valid for balanced and unbalanced panels."""
+    """Two-way within transformation, exact on unbalanced panels too.
+
+    Through 1.61 this alternated unit and period means until no value moved
+    by 1e-10, an absolute limit that depended on the unit of the outcome.
+    """
     out = df.copy()
-    Z = out[list(cols)].astype(float).copy()
-    Z = Z - Z.mean(axis=0)
-    for _ in range(max_iter):
-        old = Z.to_numpy(copy=True)
-        Z = Z - Z.groupby(out[unit], sort=False).transform("mean")
-        Z = Z - Z.groupby(out[time], sort=False).transform("mean")
-        if np.max(np.abs(Z.to_numpy() - old)) < tol:
-            break
-    for c in cols:
-        out[c] = Z[c].to_numpy(dtype=float)
+    Z = out[list(cols)].astype(float)
+    Z = (Z - Z.mean(axis=0)).to_numpy()
+    u_codes, u_lev = pd.factorize(out[unit])
+    t_codes, t_lev = pd.factorize(out[time])
+    proj = TwoWayFE(
+        u_codes.astype(np.int64),
+        t_codes.astype(np.int64),
+        len(u_lev),
+        len(t_lev),
+        np.ones(len(out)),
+    )
+    Z = proj.demean(Z)
+    for j, c in enumerate(cols):
+        out[c] = Z[:, j]
     return out
 
 
@@ -894,15 +906,54 @@ def _vcov(
     )
 
 
+def _reference(
+    parity: Optional[str],
+    df: pd.DataFrame,
+    k: int,
+    unit: str,
+    time: str,
+    cluster: str,
+    se_type: str,
+    crit_dist: str,
+) -> Tuple[float, Tuple[str, Optional[float]]]:
+    """Variance factor of ``parity=`` and the reference distribution.
+
+    ``fixest`` and ``reghdfe`` count the fixed effects that are not nested
+    in the clusters among the parameters (all of them without clusters);
+    :func:`_vcov` counts the slopes only. The t distribution is the same
+    with and without ``parity=``; a Conley covariance, which has neither
+    clusters nor a residual count of its own, stays with the normal.
+    """
+    if crit_dist == "normal" or se_type == "conley":
+        return 1.0, ("normal", None)
+    n = len(df)
+    if se_type == "cluster":
+        absorbed = fe_dof_not_nested(df, [unit, time], cluster)
+        n_clusters: Optional[int] = int(df[cluster].nunique())
+    else:
+        absorbed = int(df[unit].nunique() + df[time].nunique() - 1)
+        n_clusters = None
+    spec = _crit.crit_spec(
+        parity,
+        clustered=n_clusters is not None,
+        n_clusters=n_clusters,
+        df_resid=n - k - absorbed,
+        crit_dist=crit_dist,
+    )
+    factor = 1.0 if parity is None else (n - k) / max(n - k - absorbed, 1)
+    return factor, spec
+
+
 def _effect_stats(
     beta: np.ndarray,
     V: np.ndarray,
     alpha: float,
+    ref: Tuple[str, Optional[float]] = ("normal", None),
 ) -> Tuple[pd.DataFrame, float, float, tuple, float]:
     se = np.sqrt(np.maximum(np.diag(V), 0.0))
-    crit = stats.norm.ppf(1 - alpha / 2)
+    crit = _crit.crit_value(alpha, *ref)
     z = beta / np.where(se > 0, se, np.nan)
-    p = 2 * stats.norm.sf(np.abs(z))
+    p = np.array([_crit.two_sided_p(v, *ref) for v in z])
     coef_df = pd.DataFrame(
         {
             "coef": beta,
@@ -918,9 +969,7 @@ def _effect_stats(
     total_var = float(V[0, 0] + V[1, 1] + 2 * V[0, 1])
     se_total = float(np.sqrt(max(total_var, 0.0)))
     ci_total = (total - crit * se_total, total + crit * se_total)
-    p_total = (
-        float(2 * stats.norm.sf(abs(total / se_total))) if se_total > 0 else np.nan
-    )
+    p_total = _crit.two_sided_p(total / se_total, *ref) if se_total > 0 else np.nan
     return coef_df, total, se_total, ci_total, p_total
 
 
@@ -1005,6 +1054,8 @@ def _spatial_event_study(
     conley_cutoff: Optional[float],
     conley_kernel: str,
     treat_panel: Optional[pd.DataFrame] = None,
+    parity: Optional[str] = None,
+    crit_dist: str = "t",
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     es_df = df.copy()
     src = es_df if treat_panel is None else treat_panel.copy()
@@ -1061,8 +1112,12 @@ def _spatial_event_study(
         conley_cutoff=conley_cutoff,
         conley_kernel=conley_kernel,
     )
+    factor, ref = _reference(
+        parity, es_df, X.shape[1], unit, time, cluster, se_type, crit_dist
+    )
+    V = V * factor
     se = np.sqrt(np.maximum(np.diag(V), 0.0))
-    crit = stats.norm.ppf(1 - alpha / 2)
+    crit = _crit.crit_value(alpha, *ref)
     rows = []
     for j, k in enumerate(event_times):
         direct_idx = x_cols.index(f"_E_{k}")
@@ -1078,7 +1133,7 @@ def _spatial_event_study(
                     "se": s,
                     "ci_lower": b - crit * s,
                     "ci_upper": b + crit * s,
-                    "pvalue": float(2 * stats.norm.sf(abs(b / s))) if s > 0 else np.nan,
+                    "pvalue": _crit.two_sided_p(b / s, *ref) if s > 0 else np.nan,
                 }
             )
 
@@ -1201,6 +1256,8 @@ def spatial_did(
     event_study: bool = False,
     event_window: Optional[Tuple[int, int]] = None,
     event_base: int = -1,
+    parity: Optional[Literal["r", "stata"]] = None,
+    crit_dist: Optional[Literal["t", "normal"]] = None,
 ) -> SpatialDiDResult:
     """
     Spatial DiD with direct and spillover treatment effects.
@@ -1246,6 +1303,23 @@ def spatial_did(
         [-5, 5] when ``event_study=True``.
     event_base : int, default -1
         Omitted relative-time period.
+    parity : {'r', 'stata'}, optional
+        Report the standard errors, p-values and limits of
+        ``fixest::feols`` (``'r'``) or Stata ``reghdfe`` (``'stata'``),
+        which agree. Fixed effects count among the parameters of the
+        small-sample factor (with ``se_type='cluster'`` only those not
+        nested in the clusters), and the reference distribution is t with
+        ``G - 1`` degrees of freedom under clustering, ``N - K`` otherwise.
+        By default the factor counts the slopes only. Not available with
+        ``se_type='conley'``.
+    crit_dist : {'t', 'normal'}, optional
+        Reference distribution of the p-values and limits; estimates and
+        standard errors do not change. ``'t'`` (the default since 1.62) is
+        what ``fixest::feols`` and Stata ``reghdfe`` use: ``G - 1``
+        degrees of freedom with ``se_type='cluster'`` and ``N - K`` (fixed
+        effects counted) with ``se_type='robust'``.
+        ``'normal'`` keeps the rule of 1.61 and earlier. Conley standard
+        errors always go with the normal distribution.
 
     Returns
     -------
@@ -1342,6 +1416,18 @@ def spatial_did(
                 "Use se_type='cluster', se_type='robust', or se_type='conley'."
             ),
             diagnostics={"se_type": se_type},
+        )
+    parity = _crit.check_parity(parity, "spatial_did")
+    crit_rule = _crit.resolve_crit_dist(
+        _crit.check_crit_dist(
+            crit_dist, parity, function="spatial_did", legacy="normal", since="1.62"
+        )
+    )
+    if parity is not None and (se_type == "conley" or conley_cutoff is not None):
+        raise MethodIncompatibility(
+            "parity= is not available with Conley standard errors",
+            recovery_hint="Drop parity=, or use se_type='cluster' or 'robust'.",
+            diagnostics={"parity": parity, "se_type": se_type},
         )
     if not isinstance(normalize_W, bool):
         raise MethodIncompatibility(
@@ -1518,7 +1604,11 @@ def spatial_did(
         conley_cutoff=conley_cutoff,
         conley_kernel=conley_kernel,
     )
-    coef_stats, total, se_total, ci_total, p_total = _effect_stats(beta, V, alpha)
+    factor, ref = _reference(
+        parity, df, X.shape[1], unit, time, cluster, se_type, crit_rule
+    )
+    V = V * factor
+    coef_stats, total, se_total, ci_total, p_total = _effect_stats(beta, V, alpha, ref)
     coef_stats.insert(0, "variable", [treat, f"W_{treat}"] + cov)
     coef_stats.insert(1, "role", ["direct", "spillover"] + ["covariate"] * len(cov))
 
@@ -1555,6 +1645,8 @@ def spatial_did(
             conley_cutoff,
             conley_kernel,
             treat_panel=treat_panel,
+            parity=parity,
+            crit_dist=crit_rule,
         )
 
     exposure_frame = df[[unit, time, treat, "_WD"]].rename(
@@ -1569,6 +1661,7 @@ def spatial_did(
         "covariates": cov,
         "cluster": cluster,
         "alpha": alpha,
+        "conventions": _crit.conventions(parity, *ref),
         "normalize_W": normalize_W,
         "conley_cutoff": conley_cutoff,
         "conley_kernel": conley_kernel if se_type == "conley" else None,
@@ -1604,6 +1697,8 @@ def spatial_did(
         pvalue_total=p_total,
         alpha=alpha,
         se_type=se_type,
+        crit_dist=ref[0],
+        crit_df=ref[1],
         vcov=V,
         detail=detail,
         model_info=model_info,
@@ -1639,6 +1734,8 @@ def spatial_did(
                 "event_study": event_study,
                 "event_window": event_window,
                 "event_base": event_base,
+                "parity": parity,
+                "crit_dist": crit_dist,
                 "W_shape": list(W_mat.shape),
             },
             data=data,

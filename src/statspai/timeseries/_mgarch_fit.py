@@ -6,8 +6,8 @@ covariance matrix is not positive definite), ``feasible(theta)``,
 ``starts()``, ``bounds`` and ``scale`` (the natural size of every
 parameter). The search is a bounded quasi-Newton run on scaled parameters
 from the best starting values, then Newton steps on numerical
-derivatives; the covariance uses the Richardson-extrapolated Hessian of
-:mod:`statspai.timeseries._garch_numerics`.
+derivatives; the covariance uses the extrapolated Hessian of
+:mod:`statspai.timeseries._smooth_derivs`.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from scipy.optimize import minimize
 
 from ..exceptions import ConvergenceFailure
 from . import _garch_numerics as _gn
+from . import _smooth_derivs as _sd
 
 #: score statistic ``g' V g`` above which the estimate is reported as not
 #: converged (twice the log likelihood still to be gained, to second order)
@@ -93,6 +94,7 @@ def maximize(model: Any, max_starts: int = 3) -> Dict[str, Any]:
         if f < best_f - 1e-9:
             best_f, best = f, x0 * scale
     theta = _gn.newton_polish(objective, raw, model.terms, best, scale)
+    theta = _sd.polish(objective, raw, model.terms, theta, scale)
     theta = model.normalize(theta)
     return {"theta": theta, "loglik": -objective(theta), "raw": raw}
 
@@ -130,8 +132,8 @@ def covariance(
         return float(-np.sum(terms(r)))
 
     r0, s0 = theta[free], scale[free]
-    scores = _gn.numeric_scores(terms, r0, s0)
-    H = _gn.numeric_hessian(raw, r0, s0, richardson=True)
+    scores = _sd.scores(raw, terms, r0, s0)
+    H = _sd.information(raw, r0, s0)
     out: Dict[str, Any] = {
         "vcov": None,
         "se": np.full(K, np.nan),

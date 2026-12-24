@@ -14,10 +14,11 @@ Tolerances, and why each is what it is:
   classical decomposition, reconciliation.
 * ``1e-7`` -- STL: the same loess recursion, in Fortran on the R side
   and a Cython port on ours. ``1e-4`` after the default fifteen
-  robustness iterations, where rounding sends the two along different
-  paths to the same fixed point (see ``test_stl_matches_r``).
-* ``5e-4`` -- Box-Cox lambda: R's ``optimize`` stops at a tolerance of
-  about ``1.2e-4``; ours minimises the same criterion to ``1e-10``.
+  robustness iterations, because R's median is not the median (see
+  ``test_stl_robustness_scale_of_r_is_not_the_median``).
+* ``1e-4`` -- Box-Cox lambda: R's ``optimize`` stops at a tolerance of
+  about ``1.2e-4``; ours minimises the same criterion to ``1e-10``, and
+  reproduces R's number to ``1e-11`` with R's tolerance.
 * ARIMA and ETS *estimates* are optima of a likelihood. They are compared
   through the likelihood (for ETS ours must not be lower) and, where the
   optimum is well determined, through coefficients at ``2e-3``.
@@ -32,9 +33,12 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy import stats
+from scipy.optimize import fminbound
 
 import statspai as sp
 from statspai.timeseries import _ets_core as core
+
+from ._exact_derivs import newton_steps
 
 FIX = Path(__file__).resolve().parent / "_fixtures"
 R = json.loads((FIX / "forecasting_R.json").read_text(encoding="utf-8"))
@@ -252,6 +256,60 @@ def test_ets_refit_matches_fixture_and_r_where_well_determined(tag):
             assert v == pytest.approx(r["par"][k], abs=5e-3)
 
 
+@pytest.mark.parametrize("tag", ["level_ANN", "level_MNN", "quarterly_MNA"])
+def test_ets_gap_is_where_rs_simplex_stopped(tag):
+    """Where the maximum is interior: Newton steps on the common likelihood
+    (R's to 1e-9 at R's own numbers, first test) lead from R's estimates,
+    1e-4 to 5e-4 off, to ours."""
+    r, (err, tr, se, m), *_ = _run_at_r_parameters(tag)
+    y = series(r["series"])
+    n = len(y)
+
+    def loglik(t):
+        s0 = t[-(m - 1) :] if se else None
+        seas = np.r_[s0, -s0.sum()] if se else np.zeros(1)
+        gamma, level = (t[1], t[2]) if se else (0.0, t[1])
+        work = np.zeros((n + 1, 2 + (m if se else 0))), np.zeros(n), np.zeros(n)
+        sse, sumlog, bad = core.ets_filter(
+            y, m, err, tr, se, t[0], 0.0, gamma, 1.0, level, 0.0, seas, *work
+        )
+        assert bad == 0
+        # one element per date is not needed: the total suffices for Newton
+        return np.array([-0.5 * core.neg2loglik(sse, sumlog, n, err)])
+
+    start = np.array([float(np.ravel(v)[0]) for v in r["par"].values()])
+    assert loglik(start)[0] == pytest.approx(r["loglik"], rel=EXACT)
+    end = newton_steps(loglik, start, np.maximum(np.abs(start), 0.1), 3)
+    fit = sp.ets(y, SP_ETS[tag]["model"], period=r["period"])
+    ours = np.asarray(fit.params, dtype=float)
+    k = len(ours)
+    assert 1e-4 < np.abs(start[:k] / ours - 1).max() < 1e-3
+    np.testing.assert_allclose(ours, end[:k], rtol=1e-6)
+
+
+STARTS = json.loads((FIX / "forecasting_ets_starts_R.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("tag", sorted(SP_ETS))
+def test_rs_own_likelihood_run_to_its_maximum_is_ours(tag):
+    """Every model, the ones with a smoothing parameter on a bound included.
+    forecast's likelihood code was maximised in R (nlminb and optim, in turn)
+    inside the bounds of ``ets()``. Started from our estimates it stays there;
+    started from the estimates ``ets()`` returned, up to 13.5 lower, it climbs
+    to the same value."""
+    s, r = STARTS[tag], R["ets"][tag]
+    top = SP_ETS[tag]["log_likelihood"]
+    assert s["at_r"] == pytest.approx(r["loglik"], abs=1e-9)
+    assert s["at_sp"] == pytest.approx(top, abs=1e-9)
+    assert 0 <= s["from_sp_loglik"] - top + 1e-11 < 1e-9
+    np.testing.assert_allclose(s["from_sp"], s["sp"], rtol=1e-6, atol=1e-7)
+    assert s["from_r_loglik"] == pytest.approx(top, abs=1e-9)
+    # held at our smoothing parameters, ets() itself does at least as well as
+    # it does on its own
+    if tag not in ("level_ANN", "quarterly_MNA"):  # (equal to 3e-6 there)
+        assert s["given"] > r["loglik"]
+
+
 def test_ets_automatic_choice_scores_no_worse_than_r():
     for name, r in R["ets_auto"].items():
         fit = sp.ets(series(name), period=period(name))
@@ -280,16 +338,21 @@ def test_simple_forecast_matches_r(method, name):
     close(fit.residuals, arr(r["residuals"]))
 
 
-def test_mean_method_matches_r_up_to_the_quantile():
-    """forecast::meanf uses a Student-t quantile; the book's formula and
-    fable::MEAN, like us, the normal one. Same standard deviation."""
+def test_mean_method_matches_r():
+    """The default is the Student-t interval of forecast::meanf;
+    ``dist="normal"`` is that of the book's formula and fable::MEAN."""
     r = R["simple"]["mean"]
     y = series("quarterly")
-    fc = sp.simple_forecast(y, "mean").forecast(10, level=95)
+    fit = sp.simple_forecast(y, "mean")
+    fc = fit.forecast(10)
     close(fc["forecast"], r["mean"])
-    sd = (fc["forecast"] - fc["lower_95"]) / stats.norm.ppf(0.975)
-    t = stats.t.ppf(0.975, len(y) - 1)
-    close(fc["forecast"] - t * sd, arr(r["lower"])[:, 1])
+    close(fc[["lower_80", "lower_95"]], arr(r["lower"]))
+    close(fc[["upper_80", "upper_95"]], arr(r["upper"]))
+    z = fit.forecast(10, level=95, dist="normal")
+    close(
+        (z["upper_95"] - z["forecast"]) / stats.norm.ppf(0.975),
+        (fc["upper_95"] - fc["forecast"]) / stats.t.ppf(0.975, len(y) - 1),
+    )
 
 
 def test_forecast_accuracy_matches_r():
@@ -349,10 +412,25 @@ def test_ndiffs_and_nsdiffs_match_r():
         assert sp.stl(y, m).strength["seasonal"] == pytest.approx(strength_r, abs=1e-9)
 
 
-def test_boxcox_lambda_matches_r_to_its_optimiser_tolerance():
-    for name in ("quarterly", "monthly", "level"):
-        lam = sp.boxcox_lambda(series(name), period(name))
-        assert lam == pytest.approx(R["lambda"][name], abs=5e-4), name
+@pytest.mark.parametrize("name", ["quarterly", "monthly", "level"])
+def test_boxcox_lambda_matches_r_to_its_optimiser_tolerance(name):
+    """R's ``optimize`` is Brent's bounded search with a tolerance of
+    ``eps^(1/4)`` = 1.2e-4. The same search with that tolerance, on the
+    criterion that ``sp.boxcox_lambda`` minimises to 1e-10, stops at R's
+    number; ours is the lower point of the two."""
+    x, m = series(name), max(2, period(name))
+    cycles = x[len(x) % m :].reshape(-1, m)
+    mean, sd = cycles.mean(axis=1), cycles.std(axis=1, ddof=1)
+
+    def cv(lam):
+        ratio = sd / mean ** (1.0 - lam)
+        return ratio.std(ddof=1) / ratio.mean()
+
+    lam, ref = sp.boxcox_lambda(x, period(name)), R["lambda"][name]
+    assert lam == pytest.approx(ref, abs=1e-4)
+    assert cv(lam) <= cv(ref)
+    coarse = fminbound(cv, -1, 2, xtol=np.finfo(float).eps ** 0.25)
+    assert coarse == pytest.approx(ref, abs=1e-11)
 
 
 @pytest.mark.parametrize(
@@ -364,12 +442,10 @@ def test_boxcox_lambda_matches_r_to_its_optimiser_tolerance():
             {"seasonal": 13, "trend": 21, "robust": True, "outer_iter": 2},
             1e-7,
         ),
-        # Fifteen robustness iterations (the default with robust=True): the
-        # two implementations part ways at about 1e-3 around the third to
-        # fifth iteration and come back together as the weights converge
-        # (1e-13 after two iterations, 2e-5 after fifteen on this series).
-        # Rounding decides which side of a weight threshold an observation
-        # falls on; the fixed point is the same.
+        # Fifteen robustness iterations (the default with robust=True): from
+        # the third on the weights of R rest on a scale that is not the
+        # median, see test_stl_robustness_scale_of_r_is_not_the_median. The
+        # two come back together as the weights converge (2e-5 after fifteen).
         ("robust", {"seasonal": 13, "trend": 21, "robust": True}, 1e-4),
         ("periodic", {"seasonal": "periodic"}, 1e-7),
         (
@@ -392,6 +468,28 @@ def test_stl_matches_r(key, kwargs, rtol):
     close(dec.seasonal, ref[:, 0], rtol=rtol)
     close(dec.trend, ref[:, 1], rtol=rtol)
     close(dec.remainder, ref[:, 2], rtol=rtol)
+
+
+def test_stl_robustness_scale_of_r_is_not_the_median():
+    """The bisquare weights use six times the median absolute remainder. After
+    two updates R (``stats::stl``) averages the 72nd and the 74th smallest of
+    the 144 values, not the 72nd and the 73rd: its partial sort misplaces one
+    of the two. The decompositions are equal to 1e-13 up to that point and
+    part there."""
+    ref = pd.read_csv(FIX / "forecasting_stl_weights_R.csv")
+    y = series("monthly")
+    for k in (1, 2):
+        dec = sp.stl(y, 12, seasonal=13, trend=21, robust=True, outer_iter=k)
+        close(dec.trend, ref[f"trend{k}"], rtol=1e-12)
+        size = np.sort(np.abs(dec.remainder))
+        middle = {1: size[[71, 72]], 2: size[[71, 73]]}[k]
+        u = np.abs(dec.remainder) / (6 * middle.mean())
+        w = np.where(u <= 0.001, 1.0, np.where(u > 0.999, 0.0, (1 - u**2) ** 2))
+        close(w, ref[f"weights{k + 1}"], rtol=1e-10)
+    # the weights that go with the median differ
+    u = np.abs(dec.remainder) / (6 * np.median(size))
+    w = np.where(u > 0.999, 0.0, (1 - u**2) ** 2)
+    assert np.abs(w - ref["weights3"]).max() > 1e-3
 
 
 def test_mstl_matches_r():

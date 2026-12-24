@@ -90,7 +90,7 @@ def test_path_screen_against_stata(key):
     ours = out.loc[st.index, "smpath"]
     scale = float(np.max(np.abs(st)))
     # S-level screen: Stata's optimiser is approximate.
-    assert np.max(np.abs(ours.to_numpy() - st.to_numpy())) <= 1e-3 * scale
+    assert np.max(np.abs(ours.to_numpy() - st.to_numpy())) <= 5e-4 * scale
 
     # The closed form is at least as good as Stata's path: fit Stata's path
     # exactly with a polynomial of the same degree and compare.

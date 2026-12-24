@@ -150,9 +150,11 @@
   "test": [
    "tests/reference_parity/test_bayescomp_seed_equivalence.py",
    "tests/reference_parity/_fixtures/bayescomp_ppc_R.json",
-   "tests/reference_parity/_fixtures/bayescomp_ppc_py.json"
+   "tests/reference_parity/_fixtures/bayescomp_ppc_py.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "Not parity: equivalence of the replicated statistics. A Poisson and a normal regression with two regressors on 120 rows under rstanarm's default priors, which are the defaults of sp.bayes_regress. Statistics: share of zeros (counts), maximum, sd and skewness. Largest upper bounds: 0.0058 on 7 p-values, 0.012 sd on the means and 0.008 on the log sds of 7 statistics. bayesplot::ppc_stat draws the same comparison and returns no p-value; the share is computed from posterior_predict in the generator. Not covered: the other likelihoods of sp.bayes_regress."
+  "note": "Not parity: equivalence of the replicated statistics. A Poisson and a normal regression with two regressors on 120 rows under rstanarm's default priors, which are the defaults of sp.bayes_regress. Statistics: share of zeros (counts), maximum, sd and skewness. Largest upper bounds: 0.0058 on 7 p-values, 0.012 sd on the means and 0.008 on the log sds of 7 statistics. bayesplot::ppc_stat draws the same comparison and returns no p-value; the share is computed from posterior_predict in the generator. Options compared on 2026-12-24: Replicates of twelve likelihoods of sp.bayes_regress are checked against the exact probabilities of the likelihood computed in R (20,000 replicates, 4.5 Monte Carlo standard errors)."
  },
  "kfold": {
   "status": "aligned",

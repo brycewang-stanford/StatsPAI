@@ -137,6 +137,33 @@ class FeolsResult(ResultProtocolMixin):
             index=self.coef_names,
         )
 
+    def conf_int(self, alpha: float = 0.05) -> pd.DataFrame:
+        """Confidence limits ``estimate -/+ t(df_t) * se``, as fixest's ``confint``.
+
+        Parameters
+        ----------
+        alpha : float, default 0.05
+            Significance level; ``alpha=0.1`` gives 90% limits.
+
+        Returns
+        -------
+        pd.DataFrame
+            One row per coefficient; columns ``f"{alpha/2:.3f}"`` and
+            ``f"{1-alpha/2:.3f}"``.
+        """
+        from ..core._reference_dist import critical_value
+        from ..core.results import _validate_probability
+
+        a = _validate_probability(alpha, name="alpha")
+        half = critical_value(a, float(self.df_t)) * np.sqrt(np.diag(self.vcov_matrix))
+        return pd.DataFrame(
+            {
+                f"{a / 2:.3f}": self.coef_vec - half,
+                f"{1 - a / 2:.3f}": self.coef_vec + half,
+            },
+            index=self.coef_names,
+        )
+
     def summary(self) -> str:
         lines: List[str] = []
         lines.append(

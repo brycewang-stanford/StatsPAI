@@ -36,8 +36,10 @@ nbreg y x1 x2, irr dispersion(constant) vce(cluster id)
 wr `h' nbreg_constant_cluster
 import delimited using b7_gee_data.csv, clear case(preserve) asdouble
 xtset id t
-xtnbreg yn x1 x2, fe irr
+* The default nrtolerance stops 1.4e-4 (fe) and 6e-7 (re) short in the constant
+local tight tolerance(1e-12) ltolerance(1e-14) nrtolerance(1e-13)
+xtnbreg yn x1 x2, fe irr `tight'
 wr `h' xtnbreg_fe
-xtnbreg yn x1 x2, re irr
+xtnbreg yn x1 x2, re irr `tight'
 wr `h' xtnbreg_re
 file close `h'

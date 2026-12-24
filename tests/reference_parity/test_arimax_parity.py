@@ -84,15 +84,28 @@ def test_arimax_matches_tsa(key):
     tol = 5e-5 if key in DIFFERENCED else 1e-10
     assert res._loglik_at(b) == pytest.approx(ref["loglik"], abs=tol)
     assert res.log_likelihood >= res._loglik_at(b) - 1e-12
-    assert res.log_likelihood == pytest.approx(ref["loglik"], abs=max(tol, 1e-9))
     assert res.sigma2 == pytest.approx(ref["sigma2"], rel=2e-5)
-    # both searches stop within 1e-4 of a standard error of the maximum
+    # what TSA reports: its search stops within 1e-4 of a standard error of
+    # the maximum and its standard errors come from one coarse difference
+    # (wrong for the moving-average terms of the seasonal model)
     gap = ((res.params[b.index] - b) / se).abs()
     assert gap.max() < 1e-4
-    # two numerical Hessians. TSA's is inaccurate for the moving-average
-    # coefficients of the seasonal model: see the next test
     se_tol = 0.02 if key == "seasonal" else 1e-4
     np.testing.assert_allclose(res.std_errors[b.index], se, rtol=se_tol)
+
+
+@pytest.mark.parametrize("key", sorted(MODELS))
+def test_arimax_equals_the_maximum_of_tsas_likelihood(key):
+    """TSA's own likelihood function taken to its maximum by Newton steps on
+    extrapolated differences, and its Hessian there (``polish`` in the
+    generator); the differenced models on the differenced series."""
+    call, names = MODELS[key]
+    res, ref = call(), REF["polished"][key]
+    b = pd.Series(ref["coef"], index=names.split())
+    se = pd.Series(ref["se"], index=b.index)
+    assert res.log_likelihood == pytest.approx(ref["loglik"], abs=1e-10)
+    assert ((res.params[b.index] - b) / se).abs().max() < 1e-6
+    np.testing.assert_allclose(res.std_errors[b.index], se, rtol=1e-6)
 
 
 def test_seasonal_standard_errors_with_the_denominator_fixed():
@@ -131,9 +144,8 @@ def _compare(out, ref):
         mine = out.statistics[f"{kind}_stat"]
         hit = np.flatnonzero(mine.abs() > out.critical)
         np.testing.assert_array_equal(hit + 1, np.atleast_1d(found["ind"]))
-        # TSA's ARMA estimates are R's, good to about 1e-6
         np.testing.assert_allclose(
-            mine.iloc[hit], np.atleast_1d(found[stat]), rtol=1e-5
+            mine.iloc[hit], np.atleast_1d(found[stat]), rtol=1e-6
         )
 
 
@@ -145,11 +157,11 @@ def test_outlier_statistics_match_tsa(scale):
 
 
 def test_tsa_leaves_the_differencing_out():
-    # TSA on cy ~ ARIMA(0,1,1) reports lambda2 = 3.83332 at period 40: the
+    # TSA on cy ~ ARIMA(0,1,1) reports lambda2 = 3.83334 at period 40: the
     # additive statistic of the differenced series (which starts at period 2)
     ref = REF["outliers"]["ima"]["ml"]["ao"]
     diff = np.diff(D["cy"].to_numpy())
     out = sp.arima_outliers(_fit(diff, (0, 0, 1), "n"), scale="ml")
     assert ref["ind"] == 40
     assert out.outliers.index.tolist() == [38]
-    assert out.outliers["statistic"].iloc[0] == pytest.approx(ref["lambda2"], rel=1e-5)
+    assert out.outliers["statistic"].iloc[0] == pytest.approx(ref["lambda2"], rel=1e-6)

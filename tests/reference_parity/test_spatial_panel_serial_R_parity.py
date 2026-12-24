@@ -209,6 +209,16 @@ def test_rwtest(panel, test, order, ours, theirs):
     assert abs(out["p_value"] - p) < 4 * se
 
 
+@pytest.mark.parametrize("test", ["rho", "cd", "sclm"])
+def test_rwtest_observed_statistic_is_plms_local_cd_statistic(panel, test):
+    # splm does not return it; only the permutations are random
+    kw = dict(id="id", time="year", w=W, test=test, permutations=9, seed=1)
+    u = panel.drop(index=[2, 3, 49, 119, 120, 121])
+    for data, key in ((panel, "pcd_"), (u, "pcd_unbal_")):
+        got = sp.rwtest(data, "e", **kw)["statistic"]
+        assert got == pytest.approx(R[key + test], rel=1e-12)
+
+
 def test_rwtest_unbalanced_and_unit_regressions(panel):
     u = panel.drop(index=[2, 3, 49, 119, 120, 121])
     kw = dict(

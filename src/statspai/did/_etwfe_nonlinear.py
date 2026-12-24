@@ -204,6 +204,7 @@ def etwfe_glm(
     xvar: Optional[List[str]] = None,
     separated: str = "keep",
     response_se: str = "profile",
+    ssc_rule: str = "fixest",
 ) -> CausalResult:
     """Nonlinear ETWFE — Wooldridge (2023) staggered DiD with a link function.
 
@@ -485,6 +486,11 @@ def etwfe_glm(
             ) from exc
         beta = np.asarray(fit.params, dtype=float)
         vcov = np.asarray(fit.cov_params(), dtype=float)
+        n_fit, k_fit = X.shape
+        # statsmodels' clustered factor is fixest's, G/(G-1) (n-1)/(n-K);
+        # Stata's ML commands have G/(G-1) only.
+        k_scale = 1.0 if ssc_rule == "fixest" else (n_fit - k_fit) / (n_fit - 1.0)
+        vcov = vcov * k_scale
         converged = bool(getattr(fit, "converged", True))
         link = sm_family.link
         X0 = X.copy()
@@ -511,8 +517,8 @@ def etwfe_glm(
                 ]
             )
             B = np.linalg.inv(X.T @ (dmu1[:, None] * X))
-            n_fit, k_fit = X.shape
             factor = (n_cl / (n_cl - 1.0)) * ((n_fit - 1.0) / (n_fit - k_fit))
+            factor *= k_scale
             me_full = np.zeros(n_fit)
             me_full[rows] = me_rows
             if_parts = {"S": S, "B": B, "factor": factor, "me": me_full}
@@ -899,7 +905,9 @@ def etwfe_glm(
         alpha=alpha,
         n_obs=n_obs,
         detail=(
-            group_tbl[["cohort", "att", "se", "n_treated"]].copy()
+            group_tbl[
+                ["cohort", "att", "se", "pvalue", "ci_lower", "ci_upper", "n_treated"]
+            ].copy()
             if not group_tbl.empty
             else group_tbl
         ),

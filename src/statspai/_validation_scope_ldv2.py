@@ -466,7 +466,8 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     ("interval",),
                     "the joint likelihood's vce(robust) factor counts all rows; "
                     "Stata's separate tpoisson / tnbreg counts the positives, so "
-                    "the count part's limits differ by that factor",
+                    "the count part's limits differ by that factor; "
+                    "ssc='stata' reports Stata's",
                     vce="robust",
                     **parts,
                 ),
@@ -975,9 +976,9 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     "and covariance stay",
                 ),
             },
-            note="The diagnostic is the Breusch-Pagan test. The limits of "
-            "method='ols' have no reference: regress uses each equation's own "
-            "residual degrees of freedom, this function z or the pooled ones. "
-            "No robust or clustered covariance is offered.",
+            note="The diagnostic is the Breusch-Pagan test. method='ols' "
+            "refers its limits to the pooled degrees of freedom, as reg3, ols; "
+            "regress uses each equation's own. No robust or clustered "
+            "covariance is offered.",
         )
     )

@@ -190,6 +190,7 @@ def _glm_fit(
     dev_old = dev(y, mu)
     coef = np.zeros(p)
     converged = False
+    step_old = np.inf
     w = np.ones(n)
     z = eta.copy()
     for _ in range(max_iter):
@@ -198,7 +199,7 @@ def _glm_fit(
             w = g * g / var(mu)
             z = eta + (y - mu) / g
         if not (np.isfinite(w).all() and np.isfinite(z).all()):
-            if probe:
+            if probe or converged:
                 break
             # fitted values on the boundary of the family's support
             raise NumericalInstability(
@@ -223,15 +224,21 @@ def _glm_fit(
             mu_new = inv(eta_new)
             dev_new = dev(y, mu_new)
             halve += 1
+        step = float(np.max(np.abs(coef_new - coef), initial=0.0))
+        size = float(np.max(np.abs(coef_new), initial=0.0))
         coef, eta, mu = coef_new, eta_new, mu_new
         if probe:
             dev_old = dev_new
             continue
-        if abs(dev_new - dev_old) / (abs(dev_new) + 0.1) < 1e-10:
-            dev_old = dev_new
-            converged = True
-            break
+        converged = converged or (abs(dev_new - dev_old) / (abs(dev_new) + 0.1) < 1e-10)
         dev_old = dev_new
+        # The deviance is flat at its minimum, so it settles while the
+        # coefficients are still 1e-5 away when the convergence is only
+        # linear (a non-canonical link). Go on until the coefficients settle
+        # as well, or stop getting closer (a separated outcome).
+        if converged and (step <= 1e-12 * size or step > 0.9 * step_old):
+            break
+        step_old = step
     if probe:
         # only the coefficients are of use
         return _GLMFit(coef, np.full(p, np.nan), float(dev_old), 1.0, w, z, False)

@@ -237,6 +237,10 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     # equal on all three sides. That last row is the one that matters: the
     # superseded implementation used 8-27 observations where the reference
     # used 519-743, and integer counts cannot be reconciled by a tolerance.
+    # 27_glmm_aghq, 29_panel_sfa and 64_zinb joined the machine tier on
+    # 2026-12-24: their budgets (5e-6, 5e-6, 3e-6) went to the 1e-6 their
+    # rows had reached. Left in the iterative tier: 18 and 26, whose R
+    # references stop at their own solver tolerances.
     # 27_glmm_aghq moved from the machine tier to the iterative tier on
     # 2026-09-22 (rel_est 1e-6 -> 5e-6). Not a convention gap: all three
     # sides maximise the same 8-point AGQ likelihood (logLik joins R at
@@ -260,8 +264,8 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     # nonabsorbing= and first_treatment= against Stata lpdid's
     # nonabsorbing() at 5e-14 on identical samples.
     assert compare.tier_breakdown(rendered_modules) == {
-        "machine": 85,
-        "iterative": 5,
+        "machine": 88,
+        "iterative": 2,
         "moderate": 1,
         "methodological": 1,
     }
@@ -277,9 +281,9 @@ def test_machine_level_promotions_have_headline_headroom():
         "20_bacon",
         "24_coxph",
         "25_lmm",
-        # 27_glmm_aghq: iterative tier since 2026-09-22 (optimiser noise
-        # floor on a flat AGQ objective), guarded by its own test below.
+        "27_glmm_aghq",
         "28_frontier",
+        "29_panel_sfa",
         "30_oaxaca",
         "31_dfl",
         "32_rif",
@@ -300,6 +304,7 @@ def test_machine_level_promotions_have_headline_headroom():
         "49_oprobit",
         "51_newey",
         "52_scm_unique",
+        "64_zinb",
     }
 
     for module in sorted(promoted):
@@ -475,26 +480,23 @@ def test_glmm_parity_uses_tight_optimizer_solution_with_se_convention_guard():
     py_payload = _read_json(R_RESULTS / "27_glmm_aghq_py.json")
     rows = {row.statistic: row for row in compare.collect("27_glmm_aghq")}
 
-    # 5e-6 is the reference-side optimiser noise floor on this fixture:
-    # lme4 bobyqa / nloptwrap / optimx-nlminb land 1.1e-6..1.5e-6 apart in
-    # the intercept while reproducing the deviance to 1e-10, and Stata
-    # melogit (mvaghermite) sits 2e-8 from StatsPAI. The logLik row is
-    # the proof that the likelihood itself is shared (rel 1e-13 vs R).
-    assert compare.TOLERANCES["27_glmm_aghq"]["rel_est"] == 5e-6
+    # 1e-6 since 2026-12-24 (5e-6 before, for the scatter of lme4's own
+    # optimisers around bobyqa). The logLik row is the proof that the
+    # likelihood itself is shared (rel 3e-12 vs R).
+    assert compare.TOLERANCES["27_glmm_aghq"]["rel_est"] == 1e-6
     assert compare.TOLERANCES["27_glmm_aghq"]["rel_se"] == 1e-6
-    assert compare.tolerance_tier("27_glmm_aghq") == "iterative"
+    assert compare.tolerance_tier("27_glmm_aghq") == "machine"
     assert py_payload["extra"]["optimizer_tol"] == 1e-12
     assert py_payload["extra"]["optimizer_maxiter"] == 5000
     assert "AGHQ reference optimiser budget" in py_payload["extra"]["optimizer_note"]
 
     for statistic in ("beta_intercept", "beta_x1"):
-        assert rows[statistic].rel_est < 5e-6
-        assert rows[statistic].rel_est_st < 5e-6
+        assert rows[statistic].rel_est < 1e-6
+        assert rows[statistic].rel_est_st < 1e-6
         assert rows[statistic].rel_se < 5e-2
         assert rows[statistic].rel_se_st < 5e-2
     # The shared-likelihood guard: if this ever drifts, the sides are no
-    # longer computing the same quadrature approximation and the 5e-6
-    # optimiser-noise budget is no longer the right explanation.
+    # longer computing the same quadrature approximation.
     assert rows["logLik"].rel_est < 1e-9
 
 

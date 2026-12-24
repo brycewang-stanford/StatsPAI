@@ -80,6 +80,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(callaway_santanna=None, aggte=None)
+
 _DIR = pathlib.Path(__file__).parent / "_fixtures"
 _R = json.loads((_DIR / "cs_parity_rc_unbal_R.json").read_text(encoding="utf-8"))[
     "cases"

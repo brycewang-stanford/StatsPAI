@@ -79,7 +79,9 @@ def rif_values(
     y: np.ndarray,
     statistic: StatisticKind = "quantile",
     tau: float = 0.5,
-    quantile_convention: Literal["statspai", "dineq", "rifreg"] = "statspai",
+    quantile_convention: Literal[
+        "statspai", "dineq", "rifreg", "rifhdreg"
+    ] = "statspai",
 ) -> np.ndarray:
     """Compute the RIF of each observation.
 
@@ -97,11 +99,15 @@ def rif_values(
     statistic : str
     tau : float
         Quantile level (only used when ``statistic="quantile"``).
-    quantile_convention : {"statspai", "dineq", "rifreg"}, default "statspai"
+    quantile_convention : {"statspai", "dineq", "rifreg", "rifhdreg"}
         Quantile RIF convention. ``"statspai"`` preserves the historical
         empirical-CDF/Silverman path; ``"dineq"`` mirrors the R
         ``dineq::rif`` convention (Hmisc type-7 quantile, R ``bw.nrd0``
-        Gaussian density, and ``I(y < q)``).
+        Gaussian density, and ``I(y < q)``); ``"rifreg"`` mirrors R
+        ``rifreg::rifreg`` (the same with ``I(y <= q)``); ``"rifhdreg"``
+        mirrors Stata ``rifhdreg`` / ``rifvar`` (Stata's percentile, an exact
+        Gaussian kernel sum with the plug-in bandwidth
+        ``1.3643 (4 pi)^(-1/10) min(sd, IQR/1.349) n^(-1/5)``, ``I(y < q)``).
     """
     y = np.asarray(y, dtype=float).ravel()
     return _influence_function(
@@ -133,7 +139,42 @@ class RIFResult(DecompResultMixin, ResultProtocolMixin):
     nobs: int
     quantile_convention: str = "statspai"
 
+    @property
+    def df_resid(self) -> int:
+        """Residual degrees of freedom of the RIF regression, ``N - K``."""
+        return int(self.nobs) - len(self.params)
+
+    @property
+    def tvalues(self) -> pd.Series:
+        """Coefficients over standard errors (``nan`` where the SE is zero)."""
+        se = self.std_errors.where(self.std_errors > 0)
+        return self.params / se
+
+    @property
+    def pvalues(self) -> pd.Series:
+        """Two-sided p-values under t(N - K), as Stata ``rifhdreg`` prints."""
+        t = self.tvalues.to_numpy(dtype=float)
+        return pd.Series(
+            2 * sp_stats.t.sf(np.abs(t), self.df_resid), index=self.params.index
+        )
+
+    def conf_int(self, alpha: float = 0.05) -> pd.DataFrame:
+        """Confidence limits at level ``1 - alpha`` under t(N - K)."""
+        half = float(sp_stats.t.ppf(1 - alpha / 2, self.df_resid)) * self.std_errors
+        return pd.DataFrame({"lower": self.params - half, "upper": self.params + half})
+
+    @property
+    def conf_int_lower(self) -> pd.Series:
+        """Lower 95% confidence limits."""
+        return self.conf_int()["lower"]
+
+    @property
+    def conf_int_upper(self) -> pd.Series:
+        """Upper 95% confidence limits."""
+        return self.conf_int()["upper"]
+
     def summary(self) -> str:
+        ci, pv = self.conf_int(), self.pvalues
         lines = [
             f"RIF-OLS — unconditional {self.statistic}"
             + (f" (τ={self.tau})" if self.statistic == "quantile" else ""),
@@ -145,7 +186,11 @@ class RIFResult(DecompResultMixin, ResultProtocolMixin):
             b = self.params[nm]
             se = self.std_errors[nm]
             t = b / se if np.isfinite(se) and se > 0 else np.nan
-            lines.append(f"  {nm:<15s}  {b: .4f}  (SE {se: .4f}, t {t: .3f})")
+            lo, hi = ci.loc[nm]
+            lines.append(
+                f"  {nm:<15s}  {b: .4f}  (SE {se: .4f}, t {t: .3f}, "
+                f"p {pv[nm]:.4f}, 95% CI [{lo: .4f}, {hi: .4f}])"
+            )
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -157,7 +202,9 @@ def rifreg(
     data: pd.DataFrame,
     statistic: StatisticKind = "quantile",
     tau: float = 0.5,
-    quantile_convention: Literal["statspai", "dineq", "rifreg"] = "statspai",
+    quantile_convention: Literal[
+        "statspai", "dineq", "rifreg", "rifhdreg"
+    ] = "statspai",
 ) -> RIFResult:
     """RIF regression (Firpo, Fortin & Lemieux 2009).
 
@@ -169,8 +216,14 @@ def rifreg(
     statistic : {"quantile", "variance", "gini"}
     tau : float
         Quantile level (default 0.5 = median UQPE).
-    quantile_convention : {"statspai", "dineq", "rifreg"}, default "statspai"
-        Quantile RIF convention for ``statistic="quantile"``.
+    quantile_convention : {"statspai", "dineq", "rifreg", "rifhdreg"}
+        How the quantile, the density at the quantile and ties are treated
+        (``statistic="quantile"`` and ``"iqr"`` only). The coefficients
+        depend on it through the bandwidth, so name the program you are
+        comparing with: ``"rifhdreg"`` for Stata ``rifhdreg``, ``"rifreg"``
+        for R ``rifreg``, ``"dineq"`` for R ``dineq::rif``. The default
+        ``"statspai"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other
+        program's rule. See :func:`rif_values`.
 
     Examples
     --------
@@ -267,7 +320,9 @@ def rif_decomposition(
     statistic: StatisticKind = "quantile",
     tau: float = 0.5,
     reference: int = 0,
-    quantile_convention: Literal["statspai", "dineq", "rifreg"] = "statspai",
+    quantile_convention: Literal[
+        "statspai", "dineq", "rifreg", "rifhdreg"
+    ] = "statspai",
 ) -> RIFDecompositionResult:
     """RIF Oaxaca-Blinder decomposition (FFL 2009, Section 5).
 
@@ -281,9 +336,10 @@ def rif_decomposition(
         Binary (0/1) group indicator column.
     reference : int, default 0
         Which group's coefficients to use as the reference (0 or 1).
-    quantile_convention : {"statspai", "dineq", "rifreg"}, default "statspai"
+    quantile_convention : {"statspai", "dineq", "rifreg", "rifhdreg"}
         Quantile RIF convention for ``statistic="quantile"``. Use
-        ``"dineq"`` for R ``dineq::rif`` parity.
+        ``"dineq"`` for R ``dineq::rif`` parity and ``"rifhdreg"`` for
+        Stata ``rifhdreg`` / ``oaxaca_rif``.
 
     Examples
     --------

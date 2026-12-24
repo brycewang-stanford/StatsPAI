@@ -3,9 +3,12 @@
 Same CSV bytes: coefficients, effects, the 99-point curve and, for the
 parametric models, every analytic standard error. The bound 1e-6 covers the
 stopping rule of Stata's first stage (its predictions agree with ours to about
-1e-7).
+1e-7) and the evaluation grid of the semiparametric curve, which ``mtefe``
+keeps in single precision. With both put into our code, everything agrees to
+1e-9: ``test_the_gap_is_statas_first_stage_and_its_single_precision_grid``.
 """
 
+import dataclasses
 from pathlib import Path
 
 import numpy as np
@@ -104,12 +107,63 @@ def test_estimates_and_standard_errors(data, stata, spec):
         assert want["se"].notna().all()
 
 
+@pytest.mark.filterwarnings("ignore:local_iv")
+@pytest.mark.parametrize("spec", list(SPECS))
+def test_the_gap_is_statas_first_stage_and_its_single_precision_grid(
+    data, stata, spec, monkeypatch
+):
+    """``mtefe`` runs ``probit`` / ``logit`` at their default tolerance (the
+    coefficients are in ``local_iv_first_stage_Stata.csv``) and evaluates
+    ``lpoly`` at 0.01, 0.02, ... stored as floats."""
+    from statspai.iv import _local_iv_core as core
+
+    first = pd.read_csv(FIX / "local_iv_first_stage_Stata.csv", skipinitialspace=True)
+    first = first.set_index(["model", "name"])["value"]
+    converged, smooth = core.fit_propensity, core.local_polynomial
+
+    def default_tolerance(d, H, link):
+        stage = converged(d, H, link)
+        if link == "linear":
+            return stage
+        b = first[link]
+        index = b["_cons"] + sum(b[v] * data[v].to_numpy(float) for v in "xwz")
+        p, f, df = core.link_functions(index, link)
+        assert 1e-10 < np.abs(p - stage.p).max() < 1e-7
+        return dataclasses.replace(stage, p=p, f=f, df=df)
+
+    def float_grid(at, x, *args):
+        if len(at) != len(x):
+            at = np.asarray(at, np.float32).astype(float)
+        return smooth(at, x, *args)
+
+    monkeypatch.setattr(core, "fit_propensity", default_tolerance)
+    monkeypatch.setattr(core, "local_polynomial", float_grid)
+    res = _fit(data, spec)
+    want = stata[(stata["spec"] == spec) & (stata["stat"] == "b")].set_index("name")
+    curve = want[want.index.str.startswith("mte:")]
+    np.testing.assert_allclose(res.mte["mte"], curve["value"], rtol=1e-9)
+    for name, row in want.drop(curve.index).iterrows():
+        block, term = name.split(":")
+        if block == "effects":
+            if term in _not_reproduced(spec):
+                continue
+            got = res.effects.loc[EFFECT[term]]
+        else:
+            label = {"p1": "k:u^1", "p2": "k:u^2"}.get(term, name)
+            got = res.coefficients.loc[label]
+        assert got["estimate"] == pytest.approx(row["value"], rel=1e-9), name
+        if row["se"] > 0:
+            assert got["se"] == pytest.approx(row["se"], rel=1e-9), name
+    if not spec.startswith("semi"):
+        np.testing.assert_allclose(res.mte["se"], curve["se"], rtol=1e-9)
+
+
 @pytest.mark.parametrize("spec", ["normal", "normal_cluster", "polynomial2"])
 def test_heterogeneity_tests(data, stata, spec):
     res = _fit(data, spec)
     want = stata[stata["spec"] == spec].set_index("stat")["value"]
-    assert res.heterogeneity["observed"] == pytest.approx(want["p_X"], rel=1e-5)
-    assert res.heterogeneity["essential"] == pytest.approx(want["p_U"], rel=1e-5)
+    assert res.heterogeneity["observed"] == pytest.approx(want["p_X"], rel=1e-6)
+    assert res.heterogeneity["essential"] == pytest.approx(want["p_U"], rel=1e-6)
 
 
 def test_support_of_mtefe_is_the_range_of_the_treated(data, stata):

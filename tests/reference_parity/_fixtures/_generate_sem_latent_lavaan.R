@@ -68,14 +68,25 @@ tab <- function(fit) {
   if (is.null(pe$label)) pe$label <- ""
   pe[, c("lhs", "op", "rhs", "label", "est", "se", "z", "pvalue", "std.all")]
 }
+# nlminb, the default, stops up to 5e-6 (relative) short of the maximum, and
+# calls itself unconverged with a tighter rel.tol. Gauss-Newton steps do reach
+# it, except in two models (means or an equality among loadings) where they
+# end at a lower likelihood; BFGS down to rounding is used for those.
+gn <- function(f, ...) {
+  a <- f(...)
+  b <- f(..., optim.method = "GN", optim.gn.tol.x = 1e-12)
+  if (fitMeasures(b, "logl") > fitMeasures(a, "logl") - 1e-8) return(b)
+  f(..., optim.method = "BFGS", control = list(reltol = 1e-16, maxit = 10000L))
+}
 out <- list(lavaan = as.character(packageVersion("lavaan")), R = R.version.string, cases = list())
 for (nm in names(models)) {
   spec <- models[[nm]]
   fun <- if (isTRUE(spec$args$growth)) growth else sem
   a <- spec$args; a$growth <- NULL
-  ml <- do.call(fun, c(list(model = spec$m, data = d), a))
+  ml <- do.call(gn, c(list(f = fun, model = spec$m, data = d), a))
   res <- list(model = spec$m, args = spec$args, ml = tab(ml), ml_fit = as.list(fitMeasures(ml, fm)))
-  mlm <- do.call(fun, c(list(model = spec$m, data = d, estimator = "MLM"), a))
+  mlm <- do.call(gn, c(list(f = fun, model = spec$m, data = d, estimator = "MLM"), a))
+  stopifnot(lavInspect(ml, "converged"), lavInspect(mlm, "converged"))
   res$mlm <- tab(mlm)
   res$mlm_fit <- as.list(fitMeasures(mlm, c("chisq.scaled", "pvalue.scaled", "chisq.scaling.factor")))
   if (nm %in% c("cfa", "growth", "cfa_means")) {

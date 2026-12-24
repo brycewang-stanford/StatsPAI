@@ -23,7 +23,7 @@ instruments using a weighted median estimator." *Genetic Epidemiology*,
 40(4), 304-314. [@bowden2016consistent]
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -387,6 +387,7 @@ def mr_median(
     alpha: float = 0.05,
     seed: Optional[int] = None,
     weighting: Optional[str] = None,
+    penalty_center: Literal["median", "ivw"] = "median",
 ) -> Dict[str, float]:
     """
     Weighted median MR estimator.
@@ -419,6 +420,11 @@ def mr_median(
     penalized : bool, default False
         Kept for backward compatibility; equivalent to
         ``weighting="penalized"``.
+    penalty_center : {"median", "ivw"}, default "median"
+        With ``weighting="penalized"``, the estimate the heterogeneity of
+        each variant is measured from: the weighted median
+        (``MendelianRandomization::mr_median``) or the inverse-variance
+        weighted estimate (Stata ``mrmedian, penweighted`` of mrrobust).
     n_boot, seed
         Parametric bootstrap for the standard error: draw ``bx`` and ``by``
         from their normal sampling distributions and take the weighted
@@ -453,6 +459,10 @@ def mr_median(
         raise ValueError(
             f"weighting must be 'weighted', 'simple' or 'penalized', got {weighting!r}"
         )
+    if penalty_center not in ("median", "ivw"):
+        raise ValueError(
+            f"penalty_center must be 'median' or 'ivw', got {penalty_center!r}"
+        )
     bx = np.asarray(beta_exposure, dtype=float)
     by = np.asarray(beta_outcome, dtype=float)
     sx = np.asarray(se_exposure, dtype=float)
@@ -466,7 +476,10 @@ def mr_median(
     elif weighting == "weighted":
         weights = weighted
     else:
-        centre = _weighted_median(ratio, weighted)
+        if penalty_center == "ivw":
+            centre = float(np.sum(weighted * ratio) / np.sum(weighted))
+        else:
+            centre = _weighted_median(ratio, weighted)
         q = stats.chi2.sf(weighted * (ratio - centre) ** 2, df=1)
         weights = weighted * np.minimum(1.0, 20.0 * q)
 

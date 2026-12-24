@@ -9,7 +9,7 @@ the coefficients of a forecasting equation over time.
 from __future__ import annotations
 
 import warnings
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -53,6 +53,62 @@ def _window_fit(X: np.ndarray, y: np.ndarray, vce: str) -> Optional[dict]:
     }
 
 
+def _periods(data: pd.DataFrame, time: str, id: Optional[str]) -> pd.DataFrame:
+    """The integer periods (and units) of the rows, checked for repeats."""
+    missing = [c for c in (time, id) if c is not None and c not in data.columns]
+    if missing:
+        raise MethodIncompatibility(f"rolling: no column {missing[0]!r} in data.")
+    raw = pd.to_numeric(data[time], errors="coerce").to_numpy(dtype=float)
+    if (
+        pd.api.types.is_datetime64_any_dtype(data[time])
+        or not np.isfinite(raw).all()
+        or (raw != np.floor(raw)).any()
+    ):
+        raise MethodIncompatibility(
+            f"rolling: time={time!r} must be an integer period without missing "
+            "values, so that a window has a length.",
+            recovery_hint="Number the periods, e.g. year * 12 + month.",
+        )
+    unit = np.zeros(len(data)) if id is None else data[id].to_numpy()
+    if id is not None and pd.isna(unit).any():
+        raise MethodIncompatibility(f"rolling: id={id!r} has missing values.")
+    clock = pd.DataFrame({"unit": unit, "t": raw.astype(np.int64)})
+    if clock.duplicated().any():
+        raise MethodIncompatibility(
+            f"rolling: {time!r} repeats "
+            + ("within a unit." if id is not None else "in the series."),
+            recovery_hint="Pass id= for a panel, or drop the repeated rows.",
+        )
+    return clock
+
+
+def _period_windows(
+    clock: pd.DataFrame,
+    rows: pd.Index,
+    window: int,
+    step: int,
+    recursive: bool,
+    id: Optional[str],
+) -> List[Tuple[np.ndarray, Dict[str, Any]]]:
+    """Positions in the estimation sample of each window of periods."""
+    t = clock["t"].to_numpy()
+    unit = pd.Series(clock["unit"])
+    used_t = t[rows]
+    out: List[Tuple[np.ndarray, Dict[str, Any]]] = []
+    for u, member in unit.groupby(unit, sort=True):
+        span = t[member.index]
+        first, last = int(span.min()), int(span.max())
+        mine = np.flatnonzero((unit.to_numpy() == u)[rows])
+        mine = mine[np.argsort(used_t[mine])]
+        for end in range(first + window - 1, last + 1, step):
+            start = first if recursive else end - window + 1
+            inside = (used_t[mine] >= start) & (used_t[mine] <= end)
+            label: Dict[str, Any] = {} if id is None else {id: u}
+            label.update({"start": start, "end": end})
+            out.append((mine[inside], label))
+    return out
+
+
 @records_call("rolling")
 def rolling(
     formula: str,
@@ -62,6 +118,8 @@ def rolling(
     step: int = 1,
     recursive: bool = False,
     vce: str = "nonrobust",
+    time: Optional[str] = None,
+    id: Optional[str] = None,
 ) -> pd.DataFrame:
     """Rolling or recursive least squares.
 
@@ -87,6 +145,15 @@ def rolling(
         Keep the start fixed and let the sample grow.
     vce : {'nonrobust', 'hc0', 'hc1', 'hc2', 'hc3'}, default 'nonrobust'
         Covariance estimator of the standard errors in each window.
+    time : str, optional
+        An integer period column. Windows are then ``window`` consecutive
+        *periods*, as Stata's ``rolling, window(#)`` after ``tsset``: a gap
+        in the series, or a row with a missing value, leaves its window
+        with fewer observations instead of stretching it. ``step`` counts
+        periods as well. The rows need not be sorted.
+    id : str, optional
+        Panel unit. The windows run within each unit, from its first to its
+        last period (Stata ``rolling`` after ``xtset``). Needs ``time=``.
 
     Returns
     -------
@@ -98,7 +165,10 @@ def rolling(
         ``rmse``. ``attrs`` records ``window``, ``step``, ``recursive``,
         ``vce``, ``formula``, ``params`` (the coefficient names) and
         ``omitted``: regressors collinear in the full sample, which are
-        left out of the output with a warning.
+        left out of the output with a warning. With ``time=``, ``start``
+        and ``end`` are periods and ``nobs`` the observations found between
+        them; with ``id=`` a first column names the unit and the index is a
+        plain counter.
 
     Notes
     -----
@@ -107,9 +177,12 @@ def rolling(
     the sample a window spans more calendar time than ``window`` rows; the
     ``start`` and ``end`` columns show what each window covers. Stata's
     ``rolling, window(#)`` counts periods of the ``tsset`` time variable
-    instead, so on data with missing values its windows hold fewer
-    observations than ours and the two paths differ; drop or fill the
-    incomplete rows first to compare them window by window.
+    instead; ``time=`` gives its windows. A window with fewer observations
+    than coefficients is kept with missing coefficients, and one with
+    exactly as many has no standard errors (Stata prints zeros there).
+
+    .. versionchanged:: 1.62.0
+       ``time=`` and ``id=`` were added.
 
     A window in which the regressors are collinear -- a dummy that is
     constant there, say -- has no unique fit. Its coefficients are returned
@@ -148,6 +221,15 @@ def rolling(
     window, step = int(window), int(step)
     if step < 1:
         raise MethodIncompatibility("rolling: step must be at least 1.")
+
+    if id is not None and time is None:
+        raise MethodIncompatibility(
+            "rolling: id= needs time=, the period column the windows run over.",
+        )
+    clock = None
+    if time is not None:
+        clock = _periods(data, time, id)
+        data = data.reset_index(drop=True)
 
     # One full-sample fit builds the design: the formula's transformations
     # (lags, powers, categorical terms) are applied to the whole series, as
@@ -192,7 +274,7 @@ def rolling(
             f"{k} coefficients.",
             recovery_hint=f"Use window > {k}.",
         )
-    if window > n:
+    if clock is None and window > n:
         raise DataInsufficient(
             f"rolling: window={window} exceeds the {n} usable observations.",
             recovery_hint="Use a shorter window.",
@@ -203,13 +285,33 @@ def rolling(
     labels = pd.Index(labels)
 
     rows = []
-    n_singular = 0
-    for end in range(window, n + 1, step):
-        start = 0 if recursive else end - window
-        fit = _window_fit(X[start:end], y[start:end], vce)
-        row = {"start": labels[start], "end": labels[end - 1], "nobs": end - start}
-        if fit is None:
+    n_singular = n_thin = 0
+    if clock is None:
+        windows = [
+            (
+                np.arange(0 if recursive else end - window, end),
+                {
+                    "start": labels[0 if recursive else end - window],
+                    "end": labels[end - 1],
+                },
+            )
+            for end in range(window, n + 1, step)
+        ]
+    else:
+        windows = _period_windows(clock, labels, window, step, recursive, id)
+        if not windows:
+            raise DataInsufficient(
+                f"rolling: window={window} periods is longer than the series.",
+                recovery_hint="Use a shorter window.",
+            )
+    for take, row in windows:
+        fit = _window_fit(X[take], y[take], vce) if len(take) >= k else None
+        row["nobs"] = len(take)
+        if len(take) < k:
+            n_thin += 1
+        elif fit is None:
             n_singular += 1
+        if fit is None:
             beta = se = np.full(k, np.nan)
             r2 = rmse = np.nan
         else:
@@ -225,12 +327,27 @@ def rolling(
             UserWarning,
             stacklevel=2,
         )
-    out = pd.DataFrame(rows, index=pd.Index([r["end"] for r in rows], name=labels.name))
+    if n_thin:
+        warnings.warn(
+            f"rolling: {n_thin} of {len(rows)} windows hold fewer than {k} "
+            "observations; their coefficients are missing.",
+            UserWarning,
+            stacklevel=2,
+        )
+    if id is not None:
+        out = pd.DataFrame(rows)
+    else:
+        index_name = labels.name if clock is None else time
+        out = pd.DataFrame(
+            rows, index=pd.Index([r["end"] for r in rows], name=index_name)
+        )
     out.attrs.update(
         {
             "window": window,
             "step": step,
             "recursive": bool(recursive),
+            "time": time,
+            "id": id,
             "vce": vce,
             "formula": formula,
             "params": names,

@@ -114,7 +114,9 @@ def test_regressor_matches_stata(d):
 )
 def test_whittle_matches_longmemo(d, kw, ref):
     res = sp.arfima(d["z"], method="whittle", **kw)
-    # longmemo stops its optim() search at ~1e-4 in the MA coefficient; the
+    # WhittleEst stops its optim() search at ~1e-4 in the MA coefficient (its
+    # criterion minimised to the end gives ours to 1e-8,
+    # test_ts1_spectral_longmemory_parity.py); the
     # criterion here is lower than at longmemo's estimates (checked below)
     for name, val in ref.items():
         assert res.params[name] == pytest.approx(val, abs=1e-4), name

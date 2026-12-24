@@ -18,7 +18,9 @@ y = read.csv(file.path(here, "beveridge_nelson_arma.csv"))$y
 dy = diff(y); n = length(dy); H = 1500
 run = function(p, q) {
   fit = arima(dy, order = c(p, 0, q), method = "ML",
-              optim.control = list(reltol = 1e-14, maxit = 5000))
+              # optim's default difference step (1e-3) stops 1e-6 off the maximum
+              optim.control = list(reltol = 1e-16, maxit = 5000,
+                                   ndeps = rep(1e-5, p + q + 1)))
   co = coef(fit); mu = unname(co["intercept"])
   phi = if (p > 0) unname(co[1:p]) else numeric(0)
   theta = if (q > 0) unname(co[(p + 1):(p + q)]) else numeric(0)

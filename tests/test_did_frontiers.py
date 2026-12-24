@@ -111,8 +111,20 @@ def test_design_robust(staggered_panel):
     # bootstrap check validated the SE of that procedure, not its target.
     assert res.ci[0] < 2.0 < res.ci[1]
     assert res.model_info["diagnostics"]["n_obs_binned_post"] == 24
+    # crit_dist="normal" is the rule through 1.61; the default is t(G - 1),
+    # against fixest in tests/reference_parity/test_parts_m2_did_parity.py.
+    normal = sp.design_robust_event_study(
+        staggered_panel,
+        y="y",
+        treat="first_treat",
+        time="time",
+        id="unit",
+        leads=2,
+        lags=2,
+        crit_dist="normal",
+    )
     np.testing.assert_allclose(
-        [res.estimate, res.se, res.pvalue, res.ci[0], res.ci[1]],
+        [normal.estimate, normal.se, normal.pvalue, *normal.ci],
         [
             1.9267159263975826,
             0.2806863920186107,
@@ -122,6 +134,7 @@ def test_design_robust(staggered_panel):
         ],
         atol=1e-12,
     )
+    assert (res.estimate, res.se) == (normal.estimate, normal.se)
     np.testing.assert_allclose(
         es[["rel_time", "att", "se"]].to_numpy(),
         np.array(

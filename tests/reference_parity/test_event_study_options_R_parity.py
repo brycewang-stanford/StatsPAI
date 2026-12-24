@@ -58,6 +58,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import clusters, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(event_study=clusters("unit"))
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 
 #: Worst of the 35 x (up to 11) x 2 comparisons, measured 2026-10-15:

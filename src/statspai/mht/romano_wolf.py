@@ -51,6 +51,7 @@ from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
+from ..exceptions import MethodIncompatibility
 
 # ──────────────────────────────────────────────────────────────────────
 # Classical (non-resampling) adjustments
@@ -616,6 +617,7 @@ def romano_wolf(
     n_boot: int = 1_000,
     seed: Optional[int] = None,
     alpha: float = 0.05,
+    plus_one: bool = False,
 ) -> RomanoWolfResult:
     """
     Romano-Wolf stepdown adjusted p-values for multiple outcomes.
@@ -648,6 +650,10 @@ def romano_wolf(
         Random seed for reproducibility (uses ``np.random.default_rng``).
     alpha : float, default 0.05
         Nominal significance level (used only for display).
+    plus_one : bool, default False
+        Count the observed statistic as one more draw: the adjusted p-value
+        is ``(c + 1) / (B + 1)`` instead of the share ``c / B`` of the draws,
+        as in Stata ``rwolf`` and R ``wildrwolf``.
 
     Returns
     -------
@@ -675,7 +681,7 @@ def romano_wolf(
     given ``vce(robust)`` / ``vce(cluster ...)``; with that option its
     unadjusted p-values are the ones in ``table['p_value']``. The adjusted
     p-value here is the share ``c / B`` of bootstrap draws, in ``rwolf``
-    ``(c + 1) / (B + 1)``.
+    ``(c + 1) / (B + 1)`` (``plus_one=True``).
 
     Examples
     --------
@@ -697,6 +703,11 @@ def romano_wolf(
     True
     """
     # ── Input normalisation ────────────────────────────────────────
+    if not isinstance(plus_one, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"romano_wolf: plus_one must be True or False, got {plus_one!r}.",
+            recovery_hint="True gives the (c + 1) / (B + 1) p-values of rwolf.",
+        )
     if isinstance(x, str):
         x = [x]
     if controls is None:
@@ -811,7 +822,8 @@ def romano_wolf(
         # For each bootstrap rep, take the max centred |t*| over the
         # active (remaining) set of hypotheses
         boot_max = boot_t_abs[:, active].max(axis=1)
-        raw_p = np.mean(boot_max >= abs_t[hyp])
+        count = int(np.sum(boot_max >= abs_t[hyp]))
+        raw_p = (count + plus_one) / (len(boot_max) + plus_one)
 
         # Enforce monotonicity: adjusted p can only increase
         rw_pvalues[hyp] = max(prev_p, raw_p)

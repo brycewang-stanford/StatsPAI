@@ -51,7 +51,7 @@ disc$yr <- 1 - disc$y
 cont$yr <- 1 - cont$y
 
 one <- function(id, design, K, target, lb = 0, ub = 1, dec = FALSE,
-                tol = 1e-4, late = NULL, outcome = "y") {
+                tol = 1e-4, late = NULL, outcome = "y", nu = NULL) {
   if (design == "z4") {
     data <- disc; prop <- d ~ factor(z)
     iv <- y ~ 0 + d:factor(cell_z) + I(1 - d):factor(cell_z)
@@ -73,6 +73,8 @@ one <- function(id, design, K, target, lb = 0, ub = 1, dec = FALSE,
     args$genlate.lb <- late[1]
     args$genlate.ub <- late[2]
   }
+  # nu points of u, both for the first program and for the audit
+  if (!is.null(nu)) args[c("initgrid.nu", "audit.nu")] <- nu
   r <- suppressWarnings(do.call(ivmte, args))
   list(id = id, design = design, outcome = outcome, degree = K,
        target = target, lb = lb,
@@ -108,10 +110,14 @@ for (design in c("z4", "zb", "bins")) {
 # audit grids give slightly different answers (not part of the strict set)
 add(nid(), "zb", 3, "ate")
 
+# the same case with a grid fine enough that its spacing no longer matters
+cubic_fine <- one("cubic_fine", "zb", 3, "ate", nu = 2000)
+
 out <- list(
   versions = list(R = R.version.string,
                   ivmte = as.character(packageVersion("ivmte")),
                   lpSolveAPI = as.character(packageVersion("lpSolveAPI"))),
+  cubic_fine = cubic_fine,
   cases = cases
 )
 write(toJSON(out, digits = 17, auto_unbox = TRUE, pretty = TRUE, null = "null"),

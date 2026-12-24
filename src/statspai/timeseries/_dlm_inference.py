@@ -20,9 +20,30 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from . import _smooth_derivs as _sd
 from ._statespace_core import hessian_steps, num_hessian
 
 __all__: List[str] = []
+
+
+def polish_variances(
+    nll: Callable[[np.ndarray], float], par: np.ndarray, zero_below: float
+) -> np.ndarray:
+    """Newton steps in the log variances that are not estimated at zero."""
+    idx = np.flatnonzero(np.exp(par) >= zero_below)
+    if idx.size == 0:
+        return par
+
+    def sub(v: np.ndarray) -> float:
+        full = np.array(par, dtype=float)
+        full[idx] = v
+        return float(nll(full))
+
+    out = np.array(par, dtype=float)
+    out[idx] = _sd.polish(
+        sub, sub, lambda v: np.array([-sub(v)]), par[idx], np.ones(idx.size)
+    )
+    return out
 
 
 def variance_se(
@@ -47,7 +68,11 @@ def variance_se(
         return float(nll(full))
 
     x0 = np.asarray(par_hat, dtype=float)[idx]
-    H = num_hessian(sub, x0, steps=hessian_steps(sub, x0))
+    smooth = _sd.smooth_information(sub, x0, np.ones(x0.size))
+    if smooth is None:
+        H = num_hessian(sub, x0, steps=hessian_steps(sub, x0))
+    else:
+        H = smooth
     H = 0.5 * (H + H.T)
     try:
         if not np.isfinite(H).all():

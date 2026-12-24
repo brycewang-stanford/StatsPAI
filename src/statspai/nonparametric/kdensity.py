@@ -147,6 +147,13 @@ def _kernel_fn(u: np.ndarray, kernel: str = "gaussian") -> np.ndarray:
         return np.where(np.abs(u) <= 1, (35 / 32) * (1 - u**2) ** 3, 0.0)
     elif kernel == "cosine":
         return np.where(np.abs(u) <= 1, (np.pi / 4) * np.cos(np.pi * u / 2), 0.0)
+    elif kernel == "raised_cosine":
+        # Stata's "cosine": support |u| < 1/2
+        return np.where(np.abs(u) < 0.5, 1.0 + np.cos(2.0 * np.pi * u), 0.0)
+    elif kernel == "parzen":
+        from ._np_kernels import _parzen
+
+        return _parzen(np.asarray(u, dtype=float))
     else:
         raise ValueError(f"Unknown kernel: {kernel}")
 
@@ -291,7 +298,9 @@ def kdensity(
         default unit-variance Epanechnikov, support ``|u| < sqrt(5)``;
         added in 1.48), 'uniform' (``|u| < 1``, Stata's ``rectangle``),
         'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on
-        ``|u| <= 1``; added in 1.48), 'cosine'.
+        ``|u| <= 1``; added in 1.48), 'cosine' (R's ``optcosine``),
+        'raised_cosine' (``1 + cos(2 pi u)`` on ``|u| < 1/2``, Stata's
+        ``cosine``) or 'parzen' (both added in 1.62).
     bw_method : str, default 'silverman'
         Bandwidth selection when ``bandwidth`` is None:
 

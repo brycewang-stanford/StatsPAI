@@ -24,6 +24,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(rdrobust=None)
+
 FIXTURE = Path(__file__).parent / "_fixtures" / "rd_cluster_cer.csv"
 
 #: (h_left, h_right, b_left, b_right) from rdrobust 4.0.0.

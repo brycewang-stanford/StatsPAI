@@ -73,6 +73,71 @@ def _logpdf(x: np.ndarray, xi: Any, omega: Any, eta: Any, dof: Any) -> Any:
     return np.log(2.0) + base + _log_cdf(s * np.sqrt((dof + d) / (dof + q)), dof + d)
 
 
+def _bvn_cdf(h: Any, k: Any, rho: float) -> np.ndarray:
+    """``P(Z1 <= h, Z2 <= k)`` for standard normals with correlation ``rho``,
+    ``|rho| < 1``, by Owen's T function (absolute error of order 1e-16)."""
+    from scipy.special import ndtr, owens_t
+
+    root = np.sqrt(1.0 - rho * rho)
+    # the slopes are infinite at a zero limit; Owen's T is even in its first
+    # argument and odd in the slope, so a zero needs a consistent sign only
+    h = np.where(h == 0.0, 1e-300, h)
+    k = np.where(k == 0.0, 1e-300, k)
+    with np.errstate(over="ignore"):
+        a = (k / h - rho) / root
+        b = (h / k - rho) / root
+    out = 0.5 * (ndtr(h) + ndtr(k)) - owens_t(h, a) - owens_t(k, b)
+    # signs, not the product: it underflows for limits below 1e-24
+    return np.asarray(np.where((h < 0.0) != (k < 0.0), out - 0.5, out))
+
+
+def _chi_scale(dof: float) -> Tuple[np.ndarray, np.ndarray]:
+    """Nodes and weights of ``sqrt(chi2(dof) / dof)``: the trapezoidal rule in
+    the log of the scale (one node at 1 for the normal law)."""
+    from scipy.special import gammainccinv, gammaincinv, gammaln
+
+    if np.isinf(dof):
+        return np.ones(1), np.ones(1)
+    a = 0.5 * dof
+    q = float(gammaincinv(a, 1e-17))
+    # the lower quantile underflows for a small dof: the leading term of the
+    # incomplete gamma function gives its logarithm
+    log_q = np.log(q) if q > 1e-200 else (np.log(1e-17) + gammaln(a + 1.0)) / a
+    lo, hi = (0.5 * (np.log(2.0) + v) for v in (log_q, np.log(gammainccinv(a, 1e-17))))
+    s = np.linspace(lo, hi, max(241, int((hi - lo) / 0.05)))
+    log_weight = dof * s - 0.5 * np.exp(2.0 * s)
+    weight = np.exp(log_weight - log_weight.max())
+    return np.exp(s) / np.sqrt(dof), np.asarray(weight / weight.sum())
+
+
+def _half_trivariate_cdf(z: np.ndarray, corr: np.ndarray, dof: float) -> float:
+    """``P(T1 <= z1, T2 <= z2, T3 <= 0)`` for a trivariate t (normal) law.
+
+    The normal probability is one integral over the first coordinate of a
+    bivariate normal probability; the t probability is its mixture over the
+    chi scale, by the trapezoidal rule in the log of the scale.
+    """
+    from scipy.integrate import quad_vec
+
+    scale, weight = _chi_scale(dof)
+    r12, r13, r23 = float(corr[0, 1]), float(corr[0, 2]), float(corr[1, 2])
+    s2, s3 = np.sqrt(1.0 - r12 * r12), np.sqrt(1.0 - r13 * r13)
+    rho = (r23 - r12 * r13) / (s2 * s3)
+    h, k = z[0] * scale, z[1] * scale
+    # start where the density of the first coordinate has mass
+    top = np.minimum(h, 9.0)
+
+    def inner(y: float) -> np.ndarray:
+        x = top - y
+        phi = np.exp(-0.5 * x * x) / np.sqrt(2.0 * np.pi)
+        return np.asarray(phi * _bvn_cdf((k - r12 * x) / s2, -r13 * x / s3, rho))
+
+    value = quad_vec(
+        inner, 0.0, 18.0, epsabs=1e-14, epsrel=1e-12, norm="max", limit=2000
+    )[0]
+    return float(weight @ value)
+
+
 class SkewTModel:
     """A multivariate skew-t distribution, from :func:`skew_t` or a fit.
 
@@ -139,8 +204,9 @@ class SkewTModel:
 
     def cdf(self, x: Any) -> Any:
         """Distribution function at the rows of ``x``: twice a ``(d +
-        1)``-variate t (normal) probability. Exact to rounding in one
-        dimension, by quasi-Monte Carlo (about 1e-5) in more."""
+        1)``-variate t (normal) probability. By quadrature in one and two
+        dimensions (absolute error below 1e-12), by quasi-Monte Carlo (about
+        1e-5) in more."""
         from scipy import stats
 
         rows, single = self._rows(x)
@@ -149,7 +215,11 @@ class SkewTModel:
         big[:d, :d] = self.scale / np.outer(w, w)
         big[:d, d] = big[d, :d] = -delta
         z = np.column_stack([(rows - self.location) / w, np.zeros(rows.shape[0])])
-        if np.isinf(self.dof):
+        if d == 1:
+            out = self._cdf1(z[:, 0], float(big[0, 1]))
+        elif d == 2 and np.linalg.eigvalsh(big)[0] > 1e-10:
+            out = np.array([self._cdf2(row, big) for row in z])
+        elif np.isinf(self.dof):
             law = stats.multivariate_normal(
                 np.zeros(d + 1), big, allow_singular=True, seed=0
             )
@@ -163,20 +233,30 @@ class SkewTModel:
         out = np.clip(2.0 * out, 0.0, 1.0)
         return float(out[0]) if single else out
 
+    def _cdf1(self, z: np.ndarray, rho: float) -> np.ndarray:
+        """Half the univariate distribution function."""
+        if 1.0 - abs(rho) < 1e-15:  # the slant is infinite: a half-t law
+            rho = float(np.sign(rho)) * (1.0 - 1e-15)
+        scale, weight = _chi_scale(self.dof)
+        points = np.nan_to_num(z, nan=np.nan, posinf=1e300, neginf=-1e300)
+        return np.asarray(_bvn_cdf(np.outer(points, scale), 0.0, rho) @ weight)
+
+    def _cdf2(self, z: np.ndarray, corr: np.ndarray) -> float:
+        """Half the bivariate distribution function, infinite limits included."""
+        if np.isnan(z).any():
+            return float("nan")
+        if (z == -np.inf).any():
+            return 0.0
+        for i in (0, 1):  # no limit on one coordinate: the other's margin
+            if z[i] == np.inf:
+                return float(self._cdf1(z[1 - i : 2 - i], float(corr[1 - i, 2]))[0])
+        return _half_trivariate_cdf(z, corr, self.dof)
+
     def _t_cdf(self, z: np.ndarray, corr: np.ndarray) -> float:
-        """Multivariate t probability below ``z``: by quadrature in two
-        dimensions, by scipy's quasi-Monte Carlo rule otherwise."""
+        """Multivariate t probability below ``z`` by scipy's quasi-Monte Carlo
+        rule."""
         from scipy import stats
 
-        if z.size == 2:
-            rule = np.polynomial.legendre.leggauss(80)
-            # P(T1 <= a, T2 <= 0) conditioning on the first coordinate
-            a, rho, nu = float(z[0]), float(corr[0, 1]), self.dof
-            top = float(stats.t.cdf(a, nu))
-            u = 0.5 * top * (rule[0] + 1.0)
-            t = stats.t.ppf(u, nu)
-            arg = -rho * t * np.sqrt((nu + 1) / (nu + t**2) / (1 - rho**2))
-            return float(0.5 * top * rule[1] @ stats.t.cdf(arg, nu + 1))
         law = stats.multivariate_t(np.zeros(z.size), corr, df=self.dof, seed=0)
         return float(law.cdf(z, maxpts=60000 * z.size))
 

@@ -2,9 +2,10 @@
 
 The fixture (``mgarch_Stata.csv``, written by ``_generate_mgarch_Stata.do``)
 holds Stata's converged estimates on the simulated ``mgarch_data.csv``.
-Stata stops its search with a score statistic near 1e-6, so its estimates are
-off the maximum by up to a few 1e-5 of their size; the log likelihood, flat at
-the maximum, agrees to 1e-11 or better and is the sharp comparison.
+At the same parameters the two log likelihoods are equal to 1e-14 of their
+size. Stata stops its search up to 1e-4 standard errors short of the maximum
+(1e-5 of the estimates; 3e-3 standard errors for the diagonal VECH), and one
+Newton step from the numbers it reports leads to ours.
 """
 
 import re
@@ -17,6 +18,8 @@ import pytest
 
 import statspai as sp
 from statspai.timeseries import _mgarch_fit
+
+from ._exact_derivs import newton_steps
 
 FIX = Path(__file__).parent / "_fixtures"
 DATA = pd.read_csv(FIX / "mgarch_data.csv")
@@ -87,56 +90,87 @@ def fits():
     return get
 
 
+def _at_stata(case, monkeypatch):
+    """Our fit evaluated at Stata's estimates, and the model behind it."""
+    b = _stata(case, "b", case.endswith("het"))
+    hold = {}
+
+    def stay(model, max_starts=3):
+        hold["model"] = model
+        theta = b[model.names].to_numpy()
+        return {"theta": theta, "loglik": float(np.sum(model.terms(theta)))}
+
+    with monkeypatch.context() as patch, warnings.catch_warnings():
+        # Stata's point is not our maximum: the fit says "did not converge"
+        warnings.simplefilter("ignore", RuntimeWarning)
+        patch.setattr(_mgarch_fit, "maximize", stay)
+        return sp.mgarch(DATA, **CASES[case]), hold["model"]
+
+
 @pytest.mark.parametrize("case", list(CASES))
-def test_likelihood_estimates_and_standard_errors(case, fits):
-    res = fits(case)
-    het = case.endswith("het")
-    ll = _stata(case, "ll").iloc[0]
-    # never below Stata's maximum; at most 5e-9 above it where Stata's
-    # search converged. The diagonal VECH of Stata stops 1.1e-5 short (its
-    # own search from default starting values does not converge at all).
-    above = 2e-5 if case == "dvech2" else 1e-8
-    assert -1e-8 <= res.log_likelihood - ll <= above
+def test_estimates_are_one_newton_step_from_statas(case, fits, monkeypatch):
+    """The same likelihood function, and Stata's search stops short: at its
+    estimates our log likelihood is its e(ll), and one Newton step from there
+    ends at our estimates."""
+    ours, het = fits(case), case.endswith("het")
     b, se = _stata(case, "b", het), _stata(case, "se", het)
-    assert set(b.index) == set(res.params.index)
-    # distance in standard errors, the scale on which a stopping rule works
-    gap = ((res.params[b.index] - b) / se).abs().max()
-    assert gap < (5e-3 if case == "dvech2" else 2e-4)
+    ll = _stata(case, "ll").iloc[0]
+    assert set(b.index) == set(ours.params.index)
+    there, model = _at_stata(case, monkeypatch)
+    assert there.log_likelihood == pytest.approx(ll, rel=1e-13)
+    assert 0 < ours.log_likelihood - ll < (2e-5 if case == "dvech2" else 1e-8)
+
+    names = model.names
+    start, size = b[names].to_numpy(), se[names].to_numpy()
+    end = ours.params[names].to_numpy()
+    # one step is quadratic: from 3e-3 standard errors away it leaves 3e-6
+    steps = 2 if case == "dvech2" else 1
+    moved = newton_steps(model.terms, start, model.scale, steps)
+    assert np.abs((moved - end) / size).max() < 1e-8
+    # and at ours there is nowhere left to go
+    again = newton_steps(model.terms, end, model.scale)
+    assert np.abs((again - end) / size).max() < 1e-9
+    # how far Stata was, in standard errors
+    far = np.abs((start - end) / size).max()
+    assert 1e-5 < far < (4e-3 if case == "dvech2" else 2e-4)
 
 
 @pytest.mark.parametrize("case", list(CASES))
 def test_standard_errors_at_statas_estimates(case, monkeypatch):
-    """Both programs differentiate the same likelihood: evaluated at Stata's
-    own point the standard errors agree to the accuracy of its numerical
-    derivatives."""
-    het = case.endswith("het")
-    b, se = _stata(case, "b", het), _stata(case, "se", het)
-
-    def at_stata(model, max_starts=3):
-        theta = b[model.names].to_numpy()
-        return {"theta": theta, "loglik": float(np.sum(model.terms(theta)))}
-
-    monkeypatch.setattr(_mgarch_fit, "maximize", at_stata)
-    with warnings.catch_warnings():
-        # Stata's point is not our maximum: the fit says "did not converge"
-        warnings.simplefilter("ignore", RuntimeWarning)
-        res = sp.mgarch(DATA, **CASES[case])
-    assert res.log_likelihood == pytest.approx(_stata(case, "ll").iloc[0], abs=1e-8)
-    # With two ARCH lags the two ARCH coefficients are nearly collinear. Our
-    # standard errors of r1:alpha[1] move by 2e-9 when the difference step
-    # is four times larger; Stata's lie 3.3e-4 (relative) away.
-    tol = 4e-4 if case == "ccc2_x_arch2" else 5e-5
+    """Evaluated at Stata's own point the standard errors agree to the
+    accuracy of its one-step numerical derivatives (see the next test).
+    ``mgarch dvech``, which has analytic ones, agrees to 1e-7."""
+    se = _stata(case, "se", case.endswith("het"))
+    res, _ = _at_stata(case, monkeypatch)
+    # With two ARCH lags the two ARCH coefficients are nearly collinear, which
+    # magnifies the error of Stata's differences.
+    tol = {"ccc2_x_arch2": 4e-4, "dvech2": 1e-7}.get(case, 5e-5)
     assert (res.std_errors[se.index] / se - 1).abs().max() < tol
 
 
+def test_standard_errors_equal_statas_likelihood_differenced(monkeypatch):
+    """Stata's own log likelihood of the DCC model, returned at displaced
+    parameters and differenced with extrapolation
+    (``_generate_mgarch_num_Stata.do``), gives our standard errors; those in
+    its e(V) are up to 2e-5 away."""
+    num = pd.read_csv(FIX / "mgarch_num_Stata.csv", skipinitialspace=True)
+    num = num[num.kind == "se_num"]
+    se = pd.Series(
+        num["value"].to_numpy(float), [_our_name(n, False) for n in num.name]
+    )
+    res, _ = _at_stata("dcc2", monkeypatch)
+    assert (res.std_errors[se.index] / se - 1).abs().max() < 5e-7
+    assert (_stata("dcc2", "se")[se.index] / se - 1).abs().max() > 1e-5
+
+
 @pytest.mark.parametrize("case", ["ccc2", "dvech2"])
-def test_forecast_variances_and_statas_dynamic_rule(case, fits):
+def test_forecast_variances_and_statas_dynamic_rule(case, monkeypatch):
     """One step ahead the two agree. Beyond it Stata's ``dynamic()`` puts the
     average squared residual of the sample in the place of the unknown
     squares; ``forecast`` uses their conditional expectation (as rmgarch
     does, see test_mgarch_r_parity.py). Replacing one by the other
     reproduces Stata's path."""
-    res = fits(case)
+    res, _ = _at_stata(case, monkeypatch)
     b, fc = _stata(case, "b"), _stata(case, "fc")
     ours = res.forecast(horizon=10)
     e = res.residuals.to_numpy()
@@ -145,9 +179,7 @@ def test_forecast_variances_and_statas_dynamic_rule(case, fits):
     for i, j in pairs:
         stata = {t: fc[f"f{case[0]}_r{i}_r{j}|{t}".replace("fd", "fv")] for t in
                  (801, 802, 805, 810)}  # fmt: skip
-        # the estimates differ by Stata's stopping rule (dvech2: 1e-5 in ll)
-        tol = 3e-4 if case == "dvech2" else 2e-6
-        assert ours[0, i - 1, j - 1] == pytest.approx(stata[801], rel=tol)
+        assert ours[0, i - 1, j - 1] == pytest.approx(stata[801], rel=1e-10)
         if case == "dvech2":
             om, al, be = (b[f"{m}[r{i},r{j}]"] for m in "SAB")
         else:
@@ -156,4 +188,4 @@ def test_forecast_variances_and_statas_dynamic_rule(case, fits):
         for t in range(802, 811):
             v = om + al * S[i - 1, j - 1] + be * v
             if t in stata:
-                assert v == pytest.approx(stata[t], rel=2e-6)
+                assert v == pytest.approx(stata[t], rel=1e-10)

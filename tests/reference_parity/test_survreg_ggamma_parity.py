@@ -14,6 +14,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(cox=None, survreg=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 REF = pd.read_csv(FIX / "survreg_ggamma_stata.csv")
 MODELS = {

@@ -644,6 +644,7 @@ def marginal_policy_effect(
     time: Optional[str] = None,
     hac_lags: Optional[int] = None,
     alpha: float = 0.05,
+    small_sample: bool = False,
 ) -> MarginalPolicyEffectResult:
     """
     Effect of removing a small share of treatments in a dynamic system.
@@ -678,6 +679,10 @@ def marginal_policy_effect(
         ``horizon`` apart share outcomes, and smaller than the number of
         periods used.
     alpha : float, default 0.05
+    small_sample : bool, default False
+        Multiply the variance by ``T / (T - 1)``, the degrees-of-freedom
+        factor of Stata ``newey`` for a mean. The default divides by ``T``
+        only, as R ``sandwich::NeweyWest(adjust = FALSE)``.
 
     Returns
     -------
@@ -731,6 +736,10 @@ def marginal_policy_effect(
         )
     if int(horizon) != horizon or horizon < 0:
         raise MethodIncompatibility("horizon must be a non-negative integer")
+    if not isinstance(small_sample, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"small_sample must be True or False; got {small_sample!r}."
+        )
     K = int(horizon)
     covariates = list(covariates)
     cols = [y, treat] + covariates + [c for c in (trajectory, time) if c is not None]
@@ -830,6 +839,8 @@ def marginal_policy_effect(
             2.0 * (1 - lag / (lags + 1)) * float(np.sum(u[lag:][same] * u[:-lag][same]))
         )
     se = float(np.sqrt(max(lrv, 0.0)) / T)
+    if small_sample:
+        se *= float(np.sqrt(T / (T - 1)))
     crit = float(stats.norm.ppf(1 - alpha / 2))
     z = theta / se if se > 0 else np.nan
     share = float(W.mean())
@@ -844,6 +855,7 @@ def marginal_policy_effect(
         alpha=float(alpha),
         detail={
             "hac_lags": lags,
+            "small_sample": bool(small_sample),
             "treated_share": share,
             "propensity_estimated": propensity is None,
             "n_trajectories": int(len(bounds) - 1),

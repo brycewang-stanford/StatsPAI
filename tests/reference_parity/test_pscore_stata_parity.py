@@ -16,11 +16,11 @@ agree to 1e-8 relative or better (scores, coefficients) and exactly
 Standard errors are the one gap. ``pscore`` reports the variance of its
 ``logit`` / ``probit`` call at Stata's default convergence, and the
 standard errors differ from ours by up to 2.4e-5 relative while the
-coefficients agree to 4e-9. For the logit, the same specifications fitted
-by R ``glm`` with the deviance converged to 1e-14
-(``_fixtures/matching_balance_R.json``) give our standard errors to 1e-10
-(the inverse information at glm's fitted values), so the gap is the
-stopping point of Stata's fit, not the variance formula.
+coefficients agree to 4e-9. The same model refitted by Stata's ``logit`` /
+``probit`` at ``tolerance(1e-13) ltolerance(0) nrtolerance(1e-13)``
+(``se_converged`` in the fixture) gives our standard errors to 1e-9, and so
+does R ``glm`` converged to 1e-14 for the logit
+(``_fixtures/matching_balance_R.json``).
 """
 
 from __future__ import annotations
@@ -109,7 +109,14 @@ def test_treatment_model_matches_pscore(ref, lalonde, key):
     for name, b in s["b"].items():
         assert coef.loc[name, "coef"] == pytest.approx(b, rel=1e-8), name
         # Stata's stopping point; see the module docstring
-        assert coef.loc[name, "se"] == pytest.approx(s["se"][name], rel=5e-5), name
+        assert coef.loc[name, "se"] == pytest.approx(s["se"][name], rel=3e-5), name
+
+
+@pytest.mark.parametrize("key", sorted(SPECS))
+def test_standard_errors_are_statas_at_tight_tolerance(ref, lalonde, key):
+    coef = _fit(lalonde, key).coefficients
+    for name, se in ref[key]["se_converged"].items():
+        assert coef.loc[name, "se"] == pytest.approx(se, rel=1e-9), name
 
 
 @pytest.mark.parametrize("key, spec", [("1", "x8"), ("5", "x5")])

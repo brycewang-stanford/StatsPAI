@@ -28,6 +28,11 @@ from scipy import stats
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(drdid=None)
+
 FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((FIX / "scope_did2_R.json").read_text(encoding="utf-8"))
 STATA = pd.read_csv(
@@ -208,6 +213,29 @@ def test_ddd_two_period_methods_vs_triplediff(two_period, method):
     plain = sp.ddd(*args, id="id", method=method)
     assert plain.estimate == close(R["triplediff"][f"none_{method}"]["att"])
     assert plain.model_info["se_method"] == "bootstrap"  # not comparable
+
+
+@pytest.mark.parametrize("covariates", ["x", "none"])
+@pytest.mark.parametrize("method", ["dr", "ipw", "reg"])
+def test_ddd_ssc_gives_triplediff_standard_error(two_period, method, covariates):
+    args = (two_period, "y", "treat", "post", "sub")
+    x = ["x1", "x2"] if covariates == "x" else None
+    ref = R["triplediff"][f"{covariates}_{method}"]
+    fit = sp.ddd(*args, x, id="id", method=method, ssc="n-1")
+    assert fit.estimate == close(ref["att"])
+    assert fit.se == close(ref["se"])
+    assert fit.ci == close((ref["lci"], ref["uci"]))
+    by_n = sp.ddd(*args, x, id="id", method=method, ssc="n")
+    n = two_period.id.nunique()
+    assert fit.se == close(by_n.se * math.sqrt(n / (n - 1)), 1e-12)
+
+
+def test_ddd_ssc_belongs_to_the_influence_function_methods(two_period):
+    args = (two_period, "y", "treat", "post", "sub")
+    with pytest.raises(sp.MethodIncompatibility, match="ssc"):
+        sp.ddd(*args, ssc="n-1")
+    with pytest.raises(sp.MethodIncompatibility, match="ssc"):
+        sp.ddd(*args, id="id", method="dr", ssc="stata")
 
 
 def _holed(frame, column, by, out):

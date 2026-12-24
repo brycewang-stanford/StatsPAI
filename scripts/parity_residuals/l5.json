@@ -1,0 +1,359 @@
+{
+ "avg_comparisons": {
+  "kind": "reference_numerics",
+  "worst": 2.6e-06,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_ratio_comparisons; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "avg_predictions": {
+  "kind": "reference_numerics",
+  "worst": 3.9e-06,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_average_predictions; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "avg_slopes": {
+  "kind": "reference_numerics",
+  "worst": 4e-05,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_average_slopes; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "bayes_apc": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the likelihood at stated values equals R's dpois to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_age_period_cohort_likelihood"
+ },
+ "bayes_dfm": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the mean of the factor draw equals KFAS's smoothed state to 1e-8, missing values included.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_factor_model_smoothed_factors"
+ },
+ "bayes_factor": {
+  "kind": "reference_numerics",
+  "worst": 6.7e-05,
+  "reason": "MCMCpack's optimiser stops short of the posterior mode in the Laplace marginal likelihood; Newton steps to the mode with a Richardson Hessian in R are within 1.1e-7 of ours.",
+  "evidence": "tests/reference_parity/test_bayes1_R_parity.py::test_bayes_factor_of_fitted_models_by_laplace_against_mcmcpack"
+ },
+ "bayes_gam": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the Poisson and binomial likelihoods at stated values equal R's to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_additive_model_likelihood"
+ },
+ "bayes_garch": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the t-GARCH likelihood with presample='zero' equals the recursion in R to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_garch_likelihood"
+ },
+ "bayes_heckman": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the selection likelihood of every row at stated values equals R's to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_sample_selection_likelihood"
+ },
+ "bayes_mvn": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the likelihood of every subject at stated values equals mvtnorm::dmvnorm to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_repeated_measures_likelihood"
+ },
+ "bayes_recurrent": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the Weibull likelihood of every interval given the frailty equals R's to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_recurrent_events_likelihood"
+ },
+ "bayes_regress": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the likelihood with t errors at stated values equals R's dt to 1e-10.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_regression_likelihood_with_t_errors"
+ },
+ "bayes_vecm": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Both sides draw from the posterior and are compared within Monte Carlo error; the conditional means of the loadings, the short run and the space equal the full Kronecker solutions in R to 1e-8.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_cointegration_conditional_means"
+ },
+ "bf_anova": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "BayesFactor simulates its ANOVA integrals. Integrated by cubature in R, the models with one and two variance ratios equal ours to 1e-9; from three on ours is a lattice rule with its own error estimate.",
+  "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_anova_bayes_factors_are_the_integrals"
+ },
+ "bma": {
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "BMA::bic.glm fits its models at the default IRLS tolerance and bicreg rounds R-squared to five decimals; with converged fits means, sds and probabilities agree to 2.2e-7, and with the same rounding BIC agrees to 1e-9.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_bma_bic_glm; tests/reference_parity/test_bayes_mcmc_parity.py::test_bicreg_window_and_rounding"
+ },
+ "compare_distributions": {
+  "kind": "reference_numerics",
+  "worst": 1.1e-06,
+  "reason": "ghyp's optimiser stops early; at the converged fits value at risk and expected shortfall agree to 5.8e-7. Log likelihoods agree to 1e-10.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_compare_distributions_tail_measures"
+ },
+ "comparisons": {
+  "kind": "reference_numerics",
+  "worst": 2.6e-06,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_comparisons_with_a_chosen_change; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "copula_fit": {
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "fitCopula's variance for mpl, itau and irho takes the copula as true; the default is a sandwich. With the switch all agree, except where R's slope for Frank's tau and its rho for Clayton and Gumbel contradict its own tau() and pCopula(), which the test shows. Its optimiser also stops early (3e-6).",
+  "evidence": "tests/reference_parity/test_copula_parity.py::test_model_variance_is_that_of_fitcopula; tests/reference_parity/test_tight_references_parity.py::test_copula_pseudo_likelihood",
+  "switch": "vce='model'"
+ },
+ "countfit": {
+  "kind": "reference_numerics",
+  "worst": 3.1e-06,
+  "reason": "countfit refits nbreg at Stata's default tolerance; converged fits in Stata give our probabilities to 1e-8, contributions to 4e-7 and test statistics to 1e-8.",
+  "evidence": "tests/reference_parity/test_stata_rounding_causes_parity.py::test_countfit_against_converged_fits"
+ },
+ "decluster": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same clusters and maxima as evd::clusters.",
+  "evidence": "tests/reference_parity/test_evt_laws_parity.py::test_decluster_is_evd_clusters"
+ },
+ "estat": {
+  "kind": "reference_numerics",
+  "worst": 0.00035,
+  "reason": "Stata's ovtest and imtest regress on variables stored as float, and lmtest::dwtest evaluates Pan's algorithm with 15 terms; the same regressions done in double precision and the converged p-value agree to 1e-8 or better.",
+  "evidence": "tests/reference_parity/test_regdiag_parity.py::test_reset_matches_ovtest; tests/reference_parity/test_regdiag_parity.py::test_imtest_decomposition_matches_stata; tests/reference_parity/test_regdiag_parity.py::test_dwtest_exact_matches_converged_pan_and_imhof"
+ },
+ "factor": {
+  "kind": "reference_numerics",
+  "worst": 0.0002,
+  "reason": "Stata's ipf stops after 25 passes, and 25 passes of ours give its numbers; ours is the fixed point. The other methods agree to 1e-6.",
+  "evidence": "tests/reference_parity/test_pc_regression_multivariate_parity.py::test_factor_ipf_is_the_fixed_point_stata_stops_short_of"
+ },
+ "fisher_test": {
+  "kind": "reference_numerics",
+  "worst": 6.9e-05,
+  "reason": "fisher.test solves for the odds ratio and its limits with uniroot's default tolerance; with a tight one they agree to 1e-6. p-values agree to 1e-10.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_fisher_test_odds_ratio_and_interval"
+ },
+ "fit_distribution": {
+  "kind": "reference_numerics",
+  "worst": 6.2e-06,
+  "reason": "fitdistr's optimiser stops early for the gamma law; converged, estimates and standard errors agree to 1e-6.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_fit_distribution_gamma"
+ },
+ "gev_fit": {
+  "kind": "reference_numerics",
+  "worst": 3.9e-05,
+  "reason": "optim's default tolerances stop the fit early; the package's own functions with converged fits agree to 1e-6 on estimates, standard errors, return levels and profile limits. pelgev uses a rational approximation, whose exact inversion gives ours.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_gev_r_largest; tests/reference_parity/test_tight_references_parity.py::test_gev_return_level; tests/reference_parity/test_tight_references_parity.py::test_gev_pwm"
+ },
+ "geweke_diag": {
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The z-scores equal coda's for both chains and both pairs of windows.",
+  "evidence": "tests/reference_parity/test_bayes_mcmc_parity.py::test_geweke_matches_coda"
+ },
+ "gp_regress": {
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "rkriging's interpolator keeps a noise variance of 1e-6 times the signal variance; the default here is 1e-8 times the variance of the outcome. Without interpolation rkriging's search stops early and agrees once it converges.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_gp_regress_with_the_nugget_of_rkriging; tests/reference_parity/test_tight_references_parity.py::test_gp_regress_with_noise",
+  "switch": "nugget=1e-6"
+ },
+ "gpd_fit": {
+  "kind": "reference_numerics",
+  "worst": 0.002,
+  "reason": "optim's default tolerances stop the fit early; the package's own functions with converged fits agree to 1e-6 on estimates, standard errors, tail quantiles and shortfalls. The largest gap is on a shortfall near zero (1e-4 absolute).",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_gpd_fit_and_tail"
+ },
+ "hausman_test": {
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Coefficients, both statistics and the p-value equal Stata's.",
+  "evidence": "tests/reference_parity/test_hausman_stata_parity.py::test_sigmamore_matches_hausman_sigmamore"
+ },
+ "hypotheses": {
+  "kind": "reference_numerics",
+  "worst": 4e-05,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_hypothesis_on_coefficients; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "influence_measures": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Every statistic agrees to 1e-9 but DFBETA, which Stata's dfbeta stores as float (below 1e-7).",
+  "evidence": "tests/reference_parity/test_kohler_kreuter_stata_parity.py::test_numbers_match_stata"
+ },
+ "iv_wild_bootstrap": {
+  "kind": "reference_numerics",
+  "worst": 0.0066,
+  "reason": "boottest interpolates its confidence limits between grid points. The p-value functions are the same count at boottest's own limits, and only at ours does p cross alpha.",
+  "evidence": "tests/reference_parity/test_regcmd_stata_r_parity.py::test_wre_bounds_are_the_jumps_of_the_p_value; tests/reference_parity/test_regcmd_stata_r_parity.py::test_wre_p_value_function_is_boottests_at_its_bounds"
+ },
+ "kdensity": {
+  "kind": "within",
+  "worst": 2.2e-07,
+  "reason": "Densities and rule-of-thumb widths agree to 1e-10, the Sheather-Jones width with bw.SJ on fine bins to 2e-7.",
+  "evidence": "tests/reference_parity/test_survival_epi_R_parity.py::test_kdensity_bandwidth_rules"
+ },
+ "kwallis": {
+  "kind": "reference_numerics",
+  "worst": 2e-06,
+  "reason": "kwallis adds up its statistic in single precision; the same float sum gives its number to 1e-12.",
+  "evidence": "tests/reference_parity/test_stata_rounding_causes_parity.py::test_kwallis_sums_in_single_precision"
+ },
+ "local_gp": {
+  "kind": "reference_numerics",
+  "worst": 1.4e-05,
+  "reason": "laGP stops its search for length scale and nugget early; its own likelihood maximised to convergence gives ours to 2e-7.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_local_gp_parameters"
+ },
+ "logit_gof": {
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Pearson and Hosmer-Lemeshow statistics agree with estat gof.",
+  "evidence": "tests/reference_parity/test_kohler_kreuter_stata_parity.py::test_numbers_match_stata"
+ },
+ "logit_influence": {
+  "kind": "within",
+  "worst": 2.1e-08,
+  "reason": "All seven statistics agree with predict after logit.",
+  "evidence": "tests/reference_parity/test_kohler_kreuter_stata_parity.py::test_numbers_match_stata"
+ },
+ "matched_set_balance": {
+  "kind": "reference_numerics",
+  "worst": 7.5e-06,
+  "reason": "imbalance stores the average treated and control set means as float; rounding ours the same way gives its number to 1e-7.",
+  "evidence": "tests/reference_parity/test_stata_rounding_causes_parity.py::test_imbalance_stores_set_means_in_single_precision"
+ },
+ "neural_net": {
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Weights, criterion and predictions agree at nnet's solution.",
+  "evidence": "tests/reference_parity/test_ml_r_parity.py::test_neural_net_has_the_objective_and_minimum_of_nnet"
+ },
+ "npcdensity": {
+  "kind": "reference_numerics",
+  "worst": 0.00018,
+  "reason": "np's bandwidth and quantile searches stop early; its criterion polished and npqreg with tight tolerances give ours to 1e-6. Densities and distribution functions agree to 1e-9.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_npcdensity_bandwidths_and_quantiles"
+ },
+ "npregress": {
+  "kind": "reference_numerics",
+  "worst": 0.00016,
+  "reason": "np's and Stata's bandwidth searches stop early; np's criterion minimised to convergence gives our bandwidths to 1e-6, and it is lower there than at Stata's. Given bandwidths, fits agree to 1e-11. Stata's standard errors are a bootstrap.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_npregress_bandwidths_np; tests/reference_parity/test_tight_references_parity.py::test_npregress_bandwidths_stata"
+ },
+ "planned_scheffe": {
+  "kind": "reference_numerics",
+  "worst": 9.5e-06,
+  "reason": "The joint level at planScheffe's critical values, one integral, misses alpha by up to 4e-5 of it; at ours it is alpha to 1e-9.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_planned_scheffe"
+ },
+ "pp_fit": {
+  "kind": "reference_numerics",
+  "worst": 0.00019,
+  "reason": "optim's default tolerances stop the fit early; the package's own functions with converged fits agree to 1e-6 on estimates, standard errors, and the likelihood.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_pp_fit"
+ },
+ "predictions": {
+  "kind": "reference_numerics",
+  "worst": 3.9e-06,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_unit_predictions; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "profile_ci": {
+  "kind": "reference_numerics",
+  "worst": 0.00023,
+  "reason": "confint interpolates the profile with a spline; the roots found over full glm refits in R agree to 1e-7.",
+  "evidence": "tests/reference_parity/test_profile_ci_parity.py::test_ends_equal_r"
+ },
+ "raftery_diag": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Integers equal; the dependence factor is equal at the three digits coda prints.",
+  "evidence": "tests/reference_parity/test_bayes_mcmc_parity.py::test_raftery_lewis_matches_coda"
+ },
+ "robust_cov": {
+  "kind": "reference_numerics",
+  "worst": 1.4e-05,
+  "reason": "CovMMest stops its reweighting after a coarse change; run on, it agrees to 1e-7. The other methods agree to 1e-7 or better.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_robust_cov_mm"
+ },
+ "rosenbaum_mstat": {
+  "kind": "reference_numerics",
+  "worst": 5e-05,
+  "reason": "senmCI finds its limits with uniroot's default tolerance; with a tight one they agree to 1e-6. p-values and deviates agree to 1e-10.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_rosenbaum_mstat_intervals"
+ },
+ "score_test": {
+  "kind": "within",
+  "worst": 6.5e-08,
+  "reason": "All score statistics equal mlogit::scoretest's.",
+  "evidence": "tests/reference_parity/test_choice_models_parity.py::test_score_test_of_correlation_after_mixlogit_matches_mlogit"
+ },
+ "sharpened_qvalues": {
+  "kind": "within",
+  "worst": null,
+  "reason": "Equal to the do-file's float results for all 16 sets of p-values.",
+  "evidence": "tests/reference_parity/test_sharpened_qvalues_stata_parity.py::test_grid_qvalues_equal_the_dofile"
+ },
+ "silverman_test": {
+  "kind": "within",
+  "worst": 2e-07,
+  "reason": "Critical bandwidths agree with multimode's bw.crit.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_silverman_critical_bandwidths; tests/reference_parity/test_np_semi_parity.py::test_critical_bandwidths_multimode"
+ },
+ "skew_t": {
+  "kind": "within",
+  "worst": 1.7e-07,
+  "reason": "Densities, moments, quantiles and distribution functions in one and two dimensions agree with sn.",
+  "evidence": "tests/reference_parity/test_robust_scatter_parity.py::test_skew_t_law_is_sn; tests/reference_parity/test_robust_scatter_parity.py::test_univariate_skew_t_and_portfolio_are_sn"
+ },
+ "skew_t_fit": {
+  "kind": "reference_numerics",
+  "worst": 4.6e-05,
+  "reason": "selm stops at a relative change of 1e-8 in the likelihood; converged, estimates and standard errors agree to 3e-7.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_skew_t_fit"
+ },
+ "slopes": {
+  "kind": "reference_numerics",
+  "worst": 4e-05,
+  "reason": "marginaleffects takes the Jacobian of its standard errors by forward differences; with its Richardson option they agree to 1e-6 and the estimates to 1e-8.",
+  "evidence": "tests/reference_parity/test_marginaleffects_r_parity.py::test_slopes_by_group_weighted_and_unit_level; tests/reference_parity/test_marginaleffects_r_parity.py::test_the_default_gap_is_the_forward_difference_of_marginaleffects"
+ },
+ "smooth_spline": {
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "smooth.spline writes the penalty's 1/3 as 0.333; with that constant lambda, fits and derivatives at given smoothing agree. A selected lambda agrees to 1e-6 once R's criterion is minimised to convergence (2.3e-5 before).",
+  "evidence": "tests/reference_parity/test_smoothers_parity.py::test_equals_smooth_spline_at_given_smoothing; tests/reference_parity/test_tight_references_parity.py::test_smooth_spline_selected_lambda",
+  "switch": "convention='r'"
+ },
+ "tF_critical_value": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The 26 critical values equal ivDiag::tF's.",
+  "evidence": "tests/reference_parity/test_rd_iv_R_parity.py::test_tf_critical_value_matches_ivdiag"
+ },
+ "trim_and_fill": {
+  "kind": "reference_numerics",
+  "worst": 0.00041,
+  "reason": "trimfill refits with metafor's default stopping rule whatever control is passed; metafor's rma run to convergence on the same filled studies agrees to 1e-8, and to 1e-6 on the p-value.",
+  "evidence": "tests/reference_parity/test_gaps_meta_parity.py::test_trim_and_fill_matches_metafor"
+ },
+ "weakrobust": {
+  "kind": "reference_numerics",
+  "worst": 1.2e-05,
+  "reason": "ivmodel finds the ends of the CLR set with uniroot's default tolerance; with a tight one they agree to 1e-9. Statistics agree with ivmodel to 1e-9 and with weakiv to 1.1e-7.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_weakrobust_clr_set"
+ },
+ "weighted_rank": {
+  "kind": "within",
+  "worst": 4.1e-07,
+  "reason": "wgtRankCI finds its limits with uniroot's eps; with a tight one they agree to 1e-8. Statistics agree to 1e-9.",
+  "evidence": "tests/reference_parity/test_tight_references_parity.py::test_weighted_rank_intervals"
+ }
+}

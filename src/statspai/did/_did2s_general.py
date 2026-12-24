@@ -11,17 +11,19 @@ the two designs are built differently.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
+from ..core._reference_dist import critical_value, two_sided_p
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ._crit import conventions
 
 __all__ = ["did2s_general"]
 
@@ -133,6 +135,7 @@ def did2s_general(
     weights: Optional[str],
     alpha: float,
     vce: str,
+    crit_dist: str = "normal",
 ) -> CausalResult:
     """Two-stage DiD from a treatment dummy and explicit stages."""
     from .gardner_2s import _did2s_vcov, _sparse_normal_solve
@@ -242,9 +245,10 @@ def did2s_general(
         )
         se = np.sqrt(np.clip(np.diag(V), 0.0, None))
 
-    z = float(sp_stats.norm.ppf(1 - alpha / 2))
+    df_crit = math.inf if crit_dist == "normal" else float(n - len(kept))
+    z = critical_value(alpha, df_crit)
     with np.errstate(divide="ignore", invalid="ignore"):
-        pvalues = 2 * sp_stats.norm.sf(np.abs(coef2 / se))
+        pvalues = np.array([two_sided_p(t_, df_crit) for t_ in coef2 / se])
     detail = pd.DataFrame(
         {
             "term": kept,
@@ -268,6 +272,9 @@ def did2s_general(
             "matches R did2s::did2s and Stata did2s"
             if vce == "analytic"
             else "no inference"
+        ),
+        "conventions": conventions(
+            None, crit_dist, None if crit_dist == "normal" else df_crit
         ),
         "weights": weights,
         "covariates": "set" if controls else "none",

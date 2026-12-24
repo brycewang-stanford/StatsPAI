@@ -201,7 +201,8 @@ def meprobit(
 
     ``sp.meglm(..., family="binomial", link="probit")``.  ``nAGQ=1``
     (default) is the Laplace approximation (Stata ``intmethod(laplace)``);
-    ``nAGQ=k`` is mode-curvature adaptive quadrature.
+    ``nAGQ=k`` is mode-curvature adaptive quadrature; Stata's default is
+    ``nAGQ=7, intmethod="mvaghermite"``.
 
     Parameters
     ----------
@@ -225,7 +226,7 @@ def meprobit(
     **kw
         Passed to :func:`meglm` (``vce``, ``cluster``, ``crossed``,
         ``cov_type``, ``noconstant``, ``offset``, ``maxiter``, ``tol``,
-        ``alpha``).
+        ``alpha``, ``intmethod``).
 
     Returns
     -------
@@ -301,7 +302,7 @@ def mecloglog(
     **kw
         Passed to :func:`meglm` (``vce``, ``cluster``, ``crossed``,
         ``cov_type``, ``noconstant``, ``offset``, ``maxiter``, ``tol``,
-        ``alpha``).
+        ``alpha``, ``intmethod``).
 
     Returns
     -------
@@ -374,7 +375,7 @@ def meoprobit(
         Passed to :func:`meologit` (``vce``, ``cluster``, ``crossed``,
         ``scale_covariates``, ``threshold_covariates``, ``cov_type``,
         ``noconstant``, ``offset``, ``maxiter``, ``tol``, ``alpha``,
-        ``curvature``).
+        ``curvature``, ``intmethod``).
 
     Returns
     -------

@@ -63,11 +63,21 @@ tab <- function(fit) {
   pe[, c("lhs", "op", "rhs", "label", "est", "se", "z", "pvalue", "ci.lower",
          "ci.upper", "std.all")]
 }
+# nlminb, the default, stops up to 5e-6 (relative) short of the maximum, and
+# calls itself unconverged with a tighter rel.tol. Gauss-Newton steps do reach
+# it, except in two models (means or an equality among loadings) where they
+# end at a lower likelihood: keep the fit with the higher one.
+gn <- function(f, ...) {
+  a <- f(...)
+  b <- f(..., optim.method = "GN", optim.gn.tol.x = 1e-12)
+  if (fitMeasures(b, "logl") > fitMeasures(a, "logl") - 1e-8) b else a
+}
 out <- list(lavaan = as.character(packageVersion("lavaan")), R = R.version.string,
             n = n, cases = list())
 for (nm in names(models)) {
-  ml  <- sem(models[[nm]], data = d)
-  mlm <- sem(models[[nm]], data = d, estimator = "MLM")
+  ml  <- gn(sem, models[[nm]], data = d)
+  mlm <- gn(sem, models[[nm]], data = d, estimator = "MLM")
+  stopifnot(lavInspect(ml, "converged"), lavInspect(mlm, "converged"))
   out$cases[[nm]] <- list(
     model = models[[nm]],
     ml = tab(ml), ml_fit = as.list(fitMeasures(ml, fm)),

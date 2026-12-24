@@ -46,25 +46,27 @@ Butts, K. and Gardner, J. (2022).  "did2s: Two-Stage Difference-in-Differences."
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._reference_dist import critical_value, pick_crit_dist, two_sided_p
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatment
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import scaled_pinv as _scaled_pinv
+from ._crit import conventions
 from ._validate import duplicate_unit_period_rows as _duplicate_unit_period_rows
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
@@ -443,6 +445,7 @@ def gardner_did(
     treat: Optional[str] = None,
     fe: Optional[Sequence[str]] = None,
     second_stage: Optional[Sequence[str]] = None,
+    crit_dist: Optional[str] = None,
 ) -> CausalResult:
     """Gardner (2022) two-stage DID estimator.
 
@@ -521,6 +524,18 @@ def gardner_did(
         the estimator. It has the analytic variance only, and
         ``event_study`` does not apply: an event study is
         ``second_stage=['ib<k>.<relative time>']``.
+    crit_dist : {'normal', 't'}, optional
+        Reference distribution of the p-values and limits; the standard
+        errors are the same. ``'normal'`` is Stata ``did2s`` and the
+        default, except with ``vce='stage2'``, whose default is ``'t'``.
+        ``'t'`` is t with ``N - K`` degrees of freedom, ``K`` the number of
+        Stage-2 coefficients, which R ``did2s`` prints through ``fixest``.
+        With ``vce='stage2'`` it is t(G - 1), what Stata ``regress,
+        vce(cluster)`` prints for the hand-run second stage. Not available
+        with ``vce='bootstrap'``.
+
+        .. versionchanged:: 1.62
+           ``vce='stage2'`` used the normal distribution.
 
     Returns
     -------
@@ -583,6 +598,18 @@ def gardner_did(
         raise ValueError(
             "vce must be 'analytic', 'stage2', 'bootstrap', or 'none'; " f"got {vce!r}"
         )
+    dist = pick_crit_dist(
+        crit_dist,
+        function="gardner_did",
+        default="t" if vce == "stage2" else "normal",
+        t_rule="N - K of the second stage, or G - 1 with vce='stage2'",
+    )
+    if dist == "t" and vce == "bootstrap":
+        raise MethodIncompatibility(
+            "gardner_did: crit_dist='t' goes with the analytic standard errors.",
+            recovery_hint="Drop crit_dist=, or use vce='analytic'.",
+            diagnostics={"vce": vce, "crit_dist": dist},
+        )
     if vce == "stage2" and weights is not None:
         raise MethodIncompatibility(
             "gardner_did: vce='stage2' is the unweighted pre-correction SE kept "
@@ -608,6 +635,7 @@ def gardner_did(
             treat=treat,
             fe=fe,
             second_stage=second_stage,
+            crit_dist=dist,
         )
     if group is None or time is None or first_treat is None:
         raise MethodIncompatibility(
@@ -834,7 +862,10 @@ def gardner_did(
             weights,
         )
 
-    z = sp_stats.norm.ppf(1 - alpha / 2)
+    df_crit = math.inf
+    if dist == "t":
+        df_crit = float(n_clusters - 1 if vce == "stage2" else n - len(supported))
+    z = critical_value(alpha, df_crit)
     ci = {
         k: (coef_dict[k] - z * se_dict[k], coef_dict[k] + z * se_dict[k]) for k in names
     }
@@ -868,11 +899,7 @@ def gardner_did(
         att_overall = float(coef_dict["ATT"])
         att_se = float(se_dict["ATT"])
 
-    pvalue = (
-        float(2 * sp_stats.norm.sf(abs(att_overall / att_se)))
-        if att_se > 0
-        else float("nan")
-    )
+    pvalue = two_sided_p(att_overall / att_se, df_crit) if att_se > 0 else float("nan")
 
     n_units = int(df[group].nunique())
     n_treated_units = int(df.loc[treated_now, group].nunique())
@@ -899,6 +926,7 @@ def gardner_did(
         "method": "Gardner 2022 two-stage DID",
         "vce": vce,
         "se_convention": se_convention,
+        "conventions": conventions(None, dist, None if dist == "normal" else df_crit),
         "weights": weights,
         # Recorded for sp.validation_scope, which reads the configuration.
         "covariates": "set" if controls else "none",
@@ -951,9 +979,7 @@ def gardner_did(
                     "ci_lower": float(ci[name][0]),
                     "ci_upper": float(ci[name][1]),
                     "pvalue": (
-                        float(2 * sp_stats.norm.sf(abs(b_k / se_k)))
-                        if ok
-                        else float("nan")
+                        two_sided_p(b_k / se_k, df_crit) if ok else float("nan")
                     ),
                     "n_obs": count_dict.get(name),
                 }
@@ -1015,6 +1041,7 @@ def _general_form(
     treat: Optional[str],
     fe: Optional[Sequence[str]],
     second_stage: Optional[Sequence[str]],
+    crit_dist: str = "normal",
 ) -> CausalResult:
     """Validate the general-form arguments and hand over to ``did2s_general``."""
     from ._did2s_general import did2s_general
@@ -1079,6 +1106,7 @@ def _general_form(
         weights=weights,
         alpha=alpha,
         vce=vce,
+        crit_dist=crit_dist,
     )
 
 

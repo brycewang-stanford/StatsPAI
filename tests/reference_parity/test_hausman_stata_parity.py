@@ -72,7 +72,7 @@ def test_sigmamore_matches_hausman_sigmamore(stata, data, p):
     out = _run(_panel(data, p), sigmamore=True)
     assert out["sigmamore"] is True
     assert out["statistic"] == pytest.approx(stata[p]["chi2_sigmamore"], rel=REL)
-    assert out["pvalue"] == pytest.approx(stata[p]["p_sigmamore"], rel=1e-5)
+    assert out["pvalue"] == pytest.approx(stata[p]["p_sigmamore"], rel=REL)
 
 
 def test_negative_statistic_is_inconclusive_and_sigmamore_decides(stata, data):

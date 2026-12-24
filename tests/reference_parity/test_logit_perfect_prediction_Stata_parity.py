@@ -25,6 +25,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(logit=None, probit=None, poisson=None, nbreg=None, glm=None)
+
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 REF = json.loads(
     (_FIX / "logit_perfect_prediction_Stata.json").read_text(encoding="utf-8")

@@ -375,6 +375,7 @@ def arma_spectrum(
     n_freq: int = 500,
     frequency: float = 1.0,
     scale: str = "cycles",
+    normalize: bool = False,
 ) -> pd.DataFrame:
     """Theoretical spectral density of a stationary ARMA model.
 
@@ -407,6 +408,10 @@ def arma_spectrum(
         variance over ``(-1/2, 1/2]`` (astsa, TSA, R ``spec.ar``).
         ``'radians'``: density per radian, the former divided by
         ``2 pi`` (Hamilton, Brockwell and Davis).
+    normalize : bool, default False
+        Divide by the variance of the process, so that the density
+        integrates to one. With ``scale='radians'`` that is the parametric
+        spectral density of Stata ``psdensity``.
 
     Returns
     -------
@@ -476,6 +481,11 @@ def arma_spectrum(
             f"arma_spectrum: scale={scale!r} is not 'cycles' or 'radians'.",
             recovery_hint="Use 'cycles' (astsa, TSA) or 'radians' (textbook).",
         )
+    if not isinstance(normalize, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"arma_spectrum: normalize must be True or False, got {normalize!r}.",
+            recovery_hint="True divides by the variance of the process.",
+        )
     modulus = _min_modulus(np.r_[1.0, -phi])
     if not modulus > 1.0:
         raise MethodIncompatibility(
@@ -498,6 +508,8 @@ def arma_spectrum(
     spec = s2 * transfer(theta) / transfer(-phi)
     if scale == "radians":
         spec = spec / (2.0 * np.pi)
+    if normalize:
+        spec = spec / (s2 * _autocovariances(phi, theta, theta.size)[0])
     f_unit = freq * per_unit
     with np.errstate(divide="ignore"):
         cycle = 1.0 / f_unit

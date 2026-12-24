@@ -34,6 +34,7 @@ _STAT_COLS = {
     "att",
     "estimate",
     "coef",
+    "coefficient",
     "effect",
     "se",
     "std_err",
@@ -50,7 +51,7 @@ _STAT_COLS = {
     "weights",
     "share",
 }
-_EST_COLS = ("att", "estimate", "coef", "effect")
+_EST_COLS = ("att", "estimate", "coef", "effect", "coefficient")
 
 
 def replicate_refit(
@@ -296,6 +297,10 @@ def _patch(
                 new["ci_upper"] = hi
             if "pvalue" in new.columns:
                 new["pvalue"] = p
+            for name in ("tstat", "t", "z"):
+                if name in new.columns:
+                    with np.errstate(divide="ignore", invalid="ignore"):
+                        new[name] = np.where(s > 0, b / s, np.nan)
             if where == "detail":
                 result.detail = new
             else:

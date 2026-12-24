@@ -31,25 +31,27 @@ def test_estimates_and_smoothed_probabilities_equal_depmix(key):
     k, family = CASES[key]
     ref = REF["free"][key]
     res = sp.hmm(np.array(REF["data"][key], float), k, family=family)
-    # both stop where the likelihood is flat to about 1e-8
-    assert res.log_likelihood == pytest.approx(ref["loglik"], abs=1e-7)
+    # depmixS4's likelihood, polished from its EM estimates by Newton steps on
+    # numDeriv's derivatives (EM alone stops 1e-4 standard errors short)
+    assert res.log_likelihood == pytest.approx(ref["loglik"], rel=1e-12)
+    assert ref["loglik_em"] <= ref["loglik"] + 1e-12
     assert res.n_params == ref["df"] and res.converged
     resp = np.array(ref["response"], float)
     mean = np.exp(resp[0]) if family == "poisson" else resp[0]
-    np.testing.assert_allclose(res.params.iloc[:k], mean, atol=1e-5)
+    np.testing.assert_allclose(res.params.iloc[:k], mean, rtol=1e-7)
     if family == "gaussian":
-        np.testing.assert_allclose(res.params.iloc[k : 2 * k], resp[1], atol=1e-5)
-    np.testing.assert_allclose(res.transition, ref["P"], atol=1e-6)
-    np.testing.assert_allclose(res.smoothed, ref["smoothed"], atol=2e-5)
+        np.testing.assert_allclose(res.params.iloc[k : 2 * k], resp[1], rtol=1e-7)
+    np.testing.assert_allclose(res.transition, ref["P"], atol=1e-8)
+    np.testing.assert_allclose(res.smoothed, ref["smoothed"], atol=1e-8)
 
 
 @pytest.mark.parametrize("key", sorted(CASES))
 def test_standard_errors_equal_depmix(key):
     k, family = CASES[key]
-    # depmix inverts a one-step numerical Hessian in its own parameters; on
-    # the normal model it is off by up to 0.7% from the extrapolated Hessian
-    # of the next test, which sp.hmm meets to 1e-5
-    rtol = 1e-2 if family == "gaussian" else 1e-3
+    # the extrapolated Hessian of depmix's likelihood. depmix's own
+    # standardError() takes one difference step and is off by up to 0.7%:
+    # it is kept in the fixture as se_depmix and compared at the end
+    rtol = 5e-7
     ref = REF["free"][key]
     res = sp.hmm(np.array(REF["data"][key], float), k, family=family)
     se = np.array([np.nan if v == "NA" else v for v in ref["se"]], float)
@@ -65,11 +67,12 @@ def test_standard_errors_equal_depmix(key):
         np.testing.assert_allclose(mine[: 2 * k], resp.T.ravel(), rtol=rtol)
         tail = mine[2 * k :]
     ours = tail.reshape(k, k)
-    # two numerical Hessians, depmix's with steps of its own; it leaves out the
-    # standard error of some probabilities next to one that is zero
-    both = np.isfinite(ours) & np.isfinite(p_se)
+    both = np.isfinite(ours) & (p_se > 0)  # not a probability held at zero
     assert both.sum() >= 4
     np.testing.assert_allclose(ours[both], p_se[both], rtol=rtol)
+    own = np.array([np.nan if v == "NA" else v for v in ref["se_depmix"]], float)
+    given = np.isfinite(own) & (se > 0)
+    np.testing.assert_allclose(own[given], se[given], rtol=1e-2)
 
 
 def test_standard_errors_equal_the_extrapolated_hessian():
@@ -99,7 +102,7 @@ def test_standard_errors_equal_the_extrapolated_hessian():
     H = (4 * hessian(0.01) - hessian(0.02)) / 3
     se = np.sqrt(np.diag(np.linalg.inv(-H)))
     mine = res.std_errors.iloc[[0, 1, 2, 3, 4, 6]]
-    np.testing.assert_allclose(mine, se, rtol=1e-5)
+    np.testing.assert_allclose(mine, se, rtol=1e-6)
 
 
 @pytest.mark.parametrize("key", sorted(CASES))
@@ -108,9 +111,7 @@ def test_stationary_start_and_viterbi_path_equal_hiddenmarkov(key):
     ref = REF["stationary"][key]
     y = np.array(REF["data"][key], float)
     res = sp.hmm(y, k, family=family, initial="stationary")
-    # the R side is optim() on HiddenMarkov's likelihood; it stops up to 2e-6
-    # short where a probability tends to zero
-    assert res.log_likelihood == pytest.approx(ref["loglik"], abs=5e-6)
-    assert res.log_likelihood > ref["loglik"] - 1e-9
-    np.testing.assert_allclose(res.transition, ref["P"], atol=1e-6)
+    # the R side is optim() on HiddenMarkov's likelihood, then Newton steps
+    assert res.log_likelihood == pytest.approx(ref["loglik"], rel=1e-12)
+    np.testing.assert_allclose(res.transition, ref["P"], atol=1e-8)
     np.testing.assert_array_equal(res.states, ref["viterbi"])

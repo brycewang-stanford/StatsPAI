@@ -53,9 +53,12 @@
   "test": [
    "tests/reference_parity/test_dtr_backward_parity.py",
    "tests/reference_parity/_fixtures/dtr_backward_R.json",
-   "tests/reference_parity/_fixtures/dtr_backward.csv"
+   "tests/reference_parity/_fixtures/dtr_backward.csv",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "Two- and three-stage designs, n = 600, include_interactions=True (history main effects plus action x history). DTRreg's method='qlearn' is a different recursion (it carries Y plus regret back, not the fitted maximum) and is not the reference. sp.q_learning reports no standard errors. Not covered: include_interactions=False."
+  "note": "Two- and three-stage designs, n = 600, include_interactions=True (history main effects plus action x history). DTRreg's method='qlearn' is a different recursion (it carries Y plus regret back, not the fitted maximum) and is not the reference. sp.q_learning reports no standard errors. Options compared on 2026-12-24: include_interactions=False equals qLearn with a constant contrast."
  },
  "cate_pretrend_test": {
   "status": "bit-exact",
@@ -75,9 +78,12 @@
    "tests/reference_parity/test_fe_forest_ops_parity.py",
    "tests/reference_parity/_fixtures/fe_forest_ops_R.json",
    "tests/reference_parity/_fixtures/fe_forest_ops_Stata.txt",
-   "tests/reference_parity/_fixtures/fe_forest_ops.csv"
+   "tests/reference_parity/_fixtures/fe_forest_ops.csv",
+   "tests/reference_parity/test_parts_m2_did_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_did_Stata.csv"
   ],
-  "note": "groups= supplied, leads=2, on a 160 x 8 staggered panel: common period effects (R and Stata), period x group effects and a time-varying covariate (R). With groups supplied the regression does not involve the forest. The comparison found and fixed the small-sample factor: K now counts every period effect when unit effects are nested in the clusters, as fixest (K.fixef='nested') and Stata do; it was one short. Not covered: the default grouping by quantiles of the forest's own predictions (random), clusters that do not nest units."
+  "note": "groups= supplied, leads=2, on a 160 x 8 staggered panel: common period effects (R and Stata), period x group effects and a time-varying covariate (R). With groups supplied the regression does not involve the forest. The comparison found and fixed the small-sample factor: K now counts every period effect when unit effects are nested in the clusters, as fixest (K.fixef='nested') and Stata do; it was one short. Not covered: the default grouping by quantiles of the forest's own predictions (random). Options compared on 2026-12-24: Clusters of several units equal fixest at 1e-6. Clusters that split a unit are refused when the forest is fitted, so there is no number of ours to compare."
  },
  "forest_group_effects": {
   "status": "aligned",
@@ -97,9 +103,11 @@
    "tests/reference_parity/test_fe_forest_ops_parity.py",
    "tests/reference_parity/_fixtures/fe_forest_ops_R.json",
    "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
-   "tests/reference_parity/_fixtures/forest_ops_R.json"
+   "tests/reference_parity/_fixtures/forest_ops_R.json",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "Fixed-effects forests: by= supplied labels and the single all-treated-cells group, without and with a time-varying covariate in the untreated-outcome model; these numbers do not involve the forest. Pooled forests: grf's own tau.hat / Y.hat / W.hat are handed to StatsPAI (only tree growing is replaced), by= labels and by='cate_quantile'. The pooled standard errors carry each group's own n_g/(n_g-1), as grf's subset= does (changed in this round; before, n/(n-1) for all groups). Not covered: variance='forest' (uses the forest's own out-of-bag predictions), dyadic clustering, members=."
+  "note": "Fixed-effects forests: by= supplied labels and the single all-treated-cells group, without and with a time-varying covariate in the untreated-outcome model; these numbers do not involve the forest. Pooled forests: grf's own tau.hat / Y.hat / W.hat are handed to StatsPAI (only tree growing is replaced), by= labels and by='cate_quantile'. The pooled standard errors carry each group's own n_g/(n_g-1), as grf's subset= does (changed in this round; before, n/(n-1) for all groups). Not covered: variance='forest' (uses the forest's own out-of-bag predictions). Options compared on 2026-12-24: Dyadic clustering and members= equal the double sum over pairs written out in R and dyadRobust. For the average over one member's own rows that variance is zero by construction; it is reported as missing (a rounding residue before)."
  },
  "forest_policy_tree": {
   "status": "aligned",
@@ -216,9 +224,11 @@
   "test": [
    "tests/reference_parity/test_dml_diagnostics_parity.py",
    "tests/reference_parity/_fixtures/dml_diagnostics_R.json",
-   "tests/reference_parity/_fixtures/ml_causal_panel.csv"
+   "tests/reference_parity/_fixtures/ml_causal_panel.csv",
+   "tests/reference_parity/test_parts_m2_misc_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
   ],
-  "note": "PLR with linear learners on five supplied folds, n = 360: the overlap table (quantiles of |D - m_hat|, type 7), the sd / skewness / excess kurtosis of the centred outcome residual (moment estimators) and the covariate-residual correlations. Not covered: the propensity overlap table of the IRM branch (the two packages' logistic learners differ in regularisation) and the plots."
+  "note": "PLR with linear learners on five supplied folds, n = 360: the overlap table (quantiles of |D - m_hat|, type 7), the sd / skewness / excess kurtosis of the centred outcome residual (moment estimators) and the covariate-residual correlations. Options compared on 2026-12-24: The propensity overlap table of the IRM branch equals base R's quantiles and shares for a given propensity."
  },
  "rate_split": {
   "status": "aligned",

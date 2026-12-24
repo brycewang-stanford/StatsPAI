@@ -38,7 +38,7 @@
   "reference_versions": {
    "causal-learn": "0.1.4.8"
   },
-  "tolerance": "p-values 1e-3 absolute (equal to 1e-9 with one scikit-learn version; the Gaussian process optimiser varies between versions)",
+  "tolerance": "p-values 1e-6 relative (observed 2.9e-7, from the Gaussian-process optimiser under different SciPy versions)",
   "sides": [
    "py"
   ],
@@ -54,7 +54,7 @@
   "reference_versions": {
    "lingam": "1.13.0"
   },
-  "tolerance": "equal causal orders on 12 graphs, equal graphs on at least 11",
+  "tolerance": "hsic_rule='lingam': causal orders and graphs equal on 14 data sets, statistic of every pruning test 1e-10 and p-value 1e-8 relative (observed 2.1e-13). Default rule: equal orders, one graph differs",
   "sides": [
    "py"
   ],
@@ -62,7 +62,7 @@
    "tests/reference_parity/test_anm_resit_parity.py",
    "tests/reference_parity/_fixtures/anm_resit.json"
   ],
-  "note": "lingam ranks by the HSIC statistic of another implementation; one pruning decision near the level can differ."
+  "note": "The default HSIC follows sp.hsic_test and R's dHSIC (upper median bandwidth over all pairs, null moments with the kernel diagonal); lingam averages the two middle distances of the first 100 rows and drops the diagonal. One pruning p-value next to 5% decides the graph that differs."
  },
  "notears_mlp": {
   "status": "aligned",
@@ -70,7 +70,7 @@
   "reference_versions": {
    "notears": "3.0"
   },
-  "tolerance": "objective and gradient 1e-12; weights from the same start 2e-2 and equal graphs",
+  "tolerance": "objective and gradient 1e-12; equal graphs; weights as returned differ by up to 2.2e-3, and the exact solutions started from either end point are equal at 1e-10 (observed 2.2e-15)",
   "sides": [
    "py"
   ],
@@ -78,7 +78,7 @@
    "tests/reference_parity/test_dag_learners_parity.py",
    "tests/reference_parity/_fixtures/dag_learners.json"
   ],
-  "note": "The optimiser stops on a relative change of 2e-9 in an objective that is flat near the optimum. Starting values from the seed differ between the two packages, so calls are comparable only from a common start."
+  "note": "L-BFGS-B stops on a relative change of 2e-9 in an objective that is flat near the optimum: the reference ends up to 3e-2 from the exact solution on its graph, and so does StatsPAI. Starting values from the seed differ between the two packages, so calls are comparable only from a common start."
  },
  "golem": {
   "status": "aligned",
@@ -86,7 +86,7 @@
   "reference_versions": {
    "gcastle": "1.0.4"
   },
-  "tolerance": "objective and gradient 1e-12; weights 5e-3, equal graphs, objective never above the reference",
+  "tolerance": "objective and gradient 1e-12; weights 5e-7 absolute (observed 8.6e-8) against gcastle's own objective minimised to machine precision; 1e-3 against its output, equal graphs, objective never above the reference",
   "sides": [
    "py"
   ],
@@ -94,7 +94,7 @@
    "tests/reference_parity/test_dag_learners_parity.py",
    "tests/reference_parity/_fixtures/dag_learners.json"
   ],
-  "note": "gcastle runs a fixed 20,000 Adam steps; sp.golem minimises the same objective to a tight tolerance."
+  "note": "gcastle runs a fixed 20,000 Adam steps of size 1e-3, which leaves it up to 8.4e-4 from the optimum; sp.golem minimises the same objective to machine precision."
  },
  "fit_scm": {
   "status": "aligned",

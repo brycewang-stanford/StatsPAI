@@ -29,10 +29,32 @@ from typing import Any, Callable, Dict, Optional
 import numpy as np
 import pandas as pd
 import pytest
-from scipy import special
+from scipy import special, stats
 
 import statspai as sp
 from statspai.exceptions import ConvergenceWarning, MethodIncompatibility
+
+from ._intervals import coefficients, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    logit=None,
+    probit=None,
+    poisson=None,
+    nbreg=None,
+    glm=None,
+    ologit=None,
+    oprobit=None,
+    mlogit=None,
+    clogit=None,
+    truncreg=None,
+    betareg=None,
+    biprobit=None,
+    heckman=None,
+    tobit=None,
+    ppmlhdfe=None,
+    qreg=coefficients,
+)
 
 FIX = pathlib.Path(__file__).parent / "_fixtures"
 RTOL = 1e-6
@@ -263,7 +285,6 @@ def _check(
     name: Callable[[str], str],
     *,
     rtol: float = RTOL,
-    se_factor: float = 1.0,
     interval: bool = True,
 ) -> None:
     ref = ref[[not t.startswith(SKIP) for t in ref.index]]
@@ -273,7 +294,7 @@ def _check(
     def ours(v: Any) -> np.ndarray:
         return pd.Series(v, index=fit.params.index)[terms].to_numpy(dtype=float)
 
-    b, se = ref["b"].to_numpy(), ref["se"].to_numpy() * se_factor
+    b, se = ref["b"].to_numpy(), ref["se"].to_numpy()
     np.testing.assert_allclose(ours(fit.params), b, rtol=RTOL)
     np.testing.assert_allclose(ours(fit.std_errors), se, rtol=rtol)
     if not interval:
@@ -287,6 +308,37 @@ def _check(
     np.testing.assert_allclose(ours(fit.tvalues)[shown], z, rtol=2 * rtol)
     gap = np.abs(ours(fit.pvalues)[shown] - p)
     assert np.all(gap <= 2 * rtol * (1 + z**2) * p + 1e-300), gap / p
+
+
+def _rescaled(
+    ref: pd.DataFrame, factor: float, df: float = np.inf, ratio: bool = False
+) -> pd.DataFrame:
+    """Stata's own table under a standard error ``factor`` times its own.
+
+    The half width of the printed interval and the printed statistic scale
+    with the standard error (on the log scale for relative risks); the
+    p-value follows from the statistic under ``df``, which has to reproduce
+    the p-values Stata printed before it is used.
+    """
+    out = ref[[not t.startswith(SKIP) for t in ref.index]].copy()
+    shown = out["p"].notna()
+    np.testing.assert_allclose(
+        2 * stats.t.sf(out.loc[shown, "z"].abs(), df),
+        out.loc[shown, "p"],
+        rtol=1e-8,
+        atol=1e-300,
+    )
+    lo, hi, b = out["ll"], out["ul"], out["b"]
+    if ratio:
+        lo, hi, b = np.log(lo), np.log(hi), np.log(b)
+    half = (hi - lo) / 2 * factor
+    out["ll"], out["ul"] = b - half, b + half
+    if ratio:
+        out["ll"], out["ul"] = np.exp(out["ll"]), np.exp(out["ul"])
+    out["se"] = out["se"] * factor
+    out["z"] = out["z"] / factor
+    out.loc[shown, "p"] = 2 * stats.t.sf(out.loc[shown, "z"].abs(), df)
+    return out
 
 
 # --------------------------------------------------------------------- Stata
@@ -317,14 +369,33 @@ def test_table_matches_stata(case, vce):
         return
     fit = _fit(case, vce)
     factor = _robust_n_factor(case, fit) if vce == "robust" else 1.0
+    ref = _refs("Stata")[key]
     _check(
         fit,
-        _refs("Stata")[key],
+        ref if factor == 1.0 else _rescaled(ref, factor),
         CASES[case][1],
         rtol=SE_BUDGET.get(case, RTOL),
-        se_factor=factor,
-        interval=factor == 1.0,
     )
+
+
+@pytest.mark.parametrize("vce", ["robust", "cluster"])
+@pytest.mark.parametrize("case", [c for c in CASES if _is_hurdle_count(c)])
+def test_hurdle_ssc_stata_is_tpoisson_on_the_positives(case, vce):
+    """``ssc='stata'``: SE, z, p-value and limits of the count part, as
+    tpoisson / tnbreg, vce() on the positive outcomes prints them."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = CASES[case][0](**VCE[vce], ssc="stata")
+    _check(
+        fit,
+        _refs("Stata")[f"{case}_{vce}"],
+        CASES[case][1],
+        rtol=SE_BUDGET.get(case, RTOL),
+    )
+    # the zero part is untouched
+    joint = _fit(case, vce)
+    hurdle = [c for c in fit.params.index if c.startswith("hurdle_")]
+    np.testing.assert_allclose(fit.std_errors[hurdle], joint.std_errors[hurdle])
 
 
 @pytest.mark.parametrize("vce", ["hc0", "hc1"])
@@ -342,13 +413,12 @@ def test_hc0_and_hc1_are_statas_robust_with_another_factor(case, vce):
         factor = _robust_n_factor(case, fit) * np.sqrt((n - 1) / n)
         if vce == "hc1":
             factor *= np.sqrt(n / (n - k))
+    ref = _refs("Stata")[f"{case}_robust"]
     _check(
         fit,
-        _refs("Stata")[f"{case}_robust"],
+        _rescaled(ref, float(factor), ratio=case == "mlogit_rrr"),
         CASES[case][1],
         rtol=SE_BUDGET.get(case, RTOL),
-        se_factor=float(factor),
-        interval=False,
     )
 
 
@@ -356,9 +426,16 @@ def test_hc0_and_hc1_are_statas_robust_with_another_factor(case, vce):
     "case", ["liml_over", "liml_just", "liml_two", "fuller1", "fuller4"]
 )
 def test_liml_hc0_under_small_has_no_factor(case):
+    """The standard error of ``vce(robust)`` without ``small`` on the t(N - K)
+    that ``vce(robust) small`` prints."""
     name = case + ("_small" if case.startswith("liml") else "small")
+    small = _refs("Stata")[f"{name}_robust"]
+    fit = _fit(name, "hc0")
     ref = _refs("Stata")[f"{case}_robust"]
-    _check(_fit(name, "hc0"), ref, _plain, interval=False)
+    factor = (ref["se"] / small["se"]).to_numpy()
+    np.testing.assert_allclose(factor, factor[0], rtol=1e-9)
+    df = fit.nobs - len(fit.params)
+    _check(fit, _rescaled(small, float(factor[0]), df=df), _plain)
 
 
 @pytest.mark.parametrize("vce", list(VCE))

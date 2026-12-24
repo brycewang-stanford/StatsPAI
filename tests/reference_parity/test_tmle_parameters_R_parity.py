@@ -42,6 +42,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ._intervals import SKIP, check_ratio, every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(
+    tmle=lambda fit, *a, **k: SKIP if fit.estimand in ("RR", "OR") else None
+)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp
@@ -130,6 +137,10 @@ def test_headline_is_the_table_row(estimand: str) -> None:
     assert res.se == row["se"]
     assert res.ci == (row["ci_lower"], row["ci_upper"])
     assert res.model_info["fluctuation"] == "per_arm"
+    if estimand in ("RR", "OR"):
+        # until 1.62 tidy() / conf_int() / summary(alpha=) gave the 90% limits
+        # on the scale of the ratio, next to 95% ones built on its log
+        assert check_ratio(res, estimand) == 13
 
 
 @pytest.mark.parametrize("case", ["weights", "weights_cluster"])

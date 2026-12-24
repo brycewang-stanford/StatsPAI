@@ -29,6 +29,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _garch_numerics as _gn
+from . import _smooth_derivs as _sd
 
 __all__ = ["acd", "ACDResult"]
 
@@ -383,6 +384,7 @@ def acd(
     if best is None:
         raise MethodIncompatibility("acd: no starting value gives a finite likelihood.")
     theta = _gn.newton_polish(objective, raw, terms, best, scale)
+    theta = _sd.polish(objective, raw, terms, theta, scale)
     names = (
         ["omega"]
         + [f"alpha[{i + 1}]" for i in range(r)]
@@ -391,8 +393,8 @@ def acd(
             dist
         ]
     )
-    scores = _gn.numeric_scores(terms, theta, scale)
-    H = _gn.numeric_hessian(raw, theta, scale)
+    scores = _sd.scores(raw, terms, theta, scale)
+    H = _sd.information(raw, theta, scale)
     V: Optional[np.ndarray] = None
     se = np.full(K, np.nan)
     try:

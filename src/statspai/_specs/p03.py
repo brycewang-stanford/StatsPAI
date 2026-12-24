@@ -37,15 +37,16 @@ def _req(name: str, kind: str, text: str, enum: Any = None) -> ParamSpec:
     return ParamSpec(name, kind, True, description=text, enum=enum)
 
 
-def _fit(vce_unit: str) -> List[ParamSpec]:
+def _fit(vce_unit: str, opg: bool = False) -> List[ParamSpec]:
     return [
         _p(
             "vce",
             "str",
             None,
             f"Standard errors: observed information (default), or the sandwich "
-            f"over the {vce_unit} or the clusters",
-            ["nonrobust", "robust", "cluster"],
+            f"over the {vce_unit} or the clusters"
+            + (", or 'opg', the outer product of the scores (R mlogit)" * opg),
+            ["nonrobust", "robust", "cluster"] + ["opg"] * opg,
         ),
         _p("cluster", "str", None, "Column with the clusters"),
         _p("maxiter", "int", 200, "Maximum number of Newton iterations"),
@@ -333,7 +334,7 @@ SPECS = [
             _p("alt_constants", "bool", True, "Alternative-specific constants"),
             _p("n_points", "int", None, "Gauss-Laguerre points; 40 is R mlogit's rule"),
         ]
-        + _fit("cases"),
+        + _fit("cases", opg=True),
         returns="EconometricResults",
         example='sp.hevlogit("choice ~ price", data=df, group="id", alt="mode")',
         tags=["discrete choice", "heteroskedastic", "IIA", "extreme value"],
@@ -359,7 +360,8 @@ SPECS = [
         typical_n_min=300,
         validation_status="validated",
         validation_notes=[
-            "Against R mlogit(heterosc = TRUE) on its 40-point rule, 1e-5: " + _CHOICE,
+            "Against R mlogit(heterosc = TRUE) on its 40-point rule with vce='opg', 1e-6: "
+            + _CHOICE,
             "The default rule against direct integration, 1e-9: " + _TRUTH,
         ],
     ),

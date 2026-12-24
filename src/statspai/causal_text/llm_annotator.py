@@ -116,6 +116,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from ..core._call_record import records_call
 from ..core.results import CausalResult
 from ..exceptions import NumericalInstability
 from ._common import ols_hc1
@@ -347,9 +348,12 @@ def _build_frames(
 
 
 def _ols_hc1(
-    X: np.ndarray, y: np.ndarray, treat_idx: Sequence[int] = (1,)
+    X: np.ndarray,
+    y: np.ndarray,
+    treat_idx: Sequence[int] = (1,),
+    vce: str = "hc1",
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """OLS with HC1 covariance, ``(beta, cov)``; see :func:`ols_hc1`."""
+    """OLS with an HC1 or classical covariance; see :func:`ols_hc1`."""
     beta, cov, _ = ols_hc1(
         X,
         y,
@@ -358,6 +362,7 @@ def _ols_hc1(
         "exact linear combination of the covariates, so its coefficient is "
         "not identified.",
         recovery_hint="Drop the covariate that reproduces the label.",
+        classical=vce == "classical",
     )
     return beta, cov
 
@@ -481,9 +486,9 @@ def _coef_transform(Q: np.ndarray) -> np.ndarray:
 
 
 def _partial_calibration_slope(
-    val: pd.DataFrame, cov_cols: List[str], t_true: np.ndarray
+    val: pd.DataFrame, cov_cols: List[str], t_true: np.ndarray, vce: str = "hc1"
 ) -> Tuple[float, float]:
-    """Coefficient on ``T_llm`` (and its HC1 variance) in the validation
+    """Coefficient on ``T_llm`` (and its variance) in the validation
     regression ``T_human ~ [1, T_llm, X]``."""
     n_val = len(val)
     X_cal = np.hstack(
@@ -501,7 +506,7 @@ def _partial_calibration_slope(
             f"({n_val}) than parameters ({X_cal.shape[1]}).",
             recovery_hint="Label more rows by hand or drop covariates.",
         )
-    gamma, cov_gamma = _ols_hc1(X_cal, t_true)
+    gamma, cov_gamma = _ols_hc1(X_cal, t_true, vce=vce)
     return float(gamma[1]), float(max(cov_gamma[1, 1], 0.0))
 
 
@@ -515,6 +520,7 @@ def _correct_binary(
     val: pd.DataFrame,
     cov_cols: List[str],
     alpha: float,
+    vce: str = "hc1",
 ) -> Dict[str, Any]:
     """Binary-T Hausman correction. Returns a dict with the result
     payload (estimate, se, ci, pvalue, naive_*, diagnostics, detail).
@@ -549,6 +555,12 @@ def _correct_binary(
     q0 = float(val_t_human[val_t_llm == 0].mean())
     correction_factor = ppv - q0
     var_lambda = ppv * (1.0 - ppv) / n_llm1 + q0 * (1.0 - q0) / n_llm0
+    if vce == "classical" and not cov_cols:
+        # the pooled residual variance of T_human ~ T_llm in place of the
+        # two binomial ones
+        var_lambda = _partial_calibration_slope(
+            val, [], val_t_human.astype(np.float64), vce
+        )[1]
     if cov_cols:
         # With covariates in the outcome regression the attenuation of
         # the coefficient on T_obs is the *partial* slope of T_true on
@@ -560,7 +572,7 @@ def _correct_binary(
         # the estimate attenuated whenever the covariates predict the
         # treatment.
         correction_factor, var_lambda = _partial_calibration_slope(
-            val, cov_cols, val_t_human.astype(np.float64)
+            val, cov_cols, val_t_human.astype(np.float64), vce
         )
     if correction_factor <= 0:
         from ..exceptions import IdentificationFailure
@@ -578,7 +590,7 @@ def _correct_binary(
 
     X, y, treat_idx = _design_binary(use_full, cov_cols)
     n = len(use_full)
-    beta, cov = _ols_hc1(X, y)
+    beta, cov = _ols_hc1(X, y, vce=vce)
     se_naive = float(np.sqrt(max(cov[treat_idx, treat_idx], 0.0)))
     naive_estimate = float(beta[treat_idx])
 
@@ -640,6 +652,7 @@ def _correct_multiclass(
     cov_cols: List[str],
     classes: np.ndarray,
     alpha: float,
+    vce: str = "hc1",
 ) -> Dict[str, Any]:
     """K-class inverse-confusion-matrix correction.  Returns a payload
     dict; ``estimate`` corresponds to the smallest non-reference class
@@ -674,7 +687,7 @@ def _correct_multiclass(
 
     X, y, treat_idx = _design_multiclass(use_full, cov_cols, classes)
     n = len(use_full)
-    beta, cov = _ols_hc1(X, y, treat_idx.tolist())
+    beta, cov = _ols_hc1(X, y, treat_idx.tolist(), vce)
 
     # Build the K-vector θ_obs = [α; β_1; ...; β_{K-1}] from the OLS
     # coefficients (intercept + K-1 dummies; covariates trail).
@@ -728,7 +741,7 @@ def _correct_multiclass(
         )
         X_rc = X.copy()
         X_rc[:, treat_idx] = X @ Gamma
-        beta_rc, cov_rc = _ols_hc1(X_rc, y, treat_idx.tolist())
+        beta_rc, cov_rc = _ols_hc1(X_rc, y, treat_idx.tolist(), vce)
         corrected_betas = beta_rc[treat_idx].copy()
         se_betas_corrected = np.sqrt(np.maximum(np.diag(cov_rc)[treat_idx], 0.0))
 
@@ -838,6 +851,7 @@ def _correct_continuous(
     val: pd.DataFrame,
     cov_cols: List[str],
     alpha: float,
+    vce: str = "hc1",
 ) -> Dict[str, Any]:
     """Continuous-score regression-calibration correction.
 
@@ -874,7 +888,7 @@ def _correct_continuous(
             f"Continuous calibration needs more validation rows "
             f"({n_val}) than calibration parameters ({X_cal.shape[1]})."
         )
-    gamma, cov_gamma = _ols_hc1(X_cal, s_true_val)
+    gamma, cov_gamma = _ols_hc1(X_cal, s_true_val, vce=vce)
     gamma1 = float(gamma[1])
     var_gamma1 = float(max(cov_gamma[1, 1], 0.0))
 
@@ -904,14 +918,14 @@ def _correct_continuous(
     s_llm_full = use_full["T_llm"].astype(np.float64).values
     y_full = use_full["y"].astype(np.float64).values
     X_naive = np.hstack([np.ones((n, 1)), s_llm_full[:, None], cov_full])
-    beta_naive, cov_naive = _ols_hc1(X_naive, y_full)
+    beta_naive, cov_naive = _ols_hc1(X_naive, y_full, vce=vce)
     naive_estimate = float(beta_naive[1])
     se_naive = float(np.sqrt(max(cov_naive[1, 1], 0.0)))
 
     # Regression calibration: outcome OLS on the imputed score.
     s_hat_full = np.hstack([np.ones((n, 1)), s_llm_full[:, None], cov_full]) @ gamma
     X_rc = np.hstack([np.ones((n, 1)), s_hat_full[:, None], cov_full])
-    beta_rc, cov_rc = _ols_hc1(X_rc, y_full)
+    beta_rc, cov_rc = _ols_hc1(X_rc, y_full, vce=vce)
     corrected_estimate = float(beta_rc[1])
     corrected_se = float(np.sqrt(max(cov_rc[1, 1], 0.0)))
 
@@ -1086,6 +1100,7 @@ def _bootstrap_ci(
 # ----------------------------------------------------------------------
 
 
+@records_call("llm_annotator_correct")
 @accepts_aliases(y="outcome")
 def llm_annotator_correct(
     *,
@@ -1098,6 +1113,7 @@ def llm_annotator_correct(
     n_bootstrap: int = 500,
     bootstrap_seed: Optional[int] = None,
     alpha: float = 0.05,
+    vce: str = "hc1",
 ) -> LLMAnnotatorResult:
     """Correct an OLS coefficient for noise in an LLM-labelled regressor.
 
@@ -1162,6 +1178,10 @@ def llm_annotator_correct(
         Seed for the bootstrap RNG (NumPy ``default_rng``).
     alpha : float, default 0.05
         CI level (1 - alpha confidence).
+    vce : {'hc1', 'classical'}, default 'hc1'
+        Variance of the outcome and calibration regressions.
+        ``'classical'`` assumes constant error variances, as R ``mecor``
+        does, and reproduces its delta-method standard error.
 
     Returns
     -------
@@ -1234,6 +1254,8 @@ def llm_annotator_correct(
             f"Unknown method={method!r}. Supported: 'auto', 'hausman', "
             "'reliability'."
         )
+    if vce not in {"hc1", "classical"}:
+        raise ValueError(f"Unknown vce={vce!r}. Supported: 'hc1', 'classical'.")
     _validate_inputs(
         annotations_llm,
         annotations_human,
@@ -1270,7 +1292,7 @@ def llm_annotator_correct(
     if continuous:
         classes_all = np.array([])
         n_classes = 0
-        payload = _correct_continuous(use_full, val, cov_cols, alpha)
+        payload = _correct_continuous(use_full, val, cov_cols, alpha, vce)
     else:
         # Determine class set from the union of LLM and human labels.
         classes_llm = pd.Series(use_full["T_llm"]).dropna().unique()
@@ -1287,7 +1309,7 @@ def llm_annotator_correct(
             )
 
         if n_classes == 2:
-            payload = _correct_binary(use_full, val, cov_cols, alpha)
+            payload = _correct_binary(use_full, val, cov_cols, alpha, vce)
         else:
             payload = _correct_multiclass(
                 use_full,
@@ -1295,6 +1317,7 @@ def llm_annotator_correct(
                 cov_cols,
                 classes_all,
                 alpha,
+                vce,
             )
 
     point = float(payload["estimate"])
@@ -1306,6 +1329,7 @@ def llm_annotator_correct(
     resolved_method = "reliability" if continuous else "hausman"
     diag = dict(payload["diag"])
     diag["method"] = resolved_method
+    diag["vce"] = vce
     diag["method_family"] = (
         "regression-calibration (Fuller 1987; Carroll et al. 2006)"
         if continuous

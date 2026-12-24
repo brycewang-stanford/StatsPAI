@@ -19,6 +19,7 @@ from scipy import optimize, stats
 
 from ..core._call_record import records_call
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
+from . import _smooth_derivs as _sd
 from ._forecast_common import (
     Levels,
     forecast_frame,
@@ -391,6 +392,15 @@ def _fit(
     # natural parameters of the scaled series, then of the series
     theta = np.concatenate([b, [s2], v])
     natural = np.concatenate([np.full(k, 0.1), [s2], np.full(v.size, 0.1)])
+    if not edge:
+
+        def negative(t: np.ndarray) -> float:
+            return float(-lik.terms(t).sum())
+
+        theta = _sd.polish(negative, negative, lik.terms, theta, natural)
+        b, s2, v = theta[:k], float(theta[k]), theta[k + 1 :]
+        Om = lik.omega(v)
+        eig = np.linalg.eigvalsh(Om)
     if edge:
 
         def part(t: np.ndarray) -> np.ndarray:

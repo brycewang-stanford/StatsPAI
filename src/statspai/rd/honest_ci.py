@@ -82,6 +82,8 @@ def rd_honest(
     opt_criterion: str = "mse",
     sclass: str = "H",
     cluster: Optional[str] = None,
+    se_method: str = "nn",
+    J: int = 3,
 ) -> CausalResult:
     """
     Honest confidence intervals for regression discontinuity designs.
@@ -128,6 +130,13 @@ def rd_honest(
         Cluster column, as ``RDHonest(clusterid=)``: the standard error sums
         ``w_i e_i`` within clusters, and the bandwidth search uses the
         preliminary variance plus a Moulton within-cluster correlation.
+    se_method : {"nn", "ehw"}, default "nn"
+        Conditional variances behind the standard error: nearest-neighbour
+        matching (``RDHonest``'s default) or the squared residuals of the
+        local linear fit (Eicker-Huber-White). Ignored with ``cluster``.
+    J : int, default 3
+        Number of nearest neighbours for ``se_method="nn"``; units tied at
+        the ``J``-th distance are all used.
 
     Returns
     -------
@@ -186,6 +195,12 @@ def rd_honest(
     if str(sclass).upper() not in ("H", "T", "HOLDER", "TAYLOR"):
         raise ValueError(f"sclass must be 'H' (Holder) or 'T' (Taylor), got {sclass!r}")
 
+    se_method = str(se_method).lower()
+    if se_method not in ("nn", "ehw"):
+        raise ValueError(f"se_method must be 'nn' or 'ehw', got {se_method!r}")
+    if int(J) != J or J < 1:
+        raise ValueError(f"J must be a positive integer, got {J!r}")
+
     check_columns(
         data,
         {"y": y, "x": x, "cluster": cluster or None},
@@ -224,7 +239,9 @@ def rd_honest(
         alpha=alpha,
         opt_criterion=opt_criterion.upper(),
         sclass=sclass_code,
+        J=int(J),
         cluster=cl_arr,
+        se_method=se_method,
     )
     tau_hat = fit["estimate"]
     se = fit["se"]
@@ -295,6 +312,7 @@ def rd_honest(
             "ak_critical_value": cv,
             "bias_noise_ratio": b,
             "sclass": sclass_code,
+            "se_method": "cluster" if cluster else se_method,
             "cluster": cluster,
             "n_clusters": None if cluster is None else int(pd.unique(cl_arr).size),
             "eff_obs": fit["eff_obs"],

@@ -5,7 +5,7 @@ when the omitted variable may be correlated with the controls, indexed by
 ``rxbar`` (selection on unobservables relative to selection on the
 comparison controls) and ``[clow, cbar]`` (bounds on the correlation of the
 omitted variable with those controls), with the outcome equation left
-unrestricted (``rybar = +inf``). Sources: Theorems 1 and 3 and Corollary 1
+unrestricted (``rybar = +inf``; ``_dmp_rybar`` has the bounded case). Sources: Theorems 1 and 3 and Corollary 1
 of Diegert, Masten and Poirier (arXiv:2206.02303v6), with the bound
 ``zbar_X`` of their appendix equation (S18). This is the default analysis
 of Stata ``regsensitivity`` (Diegert, Masten and Poirier) and of R
@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Any, Optional, Sequence
+from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -43,6 +43,17 @@ class DMPMoments:
     r2_x_w1: float  # R^2 of X on the calibration controls (after W0)
     k: float  # var(Y perp X, W) / var(X perp W)
     n: int
+    # coefficients of the whitened W1 in the medium regression, along and
+    # across cov(W1, X), and the rank of W1
+    g_along: float = 0.0
+    g_across: float = 0.0
+    rank: int = 1
+
+    @property
+    def geometry(self) -> Tuple[float, float, float, float, float]:
+        """Inputs of the search with a bounded outcome equation."""
+        wx = float(np.sqrt(self.var_x * self.r2_x_w1))
+        return wx, self.g_along, self.g_across, self.var_x_resid, self.k
 
 
 def _residualise(a: np.ndarray, basis: np.ndarray) -> np.ndarray:
@@ -124,6 +135,14 @@ def dmp_moments(
     yr = _residualise(yt, np.column_stack([xt, w1t]))
     r2_medium = 1.0 - float(yr @ yr) / float(yt @ yt)
     r2_x_w1 = 1.0 - float(xr @ xr) / float(xt @ xt)
+    if r2_x_w1 < 1e-13:
+        r2_x_w1 = 0.0  # orthogonal up to rounding
+    u, sv, _ = np.linalg.svd(w1t, full_matrices=False)
+    u = u[:, sv > 1e-10 * sv[0]] * np.sqrt(n - 1)
+    cx = u.T @ xt / (n - 1)
+    g = u.T @ (yt - beta_medium * xt) / (n - 1)
+    size = float(np.sqrt(cx @ cx))
+    along = float(g @ cx) / size if size > 0 else 0.0
     return DMPMoments(
         beta_short=beta_short,
         beta_medium=beta_medium,
@@ -135,6 +154,9 @@ def dmp_moments(
         r2_x_w1=r2_x_w1,
         k=float(yr @ yr) / float(xr @ xr),
         n=n,
+        g_along=along,
+        g_across=float(np.sqrt(max(float(g @ g) - along * along, 0.0))),
+        rank=int(u.shape[1]),
     )
 
 
@@ -209,6 +231,62 @@ def _grid(values: Any, name: str, default: Any) -> np.ndarray:
     return arr
 
 
+def _rybars(rybar: Any) -> List[Any]:
+    """The values of ``rybar``; ``'rxbar'`` ties it to ``rxbar``."""
+    if rybar is None:
+        return [float("inf")]
+    if isinstance(rybar, str):
+        if rybar == "rxbar":
+            return ["rxbar"]
+        values = np.array([np.nan])
+    else:
+        values = np.atleast_1d(np.asarray(rybar, dtype=float))
+    if values.size == 0 or np.isnan(values).any() or (values < 0).any():
+        raise MethodIncompatibility(
+            "rybar must hold non-negative values or be 'rxbar'.",
+            recovery_hint="None leaves the outcome equation free; 'rxbar' "
+            "moves both bounds together.",
+            diagnostics={"rybar": str(rybar)},
+        )
+    return [float(v) for v in values]
+
+
+def _at(rybar: Any, r: float) -> float:
+    return float(r) if rybar == "rxbar" else float(rybar)
+
+
+def _bounds(mom: DMPMoments, r: float, clow: float, cbar: float, rybar: Any) -> tuple:
+    ry = _at(rybar, r)
+    if np.isinf(ry):
+        return dmp_bounds(mom, r, clow, cbar)
+    from ._dmp_rybar import rybar_bounds
+
+    return rybar_bounds(
+        mom.geometry, mom.beta_medium, r, ry, clow, cbar, min(mom.rank, 2)
+    )
+
+
+def _breakdown(
+    mom: DMPMoments, b: float, sign: str, clow: float, cbar: float, rybar: Any
+) -> float:
+    start = dmp_breakdown(mom, b, sign, clow, cbar)
+    if rybar != "rxbar" and np.isinf(rybar) or not 0 < start < np.inf:
+        return start
+    from ._dmp_rybar import rybar_breakdown
+
+    return rybar_breakdown(
+        mom.geometry,
+        mom.beta_medium,
+        b,
+        sign,
+        None if rybar == "rxbar" else float(rybar),
+        clow,
+        cbar,
+        min(mom.rank, 2),
+        start,
+    )
+
+
 def run_dmp(
     data: pd.DataFrame,
     y: str,
@@ -222,8 +300,9 @@ def run_dmp(
     beta: Any,
     hypothesis: str,
     n_grid: int,
+    rybar: Any = None,
 ) -> dict:
-    """Bounds over ``rxbar x cbar`` and breakdown points over ``cbar`` or ``beta``."""
+    """Bounds over ``rxbar x cbar`` and breakdown points over the swept input."""
     mom = dmp_moments(data, y, treat, covariates, compare, absorb)
     cbars = _grid(cbar, "cbar", 1.0)
     betas = np.atleast_1d(np.asarray(beta, dtype=float))
@@ -246,12 +325,17 @@ def run_dmp(
             recovery_hint="e.g. beta=0 with hypothesis='greater'.",
             diagnostics={"beta": np.asarray(beta).tolist()},
         )
-    if cbars.size > 1 and betas.size > 1:
+    rybars = _rybars(rybar)
+    if sum(v > 1 for v in (cbars.size, betas.size, len(rybars))) > 1:
         raise MethodIncompatibility(
-            "Sweep either cbar or beta, not both (as regsensitivity).",
-            recovery_hint="Pass one cbar value with several beta values, "
-            "or the other way round.",
-            diagnostics={"cbar": cbars.tolist(), "beta": betas.tolist()},
+            "Sweep either cbar, beta or rybar, not both (as regsensitivity).",
+            recovery_hint="Pass a sequence for one of them and single "
+            "values for the others.",
+            diagnostics={
+                "cbar": cbars.tolist(),
+                "beta": betas.tolist(),
+                "rybar": [str(v) for v in rybars],
+            },
         )
     if hypothesis == "sign":
         if np.any(betas != 0):
@@ -276,32 +360,51 @@ def run_dmp(
             stacklevel=3,
         )
 
-    sweep = "cbar" if cbars.size > 1 else "beta"
-    if sweep == "cbar":
-        idx = cbars
-        bps = [dmp_breakdown(mom, float(betas[0]), sign, clow, float(c)) for c in cbars]
+    c_main, ry_main = float(cbars.max()), rybars[-1]
+    b_main = float(betas[0])
+    if len(rybars) > 1:
+        frontier = pd.DataFrame(
+            {
+                "rybar": rybars,
+                "breakdown": [
+                    _breakdown(mom, b_main, sign, clow, c_main, v) for v in rybars
+                ],
+            }
+        )
+    elif cbars.size > 1:
+        points = [_breakdown(mom, b_main, sign, clow, float(c), ry_main) for c in cbars]
+        frontier = pd.DataFrame({"cbar": cbars, "breakdown": points})
     else:
-        idx = betas
-        c0 = float(cbars[0])
-        bps = [dmp_breakdown(mom, float(b), sign, clow, c0) for b in betas]
-    c_main = float(cbars.max())
-    bp_main = dmp_breakdown(mom, float(betas[0]), sign, clow, c_main)
+        points = [_breakdown(mom, float(b), sign, clow, c_main, ry_main) for b in betas]
+        frontier = pd.DataFrame({"beta": betas, "breakdown": points})
+    bp_main = _breakdown(mom, b_main, sign, clow, c_main, ry_main)
     top = 2.0 * bp_main if np.isfinite(bp_main) else 1.0
-    rx = _grid(rxbar, "rxbar", np.linspace(0.0, max(1.0, top), n_grid))
-    rows = [
-        (float(r), float(c)) + dmp_bounds(mom, float(r), clow, float(c))
-        for c in cbars
-        for r in rx
-    ]
-    idset = pd.DataFrame(rows, columns=["rxbar", "cbar", "lower", "upper"])
+    free = all(np.isinf(v) for v in rybars if v != "rxbar") and "rxbar" not in rybars
+    # a bounded outcome equation takes a search at every point
+    size = n_grid if free else min(n_grid, 21)
+    rx = _grid(rxbar, "rxbar", np.linspace(0.0, max(1.0, top), size))
+    idset = pd.DataFrame(
+        [
+            (float(r), _at(v, r), float(c)) + _bounds(mom, float(r), clow, float(c), v)
+            for v in rybars
+            for c in cbars
+            for r in rx
+        ],
+        columns=["rxbar", "rybar", "cbar", "lower", "upper"],
+    )
+    main = idset[(idset["cbar"] == c_main)].iloc[-rx.size :]
+    if free:
+        idset = idset.drop(columns="rybar")
     return {
         "moments": mom,
         "sign": sign,
         "hypothesis_value": float(betas[0]),
         "breakdown_point": float(bp_main),
-        "breakdown_frontier": pd.DataFrame({sweep: idx, "breakdown": bps}),
+        "breakdown_frontier": frontier,
         "identified_set": idset,
         "rxbar": rx,
         "cbar_main": c_main,
+        "rybar_main": ry_main,
+        "main": main,
         "clow": clow,
     }

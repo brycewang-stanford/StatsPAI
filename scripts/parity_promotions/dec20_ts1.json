@@ -117,9 +117,12 @@
   ],
   "test": [
    "tests/reference_parity/test_ts1_spectral_longmemory_parity.py",
-   "tests/reference_parity/_fixtures/ts1_R.json"
+   "tests/reference_parity/_fixtures/ts1_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Four configurations on the committed ts1_xy.csv (230 observations), every frequency compared. R's defaults (linear detrending, 10% cosine taper, padding to a highly composite length) are reproduced with fast=True. The confidence bands of coherency and phase are not compared: spec.pgram returns none (plot.spec.coherency draws them)."
+  "note": "Four configurations on the committed ts1_xy.csv (230 observations), every frequency compared. R's defaults (linear detrending, 10% cosine taper, padding to a highly composite length) are reproduced with fast=True. Options compared on 2026-12-24: The bands of coherency and phase equal the ones R draws (plot.spec.coherency, plot.spec.phase); R's phase band uses the 0.95 quantile of t, so it is the 90 percent band, alpha=0.10 here."
  },
  "ar_yw": {
   "status": "bit-exact",
@@ -156,9 +159,12 @@
   "test": [
    "tests/reference_parity/test_ts1_spectral_longmemory_parity.py",
    "tests/reference_parity/_fixtures/ts1_R.json",
-   "tests/reference_parity/_fixtures/ts1_Stata.csv"
+   "tests/reference_parity/_fixtures/ts1_Stata.csv",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Bandwidth powers 0.5, 0.65 and 0.8 on two ARFIMA series of 500 observations. One convention differs from R: fdGPH divides the residual sum of squares of the log-periodogram regression by m - 1, StatsPAI and gphudak by m - 2; the test rescales by sqrt((m - 2)/(m - 1)) and matches fdGPH's sd.reg to 1e-10. gphudak's r(nord) is one more than the number of ordinates in the regression. m= given directly is not covered."
+  "note": "Bandwidth powers 0.5, 0.65 and 0.8 on two ARFIMA series of 500 observations. One convention differs from R: fdGPH divides the residual sum of squares of the log-periodogram regression by m - 1, StatsPAI and gphudak by m - 2; the test rescales by sqrt((m - 2)/(m - 1)) and matches fdGPH's sd.reg to 1e-10. gphudak's r(nord) is one more than the number of ordinates in the regression. Options compared on 2026-12-24: m= given directly equals fdGPH at the bandwidth power that gives the same m."
  },
  "arfima": {
   "status": "aligned",
@@ -168,7 +174,7 @@
    "longmemo": "1.1.4",
    "Stata": "18 MP (born 07 Jun 2023)"
   },
-  "tolerance": "exact ML: log likelihood 1e-8 relative, estimates 2e-6 absolute (observed 1.6e-7), standard errors 5e-5 relative (observed 9e-6); 5e-4 with a regressor and 1e-2 on the AR / MA / d standard errors of ARFIMA(1,d,1). Whittle: estimates 1e-4 absolute, standard errors 1e-2 relative",
+  "tolerance": "exact ML against Stata: log likelihood 1e-8 relative, estimates 1e-6, standard errors 1e-6 against Stata's own likelihood differenced with extrapolation (2.5e-6 on the constant near d = 0.5); against its e(V) 5e-5, and 1e-2 along the ridge of ARFIMA(1,d,1). Whittle: estimates and standard errors 1e-7 at the minimum of longmemo's criterion with the integral refined; standard errors as printed by WhittleEst 1e-2",
   "sides": [
    "py",
    "R",
@@ -180,7 +186,7 @@
    "tests/reference_parity/_fixtures/ts1_Stata.csv",
    "tests/reference_parity/_fixtures/ts1_R.json"
   ],
-  "note": "Stata run with tolerance(1e-10) on ts1_fd.csv: ARFIMA(1,d,0), (0,d,1), (0,d,0) with and without constant, with a time regressor, and (1,d,1). Both sides maximise the same likelihood and differentiate it numerically, so standard errors agree to 1e-5, not 1e-6: hence aligned. In the ARFIMA(1,d,1) case the MA coefficient is -0.003, the AR and MA polynomials nearly cancel, and the two numerical Hessians differ by 0.2% (ar) and 0.7% (ma) along that ridge while the maximised likelihood agrees to 1e-10. Whittle: longmemo's optim stops about 1e-5 from the minimum of the criterion and integrates the asymptotic covariance numerically (0.5% from the closed form sqrt(6/(pi^2 n)) that StatsPAI returns for fractional noise). Stata's mpl method is not implemented."
+  "note": "Stata run with tolerance(1e-10) on ts1_fd.csv: ARFIMA(1,d,0), (0,d,1), (0,d,0) with and without constant, with a time regressor, and (1,d,1). Both sides maximise the same likelihood. Stata's e(V) is built from differenced scores and is 1e-5 off: hence aligned. In the ARFIMA(1,d,1) case the MA coefficient is -0.003, the AR and MA polynomials nearly cancel, and Stata's e(V) is off by 0.2% (ar) and 0.7% (ma) along that ridge while its likelihood, differenced with extrapolation, gives our standard errors to 5e-7. Whittle: longmemo's optim stops about 1e-5 from the minimum of the criterion and integrates the asymptotic covariance numerically (0.5% from the closed form sqrt(6/(pi^2 n)) that StatsPAI returns for fractional noise). Stata's mpl method is not implemented."
  },
  "acd": {
   "status": "aligned",
@@ -189,7 +195,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "ACDm": "1.1.0"
   },
-  "tolerance": "log likelihood 1e-5 absolute and not below ACDm's; estimates within 1% of a standard error (observed 0.25%); standard errors 3e-3 relative (observed 1.3e-3)",
+  "tolerance": "at the maximum of ACDm's own likelihood: estimates 1e-9 relative, standard errors 3e-7. As returned by acdFit: estimates within 1% of a standard error (observed 0.25%), standard errors 3e-3 relative (observed 1.3e-3)",
   "sides": [
    "py",
    "R"
@@ -197,9 +203,12 @@
   "test": [
    "tests/reference_parity/test_ts1_dynamic_parity.py",
    "tests/reference_parity/test_book_dec05r2_ts_garch_parity.py",
-   "tests/reference_parity/_fixtures/ts1_R.json"
+   "tests/reference_parity/_fixtures/ts1_R.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "presample='acdm' on the committed ts1_dur.csv (1500 durations). acdFit's Nelder-Mead stops short of the maximum: restarted eight times from its own estimates its likelihood rises by 4e-6 and is still 2e-6 (exponential) and 6e-6 (Weibull) below StatsPAI's, which is why estimates are compared in units of a standard error and the grade is aligned. Standard errors are inverse Hessians at the two stopping points. ACDm's 'robustSE' is not compared (it is smaller than its own Hessian-based standard error). The default presample='tsay', the generalised gamma and order (1,2) are compared with Tsay's acd.r in the second test file, from constants recorded when that file was written (the script is not a package and is not rerun here). Burr and the generalised gamma of ACDm are not covered."
+  "note": "presample='acdm' on the committed ts1_dur.csv (1500 durations). acdFit's Nelder-Mead stops short of the maximum: restarted eight times from its own estimates its likelihood rises by 4e-6 and is still 2e-6 (exponential) and 6e-6 (Weibull) below StatsPAI's, which is why estimates are compared in units of a standard error and the grade is aligned. Standard errors are inverse Hessians at the two stopping points. The default presample='tsay', the generalised gamma and order (1,2) are compared with Tsay's acd.r in the second test file, from constants recorded when that file was written (the script is not a package and is not rerun here). Options compared on 2026-12-24: Robust standard errors equal the sandwich of analytic scores and Hessian in R to 3e-7. ACDm's 'robustSE' is not that sandwich: it is about half the sandwich formed at the same estimates. The generalised gamma log likelihood at ACDm's estimates equals ACDm's to 1e-10. The Burr distribution is not offered here, so there is no number of ours to compare."
  },
  "multinomial_acm": {
   "status": "aligned",
@@ -210,7 +219,7 @@
    "numDeriv": "2016.8.1.1",
    "Stata": "18 MP (born 07 Jun 2023)"
   },
-  "tolerance": "two states: likelihood at five fixed points 1e-12 relative, maximised likelihood 1e-8 absolute, estimates 1e-6 relative (observed 6e-8), standard errors 1e-5 relative (observed 8e-7). mlogit: estimates 1e-6 relative (observed 1.8e-8), standard errors 1e-5 (observed 9.5e-7), log likelihood 1e-10",
+  "tolerance": "two states: likelihood at five fixed points 1e-12 relative, estimates 1e-6 relative (observed 6e-8), standard errors 2e-7. mlogit: estimates 1e-6 relative (observed 1.8e-8), standard errors 2e-7, log likelihood 1e-10",
   "sides": [
    "py",
    "R",
@@ -221,7 +230,7 @@
    "tests/reference_parity/_fixtures/ts1_R.json",
    "tests/reference_parity/_fixtures/ts1_Stata.csv"
   ],
-  "note": "No R or Stata package fits the Russell-Engle model with three or more states and dynamics, so the comparison covers its two boundary cases. With two states the model is glarma's binomial model with identity residuals (c = beta(1 - phi), a = theta + phi, b = phi). glarma's own Newton-Raphson does not converge on this series (its error is recorded in the fixture), so the R side maximises glarma's exported likelihood, glarmaBinomialIdentity, with optim and Newton steps on numDeriv derivatives and takes standard errors from numDeriv::hessian. Without dynamics the model is the multinomial logit, compared with Stata mlogit with one regressor. Standard errors on the StatsPAI side are numerical second derivatives, hence 1e-5 and the grade aligned. Not covered by a reference: three or more states with p or q above zero, memory='diagonal', vce='opg' and 'robust', forecasts; those rest on the known-truth tests in tests/test_count_and_random_coefficient_ts.py."
+  "note": "No R or Stata package fits the Russell-Engle model with three or more states and dynamics, so the comparison covers its two boundary cases. With two states the model is glarma's binomial model with identity residuals (c = beta(1 - phi), a = theta + phi, b = phi). glarma's own Newton-Raphson does not converge on this series (its error is recorded in the fixture), so the R side maximises glarma's exported likelihood, glarmaBinomialIdentity, with optim and Newton steps on numDeriv derivatives and takes standard errors from numDeriv::hessian. Without dynamics the model is the multinomial logit, compared with Stata mlogit with one regressor. Standard errors on the StatsPAI side are extrapolated second derivatives, good to 1e-7. Not covered by a reference: three or more states with p or q above zero, memory='diagonal', vce='opg' and 'robust', forecasts; those rest on the known-truth tests in tests/test_count_and_random_coefficient_ts.py."
  },
  "ardl": {
   "status": "bit-exact",
@@ -243,9 +252,12 @@
   "test": [
    "tests/reference_parity/test_ts1_dynamic_parity.py",
    "tests/reference_parity/_fixtures/ts1_R.json",
-   "tests/reference_parity/_fixtures/ts1_Stata.csv"
+   "tests/reference_parity/_fixtures/ts1_Stata.csv",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "AR(3), ADL(2,2,1) with lagged regressors only, ADL(2,1,2) with contemporaneous regressors, and a model with a linear trend, on the growth series built from the committed dynamic_modelling.csv. vce='hc1' equals Stata vce(robust) and sandwich HC1. vce='hac' equals sandwich::NeweyWest(prewhite = FALSE, adjust = FALSE); Stata newey multiplies that covariance by n/(n - k), and the test reproduces newey to 1e-10 after that factor. long_run() equals ARDL::multipliers(type = 'lr') and the LR block of Stata ardl, ec. Not compared with R or Stata: the lag search (lags='bic' / 'aic'), forecasts, poos and granger(); the first two are compared with statsmodels in tests/reference_parity/test_dynamic_modelling_parity.py. AIC and BIC are reported per observation and are not R's AIC()."
+  "note": "AR(3), ADL(2,2,1) with lagged regressors only, ADL(2,1,2) with contemporaneous regressors, and a model with a linear trend, on the growth series built from the committed dynamic_modelling.csv. vce='hc1' equals Stata vce(robust) and sandwich HC1. vce='hac' equals sandwich::NeweyWest(prewhite = FALSE, adjust = FALSE); Stata newey multiplies that covariance by n/(n - k), and the test reproduces newey to 1e-10 after that factor. long_run() equals ARDL::multipliers(type = 'lr') and the LR block of Stata ardl, ec. AIC and BIC are reported per observation and are not R's AIC(). Options compared on 2026-12-24: The lag search selects the orders of ARDL::auto_ardl and the whole grid of criteria is equal at 1e-9. granger() equals the Wald tests of R and Stata's test for each covariance. Dynamic forecasts equal Stata forecast solve. poos() is not compared."
  },
  "bds": {
   "status": "aligned",
@@ -276,7 +288,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "forecast": "9.0.2"
   },
-  "tolerance": "filter, likelihood, point forecasts and analytic prediction intervals at R's parameters 1e-9 relative; StatsPAI's own maximised likelihood not below R's; coefficients 2e-3 where the optimum is well determined",
+  "tolerance": "filter, likelihood, point forecasts and analytic prediction intervals at R's parameters 1e-9 relative; forecast's likelihood run to its maximum in R equals StatsPAI's to 1e-9 absolute, estimates 1e-6; not below what ets() itself returns",
   "sides": [
    "py",
    "R"
@@ -284,8 +296,11 @@
   "test": [
    "tests/reference_parity/test_forecasting_r_parity.py",
    "tests/reference_parity/_fixtures/forecasting_R.json",
-   "tests/reference_parity/_fixtures/forecasting_sp_ets.json"
+   "tests/reference_parity/_fixtures/forecasting_sp_ets.json",
+   "tests/reference_parity/test_parts_m2_ts_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_ts_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_ts_Stata.csv"
   ],
-  "note": "Existing comparison, credited in this round. The two programs do not return the same estimates: R's Nelder-Mead stops after 2000 steps, StatsPAI restarts its search, and its likelihood is at least R's on every fixture series. The parity claim is therefore on the likelihood function and everything computed from given parameters, which reproduce R to 1e-9 on additive, multiplicative, damped and seasonal models. forecast 9.0.2 misplaces gamma by one period in the prediction variance of ETS(A,N,A) and ETS(M,N,A); those two are checked against the textbook formula and a simulation instead (recorded in the test). Simulated prediction intervals, a series with missing values (R truncates it, StatsPAI carries the state forward) and boxcox= are not compared here."
+  "note": "Existing comparison, credited in this round. The two programs do not return the same estimates: R's Nelder-Mead stops after 2000 steps, StatsPAI restarts its search, and its likelihood is at least R's on every fixture series. The parity claim is therefore on the likelihood function and everything computed from given parameters, which reproduce R to 1e-9 on additive, multiplicative, damped and seasonal models. forecast 9.0.2 misplaces gamma by one period in the prediction variance of ETS(A,N,A) and ETS(M,N,A); those two are checked against the textbook formula and a simulation instead (recorded in the test). Simulated prediction intervals and a series with missing values (R truncates it, StatsPAI carries the state forward) are not compared here. Options compared on 2026-12-24: With boxcox= the transformed series, likelihood, forecasts and back-transformed intervals equal forecast's at its parameters to 1e-9 and our maximised likelihood is not below R's."
  }
 }

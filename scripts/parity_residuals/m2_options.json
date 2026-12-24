@@ -1,0 +1,972 @@
+[
+ {
+  "functions": [
+   "abc"
+  ],
+  "topic": "scale='sd'",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "scale='sd' replays the same rejection rule with standard-deviation scaling written out in R (abc::abc always scales by the mad).",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_abc_rejection_with_standard_deviation_scaling"
+ },
+ {
+  "functions": [
+   "bayes_conjugate"
+  ],
+  "topic": "log marginal likelihood, proper NIG prior, prob(), predictive()",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "The log marginal likelihood equals the product of one-step-ahead predictive densities from extraDistr; the proper normal-inverse-gamma prior, prob() and predictive() are compared with R's distribution functions at 1e-10.",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_conjugate_binomial_evidence_probabilities_and_predictive; tests/reference_parity/test_parts_m2_bayes_parity.py::test_conjugate_poisson_evidence_probabilities_and_predictive; tests/reference_parity/test_parts_m2_bayes_parity.py::test_conjugate_exponential_evidence_probabilities_and_predictive; tests/reference_parity/test_parts_m2_bayes_parity.py::test_conjugate_normal_known_sigma_evidence_and_predictive; tests/reference_parity/test_parts_m2_bayes_parity.py::test_conjugate_normal_unknown_variance_with_a_proper_prior"
+ },
+ {
+  "functions": [
+   "bayes_cox"
+  ],
+  "topic": "default baseline='partial': likelihood kernel",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "The kernel of the default baseline='partial' equals the partial log likelihood of survival::coxph (Breslow and Efron ties) at given coefficients.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_bayes_cox_kernel_is_the_coxph_partial_likelihood"
+ },
+ {
+  "functions": [
+   "bayes_method_comparison"
+  ],
+  "topic": "agreement()",
+  "kind": "within",
+  "worst": 1e-12,
+  "reason": "agreement() is compared at 1e-12 with the limits of agreement computed in R from the same draws.",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_limits_of_agreement_of_given_draws"
+ },
+ {
+  "functions": [
+   "bayes_quadrature"
+  ],
+  "topic": "three parameters, expect(), mode",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "With three parameters the evidence, means and sds agree to 1e-7 posterior sd with an adaptive integral in R left one-dimensional by the closed form of the coefficients, the mode to 1e-6 and expect() to 1e-7. Credible limits agree to 1e-5 sd: they interpolate between lattice nodes.",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_quadrature_in_three_parameters_expectations_and_mode"
+ },
+ {
+  "functions": [
+   "bayes_r2"
+  ],
+  "topic": "Poisson and negative binomial variance",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "rstanarm::bayes_R2 refuses count models; for Poisson and negative binomial fits the modelled variance is summed from dpois / dnbinom in R at the same draws and agrees to 1e-9.",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_bayes_r2_of_count_models"
+ },
+ {
+  "functions": [
+   "loo_predict"
+  ],
+  "topic": "what='linear', fitted-model path",
+  "kind": "within",
+  "worst": 1e-11,
+  "reason": "what='linear' and the path through a fitted model equal loo::E_loo at 1e-11, after a fix: draws tied with the tail cutoff were left out of the Pareto fit (k 0.0238 against 0.0410 on 300 draws with repeats).",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_loo_predict_through_the_fitted_model"
+ },
+ {
+  "functions": [
+   "ppc"
+  ],
+  "topic": "other likelihoods",
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Replicates of twelve likelihoods of sp.bayes_regress are checked against the exact probabilities of the likelihood computed in R (20,000 replicates, 4.5 Monte Carlo standard errors).",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_ppc_replicates_have_the_probabilities_of_the_likelihood"
+ },
+ {
+  "functions": [
+   "savage_dickey"
+  ],
+  "topic": "value != 0",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "value other than 0 equals bayesics on the outcome shifted by x times the value, at 1e-10.",
+  "evidence": "tests/reference_parity/test_parts_m2_bayes_parity.py::test_savage_dickey_at_a_value_other_than_zero"
+ },
+ {
+  "functions": [
+   "acd"
+  ],
+  "topic": "robust standard errors",
+  "kind": "reference_numerics",
+  "worst": 2.9e-07,
+  "reason": "Robust standard errors equal the sandwich of analytic scores and Hessian in R to 3e-7. ACDm's 'robustSE' is not that sandwich: it is about half the sandwich formed at the same estimates.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_acd_covariance_estimators_match_analytic_scores_in_r; tests/reference_parity/test_parts_m2_ts_parity.py::test_acdm_robust_errors_are_not_the_sandwich"
+ },
+ {
+  "functions": [
+   "acd"
+  ],
+  "topic": "Burr and generalised gamma distributions of ACDm",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "The generalised gamma log likelihood at ACDm's estimates equals ACDm's to 1e-10. The Burr distribution is not offered here, so there is no number of ours to compare.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_generalised_gamma_likelihood_is_acdm_s"
+ },
+ {
+  "functions": [
+   "acm"
+  ],
+  "topic": "standard errors",
+  "kind": "reference_numerics",
+  "worst": 1e-06,
+  "reason": "Standard errors equal the inverse Hessian computed in R at our estimates to 1e-6; those printed by NTS are the same formula at the point where its optimiser stops, short of the maximum.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_acm_standard_errors_match_the_hessian_in_r; tests/reference_parity/test_parts_m2_ts_parity.py::test_acm_standard_errors_printed_by_nts_are_those_of_its_stopping_point"
+ },
+ {
+  "functions": [
+   "ardl"
+  ],
+  "topic": "lag search lags='bic'/'aic'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The lag search selects the orders of ARDL::auto_ardl and the whole grid of criteria is equal at 1e-9.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_ardl_order_search_matches_auto_ardl"
+ },
+ {
+  "functions": [
+   "ardl"
+  ],
+  "topic": "granger()",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "granger() equals the Wald tests of R and Stata's test for each covariance.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_ardl_granger_matches_r_and_stata"
+ },
+ {
+  "functions": [
+   "ardl"
+  ],
+  "topic": "forecasts",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Dynamic forecasts equal Stata forecast solve. poos() is not compared.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_ardl_dynamic_forecasts_match_stata_forecast_solve"
+ },
+ {
+  "functions": [
+   "chow_test"
+  ],
+  "topic": "robust variants (vce='hc1')",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "vce='hc1' equals the Wald test with sandwich in R and Stata's test after regress, vce(robust).",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_chow_robust_matches_sandwich_and_stata"
+ },
+ {
+  "functions": [
+   "cointreg"
+  ],
+  "topic": "automatic bandwidth 'nw' of cointReg",
+  "kind": "convention",
+  "worst": 1e-08,
+  "reason": "The Newey-West automatic bandwidth equals R cointReg's under first_step_sample='all'; the default drops the first observation from the first-step residuals.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_cointreg_newey_west_bandwidth_matches_cointreg_r",
+  "switch": "first_step_sample='all'"
+ },
+ {
+  "functions": [
+   "cross_spectrum"
+  ],
+  "topic": "confidence bands of coherency and phase",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "The bands of coherency and phase equal the ones R draws (plot.spec.coherency, plot.spec.phase); R's phase band uses the 0.95 quantile of t, so it is the 90 percent band, alpha=0.10 here.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_cross_spectrum_bands_match_the_ones_r_draws",
+  "switch": "alpha=0.10 for the phase band"
+ },
+ {
+  "functions": [
+   "ets"
+  ],
+  "topic": "boxcox=",
+  "kind": "reference_numerics",
+  "worst": 1e-09,
+  "reason": "With boxcox= the transformed series, likelihood, forecasts and back-transformed intervals equal forecast's at its parameters to 1e-9 and our maximised likelihood is not below R's.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_ets_with_a_transformation_matches_forecast"
+ },
+ {
+  "functions": [
+   "forecast_accuracy"
+  ],
+  "topic": "Theil's U",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Theil's U, added in this round, equals forecast::accuracy.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_theil_u_matches_forecast_accuracy"
+ },
+ {
+  "functions": [
+   "forecast_accuracy"
+  ],
+  "topic": "interval scores",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The interval scores and the CRPS equal their definitions written out in R.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_interval_scores_match_their_definition_in_r"
+ },
+ {
+  "functions": [
+   "gph"
+  ],
+  "topic": "m= given directly",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "m= given directly equals fdGPH at the bandwidth power that gives the same m.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_gph_with_m_given_matches_fdgph"
+ },
+ {
+  "functions": [
+   "gvar"
+  ],
+  "topic": "impulse responses, FEVD, forecasts",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Generalised and orthogonal impulse responses, variance shares and forecasts equal the same matrices composed in R from the fitted system.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_gvar_responses_shares_and_forecasts_match_r"
+ },
+ {
+  "functions": [
+   "gvar"
+  ],
+  "topic": "weak_exogeneity()",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "weak_exogeneity() equals the F tests computed in R.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_gvar_responses_shares_and_forecasts_match_r"
+ },
+ {
+  "functions": [
+   "mfvar"
+  ],
+  "topic": "date alignment, mixed_irf",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "mixed_irf equals vars::irf on the stacked system, and the alignment by date (time stamps or periods) equals R's calendar.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_mixed_frequency_responses_match_vars_irf; tests/reference_parity/test_parts_m2_ts_parity.py::test_mixed_frequency_dates_match_r_calendar"
+ },
+ {
+  "functions": [
+   "midas"
+  ],
+  "topic": "exog=, intercept=False",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "exog= and intercept=False equal midasr at 1e-6 (observed 2e-8).",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_midas_with_a_plain_regressor_or_no_constant_matches_midasr"
+ },
+ {
+  "functions": [
+   "nnar"
+  ],
+  "topic": "combine='mean' given fixed networks",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "combine='mean' is the mean of nnet's predictions for the same networks. The simulated intervals are not compared.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_nnar_mean_combination_is_the_mean_of_nnet_predictions"
+ },
+ {
+  "functions": [
+   "reconcile"
+  ],
+  "topic": "bottom-up, top-down, middle-out",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Bottom-up, top-down and middle-out equal hts on the same base forecasts.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_single_level_reconciliation_matches_hts"
+ },
+ {
+  "functions": [
+   "reconcile"
+  ],
+  "topic": "standard deviations (sd=)",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The reconciled standard deviations equal sqrt(diag(S G W G' S')) in R for each method.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_reconciled_standard_deviations_match_r"
+ },
+ {
+  "functions": [
+   "reg_var_errors"
+  ],
+  "topic": "standard errors",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Standard errors, now from the exact Hessian, equal the inverse Hessian computed in R at the same estimates; REGts prints those of another approximation.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_reg_var_errors_standard_errors_match_the_hessian_in_r"
+ },
+ {
+  "functions": [
+   "rescaled_range_test"
+  ],
+  "topic": "printed statistic for q>0",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "StatsPAI uses all n by default; convention='stata' uses lomodrs' dates and gives its printed statistic for every q.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_rescaled_range_stata_convention_is_lomodrs",
+  "switch": "convention='stata'"
+ },
+ {
+  "functions": [
+   "star_test"
+  ],
+  "topic": "nested sequence, LM form",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The nested sequence and the LM form equal the auxiliary regressions by lm in R.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_star_test_nested_sequence_and_lm_form_match_lm"
+ },
+ {
+  "functions": [
+   "stvar"
+  ],
+  "topic": "impulse responses",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Linear impulse responses within a regime equal sstvars::linear_IRF.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_stvar_responses_match_sstvars_linear_irf"
+ },
+ {
+  "functions": [
+   "tar"
+  ],
+  "topic": "standard errors",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Standard errors equal the regime regressions by lm in R.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_tar_standard_errors_and_skeleton_match_r"
+ },
+ {
+  "functions": [
+   "tar"
+  ],
+  "topic": "skeleton, forecasts",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The skeleton equals TSA's. Forecasts are simulated on both sides and are not compared as numbers.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_tar_standard_errors_and_skeleton_match_r"
+ },
+ {
+  "functions": [
+   "tscv"
+  ],
+  "topic": "window=, other models",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "window= and a refitted autoregression equal forecast::tsCV with the same forecast function.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_tscv_rolling_window_matches_forecast"
+ },
+ {
+  "functions": [
+   "tvar"
+  ],
+  "topic": "external threshold variable (threshold_var=)",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "threshold_var= equals tsDyn's thVar on threshold, sum of squares and coefficients.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_tvar_with_an_outside_threshold_variable_matches_tsdyn"
+ },
+ {
+  "functions": [
+   "tvecm"
+  ],
+  "topic": "estimated beta",
+  "kind": "reference_numerics",
+  "worst": 1e-08,
+  "reason": "With beta estimated, our fit at tsDyn's grid point equals tsDyn's to 1e-8, and the pair we select has a lower sum of squares (918.48 against 925.92): tsDyn searches a coarser grid.",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_tvecm_with_estimated_beta_is_tsdyn_at_its_grid_point_and_better"
+ },
+ {
+  "functions": [
+   "ucm"
+  ],
+  "topic": "forecasts",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Dynamic forecasts and their root mean squared errors equal Stata's predict, dynamic() rmse().",
+  "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_ucm_dynamic_predictions_match_stata"
+ },
+ {
+  "functions": [
+   "aggte_from_influence"
+  ],
+  "topic": "balance_e, covariates",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "balance_e, covariates, repeated cross-sections and clusters above the unit equal did::aggte.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_influence_functions_and_aggregates_with_options"
+ },
+ {
+  "functions": [
+   "bartik"
+  ],
+  "topic": "leave-one-out instrument (used by default whenever regional_shocks= is given)",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The leave-one-out instrument, the default when regional_shocks= is given, equals the same construction in R followed by AER::ivreg with sandwich; the other rows use leave_one_out=False.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_bartik_leave_one_out_matches_ivreg"
+ },
+ {
+  "functions": [
+   "bidirectional_pci"
+  ],
+  "topic": "nonlinear='square' and 'both'",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "nonlinear='square' and 'both' equal ivreg with squared instruments and the sandwich of its estimating functions, with and without covariates.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_bidirectional_pci_squared_instruments"
+ },
+ {
+  "functions": [
+   "breakdown_frontier"
+  ],
+  "topic": "finite rybar and rybar=rxbar",
+  "kind": "reference_numerics",
+  "worst": 0.00021,
+  "reason": "Finite rybar and rybar = rxbar (rybar=, new) equal regsensitivity to 1e-6 at cbar = 0.5. At cbar = 1 two restrictions bind and its search stops inside the set (3e-5 in R, 2.1e-4 in Stata); our bounds are attained by covariance matrices that satisfy every restriction, found in the test without our formulas. At cbar = 0 its shortcut (.6887) disagrees with its own general routine at cbar = 1e-7 (.6941), which gives ours. Breakdown points agree to its bisection tolerance of 1e-4.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_breakdown_frontier_finite_rybar_matches_r; tests/reference_parity/test_parts_m2_te_parity.py::test_breakdown_frontier_reaches_further_than_the_reference_searches; tests/reference_parity/test_parts_m2_te_parity.py::test_breakdown_frontier_at_zero_correlation; tests/reference_parity/test_parts_m2_te_parity.py::test_breakdown_frontier_matches_stata_and_breakdown_points",
+  "switch": "rybar="
+ },
+ {
+  "functions": [
+   "cate_pretrend_test"
+  ],
+  "topic": "clusters that do not nest units",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "Clusters of several units equal fixest at 1e-6. Clusters that split a unit are refused when the forest is fitted, so there is no number of ours to compare.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_cate_pretrend_with_clusters_of_several_units"
+ },
+ {
+  "functions": [
+   "cohort_anchored_event_study"
+  ],
+  "topic": "CRAN package's cohort_fit(estimator='cs_nt')",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "The cohort coefficients of cohort_fit(estimator = 'cs_nt'), averaged with cohort-size weights, are the event-time estimates.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_cohort_anchored_event_study_averages_cohort_fit"
+ },
+ {
+  "functions": [
+   "design_robust_event_study"
+  ],
+  "topic": "default standard errors: extra factor n/(n-K) with no switch",
+  "kind": "convention",
+  "worst": 1e-08,
+  "reason": "parity='r' (or 'stata') applies fixest's default factor and t(G - 1), and equals the default output of feols (standard errors, p-values, limits) on all six settings.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_design_robust_parity_is_the_default_of_feols",
+  "switch": "parity='r'"
+ },
+ {
+  "functions": [
+   "did"
+  ],
+  "topic": "analytic SE of the same aggregations",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "The analytic standard errors equal did::aggte(bstrap = FALSE) through sp.aggte(bstrap=False) on the result, for the four aggregations; the note was stale.",
+  "evidence": "tests/reference_parity/test_cs_options_R_parity.py::test_aggregates_match_r"
+ },
+ {
+  "functions": [
+   "did_had"
+  ],
+  "topic": "trends_lin=True and dynamic=True",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "trends_lin=True and dynamic=True equal the R and Stata commands, after two fixes: the polynomial of dynamic=True ran on the cumulative dose (.6117 for .6077), and the first placebo of trends_lin=True was identically zero.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_did_had_with_a_dose_that_changes_matches_stata; tests/reference_parity/test_parts_m2_did_parity.py::test_did_had_kernels_trends_and_cumulative_dose_match_r"
+ },
+ {
+  "functions": [
+   "did_had"
+  ],
+  "topic": "kernels other than Epanechnikov",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Triangular, uniform and Gaussian kernels equal the R package.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_did_had_kernels_trends_and_cumulative_dose_match_r; tests/reference_parity/test_parts_m2_did_parity.py::test_did_had_with_a_dose_that_changes_matches_stata"
+ },
+ {
+  "functions": [
+   "dist_iv"
+  ],
+  "topic": "point estimates of the default method",
+  "kind": "convention",
+  "worst": 1e-12,
+  "reason": "The default method='unconditional' equals ivqte's unconditional estimator, with and without covariates, under convention='ivqte'.",
+  "evidence": "tests/reference_parity/test_beyond_average_late_ivqte_parity.py::test_ivqte_convention_reproduces_stata",
+  "switch": "convention='ivqte'"
+ },
+ {
+  "functions": [
+   "distributional_te"
+  ],
+  "topic": "method='cic'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "method='cic' equals qte::CiC and Stata cic, after a fix: two cells were swapped in the transformation of the control group's change.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_distributional_te_cic_matches_qte_and_stata"
+ },
+ {
+  "functions": [
+   "dml_diagnostics"
+  ],
+  "topic": "overlap table with the propensity supplied",
+  "kind": "within",
+  "worst": 1e-12,
+  "reason": "The propensity overlap table of the IRM branch equals base R's quantiles and shares for a given propensity.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_dml_overlap_table_of_a_given_propensity"
+ },
+ {
+  "functions": [
+   "forest_group_effects"
+  ],
+  "topic": "dyadic clustering, members=",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "Dyadic clustering and members= equal the double sum over pairs written out in R and dyadRobust. For the average over one member's own rows that variance is zero by construction; it is reported as missing (a rounding residue before).",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_forest_group_effects_dyadic_variance_and_member_groups"
+ },
+ {
+  "functions": [
+   "harvest_did"
+  ],
+  "topic": "default weighting='precision' headline and its SE",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The default weighting='precision' headline, its weights, standard error and pre-trend chi-squared equal the inverse-variance combination (weights held fixed) computed in R from did::att_gt's cells and influence functions.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_harvest_precision_headline_from_did_influence_functions"
+ },
+ {
+  "functions": [
+   "influence_functions"
+  ],
+  "topic": "covariates, repeated cross-sections, clustering",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "Covariates (dr, reg, ipw), repeated cross-sections and clusters above the unit equal did::att_gt; doubly robust repeated cross-sections with covariates need variance_convention='reference'.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_influence_functions_and_aggregates_with_options",
+  "switch": "variance_convention='reference' (repeated cross-sections, dr, covariates)"
+ },
+ {
+  "functions": [
+   "influence_functions"
+  ],
+  "topic": "csdid saverif() file",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The columns of Stata csdid's saverif() file are ATT(g, t) plus our entries.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_influence_functions_match_the_csdid_saverif_file"
+ },
+ {
+  "functions": [
+   "interference_test"
+  ],
+  "topic": "'anonymous', 'no_higher_order', other statistics",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "null='anonymous' and 'no_higher_order' and the statistics 'any_neighbor', 'weighted_share' and 'second_order_share' equal ri2 on enumerated assignments (p-values 1e-12).",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_interference_test_nulls_and_statistics"
+ },
+ {
+  "functions": [
+   "ipw"
+  ],
+  "topic": "sandwich standard error",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "The sandwich standard error (se_method='sandwich') equals Stata teffects ipw, also with weights and clusters.",
+  "evidence": "tests/reference_parity/test_teffects_design_stata_parity.py::test_ipw_sandwich_matches_teffects_ipw"
+ },
+ {
+  "functions": [
+   "ivmte_bounds"
+  ],
+  "topic": "PRTE target",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "target='prte' equals ivmte with the policy weights passed as custom target weights.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_ivmte_bounds_prte_is_ivmte_with_custom_weights"
+ },
+ {
+  "functions": [
+   "lingam"
+  ],
+  "topic": "coefficient matrix",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The coefficient matrix equals lm of each variable on its predecessors in R, raw and standardised; the package prunes that regression with an adaptive Lasso.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_lingam_coefficients_are_ols_on_the_predecessors"
+ },
+ {
+  "functions": [
+   "marginal_policy_effect"
+  ],
+  "topic": "several trajectories, categorical covariates",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Six trajectories with a categorical covariate are compared too: NeweyWest on the scores padded with zeros between trajectories cuts the lag products at their ends.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_marginal_policy_effect_over_trajectories_with_a_factor"
+ },
+ {
+  "functions": [
+   "match_distance"
+  ],
+  "topic": "ps= fitted inside",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "ps= fitted inside the call equals the distances built on glm's propensity.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_match_distance_with_a_propensity_fitted_inside"
+ },
+ {
+  "functions": [
+   "mediate_linear"
+  ],
+  "topic": "standard errors (default inference='robust'), one mediator",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "cmed and cmedR bootstrap their errors. With one mediator the robust standard errors equal Stata mediate, with and without the interaction.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_mediate_linear_errors_match_stata_mediate"
+ },
+ {
+  "functions": [
+   "mediate_linear"
+  ],
+  "topic": "standard errors, several mediators",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "With two mediators they equal Stata gmm on the stacked moments followed by nlcom.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_mediate_linear_two_mediators_match_stata_gmm"
+ },
+ {
+  "functions": [
+   "mte"
+  ],
+  "topic": "covariates",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "With a covariate (mtefe imposes additive separability, sp.mte interacts every polynomial term with it) the estimates equal least squares by arm in R on the same regressors. NOT covered: trimming, the bootstrap.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_mte_with_a_covariate_is_least_squares_by_arm"
+ },
+ {
+  "functions": [
+   "mte"
+  ],
+  "topic": "standard errors with covariates",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Its standard errors equal the sandwich of those regressions.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_mte_with_a_covariate_is_least_squares_by_arm"
+ },
+ {
+  "functions": [
+   "network_exposure"
+  ],
+  "topic": "design='complete', min_prob",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "design='complete' (probabilities by enumeration of the assignments) and min_prob equal the same estimates built on the package's exposure map.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_network_exposure_complete_design_and_probability_floor"
+ },
+ {
+  "functions": [
+   "partial_identification"
+  ],
+  "topic": "method='iv'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "method='iv' equals Stata imperfectiv, with and without controls, open sides included.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_partial_identification_iv_matches_imperfectiv"
+ },
+ {
+  "functions": [
+   "pretrends_test"
+  ],
+  "topic": "pre-trend test on a Callaway-Sant'Anna study",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "csdid's estat pretrend tests all pre-treatment ATT(g, t) of a Callaway-Sant'Anna study: that is model_info['pretrend_test'], compared with Stata and with did's Wald test.",
+  "evidence": "tests/reference_parity/test_cs_parity_switch.py::test_parity_r_matches_r_did; tests/reference_parity/test_cs_parity_switch.py::test_parity_stata_matches_csdid"
+ },
+ {
+  "functions": [
+   "pretrends_test"
+  ],
+  "topic": "joint Wald on the event-study leads",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The Wald test on the event-study leads equals the quadratic form of did::aggte's influence functions.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_pretrends_wald_on_the_cs_event_study"
+ },
+ {
+  "functions": [
+   "ps_select"
+  ],
+  "topic": "LR statistics of refused candidates",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "The likelihood-ratio statistic of every candidate at every step, refused ones included, equals Stata lrtest.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_ps_select_likelihood_ratio_statistics_of_every_step"
+ },
+ {
+  "functions": [
+   "q_learning"
+  ],
+  "topic": "include_interactions=False",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "include_interactions=False equals qLearn with a constant contrast.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_q_learning_without_interactions_matches_dyntxregime"
+ },
+ {
+  "functions": [
+   "rdit"
+  ],
+  "topic": "seasonality=, datetime time columns",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Datetime columns and seasonality= equal lm with month or weekday dummies. The comparison found that the period at the cutoff was dropped without a donut (1.0603 for 1.1016). The automatic bandwidth is StatsPAI's own rule of thumb and has no reference.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_rdit_kernels_dates_and_seasons"
+ },
+ {
+  "functions": [
+   "rdit"
+  ],
+  "topic": "Epanechnikov and Gaussian kernels",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Epanechnikov and Gaussian kernels are compared as the others.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_rdit_kernels_dates_and_seasons"
+ },
+ {
+  "functions": [
+   "rdsummary"
+  ],
+  "topic": "clustered calls",
+  "kind": "reference_numerics",
+  "worst": 1e-06,
+  "reason": "Clustered calls equal rdrobust, rddensity, rdbwselect and RDHonest. With clusters that straddle the cutoff rdpower scales the variance by its own count; the test puts rdrobust's error into its formula and gets our power.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_rdsummary_clustered_and_fuzzy_match_rdrobust; tests/reference_parity/test_parts_m2_te_parity.py::test_rdsummary_power_uses_the_rdrobust_error; tests/reference_parity/test_parts_m2_te_parity.py::test_rdsummary_clustered_honest_interval"
+ },
+ {
+  "functions": [
+   "rdsummary"
+  ],
+  "topic": "fuzzy calls",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Fuzzy calls equal rdrobust(fuzzy=).",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_rdsummary_clustered_and_fuzzy_match_rdrobust"
+ },
+ {
+  "functions": [
+   "snaft"
+  ],
+  "topic": "covariates= (propensity fitted inside)",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "covariates= (propensity fitted inside) equals the program with glm's propensity.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_snaft_with_covariates_and_individual_horizons"
+ },
+ {
+  "functions": [
+   "snaft"
+  ],
+  "topic": "subject-specific censoring times",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "horizon= now takes a column of subject-specific censoring times and equals the program with them.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_snaft_with_covariates_and_individual_horizons"
+ },
+ {
+  "functions": [
+   "survival_tmle"
+  ],
+  "topic": "two event types",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "With two event types fluctuation='conditional' uses survtmle's submodel. survtmle 1.1.3 multiplies its clever covariate twice by one minus the other types' hazards and then does not solve its own equation; without the extra factor it equals ours (estimates 5e-8, standard errors 1e-6).",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_survival_tmle_two_event_types",
+  "switch": "fluctuation='conditional'"
+ },
+ {
+  "functions": [
+   "synth_ttest"
+  ],
+  "topic": "penalization>0",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "penalization > 0 equals the ridge problem solved by quadprog::solve.QP, with the t test on top.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_synth_ttest_with_a_ridge_penalty"
+ },
+ {
+  "functions": [
+   "synthdid_placebo"
+  ],
+  "topic": "kind='unit' with method='sc'",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "kind='unit' with method='sc' equals sc_estimate with each control as the treated unit.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_synthdid_unit_placebo_for_sc"
+ },
+ {
+  "functions": [
+   "twfe_decomposition"
+  ],
+  "topic": "panels without a never-treated group",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Panels without a never-treated group are compared too.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_twfe_decomposition_without_a_never_treated_group"
+ },
+ {
+  "functions": [
+   "two_stage_interference"
+  ],
+  "topic": "SE of 'total', 'overall' effect, three saturations, pure-control groups",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "CADErand does not report the 'overall' effect or the standard error of 'total': those, three saturations and pure-control groups equal the group means and variances written out in R.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_two_stage_interference_every_effect_and_standard_error"
+ },
+ {
+  "functions": [
+   "twowayfeweights"
+  ],
+  "topic": "R package's fdTR path",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "type='fdTR' equals the R package as well.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_twowayfeweights_first_difference_matches_r"
+ },
+ {
+  "functions": [
+   "xtevent"
+  ],
+  "topic": "reghdfe with clustering, omitted endpoint",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "reghdfe with clustering is compared with and without omitted endpoints.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_xtevent_reghdfe_with_clusters_matches_stata"
+ },
+ {
+  "functions": [
+   "binscatter"
+  ],
+  "topic": "number of bins with mass points",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "With 60 to 400 distinct values in the regressor the number of bins equals R binsregselect's, after a fix: distinct values were not counted.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_binsreg_number_of_bins_with_mass_points"
+ },
+ {
+  "functions": [
+   "choo_siow"
+  ],
+  "topic": "SE of the saturated surplus",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The standard errors of the saturated surplus equal car::deltaMethod on the multinomial cell frequencies.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_choo_siow_saturated_surplus_standard_errors"
+ },
+ {
+  "functions": [
+   "prod_fn"
+  ],
+  "topic": "functional_form='translog'",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "functional_form='translog': prodest's estimate changes with the seed (labour .873 to .931), since its optimiser stays near its random start with a criterion above 1e-5; ours solves the same moments (criterion below 1e-25), and a descent from prodest's stopping point ends in a root that sp.prod_fn lists. boot_reps is not compared.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_prod_fn_translog_solves_the_moments_prodest_stops_short_of"
+ },
+ {
+  "functions": [
+   "cluster_staggered_rollout"
+  ],
+  "topic": "uneven periods, cohort treated at an unobserved period, unbalanced panels",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Unevenly spaced periods, a cohort first treated between two observed periods and panels with holes equal did::att_gt with allow_unbalanced_panel = TRUE.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_cluster_rollout_with_uneven_years_and_holes_matches_did"
+ },
+ {
+  "functions": [
+   "identify_transport"
+  ],
+  "topic": "several selection nodes, sets, latent confounders",
+  "kind": "within",
+  "worst": 0.0,
+  "reason": "150 further diagrams have two selection nodes, two outcomes or treatments, or latent confounders: the decisions are identical, after a fix (unobserved variables were allowed in the adjustment set, so some effects were declared transportable that are not).",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_identify_transport_with_several_nodes_sets_and_latent_confounders"
+ },
+ {
+  "functions": [
+   "ipcw"
+  ],
+  "topic": "default method='pooled_logistic'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The default method='pooled_logistic' equals the ratio of two pooled logits by glm, with and without stabilisation and truncation.",
+  "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_ipcw_pooled_logistic_is_two_logits"
+ },
+ {
+  "functions": [
+   "llm_annotator_correct"
+  ],
+  "topic": "classical delta SE",
+  "kind": "reference_numerics",
+  "worst": 6e-05,
+  "reason": "vce='classical' (new) is mecor's delta standard error to 1e-9 once mecor's one-sided numerical derivative (step 1e-4 on the calibration slope) is put back; with the exact derivative the gap is up to 6e-5.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_llm_annotator_classical_variance_is_mecor_delta",
+  "switch": "vce='classical'"
+ },
+ {
+  "functions": [
+   "ripley"
+  ],
+  "topic": "F function",
+  "kind": "stochastic",
+  "worst": 0.002,
+  "reason": "F is evaluated at random locations here and on pixels in spatstat: with 400,000 locations ours is within 4 standard errors of the exact area of the union of discs, spatstat within 2e-3 of it. The simulation envelopes and p-values are random and not compared.",
+  "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_ripley_f_converges_to_the_exact_empty_space_function"
+ },
+ {
+  "functions": [
+   "spatial_did"
+  ],
+  "topic": "p-values and intervals (normal here, t(G-1) in fixest)",
+  "kind": "convention",
+  "worst": 1e-08,
+  "reason": "parity='r' (or 'stata') applies fixest's default factor and t(G - 1): standard errors, p-values and limits equal feols' defaults. The default keeps the slopes-only factor and the normal distribution.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_spatial_did_parity_is_the_default_of_feols",
+  "switch": "parity='r'"
+ },
+ {
+  "functions": [
+   "spatial_did"
+  ],
+  "topic": "event-study path",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "The event-study path equals feols on the same dummies.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_spatial_did_event_study_matches_feols"
+ },
+ {
+  "functions": [
+   "spatial_did"
+  ],
+  "topic": "residual diagnostics",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The residual Moran statistic equals spdep::moran.",
+  "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_spatial_did_residual_moran_matches_spdep"
+ }
+]

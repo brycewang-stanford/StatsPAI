@@ -227,9 +227,9 @@ R side / Stata side). "Margin" is tolerance ÷ worst observed gap.
 
 | Module | Quantity | Tolerance | Grade | Observed gap (R / Stata) | Justification |
 |---|---|---:|:---:|---|---|
-| `07_scm` | `rel_est` | 1.0 | A (T4) | headline 0.0239 vs R; donor weights up to 1.78 vs R, 0.0072 vs Stata | Classical SCM on the Basque fixture (`abadie2003economic`; method `abadie2010synthetic`). The donor-weight solution is *not unique* under the ADH nested-V specification: multi-start diagnostics find multiple near-best weight classes, and R `Synth::synth` and Stata `synth` land on measurably different local optima. StatsPAI's native solver tracks Stata. Verdict is GAP (T4 reference-disagreement disclosure), not PASS; module `52_scm_unique` certifies exact recovery on an identified DGP. |
-| `13_causal_forest` | `rel_est` | 0.01 | B (T3) | 0.0026 / — | AIPW doubly robust ATE/ATT on both sides (`sp.causal_forest` vs `grf::causal_forest` + `average_treatment_effect`; `wager2018estimation`, `athey2019generalized`). The two forests cannot share RNG, so this row is one draw per engine; the T3 grade rests on refitting both engines under 50 seeds on fixed data (`tests/reference_parity/test_grf_seed_mc_equivalence.py`): their gap is below 0.1 sampling SE (TOST) at 500, 2,000 and 8,000 trees on this design and on a second fixture, and the two engines' seed-to-seed SDs agree within a factor of two (seeds spaced 1e5 apart; grf's consecutive seeds share most of their draws). (Before 1.31 the row was graded by dividing the single-draw gap by the combined *sampling* SE, which is not the forest's Monte Carlo error.) A multi-seed truth-recovery pytest guard backs it. Widened from 0.005 when the ATT row moved onto grf's own plug-in + Hajek-correction estimator: both sides now run the *same* estimator, so the residual is pure forest MC, and 0.005 left only 1.07× margin against machine-to-machine drift at the time. Since 1.31 (independent per-group seeds and per-nuisance random streams in the engine) the ATE row sits at 0.03% and the ATT row at 0.26%. Margin 3.9×. |
-| `13_causal_forest` | `rel_se` | 0.05 | B | 0.0068 / — | The AIPW *operator* is now pinned exactly — fed grf's own forest outputs, StatsPAI reproduces `grf::get_scores` elementwise to 2.3e-14 and grf's ATE/ATT estimate and `std.err` to 1e-15 (`tests/reference_parity/test_grf_aipw_operator_parity.py`) — so this budget covers forest RNG only, not an unresolved formula difference. Tightened from 0.50 to 0.25 after the ATT convention fix removed the historical 14.6% ATT row, and to 0.05 in 1.29 when the GRF engine brought the worst row to 0.63%. Since 1.31's seeding fix the ATE SE is 0.16% and the ATT SE 0.68% from grf's. Margin 7.3×. |
+| `07_scm` | `rel_est` | 1.0 | A (T4) | headline 0.0239 vs R; donor weights up to 1.78 vs R, 0.0072 vs Stata | Classical SCM on the Basque fixture (`abadie2003economic`; method `abadie2010synthetic`). The predictors are the fifteen pre-period outcomes, so the nested search has a single optimum, the equal-V fit. StatsPAI's native solver reaches it; Stata `synth` is 1e-6 above it in pre-period RMSE and R `Synth::synth` stops 0.2% above it, with measurably different donor weights (`tests/reference_parity/test_parts_c1_track_a_causes.py`). Verdict is GAP (T4 reference-disagreement disclosure), not PASS; module `52_scm_unique` certifies exact recovery on an identified DGP. |
+| `13_causal_forest` | `rel_est` | 0.01 | B (T3) | 0.0034 / — | AIPW doubly robust ATE/ATT on both sides (`sp.causal_forest` vs `grf::causal_forest` + `average_treatment_effect`; `wager2018estimation`, `athey2019generalized`). The two forests cannot share RNG, so this row is one draw per engine; the T3 grade rests on refitting both engines under 50 seeds on fixed data (`tests/reference_parity/test_grf_seed_mc_equivalence.py`): their gap is below 0.1 sampling SE (TOST) at 500, 2,000 and 8,000 trees on this design and on a second fixture, and the two engines' seed-to-seed SDs agree within a factor of two (seeds spaced 1e5 apart; grf's consecutive seeds share most of their draws). (Before 1.31 the row was graded by dividing the single-draw gap by the combined *sampling* SE, which is not the forest's Monte Carlo error.) A multi-seed truth-recovery pytest guard backs it. Widened from 0.005 when the ATT row moved onto grf's own plug-in + Hajek-correction estimator: both sides now run the *same* estimator, so the residual is pure forest MC, and 0.005 left only 1.07× margin against machine-to-machine drift at the time. Since 1.31 (independent per-group seeds and per-nuisance random streams in the engine) the ATE row sits at 0.08% and the ATT row at 0.34%. Margin 3.0×. |
+| `13_causal_forest` | `rel_se` | 0.025 | B | 0.0072 / — | The AIPW *operator* is now pinned exactly — fed grf's own forest outputs, StatsPAI reproduces `grf::get_scores` elementwise to 2.3e-14 and grf's ATE/ATT estimate and `std.err` to 1e-15 (`tests/reference_parity/test_grf_aipw_operator_parity.py`) — so this budget covers forest RNG only, not an unresolved formula difference. Tightened from 0.50 to 0.25 after the ATT convention fix removed the historical 14.6% ATT row, and to 0.05 in 1.29 when the GRF engine brought the worst row to 0.63%. Tightened to 0.025 on 2026-12-24: the ATE SE is 0.17% and the ATT SE 0.72% from grf's. Margin 3.5×. |
 
 Only the T3 forest and the T4 SCM remain in this table. On 2026-10-27
 `05_sunab`, `29_panel_sfa`, `30_oaxaca` and `36_mediation` left it: their
@@ -293,6 +293,24 @@ the new values against *all* joined SE rows on both reference sides
 - **`18_augsynth` / `19_gsynth` Stata bridges materialised** (see the
   sentinel table above); `STATA_SKIP_REASON` now lists four modules
   (13, 77, 79, 80). Stata-side reproducibility: 85/85 modules, zero drift.
+
+## Tightenings applied 2026-12-24
+
+Budgets brought to what the committed rows reach. No value was loosened.
+
+| Module | Quantity | Old | New | Observed worst gap | Basis |
+|---|---|---:|---:|---|---|
+| `13_causal_forest` | `rel_se` | 5e-2 | 2.5e-2 | 7.2e-3 | Forest Monte Carlo error only. |
+| `18_augsynth` | `rel_est` | 2e-5 | 1e-5 | 7.9e-6 (R) / 9.4e-13 (Stata) | OSQP's stopping tolerance in `augsynth::synth_qp`. |
+| `27_glmm_aghq` | `rel_est` | 5e-6 | 1e-6 | 1.7e-7 (R) / 9.8e-7 (Stata) | Undoes the loosening of 2026-09-22 below. |
+| `29_panel_sfa` | `rel_est` | 5e-6 | 1e-6 | 9.7e-7 on the slopes | `sigma_u` (1.3e-6) is a registered row: `frontier::sfa` stops there at a lower log-likelihood, and stays at StatsPAI's optimum when started from it. |
+| `37_ppmlhdfe` | `rel_se` | 2e-6 | 1e-6 | 4.6e-7 (R) / 1.3e-11 (Stata) | |
+| `64_zinb` | `rel_est` | 3e-6 | 1e-6 | 9.5e-7 (R) / 4.5e-11 (Stata) | |
+
+`26_glmm_logit` keeps `rel_est` 2e-4. Its R rows sit 1.7e-4 away because
+`lme4`'s inner penalised IRLS stops at `tolPwrss = 1e-7`; with `1e-13` and a
+tight optimiser `lme4` agrees with StatsPAI to 1e-7
+(`tests/reference_parity/test_parts_c1_track_a_causes.py`).
 
 ## Loosening applied 2026-09-22: `27_glmm_aghq` point estimate 1e-6 → 5e-6 (grade B)
 

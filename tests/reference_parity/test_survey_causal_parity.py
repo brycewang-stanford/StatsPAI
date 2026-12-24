@@ -47,6 +47,22 @@ import statspai as sp
 from statspai.core._sklearn_compat import logistic_regression
 from statspai.survey.linearization import design_df, design_vcov
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+#: against t with the design degrees of freedom, as Stata ``svy:`` prints
+#: (test_intervals_misc_parity.py); without a design, against the normal
+
+
+def _by_design(fit, *args, **kwargs):
+    design = kwargs.get("design")
+    return None if design is None else design_df(design)
+
+
+_limits = every_fit(
+    cox=_by_design, ipw=_by_design, aipw=_by_design, tmle=_by_design, dml=_by_design
+)
+
 _FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "survey_causal_R.json").read_text(encoding="utf-8"))
 RTOL = 1e-10

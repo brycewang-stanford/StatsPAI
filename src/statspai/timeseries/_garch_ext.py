@@ -28,10 +28,12 @@ import numpy as np
 from scipy.optimize import minimize
 
 from ..exceptions import MethodIncompatibility
+from . import _garch_complex as _gc
 from . import _garch_dists as _gd
 from . import _garch_numerics as _gn
 from . import _garch_pocket as _gp
 from . import _garch_restrict as _gr
+from . import _smooth_derivs as _sd
 from ._garch_exog import (
     VARIANCE_FLOOR,
     interior_maximum,
@@ -555,7 +557,9 @@ def fit_extended(
             if float(simplex.fun) < objective(r):
                 r = np.asarray(simplex.x, float)
             r = _gn.newton_polish(objective, raw, terms, r, r_scale)
-        return r
+        if model == "aparch" or model in KINKED:  # no smooth step to take
+            return r
+        return _sd.polish(objective, raw, terms, r, r_scale)
 
     free_set = set(int(i) for i in free)
 
@@ -628,7 +632,23 @@ def fit_extended(
         else:
             _gn.warn_kinked(kinked, stacklevel=3)
     scores = _gn.numeric_scores(terms, r_hat, r_scale)
-    H = _gn.numeric_hessian(raw, r_hat, r_scale, richardson=True)
+    numeric = model in KINKED and hessian == "numeric"
+    exact = None
+    if not numeric and _gc.supported(lay, presample, free_variance):
+        rough = np.diag(_gn.numeric_hessian(raw, r_hat, r_scale))
+        width = np.where(rough > 0, 1.0 / np.sqrt(np.abs(rough) + 1e-300), r_scale)
+        exact = _gc.derivatives(
+            theta, A, width, float(np.sum(ll_t)), y, lay, presample, in_mean,
+            held["m"], X, Z, eps,
+        )  # fmt: skip
+    if exact is not None:
+        scores, H = exact
+    elif model == "aparch" or numeric:
+        H = _gn.numeric_hessian(raw, r_hat, r_scale, richardson=True)
+    else:
+        if model == "gjr" or model in KINKED:
+            held["signs"] = np.where(eps < 0.0, -1.0, 1.0)
+        H = _sd.information(raw, r_hat, r_scale)
 
     se_vec = np.full(K, np.nan)
     V_theta: Optional[np.ndarray] = None

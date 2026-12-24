@@ -2,8 +2,11 @@
 
 ``_fixtures/_generate_xtkr_stata.do`` runs the command as a black box on
 ``panel_ec_data.csv``. Coefficients agree to 1e-9. The standard errors are
-``(X*' P_Z X*)^{-1}`` here; ``xtkr`` multiplies that matrix by one scalar
-near one, so its standard errors are checked up to that common factor.
+``(X*' P_Z X*)^{-1}`` here, the filtered errors having unit variance by
+construction. ``xtkr`` multiplies that matrix by one scalar near one, the mean
+square of the filtered second-step residuals over their sample variance about
+the mean: ``(e'e / n) / (sum (e - mean(e))^2 / (n - 1))``. With it every
+standard error agrees to 1e-9.
 """
 
 import pathlib
@@ -55,9 +58,29 @@ def test_against_xtkr(data, stata, name):
         # demeaned data: the constant is zero up to rounding
         assert abs(fit.params["Intercept"]) < 1e-12
     np.testing.assert_allclose(fit.params, ref["b"], rtol=1e-9, atol=1e-12)
-    ratio = ref["se"] / fit.std_errors
-    assert np.ptp(ratio) < 1e-9
-    assert 0.99 < ratio.iloc[0] < 1.01
+    e = _filtered_residuals(data, fit, **SPECS[name])
+    scalar = np.mean(e**2) / np.var(e, ddof=1)
+    np.testing.assert_allclose(fit.std_errors * np.sqrt(scalar), ref["se"], rtol=1e-9)
+
+
+def _filtered_residuals(data, fit, y, x, endog, time_demean=False, **_):
+    """Second-step residuals of the forward-filtered equation."""
+    d = data.sort_values(["id", "t"])
+    lag = d.groupby("id")
+    cols = {v: d[v] for v in ("y", "y1", "x1", "x2", "y2")}
+    cols["L.y"] = lag["y"].shift()
+    cols["D.y"] = d["y"] - cols["L.y"]
+    cols["LD.y"] = cols["L.y"] - lag["y"].shift(2)
+    cols["D.x1"] = d["x1"] - lag["x1"].shift()
+    omega = fit.model_info["omega"]
+    v = pd.DataFrame(cols)[d["t"].isin(omega.index).to_numpy()]
+    if time_demean:
+        v = v - v.groupby(d["t"]).transform("mean")
+    e = v[y] - sum(
+        b * (1.0 if name == "Intercept" else v[name]) for name, b in fit.params.items()
+    )
+    P = np.linalg.cholesky(np.linalg.inv(omega.to_numpy())).T
+    return (e.to_numpy().reshape(-1, len(omega)) @ P.T).ravel()
 
 
 def test_filter_and_second_step_by_hand(data):

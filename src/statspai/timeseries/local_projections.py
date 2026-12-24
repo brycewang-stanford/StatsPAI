@@ -111,6 +111,32 @@ class LocalProjectionsResult(ResultProtocolMixin):
             }
         )
 
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """One row per horizon (``term`` is ``h0``, ``h1``, ...) with the z
+        statistic, its normal p-value and the limits at ``conf_level``
+        (default: the level of the fit)."""
+        from ._lpx_common import response_table
+
+        alpha = self.alpha if conf_level is None else 1 - conf_level
+        terms = [f"h{int(h)}" for h in self.horizons]
+        return response_table(terms, self.irf, self.se, alpha)
+
+    @property
+    def pvalues(self) -> np.ndarray:
+        """Two-sided normal p-value of the response at each horizon."""
+        return self.tidy()["p_value"].to_numpy()
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Pointwise limits by horizon at level ``1 - alpha``."""
+        table = self.tidy(None if alpha is None else 1 - alpha)
+        return pd.DataFrame(
+            {
+                "lower": table["conf_low"].to_numpy(),
+                "upper": table["conf_high"].to_numpy(),
+            },
+            index=pd.Index(self.horizons, name="horizon"),
+        )
+
     def plot(self, ax: Any = None, **kwargs: Any) -> Any:
         import matplotlib.pyplot as plt
 

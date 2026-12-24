@@ -97,7 +97,7 @@ def _fit(name: str) -> Any:
         return sp.feols(f"yl ~ x1 + x2 | {fe}", d, vcov=vcov)
 
 
-def _hyp(fit: str, command: str) -> Dict[str, Any]:
+def _hyp(fit: str, command: str, **kw: Any) -> Dict[str, Any]:
     r = _fit(fit)
     x2 = "xe" if fit.startswith("iv_") else "x2"
     if command.startswith("test"):
@@ -121,7 +121,7 @@ def _hyp(fit: str, command: str) -> Dict[str, Any]:
         out = sp.nlcom(r, f"x1 / {x2}")
     else:
         alpha = 0.10 if command == "lincom90" else 0.05
-        out = sp.lincom(r, f"x1 - 2*{x2}", alpha=alpha)
+        out = sp.lincom(r, f"x1 - 2*{x2}", alpha=alpha, **kw)
     return {
         "b": out["estimate"],
         "se": out["se"],
@@ -155,11 +155,11 @@ _CONTRAST = {
 }
 
 
-def _table(fit: str, command: str) -> pd.DataFrame:
+def _table(fit: str, command: str, **kw: Any) -> pd.DataFrame:
     if command in _CONTRAST:
         out = sp.contrast(_fit(fit), _data(), "g", **_CONTRAST[command])
     else:
-        out = sp.margins(_fit(fit), _data(), **_MARGINS[command])
+        out = sp.margins(_fit(fit), _data(), **_MARGINS[command], **kw)
     out = out.set_index(out.columns[0])
     out.columns = COLS
     return out
@@ -174,18 +174,20 @@ def _term(stata: str, command: str) -> str:
     return stata
 
 
-def _compare(fit: str, command: str) -> List[Tuple[str, str, float, float, float]]:
+def _compare(
+    fit: str, command: str, **kw: Any
+) -> List[Tuple[str, str, float, float, float]]:
     """(term, column, ours, Stata's, relative gap) for every number."""
     ref = _ref()[(fit, command)]
     out = []
     if command in _CONTRAST or command in _MARGINS:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            table = _table(fit, command)
+            table = _table(fit, command, **kw)
         rows = [(r, table.loc[_term(r["term"], command)]) for _, r in ref.iterrows()]
         assert len(table) == len(rows)
     else:
-        rows = [(ref.iloc[0], _hyp(fit, command))]
+        rows = [(ref.iloc[0], _hyp(fit, command, **kw))]
     for want, got in rows:
         for col in COLS + ["df"]:
             if col not in got:
@@ -243,6 +245,8 @@ def test_margins_keeps_the_reference_distribution_of_the_fit(fit):
     ref = _ref()[(fit, "dydx_default")]
     np.testing.assert_allclose(ref["p"], 2 * stats.norm.sf(ref["stat"].abs()))
     assert max(r[4] for r in rows if r[1] == "p") > 1e-3
+    # crit_dist='normal' gives every number Stata prints
+    _assert_close(_compare(fit, "dydx_default", crit_dist="normal"))
 
 
 @pytest.mark.parametrize("fit", [f for f in FITS if f.startswith(_LINCOM_NK)])
@@ -255,7 +259,26 @@ def test_lincom_uses_the_degrees_of_freedom_of_test(fit):
     ours = _hyp(fit, "lincom")
     assert ours["p"] == pytest.approx(theirs["p"], rel=RTOL)
     assert ours["df"] == theirs["df"]
-    assert _ref()[(fit, "lincom")].iloc[0]["df"] > 200
+
+
+@pytest.mark.parametrize("command", ["lincom", "lincom90"])
+@pytest.mark.parametrize("fit", [f for f in FITS if f.startswith(_LINCOM_NK)])
+def test_lincom_residual_df_is_stata_lincom(fit, command):
+    """``crit_dist='residual'`` returns every number of Stata's ``lincom``."""
+    if (fit, command) not in _ref():
+        pytest.skip("not run in Stata")
+    _assert_close(_compare(fit, command, crit_dist="residual"))
+
+
+def test_lincom_reference_distribution_choices():
+    fit = _fit(next(f for f in FITS if f.startswith("reg_cr2")))
+    out = sp.lincom(fit, "x1", crit_dist="normal")
+    assert out["distribution"] == "z" and out["df"] is None
+    assert out["ci"][1] == pytest.approx(
+        out["estimate"] + stats.norm.ppf(0.975) * out["se"], rel=1e-12
+    )
+    with pytest.raises(sp.MethodIncompatibility, match="crit_dist"):
+        sp.lincom(fit, "x1", crit_dist="t")
 
 
 # --------------------------------------------------------------------------

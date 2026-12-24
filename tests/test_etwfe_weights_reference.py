@@ -67,6 +67,11 @@ import pytest
 import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
+from .reference_parity._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(etwfe=None, etwfe_emfx=None)
+
 _DIVORCE = (
     pathlib.Path(__file__).resolve().parent / "fixtures" / "divorce_no_fault_panel.csv"
 )
@@ -791,6 +796,29 @@ def test_se_reconstructs_stata_after_dof_factor(fits, rows, app, spec, stat):
     assert se * _stata_factor(fits[(app, cgl, wl)]) == pytest.approx(
         STATA_REF[app][spec][stat][1], rel=1e-9
     )
+
+
+@pytest.fixture(scope="module")
+def stata_rows(panels):
+    """The same fits with ``ssc='stata'``: (K, every emfx row)."""
+    out = {}
+    for app in CFG:
+        for cgl in CGROUP:
+            for wl in ("wt", "unw"):
+                fit = _fit(panels, app, cgl, wl == "wt", ssc="stata")
+                out[(app, cgl, wl)] = (fit.model_info["ssc"]["K"], _emfx_rows(fit))
+    return out
+
+
+@pytest.mark.parametrize("app,spec,stat", STATA_CASES)
+def test_ssc_stata_gives_jwdid_standard_errors(stata_rows, app, spec, stat):
+    """``ssc='stata'`` counts reghdfe's K: jwdid's SE, no factor left over."""
+    cgl, wl = _split(spec)
+    k, got = stata_rows[(app, cgl, wl)]
+    assert k == EXPECTED_K[(app, cgl)][1]
+    ref = STATA_REF[app][spec][stat]
+    assert got[stat][0] == pytest.approx(ref[0], rel=1e-9)
+    assert got[stat][1] == pytest.approx(ref[1], rel=1e-9)
 
 
 @pytest.mark.parametrize("app,cgl", PANEL_CASES)

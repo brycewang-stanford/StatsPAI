@@ -36,6 +36,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(cox=None, survreg=None)
+
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp
@@ -219,14 +224,30 @@ def test_streg_translation_refuses_what_it_cannot_carry(data):
 
 def test_streg_shared_frailty_is_translated(data):
     """Stata 18 ``streg x1 x2, dist(weibull) time shared(clust)`` (gamma
-    frailty assumed), log likelihood -1912.42. Stata stops about 1e-5 short of
-    the maximum, hence the tolerance."""
+    frailty assumed). By default Stata stops 1e-5 short of the maximum, 1e-8
+    lower in the log likelihood; with ``tolerance(1e-12) ltolerance(1e-14)
+    nrtolerance(1e-12)`` it gives our numbers."""
     res = sp.stata(
         "stset time, failure(event)\n" "streg x1 x2, dist(weibull) time shared(clust)",
         data=data,
     )
-    assert res.params["x1"] == pytest.approx(0.3585297, rel=2e-5)
-    assert res.params["x2"] == pytest.approx(-0.2581538, rel=2e-5)
-    assert res.params["_cons"] == pytest.approx(0.754469, rel=2e-5)
-    assert res.params["log(theta)"] == pytest.approx(-3.458899, rel=2e-5)
-    assert res.model_info["ll_log_time"] == pytest.approx(-1912.42, abs=5e-3)
+    names = ["x1", "x2", "_cons", "log(sigma)", "log(theta)"]
+    default = [
+        0.3585296963751403,
+        -0.2581537977093413,
+        0.7544690049164314,
+        -0.118585996026332,
+        -3.458898850768382,
+    ]
+    tight = [
+        0.3585313712831155,
+        -0.258156862154694,
+        0.7544712002812529,
+        -0.118588168476536,
+        -3.458908754724773,
+    ]
+    np.testing.assert_allclose(res.params[names], default, rtol=2e-5)
+    np.testing.assert_allclose(res.params[names], tight, rtol=1e-7)
+    ll = res.model_info["ll_log_time"]
+    assert ll == pytest.approx(-1912.4199835320005, rel=1e-12)
+    assert ll > -1912.4199835418553  # where the default stops

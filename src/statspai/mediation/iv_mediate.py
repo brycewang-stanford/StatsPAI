@@ -339,6 +339,7 @@ def iv_mediate(
     robust: bool = False,
     level: float = 0.95,
     equations: Optional[str] = None,
+    small: bool = False,
 ) -> IVMediateResult:
     """Total, direct and indirect effects with one instrument (``ivmediate``).
 
@@ -412,6 +413,15 @@ def iv_mediate(
            The default is ``"joint"``; it was ``"independent"``. Pass
            ``equations="independent"`` for the ``ivmediate`` standard
            error, interval and p-value of the indirect effect.
+    small : bool, default False
+        Finite-sample factors, equation by equation: ``n / (n - k)`` and with
+        ``cluster`` ``G / (G - 1) (n - 1) / (n - k)``, ``k`` the coefficients
+        of the equation including controls, constant and fixed effects.
+        These are the standard errors of R's ``ivreg`` (and ``sandwich``'s
+        HC1 / clustered covariance) and of Stata's ``ivregress, small``;
+        ``ivmediate`` applies none.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -485,6 +495,8 @@ def iv_mediate(
             f"equations must be 'independent' or 'joint', got {equations!r}.",
             recovery_hint="Use equations='independent' (ivmediate) or 'joint'.",
         )
+    if not isinstance(small, (bool, np.bool_)):
+        raise MethodIncompatibility(f"small must be True or False, got {small!r}.")
     if cluster is not None and robust:
         robust = False  # cluster-robust already covers heteroskedasticity
     covs: List[str] = list(covariates or [])
@@ -579,6 +591,19 @@ def iv_mediate(
     b2, V2 = _iv(mr, tr[:, None], z1, codes)
     X3 = np.column_stack([tr, mr])
     b3, V3 = _iv(yr, X3, np.column_stack([zr, tr]), codes)
+    factor = np.ones(3)
+    if small:
+        dof = np.array([n - k_partial - 1, n - k_partial - 1, n - k_partial - 2])
+        if dof.min() <= 0:
+            raise DataInsufficient(
+                f"iv_mediate(small=True): {n} rows leave no degrees of freedom.",
+                recovery_hint="Use small=False or fewer controls.",
+            )
+        factor = n / dof
+        if cluster is not None:
+            g_ = int(n_clusters or n)
+            factor = factor * (n - 1) / n * g_ / (g_ - 1)
+        V1, V2, V3 = factor[0] * V1, factor[1] * V2, factor[2] * V3
     total, direct = float(b1[0]), float(b3[0])
     a, d = float(b2[0]), float(b3[1])
     indirect = a * d
@@ -586,6 +611,8 @@ def iv_mediate(
         # Full sandwich of the stacked system, then the delta method for
         # (total, direct, a * d) on (total, a, direct, d).
         V4 = _joint_vcov(yr, tr, mr, zr, b1, b2, b3, codes)
+        root = np.sqrt(factor[[0, 1, 2, 2]])
+        V4 = V4 * np.outer(root, root)
         J = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, d, 0.0, a]])
         vc = J @ V4 @ J.T
     else:
@@ -669,6 +696,7 @@ def iv_mediate(
             "absorb": absorb,
             "n_partialled": k_partial,
             "equations": equations,
+            "small": bool(small),
         },
         diagnostics={"n_dropped": n_dropped, "weak_instrument": sorted(weak)},
     )

@@ -525,7 +525,8 @@ NON_NUMERIC_CALLABLES: Dict[str, str] = {
 CROSS_LANGUAGE_STATUSES: Tuple[str, ...] = ("bit-exact", "aligned")
 
 #: The T2 rows whose canonical reference implementation is Python, not
-#: R or Stata (two when this was written; the list has grown since).
+#: R or Stata. Fifteen on 2026-12-24, when sixteen others gained an R or a
+#: Stata comparison and left the list.
 #:
 #: CLAUDE.md §5.1 says to follow the implementation the method's own authors
 #: maintain, and for these rows that implementation is a Python package --
@@ -537,9 +538,6 @@ CROSS_LANGUAGE_STATUSES: Tuple[str, ...] = ("bit-exact", "aligned")
 #: has neither an R nor a Python reference: its authors' code is Matlab, run
 #: under GNU Octave. It is pinned here for the same reason.
 PYTHON_REFERENCE_ROWS: Dict[str, str] = {
-    "metalearner": "econml.metalearners (SLearner / TLearner)",
-    "dml_sensitivity": "doubleml (Python) DoubleML.sensitivity_analysis",
-    "blp": "pyblp (Python; Conlon & Gortmaker) with identical Halton agent draws",
     "ips": "obp (Python; Open Bandit Pipeline) 0.5.7 InverseProbabilityWeighting",
     "snips": (
         "obp (Python; Open Bandit Pipeline) 0.5.7 "
@@ -547,29 +545,16 @@ PYTHON_REFERENCE_ROWS: Dict[str, str] = {
     ),
     "direct_method": "obp (Python; Open Bandit Pipeline) 0.5.7 DirectMethod",
     "doubly_robust": "obp (Python; Open Bandit Pipeline) 0.5.7 DoublyRobust",
-    "dml_did": "doubleml (Python) 0.11.3 DoubleMLDID / DoubleMLDIDCS",
-    "lingam": "lingam (Python) 1.13.0 DirectLiNGAM: causal order",
     "pcmci": "tigramite (Python) 5.2.10.1 PCMCI.run_pcmci with ParCorr",
     "notears": "notears (Python; Zheng et al.) notears_linear",
-    "predict_cate": "econml.metalearners 0.16.0 SLearner / TLearner / XLearner",
     "cate_gain_curve": "fklearn (Python) 4.3.0 effect_curves / effect_by_segment",
     "anm": "causal-learn (Python) 0.1.4.8 ANM",
-    "kci_test": "causal-learn (Python) 0.1.4.8 kci",
     "resit": "lingam (Python) 1.13.0 RESIT",
     "golem": "gcastle (Python) 1.0.4 GOLEM",
     "notears_mlp": "notears (Python; the authors' package) 3.0 notears_nonlinear",
     "fit_scm": "dowhy.gcm (Python) 0.14",
     "snet": "catenets (Python) 0.2.4 SNet",
-    "fv": "numpy-financial (Python) 1.0.0 fv",
-    "interest_rate": "numpy-financial (Python) 1.0.0 rate",
-    "ipmt": "numpy-financial (Python) 1.0.0 ipmt",
-    "irr": "numpy-financial (Python) 1.0.0 irr",
     "mirr": "numpy-financial (Python) 1.0.0 mirr",
-    "nper": "numpy-financial (Python) 1.0.0 nper",
-    "npv": "numpy-financial (Python) 1.0.0 npv",
-    "pmt": "numpy-financial (Python) 1.0.0 pmt",
-    "ppmt": "numpy-financial (Python) 1.0.0 ppmt",
-    "pv": "numpy-financial (Python) 1.0.0 pv",
     "semiparametric_bayes": (
         "Mueller and Norets's replication package (Matlab, Zenodo 18929290) "
         "under GNU Octave 11.3.0"

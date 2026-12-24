@@ -1,7 +1,7 @@
 {
  "study": "se_screen/causal/dose_qte",
  "flag_rule": "coverage outside the band, se_over_sd outside its band, or |bias_over_sd| above its limit; bands are stored per row",
- "statspai_version": "1.43.1",
+ "statspai_version": "1.61.0",
  "rows": [
   {
    "id": "qte.firpo.q75",
@@ -156,7 +156,7 @@
    "truth": 1.3372448750980408,
    "n_failed": 0,
    "first_error": "",
-   "seconds": 4.6,
+   "seconds": 6.9,
    "bands": {
     "coverage": [
      0.918,
@@ -174,20 +174,20 @@
    "prefix": {
     "draws": 20,
     "ok": 20,
-    "sum": 53.08047453534746
+    "sum": 53.072652264470776
    },
    "n_nonfinite": 0,
    "target": "population",
-   "mean_estimate": 1.33338,
-   "sd_estimate": 0.11429,
+   "mean_estimate": 1.3331,
+   "sd_estimate": 0.11436,
    "coverage": 0.94,
-   "mean_se": 0.11133,
-   "se_over_sd": 0.974,
-   "median_se_over_iqr_sd": 0.936,
-   "bias_over_sd": -0.034,
+   "mean_se": 0.11131,
+   "se_over_sd": 0.973,
+   "median_se_over_iqr_sd": 0.942,
+   "bias_over_sd": -0.036,
    "flag_reasons": [],
    "flagged": false,
-   "statspai_version": "1.43.1",
+   "statspai_version": "1.61.0",
    "mechanism": ""
   },
   {

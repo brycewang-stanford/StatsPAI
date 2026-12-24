@@ -328,6 +328,7 @@ def km_table_design(
     rows: np.ndarray,
     alpha: float,
     conf_type: str,
+    crit_dist: str = "t",
 ) -> pd.DataFrame:
     """Kaplan-Meier on a survey design: design-weighted curve, survey
     linearisation variance of ``S(t)`` (R ``survey::svyrecvar`` of the
@@ -337,10 +338,10 @@ def km_table_design(
     docstring); its PSU totals, accumulated in the same sweep as the
     infinitesimal jackknife, are placed on one row of their PSU and passed
     to the design variance over strata, PSUs and the fpc. ``t`` intervals
-    use the design degrees of freedom.
+    use the design degrees of freedom; ``crit_dist='normal'`` uses the
+    normal, as the limits of R ``survey::svykm``.
     """
-    from scipy import stats
-
+    from ..core._reference_dist import critical_value
     from ..survey.linearization import design_df, design_var_diag
 
     T = np.asarray(T, dtype=float)
@@ -357,7 +358,8 @@ def km_table_design(
     with np.errstate(divide="ignore", invalid="ignore"):
         var_log = np.where(surv > 0, var / surv**2, 0.0)
     se = np.sqrt(var)
-    crit = float(stats.t.ppf(1 - alpha / 2, design_df(design, rows)))
+    df = float("inf") if crit_dist == "normal" else float(design_df(design, rows))
+    crit = critical_value(alpha, df)
     ci_lo, ci_hi = _km_ci(surv, se, var_log, crit, conf_type)
     body = pd.DataFrame(
         {

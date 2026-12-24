@@ -50,10 +50,10 @@ def test_poisson_concomitant_matches_flexmix():
         ours = res.params[
             [f"y:{k}.Class#{t}" for t in ("_cons", "x1", "x2")]
         ].to_numpy()
-        np.testing.assert_allclose(ours, _coefs(comp), rtol=5e-6)
+        np.testing.assert_allclose(ours, _coefs(comp), rtol=1e-6)
     cons, slope = ref["concomitant"]["2"]
     np.testing.assert_allclose(
-        res.params[["2.Class:_cons", "2.Class:z"]].to_numpy(), [cons, slope], rtol=5e-6
+        res.params[["2.Class:_cons", "2.Class:z"]].to_numpy(), [cons, slope], rtol=1e-6
     )
 
 

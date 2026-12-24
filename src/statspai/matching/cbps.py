@@ -90,6 +90,7 @@ def cbps(
     seed: Optional[int] = None,
     add_intercept: bool = True,
     trim: float = 0.0,
+    weighting_point: Literal["scaled", "mle"] = "scaled",
 ) -> CausalResult:
     """Covariate-Balancing Propensity Score estimator (Imai-Ratkovic 2014).
 
@@ -133,6 +134,12 @@ def cbps(
         When positive, propensity scores are clipped to
         ``[trim, 1 - trim]`` before the weights are formed (units are not
         dropped). Scores are always kept inside ``[1e-6, 1 - 1e-6]``.
+    weighting_point : {'scaled', 'mle'}, default 'scaled'
+        Coefficients at which ``variant='over'`` evaluates the moment
+        covariance. ``'scaled'`` is R ``CBPS``'s rule, the logit estimate
+        times the best scale in ``[0.8, 1.1]``; ``'mle'`` is the logit
+        estimate itself, Stata's ``psweight cbpsoid``. Ignored for
+        ``variant='exact'``.
 
     Returns
     -------
@@ -187,6 +194,12 @@ def cbps(
                 "variant='over' (balance conditions plus the logit score)."
             ),
         )
+    if weighting_point not in ("scaled", "mle"):
+        raise MethodIncompatibility(
+            "cbps: weighting_point must be 'scaled' or 'mle'; got "
+            f"{weighting_point!r}",
+            recovery_hint="Pass weighting_point='scaled' or weighting_point='mle'.",
+        )
     covariates = list(covariates)
     missing = [c for c in [y, treat] + covariates if c not in data.columns]
     if missing:
@@ -213,7 +226,7 @@ def cbps(
     X, names = _design(frame, covariates, add_intercept)
     att = estimand == "ATT"
 
-    fit = _fit_cbps(X, T, att, variant)
+    fit = _fit_cbps(X, T, att, variant, weighting_point)
     if not fit["converged"]:
         warnings.warn(
             f"cbps: the {variant} CBPS fit did not converge; the "
@@ -239,7 +252,7 @@ def cbps(
     estimate = _hajek(Y, w1, w0)
     smd = {name: _std_mean_diff(X[:, j], T, w1, w0) for j, name in enumerate(names)}
 
-    boot = _bootstrap(Y, T, X, att, variant, trim, n_bootstrap, seed)
+    boot = _bootstrap(Y, T, X, att, variant, trim, n_bootstrap, seed, weighting_point)
     se = float(np.std(boot["draws"], ddof=1)) if len(boot["draws"]) >= 2 else np.nan
     if np.isfinite(se) and se > 0:
         z = sp_stats.norm.ppf(1 - alpha / 2)
@@ -597,7 +610,13 @@ def _solve_over(
     return best
 
 
-def _fit_cbps(X: np.ndarray, T: np.ndarray, att: bool, variant: str) -> Dict[str, Any]:
+def _fit_cbps(
+    X: np.ndarray,
+    T: np.ndarray,
+    att: bool,
+    variant: str,
+    weighting_point: str = "scaled",
+) -> Dict[str, Any]:
     """CBPS coefficients (original basis), objective and convergence."""
     std = _Standardiser(X)
     Z = std.Z
@@ -613,7 +632,7 @@ def _fit_cbps(X: np.ndarray, T: np.ndarray, att: bool, variant: str) -> Dict[str
             "converged": exact_ok,
             "scale": np.nan,
         }
-    scale = _two_step_scale(Z, T, att, gamma_mle)
+    scale = 1.0 if weighting_point == "mle" else _two_step_scale(Z, T, att, gamma_mle)
     starts = [scale * gamma_mle, gamma_mle]
     if exact_ok:
         starts.append(gamma_exact)
@@ -671,6 +690,7 @@ def _bootstrap(
     trim: float,
     n_bootstrap: int,
     seed: Optional[int],
+    weighting_point: str = "scaled",
 ) -> Dict[str, Any]:
     """Refit CBPS on ``n_bootstrap`` resamples of the rows.
 
@@ -700,7 +720,7 @@ def _bootstrap(
                 raise ValueError("rank deficient")
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                fit = _fit_cbps(Xb, Tb, att, variant)
+                fit = _fit_cbps(Xb, Tb, att, variant, weighting_point)
         except (ValueError, np.linalg.LinAlgError):
             retries += 1
             continue

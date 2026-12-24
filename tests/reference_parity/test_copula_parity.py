@@ -56,12 +56,7 @@ def test_pseudo_likelihood(ref, family):
     # correlation, more in the degrees of freedom
     tol = [1e-5, 2e-3] if family == "t" else 1e-5
     assert np.all(np.abs(fit.params - np.atleast_1d(want["est"])) < tol)
-    # Not the same variance estimator: ours is the sandwich with empirical
-    # scores and Hessian, R integrates under the fitted copula. Both are
-    # consistent; n = 250 leaves up to a fifth (Frank) between them, and
-    # tests/test_copulas.py checks ours by simulation
-    se = want["se"][0] if family == "t" else want["se"]
-    assert fit.se.iloc[0] == pytest.approx(se, rel=0.25)
+    # vce='model' has R's variance: test_model_variance_is_that_of_fitcopula
 
 
 @pytest.mark.parametrize("family", list(LAWS))
@@ -100,3 +95,74 @@ def test_mixture(ref):
     fit = copula_fit(np.array(case["u"]), ["clayton", "gumbel"], "ml")
     assert fit.loglik == pytest.approx(case["loglik"], abs=1e-7)
     np.testing.assert_allclose(fit.params, case["est"][:3], atol=1e-5)
+
+
+# --------------------------------------------------- the variances of fitCopula
+VAR = FIX.parent / "copula_variance_R.json"
+
+
+@pytest.fixture(scope="module")
+def var():
+    return json.loads(VAR.read_text(encoding="utf-8"))
+
+
+def _cases():
+    for dim, families in (
+        ("two", ("gaussian", "t", "clayton", "gumbel", "frank", "joe")),
+        ("three", ("gaussian", "clayton", "gumbel", "frank")),
+    ):
+        for family in families:
+            for method in ("mpl", "itau", "irho"):
+                yield dim, family, method
+
+
+@pytest.mark.parametrize("dim, family, method", list(_cases()))
+def test_model_variance_is_that_of_fitcopula(ref, var, dim, family, method):
+    want = var[dim][family].get(method)
+    if want is None:
+        # fitCopula has no such variance, or no such method
+        assert family in ("t", "joe") or (dim, method) == ("three", "irho")
+        return
+    if dim == "two":
+        x = ref["fits"][family]["x"]
+    else:
+        x = ref["tri"]["x"] if family == "gaussian" else var[dim][family]["x"]
+    fit = copula_fit(np.array(x), family, method, vce="model")
+    est, vcov = np.atleast_1d(want["est"]), np.atleast_2d(want["vcov"])
+    if family == "t":
+        assert np.isnan(fit.se["df"]) and vcov[1, 1] == "NA"
+        got, vcov = fit.vcov.to_numpy()[:1, :1], vcov[:1, :1].astype(float)
+    else:
+        got = fit.vcov.to_numpy()
+    scale = 1.0
+    if method == "itau" and family == "frank":
+        slope = var["frank_tau_slope"][dim]
+        assert slope["used"] / slope["derivative"] > 3  # R's own tau()
+        scale = (slope["used"] / slope["derivative"]) ** 2
+    if method == "irho" and family in ("clayton", "gumbel"):
+        # rho() of the package is an approximation; 12 times the integral of
+        # its own distribution function, less 3, is our Spearman's rho
+        rho = var["rho"][family]
+        assert abs(rho["rho"] / rho["integral"] - 1) > 5e-4
+        from statspai.copulas.fit import _rho_of
+
+        assert _rho_of(family, float(est[0])) == pytest.approx(
+            rho["integral"], rel=1e-8
+        )
+        x = np.array(x)
+        U = np.argsort(np.argsort(x, axis=0), axis=0)
+        assert _rho_of(family, float(fit.params.iloc[0])) == pytest.approx(
+            np.corrcoef(U, rowvar=False)[0, 1], rel=1e-9
+        )
+        # the same influence values: the variance of the coefficient itself
+        ours = got * _slope_rho(family, float(fit.params.iloc[0])) ** 2
+        np.testing.assert_allclose(ours, vcov * rho["slope"] ** 2, rtol=1e-6)
+        return
+    np.testing.assert_allclose(fit.params, est, rtol=1e-6, atol=1e-8)
+    np.testing.assert_allclose(got, vcov * scale, rtol=1e-6, atol=1e-10)
+
+
+def _slope_rho(family, theta):
+    from statspai.copulas.fit import _slope
+
+    return _slope(family, "irho", theta)

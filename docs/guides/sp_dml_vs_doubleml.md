@@ -109,7 +109,7 @@ estimate bit-for-bit** (so upgrading never moves a default result):
 | `normalize_ipw` | `irm`, `iivm` | **`False`**, `True` | `normalize_ipw=` |
 | `trimming_threshold` | `irm`, `iivm` | **`0.01`** | `trimming_threshold=` (rule `'truncate'`) |
 
-Each option is pinned against `doubleml-for-py` 0.11.3 in
+Each option is pinned against `doubleml-for-py` 0.11.5 in
 [`tests/external_parity/test_dml_python_parity.py`](https://github.com/brycewang-stanford/StatsPAI/blob/main/tests/external_parity/test_dml_python_parity.py),
 with same-seed agreement (the residual is fold-construction noise, the
 same source as the IRM/IIVM pins):
@@ -129,11 +129,11 @@ Two implementation notes worth stating for an auditor:
   nuisance — no extra learner. Unlike partialling-out it is *not*
   fold-invariant, hence the ≈ 0.011 fold gap rather than machine
   precision.
-- **`normalize_ipw`** mirrors DoubleML's `_normalize_ipw` exactly,
-  including the (initially surprising) detail that DoubleML's **IIVM**
-  self-normalizes using the *treatment* `D` as the indicator — not the
-  instrument `Z` — even though the propensity being normalized is
-  `m̂ = P(Z=1|X)`. StatsPAI reproduces that convention for parity.
+- **`normalize_ipw`** normalizes the inverse-propensity weights within the
+  arms whose propensity is fitted: the treatment `D` for the IRM, the
+  instrument `Z` for the **IIVM**. DoubleML 0.11.3 and earlier (and
+  StatsPAI through 1.61) used `D` for the IIVM too, which moved the LATE;
+  DoubleML corrected it, and StatsPAI follows.
 - **`score='ATTE'` with `sample_weight`** is rejected loudly: DoubleML's
   `weights` object is a GATE construct, not a survey weight, so the two
   are not silently combined.

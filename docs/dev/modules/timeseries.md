@@ -117,7 +117,7 @@
 - **自由度参数叫 `dof=`，不叫 `df=`**：`sp.copula`、`copula_fit`、`skew_t`、`skew_t_fit`、`robust_cov` 都是。`df` 在命名规范里是数据框的旧拼写。`params` 表里的行名仍是 `df`，和 `fit_distribution(dist="t")` 一致。
 - **`evir` / `fExtremes` 的 GPD-PWM 协方差**：非对角元的符号是 Hosking-Wallis 的 k = -xi 的符号，我们的是 xi 的，为负。模拟证实我们的方向，不要改成和 R 一样。
 - **`evd` 的轮廓似然区间**在网格上插值，误差约 1e-3；我们沿似然等高线求端点，测试直接对照约束似然的最大值。
-- **R `copula` 的 itau 标准误**：Frank 族报 .138，模拟是 .48，我们的是 .48。`mpl` 的标准误两边是不同的一致估计量（我们是经验三明治），只要求 25% 以内。Clayton 的 `mpl` 在 R 里要用 `optim.method="BFGS"`，默认方法停在低 0.1 的对数似然上。
+- **R `copula` 的 itau 标准误**：Frank 族报 .138，模拟是 .48，我们的是 .48。原因是 R 的 `dTau` 不是它自己 `tau()` 的导数。`mpl` 的标准误两边是不同的一致估计量（我们是经验三明治），`vce="model"` 切换到 R 的公式，对齐到 1e-6。R 的 `rho()` 对 Clayton / Gumbel 是近似值，`irho` 估计因此差在第三位。Clayton 的 `mpl` 在 R 里要用 `optim.method="BFGS"`，默认方法停在低 0.1 的对数似然上。
 - **历史法 ES**：我们正好平均最差的 alpha*T 期（边上的一期按比例计），各资产的贡献才能加总；PerformanceAnalytics 取分位点以外各期的平均，不可比，没有写成 parity。
 - **`modified` VaR 的除数**：`portfolio_risk` 默认 `ddof=0`，等于 R 对组合自身收益序列的 `VaR(method="modified")`；R 的分项版本用 T - 1，要写 `ddof=1`。Cornish-Fisher 分位数不单调时给警告。
 - **MVE** 用 D 最优设计求最小体积椭球，体积不大于 rrcov 的 `CovMve`（它的搜索不穷尽），所以不比数字。起点取马氏距离最大的点；改用主轴起点会失去仿射等变性。

@@ -13,7 +13,7 @@ and Chan), which was run as a black box.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar, Dict, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -64,13 +64,15 @@ class TARResult(CoefMixin):
         ..., and their least-squares standard errors given the threshold.
     sigma2 : dict
         Error variance of each regime, residual sum of squares over
-        residual degrees of freedom (TSA's ``rms1``, ``rms2``).
+        residual degrees of freedom (TSA's ``rms1``, ``rms2``); the common
+        one, twice, with ``error_variance='pooled'``.
     rss, n_regime : dict
         Residual sum of squares and observations of each regime.
     log_likelihood, aic, bic : float
         Gaussian, with a variance for each regime (``rss / n`` at the
-        maximum). ``aic`` and ``bic`` count the coefficients, the two
-        variances and, when it was estimated, the threshold.
+        maximum), or one with ``error_variance='pooled'``. ``aic`` and
+        ``bic`` count the coefficients, the variances and, when it was
+        estimated, the threshold.
     n_params, n_obs : int
     regime : pandas.Series
         ``'low'`` / ``'high'`` for each estimation period.
@@ -378,6 +380,7 @@ def tar(
     threshold_var: Any = None,
     constant: Union[bool, Tuple[bool, bool]] = True,
     trim: Union[float, Tuple[float, float]] = 0.1,
+    error_variance: Literal["regime", "pooled"] = "regime",
 ) -> TARResult:
     """Two-regime threshold autoregression (TAR, SETAR).
 
@@ -423,6 +426,13 @@ def tar(
         The search runs over the observed ``z`` between these quantiles;
         ``0.1`` is ``(0.1, 0.9)``. Each regime also keeps five residual
         degrees of freedom.
+    error_variance : {'regime', 'pooled'}, default 'regime'
+        ``'regime'``: each regime has its own error variance, as in R
+        ``TSA::tar``. ``'pooled'``: one variance, the total sum of squared
+        residuals over ``N`` less the number of coefficients, in the
+        standard errors, the likelihood and the simulations, as Stata
+        ``threshold`` reports; for ``method='cls'``, whose criterion assumes
+        it.
 
     Returns
     -------
@@ -468,6 +478,14 @@ def tar(
     [@cryer2008time], [@chan1993consistency], [@tong1980threshold]
     """
     check_choice(method, "method", "tar", ("maic", "cls"))
+    check_choice(error_variance, "error_variance", "tar", ("regime", "pooled"))
+    pooled = error_variance == "pooled"
+    if pooled and method != "cls":
+        raise MethodIncompatibility(
+            "tar: error_variance='pooled' needs method='cls'; the minimum AIC "
+            "criterion has one error variance per regime.",
+            recovery_hint="Pass method='cls'.",
+        )
     p = (check_int(p1, "p1", "tar"), check_int(p1 if p2 is None else p2, "p2", "tar"))
     const = constants(constant)
     trim_ab = check_trim(trim, "tar")
@@ -542,9 +560,18 @@ def tar(
     f2 = regime_fit(values, ~low, start, orders[1], const[1])
     N = n - start
     ll = -0.5 * N * (1.0 + np.log(2.0 * np.pi))
-    for f in (f1, f2):
-        ll -= 0.5 * f["n"] * np.log(f["rss"] / f["n"])
-    k = f1["b"].size + f2["b"].size + 2 + int(threshold is None)
+    n_coef = f1["b"].size + f2["b"].size
+    if pooled:
+        total = f1["rss"] + f2["rss"]
+        ll -= 0.5 * N * np.log(total / N)
+        common_s2 = float(total / (N - n_coef))
+        for f in (f1, f2):
+            f["se"] = f["se"] * np.sqrt(common_s2 / f["s2"])
+            f["s2"] = common_s2
+    else:
+        for f in (f1, f2):
+            ll -= 0.5 * f["n"] * np.log(f["rss"] / f["n"])
+    k = n_coef + (1 if pooled else 2) + int(threshold is None)
     labels = [f"low:{v}" for v in f1["names"]] + [f"high:{v}" for v in f2["names"]]
     fit, res, std = np.empty(N), np.empty(N), np.empty(N)
     for rows_, f in ((low, f1), (~low, f2)):

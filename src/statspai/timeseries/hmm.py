@@ -384,6 +384,7 @@ def _polish(
     from scipy import optimize
 
     from ._arima_helpers import near_stationary_point
+    from ._smooth_derivs import polish
 
     space = _Space(best, emission, tied)
 
@@ -409,12 +410,31 @@ def _polish(
         gain, u, start = start - float(res.fun), np.asarray(res.x), float(res.fun)
         if gain < 1e-13:
             break
-    par, P = space.unpack(u)
+    size = float(z.size)
+
+    def negative(v: np.ndarray) -> float:
+        return objective(v) * size
+
+    for _ in range(space.k + 1):
+        u = polish(
+            negative,
+            negative,
+            lambda v: np.array([-negative(v)]),
+            u,
+            np.full(u.size, 1e3),
+        )
+        par, P = space.unpack(u)
+        if tied:
+            break
+        # the likelihood is linear in the initial distribution: its maximum is
+        # at a single state, which EM only approaches
+        dens = emission.log_density(z, par)
+        by_state = [forward(dens, P, e)[0] for e in np.eye(space.k)]
+        vertex = np.eye(space.k)[int(np.argmax(by_state))]
+        if np.array_equal(vertex, space.delta):
+            break
+        space.delta = vertex
     delta = space.initial(P)
-    if not tied:  # the first state follows from the rest by one EM step
-        ll, alpha, scale, b = forward(emission.log_density(z, par), P, delta)
-        delta = backward(alpha, scale, b, P)[0][0]
-        space.delta = delta
     ll = forward(emission.log_density(z, par), P, delta)[0]
     flat = near_stationary_point(objective, u, 2e-6)
     return EMState(par, P, delta, ll, best.iterations, flat), space, u, flat
@@ -432,7 +452,7 @@ def _assemble(
     index: Optional[pd.Index],
     n_seen: int,
 ) -> HMMResult:
-    from ._garch_numerics import numeric_hessian
+    from ._smooth_derivs import information
 
     k = space.k
     shift, scale = units
@@ -441,8 +461,9 @@ def _assemble(
         par, P = space.unpack(v)
         return -float(forward(emission.log_density(z, par), P, space.initial(P))[0])
 
-    # steps of 1e-3 in coordinates of order one (the data are standardised)
-    H = numeric_hessian(negative, u, np.full(u.size, 1e3), richardson=True)
+    # first steps of 1e-3 in coordinates of order one (the data are
+    # standardised), then a fraction of the distance the curvature gives
+    H = information(negative, u, np.full(u.size, 1e3))
     step = 1e-5 * np.maximum(np.abs(u), 1.0)
     J = np.column_stack(
         [

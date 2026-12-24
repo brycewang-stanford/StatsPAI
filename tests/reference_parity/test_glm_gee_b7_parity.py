@@ -119,7 +119,7 @@ def test_canonical_negative_binomial_link():
     ref = _ref("nb_canonical")
     for name, stata in (("x1", "x1"), ("x2", "x2")):
         assert abs(fit.params[name] - ref.b[stata]) <= 1e-6
-        assert fit.std_errors[name] == pytest.approx(ref.se[stata], rel=1e-5)
+        assert fit.std_errors[name] == pytest.approx(ref.se[stata], rel=1e-6)
     assert fit.diagnostics["Log-Likelihood"] == pytest.approx(ref.b["ll"], abs=1e-7)
     # alpha given: Stata glm, family(nbinomial #) link(nbinomial)
     ref = _ref("nb_canonical_fixed")

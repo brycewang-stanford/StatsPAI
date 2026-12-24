@@ -6,7 +6,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "rdrobust": "4.1.3"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
@@ -24,7 +24,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "rdrobust": "4.1.3"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
@@ -42,7 +42,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "rdrobust": "4.1.3"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
@@ -81,16 +81,19 @@
    "RDHonest": "1.0.1.9000",
    "rdpower": "3.0"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
   ],
   "test": [
    "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
-   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "full=True on rd_closure.csv: estimate, density test (t and p), balance table, bandwidth table, honest interval (estimate, SE, limits, bandwidth, M), power, placebo table, selector table. The power section was wrong before this round (design-stage formula with variance 1; see the notes). Fuzzy and clustered calls are not covered."
+  "note": "full=True on rd_closure.csv: estimate, density test (t and p), balance table, bandwidth table, honest interval (estimate, SE, limits, bandwidth, M), power, placebo table, selector table. The power section was wrong before this round (design-stage formula with variance 1; see the notes). Options compared on 2026-12-24: Clustered calls equal rdrobust, rddensity, rdbwselect and RDHonest. With clusters that straddle the cutoff rdpower scales the variance by its own count; the test puts rdrobust's error into its formula and gets our power. Fuzzy calls equal rdrobust(fuzzy=)."
  },
  "rd_compare": {
   "status": "bit-exact",
@@ -100,7 +103,7 @@
    "rdrobust": "4.1.3",
    "RDHonest": "1.0.1.9000"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
@@ -118,7 +121,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "rdrobust": "4.1.3"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
@@ -154,7 +157,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "rdrobust": "4.1.3"
   },
-  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "tolerance": "1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error",
   "sides": [
    "py",
    "R"
@@ -225,9 +228,12 @@
   "test": [
    "tests/reference_parity/test_rd_closure_wls_parity.py",
    "tests/reference_parity/_fixtures/rd_closure_wls_R.json",
-   "tests/reference_parity/_fixtures/rdit_closure_Stata.json"
+   "tests/reference_parity/_fixtures/rdit_closure_Stata.json",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "Numeric time axis, 400 periods, AR(1) errors: triangular and uniform kernels, p = 1 and 2, a donut of 3, lag floor(4 (n/100)^(2/9)). Stata's newey carries n/(n-k), divided out in the test. With a donut newey counts lags in calendar time and StatsPAI / sandwich in rows (0.8% apart): that cell is compared with R only for the HAC error. Three defects were fixed to get here (numeric time read as nanosecond dates, HAC scores, cluster= ignored; see the notes). Not covered: datetime time columns, seasonality=, the automatic bandwidth (StatsPAI's own rule of thumb), Epanechnikov and Gaussian kernels. inference='ar1' has no reference implementation: its moments are checked by direct computation and its coverage by simulation (test_rdit_ar1_inference.py)."
+  "note": "Numeric time axis, 400 periods, AR(1) errors: triangular and uniform kernels, p = 1 and 2, a donut of 3, lag floor(4 (n/100)^(2/9)). Stata's newey carries n/(n-k), divided out in the test. With a donut newey counts lags in calendar time and StatsPAI / sandwich in rows (0.8% apart): that cell is compared with R only for the HAC error. Three defects were fixed to get here (numeric time read as nanosecond dates, HAC scores, cluster= ignored; see the notes). inference='ar1' has no reference implementation: its moments are checked by direct computation and its coverage by simulation (test_rdit_ar1_inference.py). Options compared on 2026-12-24: Datetime columns and seasonality= equal lm with month or weekday dummies. The comparison found that the period at the cutoff was dropped without a donut (1.0603 for 1.1016). The automatic bandwidth is StatsPAI's own rule of thumb and has no reference. Epanechnikov and Gaussian kernels are compared as the others."
  },
  "rd_lasso": {
   "status": "bit-exact",
@@ -357,7 +363,7 @@
   "reference_versions": {
    "optrdd": "1.0.2"
   },
-  "tolerance": "about three times the observed gaps: estimates differ by 0.2e-3 to 1.6e-3 (at most 0.008 SE), worst-case bias by 0.3%, sum of squared weights by 0.2%, weight correlation above 0.9998",
+  "tolerance": "against optrdd's output: estimate 5e-3 of a standard error or better (observed 1.1e-3 relative), worst-case bias 3.2e-3, sum of squared weights 1.7e-3 relative; solving optrdd's own grid programme exactly gives its estimate to 3.1e-6, bias to 1e-5 and weights to 1.4e-5, with an objective 1e-9 to 5e-9 below optrdd's",
   "sides": [
    "py",
    "R"
@@ -366,7 +372,7 @@
    "tests/reference_parity/test_rd_optimized_optrdd.py",
    "tests/reference_parity/_fixtures/rd_optimized_optrdd.json"
   ],
-  "note": "Existing test and fixture; only the promotion entry is new. Mechanism of the gap: the two discretise the same minimax programme differently (optrdd on a grid of the score, StatsPAI with a piecewise constant second derivative between support points). Continuous score at two curvature bounds and a discrete score, same bound and sigma^2 on both sides."
+  "note": "The gap is optrdd's grid: it restricts the second derivative to a grid of the score and stops its solver early, StatsPAI solves the programme on the data without a grid. Tests show that StatsPAI's solution of the grid programme is optrdd's, and that the exact criterion of optrdd's weights falls to StatsPAI's as its grid is refined. Continuous score at two curvature bounds and a discrete score, same bound and sigma^2 on both sides."
  },
  "bunching": {
   "status": "aligned",

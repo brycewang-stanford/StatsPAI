@@ -76,7 +76,10 @@ def xtrc(
         (``"xtrc"`` or ``"swamy"``), ``unit_coefs`` (one row per unit),
         ``chi2_constancy``, ``df_constancy`` and ``p_constancy`` (Swamy's
         test that all ``b_i`` are equal, Stata's "test of parameter
-        constancy", plm's ``summary(...)$chisq.test``), and ``resid``
+        constancy", plm's ``summary(...)$chisq.test``), ``unit_blp`` and
+        ``unit_blp_se`` (the best linear predictor of each unit's own
+        coefficients, which shrinks ``b_i`` towards ``beta``, and its
+        standard errors: Stata ``xtrc, betas``), and ``resid``
         (the unit OLS residuals, indexed like ``data``).
 
     Notes
@@ -199,9 +202,17 @@ def xtrc(
 
     p_c = float(stats.chi2.sf(chi2, df_c))
 
-    unit_coefs = pd.DataFrame(
-        B, index=pd.Index(design.unit_labels, name=id), columns=names
-    )
+    unit_index = pd.Index(design.unit_labels, name=id)
+    unit_coefs = pd.DataFrame(B, index=unit_index, columns=names)
+    blp, blp_se = np.full((N, k), np.nan), np.full((N, k), np.nan)
+    if np.linalg.matrix_rank(delta_hat) == k:
+        delta_inv = np.linalg.inv(delta_hat)
+        for i in range(N):
+            P = np.linalg.inv(delta_inv + Vinv[i])
+            own = P @ Vinv[i]  # the weight of the unit's own estimate
+            blp[i] = beta + own @ (Bfill[i] - beta)
+            var = cov + P @ Vinv[i] @ P.T - own @ cov @ own.T
+            blp_se[i] = np.sqrt(np.maximum(np.diag(var), 0.0))
     model_info: Dict[str, Any] = {
         "model_type": "Random coefficients (Swamy)",
         "method": "Swamy random-coefficients GLS",
@@ -210,6 +221,8 @@ def xtrc(
         "delta": pd.DataFrame(delta_hat, index=names, columns=names),
         "delta_used": delta_used,
         "unit_coefs": unit_coefs,
+        "unit_blp": pd.DataFrame(blp, index=unit_index, columns=names),
+        "unit_blp_se": pd.DataFrame(blp_se, index=unit_index, columns=names),
         "chi2_constancy": chi2,
         "df_constancy": df_c,
         "p_constancy": p_c,

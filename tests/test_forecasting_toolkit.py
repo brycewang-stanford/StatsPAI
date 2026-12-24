@@ -169,7 +169,7 @@ def test_simple_forecast_formulas_by_hand():
     fc = mean.forecast(2, level=95)
     assert fc["forecast"].tolist() == [y.mean()] * 2
     assert fc["upper_95"].iloc[0] == pytest.approx(
-        y.mean() + z * y.std(ddof=1) * np.sqrt(1 + 1 / T)
+        y.mean() + 2.3646242510102993 * y.std(ddof=1) * np.sqrt(1 + 1 / T)
     )
     naive = sp.simple_forecast(y, "naive")
     s = np.sqrt(np.sum(np.diff(y) ** 2) / (T - 1))

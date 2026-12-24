@@ -71,3 +71,24 @@ def test_location_scale_density(column, scale):
         scale_learner=scale,
     )
     np.testing.assert_allclose(fit.predict(DATA), DATA[column], atol=1e-4)
+
+
+@pytest.mark.parametrize(
+    "column, scaled", [("location", False), ("location_scale", True)]
+)
+def test_location_scale_density_on_sl3s_grid(column, scaled):
+    """The gap to sl3 is its evaluation of the kernel density: the errors are
+    ours, and R's ``density()`` (512 points) interpolated at them is sl3's
+    number."""
+    from statspai.core._binned_kde import binned_gaussian_kde
+
+    H = np.column_stack([np.ones(len(DATA)), DATA[["w1", "w2"]]])
+    error = A - H @ np.linalg.lstsq(H, A, rcond=None)[0]
+    sd = np.ones(len(A))
+    if scaled:
+        sd = np.sqrt(H @ np.linalg.lstsq(H, error**2, rcond=None)[0])
+    error = error / sd
+    points, values, _ = binned_gaussian_kde(error)
+    np.testing.assert_allclose(
+        np.interp(error, points, values) / sd, DATA[column], rtol=1e-9
+    )

@@ -161,22 +161,30 @@ def _overlap_frame(
 
 
 def _estimate(
-    pieces: List[Tuple[Any, pd.DataFrame, int]],
+    pieces: List[Tuple[Any, pd.DataFrame, np.ndarray]],
     which: str,
     orders: Optional[Tuple[int, int, int, int]] = None,
     se_scale: str = "panel",
+    n_panel: int = 0,
+    regression_adjustment: bool = False,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Period and pooled AS / WAS estimates with analytic standard errors.
 
     ``orders`` selects the doubly robust version (``None``: exact matching).
 
-    Each piece is ``(period, frame, n_units)`` with ``n_units`` the number
-    of units in the period's population: all units, less the switchers in
+    Each piece is ``(period, frame, population)`` with ``population`` the
+    units of the period's population: all units, less the switchers in
     the excluded direction when ``switchers=`` restricts them.
+
+    ``se_scale="sample"``: a population unit without a usable comparison in
+    the period contributes zero to the period's numerator and denominator.
+    The pooled variance sums the units' influences on the estimate itself,
+    so it does not depend on units outside a period's population.
     """
     rows: List[Dict[str, Any]] = []
     theta, weight, ifs = [], [], []
-    for period, p, n_units in pieces:
+    for period, p, population in pieces:
+        n_units = len(population)
         sw = (p["dD"] != 0).to_numpy()
         n_sw, n_st = int(sw.sum()), int((~sw).sum())
         row: Dict[str, Any] = {
@@ -198,29 +206,48 @@ def _estimate(
                 base.astype(float), dD, dY, which, orders
             )
         B = float(b.sum())
-        th = float(phi.sum() / B)
+        if regression_adjustment:
+            # the point estimate from the stayers' regression alone; the
+            # influence function keeps the reweighted stayers
+            th = float(phi[sw].sum() / B)
+        else:
+            th = float(phi.sum() / B)
         net = (phi - th * b) / B
-        psi = (n_units if se_scale == "panel" else len(p)) * net
-        se = float(np.sqrt(np.var(psi, ddof=1) / len(p))) if len(p) > 1 else np.nan
+        psi = n_units * net
+        se = np.nan
+        if len(p) > 1 and se_scale == "panel":
+            se = float(np.sqrt(np.var(psi, ddof=1) / len(p)))
+        elif len(p) > 1:
+            full = np.zeros(n_units)
+            full[: len(net)] = net
+            se = float(np.sqrt(np.var(full, ddof=1) * n_units))
         row.update(estimate=th, se=se)
         rows.append(row)
         theta.append(th)
         weight.append(B / n_units)
-        ifs.append((p["unit"].to_numpy(), psi, net, b, n_units))
+        ifs.append((p["unit"].to_numpy(), psi, net, b, population))
     if not theta:
         empty = {"period": np.nan, "estimate": np.nan, "se": np.nan}
         return rows, {**empty, "n_switchers": 0, "n_stayers": 0}
     TH, P = np.array(theta), np.array(weight)
     th_all = float((P * TH).sum() / P.sum())
     units, contrib = [], []
-    for j, (u, psi, net, b, n_pop) in enumerate(ifs):
-        units.append(u)
+    for j, (u, psi, net, b, population) in enumerate(ifs):
         if se_scale == "panel":
             c = P[j] * psi + (TH[j] - th_all) * (b - P[j])
+            units.append(u)
         else:
-            c = P[j] * net + (TH[j] - th_all) * (b - b.mean()) / n_pop
+            rest = population[~np.isin(population, u)]
+            zero = np.zeros(len(rest))
+            share = np.concatenate([b, zero]) - P[j]
+            c = P[j] * np.concatenate([net, zero])
+            c = c + (TH[j] - th_all) * share / len(population)
+            units.append(np.concatenate([u, rest]))
         contrib.append(c / P.sum())
     by_unit = pd.Series(np.concatenate(contrib)).groupby(np.concatenate(units)).sum()
+    if se_scale != "panel" and len(by_unit) < n_panel:
+        pad = pd.Series(np.zeros(n_panel - len(by_unit)))
+        by_unit = pd.concat([by_unit, pad], ignore_index=True)
     n_present = len(by_unit)
     scale = 1.0 / n_present if se_scale == "panel" else float(n_present)
     se_all = (
@@ -254,6 +281,7 @@ def did_multiplegt_stat(
     order: Union[int, Sequence[int]] = 1,
     extrapolate: bool = True,
     se_scale: Literal["panel", "sample"] = "panel",
+    estimation_method: Literal["dr", "ra"] = "dr",
 ) -> CausalResult:
     """Average slopes of a non-binary treatment with stayers (AS / WAS).
 
@@ -318,13 +346,31 @@ def did_multiplegt_stat(
         by the square root of the number of units *used*. The two numbers
         differ when units of a period are not used (missing rows, cells
         without stayers, every placebo), and the standard error is then too
-        large by the factor panel / used. ``'sample'`` uses the number of
-        units used in both places; its standard errors match the sampling
-        variation. Estimates are the same under both. (Stata's
-        ``noextrapolation`` already uses the second scale, and so does
-        ``extrapolate=False`` here.)
+        large by the factor panel / used. ``'sample'`` gives every unit of
+        the panel its influence on the estimate (zero in a period in which
+        it is not used); its standard errors match the sampling variation
+        and are those of the R package ``DIDmultiplegtSTAT``, except where
+        that package mixes the two scales: its placebo standard errors with
+        ``exact_match`` and its pooled ones with ``switchers`` or
+        ``noextrapolation``, which are too small. Estimates are the same
+        under both. (Stata's ``noextrapolation`` already uses the second
+        scale by period, and so does ``extrapolate=False`` here.)
 
         .. versionadded:: 1.53.0
+        .. versionchanged:: 1.62.0
+           ``'sample'`` divides by the population of the period instead of
+           the units used, and its pooled standard error counts the
+           sampling variation of the share of units used.
+    estimation_method : {'dr', 'ra'}, default 'dr'
+        With ``exact_match=False``. ``'dr'``: the switchers' outcome change
+        net of the stayers' regression, with the stayers' residuals
+        reweighted by the logits. ``'ra'``: the regression adjustment
+        alone, which is what the R package ``DIDmultiplegtSTAT`` always
+        reports for the AS and reports for the WAS under
+        ``estimation_method = "ra"``; the standard error still uses the
+        doubly robust influence function, as there.
+
+        .. versionadded:: 1.62.0
 
     Returns
     -------
@@ -427,6 +473,17 @@ def did_multiplegt_stat(
             "did_multiplegt_stat: se_scale must be 'panel' or 'sample'; "
             f"got {se_scale!r}."
         )
+    if estimation_method not in ("dr", "ra"):
+        raise MethodIncompatibility(
+            "did_multiplegt_stat: estimation_method must be 'dr' or 'ra'; "
+            f"got {estimation_method!r}."
+        )
+    if exact_match and estimation_method == "ra":
+        raise MethodIncompatibility(
+            "did_multiplegt_stat: estimation_method='ra' belongs to "
+            "exact_match=False; with exact matching there is no regression.",
+            recovery_hint="Pass exact_match=False, or drop estimation_method=.",
+        )
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
             "did_multiplegt_stat: alpha must lie strictly between 0 and 1."
@@ -453,20 +510,21 @@ def did_multiplegt_stat(
     # switchers in the excluded direction leave the period's population
     # (Stata's per-period number of units, which scales the variance and
     # the pooling weights)
-    opposite = np.zeros(len(periods), dtype=int)
+    all_units = wide_d.index.to_numpy()
+    population = [all_units] * len(periods)
     if switchers is not None:
         for k in range(1, len(periods)):
             step = wide_d.iloc[:, k] - wide_d.iloc[:, k - 1]
             # for "down" the units without a treatment change on record
             # leave it too (Stata counts a missing change as an increase)
             gone = (step < 0) if switchers == "up" else ~(step <= 0)
-            opposite[k] = int(gone.sum())
+            population[k] = all_units[~gone.to_numpy()]
 
     records: List[Dict[str, Any]] = []
     dropped: Dict[str, Dict[str, int]] = {}
     p_stay: List[float] = []
     for lag in range(placebo + 1):
-        pieces: List[Tuple[Any, pd.DataFrame, int]] = []
+        pieces: List[Tuple[Any, pd.DataFrame, np.ndarray]] = []
         d_sw = d_st = 0
         for k in range(1, len(periods)):
             frame = _pair_frame(wide_d, wide_y, k, lag)
@@ -478,12 +536,20 @@ def did_multiplegt_stat(
                 p, a, b_ = _overlap_frame(frame, switchers, extrapolate)
             d_sw += a
             d_st += b_
-            n_pop = n_units - opposite[k] if extrapolate or exact_match else len(p)
-            pieces.append((periods[k], p, n_pop))
+            whole = extrapolate or exact_match
+            pop = population[k] if whole else p["unit"].to_numpy()
+            pieces.append((periods[k], p, pop))
         key = "effect" if lag == 0 else f"placebo_{lag}"
         dropped[key] = {"switchers": d_sw, "stayers": d_st}
         for which in ests:
-            rows, pooled = _estimate(pieces, which, orders, se_scale)
+            rows, pooled = _estimate(
+                pieces,
+                which,
+                orders,
+                se_scale,
+                n_units,
+                estimation_method == "ra",
+            )
             p_stay += [r_["min_stayer_prob"] for r_ in rows if "min_stayer_prob" in r_]
             for level, rr in [("aggregate", pooled)] + [("period", r_) for r_ in rows]:
                 est, se = rr["estimate"], rr["se"]
@@ -555,6 +621,7 @@ def did_multiplegt_stat(
             "exact_match": bool(exact_match),
             "order": orders,
             "se_scale": se_scale,
+            "estimation_method": None if exact_match else estimation_method,
             "extrapolate": None if exact_match else bool(extrapolate),
             "min_stayer_prob": min(p_stay) if p_stay else None,
             "switchers": switchers,

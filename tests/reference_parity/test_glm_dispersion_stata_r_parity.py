@@ -32,6 +32,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(logit=None, probit=None, poisson=None, nbreg=None, glm=None)
+
 _DATA = pathlib.Path(__file__).parent / "_fixtures" / "glm_gamma_dispersion.csv"
 
 # (family, dispersion, Stata OIM se, R expected-information se), in the

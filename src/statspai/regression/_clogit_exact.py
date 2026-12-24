@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import List, Tuple
 
 import numpy as np
+from scipy.special import expit
 
 from ..exceptions import NumericalInstability
 
@@ -72,18 +73,35 @@ class ExactGroups:
         return ll, grad, info, scores
 
 
+def _tilt(xb: np.ndarray, k: int) -> float:
+    """``c`` with ``sum_i 1 / (1 + exp(c - xb_i))`` close to ``k``; any ``c``
+    gives the same likelihood, so a rough root will do."""
+    pad = float(np.log(len(xb)))
+    lo, hi = float(np.min(xb)) - pad, float(np.max(xb)) + pad
+    while hi - lo > 1e-3 * max(1.0, abs(lo), abs(hi)):
+        mid = 0.5 * (lo + hi)
+        if expit(xb - mid).sum() > k:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
 def _log_esp(
     X: np.ndarray, xb: np.ndarray, k: int, need_hessian: bool
 ) -> Tuple[float, np.ndarray, np.ndarray]:
     """``log e_k(exp(xb))`` with its gradient and Hessian in ``b``.
 
-    The terms are shifted by the largest ``xb`` and the running vectors
-    rescaled after every row, so neither large indices nor many subsets
-    overflow.
+    ``xb`` is shifted by the ``c`` that solves ``sum_i pi_i = k`` with
+    ``pi_i = 1 / (1 + exp(c - xb_i))`` and every row divided by
+    ``1 + w_i``. The running vector then holds the distribution of a sum of
+    independent Bernoulli(``pi_i``) draws, whose mean is ``k``: its ``k``-th
+    entry is of order ``1 / sqrt(n)`` or larger, so it neither overflows nor
+    underflows, however spread out the indices are.
     """
     n, p = X.shape
-    shift = float(np.max(xb))
-    w = np.exp(xb - shift)
+    shift = _tilt(xb, k)
+    w = np.exp(np.minimum(xb - shift, 700.0))
     B = np.zeros(k + 1)
     B[0] = 1.0
     D = np.zeros((k + 1, p))
@@ -105,7 +123,7 @@ def _log_esp(
             )
         D[1:] = D[1:] + wm * (Dp + Bp[:, None] * x[None, :])
         B[1:] = B[1:] + wm * Bp
-        top = float(np.max(B))
+        top = 1.0 + float(wm)
         B /= top
         D /= top
         if need_hessian:

@@ -3,14 +3,17 @@
   "status": "aligned",
   "reference": "R-INLA inla() with the same priors and strategy",
   "reference_versions": {"R": "4.5.2", "INLA": "25.10.19"},
-  "tolerance": "fixed-effect means within 0.003 to 0.01 posterior sd and sds within 1.5% to 3% (full laplace, four models); random-effect means and lower tails within 0.08 sd; hyperparameter summaries 0.6% relative; marginal likelihood 0.01 for a proper prior",
+  "tolerance": "fixed-effect means within 0.003 to 0.01 posterior sd and sds within 1.5% to 3% (full laplace, four models); random-effect means and lower tails within 0.08 sd; hyperparameter summaries 0.6% relative; marginal likelihood 1e-5 for a proper prior on equally fine grids; exact integral of a gaussian model 1e-6 as the grid is refined",
   "sides": ["py", "R"],
   "test": [
    "tests/reference_parity/test_inla_parity.py",
    "tests/reference_parity/_fixtures/inla_R.json",
-   "tests/reference_parity/_fixtures/_generate_inla.R"
+   "tests/reference_parity/_fixtures/_generate_inla.R",
+   "tests/reference_parity/test_parts_m2_inla_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_inla_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_inla_exact.json"
   ],
-  "note": "Both sides are approximations; where they differ, brute-force quadrature over the hyperparameters is the referee (same file), and sp.inla was the closer one for the intercept sd of the poisson iid model (0.15016 vs exact 0.15042, R-INLA 0.14837). R-INLA's marginal likelihood for intrinsic models counts constraints differently and is not compared."
+  "note": "Both sides are approximations; where they differ, brute-force quadrature over the hyperparameters is the referee (same file), and sp.inla was the closer one for the intercept sd of the poisson iid model (0.15016 vs exact 0.15042, R-INLA 0.14837). R-INLA's marginal likelihood for intrinsic models counts constraints differently and is not compared. Referee of 2026-12-24: Both programs approximate. At fixed hyperparameters the Gaussian approximation is the same (sds 5e-6, means 6e-6 sd, ratios of the marginal likelihood 1e-7; R-INLA's default adds 1e-4 to the diagonal of an intrinsic precision, set to 1e-8 for this). The gaps of 1 to 3 percent of an sd come after that, and an exact referee (importance sampling of the joint density with 4 x 2^15 Sobol points at each point of a hyperparameter grid, no Laplace step) sides with sp.inla in all four models: simplified Laplace means are 0.004 to 0.008 sd from the exact ones against 0.023 to 0.067 for R-INLA, full Laplace sds of the coefficients 0.04 to 0.2 percent against 0.5 to 1.4 percent. A finer and wider grid of R-INLA (dz = 0.15, diff.logdens = 15) does not move it; tolerance = 1e-8 makes its optimiser stop far from the mode."
  },
  "bayes_gam": {
   "status": "aligned",

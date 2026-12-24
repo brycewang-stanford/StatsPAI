@@ -32,6 +32,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit, residual, residual_or_normal
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(regress=residual, iv=residual_or_normal, ivreg=residual_or_normal)
+
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _RP = _ROOT / "tests" / "r_parity"
 CARD = pd.read_csv(pathlib.Path(__file__).parent / "_fixtures" / "iv_card.csv")

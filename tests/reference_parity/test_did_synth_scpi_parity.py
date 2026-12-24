@@ -285,10 +285,26 @@ def test_insample_per_draw_vs_ecos(nm):
     assert np.isfinite(ours).all() and np.isfinite(default).all()
     d_tight = np.abs(ours - tight)
     assert np.median(d_tight) <= 1e-6
-    assert d_tight.max() <= 2e-4
+    assert d_tight.max() <= 1e-4
     # default ECOS is further from the exact solution than ECOS at 1e-12
     assert np.median(np.abs(ours - default)) > np.median(d_tight)
     assert np.abs(ours - default).max() <= 1e-2
+
+
+@pytest.mark.parametrize("nm", list(CONSTR))
+def test_the_per_draw_gap_is_ecos_leaving_the_constraint_set(nm):
+    """Each value is a minimum (lower half) or maximum (upper half) over a
+    convex set. ECOS at 1e-12 is never inside our value by more than 1e-8
+    and is outside it by up to 9e-5: it stops at points that violate the
+    quadratic constraint by its tolerance, which the square-root shape of
+    the optimum magnifies. Without weight constraints the optimum has a
+    closed form (next test but one), and there ours is exact to 1e-9 while
+    ECOS shows the same outward gap."""
+    outward = _arr(R[nm]["scpi"]["vsig_tight"]) - _inference_on_R_weights(nm)["vsig"]
+    T1 = R["scdata"]["T1"]
+    outward[:, :T1] *= -1
+    assert outward.min() >= -1e-8
+    assert 1e-6 < outward.max() <= 1e-4
 
 
 @pytest.mark.parametrize("nm", list(CONSTR))

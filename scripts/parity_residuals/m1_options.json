@@ -1,0 +1,1026 @@
+[
+ {
+  "functions": [
+   "akm"
+  ],
+  "topic": "homoskedastic (Andrews et al.) correction",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Dense least squares in base R: plug-in moments minus sigma^2 times the traces.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_akm_with_time_effects_and_the_homoskedastic_correction"
+ },
+ {
+  "functions": [
+   "akm"
+  ],
+  "topic": "time effects",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Same dense design with period dummies: coefficients, standard errors and the three decompositions.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_akm_with_time_effects_and_the_homoskedastic_correction"
+ },
+ {
+  "functions": [
+   "causal_impact"
+  ],
+  "topic": "dynamic.regression",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "CausalImpact's dynamic regression (time-varying coefficients) is not implemented: a missing feature. nseasons is, see c1_options.json.",
+  "evidence": "tests/reference_parity/test_did_synth_misc_parity.py::test_causal_impact_n_seasons_warns_under_plugin"
+ },
+ {
+  "functions": [
+   "cortab"
+  ],
+  "topic": "unbalanced panels",
+  "kind": "within",
+  "worst": 1e-12,
+  "reason": "Equal to plm::cortab on an unbalanced panel.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_cortab_on_an_unbalanced_panel_matches_plm"
+ },
+ {
+  "functions": [
+   "mecloglog"
+  ],
+  "topic": "estimates and standard errors at the default (Laplace)",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata with intmethod(laplace): estimates, standard errors and log likelihood.",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_laplace_default_matches_stata"
+ },
+ {
+  "functions": [
+   "mepoisson"
+  ],
+  "topic": "estimates and standard errors at the default (Laplace)",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata with intmethod(laplace): estimates, standard errors and log likelihood.",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_laplace_default_matches_stata"
+ },
+ {
+  "functions": [
+   "meprobit"
+  ],
+  "topic": "estimates and standard errors at the default (Laplace)",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata with intmethod(laplace): estimates, standard errors and log likelihood.",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_laplace_default_matches_stata"
+ },
+ {
+  "functions": [
+   "meoprobit"
+  ],
+  "topic": "estimates and standard errors at the default (Laplace)",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "Stata's Laplace meoprobit stops 1e-5 from the maximum and prints standard errors 0.1-0.3% from the curvature of its own e(ll). Ours equals e(ll) at 85 points, and second differences of e(ll) give our standard errors.",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_meoprobit_laplace_standard_errors_are_the_curvature"
+ },
+ {
+  "functions": [
+   "mecloglog"
+  ],
+  "topic": "Stata's default integration (mean-variance adaptive, 7 points)",
+  "kind": "convention",
+  "worst": 2e-07,
+  "reason": "Another approximation of the same integral; the new rule gives Stata's estimates and standard errors at seven and at three points (one random intercept).",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_mean_variance_quadrature_matches_stata_default",
+  "switch": "intmethod='mvaghermite', nAGQ=7"
+ },
+ {
+  "functions": [
+   "meoprobit"
+  ],
+  "topic": "Stata's default integration (mean-variance adaptive, 7 points)",
+  "kind": "convention",
+  "worst": 2e-07,
+  "reason": "Another approximation of the same integral; the new rule gives Stata's estimates and standard errors at seven and at three points (one random intercept).",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_mean_variance_quadrature_matches_stata_default",
+  "switch": "intmethod='mvaghermite', nAGQ=7"
+ },
+ {
+  "functions": [
+   "mepoisson"
+  ],
+  "topic": "Stata's default integration (mean-variance adaptive, 7 points)",
+  "kind": "convention",
+  "worst": 2e-07,
+  "reason": "Another approximation of the same integral; the new rule gives Stata's estimates and standard errors at seven and at three points (one random intercept).",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_mean_variance_quadrature_matches_stata_default",
+  "switch": "intmethod='mvaghermite', nAGQ=7"
+ },
+ {
+  "functions": [
+   "meprobit"
+  ],
+  "topic": "Stata's default integration (mean-variance adaptive, 7 points)",
+  "kind": "convention",
+  "worst": 2e-07,
+  "reason": "Another approximation of the same integral; the new rule gives Stata's estimates and standard errors at seven and at three points (one random intercept).",
+  "evidence": "tests/reference_parity/test_parts_m1_me_parity.py::test_mean_variance_quadrature_matches_stata_default",
+  "switch": "intmethod='mvaghermite', nAGQ=7"
+ },
+ {
+  "functions": [
+   "panel_var"
+  ],
+  "topic": "impulse responses",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "New irf(): panelvar's oirf and girf after the forward orthogonal transformation. After first differences panelvar uses the variance of a difference of two innovations, so its responses are sqrt(2) times ours; pvarfeols keeps unit means in its residuals.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_panel_var_impulse_responses; tests/reference_parity/test_parts_m1_multi_parity.py::test_panel_var_fixed_effects_responses"
+ },
+ {
+  "functions": [
+   "panel_var"
+  ],
+  "topic": "stability",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Moduli of the companion eigenvalues equal panelvar::stability.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_panel_var_impulse_responses"
+ },
+ {
+  "functions": [
+   "xtrc"
+  ],
+  "topic": "group-specific best linear predictors",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "New output unit_blp: predictors and standard errors of xtrc, betas (observed 5e-15).",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_xtrc_unit_predictors_match_stata_betas"
+ },
+ {
+  "functions": [
+   "anova"
+  ],
+  "topic": "empty cells, type 3",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The hypotheses were wrong with an empty cell; now the type III estimable functions, equal to Stata in seven layouts.",
+  "evidence": "tests/reference_parity/test_parts_m1_anova_parity.py::test_empty_cells_match_stata"
+ },
+ {
+  "functions": [
+   "anova"
+  ],
+  "topic": "weights",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "F tests of the weighted fit equal R's.",
+  "evidence": "tests/test_book_dec05r2_postest.py::TestAnova::test_weights_match_r_f"
+ },
+ {
+  "functions": [
+   "dispersiontest"
+  ],
+  "topic": "fit with an offset",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Equal to AER after an offset.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_dispersiontest_after_an_offset_matches_aer"
+ },
+ {
+  "functions": [
+   "dispersiontest"
+  ],
+  "topic": "fit with weights",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "AER accepts a weighted fit and computes the unweighted statistic; ours refuses the fit.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_dispersiontest_refuses_weights_that_aer_ignores"
+ },
+ {
+  "functions": [
+   "fracpoly"
+  ],
+  "topic": "non-positive values (the shift)",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Shift, scale, powers and deviances of fp, scale.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_fracpoly_shift_of_a_nonpositive_variable_matches_stata"
+ },
+ {
+  "functions": [
+   "hetprobit"
+  ],
+  "topic": "Wald form of the test",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "New output het_test_wald, equal to waldhet.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_hetprobit_wald_test_matches_stata"
+ },
+ {
+  "functions": [
+   "hetregress"
+  ],
+  "topic": "Wald form of the maximum likelihood fit's test",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "New output het_test_wald, equal to waldhet.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_hetregress_wald_test_matches_stata"
+ },
+ {
+  "functions": [
+   "ivqreg"
+  ],
+  "topic": "standard errors",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The analytic covariance was missing. At Stata's own coefficients it equals e(V) of ivqregress iqr for seven kernels and four bandwidths.",
+  "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance; tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_bandwidths_of_the_analytic_covariance"
+ },
+ {
+  "functions": [
+   "ivqreg"
+  ],
+  "topic": "coefficients on the default grid",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "Stata reports the best point of a grid; ours is the root of the instrument's coefficient, which R quantreg gives as well. The old search could stop off the root and was fixed.",
+  "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_default_search_no_longer_stops_off_the_root; tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_small_sample_solves_the_equation_and_matches_stata"
+ },
+ {
+  "functions": [
+   "ivqreg"
+  ],
+  "topic": "several endogenous regressors",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "Root found in R on quantreg::rq; Stata's iqr takes one endogenous regressor.",
+  "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_two_endogenous_regressors_match_quantreg"
+ },
+ {
+  "functions": [
+   "mle"
+  ],
+  "topic": "user-supplied gradient",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata mlexp with derivative().",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_mle_with_a_supplied_gradient_matches_stata_mlexp"
+ },
+ {
+  "functions": [
+   "model_average"
+  ],
+  "topic": "sigma2_model other than the default",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Mallows weights by quadprog with the variance of another candidate.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_mallows_weights_with_another_variance_estimate"
+ },
+ {
+  "functions": [
+   "mprobit"
+  ],
+  "topic": "independent-errors model",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata mprobit.",
+  "evidence": "tests/reference_parity/test_hansen_methods_stata_parity.py::test_multinomial_probit_matches_stata_mprobit"
+ },
+ {
+  "functions": [
+   "rolling"
+  ],
+  "topic": "gaps, panels",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "By default windows are rows; with time= (and id=) they are periods, as after tsset / xtset.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_rolling_over_a_series_with_gaps_matches_stata; tests/reference_parity/test_parts_m1_misc_parity.py::test_rolling_within_panel_units_matches_stata",
+  "switch": "time=, id="
+ },
+ {
+  "functions": [
+   "rreg"
+  ],
+  "topic": "fit where the Cook's distance screen drops rows",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Same dropped row, coefficients and standard errors as Stata.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_rreg_with_rows_dropped_by_the_screen_matches_stata"
+ },
+ {
+  "functions": [
+   "shrinkage"
+  ],
+  "topic": "default penalty grid of the lasso",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "glmnet's lambda path with lambda.min.ratio = 1e-3.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_lasso_default_grid_is_the_glmnet_path"
+ },
+ {
+  "functions": [
+   "shrinkage"
+  ],
+  "topic": "default penalty grid of the ridge",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "A rule of our own, stated in the docstring; penalty= takes any grid, and results at given penalties are compared with glmnet.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_shrinkage_without_standardising_matches_glmnet_and_the_closed_form"
+ },
+ {
+  "functions": [
+   "shrinkage"
+  ],
+  "topic": "standardize=False",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "glmnet(standardize = FALSE) and the ridge's closed form.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_shrinkage_without_standardising_matches_glmnet_and_the_closed_form"
+ },
+ {
+  "functions": [
+   "sqreg"
+  ],
+  "topic": "default standard errors",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "They are those of Stata qreg at each quantile; the old note said Powell kernel. Stata's sqreg bootstraps.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_sqreg_default_standard_errors_match_stata_qreg"
+ },
+ {
+  "functions": [
+   "threshold"
+  ],
+  "topic": "absorb=",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Stata areg on every candidate threshold.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_threshold_absorb_matches_areg_on_every_candidate"
+ },
+ {
+  "functions": [
+   "attributable_risk"
+  ],
+  "topic": "interval of the PAF, prevalence fixed",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata punaf.",
+  "evidence": "tests/test_epi_scan_oct2026_measures.py::test_paf_and_interval_match_stata_punaf"
+ },
+ {
+  "functions": [
+   "attributable_risk"
+  ],
+  "topic": "interval of the PAF, exposure estimated (default)",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "Stata punaf with vce(unconditional) multiplies the variance by N / (N - 1); the default leaves the factor out.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_paf_interval_with_estimated_exposure_matches_stata_punaf",
+  "switch": "ddof=1"
+ },
+ {
+  "functions": [
+   "cohen_kappa"
+  ],
+  "topic": "standard error and interval",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "vcd::Kappa for no, linear and quadratic weights.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_kappa_standard_error_and_interval_match_vcd"
+ },
+ {
+  "functions": [
+   "cohen_kappa"
+  ],
+  "topic": "z and p-value",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "Stata's kap divides by the standard error under no agreement; the default divides by the one of the interval.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_kappa_null_z_matches_stata_kap",
+  "switch": "test_se='null'"
+ },
+ {
+  "functions": [
+   "bandit_allocate"
+  ],
+  "topic": "prob_floor and min_pulls",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The floor rule written in R on mvtnorm's probabilities; an arm could end 3.5e-4 under the floor, fixed. min_pulls is checked by its definition.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_bandit_allocation_with_a_floor_matches_r; tests/reference_parity/test_parts_m1_design_parity.py::test_bandit_floor_when_one_arm_pushes_another_below_it; tests/reference_parity/test_parts_m1_design_parity.py::test_bandit_min_pulls_serves_the_short_arms_first"
+ },
+ {
+  "functions": [
+   "mixture_design"
+  ],
+  "topic": "lower=",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "mixexp's designs mapped to pseudo-components.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_mixture_design_with_lower_bounds_matches_mixexp"
+ },
+ {
+  "functions": [
+   "switchback"
+  ],
+  "topic": "p other than 0.5",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Exposure probabilities enumerated over all block assignments in base R.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_switchback_with_a_biased_coin_matches_enumerated_exposures"
+ },
+ {
+  "functions": [
+   "black_litterman"
+  ],
+  "topic": "market-implied prior",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "risk_aversion * Sigma * w passed to BLCOP.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_black_litterman_market_prior_matches_blcop"
+ },
+ {
+  "functions": [
+   "bootstrap"
+  ],
+  "topic": "studentized interval given the draws",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "boot.ci interpolates order statistics (type 6); the default takes numpy's quantile (type 7).",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_bootstrap_t_interval_from_given_replicates",
+  "switch": "quantile_type=6"
+ },
+ {
+  "functions": [
+   "compare_distributions"
+  ],
+  "topic": "'ged', 'sstd', BIC order, p_symmetric",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Likelihoods of fGarch, rugarch and ghyp densities maximised in R.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_compare_distributions_bic_order_and_symmetry_test"
+ },
+ {
+  "functions": [
+   "cor_test"
+  ],
+  "topic": "interval of the partial correlation",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "psych::r.con at n - k.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_partial_correlation_interval_matches_psych"
+ },
+ {
+  "functions": [
+   "dirichlet_mle"
+  ],
+  "topic": "concentrated data, fallback step",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "sirt's fixed point stops with a score of 2e-5, 9e-5 from the root of the score equations; ours is that root to 1e-8. The fallback step has the maximum as its fixed point; no sample was found that needs it.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_dirichlet_of_a_concentrated_sample; tests/reference_parity/test_parts_m1_multi_parity.py::test_dirichlet_fallback_step_reaches_the_same_maximum"
+ },
+ {
+  "functions": [
+   "entropy_pooling"
+  ],
+  "topic": "confidence < 1",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The mixture of the R posterior and the prior.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_entropy_pooling_partial_confidence"
+ },
+ {
+  "functions": [
+   "fisher_exact"
+  ],
+  "topic": "Hodges-Lehmann interval",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The set of effects that enumeration in ri2 does not reject.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_fisher_exact_interval_is_the_set_ri2_does_not_reject"
+ },
+ {
+  "functions": [
+   "moulton"
+  ],
+  "topic": "default icc='moulton'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Average over all within-group pairs written in R on lm residuals; no packaged command could be obtained.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_moulton_default_icc_matches_the_pairwise_definition"
+ },
+ {
+  "functions": [
+   "pate"
+  ],
+  "topic": "method='calibration'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "WeightIt's entropy balancing. The optimiser stopped 5e-6 short, fixed.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_pate_calibration_and_aipw"
+ },
+ {
+  "functions": [
+   "pate"
+  ],
+  "topic": "method='aipw'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Composed in R from glm and lm.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_pate_calibration_and_aipw"
+ },
+ {
+  "functions": [
+   "performance_measures"
+  ],
+  "topic": "historical expected shortfall",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "PerformanceAnalytics averages the returns beyond the quantile; the default averages exactly alpha*T periods.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_historical_es_beyond_the_quantile_matches_performanceanalytics",
+  "switch": "es_rule='strict'"
+ },
+ {
+  "functions": [
+   "portfolio_optimize"
+  ],
+  "topic": "risk_parity",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "FRAPO's optimiser stops 2e-6 from the equal-risk portfolio; ours equals the Newton root of the log-barrier problem to 1e-15.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_risk_parity_matches_the_log_barrier_root_and_frapo"
+ },
+ {
+  "functions": [
+   "portfolio_optimize"
+  ],
+  "topic": "min_tail_dependence",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "FRAPO's interior-point solver stops about 5e-6 from the solution quadprog and ours share.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_minimum_tail_dependence_matches_quadprog_and_frapo"
+ },
+ {
+  "functions": [
+   "portfolio_optimize"
+  ],
+  "topic": "min_cvar and the CVaR limit",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The linear programme solved by GLPK, and PortfolioAnalytics.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_cvar_programmes_match_glpk"
+ },
+ {
+  "functions": [
+   "portfolio_optimize"
+  ],
+  "topic": "max_utility",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "quadprog.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_quadratic_utility_matches_quadprog"
+ },
+ {
+  "functions": [
+   "portfolio_risk"
+  ],
+  "topic": "method='historical', totals and expected shortfall",
+  "kind": "convention",
+  "worst": 1e-09,
+  "reason": "R's rule averages the returns beyond the quantile.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_historical_es_beyond_the_quantile_matches_performanceanalytics",
+  "switch": "es_rule='strict', type=1 or 7"
+ },
+ {
+  "functions": [
+   "portfolio_risk"
+  ],
+  "topic": "method='historical', components of the VaR",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "R's historical VaR components add up to about half of the VaR they decompose, so they are another quantity.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_historical_var_components_of_r_do_not_add_up"
+ },
+ {
+  "functions": [
+   "ppi_mean"
+  ],
+  "topic": "tuned interval",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Estimate and variance computed in R from the weight; ipd's own function stops with an error.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_ppi_mean_default_tuned_interval_matches_r"
+ },
+ {
+  "functions": [
+   "rolling_var"
+  ],
+  "topic": "method='fit'",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The law refitted in R on each window (observed 6e-9).",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_rolling_var_with_a_law_refitted_on_each_window"
+ },
+ {
+  "functions": [
+   "rolling_var"
+  ],
+  "topic": "portfolio_weights",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The forecast of the combined return series.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_portfolio_weights_are_the_risk_of_the_combined_return"
+ },
+ {
+  "functions": [
+   "swilk"
+  ],
+  "topic": "small samples (n < 12)",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "W, V, z and p of Stata and W and p of R for seven sizes; V was missing below 12.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_swilk_in_small_samples_matches_stata_and_r"
+ },
+ {
+  "functions": [
+   "swilk"
+  ],
+  "topic": "ties",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Stata averages the scores of tied values; the default, order, is Stata's noties option and R's shapiro.test.",
+  "evidence": "tests/test_book_dec05_stats.py::test_swilk_average_ties_matches_stata; tests/test_book_dec05_stats.py::test_swilk_order_is_stata_noties",
+  "switch": "ties='average'"
+ },
+ {
+  "functions": [
+   "ttest"
+  ],
+  "topic": "summary-statistic input",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata ttesti to the digits it prints; the same code as the data form, compared at 1e-10.",
+  "evidence": "tests/test_sdtest_ztest.py::test_ttesti_matches_stata"
+ },
+ {
+  "functions": [
+   "value_at_risk"
+  ],
+  "topic": "'std', 'sstd', 'ged', 'sged'",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Likelihoods of rugarch and fGarch densities maximised in R (observed 5e-10 to 3e-7).",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_value_at_risk_of_a_fitted_law"
+ },
+ {
+  "functions": [
+   "value_at_risk"
+  ],
+  "topic": "generalised hyperbolic family",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Likelihoods of ghyp densities maximised in R.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_value_at_risk_of_a_fitted_law"
+ },
+ {
+  "functions": [
+   "value_at_risk"
+  ],
+  "topic": "generalised lambda laws, portfolio_weights",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The same with the lambda law; weights give the risk of the combined return.",
+  "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_value_at_risk_of_a_fitted_law; tests/reference_parity/test_parts_m1_risk_parity.py::test_portfolio_weights_are_the_risk_of_the_combined_return"
+ },
+ {
+  "functions": [
+   "value_at_risk"
+  ],
+  "topic": "es_rule='order'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Listings of the textbook in base R.",
+  "evidence": "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py::test_rolling_var_and_backtest_match_r"
+ },
+ {
+  "functions": [
+   "check_zeroinflation"
+  ],
+  "topic": "zero-inflated and hurdle fits",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "They were refused; now the sum of Stata's predicted Pr(y = 0).",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_expected_zeros_of_two_part_models_match_stata"
+ },
+ {
+  "functions": [
+   "copula_fit"
+  ],
+  "topic": "standard errors of mpl (default)",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "copula::fitCopula integrates under the fitted copula where the default is the empirical sandwich.",
+  "evidence": "tests/reference_parity/test_copula_parity.py::test_model_variance_is_that_of_fitcopula",
+  "switch": "vce='model'"
+ },
+ {
+  "functions": [
+   "copula_fit"
+  ],
+  "topic": "standard errors of irho",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Same switch.",
+  "evidence": "tests/reference_parity/test_copula_parity.py::test_model_variance_is_that_of_fitcopula",
+  "switch": "vce='model'"
+ },
+ {
+  "functions": [
+   "factor"
+  ],
+  "topic": "rotations",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata rotate. Varimax stopped 6e-7 rad short of the maximum, fixed.",
+  "evidence": "tests/reference_parity/test_hansen_methods_stata_parity.py::test_factor_rotation_matches_stata_rotate; tests/reference_parity/test_parts_m1_multi_parity.py::test_factor_scores_match_stata_predict"
+ },
+ {
+  "functions": [
+   "factor"
+  ],
+  "topic": "scores",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata predict, regression and the new bartlett, unrotated and rotated.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_factor_scores_match_stata_predict"
+ },
+ {
+  "functions": [
+   "pca"
+  ],
+  "topic": "more variables than observations",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "prcomp up to sign.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_pca_with_more_variables_than_rows_matches_prcomp"
+ },
+ {
+  "functions": [
+   "decompose"
+  ],
+  "topic": "other methods and variants",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Each method has its own entry and test.",
+  "evidence": "tests/reference_parity/test_decomp_qte_parity.py; tests/reference_parity/test_track_a_alias_equivalence.py"
+ },
+ {
+  "functions": [
+   "disparity_decompose"
+  ],
+  "topic": "binary mediator",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "A 0/1 mediator in linear models equals causal.decomp::pocr on lm fits.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_disparity_with_a_binary_mediator_in_linear_models"
+ },
+ {
+  "functions": [
+   "disparity_decompose"
+  ],
+  "topic": "categorical mediators, glm / multinom / polr mediator models",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "Only linear models are implemented, so there is no number of ours.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_disparity_with_a_binary_mediator_in_linear_models"
+ },
+ {
+  "functions": [
+   "fitstat"
+  ],
+  "topic": "after mlogit and oprobit",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Every scalar of SPost13.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_fitstat_matches_spost"
+ },
+ {
+  "functions": [
+   "fitstat"
+  ],
+  "topic": "after hurdle",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Sums of Stata's logit and tpoisson likelihoods; SPost has no hurdle.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_fitstat_after_hurdle_is_its_two_parts"
+ },
+ {
+  "functions": [
+   "levpredict"
+  ],
+  "topic": "predictions for new data",
+  "kind": "within",
+  "worst": 1e-12,
+  "reason": "Stata predict on held-out rows times the retransformation factor.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_levpredict_for_new_rows_matches_stata"
+ },
+ {
+  "functions": [
+   "listcoef"
+  ],
+  "topic": "after clogit, tpoisson, tnbreg",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "SPost13 listcoef. The clogit fit was refused with groups of 300 rows because the subset sums underflowed, fixed.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_listcoef_matches_spost; tests/reference_parity/test_parts_m1_counts_parity.py::test_clogit_with_large_groups_matches_stata"
+ },
+ {
+  "functions": [
+   "listcoef"
+  ],
+  "topic": "after intreg",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "SPost takes ln(sigma) for the error's standard deviation in the variance of y*; with it ours gives its numbers to 1e-7.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_listcoef_after_intreg"
+ },
+ {
+  "functions": [
+   "mchange"
+  ],
+  "topic": "after multinomial and hurdle models",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "SPost13 mchange; margins on the joint likelihood for the hurdle.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_mchange_after_mlogit_matches_spost; tests/reference_parity/test_parts_m1_counts_parity.py::test_mchange_after_hurdle_matches_margins_of_the_joint_likelihood"
+ },
+ {
+  "functions": [
+   "mchange"
+  ],
+  "topic": "after tobit",
+  "kind": "convention",
+  "worst": 1e-06,
+  "reason": "Stata refers tobit to a t distribution; ours to the normal, like the fit.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_mchange_after_tobit_matches_spost",
+  "switch": "df=N - number of regressors"
+ },
+ {
+  "functions": [
+   "mchange"
+  ],
+  "topic": "after a Weibull model",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "margins differentiates numerically: its standard error of the marginal change is 1.3e-6 off the closed form, which ours equals. All else is within 1e-6.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_mchange_after_weibull_matches_spost"
+ },
+ {
+  "functions": [
+   "nlcom"
+  ],
+  "topic": "after fits other than OLS and logit",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "Stata nlcom after other estimators.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_nlcom_with_quoted_names_matches_stata; tests/reference_parity/test_scope_post_parity.py"
+ },
+ {
+  "functions": [
+   "nlcom"
+  ],
+  "topic": "names that need _b[] quoting",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "_b[eq:name] after mlogit is now understood.",
+  "evidence": "tests/reference_parity/test_parts_m1_counts_parity.py::test_nlcom_with_quoted_names_matches_stata"
+ },
+ {
+  "functions": [
+   "xttest0"
+  ],
+  "topic": "negative Honda statistic",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "plm's squared statistic is ours; chibar2 p = 1 in the three programs, and Stata prints the statistic as 0.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_xttest0_with_a_negative_honda_statistic"
+ },
+ {
+  "functions": [
+   "kdensity"
+  ],
+  "topic": "cosine kernel",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "R's optcosine; Stata's cosine is another kernel.",
+  "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_cosine_kernel_is_r_optcosine"
+ },
+ {
+  "functions": [
+   "nphet_test"
+  ],
+  "topic": "default nonparametric mean",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "Residuals of np::npreg, moment from npksum.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_nphet_with_the_nonparametric_mean"
+ },
+ {
+  "functions": [
+   "npsig_test"
+  ],
+  "topic": "default studentised statistic",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The sandwich variance rebuilt from npreg's own weights. npsigtest divides the same gradients by npreg's asymptotic standard errors, another variance estimator that is not offered.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_npsig_studentised_statistic"
+ },
+ {
+  "functions": [
+   "single_index"
+  ],
+  "topic": "Klein-Spady variance",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "np's variance omits the projection of the regressors on the index and changes when a constant is added to a regressor; its formula reproduces np to 1e-7, ours does not move.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_klein_spady_variance_of_np_moves_with_the_location_of_x"
+ },
+ {
+  "functions": [
+   "power"
+  ],
+  "topic": "'rd'",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "rdpower.",
+  "evidence": "tests/reference_parity/test_power_rd_parity.py"
+ },
+ {
+  "functions": [
+   "power"
+  ],
+  "topic": "'logistic'",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "WebPower.",
+  "evidence": "tests/reference_parity/test_power_logistic_parity.py::test_power_and_sample_size_match_webpower"
+ },
+ {
+  "functions": [
+   "power_did"
+  ],
+  "topic": "avgcov() / avgcor()",
+  "kind": "within",
+  "worst": null,
+  "reason": "The averages of the AR(1) matrix passed to avgcor() give the power of rho= to the four decimals the command prints.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_power_did_is_pc_dd_analytic_at_the_average_correlations"
+ },
+ {
+  "functions": [
+   "power_did"
+  ],
+  "topic": "pc_dd_covar",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "Estimates the covariances from data; sp.power_did has no such step.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_power_did_is_pc_dd_analytic_at_the_average_correlations"
+ },
+ {
+  "functions": [
+   "power_rd"
+  ],
+  "topic": "conventional power with bias()",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "rdpower's bias() shifts the effect by B_l h_l^2 + B_r h_r^2; that sum is effect_size here.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_power_rd_at_the_biased_effect_is_rdpower_conventional_power"
+ },
+ {
+  "functions": [
+   "robustness_report"
+  ],
+  "topic": "stability summaries",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Largest change, range and count of the compared estimates.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_stability_summary_of_a_robustness_report"
+ },
+ {
+  "functions": [
+   "spec_curve"
+  ],
+  "topic": "median and share summaries",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Base R on the same regressions.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_summaries_of_a_specification_curve"
+ },
+ {
+  "functions": [
+   "spec_curve"
+  ],
+  "topic": "estimators other than least squares",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "The curve offers least squares only.",
+  "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_summaries_of_a_specification_curve"
+ }
+]

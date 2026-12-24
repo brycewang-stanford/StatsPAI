@@ -20,9 +20,12 @@
    "tests/reference_parity/_fixtures/dmp_regsens_R.json",
    "tests/reference_parity/_fixtures/_generate_dmp_Stata.do",
    "tests/reference_parity/_fixtures/_generate_dmp_R.R",
-   "tests/reference_parity/test_breakdown_frontier_parity.py"
+   "tests/reference_parity/test_breakdown_frontier_parity.py",
+   "tests/reference_parity/test_parts_m2_te_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_te_R.json",
+   "tests/reference_parity/_fixtures/parts_m2_te_Stata.csv"
   ],
-  "note": "Data mode (data=, y=, treat=, covariates=, compare=, absorb=, rxbar=, cbar=, clow=, beta=, hypothesis=). Compared: the breakdown frontier over cbar, bounds over rxbar at cbar 1 / 0.5 / 0, sign and explicit lb/ub hypotheses (one already false at rxbar = 0), no non-calibration controls, clow (R only), and Stata's summary statistics. With cbar < 1 where Theorem 3 makes the set unbounded, Stata prints a constant finite bound (beta_med +/- 2143.58 here) while R and the paper give +/-inf; StatsPAI follows the paper and the test pins the gap. Estimate mode (estimate=, se=) stays closed-form arithmetic checked by identities. Not covered: finite rybar (the optimisation of DMP Theorems 2 and 4), rybar = rxbar, the Oster analyses (sp.oster_delta), and Stata tesensitivity (conditional c-dependence: quantile regressions at Chebyshev nodes integrated by PCHIP, details not documented in its help file, and a bisection breakdown point at tol(0.001); checked 2026-12-22, not reproducible without reading its source)."
+  "note": "Data mode (data=, y=, treat=, covariates=, compare=, absorb=, rxbar=, cbar=, clow=, beta=, hypothesis=). Compared: the breakdown frontier over cbar, bounds over rxbar at cbar 1 / 0.5 / 0, sign and explicit lb/ub hypotheses (one already false at rxbar = 0), no non-calibration controls, clow (R only), and Stata's summary statistics. With cbar < 1 where Theorem 3 makes the set unbounded, Stata prints a constant finite bound (beta_med +/- 2143.58 here) while R and the paper give +/-inf; StatsPAI follows the paper and the test pins the gap. Estimate mode (estimate=, se=) stays closed-form arithmetic checked by identities. Not covered: the Oster analyses (sp.oster_delta), and Stata tesensitivity (conditional c-dependence: quantile regressions at Chebyshev nodes integrated by PCHIP, details not documented in its help file, and a bisection breakdown point at tol(0.001); checked 2026-12-22, not reproducible without reading its source). Options compared on 2026-12-24: Finite rybar and rybar = rxbar (rybar=, new) equal regsensitivity to 1e-6 at cbar = 0.5. At cbar = 1 two restrictions bind and its search stops inside the set (3e-5 in R, 2.1e-4 in Stata); our bounds are attained by covariance matrices that satisfy every restriction, found in the test without our formulas. At cbar = 0 its shortcut (.6887) disagrees with its own general routine at cbar = 1e-7 (.6941), which gives ours. Breakdown points agree to its bisection tolerance of 1e-4."
  },
  "power_rd": {
   "status": "bit-exact",
@@ -46,9 +49,10 @@
    "tests/reference_parity/_fixtures/_generate_power_rd_Stata.do",
    "tests/reference_parity/_fixtures/power_rd_R.json",
    "tests/reference_parity/_fixtures/_generate_power_rd_R.R",
-   "tests/reference_parity/test_design2_power_parity.py"
+   "tests/reference_parity/test_design2_power_parity.py",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "rdpower does not pass rdpow's r() on, which is why only a three-decimal table was compared before; rdpow itself stores double-precision results. Conventional power (the default): ten settings over the three kernels, sigma, density, bandwidth, alpha and a zero and a negative effect, at V = sigma^2 C_K / f, nsamples(m m m m) sampsi(m m). Robust bias-corrected mode (variance=, nsamples=, sampsi=, a pair of bandwidths): six asymmetric settings against Stata, including nonzero bias() (which the robust power ignores) and the size at tau = 0, and ten against R on two simulated datasets (default and given sampsi). The kernel constants C_K are checked by quadrature, not by the reference (rdpower takes the variance as an input). Not covered: rdpower's conventional power with bias(), which needs the conventional variance that R computes only from data and Stata refuses together with variance(); R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\"."
+  "note": "rdpower does not pass rdpow's r() on, which is why only a three-decimal table was compared before; rdpow itself stores double-precision results. Conventional power (the default): ten settings over the three kernels, sigma, density, bandwidth, alpha and a zero and a negative effect, at V = sigma^2 C_K / f, nsamples(m m m m) sampsi(m m). Robust bias-corrected mode (variance=, nsamples=, sampsi=, a pair of bandwidths): six asymmetric settings against Stata, including nonzero bias() (which the robust power ignores) and the size at tau = 0, and ten against R on two simulated datasets (default and given sampsi). The kernel constants C_K are checked by quadrature, not by the reference (rdpower takes the variance as an input). rdpower's conventional power with bias() is that of effect_size = tau + B_l h_l^2 + B_r h_r^2 at its conventional standard error (R, from data); R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\"."
  },
  "sensitivity_rr": {
   "status": "aligned",
@@ -57,7 +61,7 @@
    "R": "4.5.2",
    "HonestDiD": "0.2.8"
   },
-  "tolerance": "Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length within 2e-3 relative and centre within 2% of the half-length (HonestDiD simulates the folded-normal quantile; observed 1.2e-3 and 1.3%)",
+  "tolerance": "Conditional sets (relative magnitudes and smoothness) at 1e-12 absolute (observed < 5e-15, the same accepted grid points); C-LF within one grid step (simulated critical value, NumPy vs R draws: a stochastic screen); FLCI half-length 1e-8 relative (observed 5.5e-11) and centre 1e-6 of the half-length against HonestDiD's programme with the exact folded-normal quantile and a tight solver; 1.2e-3 against its shipped output, which simulates that quantile",
   "sides": [
    "py",
    "R"

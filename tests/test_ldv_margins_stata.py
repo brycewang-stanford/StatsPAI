@@ -28,6 +28,8 @@ from scipy import special
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
+from .reference_parity._intervals import table_follows
+
 _FIX = Path(__file__).parent / "fixtures" / "ldv_margins"
 _spec = importlib.util.spec_from_file_location("_ldv_data", _FIX / "_data.py")
 _mod = importlib.util.module_from_spec(_spec)
@@ -93,6 +95,9 @@ def _compare_dydx(table, tag, categories=None):
         )
         for _, r in table.iterrows()
     }
+    # Stata's margins is normal after every one of these models
+    # (test_intervals_margins_parity.py)
+    table_follows(table)
     assert set(ref) <= set(ours), sorted(set(ref) - set(ours))
     got = np.array([ours[k] for k in ref])
     want = np.array(list(ref.values()))

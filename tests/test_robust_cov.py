@@ -194,6 +194,34 @@ def test_skew_t_special_cases():
     np.testing.assert_allclose(one.cdf([-1, 0.5]), stats.skewnorm(3).cdf([-1, 0.5]))
 
 
+@pytest.mark.parametrize("dof", [0.03, 0.1, 0.2, 0.5, 3, 300])
+def test_skew_t_probabilities_at_any_dof(dof):
+    """Up to 1.61 the distribution function was off by 2.5e-5 at dof = 0.2 and
+    failed at 0.1: half of the normal probabilities at tiny chi scales had
+    the wrong sign test, and the chi quantile underflowed."""
+    from scipy import integrate
+
+    x = np.array([-1e6, -3.0, -0.1, 0.0, 0.5, 50.0, 1e5])
+    symmetric = skew_t(0.0, 1.0, 0.0, dof).cdf(x)
+    np.testing.assert_allclose(symmetric, stats.t(dof).cdf(x), rtol=0, atol=1e-12)
+    # slanted: the integral of the density between two points
+    one = skew_t(0.0, 1.0, 2.0, dof)
+    area = integrate.quad(one.pdf, -3.0, 0.5, epsabs=1e-13, epsrel=1e-13, points=[0])
+    assert one.cdf(0.5) - one.cdf(-3.0) == pytest.approx(area[0], abs=1e-12)
+    if dof < 0.1:  # a two-dimensional probability takes seconds there
+        return
+    # two dimensions: the quadrant probability does not depend on dof, and a
+    # limit far out gives the margin
+    rho = 0.5
+    law = skew_t([0, 0], [[1, rho], [rho, 1]], 0.0, dof)
+    quadrant = 0.25 + np.arcsin(rho) / (2 * np.pi)
+    assert law.cdf([0.0, 0.0]) == pytest.approx(quadrant, abs=1e-12)
+    slanted = skew_t([0, 0], [[1, rho], [rho, 1]], [2, -1], dof)
+    margin = slanted.affine([1, 0]).cdf(0.7)
+    assert slanted.cdf([0.7, np.inf]) == pytest.approx(margin, abs=1e-12)
+    assert slanted.cdf([0.7, 1e250]) == pytest.approx(margin, abs=1e-12)
+
+
 def test_skew_t_fit_recovers_truth():
     truth = np.array([0.1, -0.2, 1, 0.4, 2, 1.5, -0.8, 5])
     x = skew_t(XI, OMEGA, ALPHA, 5).rvs(500, seed=4)

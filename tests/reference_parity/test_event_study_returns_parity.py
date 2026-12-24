@@ -11,16 +11,17 @@ tests and three event windows
 What is compared, and how closely.
 
 * Abnormal returns and CARs of each security, all four models:
-  ``FLOAT`` (5e-6 relative). ``estudy`` keeps its working variables in
-  single precision.
+  ``ROUNDING`` (1e-10 relative; observed 2e-11 at most). ``estudy`` creates
+  its working variables in the default storage type, single precision unless
+  told otherwise, so the reference is run under ``set type double``.
 * The standard deviation of a CAR. For the market-adjusted and
-  mean-adjusted models the two agree (``FLOAT``). For the market model
+  mean-adjusted models the two agree (``ROUNDING``). For the market model
   ``estudy`` divides the residual sum of squares by ``n - 1`` where the
   forecast-error variance has ``n - 2``, and scales the market term by
   ``(n - 1) / n``. For the factor model it uses ``L * RSS / (n - 1)``,
   with no term for the error in the estimated coefficients, which puts
   its standard deviations 1 to 6 percent below the forecast-error ones.
-  Both of its numbers are rebuilt from ours to ``FLOAT``.
+  Both of its numbers are rebuilt from ours to ``ROUNDING``.
 * The tests of the mean CAR. Given the same standardised CARs the
   aggregation is the same arithmetic (``EXACT``, 1e-9), and where the
   standard deviations agree (two models) the whole pipeline is compared
@@ -28,17 +29,17 @@ What is compared, and how closely.
 * ``estudy``'s group row is on a log-return footing: each day it takes the
   log of the mean of ``exp(AR)`` across securities and sums those, where
   the mean CAR here is the mean of the CARs. Rebuilt from our abnormal
-  returns it matches to ``FLOAT``; the two differ by the cross-sectional
+  returns it matches to ``ROUNDING``; the two differ by the cross-sectional
   variance of the abnormal returns (3 to 7 percent of the CAAR on this
   file).
 * A missing return in the estimation window: ``estudy`` keeps the market's
   mean and variance over every estimation day while the residual variance
-  and ``n`` use the days the security traded. Rebuilt to ``FLOAT``.
+  and ``n`` use the days the security traded. Rebuilt to ``ROUNDING``.
 * The generalized rank test. ``estudy`` scales ranks by ``L1 + 1`` and
   uses ``L1`` for the number of observations, where there are ``T = L1 +
   1`` of them (the estimation days and the cumulated event day) and the
   scaling that centres the ranks is ``T + 1``. With its constants the
-  statistic here reproduces its number to 1e-6; with the right ones it is
+  statistic here reproduces its number (``EXACT``); with the right ones it is
   1.5 percent smaller.
 * The signed-rank test is compared with Stata's own ``signrank`` on the
   CARs (``EXACT``). ``estudy``'s Wilcoxon row ranks each CAR within its
@@ -60,7 +61,7 @@ from statspai.timeseries.abnormal_returns import _car_tests
 
 FIX = Path(__file__).parent / "_fixtures"
 EXACT = 1e-9
-FLOAT = 5e-6
+ROUNDING = 1e-10
 WINDOWS = {"m1_p1": (-1, 1), "0_0": (0, 0), "m5_p5": (-5, 5)}
 MODELS = {
     "SIM": dict(model="market", market="mkt"),
@@ -116,7 +117,7 @@ def test_cumulative_abnormal_returns_match_estudy(
 ):
     _, ours = fit(returns, events, model, window)
     ids = list(events["id"])
-    assert rel(ours["car"], reference(stata, model, window, ids, "car")) < FLOAT
+    assert rel(ours["car"], reference(stata, model, window, ids, "car")) < ROUNDING
 
 
 def test_abnormal_return_series_match_estudy(returns, events):
@@ -125,7 +126,7 @@ def test_abnormal_return_series_match_estudy(returns, events):
     ours = res.ar.set_axis(res.events["id"].to_numpy(), axis=1)[list(events["id"])]
     # estudy stacks the series in event time; day 0 is row 289 of its matrix
     theirs = ar.loc[284:294, list(events["id"])].to_numpy()
-    assert np.max(np.abs(ours.to_numpy() - theirs)) < 1e-8
+    assert np.max(np.abs(ours.to_numpy() - theirs)) < 1e-14
 
 
 @pytest.mark.parametrize("model", ["MAM", "HMM"])
@@ -135,7 +136,7 @@ def test_standard_deviations_match_estudy_where_the_conventions_agree(
 ):
     _, ours = fit(returns, events, model, window)
     ids = list(events["id"])
-    assert rel(ours["se"], reference(stata, model, window, ids, "sd")) < FLOAT
+    assert rel(ours["se"], reference(stata, model, window, ids, "sd")) < ROUNDING
 
 
 @pytest.mark.parametrize("window", list(WINDOWS))
@@ -172,7 +173,7 @@ def test_market_model_standard_deviation_is_estudys_up_to_a_located_rule(
     # residual variance and n use the 189 the security traded.
     complete = (ours["n_est"] == EST[1] - EST[0] + 1).to_numpy()
     assert complete.sum() == 11
-    assert rel(np.asarray(rebuilt)[complete], theirs[complete]) < FLOAT
+    assert rel(np.asarray(rebuilt)[complete], theirs[complete]) < ROUNDING
     unit = ours.index[~complete][0]
     row = ours.loc[unit]
     sec = returns[returns["id"] == unit].reset_index(drop=True)
@@ -189,7 +190,7 @@ def test_market_model_standard_deviation_is_estudys_up_to_a_located_rule(
             + dx.sum() ** 2 / (np.var(x_all, ddof=1) * len(x_all))
         )
     )
-    assert rel(mixed, theirs[~complete][0]) < FLOAT
+    assert rel(mixed, theirs[~complete][0]) < ROUNDING
     # the two differ by about 1 / (2n)
     gap = ours["se"].to_numpy() / theirs - 1
     assert (gap > 0).all() and gap.max() < 1.5 / (2 * ours["n_est"].min())
@@ -207,7 +208,7 @@ def test_factor_model_standard_deviation_is_estudys_up_to_a_located_rule(
     n = ours["n_est"].to_numpy(float)
     rebuilt = np.sqrt(length * ours["resid_var"].to_numpy() * (n - 4) / (n - 1))
     theirs = reference(stata, "MFM", window, list(ours.index), "sd")
-    assert rel(rebuilt, theirs) < FLOAT
+    assert rel(rebuilt, theirs) < ROUNDING
     gap = ours["se"].to_numpy() / theirs - 1
     assert (gap > 0.005).all() and gap.max() < 0.07
 
@@ -241,7 +242,7 @@ def test_tests_of_the_mean_car_given_estudys_standardised_cars(
     dof = ours["n_est"].to_numpy(float) - (4 if model == "MFM" else 2)
     table = _car_tests(z, dof, car, res.mean_correlation)
     for name, theirs in TESTS.items():
-        tol = EXACT if name in ("patell", "bmp") else 1e-7
+        tol = EXACT
         assert (
             rel(
                 table.loc[name, "statistic"],
@@ -251,7 +252,7 @@ def test_tests_of_the_mean_car_given_estudys_standardised_cars(
         )
         assert (
             rel(table.loc[name, "pvalue"], stata[model, theirs, window, "group", "pv"])
-            < 1e-6
+            < EXACT
         )
 
 
@@ -261,17 +262,41 @@ def test_end_to_end_tests_match_estudy_for_two_models(
     returns, events, stata, model, window
 ):
     """The standard deviations agree for these two models, so the whole
-    pipeline is comparable. 5e-5: float storage on estudy's side, and the
-    3e-5 of the Patell degrees of freedom."""
-    res, _ = fit(returns, events, model, window, correlation="event")
+    pipeline is comparable. Patell's statistic divides by the variance
+    ``f / (f - 2)`` of a t variable: here f = M - 1, the degrees of freedom
+    of a variance about one mean; estudy keeps the M - 2 of the market
+    model, which moves the statistic by 3e-5."""
+    res, ours = fit(returns, events, model, window, correlation="event")
+    m = ours["n_est"].to_numpy(float)
+    variance = [np.sum(f / (f - 2)) for f in (m - 1, m - 2)]
+    estudys_f = {"patell": np.sqrt(variance[0] / variance[1])}
+    estudys_f["adj_patell"] = estudys_f["patell"]
+    assert 2e-5 < 1 - estudys_f["patell"] < 4e-5
     for name, theirs in TESTS.items():
-        assert (
-            rel(
-                res.tests.loc[name, "statistic"],
-                stata[model, theirs, window, "group", "stat"],
-            )
-            < 5e-5
-        )
+        got = res.tests.loc[name, "statistic"] * estudys_f.get(name, 1.0)
+        assert rel(got, stata[model, theirs, window, "group", "stat"]) < EXACT
+
+
+@pytest.mark.parametrize("model", list(MODELS))
+@pytest.mark.parametrize("window", list(WINDOWS))
+def test_variance_estudy_reproduces_estudy(returns, events, stata, model, window):
+    """``variance="estudy"``: every standard deviation, statistic and p-value
+    of the four parametric tests, for the four models, from the returns."""
+    res, ours = fit(
+        returns, events, model, window, correlation="event", variance="estudy"
+    )
+    ids = list(ours.index)
+    for column, term in (("se", "sd"), ("t", "stat"), ("pvalue", "pv")):
+        assert rel(ours[column], reference(stata, model, window, ids, term)) < EXACT
+    for name, theirs in TESTS.items():
+        ref = stata[model, theirs, window, "group"]
+        assert rel(res.tests.loc[name, "statistic"], ref["stat"]) < EXACT
+        assert rel(res.tests.loc[name, "pvalue"], ref["pv"]) < EXACT
+
+
+def test_variance_is_one_of_two(returns, events):
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="estudy"):
+        fit(returns, events, "SIM", "0_0", variance="textbook")
 
 
 def test_calendar_and_event_time_correlation_differ_and_only_one_is_estudys(
@@ -335,8 +360,8 @@ def test_generalized_rank_test_and_estudys_off_by_one(returns, events, stata, wi
     assert rel(res.tests.loc["grank", "pvalue"], ours[1]) < 1e-10
     # estudy: ranks over L1 + 1, and L1 wherever T belongs
     theirs = statistic(l1 + 1, l1, l1)
-    assert rel(theirs[0], stata["MAM", "GRANK", window, "group", "stat"]) < 1e-6
-    assert rel(theirs[1], stata["MAM", "GRANK", window, "group", "pv"]) < 1e-5
+    assert rel(theirs[0], stata["MAM", "GRANK", window, "group", "stat"]) < EXACT
+    assert rel(theirs[1], stata["MAM", "GRANK", window, "group", "pv"]) < EXACT
     assert 0.005 < theirs[0] / ours[0] - 1 < 0.03
     # ranks over L1 + 1 are not centred: their mean is 1 / (2 T), not 0
     # (for a security with every estimation day; s03 has one fewer)
@@ -385,7 +410,7 @@ def test_estudys_wilcoxon_row_ranks_within_each_security(
     scale = np.sqrt(n * (n + 1) * (2 * n + 1) / 24)
     rebuilt = (total - n * (n + 1) / 4) / scale
     theirs = stata["MAM", "Wilcoxon", window, "group", "stat"]
-    assert rel(rebuilt, theirs) < 1e-6
+    assert rel(rebuilt, theirs) < EXACT
     largest_possible = (n * (n + 1) / 2 - n * (n + 1) / 4) / scale
     assert largest_possible < 3.1 < 90 < theirs
     assert stata["MAM", "Wilcoxon", window, "group", "pv"] == 0
@@ -404,12 +429,12 @@ def test_estudys_group_row_is_the_log_of_the_mean_gross_abnormal_return(
     res, ours = fit(returns, events, model, window)
     ids = list(ours.index)
     group_car = float(np.log(np.exp(res.ar).mean(axis=1)).sum())
-    assert rel(group_car, stata[model, "Norm", window, "group", "car"]) < 2e-5
+    assert rel(group_car, stata[model, "Norm", window, "group", "car"]) < ROUNDING
     sd = reference(stata, model, window, ids, "sd")
     group_sd = np.sqrt(np.sum(sd**2)) / len(ids)
     assert rel(group_sd, stata[model, "Norm", window, "group", "sd"]) < EXACT
     z = stata[model, "Norm", window, "group", "stat"]
-    assert rel(group_car / group_sd, z) < 2e-5
+    assert rel(group_car / group_sd, z) < ROUNDING
     k = {"SIM": 2, "MFM": 4}.get(model, 2)
     p = 2 * stats.t.sf(abs(z), EST[1] - EST[0] + 1 - k)
     assert rel(p, stata[model, "Norm", window, "group", "pv"]) < EXACT

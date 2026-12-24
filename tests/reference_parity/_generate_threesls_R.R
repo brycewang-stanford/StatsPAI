@@ -12,9 +12,12 @@ system <- list(eq1 = eq1, eq2 = eq2)
 inst <- ~ x1 + x2
 
 fit <- systemfit(system, method = "3SLS", inst = inst, data = df)
-s <- summary(fit)
+# systemfit divides the residual covariance by sqrt((n - k_i)(n - k_j))
+# ("geomean", its default); "noDfCor" divides by n
+fit_n <- systemfit(system, method = "3SLS", inst = inst, data = df,
+                   methodResidCov = "noDfCor")
 
-pack <- function(eq) {
+pack <- function(eq, fit) {
   co <- coef(summary(fit$eq[[eq]]))
   list(
     coef = as.list(co[, "Estimate"]),
@@ -23,8 +26,10 @@ pack <- function(eq) {
 }
 
 out <- list(
-  eq1 = pack(1),
-  eq2 = pack(2),
+  eq1 = pack(1, fit),
+  eq2 = pack(2, fit),
+  eq1_noDfCor = pack(1, fit_n),
+  eq2_noDfCor = pack(2, fit_n),
   provenance = list(
     r_version = R.version.string,
     systemfit_version = as.character(packageVersion("systemfit")),

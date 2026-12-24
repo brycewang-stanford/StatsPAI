@@ -39,6 +39,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import json
 import math
@@ -250,16 +251,18 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     },
     "glmnet": {
         "status": "bit-exact",
-        "reference": "glmnet::glmnet and glmnet::cv.glmnet (gaussian, binomial; thresh = 1e-14)",
+        "reference": (
+            "glmnet::glmnet and glmnet::cv.glmnet (gaussian, binomial; thresh ="
+            " 1e-26)"
+        ),
         "reference_versions": {
             "R": "R version 4.5.2 (2025-10-31)",
             "glmnet": "4.1.10",
         },
         "tolerance": (
-            "penalty path 1e-10 and equal length; coefficients 1e-6 "
-            "absolute (5e-5 with more predictors than rows); deviance "
-            "explained 1e-7; cross-validated error and its standard error "
-            "1e-4; lambda.min and lambda.1se the same grid point"
+            "with tol=1e-26: penalty path 1e-10 and equal length; coefficients "
+            "1e-8 absolute; cross-validated error and its standard error 1e-6; "
+            "lambda.min and lambda.1se the same grid point"
         ),
         "sides": ["py", "R"],
         "test": [
@@ -363,7 +366,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "bit-exact",
         "reference": "Stata 18 mswitch dr / ar, estat transition, estat duration, predict; statsmodels MarkovAutoregression",
         "reference_versions": {"Stata": "18", "statsmodels": "0.14.6"},
-        "tolerance": "log likelihood, filtered and smoothed probabilities at Stata's estimates 1e-11; covariance 5e-6; estimates within 5e-5 standard errors",
+        "tolerance": "log likelihood, filtered and smoothed probabilities at Stata's estimates 1e-11; covariance 5e-6; estimates within 5e-5 standard errors, 1e-8 after Newton steps from Stata's numbers on the common likelihood",
         "sides": ["py", "Stata"],
         "test": [
             "tests/reference_parity/test_mswitch_parity.py",
@@ -520,7 +523,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "KFAS": "1.6.0",
             "statsmodels": "0.14.6",
         },
-        "tolerance": "likelihood 1e-9 rel at common parameters; estimates 1e-6; standard errors 1e-5",
+        "tolerance": "likelihood 1e-9 rel at common parameters; estimates 1e-6; standard errors 1e-6 at the maximum of statsmodels' likelihood and against Stata sspace",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_statespace_parity.py",
@@ -538,7 +541,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "tolerance": "filtered and smoothed means, filtered variances, one-step "
         "forecasts and the log likelihood 1e-9 rel at fixed variances; "
         "smoothed variances 1e-5 under the diffuse prior; maximum-likelihood "
-        "variances 1e-5 with a likelihood at least as high",
+        "variances 1e-5 as dlmMLE reports them, 1e-7 (standard errors 1e-6) "
+        "at the maximum of dlm's own likelihood",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_dlm_parity.py",
@@ -566,9 +570,9 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "Kolari-Pynnonen statistics; Stata signrank for the signed-rank "
         "test",
         "reference_versions": {"Stata": "18"},
-        "tolerance": "abnormal returns and CARs 5e-6 rel (estudy works in "
-        "single precision); test statistics 1e-9 rel given the same "
-        "standardised CARs, 5e-5 end to end for two models",
+        "tolerance": "estudy run in double precision: abnormal returns and "
+        "CARs 1e-9 rel; with variance='estudy' the standard deviations, "
+        "p-values and Patell, BMP and Kolari-Pynnonen statistics 1e-9",
         "sides": ["py", "Stata"],
         "test": [
             "tests/reference_parity/test_event_study_returns_parity.py",
@@ -1036,8 +1040,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         },
         "tolerance": "vs BMS: inclusion probabilities, posterior means and sds "
         "1e-9 abs for g = UIP, BRIC, RIC; vs bic.glm: model probabilities 1e-9 "
-        "(logit, Poisson), 1e-5 (gamma), standard deviations 1e-4 (R's IRLS "
-        "tolerance); vs bicreg: same models, BIC 1e-9 after rounding R-squared "
+        "(logit, Poisson), means and sds 1e-6 with R's IRLS run to convergence "
+        "(1e-5 at its default); vs bicreg: same models, BIC 1e-9 after rounding R-squared "
         "to bicreg's five decimals",
         "sides": ["py", "R"],
         "test": [
@@ -1093,13 +1097,14 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R": "R version 4.5.2 (2025-10-31)",
             "mgcv": "1.9.3",
         },
-        "tolerance": "at given smoothing parameters, Gaussian, binomial and "
-        "Poisson: coefficients, SEs, edf, GCV / UBRE, scale, deviance and "
-        "fitted values 1e-9 rel, predictions and term curves with SEs 1e-8; "
-        "selected smoothing parameters 1e-4 rel, the resulting fit 1e-5; "
-        "tensor, thin plate and random-effect terms 1e-9 at given "
-        "parameters, 1e-5 under REML (2e-3 for the random-effect model); "
-        "term tests: ref.df 1e-9, p-values 5e-6 abs",
+        "tolerance": (
+            "at given smoothing parameters, Gaussian, binomial and Poisson: "
+            "coefficients, SEs, edf, GCV / UBRE, scale, deviance and fitted "
+            "values 1e-9 rel, predictions and term curves with SEs 1e-8; "
+            "selected smoothing parameters 1e-6 rel; tensor, thin plate and "
+            "random-effect terms 1e-9 at given parameters, 1e-6 under REML; "
+            "term tests: ref.df 1e-9, p-values 5e-6 abs"
+        ),
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_linear_model_extensions_parity.py",
@@ -1145,9 +1150,11 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "MASS": "7.3.65",
             "Stata": "18",
         },
-        "tolerance": "profile log likelihood equal to MASS up to a constant "
-        "(spread < 1e-9); lambda 1e-7 abs, log likelihoods 1e-8 rel and LR "
-        "statistics 1e-4 rel vs Stata",
+        "tolerance": (
+            "profile log likelihood equal to MASS up to a constant (spread < "
+            "1e-9); lambda 1e-7 abs, log likelihoods 1e-8 rel and LR statistics"
+            " 1e-6 rel vs Stata"
+        ),
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_linear_model_extensions_parity.py",
@@ -1408,14 +1415,10 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     "cbps": {
         "status": "aligned",
         "reference": "CBPS::CBPS 0.24 (Imai & Ratkovic 2014)",
-        "tolerance": (
-            "ATE over/exact and ATT exact: rel <= 5e-3 (R's optimiser slack). "
-            "ATT over is NOT pinned to R -- CBPS's ATT gradient mis-scales the "
-            "balance block by n/n_1 and stops off-stationarity; StatsPAI is "
-            "asserted to attain strictly better covariate balance instead."
-        ),
+        "tolerance": "All twelve fits (ATE / ATT, over / exact, three data sets) against CBPS with its optimiser run to convergence: 1e-6 (observed 2e-14 exact, 2.9e-7 over); against CBPS as shipped rel 7e-4 on three fits, and not comparable for the over-identified ATT, where it stops far from its own minimum",
         "sides": ["py", "R"],
         "test": [
+            "tests/reference_parity/test_cbps_R_parity.py",
             "tests/reference_parity/test_matching_r_parity.py",
             "tests/reference_parity/_fixtures/matching_R.json",
         ],
@@ -1428,7 +1431,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     "ebalance": {
         "status": "bit-exact",
         "reference": "ebal::ebalance 0.2.1 (Hainmueller 2012)",
-        "tolerance": "ATT rel <= 1e-5 (observed 3.2e-7); moment gap <= 1e-10",
+        "tolerance": "ATT 1e-6 rel (observed 3.2e-7); moment gap <= 1e-10",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_matching_r_parity.py",
@@ -1471,27 +1474,26 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference": "R quantreg::rq (Barrodale-Roberts), Koenker 2005",
         "reference_versions": {"quantreg": "see sqreg_R.json provenance"},
         "tolerance": (
-            "Coefficients 3.5e-14 against quantreg::rq at tau = 0.25 / 0.50 "
-            "/ 0.75 -- both sides minimise the same pinball loss with the "
-            "same simplex. Standard errors differ from R's se='iid' by ONE "
-            "SCALAR PER QUANTILE, constant across coefficients to 6e-16: "
-            "the sandwich is identical and only the sparsity estimate "
-            "1/f(0) differs (Powell kernel here, Koenker-Bassett with a "
-            "Siddiqui/Hall-Sheather bandwidth there). The test asserts the "
-            "ratio's constancy rather than a numerical band, which a "
-            "structural difference could not satisfy. R's default se='nid' "
-            "(Hendricks-Koenker, also Stata qreg's) is a third convention "
-            "and is recorded as one."
+            "Coefficients 1e-10 rel (observed 1.5e-13) against quantreg::rq at "
+            "tau = 0.25 / 0.50 / 0.75. Standard errors 1e-10 rel against "
+            "summary.rq(se = 'nid') with vce='nid'. The default is Stata qreg's"
+            " (fitted sparsity); it differs from R's se='iid' by one scalar per"
+            " quantile, the sparsity estimate, constant across coefficients to "
+            "6e-16."
         ),
-        "sides": ["py", "R"],
-        "test": ["tests/reference_parity/test_sqreg_parity.py"],
+        "sides": ["py", "R", "Stata"],
+        "test": [
+            "tests/reference_parity/test_sqreg_parity.py",
+            "tests/reference_parity/test_parts_m1_misc_parity.py",
+        ],
         "note": (
             "Promoted in 1.27.0 by removing a defect rather than by "
             "loosening anything: sp.sqreg rounded its returned coefficients "
             "to four decimals -- in the value, not for display -- which "
             "capped agreement at 7.8e-03 on a coefficient of order 1e-3. "
             "The previous test recorded that ceiling as the estimator's "
-            "accuracy and stayed at the analytical tier because of it."
+            "accuracy and stayed at the analytical tier because of it. The "
+            "default standard errors are those of Stata qreg, vce(iid)."
         ),
     },
     "centrality": {
@@ -2044,16 +2046,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "aligned",
         "reference": "R ivmodel::CLR",
         "reference_versions": {"ivmodel": "1.9.1"},
-        "tolerance": (
-            "Monte Carlo by construction and graded as such: ivmodel "
-            "integrates Moreira's conditional distribution while StatsPAI "
-            "simulates it, so the two cannot agree deterministically. The "
-            "test asserts the error SHRINKS with n_sim rather than pinning "
-            "a number -- 3.8e-3 at n_sim=5,000 and 1.7e-4 at 200,000 -- "
-            "which is the only honest statement about a simulated critical "
-            "value. The endpoints themselves are bisected off-grid, so the "
-            "residual is the critical value and not the grid."
-        ),
+        "tolerance": "Endpoints of the integrated conditional likelihood-ratio set 1e-6 rel against ivmodel (observed 1.5e-7); the simulated version converges to them as n_sim grows",
         "sides": ["py", "R"],
         "test": ["tests/reference_parity/test_weakiv_meta_parity.py"],
         "note": (
@@ -2091,7 +2084,9 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference": "Stata 18 xtlogit, re",
         "reference_versions": {"Stata": "18 MP"},
         "tolerance": (
-            "Graded by CONVERGENCE rather than a fixed tolerance: Stata integrates adaptively and StatsPAI does not, so the honest claim is that agreement improves as the Gauss-Hermite rule is refined. Observed 3.8e-04 at 12 points and 2.4e-07 at 60, with the log-likelihood at 2.1e-08 -- the sharpest single check, since it is the same objective evaluated at the same optimum. sigma_u and rho at 1e-4."
+            "Estimates, standard errors, sigma_u and rho 1e-8 rel and the log-"
+            "likelihood 1e-11 rel (observed 1.7e-10) at 12 mean-variance "
+            "adaptive nodes, the default of both, and at 60"
         ),
         "sides": ["py", "Stata"],
         "test": ["tests/reference_parity/test_panel_stata_parity.py"],
@@ -2104,7 +2099,9 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference": "Stata 18 xtprobit, re",
         "reference_versions": {"Stata": "18 MP"},
         "tolerance": (
-            "Same convergence grading: 8.0e-05 at 12 quadrature points and 4.0e-08 at 60, log-likelihood at 1.7e-09, sigma_u and rho at 1e-4."
+            "Estimates, standard errors, sigma_u and rho 1e-8 rel and the log-"
+            "likelihood 1e-11 rel (observed 1.3e-10) at 12 mean-variance "
+            "adaptive nodes, the default of both, and at 60"
         ),
         "sides": ["py", "Stata"],
         "test": ["tests/reference_parity/test_panel_stata_parity.py"],
@@ -2118,18 +2115,12 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference_versions": {"Stata": "18 MP"},
         "tolerance": (
             "Two-step: 5e-9 on every coefficient and every standard error, "
-            "including the Heckman correction for the estimated first "
-            "stage. ML: the likelihood, score and observed information are "
-            "pinned at 9e-11 -- our Hessian reproduces Stata's reported "
-            "standard errors when evaluated at Stata's own parameter "
-            "vector, which is independent of either optimiser. At our own "
-            "optimum the parameters sit within 2e-5 of Stata's; that gap "
-            "is the two optimisers' stopping points, not a formula "
-            "difference, and StatsPAI's stops at the HIGHER log-likelihood "
-            "with a gradient ~300x smaller (asserted, so a regression that "
-            "makes our optimum worse fails even though the 1e-4 parity "
-            "assertions would still pass). vce(robust) carries Stata's "
-            "N/(N-1) meat factor and vce(cluster) its g/(g-1)."
+            "including the Heckman correction for the estimated first stage. "
+            "ML: coefficients and OIM, robust and clustered standard errors "
+            "1e-6 rel (observed 1.2e-8) against Stata run with "
+            "nrtolerance(1e-14); its default rule stops 2e-5 short of the "
+            "maximum. vce(robust) carries Stata's N/(N-1) meat factor and "
+            "vce(cluster) its g/(g-1)."
         ),
         "sides": ["py", "Stata"],
         "test": ["tests/reference_parity/test_etregress_stata_parity.py"],
@@ -2389,11 +2380,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     "genmatch": {
         "status": "aligned",
         "reference": "Matching::Match 4.10-15 (Weight = 3, Weight.matrix)",
-        "tolerance": (
-            "Deterministic kernel only: given the same diagonal W, the 1-NN "
-            "assignment agrees with Matching::Match on all 163 uniquely "
-            "matched treated units on MatchIt::lalonde."
-        ),
+        "tolerance": "The search is random; the kernel is not: at a given diagonal W the 1-NN assignment equals Matching::Match on all 163 uniquely matched treated units, and the effect with tied controls pooled agrees to 1e-9 (observed 1e-10)",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_matching_r_parity.py",
@@ -2457,13 +2444,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     "dml_sensitivity": {
         "status": "bit-exact",
         "reference": "doubleml (Python) DoubleML.sensitivity_analysis",
-        "tolerance": (
-            "bias_bound and adjusted theta bounds 1e-12 (observed 2.5e-15); "
-            "RV 1e-6 (observed 9.2e-8); RVa is a documented convention gap "
-            "(<5e-3, observed 1.4e-3) because StatsPAI exhausts |theta|-z*se "
-            "with the unadjusted SE while doubleml lets the SE move with the "
-            "confounding scenario"
-        ),
+        "tolerance": "bias_bound and adjusted theta bounds 1e-12 (observed 2.5e-15); RV 1e-6 (observed 9.2e-8); RVa 1e-6 once the two standard errors doubleml exchanges are put back (0.3% apart as reported)",
         "sides": ["py"],
         "test": ["tests/external_parity/test_dml_sensitivity_parity.py"],
         "note": (
@@ -2478,15 +2459,19 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     "ipw": {
         "status": "bit-exact",
         "reference": "base R stats::glm(binomial) + hand-rolled Hajek weighted means",
-        "tolerance": "Hajek ATE/ATT estimate 1e-9 (observed <= 2e-15; SE not pinned)",
+        "tolerance": "Hajek ATE/ATT estimate 1e-9 (observed <= 2e-15)",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_ipw_parity.py",
             "tests/reference_parity/_fixtures/ipw_R.json",
+            "tests/reference_parity/test_teffects_design_stata_parity.py",
         ],
         "note": (
             "Frozen-R fixture: sp.ipw's propensity is the unpenalized logit MLE, "
-            "so Hajek ATE/ATT reduce to base-R glm + weighted means. See "
+            "so Hajek ATE/ATT reduce to base-R glm + weighted means. The "
+            "sandwich standard error (se_method='sandwich') equals Stata "
+            "teffects ipw, also with weights and clusters "
+            "(test_teffects_design_stata_parity.py). See "
             "tests/reference_parity/REFERENCES.md."
         ),
     },
@@ -2748,16 +2733,19 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "aligned",
         "reference": "stats::glm(binomial('cloglog'))",
         "reference_versions": {"R": "R version 4.5.2 (2025-10-31)"},
-        "tolerance": "coefficients 5e-5 abs (observed ~1e-5; IRLS convergence)",
+        "tolerance": (
+            "coefficients and standard errors 1e-8 rel (observed 8e-11) against"
+            " glm run with epsilon = 1e-15"
+        ),
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_glm_ext_parity.py",
             "tests/reference_parity/_fixtures/glm_ext_R.json",
         ],
         "note": (
-            "Frozen-R fixture: complementary-log-log binary GLM matches base R "
-            "glm(binomial('cloglog')) to IRLS convergence tolerance (graded "
-            "aligned). Regenerate via _generate_glm_ext_R.R."
+            "Frozen-R fixture: complementary-log-log binary GLM against base R "
+            "glm(binomial('cloglog')) run to convergence. Regenerate via "
+            "_generate_glm_ext_R.R."
         ),
     },
     "odds_ratio": {
@@ -2886,17 +2874,23 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     },
     "cohen_kappa": {
         "status": "bit-exact",
-        "reference": "base-R closed form (Cohen's kappa point estimate)",
+        "reference": "base-R closed form (point estimate); R vcd::Kappa and confint "
+        "(standard error, interval); Stata kap (z)",
         "reference_versions": {"R": "R version 4.5.2 (2025-10-31)"},
-        "tolerance": "kappa + agreements 1e-12 abs (observed ~1e-16); SE not pinned",
-        "sides": ["py", "R"],
+        "tolerance": "kappa, agreements 1e-12 abs (observed ~1e-16); standard "
+        "error, interval and null z 1e-11 relative",
+        "sides": ["py", "R", "Stata"],
         "test": [
+            "tests/reference_parity/test_parts_m1_misc_parity.py",
             "tests/reference_parity/test_epi_extra_parity.py",
             "tests/reference_parity/_fixtures/epi_extra_R.json",
         ],
         "note": (
             "Frozen-R fixture: unweighted Cohen's kappa + observed/expected "
-            "agreement match base R exactly (SE convention-specific, not pinned). "
+            "agreement match base R exactly. Unweighted, linear and quadratic "
+            "kappa with the asymptotic standard error and interval match vcd. "
+            "z and p use that standard error by default; test_se='null' gives "
+            "the z of Stata kap and irr::kappa2. "
             "Regenerate via _generate_epi_extra_R.R."
         ),
     },
@@ -2904,16 +2898,21 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "bit-exact",
         "reference": "base-R closed form (attributable fraction exposed + PAF)",
         "reference_versions": {"R": "R version 4.5.2 (2025-10-31)"},
-        "tolerance": "AFE + PAF point estimates 1e-12 abs (observed 0); CI not pinned",
-        "sides": ["py", "R"],
+        "tolerance": "AFE + PAF point estimates 1e-12 abs (observed 0); interval "
+        "of the PAF 1e-7 relative",
+        "sides": ["py", "R", "Stata"],
         "test": [
+            "tests/reference_parity/test_parts_m1_misc_parity.py",
+            "tests/test_epi_scan_oct2026_measures.py",
             "tests/reference_parity/test_epi_extra_parity.py",
             "tests/reference_parity/_fixtures/epi_extra_R.json",
         ],
         "note": (
             "Frozen-R fixture: attributable fraction exposed (RR-1)/RR and "
-            "population attributable fraction match base R exactly (CI method "
-            "not pinned). Regenerate via _generate_epi_extra_R.R."
+            "population attributable fraction match base R exactly. Interval: "
+            "prevalence='fixed' is Stata punaf, prevalence='estimated' with "
+            "ddof=1 is punaf, vce(unconditional); the default leaves out its "
+            "factor N / (N - 1). Regenerate via _generate_epi_extra_R.R."
         ),
     },
     "power_rct": {
@@ -2975,11 +2974,12 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R": "R version 4.5.2 (2025-10-31)",
             "lavaan": "0.6.21",
         },
-        "tolerance": "observed-variable models: estimates / SEs / "
-        "standardised solution 2e-5 rel (lavaan's optimiser; 1e-12 on the "
-        "closed-form models), fit measures and the scaled test 1e-6; "
-        "latent-variable models: 5e-6 on everything, bounded by lavaan's "
-        "stopping rule",
+        "tolerance": (
+            "Estimates, standard errors, standardised solution, fit measures, "
+            "scaled test and factor scores 1e-6 rel, observed-variable, latent-"
+            "variable and FIML models, with lavaan's optimiser run down to "
+            "rounding (its default stops up to 5e-6 short)"
+        ),
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_path_analysis_lavaan_parity.py",
@@ -3216,17 +3216,21 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "bit-exact",
         "reference": "base R stats::glm (binomial logit + Poisson log)",
         "reference_versions": {"R": "R version 4.5.2 (2025-10-31)"},
-        "tolerance": "coef / logLik / AIC 1e-8 abs (observed <= 5e-13); SE ~1e-3 rel",
+        "tolerance": (
+            "coef / logLik / AIC 1e-8 abs (observed <= 5e-13); SE 1e-7 rel "
+            "(observed 2.7e-8) against glm run with epsilon = 1e-15"
+        ),
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_glm_parity.py",
             "tests/reference_parity/_fixtures/glm_R.json",
         ],
         "note": (
-            "Frozen-R fixture: IRLS converges to the identical unpenalized MLE, "
-            "so coefficients, maximized log-likelihood, and AIC match base R "
-            "stats::glm to machine precision on a committed dataset; model-based "
-            "SEs align to ~1e-3 relative. Regenerate via _generate_glm_R.R."
+            "Frozen-R fixture: IRLS converges to the identical unpenalized MLE,"
+            " so coefficients, maximized log-likelihood, and AIC match base R "
+            "stats::glm to machine precision on a committed dataset, and the "
+            "model-based SEs once R's IRLS is run to convergence. Regenerate "
+            "via _generate_glm_R.R."
         ),
     },
     "three_sls": {
@@ -3236,7 +3240,10 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R": "R version 4.5.2 (2025-10-31)",
             "systemfit": "1.1.30",
         },
-        "tolerance": "coef 1e-9 abs (observed <= 1e-15); SE ~5e-3 rel",
+        "tolerance": (
+            "coef 1e-9 abs (observed <= 1e-15); SE 1e-12 rel (observed 2.6e-14)"
+            " with dfk=True"
+        ),
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_threesls_parity.py",
@@ -3245,8 +3252,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "note": (
             "Frozen-R fixture: 3SLS coefficients on a 2-equation simultaneous "
             "system match R systemfit to machine precision on a committed "
-            "dataset; SEs align to ~5e-3 relative (small-sample residual-"
-            "covariance d.o.f. convention). Regenerate via _generate_threesls_R.R."
+            "dataset; its standard errors divide the residual covariance by n -"
+            " k, which is dfk=True here. Regenerate via _generate_threesls_R.R."
         ),
     },
     "biprobit": {
@@ -3431,9 +3438,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "MRPRESSO": "1.0",
             "mr.raps": "0.4.3",
         },
-        "tolerance": (
-            "Simple and L2-overdispersed fits (beta, SE, tau2) at 1e-8. Robust Huber / Tukey: the sandwich reproduces R's SEs at 1e-10 when evaluated at R's own (beta, tau2) and integrate() moments; the fitted values agree to 5e-5 (beta), 5e-4 (SE), 1.5e-3 (tau2) because R stops uniroot at its default tolerance and integrate() at 1.2e-4 -- a test shows StatsPAI's root satisfies the estimating equation more tightly than R's."
-        ),
+        "tolerance": "Simple and L2-overdispersed fits at 1e-8. Robust Huber / Tukey: 1e-9 against mr.raps with uniroot and integrate run tightly (observed 6e-13); as shipped it is up to 1.5e-3 away because both stop early",
         "sides": ["py", "R"],
         "test": ["tests/reference_parity/test_mr_R_parity.py"],
         "note": (
@@ -3654,17 +3659,20 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     },
     "rifreg": {
         "status": "bit-exact",
-        "reference": "R rifreg::rifreg (variance, quantiles) and dineq::rif + lm (Gini)",
+        "reference": "Stata rifhdreg; R rifreg::rifreg (variance, quantiles) and dineq::rif + lm",
         "reference_versions": {
+            "Stata": "18 MP",
+            "rifhdreg": "2.55",
             "rifreg": "1.1.0",
             "dineq": "0.1.0",
             "ddecompose": "1.0.0",
         },
-        "tolerance": (
-            "Coefficients at 1e-10 for the variance and the 10th/50th/90th percentiles (quantile_convention='rifreg') and for the Gini against dineq's exact RIF; the stock rifreg Gini, which integrates the Lorenz curve numerically, agrees to 1e-4."
-        ),
-        "sides": ["py", "R"],
-        "test": ["tests/reference_parity/test_decomp_R_parity.py"],
+        "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (quantile_convention='rifhdreg'), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature). The default quantile rule is no reference's",
+        "sides": ["py", "R", "Stata"],
+        "test": [
+            "tests/reference_parity/test_scope_decomposition_parity.py",
+            "tests/reference_parity/test_decomp_R_parity.py",
+        ],
         "note": (
             "Added in 1.28.0 by the decomposition sweep. It found the Gini RIF built from a midpoint ECDF and the n/(n-1)-corrected Gini, averaging to neither Gini (RIF-regression coefficients up to 1% off), and sp.ffl_decompose storing the specification and reweighting errors under each other's names with a sign error for reference=1, so its components did not add up."
         ),
@@ -3729,9 +3737,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "bit-exact",
         "reference": "Stata mvdcmp (Powers, Yoshioka & Yun), logit",
         "reference_versions": {"Stata": "18 MP", "mvdcmp": "SSC"},
-        "tolerance": (
-            "Logit: explained, unexplained, gap, Yun-weighted detailed explained and unexplained terms, their 6x6 delta-method covariance and the aggregate SEs at 1e-9. Probit aligned at 2e-6 (reference probit not fully converged; see note)."
-        ),
+        "tolerance": "Logit: every aggregate and detailed term, their covariance and the aggregate SEs at 1e-9. Probit 1e-6 (observed 2.8e-7, Stata's default probit tolerance)",
         "sides": ["py", "Stata"],
         "test": ["tests/reference_parity/test_decomp_R_parity.py"],
         "note": (
@@ -3776,12 +3782,12 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R prodest": "1.0.2",
         },
         "tolerance": (
-            "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient "
-            "(stage-1 OLS) at 1e-12 against both, polynomial degree 2 and 3. State "
-            "coefficient: StatsPAI solves the first-order condition and has a sum of "
-            "squares no larger than at either reference estimate; the references stop "
-            "their optimisers early (R BFGS 5.9e-6 away, Stata Nelder-Mead at tolerance"
-            " 1e-5 up to 4.3e-3 away)."
+            "Simulated unbalanced panel with 31 calendar gaps, polynomial "
+            "degree 2 and 3. Free-input coefficient (stage-1 OLS) 1e-12 against"
+            " both. State coefficient 1e-6 rel (observed 6.4e-7) against Stata "
+            "prodest with optimizer(nr) tolerance(1e-14) and R prodest with opt"
+            " = 'solnp'; their default optimisers stop up to 4.3e-3 (Stata) and"
+            " 5.9e-6 (R) short of the same minimum."
         ),
         "sides": ["py", "R", "Stata"],
         "test": ["tests/reference_parity/test_prodest_parity.py"],
@@ -3807,9 +3813,10 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R prodest": "1.0.2",
         },
         "tolerance": (
-            "As olley_pakes with materials as the proxy: free-input coefficient at "
-            "1e-12 against both; state coefficient at the minimiser, R 1.3e-6 and Stata"
-            " up to 1.8e-3 away where their optimisers stop."
+            "As olley_pakes with materials as the proxy: free-input coefficient"
+            " at 1e-12 against both, state coefficient 1e-6 rel (observed "
+            "2.4e-7) once the references' optimisers converge; their defaults "
+            "stop 1.3e-6 (R) and up to 1.8e-3 (Stata) away."
         ),
         "sides": ["py", "R", "Stata"],
         "test": ["tests/reference_parity/test_prodest_parity.py"],
@@ -3827,11 +3834,13 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R prodest": "1.0.2",
         },
         "tolerance": (
-            "StatsPAI returns an exact root of the just-identified moment conditions "
-            "(criterion < 1e-25), the one nearest the stage-1 coefficients; R stops "
-            "2.4e-6 (relative) from that root with criterion 9e-16. Stata's Nelder-Mead"
-            " stops at non-roots (criterion 4e-6 / 7e-6), which the test records. The "
-            "parity panel has three roots, all reported in diagnostics['acf_roots']."
+            "Coefficients 1e-6 rel (observed 7e-9) against Stata prodest with "
+            "optimizer(nr) tolerance(1e-14). StatsPAI returns an exact root of "
+            "the just-identified moment conditions (criterion < 1e-25), the one"
+            " nearest the stage-1 coefficients. R stops 2.4e-6 from it; Stata's"
+            " default Nelder-Mead stops at non-roots (criterion 4e-6 / 7e-6), "
+            "which the test records. The parity panel has three roots, all "
+            "reported in diagnostics['acf_roots']."
         ),
         "sides": ["py", "R", "Stata"],
         "test": ["tests/reference_parity/test_prodest_parity.py"],
@@ -3921,7 +3930,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         },
         "tolerance": "fixed theta: beta and SE 1e-9, integrated log likelihood 1e-10 "
         "(observed 4e-14); theta maximiser 1e-6 vs R optimize (observed "
-        "5e-8) and 5e-5 vs Stata e(theta) (observed 7.5e-6)",
+        "5e-8) and 1e-5 vs Stata e(theta) (observed 7.6e-6; 2e-7 after "
+        "Newton steps from it)",
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_survival_epi_R_parity.py",
@@ -4052,7 +4062,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "note": "Kernels epanechnikov (= Stata epan2), biweight, gaussian, uniform (= "
         "rectangle), triangular (= triangle). bw_method='silverman' is "
         "bw.nrd0; 'stata' is kdensity's default width. The cosine kernel is "
-        "not Stata's and is not compared.",
+        "R's 'optcosine' (Epanechnikov-like, not Stata's cosine) and is "
+        "compared with density() in test_parts_m1_design_parity.py.",
     },
     "lpoly": {
         "status": "bit-exact",
@@ -4136,16 +4147,17 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "Stata": "18",
         },
         "tolerance": "process, statistic and p-value 1e-10 rel (observed 7.1e-14); "
-        "Stata boundary constants 3e-6",
+        "Stata boundary constants 3e-6, strucchange's 1e-4",
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_timeseries_R_parity.py",
             "tests/reference_parity/_fixtures/timeseries_R.json",
             "tests/reference_parity/_fixtures/timeseries_Stata.json",
         ],
-        "note": "Stata's printed boundary coefficients differ from the root of "
-        "strucchange's closed-form crossing probability by <= 2.5e-6 "
-        "relative; mechanism not verified. The statistic agrees at 1e-10.",
+        "note": "The boundary constant is the root of a crossing probability. Ours "
+        "is exact by the reflection series; Stata's printed constants are "
+        "up to 2.5e-6 off it and strucchange stops its root search at "
+        "1e-4. The statistic agrees at 1e-10.",
     },
     "engle_granger": {
         "status": "bit-exact",
@@ -4184,6 +4196,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_timeseries_R_parity.py",
+            "tests/reference_parity/test_garch_variants_gap_parity.py",
             "tests/reference_parity/_fixtures/timeseries_R.json",
             "tests/reference_parity/_fixtures/timeseries_Stata.json",
         ],
@@ -4193,7 +4206,9 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "vce(robust) carries N/(N-1). rugarch SEs come from a second "
         "difference of the log-likelihood (.hessian2sided, step eps^(1/3)|x|) "
         "and are about 0.5% noisy; ours agree with Stata's to 4e-6 at the "
-        "same parameters.",
+        "same parameters. 36 further variants are compared the same way on an "
+        "independent likelihood; rugarch's fGARCH family smooths |z| with a "
+        "constant of 0.001, reproduced in the test.",
     },
     "granger_causality": {
         "status": "bit-exact",
@@ -4421,6 +4436,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "Stata",
         "sides": ["py", "R", "Stata"],
         "test": [
+            "tests/reference_parity/test_parts_m1_misc_parity.py",
             "tests/reference_parity/test_inference_sens_R_parity.py",
             "tests/reference_parity/test_inference_sens_stata_parity.py",
             "tests/reference_parity/_fixtures/inference_sens_R.json",
@@ -4429,8 +4445,10 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "note": "Complete (924 assignments), cluster (70) and stratified (4900) "
         "designs; ATE, KS and rank-sum statistics. Exact enumeration when the "
         "design has <= n_perm assignments (ri2's rule) was added in this "
-        "sweep. ritest stores T(obs) in single precision. The Hodges-Lehmann "
-        "interval is not pinned.",
+        "sweep. ritest stores T(obs) in single precision. The interval by "
+        "test inversion equals the enumerated acceptance region in base R, and "
+        "ri2 with sharp_hypothesis= rejects just outside its limits and not "
+        "just inside.",
     },
     "jackknife_se": {
         "status": "bit-exact",
@@ -4870,10 +4888,13 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "R": "R version 4.5.2 (2025-10-31)",
             "ordinal": "2025.12.29",
         },
-        "tolerance": "AGHQ-7 vs Stata estimates rtol 1e-6 (observed 3.8e-7), SEs "
-        "incl. cutpoints rtol 2e-6 (observed 1.3e-6; 5.7e-7 at Stata's "
-        "estimates); objective identity vs Stata and clmm rtol 1e-11 "
-        "(observed <= 1.4e-11)",
+        "tolerance": (
+            "25 points on both sides: estimates, SEs incl. cutpoints and "
+            "variance component, and the ICC 2e-7 rel (observed 1e-9). AGHQ-7: "
+            "estimates 1e-6, SEs 2e-6 (Stata's fixed nodes leave that "
+            "quadrature error); objective identity vs Stata and clmm rtol 1e-11"
+            " (observed <= 1.4e-11)"
+        ),
         "sides": ["py", "R", "Stata"],
         "test": ["tests/reference_parity/test_panel_glmm_parity.py"],
         "note": "Observed-curvature Laplace / AGHQ since 1.28.x (was Fisher); SEs are "
@@ -4896,10 +4917,13 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "9.0e-11 / 1.2e-7); AGHQ-7 vs lme4 rtol 1e-6 (observed 4.4e-8 / "
         "9.3e-8)",
         "sides": ["py", "R", "Stata"],
-        "test": ["tests/reference_parity/test_panel_glmm_parity.py"],
+        "test": [
+            "tests/reference_parity/test_panel_glmm_parity.py",
+            "tests/reference_parity/test_parts_m1_me_parity.py",
+        ],
         "note": "Laplace = Stata intmethod(laplace); nAGQ = k = "
-        "intmethod(mcaghermite) intpoints(k). Stata's default mvaghermite is "
-        "a different rule and is not compared. Stata's mcaghermite estimate "
+        "intmethod(mcaghermite) intpoints(k). Stata's default is "
+        "intmethod='mvaghermite', compared at 3 and 7 points. Stata's mcaghermite estimate "
         "stops 2.9e-5 short of the optimum of its own objective (same "
         "function to 6.6e-12, ours strictly larger); lme4 needs tolPwrss = "
         "1e-13 (its default 1e-7 leaves the Laplace fit 2.7e-4 away). The "
@@ -5049,9 +5073,13 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "tests/reference_parity/test_teffects_R_parity.py",
             "tests/reference_parity/_fixtures/teffects_R.json",
             "tests/reference_parity/_fixtures/teffects_Stata.json",
+            "tests/reference_parity/test_parts_m2_te_parity.py",
+            "tests/reference_parity/_fixtures/parts_m2_te_R.json",
         ],
-        "note": "method='cox_ph' only. The default method='pooled_logistic' is a "
-        "complete-case IPW of the observed indicator and has no reference.",
+        "note": "method='cox_ph' against survival. The default "
+        "method='pooled_logistic' equals the ratio of two logits fitted by glm, "
+        "with and without stabilisation and truncation "
+        "(test_parts_m2_te_parity.py).",
     },
     "lee_bounds": {
         "status": "bit-exact",
@@ -5967,9 +5995,14 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "tests/reference_parity/test_did_synth_shiftshare_parity.py",
             "tests/reference_parity/_fixtures/did_synth_shiftshare_R.json",
             "tests/reference_parity/_fixtures/did_synth_shiftshare_stata.json",
+            "tests/reference_parity/test_parts_m2_te_parity.py",
+            "tests/reference_parity/_fixtures/parts_m2_te_R.json",
         ],
-        "note": "leave_one_out=False (the leave-one-out instrument has no reference). "
-        "Rotemberg weights are exposed in model_info['rotemberg_weights'] "
+        "note": "leave_one_out=False in the two files above; the leave-one-out "
+        "instrument, the default when regional_shocks= is given, equals the same "
+        "construction in R followed by AER::ivreg and sandwich "
+        "(test_parts_m2_te_parity.py). Rotemberg weights are exposed in "
+        "model_info['rotemberg_weights'] "
         "with the per-industry just-identified beta_k; robust= now rejects "
         "values it does not implement instead of silently using HC1.",
     },
@@ -5982,13 +6015,10 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "HonestDiD": "0.2.8",
             "CVXR": "1.8.2",
         },
-        "tolerance": "vs HonestDiD with its Monte-Carlo folded-normal quantile "
-        "replaced by the exact one: 1e-9 (observed 6.1e-11); vs "
-        "HonestDiD as shipped: 1e-3 (observed 4.3e-4), the simulation "
-        "error of .qfoldednormal (1e6 draws, seed 0; 1.96224 vs exact "
-        "1.95996 at mu = 0)",
+        "tolerance": "vs a root found in HonestDiD with its quantile exact 1e-9 (observed 6.1e-11); vs HonestDiD as shipped 1e-3 (observed 4.3e-4), the simulation error of .qfoldednormal",
         "sides": ["py", "R"],
         "test": [
+            "tests/reference_parity/test_honest_did_converged_R_parity.py",
             "tests/reference_parity/test_did_synth_R_parity.py",
             "tests/reference_parity/_fixtures/did_synth_honest_R.json",
         ],
@@ -6151,10 +6181,15 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference_versions": {"did": "2.5.1", "DRDID": "1.3.0"},
         "tolerance": "Every 2x2 cell (ATT and SE) and every event-study horizon (ATT "
         "and SE) at 1e-9 relative; observed agreement 1.7e-14. The "
-        "inverse-variance aggregate over horizons (the default headline) "
-        "has no reference and is checked by identity only.",
+        "inverse-variance aggregate over horizons (the default headline), its "
+        "weights, SE and pre-trend chi-squared equal at 1e-9 the combination "
+        "computed in R from att_gt's cells and influence functions.",
         "sides": ["py", "R"],
-        "test": ["tests/reference_parity/test_did_synth_misc_parity.py"],
+        "test": [
+            "tests/reference_parity/test_did_synth_misc_parity.py",
+            "tests/reference_parity/test_parts_m2_did_parity.py",
+            "tests/reference_parity/_fixtures/parts_m2_did_R.json",
+        ],
         "note": "The estimator had been attributed to Abadie, Angrist, Frandsen & "
         "Pischke (NBER WP 34550, 2025), a survey chapter that defines no such "
         "estimator; its building blocks are Callaway-Sant'Anna cells. "
@@ -6550,8 +6585,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         },
         "tolerance": "EC / TC / M 1e-6 rel (observed 2.7e-7); "
         "metafrontier::malmquist_meta(method='sfa') EC_group and "
-        "1/TC_group 1e-4 (observed 1.8e-5, reference optim BFGS with "
-        "finite-difference gradients)",
+        "1/TC_group 1e-8, and 2e-5 in the one group-period whose "
+        "likelihood has its supremum at sigma_v = 0",
         "sides": ["py", "R"],
         "test": [
             "tests/reference_parity/test_r2_frontier_parity.py",
@@ -6941,9 +6976,13 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "reference": "Stata 18 fmm (regress / logit / poisson, lcprob()); R "
         "flexmix 2.3-20 as a second reference for Poisson",
         "reference_versions": {"Stata": "18.0 MP", "flexmix": "2.3-20"},
-        "tolerance": "ll 2.2e-16, coefficients and SEs 1.4e-8 on 12 of 13 cases "
-        "(budget 1e-6); 2-class logit without lcprob 1e-5 / 2e-5 (observed "
-        "1.2e-6 / 5.4e-6): Stata's e(ll) exceeds its own ll at e(b) by 3.6e-7",
+        "tolerance": (
+            "ll 2.2e-16, coefficients and SEs 1.4e-8 on 12 of 13 cases (budget "
+            "1e-6); 2-class logit without lcprob 2e-6 / 6e-6: Stata's e(ll) "
+            "exceeds its own ll at e(b) by 3.6e-7, and Stata's mlexp with the "
+            "likelihood written out gives our estimates (1e-10) and standard "
+            "errors (7e-8)"
+        ),
         "sides": ["py", "Stata", "R"],
         "test": [
             "tests/reference_parity/test_fmm_stata_parity.py",
@@ -7362,8 +7401,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "status": "aligned",
         "reference": "GRAPPLE::grappleRobustEst (GitHub jingshuw/GRAPPLE 317e837)",
         "reference_versions": {"GRAPPLE": "0.2.2"},
-        "tolerance": "sandwich at GRAPPLE's estimates 1e-6 (l2 1e-12); fitted beta "
-        "1e-3, tau2 / SE 1e-4",
+        "tolerance": "beta, tau2 and SE 1e-9 against GRAPPLE with its routines run tightly (observed 1e-12); as shipped it is up to 1e-3 away",
         "sides": ["py", "R"],
         "test": ["tests/reference_parity/test_misc_sens_R_parity.py"],
         "note": "GRAPPLE stops its optim / uniroot early (score O(1e-3) at its "
@@ -8010,7 +8048,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
 # One fixture covers all seven entry points; R marginaleffects is GPL-3 and
 # was run as a black box. "aligned", not "bit-exact": the estimates agree to
 # 1e-8 but marginaleffects takes the Jacobian for its standard errors by
-# finite differences, so those agree to 2e-5 (slopes 2e-4).
+# forward differences (up to 4e-5 off); with its Richardson option, 1e-6.
 _FROZEN_PROMOTIONS.update(
     {
         _name: {
@@ -8024,9 +8062,9 @@ _FROZEN_PROMOTIONS.update(
                 "marginaleffects": "0.32.0",
             },
             "tolerance": (
-                "estimates 1e-8 relative; standard errors 2e-5 relative "
-                "(slopes: estimates 1e-6, standard errors 2e-4), the "
-                "precision of the reference's numerical Jacobian"
+                "estimates 1e-8 relative; standard errors 1e-6 relative with "
+                "the reference's Jacobian by Richardson extrapolation (up to "
+                "4e-5 by its default forward differences)"
             ),
             "sides": ["py", "R"],
             "test": [
@@ -9061,7 +9099,7 @@ _FROZEN_PROMOTIONS.update(
                 "tests/reference_parity/test_mixture_design_r_parity.py",
                 "tests/reference_parity/_fixtures/mixture_design_R.json",
             ],
-            "note": "mixexp is archived on CRAN and needs a Fortran compiler; it was built into a private library. Not covered: kind='space_filling' (a stochastic search) and lower= (mixexp's Xvert returns rows of zeros for some edge centroids of a lower-bounded region, so it cannot serve).",
+            "note": "mixexp is archived on CRAN and needs a Fortran compiler; it was built into a private library. Not covered: kind='space_filling' (a stochastic search). lower= is compared with mixexp's designs mapped to pseudo-components, lower + (1 - sum(lower)) * share, in test_parts_m1_design_parity.py (mixexp's own Xvert returns rows of zeros for some edge centroids of a lower-bounded region).",
         },
         "doe_optimal": {
             "status": "aligned",
@@ -9112,7 +9150,7 @@ _FROZEN_PROMOTIONS.update(
             "status": "aligned",
             "reference": "rkriging 1.0.2 ordinary kriging, Gaussian kernel: predictions and sd at given hyperparameters, and the fitted interpolator (restricted likelihood)",
             "reference_versions": {"R": _R452_DOE, "rkriging": "1.0.2"},
-            "tolerance": "at given hyperparameters 1e-10 absolute on mean, predictions and sd; fitted: hyperparameters 1e-4 relative, predictions and expected improvement 2e-4 absolute",
+            "tolerance": "at given hyperparameters 1e-10 absolute on mean, predictions and sd; fitted: hyperparameters, predictions and sd 1e-6 relative with nugget=1e-6, rkriging's own (1e-4 with the default noise variance)",
             "sides": ["py", "R"],
             "test": [_DOE_T, _DOE_FIX],
             "note": "With the hyperparameters fixed (and rkriging's 1e-6 interpolation nugget) the two agree to rounding. The fitted model compares two optimizers of the same restricted likelihood, and the nuggets differ (1e-8 against 1e-6). A noisy replicated design checks the same optimum (1e-3).",
@@ -9666,15 +9704,17 @@ _FROZEN_PROMOTIONS.update(
             "test": [
                 "tests/reference_parity/test_lingam_package_parity.py",
                 "tests/reference_parity/_fixtures/lingam_package.json",
+                "tests/reference_parity/test_parts_m2_misc_parity.py",
+                "tests/reference_parity/_fixtures/parts_m2_misc_R.json",
             ],
             "note": (
                 "Frozen fixture from the MIT-licensed lingam package: 40 "
                 "linear non-Gaussian structural equation models on 3 to 7 "
                 "variables with uniform, Laplace and exponential "
-                "disturbances. Scope: the causal order only. The "
-                "coefficient matrix is not compared: sp.lingam regresses "
-                "each variable on all predecessors by least squares, the "
-                "package prunes that regression with an adaptive Lasso. "
+                "disturbances: the causal order. The coefficient "
+                "matrix equals lm of each variable on its predecessors in "
+                "R at 1e-9 (test_parts_m2_misc_parity.py); the package "
+                "prunes that regression with an adaptive Lasso. "
                 "Through 1.43.1 the search used another independence "
                 "score and matched 17 of the 40 orders."
             ),
@@ -10231,6 +10271,240 @@ def _attach_ceiling(
                 f"it is graded {status}. Drop the ledger entry."
             )
     return {fn: ledger[fn] for fn in sorted(ledger)}
+
+
+# --------------------------------------------------------------------------- #
+#  Residual ledger: every comparison looser than 1e-6, and why
+# --------------------------------------------------------------------------- #
+RESIDUAL_DIR = REPO_ROOT / "scripts" / "parity_residuals"
+RESIDUAL_TARGET = 1e-6
+RESIDUAL_KINDS = {
+    "within": "every deterministic number agrees to 1e-6 relative",
+    "convention": (
+        "the programs define the quantity differently, and an argument of "
+        "ours gives the reference's definition to 1e-6"
+    ),
+    "reference_numerics": (
+        "the gap is the reference's own numerics (early stopping, rounding, "
+        "a numerical derivative, a defect), shown by a test"
+    ),
+    "stochastic": (
+        "a sampling method: its deterministic parts agree, the draws cannot"
+    ),
+}
+_RESIDUAL_REQUIRED = ("kind", "worst", "reason", "evidence")
+_NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?e-?\d+|0\.\d+)")
+
+
+def _test_ids(path: Path) -> set:
+    """The ids pytest knows in a file, ``Class::test`` for methods."""
+    out = set()
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.FunctionDef):
+            out.add(node.name)
+        elif isinstance(node, ast.ClassDef):
+            out |= {
+                f"{node.name}::{item.name}"
+                for item in node.body
+                if isinstance(item, ast.FunctionDef)
+            }
+    return out
+
+
+def _load_residual_files() -> Dict[str, Dict[str, Any]]:
+    """Read the ledger, refusing entries that show nothing.
+
+    ``*_options.json`` files describe single options of a function and are
+    read by the validation-scope tests, not here.
+    """
+    out: Dict[str, Dict[str, Any]] = {}
+    for path in sorted(RESIDUAL_DIR.glob("*.json")):
+        if path.name.endswith("_options.json"):
+            continue
+        for fn, meta in json.loads(path.read_text(encoding="utf-8")).items():
+            where = f"{path.name}[{fn!r}]"
+            if fn in out:
+                raise ValueError(f"{where} repeats an entry of the residual ledger")
+            unknown = sorted(set(meta) - set(_RESIDUAL_REQUIRED + ("switch",)))
+            if unknown:
+                raise ValueError(f"{where} has unknown fields {unknown}")
+            if meta.get("kind") not in RESIDUAL_KINDS:
+                raise ValueError(f"{where} has kind {meta.get('kind')!r}")
+            for key in ("reason", "evidence"):
+                if not str(meta.get(key, "")).strip():
+                    raise ValueError(f"{where} has an empty {key!r}")
+            worst = meta.get("worst")
+            if meta["kind"] == "within" and worst is not None:
+                if not 0 <= float(worst) <= RESIDUAL_TARGET:
+                    raise ValueError(f"{where} is 'within' with worst={worst}")
+            if meta["kind"] == "convention" and not meta.get("switch"):
+                raise ValueError(f"{where} names no switch to the reference")
+            _check_evidence(where, str(meta["evidence"]))
+            out[fn] = meta
+    return out
+
+
+def _attach_residuals(by_fn: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """The ledger, refusing entries for functions with no comparison."""
+    ledger = _load_residual_files()
+    for fn in sorted(ledger):
+        if by_fn.get(fn, {}).get("status") not in CROSS_LANGUAGE_STATUSES:
+            raise ValueError(f"parity_residuals names {fn!r}, which is not compared")
+    return {fn: ledger[fn] for fn in sorted(ledger)}
+
+
+def _stated_slack(tolerance: str) -> Optional[float]:
+    """The loosest number a tolerance text mentions, None when it has none."""
+    values = [float(x) for x in _NUMBER.findall(tolerance)]
+    return max(values) if values else None
+
+
+def residual_gaps(index: Dict[str, Any]) -> List[str]:
+    """Cross-language comparisons above 1e-6 that the ledger does not explain.
+
+    Read off the tolerance text, so a comparison that states no number, or
+    any number above the target, needs an entry. Seed-replicated (T3)
+    comparisons are judged by their own equivalence margin.
+    """
+    ledger = index.get("residuals", {})
+    gaps = []
+    for rec in index["records"]:
+        if rec["status"] not in CROSS_LANGUAGE_STATUSES:
+            continue
+        if rec.get("evidence_grade") == "T3" or rec["function"] in ledger:
+            continue
+        slack = _stated_slack(rec["tolerance"])
+        if slack is None or slack > RESIDUAL_TARGET * 1.0001:
+            gaps.append(rec["function"])
+    return sorted(gaps)
+
+
+# --------------------------------------------------------------------------- #
+#  Second-side ledger: compared with one of R / Stata, what of the other?
+# --------------------------------------------------------------------------- #
+SECOND_SIDE_DIR = REPO_ROOT / "scripts" / "parity_second_side"
+SECOND_SIDE_STATUSES = {
+    "compared": "the second program gives the same numbers",
+    "convention": (
+        "the second program defines the quantity differently, and an argument "
+        "of ours gives its number"
+    ),
+    "reference_numerics": (
+        "the gap is the second program's own numerics, shown by a test"
+    ),
+    "stochastic": ("a sampling method: seed distributions agree, the draws cannot"),
+    "alias": "a thin alias, covered by the entry of the function it calls",
+    "not_comparable": "a command exists, but reports no comparable number",
+    "no_reference": "the second program has no implementation we could find",
+}
+#: The statuses that add a program to a record's ``sides``.
+_SECOND_SIDE_RUN = ("compared", "convention", "reference_numerics", "stochastic")
+_SECOND_SIDE_SIDES = ("R", "Stata", "R and Stata")
+_SECOND_SIDE_FIELDS = {
+    "side",
+    "status",
+    "reference",
+    "worst",
+    "compares",
+    "reason",
+    "evidence",
+    "switch",
+    "searched",
+}
+
+
+def _check_evidence(where: str, evidence: str) -> List[str]:
+    """The test files behind ``evidence``, refusing ids pytest cannot select."""
+    files: List[str] = []
+    for part in evidence.split(";"):
+        test, _, name = part.strip().partition("::")
+        source = REPO_ROOT / test
+        if not source.is_file():
+            raise ValueError(f"{where}: no evidence file {test!r}")
+        name = name.partition("[")[0].strip()
+        if name and name not in _test_ids(source):
+            raise ValueError(f"{where}: {test} has no {name!r}")
+        if test not in files:
+            files.append(test)
+    return files
+
+
+def _load_second_side_files() -> Dict[str, Dict[str, Any]]:
+    """Read the ledger, refusing entries that show nothing."""
+    out: Dict[str, Dict[str, Any]] = {}
+    for path in sorted(SECOND_SIDE_DIR.glob("*.json")):
+        for fn, meta in json.loads(path.read_text(encoding="utf-8")).items():
+            where = f"{path.name}[{fn!r}]"
+            if fn in out:
+                raise ValueError(f"{where} repeats an entry of the second-side ledger")
+            unknown = sorted(set(meta) - _SECOND_SIDE_FIELDS)
+            if unknown:
+                raise ValueError(f"{where} has unknown fields {unknown}")
+            status = meta.get("status")
+            if status not in SECOND_SIDE_STATUSES:
+                raise ValueError(f"{where} has status {status!r}")
+            if meta.get("side") not in _SECOND_SIDE_SIDES:
+                raise ValueError(f"{where} has side {meta.get('side')!r}")
+            needs = {
+                "compared": ("reference", "evidence"),
+                "convention": ("reference", "evidence", "reason", "switch"),
+                "reference_numerics": ("reference", "evidence", "reason"),
+                "stochastic": ("reference", "evidence", "reason"),
+                "alias": ("reference",),
+                "not_comparable": ("reason",),
+                "no_reference": ("reason", "searched"),
+            }[status]
+            for key in needs:
+                if not str(meta.get(key) or "").strip():
+                    raise ValueError(f"{where} has an empty {key!r}")
+            if status == "convention" and "=" not in str(meta["switch"]):
+                raise ValueError(f"{where} names no argument in 'switch'")
+            worst = meta.get("worst")
+            if status == "compared" and worst is not None:
+                if not 0 <= float(worst) <= RESIDUAL_TARGET:
+                    raise ValueError(f"{where} is 'compared' with worst={worst}")
+            if meta.get("evidence"):
+                _check_evidence(where, str(meta["evidence"]))
+            out[fn] = meta
+    return out
+
+
+def _attach_second_side(by_fn: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """The ledger; a program that was run joins the record's ``sides``."""
+    ledger = _load_second_side_files()
+    for fn in sorted(ledger):
+        meta, rec = ledger[fn], by_fn.get(fn, {})
+        if rec.get("status") not in CROSS_LANGUAGE_STATUSES:
+            raise ValueError(f"parity_second_side names {fn!r}, which is not compared")
+        if meta["status"] == "alias" and meta["reference"] not in by_fn:
+            raise ValueError(f"parity_second_side: {fn!r} aliases an unknown function")
+        if meta["status"] not in _SECOND_SIDE_RUN:
+            continue
+        sides = rec.setdefault("sides", ["py"])
+        for side in ("R", "Stata"):
+            if side in meta["side"].split(" and ") and side not in sides:
+                rec["sides"] = sides = [*sides, side]
+        known = set(rec.get("test", [])) | set(rec.get("additional_tests", []))
+        files = _check_evidence(fn, str(meta["evidence"]))
+        extra = [t for t in files if t not in known]
+        if extra:
+            rec["additional_tests"] = [*rec.get("additional_tests", []), *extra]
+    return {fn: ledger[fn] for fn in sorted(ledger)}
+
+
+def second_side_gaps(index: Dict[str, Any]) -> List[str]:
+    """Estimators compared with one of R / Stata and silent on the other."""
+    from statspai.parity import _stratum
+
+    ledger = index.get("second_side", {})
+    return sorted(
+        rec["function"]
+        for rec in index["records"]
+        if rec["status"] in CROSS_LANGUAGE_STATUSES
+        and _stratum(rec["function"]) == "estimator"
+        and not {"R", "Stata"} <= set(rec.get("sides") or ())
+        and rec["function"] not in ledger
+    )
 
 
 def ceiling_gaps(index: Dict[str, Any]) -> List[str]:
@@ -10853,6 +11127,7 @@ def build_index() -> Tuple[Dict[str, Any], List[str]]:
             )
         by_fn = {fn: rec for fn, rec in by_fn.items() if fn in registered}
 
+    second_side = _attach_second_side(by_fn)
     index = {
         "schema_version": 1,
         "generator": "scripts/build_parity_index.py",
@@ -10865,6 +11140,8 @@ def build_index() -> Tuple[Dict[str, Any], List[str]]:
         ],
         "records": sorted(by_fn.values(), key=lambda r: r["function"]),
         "no_cross_language": _attach_ceiling(by_fn, registered),
+        "residuals": _attach_residuals(by_fn),
+        "second_side": second_side,
     }
     return index, warnings
 
@@ -11317,6 +11594,75 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
                     f"| `{fn}` | {status_of.get(fn, 'unverified')} | "
                     f"{cells[0]} | {cells[1]} |"
                 )
+            w("")
+
+    residuals = index.get("residuals", {})
+    if residuals:
+        w(f"## Comparisons that needed a second look — {len(residuals)} functions")
+        w("")
+        w(
+            "The bar is a relative difference of 1e-6. Every comparison whose "
+            "stated tolerance mentions a looser number, or none, was rerun and "
+            "is listed here with the result. Source: "
+            "`scripts/parity_residuals/*.json`."
+        )
+        w("")
+        w("| outcome | functions |")
+        w("| --- | ---: |")
+        for kind, text in RESIDUAL_KINDS.items():
+            n = sum(m["kind"] == kind for m in residuals.values())
+            w(f"| `{kind}`: {text} | {n} |")
+        w("")
+        for kind in RESIDUAL_KINDS:
+            rows = [(fn, m) for fn, m in residuals.items() if m["kind"] == kind]
+            if not rows or kind == "within":
+                continue
+            w(f"### `{kind}` — {len(rows)} functions")
+            w("")
+            w("| function | largest gap | why | how to get the reference's number |")
+            w("| --- | ---: | --- | --- |")
+            for fn, m in rows:
+                gap = "—" if m["worst"] is None else f"{float(m['worst']):.1e}"
+                switch = f"`{m['switch']}`" if m.get("switch") else "—"
+                why = m["reason"].replace("|", "\\|").replace("\n", " ")
+                w(f"| `{fn}` | {gap} | {why} | {switch} |")
+            w("")
+
+    second = index.get("second_side", {})
+    if second:
+        w(f"## The other of R and Stata — {len(second)} functions")
+        w("")
+        w(
+            "A function compared with only one of the two programs was looked up "
+            "in the other. Where a command for the same quantity exists it was "
+            "run. Source: `scripts/parity_second_side/*.json`; "
+            "`sp.parity_status()` returns the entry under `second_side`."
+        )
+        w("")
+        w("| outcome | functions |")
+        w("| --- | ---: |")
+        for status, text in SECOND_SIDE_STATUSES.items():
+            n = sum(m["status"] == status for m in second.values())
+            w(f"| `{status}`: {text} | {n} |")
+        w("")
+        for status in (
+            "convention",
+            "reference_numerics",
+            "stochastic",
+            "not_comparable",
+        ):
+            chosen = [(fn, m) for fn, m in second.items() if m["status"] == status]
+            if not chosen:
+                continue
+            w(f"### Second program: `{status}` — {len(chosen)} functions")
+            w("")
+            w("| function | program | reference | why | how to get its number |")
+            w("| --- | --- | --- | --- | --- |")
+            for fn, m in chosen:
+                why = m["reason"].replace("|", "\\|").replace("\n", " ")
+                ref = str(m.get("reference") or "—").replace("|", "\\|")
+                switch = f"`{m['switch']}`" if m.get("switch") else "—"
+                w(f"| `{fn}` | {m['side']} | {ref} | {why} | {switch} |")
             w("")
 
     w(f"## unverified — {unverified} functions")

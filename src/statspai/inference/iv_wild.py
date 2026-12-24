@@ -103,6 +103,7 @@ def iv_twoway_vcov(
     data: pd.DataFrame,
     cluster1: str,
     cluster2: str,
+    psd_correct: bool = False,
 ) -> Dict[str, Any]:
     """Two-way cluster-robust covariance for 2SLS (Cameron-Gelbach-Miller 2011).
 
@@ -111,6 +112,8 @@ def iv_twoway_vcov(
     factor ``(G_min/(G_min-1)) * ((n-1)/(n-k))`` with ``G_min = min(G1, G2)``
     matches Stata ``ivreg2 ..., cluster(c1 c2) small`` and is consistent with
     ``sp.ivreg``'s one-way cluster convention.
+
+    ``psd_correct=True`` sets the negative eigenvalues of the matrix to zero.
 
     Returns ``{"vcov", "std_errors", "var_names", "n_clusters1/2/12"}``.
     """
@@ -158,6 +161,10 @@ def iv_twoway_vcov(
     g_min = min(g1, g2)
     corr = (g_min / (g_min - 1)) * ((n - 1) / (n - k))
     V = corr * bread @ meat @ bread
+    if psd_correct:
+        from .jackknife import psd_adjust
+
+        V, _ = psd_adjust(V)
     se = pd.Series(_two_way_se(V, names), index=names)
     return {
         "vcov": V,
@@ -616,7 +623,7 @@ def iv_wild_bootstrap(
     # valid only at beta0 itself (ADH, AER 2013: [-0.496, -0.078] against
     # boottest's [-0.580, -0.112]).
     b_hat = float(beta_hat[test_idx])
-    tol = 1e-6 * max(se, 1e-12)
+    tol = 1e-7 * max(se, 1e-12)
 
     def _edge(inside: float, outside: float) -> float:
         # bisect a bracket with p(inside) > alpha >= p(outside)

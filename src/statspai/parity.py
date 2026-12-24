@@ -200,7 +200,11 @@ def parity_status(name: str) -> ParityStatus:
         it returns ``{"function": name, "status": "unverified", ...}``.
         A function with no R / Stata grade also carries
         ``no_cross_language``: the ``kind`` of reason, the ``reason`` in
-        words and what was ``checked`` to establish it.
+        words and what was ``checked`` to establish it. ``residual`` explains
+        a comparison looser than 1e-6 (``kind``, ``worst`` gap, ``reason``,
+        the ``switch`` that gives the reference's number, the ``evidence``
+        test). ``second_side`` says what the other of R and Stata gives for
+        a function first compared with one of them.
 
     Raises
     ------
@@ -224,6 +228,10 @@ def parity_status(name: str) -> ParityStatus:
         rec = dict(records[name])
         if why:
             rec["no_cross_language"] = dict(why)
+        for key in ("residuals", "second_side"):
+            entry = _load_index().get(key, {}).get(name)
+            if entry:
+                rec["residual" if key == "residuals" else key] = dict(entry)
         return ParityStatus(rec)
 
     registered = set(_registered_functions())

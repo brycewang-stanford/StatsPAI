@@ -79,65 +79,36 @@ OVERALL = (
 )
 
 
+def _value_classes(scope: Any, dim: str) -> List[tuple]:
+    """``(representative value, how many values)`` for each group of values of
+    ``dim`` that no evidence row tells apart."""
+    groups: Dict[tuple, List[Any]] = {}
+    for value in scope.domains[dim]:
+        key = tuple(value in row.config[dim] for row in scope.rows)
+        groups.setdefault(key, []).append(value)
+    return [(values[0], len(values)) for values in groups.values()]
+
+
 def _grid_counts(scope: Any) -> tuple:
     """Per-output and overall status counts over every cell of ``scope``.
 
     The same decision ``validation_scope(function=..., **cell)`` makes for
-    one cell, evaluated for the whole grid at once: each dimension's values
-    become integer codes, each evidence row a boolean mask over the cells.
-    Calling ``validation_scope`` once per cell took 70 s for the dynamic
-    panel maps alone (160,000 cells); this takes well under a second. The
-    committed inventory, built cell by cell before the switch, is
-    reproduced byte for byte.
+    one cell, evaluated for the whole grid at once. Values of a dimension
+    that every row treats alike are counted together, and each evidence row
+    writes only the block of cells it covers. The first dimension is walked
+    value by value, so memory stays small on a grid of 9e7 cells
+    (``margins``), where one mask per row took 11 GB and never finished.
     """
     import numpy as np
 
     from statspai.validation_scope import _STATUS_OF_KIND, OUTPUTS
 
     dims = list(scope.dimensions)
-    sizes = [len(scope.domains[d]) for d in dims]
-    cells = int(np.prod(sizes)) if sizes else 1
-    # codes[i] = the value index of dimension i in each cell, cells in
-    # itertools.product order (last dimension fastest).
-    codes = [
-        np.broadcast_to(
-            np.arange(n).reshape([-1 if j == i else 1 for j in range(len(dims))]),
-            sizes,
-        ).ravel()
-        for i, n in enumerate(sizes)
-    ]
+    classes = [_value_classes(scope, d) for d in dims] or [[(None, 1)]]
     status_rank = {s: k for k, s in enumerate(STATUSES)}
-    out_status: Dict[str, Any] = {}
-    for out in OUTPUTS:
-        rows = [r for r in scope.rows if out in r.outputs]
-        if not rows and out not in scope.primary:
-            continue
-        best = np.full(cells, status_rank["not_covered"], dtype=np.int8)
-        for row in rows:
-            mask = np.ones(cells, dtype=bool)
-            for i, d in enumerate(dims):
-                if scope.ignored(d, out):
-                    continue
-                allowed = [
-                    k for k, v in enumerate(scope.domains[d]) if v in row.config[d]
-                ]
-                mask &= np.isin(codes[i], allowed)
-            # validation_scope takes the first kind in KINDS order that
-            # matches; STATUSES lists those statuses in the same order.
-            rank = status_rank[_STATUS_OF_KIND[row.kind]]
-            best = np.where(mask, np.minimum(best, rank), best)
-        out_status[out] = best
-
+    uncovered = status_rank["not_covered"]
     ref = status_rank["reference"]
-    nc = np.full(cells, status_rank["not_covered"], dtype=np.int8)
-    prim = [out_status.get(o, nc) for o in scope.primary]
-    all_ref = np.all([p == ref for p in prim], axis=0) if prim else np.ones(cells, bool)
-    est_ref = (
-        out_status.get("estimate", nc) == ref
-        if "estimate" in scope.primary
-        else np.zeros(cells, bool)
-    )
-    stochastic = {
+    stochastic = [
         status_rank[s]
         for s in (
             "reference",
@@ -145,29 +116,72 @@ def _grid_counts(scope: Any) -> tuple:
             "stochastic_screen",
             "coverage_simulation",
         )
+    ]
+    rows_of = {out: [r for r in scope.rows if out in r.outputs] for out in OUTPUTS}
+    outs = [o for o in OUTPUTS if rows_of[o] or o in scope.primary]
+
+    def positions(row: Any, out: str, i: int) -> List[int]:
+        if not dims or scope.ignored(dims[i], out):
+            return list(range(len(classes[i])))
+        return [k for k, (v, _) in enumerate(classes[i]) if v in row.config[dims[i]]]
+
+    blocks = {
+        out: [
+            (
+                # validation_scope takes the first kind in KINDS order that
+                # matches; STATUSES lists those statuses in the same order.
+                status_rank[_STATUS_OF_KIND[row.kind]],
+                [positions(row, out, i) for i in range(len(classes))],
+            )
+            for row in rows_of[out]
+        ]
+        for out in outs
     }
-    any_stoch = np.zeros(cells, bool)
-    any_disc = np.zeros(cells, bool)
-    for arr in out_status.values():
-        any_stoch |= np.isin(arr, list(stochastic))
-        any_disc |= arr == status_rank["disclosure"]
-    overall_code = np.select(
-        [all_ref, est_ref, any_stoch, any_disc],
-        [0, 1, 2, 3],
-        default=4,
-    )
-    overall = {
-        OVERALL[k]: int(n)
-        for k, n in enumerate(np.bincount(overall_code, minlength=5))
-        if n
-    }
+    shape = [len(c) for c in classes[1:]]
+    # How many cells of the full grid one entry of a slab stands for.
+    weight = np.ones(shape)
+    for i, cls in enumerate(classes[1:]):
+        weight = weight * np.reshape(
+            [n for _, n in cls], [-1 if j == i else 1 for j in range(len(shape))]
+        )
+    out_counts = {out: np.zeros(len(STATUSES), dtype=np.int64) for out in outs}
+    overall_counts = np.zeros(5, dtype=np.int64)
+
+    def tally(codes: Any, size: int, copies: int) -> Any:
+        found = np.bincount(codes.ravel(), weights=weight.ravel(), minlength=size)
+        return copies * np.rint(found).astype(np.int64)
+
+    for first, (_, copies) in enumerate(classes[0]):
+        status = {}
+        for out in outs:
+            best = np.full(shape, uncovered, dtype=np.int8)
+            for rank, allowed in blocks[out]:
+                if first in allowed[0]:
+                    block = np.ix_(*allowed[1:])
+                    best[block] = np.minimum(best[block], rank)
+            status[out] = best
+            out_counts[out] += tally(best, len(STATUSES), copies)
+        all_ref = np.ones(shape, dtype=bool)
+        for out in scope.primary:
+            all_ref &= status[out] == ref
+        est_ref = np.zeros(shape, dtype=bool)
+        if "estimate" in scope.primary:
+            est_ref = status["estimate"] == ref
+        any_stoch = np.zeros(shape, dtype=bool)
+        any_disc = np.zeros(shape, dtype=bool)
+        for best in status.values():
+            any_stoch |= np.isin(best, stochastic)
+            any_disc |= best == status_rank["disclosure"]
+        code = np.select(
+            [all_ref, est_ref, any_stoch, any_disc], [0, 1, 2, 3], default=4
+        )
+        overall_counts += tally(code, 5, copies)
+
+    cells = int(overall_counts.sum())
+    overall = {OVERALL[k]: int(n) for k, n in enumerate(overall_counts) if n}
     by_output = {
-        out: {
-            STATUSES[k]: int(n)
-            for k, n in enumerate(np.bincount(arr, minlength=len(STATUSES)))
-            if n
-        }
-        for out, arr in out_status.items()
+        out: {STATUSES[k]: int(n) for k, n in enumerate(counts) if n}
+        for out, counts in out_counts.items()
     }
     return cells, overall, by_output
 

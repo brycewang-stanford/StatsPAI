@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Dict, Literal, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -229,6 +229,16 @@ def _sup_bridge_cv(
     return float(np.quantile(np.concatenate(sups), 1.0 - alpha))
 
 
+def _bartlett_lrvar(d: np.ndarray, lags: int, demean: bool) -> float:
+    """Newey-West long-run variance of ``d``, divisor ``len(d)``."""
+    n = d.size
+    dc = d - d.mean() if demean else d
+    out = float(dc @ dc) / n
+    for j in range(1, lags + 1):
+        out += 2.0 * (1.0 - j / (lags + 1.0)) * float(dc[j:] @ dc[:-j]) / n
+    return out
+
+
 def fluctuation_test(
     e1: Any = None,
     e2: Any = None,
@@ -240,6 +250,7 @@ def fluctuation_test(
     data: Optional[pd.DataFrame] = None,
     alpha: float = 0.05,
     demean: bool = True,
+    variance: Literal["full", "window"] = "full",
 ) -> Dict[str, Any]:
     """Giacomini-Rossi fluctuation test of equal predictive accuracy at
     every point of the out-of-sample period.
@@ -269,6 +280,12 @@ def fluctuation_test(
         smaller in absolute value); it is the estimator of R
         ``murphydiagram::fluctuation_test``, up to that function's
         ``P / (P - 1)`` factor.
+    variance : {'full', 'window'}, default 'full'
+        Sample the long-run variance is estimated on. ``'full'`` is one
+        variance from the whole out-of-sample period, as in Giacomini and
+        Rossi's statistic. ``'window'`` re-estimates it inside every window,
+        so each point is that window's Diebold-Mariano statistic (Stata
+        ``giacross``); ``lrvar`` is then the array of window variances.
 
     Returns
     -------
@@ -339,15 +356,32 @@ def fluctuation_test(
             recovery_hint="demean=True (the default) centres the loss "
             "differential before its long-run variance is estimated.",
         )
-    dc = d - d.mean() if demean else d
-    lrvar = float(dc @ dc) / P
-    for j in range(1, lags + 1):
-        lrvar += 2.0 * (1.0 - j / (lags + 1.0)) * float(dc[j:] @ dc[:-j]) / P
+    if variance not in ("full", "window"):
+        raise MethodIncompatibility(
+            f"fluctuation_test: variance must be 'full' or 'window', got {variance!r}.",
+            recovery_hint="'full' is Giacomini and Rossi's statistic, 'window' "
+            "Stata giacross.",
+        )
+    if variance == "window" and lags >= m:
+        raise MethodIncompatibility(
+            f"fluctuation_test: variance='window' needs hac_lags < window, got "
+            f"{lags} >= {m}.",
+            recovery_hint="Use fewer lags or a longer window.",
+        )
     scale = float(np.max(np.abs(d)))
-    if not lrvar > 1e-20 * max(scale * scale, np.finfo(float).tiny):
+    floor = 1e-20 * max(scale * scale, np.finfo(float).tiny)
+    lrvar: Any
+    if variance == "full":
+        lrvar = _bartlett_lrvar(d, lags, demean)
+    else:
+        lrvar = np.array(
+            [_bartlett_lrvar(d[i : i + m], lags, demean) for i in range(P - m + 1)]
+        )
+    if not np.min(lrvar) > floor:
         raise NumericalInstability(
             "fluctuation_test: the loss differential has no variance "
-            f"({lrvar:.3g}); the two forecasts are identical.",
+            f"({float(np.min(lrvar)):.3g}); the two forecasts are identical"
+            + (" within a window." if variance == "window" else "."),
             recovery_hint="Nothing to compare.",
         )
     csum = np.concatenate([[0.0], np.cumsum(d)])

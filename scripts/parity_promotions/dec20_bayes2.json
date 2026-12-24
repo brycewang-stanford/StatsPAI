@@ -18,9 +18,10 @@
   "test": [
    "tests/reference_parity/test_bayes2_closed_parity.py",
    "tests/reference_parity/_fixtures/bayes2_closed_R.json",
-   "tests/reference_parity/_fixtures/bayes2_dirichlet_Stata.csv"
+   "tests/reference_parity/_fixtures/bayes2_dirichlet_Stata.csv",
+   "tests/reference_parity/test_parts_m1_multi_parity.py"
   ],
-  "note": "Committed synthetic compositions (60 rows, 4 shares), unweighted and with integer case weights. sirt runs a fixed point to convcrit 1e-14 and pins the estimates; it reports no standard errors, which come from DirichletReg's and dirifit's log-alpha coefficients by the delta method. Both of those stop their optimiser about 1e-7 short of the maximum, which is the whole gap. Not covered: the non-convergence warning, concentrated data where the Newton fallback is used."
+  "note": "Committed synthetic compositions (60 rows, 4 shares), unweighted and with integer case weights. sirt runs a fixed point to convcrit 1e-14 and pins the estimates; it reports no standard errors, which come from DirichletReg's and dirifit's log-alpha coefficients by the delta method. Both of those stop their optimiser about 1e-7 short of the maximum, which is the whole gap. A concentrated sample (precision above 4,000) is compared with the root of the score equations; sirt's fixed point stops 9e-5 from it. The fallback step is checked to have the maximum as its fixed point; no sample was found that needs it. Not covered: the non-convergence warning."
  },
  "dirichlet_multinomial": {
   "status": "bit-exact",
@@ -54,9 +55,11 @@
   ],
   "test": [
    "tests/reference_parity/test_bayes2_closed_parity.py",
-   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "4,000 committed simulations of a normal model (2 parameters, 3 summaries) replayed through prior= and simulate=, tolerance quantile 0.05, MAD scaling (R's mad() is 1.4826 times ours, which leaves the distances' ranking unchanged). Convention difference for adjust='linear': R's kernel bandwidth is the distance of the last accepted simulation, ours the interpolated quantile; the test passes R's scaling and bandwidth as scale= and tol= and then matches. Our adjusted draws are a weighted resample of the adjusted values (random), R returns values and weights: the resample is checked for membership and for its mean within Monte Carlo error. Not covered: method='synthetic' (exact-posterior test in test_bayes_nonparametric_exact.py), scale='sd'."
+  "note": "4,000 committed simulations of a normal model (2 parameters, 3 summaries) replayed through prior= and simulate=, tolerance quantile 0.05, MAD scaling (R's mad() is 1.4826 times ours, which leaves the distances' ranking unchanged). Convention difference for adjust='linear': R's kernel bandwidth is the distance of the last accepted simulation, ours the interpolated quantile; the test passes R's scaling and bandwidth as scale= and tol= and then matches. Our adjusted draws are a weighted resample of the adjusted values (random), R returns values and weights: the resample is checked for membership and for its mean within Monte Carlo error. Not covered: method='synthetic' (exact-posterior test in test_bayes_nonparametric_exact.py). Options compared on 2026-12-24: scale='sd' replays the same rejection rule with standard-deviation scaling written out in R (abc::abc always scales by the mad)."
  },
  "loo_predict": {
   "status": "bit-exact",
@@ -72,9 +75,11 @@
   ],
   "test": [
    "tests/reference_parity/test_bayes2_closed_parity.py",
-   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "Committed 600 x 30 matrices of log likelihoods and fitted means from a normal regression with one outlier (Pareto k 0.71 and 0.89 at that point), with r_eff = 1 and with a varying r_eff. The function is called with draws= and a LOOResult built from the matrix. Not covered: what='linear' and the path through a fitted model's own predict(), which only supply the matrix that is reweighted."
+  "note": "Committed 600 x 30 matrices of log likelihoods and fitted means from a normal regression with one outlier (Pareto k 0.71 and 0.89 at that point), with r_eff = 1 and with a varying r_eff. The function is called with draws= and a LOOResult built from the matrix. Options compared on 2026-12-24: what='linear' and the path through a fitted model equal loo::E_loo at 1e-11, after a fix: draws tied with the tail cutoff were left out of the Pareto fit (k 0.0238 against 0.0410 on 300 draws with repeats)."
  },
  "bayes_quadrature": {
   "status": "bit-exact",
@@ -90,9 +95,11 @@
   ],
   "test": [
    "tests/reference_parity/test_bayes2_closed_parity.py",
-   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json",
+   "tests/reference_parity/test_parts_m2_bayes_parity.py",
+   "tests/reference_parity/_fixtures/parts_m2_bayes_R.json"
   ],
-  "note": "R has no routine for this lattice rule; the reference is an independent adaptive cubature of the same integrals (tol 1e-12), so this is agreement of two quadrature methods on one posterior, with two parameters, one of them bounded. Our quantiles interpolate the marginal distribution function between lattice nodes, which is the 3e-7. Not covered: three parameters, expect(), the mode column."
+  "note": "R has no routine for this lattice rule; the reference is an independent adaptive cubature of the same integrals (tol 1e-12), so this is agreement of two quadrature methods on one posterior, with two parameters, one of them bounded. Our quantiles interpolate the marginal distribution function between lattice nodes, which is the 3e-7. Options compared on 2026-12-24: With three parameters the evidence, means and sds agree to 1e-7 posterior sd with an adaptive integral in R left one-dimensional by the closed form of the coefficients, the mode to 1e-6 and expect() to 1e-7. Credible limits agree to 1e-5 sd: they interpolate between lattice nodes."
  },
  "bayes_sur": {
   "status": "aligned",

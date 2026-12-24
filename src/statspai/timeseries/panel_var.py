@@ -17,7 +17,7 @@ each variable on the lags).
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -121,8 +121,11 @@ class PanelVARResult(ResultProtocolMixin):
     n_obs, n_groups, n_instruments : int
     method : {'gmm', 'fe'}
     sigma_u : pandas.DataFrame or None
-        ``method='fe'``: covariance of the residuals across equations, with
-        the divisor of the standard errors.
+        Covariance of the innovations across equations. ``method='fe'``:
+        of the within residuals, with the divisor of the standard errors.
+        GMM: of the transformed residuals with divisor ``n_obs`` minus the
+        coefficients of one equation, halved after ``transformation='fd'``
+        (the difference of two innovations has twice their variance).
     df_resid : int or None
         ``method='fe'``: degrees of freedom of the t distribution.
 
@@ -196,6 +199,72 @@ class PanelVARResult(ResultProtocolMixin):
         )
         out.attrs["stable"] = bool(np.all(np.abs(eig) < 1.0))
         return out
+
+    def irf(
+        self,
+        horizon: int = 10,
+        kind: Literal["orthogonal", "generalized", "unit"] = "orthogonal",
+    ) -> pd.DataFrame:
+        """Impulse responses, one row per horizon, impulse and response.
+
+        Parameters
+        ----------
+        horizon : int, default 10
+            Last period after the shock; the impact is period 0.
+        kind : {'orthogonal', 'generalized', 'unit'}, default 'orthogonal'
+            Shock of one standard deviation orthogonalised by the Cholesky
+            factor of ``sigma_u`` in the order of the variables; the
+            generalized response, which does not depend on that order; or a
+            shock of one unit to one innovation, the others unchanged.
+
+        Returns
+        -------
+        pandas.DataFrame
+            ``horizon``, ``impulse``, ``response``, ``irf``.
+
+        Notes
+        -----
+        These are ``oirf`` and ``girf`` of R ``panelvar`` after the forward
+        orthogonal transformation. After first differences ``panelvar``
+        takes the variance of the differenced residuals for that of the
+        innovations, so its responses are ``sqrt(2)`` times these.
+        """
+        if isinstance(horizon, bool) or int(horizon) != horizon or horizon < 0:
+            raise MethodIncompatibility(
+                f"PanelVARResult.irf: horizon must be a whole number, got {horizon!r}.",
+                recovery_hint="horizon=10 traces ten periods after the shock.",
+            )
+        k = len(self.var_names)
+        if kind == "unit":
+            impact = np.eye(k)
+        else:
+            if kind not in ("orthogonal", "generalized"):
+                raise MethodIncompatibility(
+                    f"PanelVARResult.irf: unknown kind {kind!r}.",
+                    recovery_hint="Use 'orthogonal', 'generalized' or 'unit'.",
+                )
+            assert self.sigma_u is not None
+            sigma = self.sigma_u.to_numpy(dtype=float)
+            if kind == "orthogonal":
+                impact = np.linalg.cholesky(sigma)
+            else:
+                impact = sigma / np.sqrt(np.diag(sigma))
+        lags = self.lag_matrices()
+        psi = [np.eye(k)]
+        for h in range(1, int(horizon) + 1):
+            psi.append(
+                sum(
+                    (lags[j] @ psi[h - 1 - j] for j in range(min(h, self.lags))),
+                    np.zeros((k, k)),
+                )
+            )
+        rows = [
+            (h, shock, response, theta[i, j])
+            for h, theta in enumerate(p @ impact for p in psi)
+            for j, shock in enumerate(self.var_names)
+            for i, response in enumerate(self.var_names)
+        ]
+        return pd.DataFrame(rows, columns=["horizon", "impulse", "response", "irf"])
 
     def summary(self) -> str:
         """Coefficients, standard errors and Hansen's J."""
@@ -592,6 +661,10 @@ def panel_var(
                 "df": float(df),
                 "pvalue": float(stats.chi2.sf(J, df)),
             }
+    U = np.vstack([Y - X @ B for Y, X, _ in units])
+    sigma = U.T @ U / (len(U) - m) if len(U) > m else np.full((K, K), np.nan)
+    if transformation == "fd":
+        sigma = sigma / 2.0
     rows = [f"L{j}.{v}" for j in range(1, lags + 1) for v in names]
     labels = [f"{eq}:{r}" for eq in names for r in rows]
     return PanelVARResult(
@@ -606,4 +679,5 @@ def panel_var(
         n_obs=int(n_eq * len(units)),
         n_groups=len(units),
         n_instruments=int(L),
+        sigma_u=pd.DataFrame(sigma, index=names, columns=names),
     )

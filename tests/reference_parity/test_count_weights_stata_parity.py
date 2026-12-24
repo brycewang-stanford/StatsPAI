@@ -43,6 +43,11 @@ import pytest
 
 import statspai as sp
 
+from ._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(logit=None, probit=None, poisson=None, nbreg=None, glm=None)
+
 _HERE = pathlib.Path(__file__).parent
 _FIX = _HERE / "_fixtures" / "count_weights_stata.json"
 _DATA = _HERE.parent / "stata_translation_holdout" / "holdout_cross.csv"

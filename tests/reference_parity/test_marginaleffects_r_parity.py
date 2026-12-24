@@ -18,13 +18,13 @@ predictions; ``"sd"`` / ``"2sd"`` contrast mean +/- sd/2 (+/- sd) for
 every row, not the row's own x +/- sd/2 as the label reads; a 0/1 variable is
 a 1 - 0 contrast in ``slopes`` as well as in ``comparisons``.
 
-Tolerances. Predictions, contrasts and ratios are the same closed-form
-quantity on both sides (estimates ``rtol=1e-8``); marginaleffects takes
-the Jacobian for the standard errors by finite differences (largest gap
-observed 4e-6, so ``rtol=2e-5``). Slopes are a
-finite difference in marginaleffects and analytic here; the largest
-gap observed is 4e-5 (a standard error of an average slope), so
-``rtol=2e-4``.
+Tolerances. Every estimate and standard error is held to 1e-6. The standard
+errors need the Jacobian of the quantity in the coefficients, analytic here
+and numerical in marginaleffects. The reference values use its Richardson
+rule (``numderiv = "richardson"``). Its default is a forward difference,
+which leaves up to 4e-5 in the standard errors;
+``test_the_default_gap_is_the_forward_difference_of_marginaleffects`` shows
+that the whole of that gap lies between the package's own two rules.
 """
 
 from __future__ import annotations
@@ -44,8 +44,10 @@ R = json.loads((FIX / "marginaleffects_R.json").read_text(encoding="utf-8"))
 DATA = pd.read_csv(FIX / "marginaleffects_data.csv")
 DATA["g"] = DATA["g"].astype(int)
 
-EXACT = {"est": dict(rtol=1e-8, atol=1e-12), "se": dict(rtol=2e-5, atol=1e-10)}
-SLOPE = {"est": dict(rtol=1e-6, atol=1e-10), "se": dict(rtol=2e-4, atol=1e-8)}
+EXACT = {"est": dict(rtol=1e-8, atol=1e-12), "se": dict(rtol=1e-6, atol=1e-10)}
+# a slope is itself a finite difference in marginaleffects (observed 9e-7 in
+# the standard error of a unit-level slope, 1e-7 elsewhere)
+SLOPE = {"est": dict(rtol=1e-6, atol=1e-10), "se": dict(rtol=1e-6, atol=1e-8)}
 
 
 @pytest.fixture(scope="module")
@@ -181,3 +183,20 @@ def test_ratio_by_group_is_a_ratio_of_group_averages(fits):
         R["logit"]["ratio_by_g"],
         ("term", "contrast", "g"),
     )
+
+
+@pytest.mark.parametrize("m", MODELS)
+def test_the_default_gap_is_the_forward_difference_of_marginaleffects(fits, m):
+    """``numderiv = "fdforward"`` is the package's default. Its standard
+    errors are 1e-6 to 4e-5 away from the package's own Richardson values,
+    and StatsPAI sits on the Richardson side."""
+    ours = sp.avg_slopes(fits[m], "x", by="g").set_index("g")["std_error"]
+    rough = pd.DataFrame(R["fdforward"][m]["avg_slopes_by_g"]).set_index("g")
+    fine = pd.DataFrame(R[m]["avg_slopes_by_g"]).set_index("g")
+    assert list(rough.index) == list(fine.index)
+    ours.index = ours.index.astype(str)
+    ours = ours.loc[fine.index].to_numpy()
+    own_gap = np.abs(rough["std.error"] / fine["std.error"] - 1).max()
+    assert own_gap > 2e-6
+    assert np.abs(ours / fine["std.error"] - 1).max() < own_gap / 10
+    np.testing.assert_allclose(ours, rough["std.error"], rtol=1.1 * own_gap)

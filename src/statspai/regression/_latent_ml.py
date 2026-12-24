@@ -453,13 +453,11 @@ def maximise_latent(
     def adapted(th: np.ndarray) -> Any:
         return model.nodes(*model.adapt(np.real(reduced(th)), state))
 
-    def hessian(th: np.ndarray, nd: Any = None) -> np.ndarray:
+    def hessian(th: np.ndarray, nd: Any = None, final: bool = False) -> np.ndarray:
         H = np.empty((th.size, th.size))
         base = _score_size(np.diag((S * w[:, None]).T @ S))
-        for j in range(th.size):
-            h = 1e-3 / base[j]  # a thousandth of a standard error, in any unit
-            e = np.zeros(th.size)
-            e[j] = h
+
+        def slope(e: np.ndarray, h: float) -> np.ndarray:
             up = at(th + e, adapted(th + e) if nd is None else nd)[1]
             dn = at(th - e, adapted(th - e) if nd is None else nd)[1]
             if up is None or dn is None:
@@ -468,7 +466,15 @@ def maximise_latent(
                     recovery_hint="A parameter sits on the edge of its range; "
                     "drop a latent variable or an ancillary parameter.",
                 )
-            H[:, j] = w @ (up - dn) / (2.0 * h)
+            return np.asarray(w @ (up - dn) / (2.0 * h))
+
+        for j in range(th.size):
+            h = 1e-3 / base[j]  # a thousandth of a standard error, in any unit
+            e = np.zeros(th.size)
+            e[j] = h
+            H[:, j] = slope(e, h)
+            if final:  # cancel the h^2 term, which reaches 1e-5 in flat directions
+                H[:, j] = (4.0 * slope(0.5 * e, 0.5 * h) - H[:, j]) / 3.0
         return 0.5 * (H + H.T)
 
     converged = False
@@ -513,7 +519,7 @@ def maximise_latent(
             "identified; fix one, drop a latent variable, or raise intpoints.",
             diagnostics={"loglik": ll, "theta": theta.tolist()},
         )
-    H = hessian(theta, None if readapt else nodes)
+    H = hessian(theta, None if readapt else nodes, final=True)
     return LatentFit(theta, ll, S, H, n_iter, converged, *state)
 
 

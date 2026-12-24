@@ -15,7 +15,8 @@ Tolerances: log likelihood 1e-12, coefficients 1e-7 standard errors
 selection probit whose trivariate normal probabilities Stata simulates or
 integrates to its own precision), ``teffects`` 1e-7 (observed 3e-8).
 ``margins`` estimates 2e-7; their SEs 1e-5, because Stata differentiates
-numerically, and 2e-4 for ``pro_entreat_discrete`` (observed 1.35e-4), where
+numerically (``test_stata_margins_se_is_off_its_own_covariance`` and
+``test_margins_se_is_the_delta_method`` show the gap is not ours), and 2e-4 for ``pro_entreat_discrete`` (observed 1.35e-4), where
 the prediction is a ratio of trivariate to bivariate normal probabilities.
 ``test_margins_se_by_finite_differences`` recomputes that SE and agrees with
 ours to 1e-6.
@@ -23,6 +24,7 @@ ours to 1e-6.
 
 from __future__ import annotations
 
+import copy
 import json
 import pathlib
 import re
@@ -165,6 +167,45 @@ def test_margins(key):
         tol = _SE_MARGINS.get(key, 1e-5)
         np.testing.assert_allclose(table["estimate"], est[real], rtol=2e-7)
         np.testing.assert_allclose(table["std_error"], np.sqrt(var[real]), rtol=tol)
+
+
+def test_stata_margins_se_is_off_its_own_covariance():
+    """In a linear model the effect of an exogenous covariate is its
+    coefficient, so its SE is the one in ``e(V)``. Stata's ``margins`` returns
+    another number in the sixth digit, ours the one in ``e(V)``."""
+    ref, res = REF["reg_endog"], _fit("reg_endog")
+    j = ref["b"]["names"].index("ya:x1")
+    est, var = (v[0] for v in ref["margins1"]["values"])
+    assert est == pytest.approx(ref["b"]["values"][0][j], rel=1e-8)
+    exact = np.sqrt(ref["V"]["values"][0][j])
+    assert abs(np.sqrt(var) / exact - 1) > 2e-6
+    ours = res.margins(dydx="x1").iloc[0]["std_error"]
+    assert ours == pytest.approx(exact, rel=1e-7)
+
+
+@pytest.mark.parametrize("key", [k for k in sorted(CASES) if CASES[k][3]])
+def test_margins_se_is_the_delta_method(key):
+    """``margins`` estimates agree with Stata to 2e-7, so differentiating the
+    estimates (Richardson, two step sizes) settles the SE. Ours is that number
+    to 1e-7; the gaps to Stata above 1e-6 are its numerical derivatives."""
+    res = _fit(key)
+    for call in CASES[key][3]:
+
+        def effect(theta):
+            moved = copy.copy(res)
+            moved._theta = theta
+            return moved.margins(**call)["estimate"].to_numpy()
+
+        J = []
+        for d in 4e-3 * np.diag(np.sqrt(np.diag(res._V))):
+            wide, half = (
+                (effect(res._theta + e) - effect(res._theta - e)) / (2 * e.sum())
+                for e in (d, d / 2)
+            )
+            J.append((4 * half - wide) / 3)
+        J = np.array(J)
+        se = np.sqrt(np.einsum("ij,ik,kj->j", J, res._V, J))
+        np.testing.assert_allclose(res.margins(**call)["std_error"], se, rtol=1e-7)
 
 
 def test_margins_se_by_finite_differences():

@@ -1,0 +1,316 @@
+{
+ "abnormal_returns": {
+  "kind": "convention",
+  "worst": 0.057,
+  "reason": "Abnormal returns and CARs equal estudy's to 2e-11 once estudy runs in double precision. Its standard deviations differ by up to 5.7% because it leaves the error of the estimated coefficients out of the factor model and divides by n - 1; variance='estudy' reproduces them, the p-values and the four parametric tests to 1e-9.",
+  "evidence": "tests/reference_parity/test_event_study_returns_parity.py::test_variance_estudy_reproduces_estudy",
+  "switch": "variance='estudy'"
+ },
+ "acd": {
+  "kind": "reference_numerics",
+  "worst": 0.0012,
+  "reason": "ACDm's simplex and the search of Tsay's code stop short of the maximum. Newton steps on ACDm's own likelihood give our estimates to 1e-9 and our standard errors to 3e-7.",
+  "evidence": "tests/reference_parity/test_ts1_dynamic_parity.py::test_acd_matches_acdm"
+ },
+ "acm": {
+  "kind": "reference_numerics",
+  "worst": 0.027,
+  "reason": "One likelihood, equal to rounding at NTS's estimates; NTS stops far from its maximum and Newton steps from its numbers lead to ours.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_acm_gap_to_nts_is_the_stopping_point_of_nts"
+ },
+ "arfima": {
+  "kind": "reference_numerics",
+  "worst": 0.0083,
+  "reason": "Estimates agree with Stata to 1e-6. Stata's e(V) comes from differenced scores (up to 0.7% on the ridge of an ARFIMA(1,d,1)); its own log likelihood differenced with extrapolation gives ours to 1e-6. For the constant near d = 0.5 it gives 1.9e-6, because that likelihood is itself approximate: in 40-digit arithmetic the exact one gives ours to 5e-10. longmemo integrates its covariance with a rectangle rule (0.8%), whose limit is ours to 1e-7.",
+  "evidence": "tests/reference_parity/test_ts1_spectral_longmemory_parity.py::test_arfima_constant_standard_error_against_forty_digits"
+ },
+ "arima_bootstrap": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "A bootstrap distribution, compared by its mean, spread and quantiles. The estimates it starts from agree with stats::arima to 2e-7 when R's search is run to the end.",
+  "evidence": "tests/reference_parity/test_arima_bootstrap_parity.py::test_stationary_bootstrap_equals_direct_simulation_in_r"
+ },
+ "arima_outliers": {
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The same periods are flagged; the statistics agree once R's ARMA fit is run with a fine difference step.",
+  "evidence": "tests/reference_parity/test_arimax_parity.py::test_outlier_statistics_match_tsa"
+ },
+ "arimax": {
+  "kind": "reference_numerics",
+  "worst": 0.016,
+  "reason": "TSA's optimiser and its coarse numerical Hessian (1.6% on the seasonal model). At the maximum of TSA's own likelihood, with extrapolated derivatives, estimates and standard errors agree to 3e-7.",
+  "evidence": "tests/reference_parity/test_arimax_parity.py::test_arimax_equals_the_maximum_of_tsas_likelihood"
+ },
+ "bagged_forecast": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Bootstrap of the series. The construction is exact (every draw decodes into blocks of R's remainder at 1e-9) and the bagging is equivalent by TOST when both programs fit the members alike; R's ets members stop short of their maximum.",
+  "evidence": "tests/reference_parity/test_bootstrap_series_mbb_equivalence.py::test_every_draw_is_made_of_blocks_of_rs_remainder"
+ },
+ "beveridge_nelson": {
+  "kind": "within",
+  "worst": 5e-07,
+  "reason": "Closed form against R's long-horizon forecasts; the cycle agrees to 3e-7 of its size.",
+  "evidence": "tests/reference_parity/test_beveridge_nelson_parity.py::test_arma_end_to_end_against_r"
+ },
+ "boxcox_lambda": {
+  "kind": "reference_numerics",
+  "worst": 7.6e-05,
+  "reason": "forecast::BoxCox.lambda stops its one-dimensional search at R's default tolerance; the same search with that tolerance reproduces its number to 1e-11.",
+  "evidence": "tests/reference_parity/test_forecasting_r_parity.py::test_boxcox_lambda_matches_r_to_its_optimiser_tolerance"
+ },
+ "bvar": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Stata and bvartools report posterior draws, compared within Monte Carlo error. The deterministic piece, the prior covariance of the errors, agrees to 1e-10.",
+  "evidence": "tests/reference_parity/test_timeseries_R_parity.py::test_bvar_matches_stata_bayes_var_minnfixedcov"
+ },
+ "charma": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Estimates and standard errors against Stata mlexp.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_charma_matches_stata_mlexp"
+ },
+ "cusum_test": {
+  "kind": "reference_numerics",
+  "worst": 0.0001,
+  "reason": "Process and statistic agree to 1e-10. The boundary constant is the root of a crossing probability; ours is exact to 1e-12 by the reflection series, strucchange stops its root search at 1e-4 and Stata prints constants 2.5e-6 off.",
+  "evidence": "tests/reference_parity/test_timeseries_R_parity.py::test_cusum_boundary_matches_strucchange_and_stata"
+ },
+ "dlm": {
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "Filter and smoother agree to 1e-15. dlmMLE stops up to 1e-5 short; dlm's own likelihood run to its maximum gives our variances to 1e-7 and standard errors to 1e-6.",
+  "evidence": "tests/reference_parity/test_dlm_parity.py::test_maximum_likelihood"
+ },
+ "ets": {
+  "kind": "reference_numerics",
+  "worst": 1.0,
+  "reason": "Filter, likelihood and forecasts agree to 1e-9 at R's parameters. R's simplex stops below the maximum, by up to 13.5 log points and on other parameters. forecast's own likelihood maximised by another optimiser in R reaches our value to 1e-9 for all 15 models, from our estimates (which do not move) and from the ones ets() returned.",
+  "evidence": "tests/reference_parity/test_forecasting_r_parity.py::test_rs_own_likelihood_run_to_its_maximum_is_ours"
+ },
+ "garch": {
+  "kind": "reference_numerics",
+  "worst": 0.73,
+  "reason": "One likelihood; Stata arch and rugarch stop short of its maximum (up to 1e-3) and difference it coarsely. For 29 Stata and 7 rugarch variants (moving averages, boundaries, negative alpha, APARCH, skewed t, regressors) the score of an independent likelihood is zero at our estimates, and Newton steps from the reference's or a tighter run of it lead there. The largest gap is in Stata's standard errors beside an explosive root, 73% off the Hessian of its own likelihood. rugarch's TGARCH and NAGARCH replace |z| by sqrt(z^2 + 0.001^2); with that constant its numbers are reproduced.",
+  "evidence": "tests/reference_parity/test_garch_variants_gap_parity.py::test_stata_stops_short_of_the_maximum_we_reach"
+ },
+ "hmm": {
+  "kind": "reference_numerics",
+  "worst": 0.007,
+  "reason": "Estimates agree to 1e-7. depmix takes one difference step for its standard errors and is up to 0.7% off; its likelihood differenced with extrapolation gives ours to 2e-7.",
+  "evidence": "tests/reference_parity/test_hmm_parity.py::test_standard_errors_equal_depmix"
+ },
+ "mgarch": {
+  "kind": "reference_numerics",
+  "worst": 0.09,
+  "reason": "Log likelihoods equal Stata's to 1e-15 and one or two Newton steps lead from its numbers to ours. rmgarch's two-step standard errors (up to 9% off) lack a transpose in the sandwich, and putting it back gives ours.",
+  "evidence": "tests/reference_parity/test_mgarch_r_parity.py::test_dcc_standard_errors_of_rmgarch_miss_a_transpose"
+ },
+ "midas_lags": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same lag matrix as midasr::mls on every complete row, exactly.",
+  "evidence": "tests/reference_parity/test_dec20_ts2_parity.py::test_midas_lags_matches_mls"
+ },
+ "mswitch": {
+  "kind": "reference_numerics",
+  "worst": 6e-06,
+  "reason": "Stata's search stops 6e-6 short in the transition probabilities and its derivatives are numerical; Newton steps from its numbers lead to ours (1e-8 standard errors).",
+  "evidence": "tests/reference_parity/test_mswitch_parity.py::test_gap_to_stata_is_its_stopping_point_and_its_derivatives"
+ },
+ "mswitch_lrtest": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "LR statistic against Stata. The EM algorithm of MSTest stops 1e-4 lower.",
+  "evidence": "tests/reference_parity/test_dec20_ts2_parity.py::test_mswitch_lrtest_statistic_matches_stata_and_mstest"
+ },
+ "multinomial_acm": {
+  "kind": "within",
+  "worst": 2e-07,
+  "reason": "With two states it is the binomial GLARMA model and its maximum is that of the common likelihood; without dynamics it is Stata's mlogit.",
+  "evidence": "tests/reference_parity/test_ts1_dynamic_parity.py::test_two_state_acm_maximum_matches_the_maximum_of_the_glarma_likelihood"
+ },
+ "ndiffs": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same integer as forecast::ndiffs on every series.",
+  "evidence": "tests/reference_parity/test_forecasting_r_parity.py::test_ndiffs_and_nsdiffs_match_r"
+ },
+ "nnar": {
+  "kind": "within",
+  "worst": 1.4e-07,
+  "reason": "The minimum of nnet's penalised sum of squares, reached by both sides.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_nnar_reaches_the_minimum_of_nnet"
+ },
+ "price_change_model": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Logit and geometric parts against Stata.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_price_change_model_matches_stata_logit_and_geometric"
+ },
+ "rcar": {
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Estimates and standard errors against Stata mlexp, which is given the scores of the likelihood.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_rcar_matches_stata_mlexp"
+ },
+ "reg_var_errors": {
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "MTS stops its search up to 1e-5 short; Newton steps from its numbers lead to ours (1e-8).",
+  "evidence": "tests/reference_parity/test_varma_parity.py::test_regression_with_var_errors_matches_REGts"
+ },
+ "scm_order": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same table of zero canonical correlations and the same orders as MTS::SCMid, exactly.",
+  "evidence": "tests/reference_parity/test_varma_parity.py::test_scalar_component_tables_match_SCMid"
+ },
+ "seasonal_dummies": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same indicator matrix as forecast::seasonaldummy, exactly.",
+  "evidence": "tests/reference_parity/test_ts3_closure_parity.py::test_seasonal_dummies_match_forecast"
+ },
+ "star": {
+  "kind": "within",
+  "worst": 6.2e-07,
+  "reason": "Coefficients and standard errors against Stata nl.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_star_matches_tsdyn_and_stata_nl"
+ },
+ "statespace": {
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "States and likelihood agree with KFAS to rounding, maximum likelihood with statsmodels and Stata sspace to 1e-6.",
+  "evidence": "tests/reference_parity/test_statespace_parity.py::test_covariance_matches_stata_sspace"
+ },
+ "stl": {
+  "kind": "reference_numerics",
+  "worst": 0.0001,
+  "reason": "Without robustness weights the components agree to 1e-13. For the weights stats::stl averages the 72nd and 74th of 144 ordered residuals where the median takes the two middle ones; doing the same reproduces its components.",
+  "evidence": "tests/reference_parity/test_forecasting_r_parity.py::test_stl_robustness_scale_of_r_is_not_the_median"
+ },
+ "stvar": {
+  "kind": "reference_numerics",
+  "worst": 1.2e-05,
+  "reason": "Coefficients agree to 3e-7 and standard errors to 7e-7. sstvars' own standard errors take one difference step of 1e-3 and are 1.2e-5 off; its likelihood differenced with extrapolation gives ours.",
+  "evidence": "tests/reference_parity/test_nonlinear_ts_parity.py::test_stvar_regime_covariance_matches_sstvars"
+ },
+ "tvp_var": {
+  "kind": "within",
+  "worst": 2e-08,
+  "reason": "Kalman recursions against KFAS, as a share of max(1, |value|). Under a diffuse prior of variance 1e7 both sides lose digits on the smallest states; 60-digit arithmetic shows ours to be no worse.",
+  "evidence": "tests/reference_parity/test_tvp_var_parity.py::test_diffuse_prior_against_sixty_digit_arithmetic"
+ },
+ "distance_band": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same links as spdep::dnearneigh.",
+  "evidence": "tests/reference_parity/test_spdep_parity.py::test_distance_band_matches_dnearneigh"
+ },
+ "join_counts": {
+  "kind": "within",
+  "worst": 1e-12,
+  "reason": "Closed-form counts against spdep.",
+  "evidence": "tests/reference_parity/test_spdep_parity.py::test_join_counts_match_spdep"
+ },
+ "knn_weights": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same neighbours as spdep::knearneigh.",
+  "evidence": "tests/reference_parity/test_spdep_parity.py::test_knn_weights_match_knearneigh"
+ },
+ "lm_tests": {
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Closed-form statistics against spdep.",
+  "evidence": "tests/reference_parity/test_spdep_parity.py::test_lm_tests_match_spdep"
+ },
+ "read_gal": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same neighbour sets as spdep::read.gal from one file.",
+  "evidence": "tests/reference_parity/test_dec20_spatial_R_parity.py::test_read_gal_matches_spdep"
+ },
+ "read_gwt": {
+  "kind": "within",
+  "worst": null,
+  "reason": "The same links and distances as spdep::read.gwt2nb from one file.",
+  "evidence": "tests/reference_parity/test_dec20_spatial_R_parity.py::test_read_gwt_matches_spdep"
+ },
+ "rwtest": {
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "A randomisation test: p-values within Monte Carlo error of splm. The observed statistic, which splm does not return, equals plm's local CD tests to 1e-14.",
+  "evidence": "tests/reference_parity/test_spatial_panel_serial_R_parity.py::test_rwtest_observed_statistic_is_plms_local_cd_statistic"
+ },
+ "sac": {
+  "kind": "within",
+  "worst": 3.5e-07,
+  "reason": "Against Stata spregress, ml; against spatialreg 4e-8.",
+  "evidence": "tests/reference_parity/test_spatial_sac_Stata_parity.py::test_sac_matches_spregress_ml"
+ },
+ "aft": {
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "Coefficients and standard errors against survival::survreg.",
+  "evidence": "tests/reference_parity/test_aft_parity.py::test_survreg_weibull_matches_R"
+ },
+ "cox_frailty": {
+  "kind": "reference_numerics",
+  "worst": 7.6e-06,
+  "reason": "R agrees to 1e-7. stcox, shared() stops 7.6e-6 short of the maximum of the profile likelihood; Newton steps from its theta lead to ours.",
+  "evidence": "tests/reference_parity/test_survival_epi_R_parity.py::test_cox_frailty_theta_maximiser"
+ },
+ "discrete_hazard": {
+  "kind": "reference_numerics",
+  "worst": 3.3e-05,
+  "reason": "hshaz and pgmhaz8 differentiate numerically; at their own estimates the exact Hessian gives our standard errors.",
+  "evidence": "tests/reference_parity/test_discrete_hazard_parity.py::test_gap_is_the_numerical_derivatives_of_the_reference"
+ },
+ "mestreg": {
+  "kind": "reference_numerics",
+  "worst": 0.015,
+  "reason": "At the same quadrature points Stata agrees to 1e-7. For the Laplace rule Stata's standard errors (1.5%) and parfm's search (8e-6) are off; our integral equals an independent evaluation to 1e-15.",
+  "evidence": "tests/reference_parity/test_mestreg_parity.py::test_laplace_is_exact_and_the_references_stop_short"
+ },
+ "survreg": {
+  "kind": "convention",
+  "worst": 0.014,
+  "reason": "Without shared frailty it agrees to 1e-6. With it streg, shared() reports standard errors that are not those of its likelihood's exact Hessian (1.4%); vce='streg' returns them.",
+  "evidence": "tests/reference_parity/test_survreg_shared_streg_parity.py::test_streg_option",
+  "switch": "vce='streg'"
+ },
+ "cnls": {
+  "kind": "reference_numerics",
+  "worst": 7.8e-06,
+  "reason": "The quadratic program of R's Benchmarking stops at its solver's tolerance; ours satisfies the optimality conditions and has the smaller sum of squares.",
+  "evidence": "tests/reference_parity/test_dea_R_parity.py::test_convex_regression_is_the_minimum"
+ },
+ "malmquist": {
+  "kind": "reference_numerics",
+  "worst": 1.8e-05,
+  "reason": "sfaR agrees to 2.7e-7 and metafrontier to 5e-9, except in one group-period of the metafrontier comparison. There the likelihood has no maximum, only a limit at sigma_v = 0; both programs stop at a small sigma_v, 1.1e-5 (metafrontier) and 2.9e-5 (ours, which warns) from the exact limit.",
+  "evidence": "tests/reference_parity/test_r2_frontier_parity.py::test_malmquist_edge_cell_is_a_deterministic_frontier"
+ },
+ "stoned": {
+  "kind": "reference_numerics",
+  "worst": 8.5e-06,
+  "reason": "R's first-stage quadratic program leaves residuals that are not orthogonal to the fit; the moments built on them carry that error.",
+  "evidence": "tests/reference_parity/test_dea_R_parity.py::test_first_stage_of_r_is_not_orthogonal_to_its_residuals"
+ },
+ "xtfrontier": {
+  "kind": "reference_numerics",
+  "worst": 0.018,
+  "reason": "Stata agrees to 1e-6 on estimates and standard errors of the ti, tvd and tfe models; its bc95 fit stops 2e-5 standard errors short. frontier::sfa's standard errors are up to 2% off the exact Hessian of its own likelihood, which gives ours, and change by 2% with its starting values alone. For tre sfpanel simulates the integral: its e(ll) is reproduced from its Halton draws, and its estimates approach ours as draws are added. Our own default of 24 quadrature nodes leaves tre estimates up to 2% of a standard error from the exact ones; n_quad=96 removes that.",
+  "evidence": "tests/reference_parity/test_xtfrontier_stata_parity.py::test_frontier_sfa_covariance_is_not_the_inverse_hessian"
+ },
+ "zisf": {
+  "kind": "reference_numerics",
+  "worst": 0.00018,
+  "reason": "The maximum of sfa's likelihood gives our estimates to 5e-8 and Stata agrees to 1e-7; the point sfa reports is 1.8e-4 short.",
+  "evidence": "tests/reference_parity/test_r2_frontier_parity.py::test_zisf_matches_sfa_likelihood_at_its_optimum"
+ }
+}

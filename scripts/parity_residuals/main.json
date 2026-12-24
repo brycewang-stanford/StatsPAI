@@ -1,0 +1,8 @@
+{
+ "ivqreg": {
+  "kind": "reference_numerics",
+  "worst": 0.01,
+  "reason": "Stata ivqregress searches a grid and stops at one of its points, where its estimating equation is not zero; ours is solved to 1e-12. With several instruments the default weight also differs, and project=True gives Stata's. At the same estimate the analytic covariance and the bandwidth agree to 1e-9, and with a tight search quantreg gives the same coefficients to 1e-10.",
+  "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_small_sample_solves_the_equation_and_matches_stata; tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_two_endogenous_regressors_match_quantreg; tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_project_is_statas_treatment_of_several_instruments"
+ }
+}

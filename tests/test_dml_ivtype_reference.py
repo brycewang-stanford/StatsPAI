@@ -38,6 +38,11 @@ from sklearn.linear_model import LassoCV, LinearRegression
 
 import statspai as sp
 
+from .reference_parity._intervals import every_fit
+
+#: every fit below also has its p-values and limits checked
+_limits = every_fit(dml=None)
+
 
 def _lasso_cv() -> LassoCV:
     """LassoCV on a 50-point alpha path under every supported scikit-learn.
