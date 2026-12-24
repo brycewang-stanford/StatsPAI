@@ -1060,7 +1060,7 @@ def castle_doctrine(
     TWFE, unweighted                     0.0693984  0.0558596
     TWFE, aweight=popwt                  0.0755332  0.0331936
     TWFE, weighted + controls            0.0796349  0.0308756
-    TWFE, full (region x year + trends)  0.0769490  0.0339377
+    TWFE, full (region x year + trends)  0.0769491  0.0339377
     Callaway-Sant'Anna, gvar=effyear     0.1103830  0.0387242
     ==================================== ========== ==========
 
@@ -1115,10 +1115,10 @@ def castle_doctrine(
         "original file are regenerated on demand rather than bundled."
     )
     # Stata 18 MP reference values (mixtape Do/castle_1.do specification).
-    df.attrs["stata_twfe_unweighted"] = (0.069398429, 0.055859635)
-    df.attrs["stata_twfe_weighted"] = (0.075533239, 0.033193606)
-    df.attrs["stata_twfe_weighted_controls"] = (0.079634870, 0.030875590)
-    df.attrs["stata_twfe_full"] = (0.076948986, 0.033937717)
+    df.attrs["stata_twfe_unweighted"] = (0.069398434, 0.055859636)
+    df.attrs["stata_twfe_weighted"] = (0.075533245, 0.033193607)
+    df.attrs["stata_twfe_weighted_controls"] = (0.079634890, 0.030875582)
+    df.attrs["stata_twfe_full"] = (0.076949069, 0.033937712)
     df.attrs["stata_csdid_simple_gvar_effyear"] = (0.110383035, 0.038724240)
     df.attrs["stata_csdid_simple_gvar_effyear_plus1"] = (0.019402808, 0.038388647)
     df.attrs["stata_bacon_never_treated_weight"] = 0.8988088336

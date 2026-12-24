@@ -5,6 +5,9 @@
 version 18
 clear all
 import delimited using "mediate_weights.csv", clear asdouble
+* mediate's numerical derivatives lose digits on byte variables (case 4: 7e-6
+* on the standard errors); as double every case agrees with sp to 1e-9
+recast double _all
 tempname fh
 file open `fh' using "mediate_weights_Stata.json", write replace
 file write `fh' "{" _n

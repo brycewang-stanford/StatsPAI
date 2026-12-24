@@ -564,11 +564,12 @@ def loo(x: Any, r_eff: Any = None, save_weights: bool = True) -> LOOResult:
     elpd_i = special.logsumexp(ll + lw, axis=0)
     lpd_i = special.logsumexp(ll, axis=0) - np.log(n_draws)
     # Monte Carlo error of each term: variance of the self-normalised
-    # importance sampling estimate of the predictive density, carried to
-    # the log scale by the delta method.
+    # importance sampling estimate of the predictive density. The estimate is
+    # treated as lognormal with that mean and variance, so the variance of its
+    # log is ``log(1 + cv^2)`` (the delta method's ``cv^2`` to first order).
     centred = np.exp(ll - elpd_i[None, :]) - 1.0
     var_ratio = np.exp(special.logsumexp(2.0 * lw, axis=0, b=centred**2))
-    mcse_i = np.sqrt(var_ratio / smooth.r_eff)
+    mcse_i = np.sqrt(np.log1p(var_ratio / smooth.r_eff))
     pointwise = pd.DataFrame(
         {
             "elpd": elpd_i,

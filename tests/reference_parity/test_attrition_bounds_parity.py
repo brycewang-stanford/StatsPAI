@@ -51,15 +51,24 @@ def test_double_sampling_is_estimator_ds(df, key, kw):
     names = ["lower_bound", "upper_bound", "se_lower", "se_upper"]
     assert [res[k] for k in names] == pytest.approx(REF[key][:4], rel=1e-10)
     # the Imbens-Manski critical value is a root on both sides
-    # (optimize's default tolerance in R)
-    assert [res["ci_lower"], res["ci_upper"]] == pytest.approx(REF[key][4:], rel=2e-5)
+    assert [res["ci_lower"], res["ci_upper"]] == pytest.approx(REF[key][4:], rel=1e-9)
 
 
 def test_extreme_value_bounds_are_estimator_ev(df):
-    """Same bounds; estimator_ev's error uses the respondents' variance with
-    ``n1 - 1`` inside a cell and no correction between cells, the two-sample
-    error here has ``n - 1`` throughout: a factor of order 1 + 1 / (2n)."""
-    res = sp.attrition_bounds(df, "y1", "z", method="manski", **LIMITS)
+    """estimator_ev builds the variance from the respondents' variance with
+    ``n1 - 1``: ``se_method="mixture"``. The default takes the variance of the
+    filled outcomes with ``n - 1``, 0.3 percent away here."""
+    kw = dict(method="manski", **LIMITS)
     ref = REF["ev"]
-    assert [res["lower_bound"], res["upper_bound"]] == pytest.approx(ref[:2], rel=1e-10)
-    assert [res["se_lower"], res["se_upper"]] == pytest.approx(ref[2:4], rel=1 / 220)
+    res = sp.attrition_bounds(df, "y1", "z", se_method="mixture", **kw)
+    ours = ["lower_bound", "upper_bound", "se_lower", "se_upper"]
+    assert [res[k] for k in ours] == pytest.approx(ref[:4], rel=1e-10)
+    # the Imbens-Manski critical value is a root on both sides
+    assert [res["ci_lower"], res["ci_upper"]] == pytest.approx(ref[4:], rel=1e-9)
+    other = sp.attrition_bounds(df, "y1", "z", **kw)
+    assert other["se_lower"] > res["se_lower"]
+
+
+def test_mixture_errors_are_for_the_extreme_value_bounds_only(df):
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="se_method"):
+        sp.attrition_bounds(df, "y1", "z", se_method="mixture")

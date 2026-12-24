@@ -103,8 +103,16 @@ def test_avg_slopes_linear_keeps_standard_errors(fits):
     got = sp.avg_slopes(fits["int"])
     ref = R["avg_slopes"]["int"]
     np.testing.assert_allclose(got["estimate"], ref["estimate"], **TOL)
-    # marginaleffects differentiates numerically (see the marginaleffects test)
-    np.testing.assert_allclose(got["std_error"], ref["std.error"], rtol=2e-4)
+    # d y / d x1 = b1 + b3 x2: the average is linear in b, its SE exact
+    m1, m2 = DATA["x1"].mean(), DATA["x2"].mean()
+    A = np.array([[1.0, 0.0, m2], [0.0, 1.0, m1]])
+    V = np.asarray(fits["int"].cov_params())
+    np.testing.assert_allclose(
+        got["std_error"], np.sqrt(np.diag(A @ V @ A.T)), rtol=1e-10
+    )
+    # marginaleffects differentiates numerically (see
+    # test_the_default_gap_is_the_forward_difference_of_marginaleffects)
+    np.testing.assert_allclose(got["std_error"], ref["std.error"], rtol=1e-5)
     cmp = sp.avg_comparisons(fits["int"])
     np.testing.assert_allclose(
         cmp["estimate"], R["avg_comparisons"]["int"]["estimate"], **TOL

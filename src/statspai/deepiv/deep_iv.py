@@ -635,9 +635,9 @@ class DeepIV:
             t_level = self._t_mean + delta_sd * self._t_std
             detail_rows.append(
                 {
-                    "treatment_level": round(float(t_level), 4),
-                    "marginal_effect": round(float(np.mean(eff)), 6),
-                    "std_dev": round(float(np.std(eff, ddof=1)), 6),
+                    "treatment_level": float(t_level),
+                    "marginal_effect": float(np.mean(eff)),
+                    "std_dev": float(np.std(eff, ddof=1)),
                 }
             )
 
@@ -659,8 +659,8 @@ class DeepIV:
             ),
             "se_method": "fitted-effect dispersion, networks held fixed",
             "se_valid_for_ate": False,
-            "treatment_baseline": round(float(t0_raw), 4),
-            "treatment_shift": round(float(self._t_std), 4),
+            "treatment_baseline": float(t0_raw),
+            "treatment_shift": float(self._t_std),
         }
 
         self._mdn = mdn

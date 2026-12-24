@@ -97,7 +97,9 @@ def _check(res, ref, name):
     for key, val in (ref["err"] or {}).items():
         assert ours[key] == pytest.approx(val, abs=5e-6), key
         # splm differentiates its concentrated likelihood with forward
-        # differences; see test_observed_information_is_the_hessian
+        # differences; at the maximum of that likelihood, with extrapolated
+        # derivatives, all of these agree to 2e-6
+        # (test_ts_spatial_tight_parity.py)
         assert ours_se[key] == pytest.approx(
             ref["err_se"][key], rel=0.013 if name == "sem" else 5e-3
         ), key

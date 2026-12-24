@@ -371,8 +371,9 @@ def test_lp_did_controls_weights_cluster_vs_lpdid(spec):
         else:
             row = table.loc[int(term.replace("pre", "-").replace("tau", ""))]
             estimate = row["att"]
-        # lpdid's rw weights carry about 1e-7 of rounding, which shows in a
-        # lead near zero, so there the unit is the standard error.
+        # lpdid rounds its rw period weights, which shows in a lead near zero
+        # (test_lp_did_reweight_stata.py::test_lpdid_without_its_weights_gives_
+        # our_number), so there the unit is the standard error.
         tol = 1e-6 * ref.se if spec == "rw" else 0.0
         assert estimate == pytest.approx(ref.b, rel=RTOL, abs=tol)
         assert row["se"] == close(ref.se)

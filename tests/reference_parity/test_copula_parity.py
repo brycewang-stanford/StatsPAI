@@ -54,7 +54,7 @@ def test_pseudo_likelihood(ref, family):
     assert fit.loglik == pytest.approx(want["loglik"], abs=1e-6)
     # optim stops where the likelihood is flat to 1e-15: sqrt of that in the
     # correlation, more in the degrees of freedom
-    tol = [1e-5, 2e-3] if family == "t" else 1e-5
+    tol = [1e-5, 1e-4] if family == "t" else 1e-5
     assert np.all(np.abs(fit.params - np.atleast_1d(want["est"])) < tol)
     # vce='model' has R's variance: test_model_variance_is_that_of_fitcopula
 

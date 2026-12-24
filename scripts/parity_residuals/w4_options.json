@@ -1,0 +1,300 @@
+[
+ {
+  "functions": [
+   "poisson",
+   "nbreg"
+  ],
+  "topic": "coefficients and standard errors against R",
+  "kind": "within",
+  "worst": 2e-09,
+  "reason": "The former 3e-5 was glm's default stop; with epsilon = 1e-15 it agrees.",
+  "evidence": "tests/reference_parity/test_count_quantile_parity.py::test_poisson_matches_glm; tests/reference_parity/test_count_quantile_parity.py::test_nbreg_matches_glm_nb"
+ },
+ {
+  "functions": [
+   "zinb",
+   "zip_model"
+  ],
+  "topic": "coefficients, theta and standard errors against pscl",
+  "kind": "within",
+  "worst": 6e-07,
+  "reason": "The former 1.7e-4 was optim's default reltol inside zeroinfl; with reltol = 1e-16 it agrees.",
+  "evidence": "tests/reference_parity/test_count_quantile_parity.py::test_zinb_matches_pscl; tests/reference_parity/test_count_quantile_parity.py::test_zinb_theta_matches_pscl"
+ },
+ {
+  "functions": [
+   "tnbreg"
+  ],
+  "topic": "coefficients and standard errors",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "The former 1.7e-6 was Stata's default convergence criteria.",
+  "evidence": "tests/reference_parity/test_tnbreg_stata_parity.py::test_tnbreg_matches_stata"
+ },
+ {
+  "functions": [
+   "truncreg"
+  ],
+  "topic": "standard errors, all covariance types",
+  "kind": "reference_numerics",
+  "worst": 0.00016,
+  "reason": "Stata's sandwich and information come from numerical second derivatives. Ours equal the exact ones at the maximum to 1e-12.",
+  "evidence": "tests/reference_parity/test_truncreg_vce_parity.py::test_ours_is_the_exact_sandwich_at_the_maximum"
+ },
+ {
+  "functions": [
+   "iv",
+   "ivreg"
+  ],
+  "topic": "Conley standard errors with absorbed effects",
+  "kind": "within",
+  "worst": 1e-10,
+  "reason": "acreg's bartlett is the distance kernel, kernel='bartlett' here; the former 7e-5 compared two different kernels.",
+  "evidence": "tests/reference_parity/test_iv_hdfe_stata_parity.py::test_absorbed_iv_conley_matches_acreg"
+ },
+ {
+  "functions": [
+   "ivreg"
+  ],
+  "topic": "wild restricted efficient bootstrap: confidence limits",
+  "kind": "reference_numerics",
+  "worst": 0.0068,
+  "reason": "boottest prints a point inside its last search bracket. The crossing of its own p-value, found by bisection, is our limit to 3e-8.",
+  "evidence": "tests/reference_parity/test_iv_wild_ci_inversion_parity.py::test_wre_matches_boottest"
+ },
+ {
+  "functions": [
+   "hdfe_ols"
+  ],
+  "topic": "wild cluster bootstrap: confidence limits",
+  "kind": "reference_numerics",
+  "worst": 0.00093,
+  "reason": "boottest prints a point inside its last search bracket. The crossing of its own p-value, found by bisection, is our limit to 1.4e-9.",
+  "evidence": "tests/reference_parity/test_hdfe_wild_boottest_parity.py::test_wild_matches_boottest"
+ },
+ {
+  "functions": [
+   "feglm"
+  ],
+  "topic": "logit and probit, coefficients and standard errors",
+  "kind": "within",
+  "worst": 4.3e-07,
+  "reason": "Ours now ends with Newton steps and is the dummy-variable maximum to rounding; the rest is the smallest tolerance fixest accepts.",
+  "evidence": "tests/reference_parity/test_feglm_native_fixest_parity.py::test_native_feglm_matches_fixest; tests/reference_parity/test_feglm_native_fixest_parity.py::test_native_fit_is_the_dummy_variable_maximum"
+ },
+ {
+  "functions": [
+   "fast.fepois"
+  ],
+  "topic": "standard errors at the default tolerance",
+  "kind": "within",
+  "worst": 6.5e-08,
+  "reason": "The default tol is 1e-10 now; at 1e-8 the standard errors were 1.2e-6 away.",
+  "evidence": "tests/reference_parity/test_fast_fepois_fixest_parity.py::test_default_tolerances_stay_within_the_iteration_budget"
+ },
+ {
+  "functions": [
+   "mixed"
+  ],
+  "topic": "residual structures: estimates and standard errors against Stata",
+  "kind": "reference_numerics",
+  "worst": 4.3e-05,
+  "reason": "Stata's mixed stops where its score is not zero. Newton steps on exact derivatives lead from its estimates to ours.",
+  "evidence": "tests/reference_parity/test_mixed_optimum_parity.py::test_our_estimates_are_the_maximum_and_statas_lead_there"
+ },
+ {
+  "functions": [
+   "mixed"
+  ],
+  "topic": "residual structures: robust standard errors of the variances",
+  "kind": "reference_numerics",
+  "worst": 2.5e-06,
+  "reason": "Same stop of Stata's search; ours equal the sandwich on exact derivatives.",
+  "evidence": "tests/reference_parity/test_mixed_optimum_parity.py::test_robust_standard_errors_of_the_variances"
+ },
+ {
+  "functions": [
+   "mixed"
+  ],
+  "topic": "residual covariates and group variances against nlme",
+  "kind": "reference_numerics",
+  "worst": 3.4e-05,
+  "reason": "nlme stops short of the maximum; exact derivatives lead from its estimates to ours.",
+  "evidence": "tests/reference_parity/test_mixed_optimum_parity.py::test_nlme_stops_short"
+ },
+ {
+  "functions": [
+   "margins"
+  ],
+  "topic": "after twopart: standard errors of the marginal effects",
+  "kind": "reference_numerics",
+  "worst": 0.00051,
+  "reason": "Stata's margins differentiates numerically. Ours equal the delta method on exact derivatives to 1e-9.",
+  "evidence": "tests/reference_parity/test_twopart_margins_parity.py::test_slope_standard_errors_equal_the_exact_delta_method"
+ },
+ {
+  "functions": [
+   "mixlogit"
+  ],
+  "topic": "lognormal, triangular, uniform and correlated coefficients against gmnl",
+  "kind": "reference_numerics",
+  "worst": 0.0027,
+  "reason": "Same simulated likelihood to 1e-13 at gmnl's estimates, where its score is not zero; Newton steps lead to ours. Its standard errors are the curvature at its own point.",
+  "evidence": "tests/reference_parity/test_choice_models_parity.py::test_mixlogit_distributions_match_gmnl"
+ },
+ {
+  "functions": [
+   "mixlogit"
+  ],
+  "topic": "truncated normal and partly correlated coefficients against apollo",
+  "kind": "reference_numerics",
+  "worst": 4.3e-05,
+  "reason": "Same likelihood at apollo's estimates; Newton steps lead from them to ours.",
+  "evidence": "tests/reference_parity/test_choice_models_parity.py::test_truncated_normal_matches_apollo; tests/reference_parity/test_choice_models_parity.py::test_partly_correlated_mixture_matches_apollo"
+ },
+ {
+  "functions": [
+   "glmnet"
+  ],
+  "topic": "multinomial path and cross-validation",
+  "kind": "within",
+  "worst": 1e-06,
+  "reason": "The former gaps were glmnet's threshold of 1e-16; at 1e-18 coefficients agree to 1.5e-8 absolute, the CV standard errors to 1e-6.",
+  "evidence": "tests/reference_parity/test_penalised_r_parity.py::test_multinomial_matches_glmnet; tests/reference_parity/test_penalised_r_parity.py::test_multinomial_cv_matches_cv_glmnet"
+ },
+ {
+  "functions": [
+   "fmm"
+  ],
+  "topic": "margins after the probit, cloglog, ordered and multinomial mixtures",
+  "kind": "reference_numerics",
+  "worst": 1.05e-05,
+  "reason": "Stata's margins takes the effects and their Jacobian by numerical differences. Ours are the written-out effects with the delta method on exact derivatives.",
+  "evidence": "tests/reference_parity/test_fmm_families_stata_parity.py::test_margins_are_exact_where_stata_is_not"
+ },
+ {
+  "functions": [
+   "choo_siow"
+  ],
+  "topic": "moment-matching estimates against TraME",
+  "kind": "reference_numerics",
+  "worst": 7.4e-06,
+  "reason": "TraME's search ends on a relative change of the objective that no argument reaches; our first-order conditions are closer to zero.",
+  "evidence": "tests/reference_parity/test_choo_siow_trame_parity.py::test_trame_mme_differs_only_by_its_stopping_rule"
+ },
+ {
+  "functions": [
+   "choo_siow"
+  ],
+  "topic": "saturated surplus against TraME",
+  "kind": "reference_numerics",
+  "worst": 1.3e-06,
+  "reason": "TraME searches numerically for a surplus that has a closed form; ours is the closed form.",
+  "evidence": "tests/reference_parity/test_choo_siow_trame_parity.py::test_nonparametric_phi_matches_trame"
+ },
+ {
+  "functions": [
+   "robreg"
+  ],
+  "topic": "M estimates: scale from the LAD start",
+  "kind": "reference_numerics",
+  "worst": 0.00083,
+  "reason": "robreg drops the residuals that are exactly zero; rounding leaves one of the four interpolated points at 4e-16, so its median is the neighbouring order statistic. At its scale everything else agrees to 1e-6.",
+  "evidence": "tests/reference_parity/test_accounting_research_parity.py::test_lad_start_scale_drops_the_interpolated_points"
+ },
+ {
+  "functions": [
+   "mestreg"
+  ],
+  "topic": "nested effects, mean-variance quadrature with 7 points",
+  "kind": "reference_numerics",
+  "worst": 0.00027,
+  "reason": "Two seven-point rules: they are closer to each other than either is to its own 15-point answer (1e-3), and with 15 points both programs agree to 1e-7.",
+  "evidence": "tests/reference_parity/test_mestreg_parity.py::test_nested_rules_converge_to_the_same_integral; tests/reference_parity/test_mestreg_parity.py::test_stata"
+ },
+ {
+  "functions": [
+   "meglm",
+   "melogit",
+   "mepoisson"
+  ],
+  "topic": "mode-curvature quadrature with 7 points: variance and its standard error",
+  "kind": "reference_numerics",
+  "worst": 0.0007,
+  "reason": "Stata's Newton steps hold the nodes fixed and stop short of the maximum. With 25 points, or with the mean-variance nodes, both agree to 1e-7.",
+  "evidence": "tests/reference_parity/test_gaps_epi_parity.py::test_meglm_quadrature_gap_is_statas_fixed_nodes"
+ },
+ {
+  "functions": [
+   "meologit",
+   "icc"
+  ],
+  "topic": "nested effects, a variance near zero",
+  "kind": "within",
+  "worst": 2e-07,
+  "reason": "The former 4e-6 was rounding in our differenced Hessian; its step now follows the curvature.",
+  "evidence": "tests/reference_parity/test_glmm_multilevel_parity.py::test_nested_ordered_model_with_a_tiny_variance"
+ },
+ {
+  "functions": [
+   "melogit"
+  ],
+  "topic": "nested and crossed effects, Laplace, against Stata",
+  "kind": "reference_numerics",
+  "worst": 4.6e-06,
+  "reason": "Stata's steps hold the modes fixed. glmmTMB at a zero gradient agrees with us to 1e-6.",
+  "evidence": "tests/reference_parity/test_glmm_multilevel_parity.py::test_nested_laplace; tests/reference_parity/test_glmm_multilevel_parity.py::test_crossed_laplace"
+ },
+ {
+  "functions": [
+   "panel"
+  ],
+  "topic": "two-way random effects by ML, against Stata's mixed",
+  "kind": "reference_numerics",
+  "worst": 1.5e-06,
+  "reason": "The score is not zero at Stata's variances and is zero at ours.",
+  "evidence": "tests/reference_parity/test_panel_re_components_parity.py::test_two_way_ml_matches_stata_mixed"
+ },
+ {
+  "functions": [
+   "bivariate_count"
+  ],
+  "topic": "negative binomial margin with no overdispersion",
+  "kind": "reference_numerics",
+  "worst": 0.037,
+  "reason": "bivcnto stops at ln(alpha) = -18, where lgamma(1/alpha) has lost eight digits; its log likelihood ends above the limit. Ours is the Poisson limit.",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_bivariate_nb_at_the_poisson_limit"
+ },
+ {
+  "functions": [
+   "mprobit",
+   "margins",
+   "margins_at"
+  ],
+  "topic": "independent errors: margins against Stata",
+  "kind": "reference_numerics",
+  "worst": 1.4e-06,
+  "reason": "cmmprobit simulates the likelihood with Hammersley points, ours is a Gauss rule: 1e-5 with 2,000 points, 1.4e-6 with 10,000. mprobit, which integrates, agrees.",
+  "evidence": "tests/reference_parity/test_choice_margins_at_parity.py::test_margins_at_a_value_match_stata; tests/reference_parity/test_choice_margins_at_parity.py::test_effects_at_the_means_match_estat_mfx; tests/reference_parity/test_hansen_methods_stata_parity.py::test_multinomial_probit_matches_stata_mprobit"
+ },
+ {
+  "functions": [
+   "avg_slopes"
+  ],
+  "topic": "standard errors after a linear fit with interactions",
+  "kind": "reference_numerics",
+  "worst": 5.4e-06,
+  "reason": "marginaleffects differentiates numerically; ours are A V A' of the linear combination.",
+  "evidence": "tests/reference_parity/test_fixest_postestimation_parity.py::test_avg_slopes_linear_keeps_standard_errors"
+ },
+ {
+  "functions": [
+   "survreg"
+  ],
+  "topic": "shared inverse-Gaussian frailty: standard error against parfm",
+  "kind": "reference_numerics",
+  "worst": 1.2e-06,
+  "reason": "parfm uses a numerical Hessian; ours is that of the likelihood written out, on exact derivatives.",
+  "evidence": "tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py::test_weibull_shared_invgaussian"
+ }
+]

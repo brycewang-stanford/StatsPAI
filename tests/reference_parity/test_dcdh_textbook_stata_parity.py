@@ -12,7 +12,7 @@ command (``_fixtures/_generate_dcdh_textbook_Stata.do``).
 Tolerances. Stata's ``did_multiplegt_dyn`` and ``twowayfeweights`` hold their
 working variables in single precision, so agreement is to about 1e-7; the
 bounds below are 1e-6 relative for estimates and standard errors (the Track
-A default) and 1e-5 absolute for p-values. ``eventstudyinteract`` and
+A default) and 1e-7 absolute for p-values. ``eventstudyinteract`` and
 ``regress`` work in double and are held to 1e-8.
 """
 
@@ -70,11 +70,11 @@ def _check_dyn(
     assert result.se == pytest.approx(ref[f"{tag}_se_av_tot"], rel=se_rtol)
     if joint and effects > 1:
         assert result.model_info["joint_effects_test"]["pvalue"] == pytest.approx(
-            ref[f"{tag}_p_joint_effects"], abs=1e-5
+            ref[f"{tag}_p_joint_effects"], abs=1e-7
         )
     if joint and placebos > 1:
         assert result.model_info["joint_placebo_test"]["pvalue"] == pytest.approx(
-            ref[f"{tag}_p_joint_placebo"], abs=1e-5
+            ref[f"{tag}_p_joint_placebo"], abs=1e-7
         )
 
 
@@ -96,7 +96,7 @@ def test_dyn_count_treatment(df, ref):
     r = _dyn(df, dynamic=2, placebo=2, effects_equal=True)
     _check_dyn(r, ref, "dyn", 3, 2)
     assert r.model_info["effects_equal_test"]["pvalue"] == pytest.approx(
-        ref["dyn_p_equal"], abs=1e-5
+        ref["dyn_p_equal"], abs=1e-7
     )
     # every count level is a baseline with its own controls
     assert r.model_info["n_dropped_bidirectional"] > 0
@@ -106,7 +106,7 @@ def test_dyn_normalized(df, ref):
     r = _dyn(df, dynamic=2, placebo=2, normalized=True, effects_equal=True)
     _check_dyn(r, ref, "norm", 3, 2)
     assert r.model_info["effects_equal_test"]["pvalue"] == pytest.approx(
-        ref["norm_p_equal"], abs=1e-5
+        ref["norm_p_equal"], abs=1e-7
     )
 
 
@@ -225,7 +225,7 @@ def test_dyn_by_path(df, ref):
         assert res["estimate"] == pytest.approx(ref[f"{tag}_av_tot"], rel=RTOL)
         assert res["se"] == pytest.approx(ref[f"{tag}_se_av_tot"], rel=RTOL)
         assert res["joint_effects_test"]["pvalue"] == pytest.approx(
-            ref[f"{tag}_p_joint_effects"], abs=1e-5
+            ref[f"{tag}_p_joint_effects"], abs=1e-7
         )
     design = r.model_info["design"]
     assert design["n_groups"].sum() == design.attrs["n_groups"]

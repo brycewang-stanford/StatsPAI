@@ -326,26 +326,26 @@ _REPLICATIONS: Dict[str, Dict[str, Any]] = {
             "golden_numbers": [
                 (
                     "TWFE unweighted beta_post",
-                    0.069398429,
-                    0.069398429,
+                    0.069398434,
+                    0.069398434,
                     "Stata 18 MP xtreg fe vce(cluster sid)",
                 ),
                 (
                     "TWFE weighted beta_post",
-                    0.075533239,
-                    0.075533239,
+                    0.075533245,
+                    0.075533245,
                     "Stata 18 MP, [aweight=popwt]",
                 ),
                 (
                     "TWFE weighted + controls",
-                    0.079634870,
-                    0.079634870,
+                    0.079634890,
+                    0.079634890,
                     "Stata 18 MP, mixtape Do/castle_1.do covariates",
                 ),
                 (
                     "TWFE full (region x year + trends)",
-                    0.076948986,
-                    0.076948986,
+                    0.076949069,
+                    0.076949069,
                     "Stata 18 MP, mixtape Do/castle_1.do headline spec",
                 ),
             ],
@@ -390,7 +390,7 @@ _REPLICATIONS: Dict[str, Dict[str, Any]] = {
             "pinned_numbers": [
                 (
                     "Bacon TWFE beta",
-                    0.069398429,
+                    0.069398434,
                     "matches Stata bacondecomp; all 25 2x2 cells agree",
                 ),
                 (

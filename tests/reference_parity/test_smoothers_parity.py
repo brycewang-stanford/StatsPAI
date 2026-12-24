@@ -160,7 +160,9 @@ def test_regression_dpi_equals_dpill(ref):
     for name in ("a", "b"):
         x = data[name].to_numpy()
         as_r = dpi_regression_bandwidth(x, y, "gaussian", reach=4.0)
-        assert as_r == pytest.approx(want[name], rel=2e-6)
+        assert as_r == pytest.approx(want[name], rel=1e-6)
+        as_r = sp.lpoly(data, "y", name, bandwidth="dpill", kernel="gaussian")
+        assert as_r.bandwidth == pytest.approx(want[name], rel=1e-6)
         ours = sp.lpoly(data, "y", name, bandwidth="dpi", kernel="gaussian")
         assert ours.bandwidth == pytest.approx(want[name], rel=0.02)
 

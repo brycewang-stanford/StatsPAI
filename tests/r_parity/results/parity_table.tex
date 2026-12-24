@@ -52,7 +52,7 @@ Module & Method & Worst headline diff & Verdict \\
 \code{36\_mediation} & Causal mediation (IKT) & rel $\le 6.7e-15$ & \textbf{PASS} \\
 \code{37\_ppmlhdfe} & PPML + HDFE & rel $\le 4.9e-13$ {\footnotesize (post PPML FE-score fix; robust SE within 0.5\% of fixest)} & \textbf{PASS} \\
 \code{38\_drdid} & DR-DID (SZ 2020) & rel $\le 2.6e-15$ {\footnotesize (panel DR-DID calibrated propensity parity with R/Stata)} & \textbf{PASS} \\
-\code{39\_arima} & ARIMA(2,0,0) & rel $\le 7.6e-07$ {\footnotesize (stats::arima ML / tightly converged Stata arima)} & \textbf{PASS} \\
+\code{39\_arima} & ARIMA(2,0,0) & rel $\le 7.4e-07$ {\footnotesize (stats::arima ML / tightly converged Stata arima)} & \textbf{PASS} \\
 \code{40\_qreg} & Quantile reg (median) & rel $\le 1e-15$ {\footnotesize (Hendricks-Koenker nid sandwich (1.32))} & \textbf{PASS} \\
 \code{41\_tobit} & Tobit (left-censored) & rel $\le 1.1e-13$ {\footnotesize (post observed-information Hessian fix)} & \textbf{PASS} \\
 \code{42\_nbreg} & Negative binomial & rel $\le 1e-13$ & \textbf{PASS} \\
@@ -80,7 +80,7 @@ Module & Method & Worst headline diff & Verdict \\
 \code{64\_zinb} & Zero-inflated NB & rel $\le 9.5e-07$ {\footnotesize (flat ZINB likelihood near optimum (1e-5 budget))} & \textbf{PASS} \\
 \code{65\_spatial} & Spatial ML (SAR/SEM/SDM) & rel $\le 4.1e-08$ {\footnotesize (vs spatialreg::lagsarlm/errorsarlm/Durbin, row-std rook W)} & \textbf{PASS} \\
 \code{66\_spatial\_gmm} & Spatial GMM (SAR-2SLS/SEM-GMM) & rel $\le 4.6e-08$ {\footnotesize (vs spatialreg::stsls(W2X=F)/GMerrorsar; SEM point-only)} & \textbf{PASS} \\
-\code{67\_panel\_glm} & Panel GLM (feglm / fepois) & rel $\le 3.8e-15$ {\footnotesize (vs fixest::feglm/fepois, absorbed id FE, run to glm.tol 1e-12)} & \textbf{PASS} \\
+\code{67\_panel\_glm} & Panel GLM (feglm / fepois) & rel $\le 6e-15$ {\footnotesize (vs fixest::feglm/fepois, absorbed id FE, run to glm.tol 1e-12)} & \textbf{PASS} \\
 \code{68\_demean\_within} & Within transformation & rel $\le 3.5e-15$ {\footnotesize (sp.demean(solver='map') vs textbook mean-within)} & \textbf{PASS} \\
 \code{69\_balance\_panel} & Panel balance filter & rel $\le 0$ {\footnotesize (sp.balance\_panel vs base R counts == n\_periods)} & \textbf{PASS} \\
 \code{70\_policy\_tree} & Policy tree (exact, depth 1--2) & rel $\le 9.6e-16$ {\footnotesize (shared AIPW scores; exact welfare optimum vs policytree, all 1200 per-row policy decisions identical at both depths)} & \textbf{PASS} \\

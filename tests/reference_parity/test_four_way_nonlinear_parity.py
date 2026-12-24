@@ -28,6 +28,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+import statsmodels.api as sm
 
 import statspai as sp
 
@@ -212,15 +213,15 @@ def test_ols_estimates_match_cmaverse(data, case):
     """R CMAverse 0.1.0 (GPL-3, black box), ``cmest(estimation='paramfunc',
     inference='delta')`` from ``_generate_four_way_nonlinear_R.R``: its
     normal mediator variance is RSS/(n-p), our ``vce='ols'``. Estimates to
-    1e-8. Standard errors only with a logistic mediator, to 5e-5: R ``glm``
-    stops at a relative deviance change of 1e-8, which moves the
-    covariance by up to 1.6e-5 here. With a normal mediator CMAverse omits
+    1e-8. Standard errors only with a logistic mediator, to 1e-8 once
+    ``glm.control`` runs R's ``glm`` to rounding; as shipped it stops at a
+    relative deviance change of 1e-8 and CMAverse's own standard errors are
+    up to 1.6e-5 away from that. With a normal mediator CMAverse omits
     the variance's sampling error, and its ERcde / ERintref SEs disagree
-    with both ``med4way`` and ours (factors 2.8 and 0.8, see
-    docs/dev/modules/treatment_effects.md), so they are not compared."""
-    R = json.loads((_FIX / "four_way_nonlinear_R.json").read_text(encoding="utf-8"))[
-        case
-    ]
+    with both ``med4way`` and ours (factors 2.8 and 0.8), for the reason in
+    ``test_cmaverse_standard_errors_put_the_minus_one_in_the_exponent``."""
+    R = json.loads((_FIX / "four_way_nonlinear_R.json").read_text(encoding="utf-8"))
+    shipped, R = R["default"][case], R["tight"][case]
     kw = dict(_CASES[case])
     r = sp.four_way_decomposition(data, treat="a", covariates=["c1", "c2"], **kw)
     ours = {
@@ -230,7 +231,70 @@ def test_ols_estimates_match_cmaverse(data, case):
         "ERintmed": (r.int_med, "int_med"),
         "ERpnie": (r.pie, "pie"),
     }
+    stock = []
     for name, (value, key) in ours.items():
         assert value == pytest.approx(R["b"][name], rel=1e-8), name
         if kw["mreg"] == "logistic":
-            assert r.se[key] == pytest.approx(R["se"][name], rel=5e-5), name
+            assert r.se[key] == pytest.approx(R["se"][name], rel=1e-8), name
+            assert shipped["se"][name] == pytest.approx(R["se"][name], rel=5e-5)
+            stock.append(abs(shipped["se"][name] / R["se"][name] - 1))
+    if stock:
+        assert max(stock) > 1e-6
+
+
+@pytest.mark.parametrize("case", ["1", "3"])
+def test_cmaverse_standard_errors_put_the_minus_one_in_the_exponent(data, case):
+    """With a normal mediator CMAverse's ERcde standard error is the one of
+    ``exp(log A - 1)``, not of ``A - B`` with ``A`` and ``B`` the relative
+    risks of the two arms at the fixed mediator, and ERintref carries the same
+    term. Found from its outputs at 25 mediator values, whose squares are a
+    quadratic form in the four terms of the gradient. All five of its standard
+    errors follow, with the mediator variance taken as known."""
+    kw = _CASES[case]
+    family = {"logistic": sm.families.Binomial(), "poisson": sm.families.Poisson()}
+    c = data[["c1", "c2"]].to_numpy(float)
+    a, m = data["a"].to_numpy(float), data[kw["mediator"]].to_numpy(float)
+    one, m0, cbar = np.ones(len(a)), kw.get("m0", 0.0), c.mean(axis=0)
+    fy = sm.GLM(
+        data[kw["y"]].to_numpy(float),
+        np.column_stack([one, a, m, a * m, c]),
+        family=family[kw["yreg"]],
+    ).fit(tol=1e-14, maxiter=200)
+    fm = sm.OLS(m, np.column_stack([one, a, c])).fit()
+    at = np.r_[fy.params, fm.params]
+    V = np.zeros((10, 10))
+    V[:6, :6], V[6:, 6:] = fy.cov_params(), fm.cov_params()
+
+    def g(t, x, xm):  # log mean outcome at a = x with the mediator of a = xm
+        slope = t[2] + t[3] * x
+        mean = t[6] + t[7] * xm + t[8:] @ cbar
+        return t[1] * x + slope * mean + slope**2 * fm.scale / 2
+
+    def arm(t, x):  # relative risk of arm x with the mediator held at m0
+        return np.exp(t[1] * x + (t[2] + t[3] * x) * m0 - g(t, 0, 0))
+
+    def rr(t, x, xm):
+        return np.exp(g(t, x, xm) - g(t, 0, 0))
+
+    def se(f):
+        J = [f(at + 1e-30j * row).imag / 1e-30 for row in np.eye(10)]
+        return np.sqrt(np.array(J) @ V @ np.array(J))
+
+    want = json.loads((_FIX / "four_way_nonlinear_R.json").read_text("utf-8"))
+    want = want["tight"][case]
+    assert arm(at, 1) - arm(at, 0) == pytest.approx(want["b"]["ERcde"], rel=1e-9)
+    theirs = {
+        "Rte": lambda t: rr(t, 1, 1),
+        "ERcde": lambda t: arm(t, 1) * np.exp(-1),
+        "ERintref": lambda t: rr(t, 1, 0) - arm(t, 1) * np.exp(-1),
+        "ERintmed": lambda t: rr(t, 1, 1) - rr(t, 0, 1) - rr(t, 1, 0),
+        "ERpnie": lambda t: rr(t, 0, 1),
+    }
+    for name, f in theirs.items():
+        assert se(f) == pytest.approx(want["se"][name], rel=1e-7), name
+    ours = sp.four_way_decomposition(
+        data, treat="a", covariates=["c1", "c2"], vce="ols", **kw
+    )
+    assert ours.se["cde"] == pytest.approx(
+        se(lambda t: arm(t, 1) - arm(t, 0)), rel=1e-3
+    )

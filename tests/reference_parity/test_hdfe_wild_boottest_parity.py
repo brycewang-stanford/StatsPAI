@@ -15,8 +15,10 @@ p = 0.045 against ``boottest``'s 0.218. Now:
 
 * p-values equal ``boottest`` exactly (``|t*| = |t|`` draws count as ties);
 * the confidence set comes from test inversion, as in ``boottest``; its
-  bounds are held to 0.3% of the interval width, since ``boottest`` locates
-  them only to its ``ptol`` (1e-3).
+  bounds equal, to 1e-8, the points where ``boottest``'s own p-value crosses
+  5% (found by bisection in the do-file). The interval ``boottest`` prints
+  ends inside the last bracket of its search, up to 7e-4 of the width away,
+  whatever ``ptolerance()`` says.
 """
 
 from __future__ import annotations
@@ -62,9 +64,11 @@ def test_wild_matches_boottest(ref, panel, key, rhs, var):
     assert r.cluster_info["wild_enumerated"] is True
     assert r.cluster_info["wild_n_boot"] == R["reps"]
     assert r.cluster_info["wild_p"][var] == pytest.approx(R["p"], abs=1e-12)
+    assert ci[0] == pytest.approx(R["lo_x"], rel=1e-8)
+    assert ci[1] == pytest.approx(R["hi_x"], rel=1e-8)
     width = R["hi"] - R["lo"]
-    assert ci[0] == pytest.approx(R["lo"], abs=3e-3 * width)
-    assert ci[1] == pytest.approx(R["hi"], abs=3e-3 * width)
+    assert abs(ci[0] - R["lo"]) < 1e-3 * width
+    assert abs(ci[1] - R["hi"]) < 1e-3 * width
 
 
 def test_fe_not_nested_is_reabsorbed(panel):

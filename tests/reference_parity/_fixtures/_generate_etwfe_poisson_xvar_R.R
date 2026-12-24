@@ -6,9 +6,14 @@
 # R 4.5, etwfe 0.6.2, fixest 0.14.0, marginaleffects 0.32.0. Run from the
 # repository root:
 #   Rscript tests/reference_parity/_fixtures/_generate_etwfe_poisson_xvar_R.R
+# The models are run to convergence and refitted from their own solution
+# (fixest's vcov uses the weights of the last but one IRLS step), and
+# marginaleffects differentiates by Richardson extrapolation; the defaults
+# leave the standard errors up to 1e-4 off (_generate_etwfe_options_R.R).
 suppressPackageStartupMessages({
   library(etwfe); library(jsonlite)
 })
+options(marginaleffects_numDeriv = list(method = "Richardson"))
 d <- read.csv("tests/reference_parity/_fixtures/etwfe_poisson_jwdid_hettype.csv")
 d$xcat <- factor(d$xcat)
 
@@ -27,8 +32,12 @@ specs <- list(
 res <- list()
 for (nm in names(specs)) {
   s <- specs[[nm]]
-  m <- etwfe(fml = y ~ 1, tvar = year, gvar = g, data = d, xvar = s$xvar,
-             cgroup = s$cgroup, vcov = ~id, family = "poisson")
+  fit <- function(...) etwfe(fml = y ~ 1, tvar = year, gvar = g, data = d,
+                             xvar = s$xvar, cgroup = s$cgroup, vcov = ~id,
+                             family = "poisson", glm.tol = 1e-12,
+                             fixef.tol = 1e-11, glm.iter = 200, ...)
+  m <- fit()
+  m <- fit(start = coef(m))
   message(nm, ": collinear = ", paste(m$collin.var, collapse = ", "))
   r <- list(
     simple_response = grab(emfx(m, type = "simple", by_xvar = FALSE)),
@@ -76,7 +85,8 @@ perlevel <- function(cgroup) {
       i(year, xcat2_dm, ref = 2001) + i(year, xcat3_dm, ref = 2001) | g + year
     treated <- dd$g != 0 & dd$year >= dd$g
   }
-  m <- fixest::feglm(fml, data = dd, family = "poisson", vcov = ~id, notes = FALSE)
+  m <- fixest::feglm(fml, data = dd, family = "poisson", vcov = ~id, notes = FALSE,
+                     glm.tol = 1e-12, fixef.tol = 1e-11, glm.iter = 200)
   d0 <- dd; d0$.Dtreat <- FALSE
   eta1 <- predict(m, newdata = dd, type = "link")
   eta0 <- predict(m, newdata = d0, type = "link")

@@ -13,11 +13,11 @@ rows missing), written with ``to_csv`` and read with ``import delimited
 
 and the second one with ``switchers(down)``. Numbers are ``e(AS)``,
 ``e(WAS)``, ``e(Placebo_1_AS)`` and ``e(Placebo_1_WAS)`` (estimate, SE; pooled
-row then periods 2-6, or 3-6 for the placebo) read at full precision. Stata
-keeps intermediate variables in single precision (relative 6e-8), so the
-measured gap is up to 1.6e-7 in absolute terms (1.8e-6 relative on the
-smallest estimate); the tolerance is 5e-7 absolute. Switcher and stayer counts
-agree exactly.
+row then periods 2-6, or 3-6 for the placebo) in
+``_fixtures/did_double_Stata.csv`` (``_generate_did_double_Stata.do``, run
+under ``set type double``). Observed 3e-14, held to 1e-10. The first version
+let Stata keep its intermediate variables in single precision and was up to
+1.8e-6 away. Switcher and stayer counts agree exactly.
 
 The ``tiny`` panel below is checked the same way with ``estimator(as)``
 and ``placebo(1)``.
@@ -25,13 +25,16 @@ and ``placebo(1)``.
 
 from __future__ import annotations
 
+import pathlib
+
 import numpy as np
 import pandas as pd
 import pytest
 
 import statspai as sp
 
-_ATOL = 5e-7
+_FIX = pathlib.Path(__file__).parent / "_fixtures"
+_ATOL = 5e-7  # the tiny panel, run on data stored as float
 
 
 def _panel() -> pd.DataFrame:
@@ -51,99 +54,32 @@ def _panel() -> pd.DataFrame:
     return df.loc[~drop].reset_index(drop=True)
 
 
-# (switchers, estimator, placebo) -> [(estimate, se, n_switchers, n_stayers)]
-_STATA = {
-    (None, "AS", 0): [
-        (0.013645562851293525, 0.20826300777151333, 55, 294),
-        (0.22904740273952484, 0.7067088934409276, 8, 58),
-        (0.03319535337181555, 0.5201679187732206, 18, 49),
-        (-0.09064351518948872, 0.673353926707889, 9, 62),
-        (0.0836026668548584, 0.40601503682229984, 13, 58),
-        (-0.27863323688507075, 0.5569115938723532, 7, 67),
-    ],
-    (None, "WAS", 0): [
-        (0.07692125348013734, 0.20408373532590404, 55, 294),
-        (0.22904740273952484, 0.7067089058192016, 8, 58),
-        (0.13100301012904808, 0.48436449148043326, 18, 49),
-        (-0.005105707049369829, 0.6298172140794492, 9, 62),
-        (0.15852585860661098, 0.404078782493278, 13, 58),
-        (-0.26420408487319946, 0.4914713603302123, 7, 67),
-    ],
-    (None, "AS", 1): [
-        (0.4096902435825717, 0.35181961628654446, 31, 185),
-        (0.1943547470229013, 0.5529296095375213, 14, 41),
-        (1.2720399796962738, 1.837300853212739, 3, 43),
-        (-0.017322883009910583, 0.763843055920685, 10, 48),
-        (1.5841349959373476, 1.1051026436691913, 4, 53),
-    ],
-    (None, "WAS", 1): [
-        (0.2933850989148424, 0.3384897883943474, 31, 185),
-        (0.09389480286174352, 0.5536071452518385, 14, 41),
-        (0.870979979634285, 1.6939710067895013, 3, 43),
-        (-0.05957433581352231, 0.7150068454540703, 10, 48),
-        (1.5841349959373474, 1.1051026995710682, 4, 53),
-    ],
-    ("up", "AS", 0): [
-        (-0.05090703903330092, 0.33238241286898085, 33, 150),
-        (-0.012490785121917725, 1.6874921962269918, 5, 36),
-        (0.046304695308208466, 0.8458530197020468, 12, 26),
-        (-0.2893642783164978, 1.792980388483852, 6, 32),
-        (0.16995936632156372, 1.0280449102806386, 6, 26),
-        (-0.39415276050567627, 0.7673079957246065, 4, 30),
-    ],
-    ("up", "WAS", 0): [
-        (0.059754287803799516, 0.32906543587786663, 33, 150),
-        (-0.012490785121917725, 1.6874922648226975, 5, 36),
-        (0.17751288786530495, 0.8173048074703011, 12, 26),
-        (-0.13877872909818376, 1.6193294788396373, 6, 32),
-        (0.3074690784726824, 1.0225199635908298, 6, 26),
-        (-0.34796221256256105, 0.6634201373068503, 4, 30),
-    ],
-    ("up", "AS", 1): [
-        (0.5137218713821053, 0.7425490471319307, 19, 90),
-        (0.05355341566933526, 1.2215258761762815, 9, 23),
-        (1.7076499611139297, 4.601685256222335, 2, 23),
-        (0.43893113136291506, 1.398486604553475, 5, 22),
-        (1.285723050435384, 3.0732799485493016, 3, 22),
-    ],
-    ("up", "WAS", 1): [
-        (0.31619775230392444, 0.6931120459656875, 19, 90),
-        (-0.042221481983478255, 1.1313064061884475, 9, 23),
-        (1.0276999672253926, 4.090900657062901, 2, 23),
-        (0.2854277988274892, 1.4218688884425819, 5, 22),
-        (1.285723050435384, 3.07327980047456, 3, 22),
-    ],
-    ("down", "AS", 0): [
-        (0.11740420004986, 0.351898199781756, 22, 210),
-        (0.631611051693405, 0.810374175577176, 3, 39),
-        (0.00697661835748791, 1.28719058803483, 6, 38),
-        (0.306798011695906, 0.492245966631838, 3, 49),
-        (0.00958264880952383, 0.738609016733384, 7, 47),
-        (-0.124607207207207, 1.95223478834995, 3, 37),
-    ],
-    ("down", "AS", 1): [
-        (0.232229403617197, 0.526677158960728, 12, 121),
-        (0.44779717948718, 0.797158149410295, 5, 31),
-        (0.40082, 1.08119719610728, 1, 20),
-        (-0.473576923076923, 1.45891734626533, 5, 39),
-        (2.47937096774194, 0.607254250204435, 1, 31),
-    ],
-    ("down", "WAS", 0): [
-        (0.11740420004986, 0.351898199781756, 22, 210),
-        (0.631611051693405, 0.810374175577176, 3, 39),
-        (0.00697661835748791, 1.28719058803483, 6, 38),
-        (0.306798011695906, 0.492245966631838, 3, 49),
-        (0.00958264880952383, 0.738609016733384, 7, 47),
-        (-0.124607207207207, 1.95223478834995, 3, 37),
-    ],
-    ("down", "WAS", 1): [
-        (0.232229403617197, 0.526677158960728, 12, 121),
-        (0.44779717948718, 0.797158149410295, 5, 31),
-        (0.40082, 1.08119719610728, 1, 20),
-        (-0.473576923076923, 1.45891734626533, 5, 39),
-        (2.47937096774194, 0.607254250204435, 1, 31),
-    ],
-}
+def _stata() -> dict:
+    """(switchers, estimator, placebo) -> rows of (estimate, se, switchers,
+    stayers), the pooled row first."""
+    d = pd.read_csv(
+        _FIX / "did_double_Stata.csv", na_values=".", skipinitialspace=True
+    ).dropna(subset=["estimate", "n1"])
+    out = {}
+    for block, est, lag in (
+        ("AS", "AS", 0),
+        ("WAS", "WAS", 0),
+        ("Placebo_1_AS", "AS", 1),
+        ("Placebo_1_WAS", "WAS", 1),
+    ):
+        for spec, sw in (("all", None), ("up", "up"), ("down", "down")):
+            rows = d[(d.block == block) & (d.spec == spec)]
+            out[(sw, est, lag)] = rows[["estimate", "se", "n1", "n2"]].to_numpy(float)
+    return out
+
+
+_STATA = _stata()
+
+
+def test_fixture_panel_is_the_panel_below() -> None:
+    pd.testing.assert_frame_equal(
+        pd.read_csv(_FIX / "did_multiplegt_stat_panel.csv"), _panel(), check_exact=True
+    )
 
 
 @pytest.fixture(scope="module")
@@ -163,9 +99,10 @@ def test_matches_stata(results, key) -> None:
     det = results[sw]
     rows = det[(det.estimator == est) & (det.placebo == lag)]
     rows = rows[rows.estimate.notna()]
-    ref = np.array(_STATA[key], dtype=float)
+    ref = _STATA[key]
+    assert len(ref) >= 5
     np.testing.assert_allclose(
-        rows[["estimate", "se"]].to_numpy(), ref[:, :2], atol=_ATOL
+        rows[["estimate", "se"]].to_numpy(), ref[:, :2], rtol=1e-10
     )
     np.testing.assert_array_equal(
         rows[["n_switchers", "n_stayers"]].to_numpy(), ref[:, 2:]

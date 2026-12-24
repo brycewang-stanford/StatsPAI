@@ -194,7 +194,7 @@
  },
  "meologit": {
   "kind": "reference_numerics",
-  "worst": 4.2e-06,
+  "worst": 2.7e-06,
   "reason": "With 25 points on both sides everything agrees with Stata meologit to 1e-7; with fewer, Stata's Newton steps hold the nodes fixed and stop a quadrature error away. clmm2 is up to 2.7e-6 away in one model, where its own two optimisers end 1.9e-5 apart.",
   "evidence": "tests/reference_parity/test_panel_glmm_parity.py::test_ologit_with_25_points_matches_stata"
  },

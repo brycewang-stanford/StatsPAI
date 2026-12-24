@@ -6,28 +6,17 @@ continuous counterpart of ``hetby``, which splits into cells. StatsPAI
 had neither the option nor any way to reach the underlying effects.
 
 Golden numbers: Stata 18 MP, ``did_imputation`` (2023-11-22) on ``mpdta``,
-``did_imputation lemp countyreal year Ei, project(lpop)``. Generating
-do-file ``tests/stata_parity/78_bjs_project.do``.
+``did_imputation lemp countyreal year Ei, project(lpop)``, in
+``_fixtures/did_double_Stata.csv`` (``_generate_did_double_Stata.do``).
 
-Tolerances, and why they differ between coefficients and SEs
-------------------------------------------------------------
-**Coefficients: 1e-6.** Observed worst case 4.2e-7, from the sparse
-``lsqr`` Y(0) fit versus reghdfe's direct absorb.
+Tolerance: 5e-7 relative on coefficients (observed 7.3e-8) and 1e-9 on
+standard errors (observed 4e-11).
 
-**SEs: 5% relative.** StatsPAI's analytic influence-function SE for the
-imputation estimator is *already known* to disagree with Stata — it
-under-counts the variance contributed by estimating the unit/time fixed
-effects, is anti-conservative at roughly 0.87 coverage, and the estimator
-emits a ``UserWarning`` pointing at ``vce='bootstrap'``. The projection
-inherits exactly that influence function, so it inherits exactly that
-gap (2.8% on the constant, 1.8% on the slope here).
-
-That inheritance is not assumed — ``test_projection_reduces_to_the_att``
-pins it: projecting on the constant alone reproduces the estimator's own
-ATT and its analytic SE to floating-point noise. So a *change* in the
-SE gap means the shared influence function moved, which is the thing
-worth catching; the absolute offset is pre-existing and tracked
-separately.
+The first version of this test held the coefficients to an absolute 1e-6
+and the standard errors to 5%. The coefficients then differed by 5e-6
+relative because ``import delimited`` had stored the outcome as float; the
+do-file now reads it with ``asdouble``. The standard errors have agreed
+since the influence function counts the estimation of the fixed effects.
 """
 
 from __future__ import annotations
@@ -48,13 +37,18 @@ _MPDTA = (
 
 KEYS = dict(y="lemp", group="countyreal", time="year", first_treat="first_treat")
 
-COEF_ATOL = 1e-6
-SE_RTOL = 0.05
+COEF_RTOL = 5e-7
+SE_RTOL = 1e-9
 
+_STATA = pd.read_csv(
+    pathlib.Path(__file__).parent / "_fixtures" / "did_double_Stata.csv",
+    na_values=".",
+    skipinitialspace=True,
+)
 # did_imputation lemp countyreal year Ei, project(lpop)
 STATA_PROJECT_LPOP = {
-    "_cons": (-0.113562670701214, 0.039880486206007),
-    "lpop": (0.018577544710297, 0.009359473656994),
+    {"tau_cons": "_cons", "tau_lpop": "lpop"}[r.term]: (r.estimate, r.se)
+    for r in _STATA[(_STATA.block == "project") & (_STATA.spec == "tight")].itertuples()
 }
 
 
@@ -67,13 +61,13 @@ class TestProjectParity:
     def test_project_coefficients_match_stata(self, mpdta):
         res = sp.did_imputation(mpdta, **KEYS, project=["lpop"])
         got = {r.term: r.coef for r in res.diagnostics["project"].itertuples()}
-        assert set(got) == set(STATA_PROJECT_LPOP)
+        assert set(got) == set(STATA_PROJECT_LPOP) == {"_cons", "lpop"}
         for term, (coef, _) in STATA_PROJECT_LPOP.items():
             assert got[term] == pytest.approx(
-                coef, abs=COEF_ATOL
+                coef, rel=COEF_RTOL
             ), f"{term}: StatsPAI {got[term]:.12f} vs Stata {coef:.12f}"
 
-    def test_project_ses_match_stata_within_the_known_band(self, mpdta):
+    def test_project_ses_match_stata(self, mpdta):
         res = sp.did_imputation(mpdta, **KEYS, project=["lpop"])
         got = {r.term: r.se for r in res.diagnostics["project"].itertuples()}
         for term, (_, se) in STATA_PROJECT_LPOP.items():

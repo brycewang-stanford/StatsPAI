@@ -29,10 +29,11 @@ Reference generation (R 4.5.2, etwfe 0.6.2, fixest 0.14.0)::
     emfx(m, type = "simple")
     emfx(m, type = "event")
 
-Point estimates are asserted to 1e-9. Standard errors carry a small
-(~1e-5 relative) difference because ``fixest`` and ``statsmodels`` apply
-different finite-sample corrections to the clustered sandwich, so those use a
-relative tolerance.
+Point estimates agree with these defaults to 1e-11. The standard errors differ
+from the default call by up to 4e-5: IRLS stops at ``glm.tol = 1e-8``, the
+bread uses the weights of the step before, and the Jacobian is a forward
+difference. The reference used below converges all three
+(``_fixtures/_generate_etwfe_glm_tight_R.R``) and the agreement is 1.3e-7.
 
 References
 ----------
@@ -42,6 +43,7 @@ References
 
 from __future__ import annotations
 
+import json
 import pathlib
 import warnings
 
@@ -52,39 +54,30 @@ import statspai as sp
 
 _FIXTURES = pathlib.Path(__file__).parent / "_fixtures"
 
-# --- R etwfe 0.6.2, family="poisson" ---------------------------------------
-R_POISSON_SIMPLE = (1.2720480537, 0.2050045776)
-R_POISSON_EVENT = {
-    0: (1.28810400, 0.21143010),
-    1: (1.17832900, 0.24445880),
-    2: (1.38071700, 0.31961570),
-    3: (1.30416200, 0.40881460),
-}
+# etwfe_glm_tight_R.json: "tight" is the same etwfe / emfx call with IRLS and
+# the Jacobian converged, "shipped" the call with R's defaults.
+_R = json.loads((_FIXTURES / "etwfe_glm_tight_R.json").read_text(encoding="utf-8"))
+ATT_RTOL = 1e-10  # observed 7e-12
+SE_RTOL = 5e-7  # observed 1.3e-7 (logit), 8e-9 (Poisson)
+
+
+def _ref(family, agg, run="tight"):
+    block = _R[family][run][agg]
+    return {
+        int(k): (b, se)
+        for k, b, se in zip(block["key"], block["estimate"], block["se"])
+    }
+
+
+R_POISSON_SIMPLE = _ref("poisson", "simple")[0]
+R_POISSON_EVENT = _ref("poisson", "event")
+R_POISSON_CALENDAR = _ref("poisson", "calendar")
+R_POISSON_GROUP = _ref("poisson", "group")
+R_LOGIT_SIMPLE = _ref("logit", "simple")[0]
+R_LOGIT_EVENT = _ref("logit", "event")
 # Same panel, family=NULL (linear ETWFE) — pins that family='gaussian' and the
 # default are the historical path and did not move.
 R_GAUSSIAN_SIMPLE = 1.2834720619
-
-# --- R etwfe 0.6.2, family="binomial" --------------------------------------
-# emfx(type="calendar") and (type="group"), poisson panel.
-R_POISSON_CALENDAR = {
-    3: (0.8339744576, 0.2987025396),
-    4: (1.5255556727, 0.2730312157),
-    5: (1.0692443395, 0.3219207762),
-    6: (1.4513375238, 0.3061388921),
-}
-R_POISSON_GROUP = {
-    3: (1.0828530299, 0.2630855212),
-    4: (1.5313752234, 0.2611706662),
-    5: (1.2538989212, 0.3087072651),
-}
-
-R_LOGIT_SIMPLE = (0.2438009516, 0.0381933373)
-R_LOGIT_EVENT = {
-    0: (0.19780252, 0.03923641),
-    1: (0.26436977, 0.04471341),
-    2: (0.25802051, 0.05528479),
-    3: (0.29385293, 0.07914499),
-}
 
 
 def _load(name: str) -> pd.DataFrame:
@@ -118,8 +111,8 @@ def _fit(df: pd.DataFrame, **kw):
 def test_poisson_simple_ame_matches_r(poisson_panel):
     res = _fit(poisson_panel, family="poisson")
     att_r, se_r = R_POISSON_SIMPLE
-    assert res.estimate == pytest.approx(att_r, abs=1e-9)
-    assert res.se == pytest.approx(se_r, rel=1e-4)
+    assert res.estimate == pytest.approx(att_r, rel=ATT_RTOL)
+    assert res.se == pytest.approx(se_r, rel=SE_RTOL)
 
 
 @pytest.mark.parametrize("event_time", sorted(R_POISSON_EVENT))
@@ -127,8 +120,8 @@ def test_poisson_event_ame_matches_r(poisson_panel, event_time):
     res = _fit(poisson_panel, family="poisson")
     es = res.model_info["event_study"].set_index("relative_time")
     att_r, se_r = R_POISSON_EVENT[event_time]
-    assert es.loc[event_time, "att"] == pytest.approx(att_r, abs=1e-6)
-    assert es.loc[event_time, "se"] == pytest.approx(se_r, rel=1e-3)
+    assert es.loc[event_time, "att"] == pytest.approx(att_r, rel=ATT_RTOL)
+    assert es.loc[event_time, "se"] == pytest.approx(se_r, rel=SE_RTOL)
 
 
 def test_poisson_estimand_is_response_scale(poisson_panel):
@@ -151,8 +144,8 @@ def test_poisson_estimand_is_response_scale(poisson_panel):
 def test_logit_simple_ame_matches_r(logit_panel):
     res = _fit(logit_panel, family="logit")
     att_r, se_r = R_LOGIT_SIMPLE
-    assert res.estimate == pytest.approx(att_r, abs=1e-9)
-    assert res.se == pytest.approx(se_r, rel=1e-4)
+    assert res.estimate == pytest.approx(att_r, rel=ATT_RTOL)
+    assert res.se == pytest.approx(se_r, rel=SE_RTOL)
 
 
 @pytest.mark.parametrize("event_time", sorted(R_LOGIT_EVENT))
@@ -160,8 +153,8 @@ def test_logit_event_ame_matches_r(logit_panel, event_time):
     res = _fit(logit_panel, family="logit")
     es = res.model_info["event_study"].set_index("relative_time")
     att_r, se_r = R_LOGIT_EVENT[event_time]
-    assert es.loc[event_time, "att"] == pytest.approx(att_r, abs=1e-6)
-    assert es.loc[event_time, "se"] == pytest.approx(se_r, rel=1e-3)
+    assert es.loc[event_time, "att"] == pytest.approx(att_r, rel=ATT_RTOL)
+    assert es.loc[event_time, "se"] == pytest.approx(se_r, rel=SE_RTOL)
 
 
 def test_logit_ame_is_a_probability_difference(logit_panel):
@@ -272,8 +265,8 @@ def test_calendar_ame_matches_r(poisson_panel, period):
     res = _fit(poisson_panel, family="poisson")
     cal = sp.etwfe_emfx(res, type="calendar").detail.set_index("period")
     att_r, se_r = R_POISSON_CALENDAR[period]
-    assert cal.loc[period, "att"] == pytest.approx(att_r, abs=1e-6)
-    assert cal.loc[period, "se"] == pytest.approx(se_r, rel=1e-3)
+    assert cal.loc[period, "att"] == pytest.approx(att_r, rel=ATT_RTOL)
+    assert cal.loc[period, "se"] == pytest.approx(se_r, rel=SE_RTOL)
 
 
 @pytest.mark.parametrize("cohort", sorted(R_POISSON_GROUP))
@@ -281,8 +274,8 @@ def test_group_ame_matches_r(poisson_panel, cohort):
     res = _fit(poisson_panel, family="poisson")
     grp = res.detail.set_index("cohort")
     att_r, se_r = R_POISSON_GROUP[cohort]
-    assert grp.loc[cohort, "att"] == pytest.approx(att_r, abs=1e-6)
-    assert grp.loc[cohort, "se"] == pytest.approx(se_r, rel=1e-3)
+    assert grp.loc[cohort, "att"] == pytest.approx(att_r, rel=ATT_RTOL)
+    assert grp.loc[cohort, "se"] == pytest.approx(se_r, rel=SE_RTOL)
 
 
 def test_all_four_emfx_types_available_for_glm(poisson_panel):
@@ -291,3 +284,16 @@ def test_all_four_emfx_types_available_for_glm(poisson_panel):
     for agg in ("simple", "event", "group", "calendar"):
         out = sp.etwfe_emfx(res, type=agg)
         assert out.detail is not None and len(out.detail) > 0
+
+
+@pytest.mark.parametrize("family", ["poisson", "logit"])
+def test_r_defaults_stop_short_of_their_own_converged_standard_error(family):
+    """The gap to a default R call (up to 4e-5) is R's own: the estimates of the
+    two runs coincide, the standard errors do not."""
+    worst = 0.0
+    for agg in ("simple", "group", "calendar", "event"):
+        shipped, tight = _ref(family, agg, "shipped"), _ref(family, agg)
+        for key, (att, se) in tight.items():
+            assert shipped[key][0] == pytest.approx(att, rel=1e-10)
+            worst = max(worst, abs(shipped[key][1] / se - 1))
+    assert worst > 5e-6

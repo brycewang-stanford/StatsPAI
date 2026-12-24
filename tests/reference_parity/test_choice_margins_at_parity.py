@@ -4,8 +4,9 @@
   ``asclogit`` + ``estat mfx``.
 * ``sp.mprobit``: ``cmmprobit`` + ``margins, at()`` and ``asmprobit`` +
   ``estat mfx``, three alternatives with independent errors. Stata
-  simulates the likelihood (2,000 Hammersley points) where StatsPAI
-  integrates, which leaves gaps of a few 1e-6.
+  simulates the likelihood (10,000 Hammersley points) where StatsPAI
+  integrates, which leaves up to 1.4e-6 (with 2,000
+  points it was 1e-5).
 * ``sp.nlogit``: Stata refuses ``margins`` after ``nlogit``. The do-file
   therefore averages Stata's own ``predict`` after perturbing the data and
   ``e(b)`` by four-point stencils, and applies the delta method to them.
@@ -106,7 +107,7 @@ def _check(table: pd.DataFrame, tag: str, rel: float) -> None:
 
 # 1e-7: both programs converge the same concave likelihood
 @pytest.mark.parametrize(
-    "prefix,rel", [("", 1e-7), ("mp_", 5e-6)], ids=["clogit", "mprobit"]
+    "prefix,rel", [("", 1e-7), ("mp_", 1e-6)], ids=["clogit", "mprobit"]
 )
 def test_margins_at_a_value_match_stata(
     data, three, clogit, mprobit, prefix, rel
@@ -133,9 +134,9 @@ def test_clogit_margins_at_one_alternative_and_a_case_value(data, clogit) -> Non
 
 def test_mprobit_margins_of_a_case_variable(three, mprobit) -> None:
     assert mprobit.model_info["ll"] == pytest.approx(SCALARS["mprobit_ll"], abs=3e-4)
-    _check(sp.margins_at(mprobit, three, at={}), "mp_pred", 5e-6)
+    _check(sp.margins_at(mprobit, three, at={}), "mp_pred", 1e-6)
     t = sp.margins(mprobit, three, variables=["inc"], at={"inc": 3})
-    _check(t, "mp_dinc", 5e-6)
+    _check(t, "mp_dinc", 1e-6)
 
 
 @pytest.mark.parametrize(
@@ -143,7 +144,7 @@ def test_mprobit_margins_of_a_case_variable(three, mprobit) -> None:
     [
         ("mfx", None, 1e-7),
         ("mfxat", {"inc": 4, "cost": {2: 3}}, 1e-7),
-        ("mp_mfx", None, 1e-5),
+        ("mp_mfx", None, 2e-6),
     ],
 )
 def test_effects_at_the_means_match_estat_mfx(

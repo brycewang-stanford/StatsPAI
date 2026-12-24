@@ -1,0 +1,163 @@
+[
+ {
+  "functions": [
+   "arima"
+  ],
+  "topic": "ML estimates and OIM / OPG standard errors against ordinary output of stats::arima, forecast::Arima and Stata",
+  "kind": "reference_numerics",
+  "worst": 0.001,
+  "reason": "Both references stop at a default tolerance and R differences the likelihood once. R's own likelihood, maximised by Newton steps on extrapolated derivatives, gives our estimates to 1e-6 standard errors and our standard errors to 2e-6 relative; Stata with tight tolerances comes within 1e-5 standard errors.",
+  "evidence": "tests/reference_parity/test_ts_spatial_tight_parity.py::test_arima_is_the_maximum_of_rs_likelihood"
+ },
+ {
+  "functions": [
+   "arima"
+  ],
+  "topic": "log likelihood and forecasts of differenced series against R",
+  "kind": "reference_numerics",
+  "worst": 0.001,
+  "reason": "R gives the level of a differenced series a prior of variance 1e6 sigma2 where the likelihood is diffuse. The effect is proportional to 1/kappa; without it log likelihood, forecasts and their standard errors are ours to 1e-6.",
+  "evidence": "tests/reference_parity/test_ts_spatial_tight_parity.py::test_arima_forecasts_without_rs_finite_prior"
+ },
+ {
+  "functions": [
+   "arima"
+  ],
+  "topic": "integrated series against Stata",
+  "kind": "reference_numerics",
+  "worst": 0.00012,
+  "reason": "The older numbers come from data imported in single precision and default tolerances. In double precision with tight tolerances Stata is within 2e-5 standard errors and its log likelihood equals ours to 1e-9.",
+  "evidence": "tests/reference_parity/test_ts_spatial_tight_parity.py::test_arima_of_an_integrated_series_matches_stata"
+ },
+ {
+  "functions": [
+   "spautolm"
+  ],
+  "topic": "standard error of lambda",
+  "kind": "reference_numerics",
+  "worst": 0.00034,
+  "reason": "spautolm takes one forward difference of its profile likelihood; the extrapolated curvature of the same function gives ours to 1e-6.",
+  "evidence": "tests/reference_parity/test_ts_spatial_tight_parity.py::test_spautolm_lambda_standard_error"
+ },
+ {
+  "functions": [
+   "spatial_panel"
+  ],
+  "topic": "serial= and unit_effects= against splm::spreml",
+  "kind": "reference_numerics",
+  "worst": 0.012,
+  "reason": "nlminb stops up to 5e-6 short and the standard errors of the error parameters come from forward differences. spreml's own log likelihood at its maximum, with extrapolated derivatives, gives our estimates to 1e-6 standard errors and our standard errors to 2e-6.",
+  "evidence": "tests/reference_parity/test_ts_spatial_tight_parity.py::test_spreml"
+ },
+ {
+  "functions": [
+   "mswitch"
+  ],
+  "topic": "initial state distribution of R MSwM",
+  "kind": "convention",
+  "worst": 4.3e-08,
+  "reason": "MSwM estimates the distribution of the state before the first observation; the default starts from the ergodic distribution, as Stata's p0(transition). With the switch the log likelihood agrees to 1e-9 and the estimates to 1e-7; one Newton step from MSwM's transition probabilities removes the 7e-6 left by its EM stopping rule.",
+  "evidence": "tests/reference_parity/test_side_s4_ts_R_parity.py::test_mswm_also_estimates_the_initial_distribution",
+  "switch": "initial='free'"
+ },
+ {
+  "functions": [
+   "etwfe"
+  ],
+  "topic": "family='poisson' with a continuous xvar, clustered SEs",
+  "kind": "reference_numerics",
+  "worst": 0.0001,
+  "reason": "Default glm.tol and fixef.tol of fixest and the forward-difference Jacobian of marginaleffects. Converged and refitted from its own solution, with Richardson extrapolation, R's SEs equal ours to 1e-8.",
+  "evidence": "tests/reference_parity/test_etwfe_poisson_xvar_R_parity.py::test_continuous_xvar_matches_etwfe"
+ },
+ {
+  "functions": [
+   "irf"
+  ],
+  "topic": "asymptotic standard errors and responses against Stata irf create",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The older 4e-6 was single precision in the imported data and the .irf file; with both in double the numbers agree to 1e-9.",
+  "evidence": "tests/reference_parity/test_irf_bands_stata_parity.py::test_responses_and_standard_errors"
+ },
+ {
+  "functions": [
+   "fit_distribution"
+  ],
+  "topic": "generalised hyperbolic family, gld and gld_rs",
+  "kind": "reference_numerics",
+  "worst": 1.4e-06,
+  "reason": "ghyp and gld stop their simplex early: Newton steps on the common likelihood from their estimates give ours to 1e-9. GLDEX minimises the squared distance of the L-moments, ours solves the four equations; one Newton step from its values gives ours.",
+  "evidence": "tests/reference_parity/test_reference_stopping_points.py::test_hyperbolic_fits_from_ghyps_estimates"
+ },
+ {
+  "functions": [
+   "centrography"
+  ],
+  "topic": "Euclidean median against pointpats",
+  "kind": "reference_numerics",
+  "worst": 1.7e-06,
+  "reason": "BFGS stops 1e-3 (in map units of 1000) from the point where the sum of distances is smallest; Newton steps from its answer give ours to 1e-9.",
+  "evidence": "tests/reference_parity/test_reference_stopping_points.py::test_euclidean_median_from_pointpats_point"
+ },
+ {
+  "functions": [
+   "lpoly"
+  ],
+  "topic": "cross-validated bandwidth against np::npregbw",
+  "kind": "reference_numerics",
+  "worst": 1.1e-06,
+  "reason": "The criterion is the same to 1e-9 and flat at its minimum; Newton steps from np's bandwidth give ours to 2e-8.",
+  "evidence": "tests/reference_parity/test_reference_stopping_points.py::test_lpoly_cv_bandwidth_from_nps_value"
+ },
+ {
+  "functions": [
+   "midas"
+  ],
+  "topic": "nealmon weights against midasr",
+  "kind": "reference_numerics",
+  "worst": 5.7e-06,
+  "reason": "nls stops short; Newton steps on the sum of squares from midasr's estimates give ours to 1e-8, and its standard errors are the usual formula at its own estimates.",
+  "evidence": "tests/reference_parity/test_reference_stopping_points.py::test_midas_from_midasrs_estimates"
+ },
+ {
+  "functions": [
+   "boxcox_ar"
+  ],
+  "topic": "method='mle' profile against TSA",
+  "kind": "reference_numerics",
+  "worst": 3e-06,
+  "reason": "arima0, which TSA uses, stops short. The same autoregressions fitted by stats::arima with a tight criterion give our profile to 1e-9.",
+  "evidence": "tests/reference_parity/test_book_dec08_spectral_parity.py::test_boxcox_ar_mle_matches_tsa"
+ },
+ {
+  "functions": [
+   "arimax"
+  ],
+  "topic": "standard errors with the transfer denominator held fixed, against stats::arima",
+  "kind": "reference_numerics",
+  "worst": 1.1e-05,
+  "reason": "optimHess takes one coarse difference; with extrapolated derivatives of the same likelihood R gives ours to 1e-6.",
+  "evidence": "tests/reference_parity/test_arimax_parity.py::test_seasonal_standard_errors_with_the_denominator_fixed"
+ },
+ {
+  "functions": [
+   "garch"
+  ],
+  "topic": "vce='opg' against Stata arch",
+  "kind": "reference_numerics",
+  "worst": 0.00021,
+  "reason": "arch reports the outer product of the scores where its search stopped: exact scores at that point give its standard errors to 3e-6 for 17 models. In the three EGARCH models left a shock lies within 8e-5 of zero, where the score jumps, and Stata's central difference in mu straddles it: one step of 2.4e-4 gives the standard errors of two of them to 1e-5.",
+  "evidence": "tests/reference_parity/test_garch_stata_gap_parity.py::test_opg_standard_errors_differ_by_the_point_they_are_taken_at"
+ },
+ {
+  "functions": [
+   "mgarch"
+  ],
+  "topic": "model='bekk' covariance path of mgarchBEKK",
+  "kind": "reference_numerics",
+  "worst": 0.051,
+  "reason": "mgarchBEKK sets the first covariance to cov(), divisor n - 1, where Stata and we start from the residuals' second moment. From that start our recursion gives its path to 1e-13.",
+  "evidence": "tests/reference_parity/test_mgarch_r_parity.py::test_bekk"
+ }
+]

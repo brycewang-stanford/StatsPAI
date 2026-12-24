@@ -108,7 +108,8 @@ def test_mixed_matches_stata(case):
     ref = S[case]
     fixed = ref.loc[[f"y:{n}" for n in NAMES]]
     # crossed factors: Stata stops 5e-11 short in the log-likelihood, 2e-6 in
-    # one SE; lmer, at our optimum, agrees to 6e-8 (next test)
+    # one SE; lmer, at our optimum, agrees to 6e-8 (next test), and
+    # one Newton step from Stata's variances is ours (test_w5_causes_parity.py)
     _check(fit, fixed, 5e-6 if spec == "cr" else RTOL)
     assert fit.log_likelihood == pytest.approx(ref.loc["_ll", "b"], rel=1e-10)
     if kroger:
@@ -118,7 +119,7 @@ def test_mixed_matches_stata(case):
         return
     vc, vse = fit.variance_components, fit.variance_components_se
     for ours, theirs in {**_VC[spec], "var(Residual)": "Residual:var(e)"}.items():
-        tol = 2e-5 if spec == "cr" else 5e-6
+        tol = 1e-5 if spec == "cr" else 5e-6
         assert vc[ours] == pytest.approx(ref.loc[theirs, "b"], rel=tol), ours
         assert vse[ours] == pytest.approx(ref.loc[theirs, "se"], rel=tol), ours
 

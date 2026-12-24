@@ -10,9 +10,9 @@ treatment cell (``.Dtreat:i(g, i.year) / x_dm``) and with the periods
 (``i(year, x_dm)``).
 
 * **Continuous covariate** (``xc``): the same design on both sides.  Point
-  estimates (``emfx`` simple and event, both scales) agree to ~1e-8, the
-  clustered SEs to ~1e-4 relative -- fixest's and statsmodels'
-  small-sample corrections, as in ``test_etwfe_glm_parity.py``.
+  estimates and clustered SEs (``emfx`` simple and event, both scales) agree
+  to 1e-8. The R fits are run to convergence with an extrapolated Jacobian;
+  with the defaults of fixest and marginaleffects the SEs were 1e-4 off.
 * **Categorical covariate** (``xcat``, three levels): ``etwfe`` 0.6.2 writes
   the period term as ``i(year, (xcat2_dm + xcat3_dm))``, which fixest reads
   as one covariate -- the sum of the level dummies -- so the levels share a
@@ -22,7 +22,7 @@ treatment cell (``.Dtreat:i(g, i.year) / x_dm``) and with the periods
   ``i(year, xcat2_dm) + i(year, xcat3_dm)`` fitted by ``fixest::feglm``
   directly and aggregated from counterfactual predictions
   (``.Dtreat = FALSE``) in R: point estimates, overall and per level, agree
-  to ~1e-8 (not yet treated) and ~1e-11 (never treated).  A final test pins
+  to 1e-8.  A final test pins
   that ``etwfe``'s own summed-slope numbers differ, so a fix upstream is
   noticed.
 """
@@ -72,13 +72,13 @@ def test_continuous_xvar_matches_etwfe(ref, panel):
     agg = _fit(panel, xvar="xc").model_info["aggregations"]
     for sc in ("response", "link"):
         s = agg[sc]["simple"]
-        assert s["att"] == pytest.approx(R[f"simple_{sc}"]["estimate"], abs=1e-7)
-        assert s["se"] == pytest.approx(R[f"simple_{sc}"]["std.error"], rel=3e-4)
+        assert s["att"] == pytest.approx(R[f"simple_{sc}"]["estimate"], rel=1e-8)
+        assert s["se"] == pytest.approx(R[f"simple_{sc}"]["std.error"], rel=1e-8)
         ev = agg[sc]["event"].set_index("relative_time")
         e = R[f"event_{sc}"]
         for t, b, se in zip(e["event"], e["estimate"], e["std.error"]):
-            assert ev.loc[t, "att"] == pytest.approx(b, abs=1e-7)
-            assert ev.loc[t, "se"] == pytest.approx(se, rel=3e-4)
+            assert ev.loc[t, "att"] == pytest.approx(b, rel=1e-8)
+            assert ev.loc[t, "se"] == pytest.approx(se, rel=1e-8)
 
 
 @pytest.mark.parametrize(
@@ -89,10 +89,10 @@ def test_categorical_xvar_matches_per_level_design(ref, panel, name, kw):
     R = ref[name]
     agg = _fit(panel, xvar="xcat", **kw).model_info["aggregations"]
     for sc in ("link", "response"):
-        assert agg[sc]["simple"]["att"] == pytest.approx(R[f"simple_{sc}"], abs=5e-8)
+        assert agg[sc]["simple"]["att"] == pytest.approx(R[f"simple_{sc}"], rel=1e-8)
         by = agg[sc]["by_xvar"]
         for lev, b in zip(R["by"], R[f"by_{sc}"]):
-            assert by[int(lev)]["simple"]["att"] == pytest.approx(b, abs=5e-8)
+            assert by[int(lev)]["simple"]["att"] == pytest.approx(b, rel=1e-8)
 
 
 def test_etwfe_summed_slope_differs(ref, panel):

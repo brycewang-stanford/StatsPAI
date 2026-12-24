@@ -5929,10 +5929,11 @@
           "type": "string"
         },
         "fluctuation": {
-          "description": "'single' (default for ATE): one clever covariate. 'per_arm' (R tmle's submodel; default and required for EY1 / EY0 / RR / OR): one per arm, fills result.detail (except for ATT / ATC).",
+          "description": "'single' (default for ATE): one clever covariate. 'per_arm' (R tmle's submodel; default and required for EY1 / EY0 / RR / OR): one per arm, fills result.detail (except for ATT / ATC). 'universal' (ATT / ATC only): R tmle's one-step path for these two.",
           "enum": [
             "single",
-            "per_arm"
+            "per_arm",
+            "universal"
           ],
           "type": "string"
         },
@@ -16255,6 +16256,16 @@
           },
           "type": "array",
           "x-statspai-role": "columns",
+          "x-statspai-source": "signature"
+        },
+        "integration": {
+          "default": "exact",
+          "description": "How ATE, ATT and ATU are computed from the curve. ``'exact'`` integrates the polynomial over (0, 1), over ``u < p`` and over ``u >= p``. ``'grid'`` averages the curve over ``u_grid``, with weights ``P(p > u) / E[p]`` and ``P(p <= u) / E[1 - p]`` for the last two: the ``effects`` of Stata ``mtefe``. The grid then defaults to 0.01, 0.02, ..., 0.99, as there, and should cover (0, 1) evenly.",
+          "enum": [
+            "exact",
+            "grid"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "poly_degree": {
@@ -32082,6 +32093,15 @@
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "initial": {
+          "default": "ergodic",
+          "description": "Distribution of the presample state: ergodic, or estimated (all mass on one state, as R MSwM)",
+          "enum": [
+            "ergodic",
+            "free"
+          ],
+          "type": "string"
+        },
         "maxiter": {
           "default": 500,
           "description": "Limit on EM iterations and on quasi-Newton iterations per start.",
@@ -42466,6 +42486,15 @@
           "description": "Cluster variable for standard errors. Defaults to *group* (unit-level clustering).",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "cohort_weighting": {
+          "default": "cohort",
+          "description": "Weights of the cohort ATTs in the headline: 'cohort' (cohort size) or 'treated' (treated observations, the simple ATT of R emfx and Stata jwdid)",
+          "enum": [
+            "cohort",
+            "treated"
+          ],
+          "type": "string"
         },
         "controls": {
           "description": "Time-varying covariates to include.",
@@ -77565,7 +77594,8 @@
           "description": "With ``treat=`` and ``covariates=``: ``'projected'`` removes ``X beta``, ``beta`` from a unit and period fixed-effects regression on the never-treated units, before estimation (Stata's ``covariates(..., projected)``). ``'optimized'`` puts the covariates into the weight problem, as R ``synthdid_estimate(X=)`` does (single adoption date, point estimate",
           "enum": [
             "projected",
-            "optimized"
+            "optimized",
+            "optimized_standardized"
           ],
           "type": "string"
         },
@@ -85862,7 +85892,7 @@
         },
         "time_kernel": {
           "default": "bartlett",
-          "description": "Time kernel: ``\"bartlett\"`` (``1 - |dt| / (lag_cutoff + 1)``, the Newey-West convention, matching ``acreg``'s ``hac bartlett``) or ``\"uniform\"`` (indicator, matching ``acreg`` without ``hac``).",
+          "description": "Time kernel: ``\"bartlett\"`` (``1 - |dt| / (lag_cutoff + 1)``, the Newey-West convention, matching ``acreg``'s ``hac``) or ``\"uniform\"`` (indicator). ``acreg``'s option ``bartlett`` is the kernel in distance, here ``kernel=\"bartlett\"``.",
           "type": "string"
         },
         "unit": {
@@ -90637,9 +90667,10 @@
         },
         "vce": {
           "default": "robust",
-          "description": "Covariance of the group regressions. ``'robust'`` is HC1 (Stata ``vce(robust)``); ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. Not available with ``reference='pooled'``.",
+          "description": "Covariance of the group regressions. ``'robust'`` is HC1, each regression with its own factor ``n / (n - k)`` (Stata ``vce(robust)`` without a pooled model). ``'suest'`` is the same sandwich with the one factor ``N / (N - 1)``, ``N`` all observations, for every regression: Stata's ``oaxaca, omega vce(robust)`` and its ``suest`` option, which combine the regressions with ``suest``. ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. ``'analytic'`` is not available with ``reference='pooled'``.",
           "enum": [
             "robust",
+            "suest",
             "analytic"
           ],
           "type": "string"
@@ -95289,7 +95320,7 @@
           "type": "number"
         },
         "bandwidth": {
-          "description": "Kernel bandwidth. If None, uses Silverman's rule-of-thumb. ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS / n``, the integral over the central 90% of the range of ``x``, and for an even ``degree`` the bandwidth of ``degree + 1``. Equals Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3) for every kernel here, including the kernel constant, which Stata integrates numerically (up to 1.3% from the exact integral for ``'uniform'``). In Stata and here the rule is not free of the units of ``x``: it grows with their 4/5 power, so a regressor in grams gets a narrower window than the same one in kilograms. The other rules scale with ``x``. ``'cv'``: least-squares cross-validation, the minimiser of ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out local fits (R np ``npregbw(bwmethod = \"cv.ls\")``). ``'aicc'``: the corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H / n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual and ``H`` the smoother matrix at the data (np ``bwmethod = \"cv.aic\"``). Both use ``degree`` and ``kernel`` and search a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of ``x``), refined by Brent's method; a minimum at an end of that range warns. A bandwidth at which some local fit is not identified (fewer than ``degree + 1`` points with positive weight) is excluded. ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2 theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f`` estimated by a local cubic and ``s2`` by a local linear fit. R ``KernSmooth::dpill`` is the same rule on binned data with pilot kernels cut off at four bandwidths (``kernel='gaussian'``; its results differ from these by 1 to 2% in the test data for that reason). The bandwidths are those of the regression function. Its derivatives need more smoothing (``n^{-1/7}`` for the slope of a local linear or quadratic fit); ``sp.npregress(gradient_bandwidth= 'cv')`` selects one for the slope. .. versionadded:: 1.48 ``'rot'``, ``'cv'``, ``'aicc'``. .. versionadded:: 1.53 ``'dpi'``.",
+          "description": "Kernel bandwidth. If None, uses Silverman's rule-of-thumb. ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS / n``, the integral over the central 90% of the range of ``x``, and for an even ``degree`` the bandwidth of ``degree + 1``. Equals Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3) for every kernel here, including the kernel constant, which Stata integrates numerically (up to 1.3% from the exact integral for ``'uniform'``). In Stata and here the rule is not free of the units of ``x``: it grows with their 4/5 power, so a regressor in grams gets a narrower window than the same one in kilograms. The other rules scale with ``x``. ``'cv'``: least-squares cross-validation, the minimiser of ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out local fits (R np ``npregbw(bwmethod = \"cv.ls\")``). ``'aicc'``: the corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H / n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual and ``H`` the smoother matrix at the data (np ``bwmethod = \"cv.aic\"``). Both use ``degree`` and ``kernel`` and search a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of ``x``), refined by Brent's method; a minimum at an end of that range warns. A bandwidth at which some local fit is not identified (fewer than ``degree + 1`` points with positive weight) is excluded. ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2 theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f`` estimated by a local cubic and ``s2`` by a local linear fit. R ``KernSmooth::dpill`` is the same rule on binned data with pilot kernels cut off at four bandwidths, which moves the bandwidth by 1 to 2% in the test data. ``'dpill'``: ``'dpi'`` with that cut-off. With ``kernel='gaussian'`` it is ``dpill`` on a fine grid (``gridsize=``). The bandwidths are those of the regression function. Its derivatives need more smoothing (``n^{-1/7}`` for the slope of a local linear or quadratic fit); ``sp.npregress(gradient_bandwidth= 'cv')`` selects one for the slope. .. versionadded:: 1.48 ``'rot'``, ``'cv'``, ``'aicc'``. .. versionadded:: 1.53 ``'dpi'``. .. versionadded:: 1.62 ``'dpill'``.",
           "type": "number"
         },
         "ci": {
@@ -96396,6 +96427,15 @@
         },
         "observed": {
           "description": "Indicator for observed outcome. If None, uses non-missing y.",
+          "type": "string"
+        },
+        "se_method": {
+          "default": "two_sample",
+          "description": "Standard errors of ``method='manski'``. ``'two_sample'`` takes the sample variance of the filled outcomes, divisor ``n - 1`` (R ``experiment::ATEbounds``). ``'mixture'`` builds it from the respondents' variance ``s1^2``, divisor ``n1 - 1``, as ``[p s1^2 + p (1 - p) (m1 - c)^2] / n`` with ``p`` the response rate and ``c`` the filled value (R ``attrition::estimator_ev``). They differ by a factor of order ``1 / n``.",
+          "enum": [
+            "two_sample",
+            "mixture"
+          ],
           "type": "string"
         },
         "strata": {
@@ -98666,6 +98706,15 @@
           "default": 100,
           "description": "Number of grid.",
           "type": "integer"
+        },
+        "quantile_rule": {
+          "default": "grid",
+          "description": "How ``method='ipw'`` reads quantiles. ``'grid'`` interpolates the two distribution functions tabulated on the ``n_grid`` points, so an effect is within one grid step of the sample one. ``'order_statistic'`` takes the smallest outcome at which the (weighted) sample distribution reaches the quantile (R ``quantile(type = 1)`` and the quantiles of ``spatstat.univar::ewcdf``); it does not depend on ``n_grid``.",
+          "enum": [
+            "grid",
+            "order_statistic"
+          ],
+          "type": "string"
         },
         "quantiles": {
           "description": "quantiles parameter (Optional[List[float]]).",

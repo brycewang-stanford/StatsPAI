@@ -5,10 +5,10 @@ Reference: Stata 18 ``mediate (y x) (m x) (d) [pw=w]`` on
 ``_fixtures/_generate_mediate_weights_stata.do``: linear outcome and
 mediator with and without the interaction, logit outcome with a logit
 mediator, linear outcome with a probit mediator; effects with robust
-(sandwich) standard errors. Estimates are held to 1e-8 and SEs to 1e-6
-(observed 1e-10), except with the probit mediator, where Stata's default
-convergence leaves the estimates 6e-10 and the SEs up to 7e-6 from ours
-(held to 1e-8 and 2e-5).
+(sandwich) standard errors. Estimates and SEs are held to 1e-8. The do-file
+recasts the data to double: with the binary mediator stored as byte Stata's
+numerical derivatives move its probit SEs by 7e-6 (see
+test_mediate_potential_outcomes.py).
 
 Two identities check the weighting itself: unit weights reproduce the
 unweighted estimator, and integer weights equal duplicated rows (point
@@ -64,12 +64,9 @@ def test_weighted_effects_match_stata(ref, data, case):
         **_CASES[case],
     )
     det = r.detail.set_index("effect")
-    probit = case == "4"
     for name, (est, se) in ref[case]["b"].items():
         assert det.loc[name, "estimate"] == pytest.approx(est, rel=1e-8), name
-        assert det.loc[name, "se"] == pytest.approx(
-            se, rel=2e-5 if probit else 1e-6
-        ), name
+        assert det.loc[name, "se"] == pytest.approx(se, rel=1e-8), name
     assert r.n_obs == ref[case]["N"]
 
 

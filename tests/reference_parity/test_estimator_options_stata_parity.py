@@ -52,7 +52,8 @@ def test_nls_opg_equals_stata_mlexp():
     d = pd.read_csv(FIX / "estopt_nls.csv")
     r = ref("nls opg")
     m = sp.nls("y ~ {a} + {b}*x^{c}", d, start={"c": 0.5}, vce="opg")
-    # both stop on a flat ridge (a and b nearly cancel)
+    # a and b nearly cancel, and Stata differentiates numerically: given the
+    # derivatives it meets ours to 1e-9 (test_w5_causes_parity.py)
     np.testing.assert_allclose(m.params[["a", "b", "c"]], r.b, rtol=2e-6)
     np.testing.assert_allclose(m.std_errors[["a", "b", "c"]], r.se, rtol=2e-6)
 

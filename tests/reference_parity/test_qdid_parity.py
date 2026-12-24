@@ -30,7 +30,8 @@ check function) while ``sp.qdid`` interpolates the empirical inverse CDF, so
 the two differ by plateau width -- the same convention gap documented at
 length in ``test_firpo_qte_parity.py``. On this fixture the gap is at most
 ~152 currency units against effects running to ~8900, and the curves agree
-in shape, sign and magnitude.
+in shape, sign and magnitude. ``quantile_type=7`` is R's rule and agrees to
+4e-13 (``test_qte21_parity.py::test_qdid_type7_matches_qte_131``).
 """
 
 from __future__ import annotations

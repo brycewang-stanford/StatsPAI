@@ -1,6 +1,8 @@
 """ARIMA tests."""
 
-import numpy as np, pytest
+import numpy as np
+import pytest
+
 from statspai.timeseries.arima import arima
 
 
@@ -74,9 +76,16 @@ def test_arima_css_ml_alias_matches_statsmodels_innovations_mle(rw):
         enforce_invertibility=True,
     ).fit(method="innovations_mle")
     explicit = arima(rw, order=(2, 0, 0), method="innovations_mle")
-    np.testing.assert_allclose(res.params.to_numpy(), sm.params, rtol=1e-12, atol=0)
-    np.testing.assert_allclose(res.se.to_numpy(), sm.bse, rtol=1e-12, atol=0)
-    assert res.log_likelihood == pytest.approx(float(sm.llf))
+    # the same likelihood; statsmodels' search on the function stops 1.5e-6
+    # standard errors short of the maximum, which a last Newton step reaches
+    at_ours = sm.model.loglike(res.params.to_numpy())
+    assert res.log_likelihood == pytest.approx(float(at_ours), rel=1e-12)
+    assert res.log_likelihood >= sm.llf
+    np.testing.assert_allclose((res.params - sm.params) / sm.bse, 0, atol=3e-6)
+    np.testing.assert_allclose(res.se.to_numpy(), sm.bse, rtol=1e-5)
+    # and it is the maximum the default method finds by another route
+    default = arima(rw, order=(2, 0, 0)).params.to_numpy()
+    np.testing.assert_allclose(res.params.to_numpy(), default, rtol=1e-8)
     np.testing.assert_allclose(
         explicit.params.to_numpy(), res.params.to_numpy(), rtol=0, atol=0
     )

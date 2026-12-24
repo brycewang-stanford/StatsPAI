@@ -563,7 +563,7 @@ def did_2x2(
     r_squared = 1 - rss / tss if tss > 0 else 0.0
 
     model_info = {
-        "r_squared": round(r_squared, 6),
+        "r_squared": float(r_squared),
         "n_treated": int(d.sum()),
         "n_control": int((1 - d).sum()),
         "n_pre": int((1 - t).sum()),

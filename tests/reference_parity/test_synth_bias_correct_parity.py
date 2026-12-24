@@ -3,9 +3,10 @@
 ``synth_bias_correct_Stata.csv`` holds the classic and the bias-corrected
 gaps of the treated unit and of the 17 placebos (``allsynth``, release of
 2026-02-09), the donor weights it used, and its RMSPE-rank p-values. Stata
-rounds the donor weights to three decimals before it computes the gaps, so
-the correction itself is compared with Stata's weights (single-precision
-output: 2e-6), and the full call with a tolerance for that rounding.
+rounds the donor weights to three decimals, rescales them to sum to one and
+stores the gaps in single precision (outcomes near 30: 2e-6). Our weights
+rounded the same way give its weights, gaps and corrected gaps to that
+precision; the exact weights are up to 2e-3 away.
 """
 
 from __future__ import annotations
@@ -46,7 +47,8 @@ def _fit(panel, **kw):
     )
 
 
-def test_correction_with_statas_weights(panel, stata) -> None:
+def _pieces(panel, stata):
+    """Outcomes, predictors and Stata's weights, one row per unit."""
     Y = panel.pivot(index="unit", columns="year", values="y")
     pre = panel[panel.year < 15].groupby("unit")[["x1", "x2"]].mean()
     X = np.column_stack([pre, Y[[5, 10, 14]]])
@@ -57,9 +59,37 @@ def test_correction_with_statas_weights(panel, stata) -> None:
         .to_numpy(copy=True)
     )
     np.fill_diagonal(W, np.nan)
-    out = bias_contrasts(X, Y.to_numpy(), W[0, 1:], W[1:], "ols", None, "donors")
+    return Y.to_numpy(), X, W
+
+
+#: half a unit in the last place of a float near 30, summed over a gap
+SINGLE = 3e-6
+
+
+def test_correction_with_statas_weights(panel, stata) -> None:
+    Y, X, W = _pieces(panel, stata)
+    out = bias_contrasts(X, Y, W[0, 1:], W[1:], "ols", None, "donors")
     ref = stata.pivot(index="unit", columns="year", values="gap_bc").to_numpy()
-    np.testing.assert_allclose(out["contrasts"] @ Y.to_numpy(), ref, rtol=0, atol=3e-6)
+    np.testing.assert_allclose(out["contrasts"] @ Y, ref, rtol=0, atol=SINGLE)
+
+
+def test_our_weights_rounded_as_stata_does(panel, stata) -> None:
+    Y, X, W_stata = _pieces(panel, stata)
+    info = _fit(panel, bias_correct="ols", bias_placebo="donors").model_info
+    own = info["weights"].set_index("unit")["weight"].reindex(range(1, 19))
+    W = info["placebo_weights"].reindex(index=range(1, 19), columns=range(1, 19))
+    W.loc[1] = own.fillna(0.0)
+    W = np.round(W.to_numpy(dtype=float, copy=True), 3)
+    np.fill_diagonal(W, np.nan)
+    W /= np.nansum(W, axis=1, keepdims=True)
+    unique = [u - 1 for u in range(1, 19) if u not in _NOT_UNIQUE]
+    np.testing.assert_allclose(W[unique], W_stata[unique], rtol=0, atol=1e-7)
+    out = bias_contrasts(X, Y, W[0, 1:], W[1:], "ols", None, "donors")
+    corrected = out["contrasts"] @ Y
+    plain = Y - np.nan_to_num(W) @ Y
+    for ours, name in ((corrected, "gap_bc"), (plain, "gap")):
+        ref = stata.pivot(index="unit", columns="year", values=name).to_numpy()
+        np.testing.assert_allclose(ours[unique], ref[unique], rtol=0, atol=SINGLE)
 
 
 def test_full_call(panel, stata) -> None:

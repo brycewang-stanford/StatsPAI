@@ -149,9 +149,20 @@ mepoisson ycnt trt visit age || pid:, intmethod(mcaghermite) intpoints(7) `tight
 _put `fh' mepoisson var_cons _b[/var(_cons[pid])]
 _put `fh' mepoisson var_cons_se _se[/var(_cons[pid])]
 _put `fh' mepoisson ll e(ll)
-* The adaptive-quadrature fits above stop a little short of the maximum of
-* their own objective (the log likelihood StatsPAI reaches is higher); the
-* Laplace fits converge and are the tight reference for the standard errors.
+* The two fits above stop a little short of the maximum of their own objective
+* (the log likelihood StatsPAI reaches is higher): Stata's Newton steps hold
+* the seven nodes fixed. With 25 points, or with the mean-variance nodes, or
+* with intmethod(laplace), nothing is left of the gap.
+foreach m in "mcaghermite) intpoints(25" "mvaghermite) intpoints(7" {
+    local tag = cond(substr("`m'", 1, 2) == "mc", "mc25", "mv7")
+    foreach c in "melogit ybin" "mepoisson ycnt" {
+        `c' trt visit age || pid:, intmethod(`m') `tight'
+        local cmd : word 1 of `c'
+        _put `fh' `cmd'_`tag' var_cons _b[/var(_cons[pid])]
+        _put `fh' `cmd'_`tag' var_cons_se _se[/var(_cons[pid])]
+        _put `fh' `cmd'_`tag' ll e(ll)
+    }
+}
 melogit ybin trt visit age || pid:, intmethod(laplace) `tight'
 _put `fh' melogit_laplace var_cons _b[/var(_cons[pid])]
 _put `fh' melogit_laplace var_cons_se _se[/var(_cons[pid])]

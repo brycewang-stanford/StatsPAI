@@ -272,12 +272,14 @@ CELLS = (
 )
 
 #: Per-family coefficient / SE budgets above the default, with the mechanism.
+#: Stata at nrtolerance(1e-14) agrees to 1e-6 throughout
+#: (``test_w5_causes_parity.py``).
 #: Both are optimiser stopping points on Stata's side: StatsPAI's
 #: log-likelihood is higher (asserted in ``test_loglik_at_least_statas``).
 BUDGET = {
     # betareg: Stata's ml stops with e(ll) 2.7e-6 below ours; the flat
     # precision direction moves coefficients ~5e-5.
-    "betareg": 2e-4,
+    "betareg": 1e-4,
     # truncreg: Stata stops 5e-11 below ours in e(ll); the intercept sits
     # ~1.7e-6 away.
     "truncreg": 5e-6,

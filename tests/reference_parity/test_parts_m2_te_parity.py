@@ -348,10 +348,15 @@ def test_breakdown_frontier_matches_stata_and_breakdown_points():
 
 @pytest.mark.parametrize("ry,key", [(1, "breakdown_ry1"), (2, "breakdown_ry2")])
 def test_breakdown_point_with_finite_rybar(ry, key):
-    """R solves for the point to ``tol = 1e-4``. At ours the bound is zero."""
+    """R solves for the point to ``tol = 1e-4``. At ours the bound is zero, in
+    R as well: its lower bound there is nearer zero than at its own point, or
+    above by the 2e-6 its search for the bound stops inside the set."""
     res = sp.breakdown_frontier(**DMP_KW, rxbar=[0.0], cbar=0.5, rybar=ry)
     point = res.model_info["breakdown_point"]
-    assert point == pytest.approx(R["rybar"][key], abs=1e-4)
+    zero = json.loads((FIX / "breakdown_zero_R.json").read_text(encoding="utf-8"))
+    assert point == pytest.approx(zero["point"][f"ry{ry}"], rel=1e-8)
+    assert -1e-9 < zero["at_ours"][f"ry{ry}"] < 3e-6
+    assert point == pytest.approx(R["rybar"][key], abs={1: 2e-6, 2: 2e-5}[ry])
     at = sp.breakdown_frontier(**DMP_KW, rxbar=[point], cbar=0.5, rybar=ry)
     assert abs(at.lower) < 1e-8
 

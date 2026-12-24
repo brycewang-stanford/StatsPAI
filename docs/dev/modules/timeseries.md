@@ -145,3 +145,4 @@
 
 换算写在 `_fixtures/_generate_seed1_py.py::tvp_prior`。不要为了贴 `bvarsv` 去改默认先验。
 - **`sp.arima(vce='robust')` 的 `N/(N-1)`（2026-12-23，⚠️）**：Stata `arima, vce(robust)` 的三明治乘 `N/(N-1)`，`N` 是差分后的有效观测数；四种 `method` 都已补上，之前缺这个因子（N = 200 时标准误小 0.25%）。选项网格的证据在 `tests/reference_parity/test_scope_timeseries_parity.py`。`sp.statespace(vce='robust')` 也没有这个因子，还没有对 Stata `sspace` 核过。
+- **`sp.arima` 末步的牛顿抛光（2026-12-24，`_arima_starts.newton_polish`）**：只看函数值的搜索停在极大点 1e-6 个标准误处（似然的变化已小于舍入），所以两条精确似然路径最后用四阶差分得分走几步牛顿，CSS / condition 路径用精确梯度；离内部极大超过 0.01 个标准误、或 MA 根模小于 `RIDGE_INTERIOR` 时不动。估计值移动不超过约 2e-6 个标准误。对 Stata 的系数差 ≤ 6e-7，剩下的 1.2e-6 在 Stata 的 robust 标准误一侧（`test_w5_causes_parity.py` 用新息递推加复步长导数重算 OIM / OPG / robust 三种方差，与我们一致到 3e-7）。

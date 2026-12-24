@@ -14,10 +14,10 @@ for (fam in c("logit", "probit")) for (fe in c("one", "multi"))
     rhs <- if (fe == "one") "firm" else "firm + year"
     f <- as.formula(paste("d ~ x1 + x2 |", rhs))
     m <- if (wt == "none")
-      feglm(f, d, family = fam, vcov = vcovs[[v]], glm.tol = 1e-10, fixef.tol = 1e-10)
+      feglm(f, d, family = fam, vcov = vcovs[[v]], glm.tol = 3e-13, fixef.tol = 1e-11)
     else
       feglm(f, d, family = fam, vcov = vcovs[[v]], weights = ~w,
-            glm.tol = 1e-10, fixef.tol = 1e-10)
+            glm.tol = 3e-13, fixef.tol = 1e-11)
     out[[paste(fam, fe, v, wt, sep = "_")]] <- list(
       coef = unname(coef(m)[c("x1", "x2")]),
       se = unname(se(m)[c("x1", "x2")]),
@@ -27,10 +27,10 @@ for (fam in c("logit", "probit")) for (fe in c("one", "multi"))
 # Poisson on the same panel, two-way clustered (sp.fepois native path).
 for (wt in c("none", "w")) {
   m <- if (wt == "none")
-    fepois(d ~ x1 + x2 | firm + year, d, vcov = ~g + year, glm.tol = 1e-10, fixef.tol = 1e-10)
+    fepois(d ~ x1 + x2 | firm + year, d, vcov = ~g + year, glm.tol = 3e-13, fixef.tol = 1e-11)
   else
     fepois(d ~ x1 + x2 | firm + year, d, vcov = ~g + year, weights = ~w,
-           glm.tol = 1e-10, fixef.tol = 1e-10)
+           glm.tol = 3e-13, fixef.tol = 1e-11)
   out[[paste("poisson_multi_twoway", wt, sep = "_")]] <- list(
     coef = unname(coef(m)[c("x1", "x2")]),
     se = unname(se(m)[c("x1", "x2")]),

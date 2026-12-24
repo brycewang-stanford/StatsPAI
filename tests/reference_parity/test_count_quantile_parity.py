@@ -105,11 +105,9 @@ def test_poisson_matches_glm(cq_data, r_reference):
     res = sp.poisson("yc ~ x1 + x2", data=cq_data)
     ref = r_reference["poisson"]
     for name, rb in ref.items():
-        assert float(res.params[name]) == pytest.approx(rb["coef"], rel=1e-5), name
-        # SE band is 1e-4 (not 1e-5): the model-based SE is read off the IRLS
-        # Hessian at convergence, and sp's stopping tolerance differs from
-        # glm's by enough to move the SE in the 5th significant figure.
-        assert float(res.std_errors[name]) == pytest.approx(rb["se"], rel=1e-4), name
+        assert float(res.params[name]) == pytest.approx(rb["coef"], rel=1e-10), name
+        # glm at epsilon = 1e-15; its default stop leaves the SE 3e-5 away
+        assert float(res.std_errors[name]) == pytest.approx(rb["se"], rel=1e-8), name
 
 
 # --------------------------------------------------------------------------
@@ -222,8 +220,9 @@ def test_zip_matches_pscl(zi_data, zi_reference):
         rb = ref[key]
         # ZIP is an exact match to pscl on both count and inflation blocks,
         # including model SEs.
-        assert float(res.params[name]) == pytest.approx(rb["coef"], rel=1e-4), name
-        assert float(res.std_errors[name]) == pytest.approx(rb["se"], rel=1e-4), name
+        assert float(res.params[name]) == pytest.approx(rb["coef"], rel=2e-8), name
+        # pscl's standard errors come from optim's numerical Hessian
+        assert float(res.std_errors[name]) == pytest.approx(rb["se"], rel=1e-6), name
 
 
 def test_zinb_matches_pscl(zi_data, zi_reference):
@@ -231,12 +230,13 @@ def test_zinb_matches_pscl(zi_data, zi_reference):
         warnings.simplefilter("ignore")
         res = sp.zinb(formula="y ~ x1 + x2", data=zi_data, inflate=["z"])
     ref = zi_reference["zinb"]
-    # ZINB coefficients agree to ~1e-3 (the negative-binomial theta is found
-    # by an inner profile likelihood that sp and pscl converge slightly
-    # differently); the band stays far tighter than any specification error.
+    # pscl at reltol = 1e-16; at optim's default it stops 2e-4 short
     for name, key in ZI_TERMS:
         assert float(res.params[name]) == pytest.approx(
-            ref[key]["coef"], rel=1e-3
+            ref[key]["coef"], rel=1e-7
+        ), name
+        assert float(res.std_errors[name]) == pytest.approx(
+            ref[key]["se"], rel=1e-6
         ), name
 
 
@@ -247,4 +247,4 @@ def test_zinb_theta_matches_pscl(zi_data, zi_reference):
     # sp stores the NB dispersion as ln_alpha; theta = 1 / exp(ln_alpha).
     ln_alpha = float(res.params["ln_alpha"])
     theta = 1.0 / math.exp(ln_alpha)
-    assert theta == pytest.approx(zi_reference["zinb"]["theta"], rel=1e-3)
+    assert theta == pytest.approx(zi_reference["zinb"]["theta"], rel=1e-7)

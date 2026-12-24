@@ -17,6 +17,7 @@ import pytest
 from scipy import special
 
 import statspai as sp
+from statspai.timeseries import _mswitch_core as core
 
 FIX = Path(__file__).parent / "_fixtures"
 S = pd.read_csv(FIX / "side_s4_ts_R.csv", index_col="key")["value"]
@@ -145,15 +146,29 @@ def test_mswitch(key):
 
 
 def test_mswm_also_estimates_the_initial_distribution():
-    r = sp.mswitch("y_mean", data=MS)
     init = vec("mswm.init")
-    assert init.min() < 1e-15  # a point mass: one more parameter
-    assert S["mswm.ll"] > r.log_likelihood
-    # at MSwM's estimates the likelihood from the ergodic start is lower
-    assert S["mswm.ll_ergodic"] < r.log_likelihood
-    # the estimates move by 0.03 percent and 0.02 percent
-    ours = r.params["estimate"].to_numpy()
-    close(ours, [*vec("mswm.mean")[::-1], S["mswm.sigma"]], rtol=1e-3)
+    assert init.min() < 1e-15  # a point mass on MSwM's second state
+    r = sp.mswitch("y_mean", data=MS, initial="free")
+    assert r.model_info["initial_state"] == "state1"  # the low-mean state
+    close(r.log_likelihood, S["mswm.ll"])
+    # MSwM's EM algorithm was run to a change of 1e-12
+    est = [*vec("mswm.mean")[::-1], S["mswm.sigma"]]
+    close(r.params["estimate"], est, rtol=1e-7)
+    P = np.array(vec("mswm.P")).reshape(2, 2)  # P[from, to]
+    close(r.transition, P[::-1, ::-1], rtol=1e-5)
+    # one Newton step on the same likelihood from MSwM's point lands on ours
+    spec, data = r._state["spec"], r._state["data"]
+    q = np.log([P[1, 0] / P[1, 1], P[0, 0] / P[0, 1]])
+    th = np.r_[est[:2], np.log(est[2]), q]
+    step = np.linalg.solve(-core.hessian(spec, data, th), core.gradient(spec, data, th))
+    assert 1e-6 < np.max(np.abs(step)) < 1e-5
+    close(r.theta, th + step, rtol=1e-8)
+    # the default starts from the ergodic distribution, another likelihood
+    d = sp.mswitch("y_mean", data=MS)
+    assert d.model_info["initial_state"] is None
+    assert S["mswm.ll_ergodic"] < d.log_likelihood < r.log_likelihood
+    with pytest.raises(sp.MethodIncompatibility):
+        sp.mswitch("y_mean", data=MS, initial="fixed")
 
 
 # --------------------------------------------- price changes, STAR linearity

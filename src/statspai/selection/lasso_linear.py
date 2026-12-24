@@ -289,7 +289,35 @@ class _Problem:
             self.G, grad, b, lam * psi, np.zeros(self.p), self.tol * scale, 100_000
         )
         self.converged = self.converged and it > 0
-        return b
+        return self._solve_support(b, lam * psi)
+
+    def _solve_support(self, b: np.ndarray, pen: np.ndarray) -> np.ndarray:
+        """The exact solution when ``b`` has its support and signs, else ``b``.
+
+        Coordinate descent stops 1e-8 short of it. With the support and the
+        signs known the first-order conditions are linear.
+        """
+        on = np.flatnonzero(b)
+        if on.size == 0 or on.size >= self.n:
+            return b
+        G = self.G[np.ix_(on, on)]
+        sign = np.sign(b[on])
+        rhs = self.c[on] - pen[on] * sign
+        try:
+            L = np.linalg.cholesky(G)
+        except np.linalg.LinAlgError:
+            return b
+        if np.min(np.diag(L) ** 2 / np.diag(G)) < 1e-10:
+            return b
+        new = np.linalg.solve(L.T, np.linalg.solve(L, rhs))
+        new += np.linalg.solve(L.T, np.linalg.solve(L, rhs - G @ new))
+        out = np.zeros_like(b)
+        out[on] = new
+        slack = np.abs(self.c - self.G @ out) - pen
+        slack[on] = 0.0
+        if np.any(np.sign(new) != sign) or np.max(slack) > 1e-9 * np.max(pen):
+            return b
+        return out
 
     def post_residuals(self, support: np.ndarray) -> np.ndarray:
         if support.size == 0:

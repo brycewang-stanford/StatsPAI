@@ -150,4 +150,4 @@ def test_lasso_linear_path_matches_glmnet(design):
     close(fit.path["bic"], ref["bic"])
     for j, lam in enumerate(ref["lambda"]):
         got = fit.select(lambda_=lam).params.reindex(["Intercept", *x]).fillna(0)
-        close(got, np.array(ref["b"])[:, j])
+        np.testing.assert_allclose(got, np.array(ref["b"])[:, j], rtol=0, atol=1e-12)

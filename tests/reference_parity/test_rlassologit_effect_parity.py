@@ -3,8 +3,8 @@
 Pins StatsPAI's logistic high-dimensional treatment-effect estimators against
 ``hdm::rlassologitEffect(s)`` (Belloni-Chernozhukov-Wei post-double-selection
 for GLMs). ``hdm`` is deterministic on the default penalty path, so the bar is
-near machine precision; the assertions use ``atol=1e-6`` (observed: post path
-~1e-14, no-post path ~1e-7 from the non-post shooting tolerance).
+near machine precision: 1e-13 on the post path, 3e-7 without post, where the
+lasso coefficients themselves enter.
 
 Fixtures + reference numbers are produced by ``_generate_rlassologit_effect.R``
 (re-run only on a contract change); no R is needed at test time.
@@ -44,10 +44,12 @@ def test_rlassologit_effect_matches_hdm(ref, data, post, key):
     X, y, d = data
     res = sp.rlassologit_effect(X, y, d, post=post)
     exp = ref[key]
-    np.testing.assert_allclose(res.alpha, exp["alpha"], atol=1e-6)
-    np.testing.assert_allclose(res.se, exp["se"], atol=1e-6)
-    np.testing.assert_allclose(res.tstat, exp["t"], atol=1e-5)
-    np.testing.assert_allclose(res.pvalue, exp["pval"], atol=1e-6)
+    # no-post: hdm's lasso stops at glmnet's default threshold
+    tol = 1e-12 if post else 4e-7
+    np.testing.assert_allclose(res.alpha, exp["alpha"], rtol=tol)
+    np.testing.assert_allclose(res.se, exp["se"], rtol=tol)
+    np.testing.assert_allclose(res.tstat, exp["t"], rtol=tol)
+    np.testing.assert_allclose(res.pvalue, exp["pval"], rtol=1e-11, atol=4e-9)
 
 
 def test_rlassologit_effects_multitarget_matches_hdm(ref, data):
@@ -57,8 +59,8 @@ def test_rlassologit_effects_multitarget_matches_hdm(ref, data):
     targets = ref["multi"]["targets"]
     assert len(results) == len(targets) == 2
     for res, exp in zip(results, targets):
-        np.testing.assert_allclose(res.alpha, exp["coef"], atol=1e-6)
-        np.testing.assert_allclose(res.se, exp["se"], atol=1e-6)
+        np.testing.assert_allclose(res.alpha, exp["coef"], rtol=1e-12)
+        np.testing.assert_allclose(res.se, exp["se"], rtol=1e-12)
 
 
 def test_rlassologit_effect_result_shape(data):

@@ -10,21 +10,19 @@ the same values from a .dta written by pandas::
     mediate (...) (...) (treat), nointeraction
     estat proportion
 
-Evidence tier. Point estimates are the same closed-form function of the same
-least-squares / maximum-likelihood fits and agree to 1e-9. The covariance of
-the model coefficients agrees to 1e-9 as well. The standard errors of the
-*effects* agree only to about 2e-4, and that gap is Stata's: its variance
-uses numerical derivatives of the potential-outcome means, and the gradient
-it implies has non-zero entries where the analytic gradient is exactly zero
-(on the textbook data that prompted this work, 0.0065 for a covariate the
-natural indirect effect does not depend on). Stata's own standard errors
-move by 1e-4 when a covariate is centred, an equivalent model; the analytic
-sandwich here does not move at all, which
-``test_standard_errors_do_not_depend_on_how_covariates_are_scaled`` pins.
-The one effect whose standard error involves no such derivative -- the
-direct effect without interaction, a regression coefficient -- agrees to
-3e-11.
+``_fixtures/_generate_mediate_po_Stata.do`` writes the reference.
+
+Evidence tier. Estimates and standard errors of the four potential-outcome
+means and of every effect agree to 1e-8 (observed 3e-10) when Stata holds
+the variables as double. ``mediate`` takes numerical derivatives for its
+variance, and with the integer covariates or mediator stored as byte (what
+``compress`` leaves) the same command on the same values moves its own
+standard errors by up to 2e-4: both runs are in the fixture, and
+``test_the_old_gap_is_statas_storage_type`` compares them.
 """
+
+import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -35,58 +33,22 @@ from statspai.exceptions import MethodIncompatibility
 
 X = ["age", "education", "black", "married"]
 
-# Point estimates: closed form on both sides; the logit / probit rows carry
-# Stata's optimiser tolerance (2e-9 observed).
-RTOL_EST = 1e-8
-# Standard errors: bounded by the numerical-derivative noise in Stata's
-# variance, 1.9e-4 at worst on these rows (see the module docstring).
-RTOL_SE = 5e-4
+# Both sides are closed forms or Newton fits run to rounding.
+RTOL = 1e-8
 
-# label: (kwargs, {effect: (estimate, se)})
-STATA = {
-    "linear_interaction": (
-        {"interaction": True},
-        {
-            "NIE": (-0.358549695957, 0.384541640787),
-            "NDE": (-1.884561700961, 0.474647480896),
-            "PNIE": (-0.535672299602, 0.132053565122),
-            "TNDE": (-1.707439097316, 0.313032464952),
-            "TE": (-2.243111396918, 0.285273684047),
-            "Prop. Mediated": (0.159844801489, 0.172268310234),
-        },
-    ),
-    "logit_interaction": (
-        {"interaction": True, "mediator_model": "logit"},
-        {
-            "NIE": (-0.339427581252, 0.364813257099),
-            "NDE": (-1.884562559189, 0.474648411072),
-            "PNIE": (-0.507103910693, 0.129252667358),
-            "TNDE": (-1.716886229748, 0.310853505597),
-            "TE": (-2.223990140441, 0.286433060414),
-            "Prop. Mediated": (0.152620991919, 0.166154946158),
-        },
-    ),
-    "probit_interaction": (
-        {"interaction": True, "mediator_model": "probit"},
-        {
-            "NIE": (-0.344349921946, 0.369803482758),
-            "NDE": (-1.884553152540, 0.474635619871),
-            "PNIE": (-0.514457874700, 0.129680601982),
-            "TNDE": (-1.714445199785, 0.311277877045),
-            "TE": (-2.228903074486, 0.285909955032),
-            "Prop. Mediated": (0.154492999668, 0.167721834891),
-        },
-    ),
-    "linear_no_interaction": (
-        {},
-        {
-            "NIE": (-0.506045337897, 0.128484751304),
-            "NDE": (-1.731981147855, 0.309934700031),
-            "TE": (-2.238026485752, 0.285784858786),
-            "Prop. Mediated": (0.226112309715, 0.063512041129),
-        },
-    ),
+_REF = json.loads(
+    (Path(__file__).parent / "_fixtures" / "mediate_po_Stata.json").read_text(
+        encoding="utf-8"
+    )
+)
+STATA = _REF["double"]
+KWARGS = {
+    "linear_interaction": {"interaction": True},
+    "logit_interaction": {"interaction": True, "mediator_model": "logit"},
+    "probit_interaction": {"interaction": True, "mediator_model": "probit"},
+    "linear_no_interaction": {},
 }
+MEANS = ("Y0M0", "Y1M0", "Y0M1", "Y1M1")
 
 
 @pytest.fixture(scope="module")
@@ -111,34 +73,35 @@ def _fit(df, covariates=None, **kwargs):
 
 @pytest.mark.parametrize("label", sorted(STATA))
 def test_effects_match_stata(df, label):
-    kwargs, reference = STATA[label]
-    detail = _fit(df, **kwargs).detail.set_index("effect")
-    assert list(detail.index) == list(reference)
-    for effect, (est, se) in reference.items():
-        assert detail.loc[effect, "estimate"] == pytest.approx(est, rel=RTOL_EST)
-        assert detail.loc[effect, "se"] == pytest.approx(se, rel=RTOL_SE)
+    res = _fit(df, **KWARGS[label])
+    detail = res.detail.set_index("effect")
+    means = res.model_info["po_means"].set_index("effect")
+    assert set(detail.index) == set(STATA[label]) - set(MEANS)
+    for effect, (est, se) in STATA[label].items():
+        row = (means if effect in MEANS else detail).loc[effect]
+        assert row["estimate"] == pytest.approx(est, rel=RTOL), effect
+        assert row["se"] == pytest.approx(se, rel=RTOL), effect
+
+
+def test_the_old_gap_is_statas_storage_type():
+    """Same values, same command, integers as byte instead of double: the
+    estimates stay, Stata's standard errors move by 1e-4."""
+    worst = 0.0
+    for label, effects in STATA.items():
+        for effect, (est, se) in effects.items():
+            est_byte, se_byte = _REF["byte"][label][effect]
+            assert est_byte == pytest.approx(est, rel=RTOL)
+            worst = max(worst, abs(se_byte / se - 1))
+    assert 1e-4 < worst < 5e-4
 
 
 def test_direct_effect_without_interaction_is_the_regression_coefficient(df):
     res = _fit(df)
     nde = res.detail.set_index("effect").loc["NDE"]
-    # No numerical derivative on Stata's side for this one, so it is exact.
     assert nde["se"] == pytest.approx(0.309934700031, rel=1e-9)
     ols = sp.regress("lre78 ~ treat + emp75 + " + " + ".join(X), df, vce="hc0")
     assert nde["estimate"] == pytest.approx(ols.params["treat"], rel=1e-12)
     assert nde["se"] == pytest.approx(ols.std_errors["treat"], rel=1e-9)
-
-
-def test_potential_outcome_means_match_stata(df):
-    po = _fit(df, interaction=True).model_info["po_means"].set_index("effect")
-    # e(b) of the `all` fit, %14.10f.
-    for name, value in {
-        "Y0M0": 9.1181033191,
-        "Y1M0": 7.2335416181,
-        "Y0M1": 8.5824310195,
-        "Y1M1": 6.8749919222,
-    }.items():
-        assert po.loc[name, "estimate"] == pytest.approx(value, abs=5e-10)
 
 
 def test_decomposition_identities(df):
@@ -156,8 +119,7 @@ def test_decomposition_identities(df):
 
 
 def test_standard_errors_do_not_depend_on_how_covariates_are_scaled(df):
-    # The same model in a different basis: Stata's standard errors change at
-    # 1e-4 under this, the sandwich of the estimating equations must not.
+    # The same model in a different basis.
     shifted = df.assign(
         age=(df["age"] - 30.0) / 7.0, education=df["education"] * 1000.0
     )
@@ -312,7 +274,8 @@ def test_stata_line_runs_through_sp_stata(df):
             df,
         )
     detail = res.detail.set_index("effect")
-    reference = STATA["logit_interaction"][1]
-    for effect, (est, se) in reference.items():
-        assert detail.loc[effect, "estimate"] == pytest.approx(est, rel=RTOL_EST)
-        assert detail.loc[effect, "se"] == pytest.approx(se, rel=RTOL_SE)
+    reference = STATA["logit_interaction"]
+    for effect in detail.index:
+        est, se = reference[effect]
+        assert detail.loc[effect, "estimate"] == pytest.approx(est, rel=RTOL)
+        assert detail.loc[effect, "se"] == pytest.approx(se, rel=RTOL)

@@ -147,10 +147,10 @@ def test_acd_matches_tsay(dur, dist, coef, se, ll):
     # our optimum is at least Tsay's (nlminb stops slightly earlier)
     assert fit.log_likelihood >= ll - 1e-9
     assert abs(fit.log_likelihood - ll) < 1e-6
-    # estimates within 1% of a standard error; standard errors within
-    # 0.1% (central differences with different steps on both sides)
-    assert np.all(np.abs(fit.params.to_numpy() - coef) <= 0.01 * np.asarray(se))
-    np.testing.assert_allclose(fit.std_errors.to_numpy(), se, rtol=1e-3)
+    # nlminb stops short; _check_acd_gap leads from its estimates to ours, and
+    # test_ts1_dynamic_parity.py has the standard errors at the maximum
+    assert np.all(np.abs(fit.params.to_numpy() - coef) <= 1e-3 * np.asarray(se))
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), se, rtol=5e-5)
     _check_acd_gap(fit, _acd_loglik(dur, dist), coef, ll, 1e-6)
 
 
@@ -191,7 +191,7 @@ def test_acd_acdm_presample(dur, dist, coef, ll):
     # ACDm stops about 1e-5 short of the maximum
     assert fit.log_likelihood >= ll - 1e-9
     assert abs(fit.log_likelihood - ll) < 2e-5
-    np.testing.assert_allclose(fit.params.to_numpy(), coef, atol=5e-4)
+    np.testing.assert_allclose(fit.params.to_numpy(), coef, atol=2e-4)
     # polished to the maximum of its own likelihood ACDm gives our estimates
     # and standard errors: test_ts1_dynamic_parity.py::test_acd_matches_acdm
 

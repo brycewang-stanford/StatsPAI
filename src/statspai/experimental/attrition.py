@@ -234,6 +234,7 @@ def attrition_bounds(
     strata: Optional[str] = None,
     alpha: float = 0.05,
     ci_method: str = "imbens_manski",
+    se_method: str = "two_sample",
 ) -> Dict[str, Any]:
     """
     Compute bounds on treatment effects under attrition.
@@ -296,6 +297,14 @@ def attrition_bounds(
         ``z_{1 - alpha/2}`` standard errors outside each bound and covers the
         whole identified set (``bonf.ci`` of R ``experiment::ATEbounds``).
         Not for ``'lee'``: see :func:`sp.lee_bounds`.
+    se_method : {'two_sample', 'mixture'}, default 'two_sample'
+        Standard errors of ``method='manski'``. ``'two_sample'`` takes the
+        sample variance of the filled outcomes, divisor ``n - 1`` (R
+        ``experiment::ATEbounds``). ``'mixture'`` builds it from the
+        respondents' variance ``s1^2``, divisor ``n1 - 1``, as ``[p s1^2 +
+        p (1 - p) (m1 - c)^2] / n`` with ``p`` the response rate and ``c``
+        the filled value (R ``attrition::estimator_ev``). They differ by a
+        factor of order ``1 / n``.
 
     Returns
     -------
@@ -384,6 +393,14 @@ def attrition_bounds(
             "attrition_bounds: method='lee' has no strata=, alpha= or ci_method= "
             "here (no interval is computed).",
             recovery_hint="Use sp.lee_bounds for an interval around Lee's bounds.",
+        )
+    if se_method not in ("two_sample", "mixture") or (
+        se_method != "two_sample" and method != "manski"
+    ):
+        raise MethodIncompatibility(
+            "attrition_bounds: se_method is 'two_sample' or 'mixture', the latter "
+            f"with method='manski' only; got {se_method!r} with {method!r}.",
+            recovery_hint="Drop se_method=, or pass method='manski'.",
         )
     if (method == "double_sampling") != (attempted is not None) or (
         followup is not None and method != "double_sampling"
@@ -493,6 +510,7 @@ def attrition_bounds(
             attempted,
             followup,
             strata,
+            se_method == "mixture",
         )
         lower, upper = extra.pop("lower_bound"), extra.pop("upper_bound")
         ci = bounds_interval(
@@ -525,6 +543,7 @@ def _filled_bounds(
     attempted: Optional[str],
     followup: Optional[str],
     strata: Optional[str],
+    mixture: bool = False,
 ) -> Dict[str, Any]:
     """Bounds that fill the missing outcomes with the outcome's limits."""
     from ..core._validate import require_binary_treatment
@@ -587,5 +606,6 @@ def _filled_bounds(
         attempted=tried,
         r2=reached,
         strata=codes,
+        mixture=mixture,
     )
     return {**out, **counts}

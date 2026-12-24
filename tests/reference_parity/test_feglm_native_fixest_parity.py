@@ -3,16 +3,17 @@
 32 cells: family {logit, probit} x absorbed effects {firm, firm + year} x
 vcov {iid, hetero, cluster g, cluster g + year} x weights {none, w}, plus
 Poisson (``sp.fepois``) clustered on g + year with and without weights. Reference:
-``_fixtures/_generate_feglm_native_R.R`` (fixest 0.14, ``glm.tol`` and
-``fixef.tol`` 1e-10 so the reference is the optimum, not fixest's default
-stopping point) on ``feglm_native_data.csv``, whose firm effects include
+``_fixtures/_generate_feglm_native_R.R`` (fixest 0.14 at ``glm.tol``
+3e-13 and ``fixef.tol`` 1e-11, the smallest it accepts, so the reference is
+the optimum, not fixest's default stopping point) on ``feglm_native_data.csv``, whose firm effects include
 singletons and an all-zero firm, so fixest's perfect-fit rule drops rows.
 
-Observed: coefficients 1.3e-13, standard errors 1.0e-6 (both sides stop
-iterating at a tolerance; the SEs depend on the fixed effects, which the
-1e-10 fixest stop leaves ~1e-7 from the optimum). Budget 1e-6 for
-coefficients and 5e-6 for SEs (CLAUDE.md section 5.1: same estimator,
-iterative solver on both sides).
+Budget 1e-6 throughout. Observed: logit 1e-13 (coefficients) and 4e-11 (SEs);
+probit 6e-8 and 4e-7, which is the reference: Fisher scoring of a probit
+converges at a linear rate and fixest stops on the deviance.
+``test_native_fit_is_the_dummy_variable_maximum`` holds our side, both links,
+to 1e-10 of the fit with explicit dummies. Until 2026-12 our probit used the
+same stop and its SEs were 2e-6 to 4e-6 off.
 """
 
 import json
@@ -22,13 +23,14 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((_FIX / "feglm_native_R.json").read_text(encoding="utf-8"))
 RTOL_COEF = 1e-6
-RTOL_SE = 5e-6  # iterative on both sides; observed <= 1.0e-6
+RTOL_SE = 1e-6
 
 FES = {"one": "d ~ x1 + x2 | firm", "multi": "d ~ x1 + x2 | firm + year"}
 VCOV = {
@@ -61,8 +63,54 @@ def test_native_feglm_matches_fixest(data, family, fe, vcov, weighted):
     # fixest's GLM p-values are normal, not t. Compared on the log scale:
     # at p ~ 1e-19 an SE difference of 1e-6 moves p by 1e-4 relative.
     np.testing.assert_allclose(
-        np.log(fit.pvalues[["x1", "x2"]].to_numpy()), np.log(ref["pvalue"]), rtol=1e-5
+        np.log(fit.pvalues[["x1", "x2"]].to_numpy()), np.log(ref["pvalue"]), rtol=1e-6
     )
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+@pytest.mark.parametrize("fe", sorted(FES))
+@pytest.mark.parametrize("family", ["logit", "probit"])
+def test_native_fit_is_the_dummy_variable_maximum(data, family, fe, weighted):
+    """Coefficients and hetero SEs of the model with explicit dummies, taken
+    to the maximum by Fisher scoring run until nothing moves. fixest's probit
+    SEs are 7e-8 to 3e-7 from the same numbers."""
+    effects = FES[fe].split("|")[1].replace(" ", "").split("+")
+    d = data
+    while True:  # groups with a constant outcome
+        n = len(d)
+        for g in effects:
+            share = d.groupby(g)["d"].transform("mean")
+            d = d[(share > 0) & (share < 1)]
+        if len(d) == n:
+            break
+    first, *rest = effects
+    X = np.column_stack(
+        [d[["x1", "x2"]], pd.get_dummies(d[first], dtype=float)]
+        + [pd.get_dummies(d[g], dtype=float).iloc[:, 1:] for g in rest]
+    )
+    y = d["d"].to_numpy(float)
+    w = d["w"].to_numpy() if weighted else np.ones(n)
+    law = {"logit": stats.logistic, "probit": stats.norm}[family]
+
+    def pieces(b):
+        p, f = law.cdf(X @ b), law.pdf(X @ b)
+        return w * f * (y - p) / (p * (1 - p)), w * f * f / (p * (1 - p))
+
+    b = np.zeros(X.shape[1])
+    for _ in range(40):
+        r, W = pieces(b)
+        b = b + np.linalg.solve(X.T @ (W[:, None] * X), X.T @ r)
+    r, W = pieces(b)
+    bread = np.linalg.inv(X.T @ (W[:, None] * X))
+    scores = X * r[:, None]
+    V = bread @ (scores.T @ scores) @ bread * n / (n - X.shape[1])
+    kw = {"weights": "w"} if weighted else {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = sp.feglm(FES[fe], data=data, family=family, vcov="hetero", **kw)
+    np.testing.assert_allclose(fit.params[["x1", "x2"]], b[:2], rtol=1e-10)
+    se = np.sqrt(np.diag(V)[:2])
+    np.testing.assert_allclose(fit.std_errors[["x1", "x2"]], se, rtol=1e-10)
 
 
 @pytest.mark.parametrize("weighted", [False, True])

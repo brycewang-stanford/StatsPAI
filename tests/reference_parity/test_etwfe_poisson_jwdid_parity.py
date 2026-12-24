@@ -19,9 +19,11 @@ of the replication in ``CHANGELOG.md`` ``ppmlhdfe`` does not flag them and
 
 Tolerances: link-scale estimates and every SE are the same closed-form
 quantities on both sides (PPML solved to ~1e-15 by both), held to 1e-9 /
-1e-7 relative.  The response-scale point estimate comes from Stata
-``margins`` with its own numerical derivatives and solver tolerance, held
-to 1e-6 relative.  Response-scale SEs are a documented convention
+1e-7 relative.  The response-scale point estimate inherits the fixed
+effects that ``ppmlhdfe`` saves, which are not solved to the same accuracy
+(1e-5 at worst; 1e-12 once they are,
+``test_response_gap_is_the_fixed_effect_ppmlhdfe_saves``).
+Response-scale SEs are a documented convention
 difference (profiled unit effect vs. absorbed effects held fixed; see the
 module docstring of ``statspai.did._etwfe_nonlinear``): the default
 ``response_se='profile'`` is not compared, and ``response_se='margins'``
@@ -34,8 +36,8 @@ numerically; the largest gap on these fixtures is 7e-7).
 the default design, ``i.xcat`` and ``cluster(cl)`` with
 ``cl = mod(id + year, 7)`` -- clusters that nest neither units nor periods,
 so the covariance of ``ppmlhdfe``'s ``_cons`` with the slopes enters.  Its
-response-scale point estimates of small subgroups carry ``ppmlhdfe``'s
-default solver tolerance (up to 1.1e-5 relative on one ``over()`` level),
+response-scale point estimates of small subgroups carry the fixed effects
+``ppmlhdfe`` saves (up to 1.1e-5 relative on one ``over()`` level),
 held to 2e-5.
 """
 
@@ -186,12 +188,40 @@ def test_margins_response_scale_matches_jwdid_estat(ref_margins, panel, name):
     ]:
         t = agg["response"][tab]
         assert len(t) == len(R[key]["b"])
-        np.testing.assert_allclose(t["att"], R[key]["b"], rtol=2e-5)
+        # the fixed effects ppmlhdfe saves; 1e-12 once they are solved (next test)
+        np.testing.assert_allclose(t["att"], R[key]["b"], rtol=5e-6)
         np.testing.assert_allclose(t["se"], R[key]["se"], rtol=1e-6)
     if "over_response" in R:
         by = sp.etwfe_emfx(r, type="simple", scale="response", by_xvar=True).detail
-        np.testing.assert_allclose(by["att"], R["over_response"]["b"], rtol=2e-5)
+        np.testing.assert_allclose(by["att"], R["over_response"]["b"], rtol=1.2e-5)
         np.testing.assert_allclose(by["se"], R["over_response"]["se"], rtol=1e-6)
+
+
+@pytest.mark.parametrize("name", ["default", "xcat"])
+def test_response_gap_is_the_fixed_effect_ppmlhdfe_saves(ref_margins, panel, name):
+    """jwdid's response-scale averages add up exp(xb + d), with ``d`` the "sum
+    of fixed effects" that ppmlhdfe saves. That ``d`` is not a unit plus a
+    period effect (it misses by 0.003), so the fitted means miss the outcomes.
+    With the effects solved at Stata's own coefficients every average is ours."""
+    s = pd.read_csv(_FIX / "etwfe_poisson_tight_Stata.csv", skipinitialspace=True)
+    s = s[s["spec"] == name].set_index(["run", "agg"])["value"]
+    r = _fit(panel, response_se="margins", **MARGINS_SPECS[name])
+    agg = r.model_info["aggregations"]["response"]
+    assert s["jwdid", "nonadditive"].item() > 1e-3
+    assert s["solved", "nonadditive"].item() < 1e-12
+    assert s["jwdid", "gap"].item() > 1e-7 > 1e-14 > s["solved", "gap"].item()
+
+    # by hand from what ppmlhdfe left = what estat reported
+    R = ref_margins[name]
+    ours = {k: agg[k]["att"].to_numpy() for k in ("event", "group", "calendar")}
+    ours["simple"] = [agg["simple"]["att"]]
+    keys = {k: f"{k}_response" for k in ours}
+    if name == "xcat":
+        by = sp.etwfe_emfx(r, type="simple", scale="response", by_xvar=True).detail
+        ours["xcat"], keys["xcat"] = by["att"].to_numpy(), "over_response"
+    for k, att in ours.items():
+        np.testing.assert_allclose(s["jwdid", k], R[keys[k]]["b"], rtol=1e-12)
+        np.testing.assert_allclose(att, s["solved", k], rtol=1e-11)
 
 
 def test_keep_vs_drop_separated(panel):

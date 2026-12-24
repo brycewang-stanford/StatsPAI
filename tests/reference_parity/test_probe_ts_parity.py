@@ -114,10 +114,10 @@ def test_arima_residuals_are_missing_where_stata_reports_them_missing(airline, a
     assert np.isnan(e[:n_missing]).all() and np.isfinite(e[n_missing:]).all()
     assert np.isnan(np.asarray(airline.fitted_values)[:n_missing]).all()
     assert airline.model_info["n_diffuse"] == n_missing
-    # the innovations themselves; the two optimisers stop at coefficients
-    # 1e-6 apart, which moves a residual of 0.04 by about 1e-6
+    # the innovations themselves; Stata's search stops 1e-6 short, and run to
+    # the end it gives these residuals to 1e-6 (test_ts_spatial_tight_parity.py)
     for row in (14, 15, 144):
-        assert e[row - 1] == pytest.approx(STATA[f"air.resid{row}"], abs=5e-6)
+        assert e[row - 1] == pytest.approx(STATA[f"air.resid{row}"], abs=1e-6)
     # fitted + residual is the series wherever both are defined
     np.testing.assert_allclose(
         (np.asarray(airline.fitted_values) + e)[n_missing:],
@@ -130,8 +130,8 @@ def test_ljung_box_of_arima_residuals_matches_stata_wntestq(airline):
     """Through 1.43.1 the statistic was 26.618: the 13 artefacts were in."""
     kept = np.asarray(airline.residuals)[13:]
     out = sp.ljungbox(kept, lags=24)
-    assert out.loc[24, "statistic"] == pytest.approx(STATA["air.q24"], rel=1e-4)
-    assert out.loc[24, "p_value"] == pytest.approx(STATA["air.q24_p"], rel=1e-4)
+    assert out.loc[24, "statistic"] == pytest.approx(STATA["air.q24"], rel=1e-5)
+    assert out.loc[24, "p_value"] == pytest.approx(STATA["air.q24_p"], rel=2e-5)
     # passing the fit drops the missing entries itself
     assert sp.ljungbox(airline, lags=24).loc[24, "statistic"] == pytest.approx(
         out.loc[24, "statistic"], rel=1e-12
@@ -180,20 +180,20 @@ def test_arima_default_standard_errors_are_stata_opg(case):
     for ours, theirs in names.items():
         assert fit.se[ours] == pytest.approx(
             STATA[f"{case}.opg.{theirs}"], rel=2e-4
-        )  # OPG by numerical scores in both programs
+        )  # Stata with its default tolerances; 1e-5 when they are tight
 
 
 @pytest.mark.parametrize("case", ["nile", "lynx", "air"])
 def test_arima_oim_standard_errors_match_r_and_stata(case):
-    """Observed information by finite differences in three programs:
-    they agree to three or four digits (R against Stata: 2.7e-4 on the
-    Nile coefficient), so the tolerance is 1e-3."""
+    """Observed information where the default searches of R and Stata stop,
+    R's by one coarse difference. At the maximum, with extrapolated
+    derivatives, both give ours (test_ts_spatial_tight_parity.py)."""
     y, kw, names = _arima_cases()[case]
     fit = _quiet(sp.arima, y, vce="oim", **kw)
     r_key = {"nile": "nile_011", "lynx": "lynx_200", "air": "air"}[case]
     r_names = {"const": "intercept"}
     for ours, theirs in names.items():
-        assert fit.se[ours] == pytest.approx(STATA[f"{case}.oim.{theirs}"], rel=1e-3)
+        assert fit.se[ours] == pytest.approx(STATA[f"{case}.oim.{theirs}"], rel=3e-4)
         assert fit.se[ours] == pytest.approx(
             R["arima"][r_key][r_names.get(theirs, theirs)], rel=1e-3
         )

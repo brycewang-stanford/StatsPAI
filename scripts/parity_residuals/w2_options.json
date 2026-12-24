@@ -1,0 +1,125 @@
+[
+ {
+  "functions": [
+   "pretrends_power",
+   "pretrends_slope_for_power"
+  ],
+  "topic": "cutoff of the individual pre-test vs R pretrends",
+  "kind": "convention",
+  "worst": 2.8e-07,
+  "reason": "R pretrends compares each coefficient with 1.96 standard errors; the default here, as in Stata's port, is the exact normal quantile.",
+  "evidence": "tests/reference_parity/test_pretrends_tight_parity.py::test_equal_to_r_with_a_converged_integral",
+  "switch": "threshold=1.96"
+ },
+ {
+  "functions": [
+   "pretrends_power",
+   "pretrends_slope_for_power"
+  ],
+  "topic": "R pretrends as shipped",
+  "kind": "reference_numerics",
+  "worst": 0.00044,
+  "reason": "R integrates the rejection rectangle by randomised quasi Monte Carlo and solves for the slope with uniroot's default tolerance. The same package functions with a deterministic integral and a tight root give our numbers to 3e-7.",
+  "evidence": "tests/reference_parity/test_pretrends_tight_parity.py::test_equal_to_r_with_a_converged_integral; tests/reference_parity/test_pretrends_tight_parity.py::test_r_as_shipped_is_as_far_from_its_own_converged_value"
+ },
+ {
+  "functions": [
+   "pretrends_power",
+   "pretrends_slope_for_power"
+  ],
+  "topic": "Stata pretrends as shipped",
+  "kind": "reference_numerics",
+  "worst": 0.00023,
+  "reason": "The plugin's power moves with the seed; Stata's own Mata quadrature gives ours to 5e-7. The slope comes from a bisection that stops at power 0.499955 for a target of 0.5; asked for that power we return Stata's slope.",
+  "evidence": "tests/reference_parity/test_pretrends_tight_parity.py::test_equal_to_stata_without_its_randomised_plugin; tests/reference_parity/test_pretrends_tight_parity.py::test_stata_slope_stops_before_the_target_power"
+ },
+ {
+  "functions": [
+   "wooldridge_did"
+  ],
+  "topic": "headline vs R emfx(type = \"simple\")",
+  "kind": "convention",
+  "worst": 1e-13,
+  "reason": "The default weights the cohort ATTs by cohort size, emfx and jwdid estat simple by treated observations (1.1% apart on the test panel).",
+  "evidence": "tests/reference_parity/test_did_variants_parity.py::test_wooldridge_did_matches_R",
+  "switch": "cohort_weighting='treated'"
+ },
+ {
+  "functions": [
+   "did_imputation"
+  ],
+  "topic": "project()",
+  "kind": "within",
+  "worst": 7.3e-08,
+  "reason": "The recorded 5e-6 on the coefficients was Stata reading the outcome as float, and the recorded 5% band on the standard errors is no longer needed: they agree to 4e-11.",
+  "evidence": "tests/reference_parity/test_bjs_project_parity.py::TestProjectParity::test_project_coefficients_match_stata; tests/reference_parity/test_bjs_project_parity.py::TestProjectParity::test_project_ses_match_stata"
+ },
+ {
+  "functions": [
+   "did_multiplegt_stat"
+  ],
+  "topic": "exact matching: estimates, SEs and placebos vs Stata",
+  "kind": "within",
+  "worst": 2.9e-14,
+  "reason": "The recorded 2e-6 was Stata working in single precision; under set type double every number agrees to 3e-14.",
+  "evidence": "tests/reference_parity/test_did_multiplegt_stat_parity.py::test_matches_stata"
+ },
+ {
+  "functions": [
+   "feols"
+  ],
+  "topic": "castle-doctrine regressions vs Stata xtreg",
+  "kind": "within",
+  "worst": 2e-11,
+  "reason": "The recorded 1e-6 was a float copy of the data; read in double precision the four specifications agree to 2e-11.",
+  "evidence": "tests/reference_parity/test_castle_stata_parity.py::test_twfe_full_specification_matches_stata"
+ },
+ {
+  "functions": [
+   "etwfe",
+   "etwfe_glm",
+   "etwfe_emfx"
+  ],
+  "topic": "family='poisson', fe='unit': response-scale averages by event time, cohort, period and level",
+  "kind": "reference_numerics",
+  "worst": 1.1e-05,
+  "reason": "jwdid averages exp(xb + d) with the \"sum of fixed effects\" d that ppmlhdfe saves, which is not a unit plus a period effect (off by 0.003). With the effects solved at the same coefficients in Stata every average equals ours to 3e-13.",
+  "evidence": "tests/reference_parity/test_etwfe_poisson_jwdid_parity.py::test_response_gap_is_the_fixed_effect_ppmlhdfe_saves"
+ },
+ {
+  "functions": [
+   "etwfe",
+   "etwfe_glm",
+   "etwfe_emfx"
+  ],
+  "topic": "Poisson / logit marginal effects: SEs vs a default R etwfe + emfx call",
+  "kind": "reference_numerics",
+  "worst": 3.6e-05,
+  "reason": "R stops IRLS early, uses the bread of the step before and differentiates with a forward difference. With all three converged R's SEs equal ours to 1.3e-7; the estimates agree either way.",
+  "evidence": "tests/reference_parity/test_etwfe_glm_parity.py::test_logit_simple_ame_matches_r; tests/reference_parity/test_etwfe_glm_parity.py::test_r_defaults_stop_short_of_their_own_converged_standard_error"
+ },
+ {
+  "functions": [
+   "sdid"
+  ],
+  "topic": "covariate_method='optimized' vs Stata sdid's default",
+  "kind": "convention",
+  "worst": 1e-07,
+  "reason": "Stata z-scores the covariates before the iteration, R synthdid does not, and the iteration ends at its cap, so the scale moves the estimate by 3e-4. Stata's unstandardized option equals the unscaled version. Stata stores five decimals and all of them agree.",
+  "evidence": "tests/reference_parity/test_sdid_optimized_covariates.py::test_optimized_matches_stata",
+  "switch": "covariate_method='optimized_standardized'"
+ },
+ {
+  "functions": [
+   "lp_did"
+  ],
+  "topic": "rw period weights near a zero estimate",
+  "kind": "reference_numerics",
+  "worst": "2.1e-6 relative on a lead of 0.0005 (8e-8 absolute)",
+  "reason": "Stata lpdid's rw weights are rounded: read off its own estimates they differ from the shares of the treated rows by up to 1.3e-6. lpdid's regression-adjustment route, which does not use them, gives our number to 1e-16.",
+  "evidence": [
+   "tests/reference_parity/test_lp_did_reweight_stata.py::test_lpdid_without_its_weights_gives_our_number",
+   "tests/reference_parity/test_lp_did_reweight_stata.py::test_lpdid_weights_are_rounded"
+  ]
+ }
+]

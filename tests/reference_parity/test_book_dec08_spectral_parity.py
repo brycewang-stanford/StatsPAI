@@ -7,11 +7,16 @@ are simulated here with numpy and were written to CSV (``%.17g``) for R.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pytest
 
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
+
+FIX = Path(__file__).parent / "_fixtures"
 
 
 def _arma11() -> np.ndarray:
@@ -170,8 +175,12 @@ def test_boxcox_ar_mle_matches_tsa():
     # R's arima0 stops short of the maximum (its "possible convergence
     # problem"); our fits reach a higher likelihood, so R is lower by < 1e-5
     got = res.loglik.iloc[[0, 10, 20, 30, 40]].to_numpy()
-    np.testing.assert_allclose(got, r, rtol=1e-5)
+    np.testing.assert_allclose(got, r, rtol=4e-6)
     assert np.all(got >= np.asarray(r) - 1e-9)
+    # the same fits by stats::arima, run to the end
+    tight = pd.read_csv(FIX / "boxcox_ar_tight_R.csv")
+    np.testing.assert_allclose(res.loglik.index[[0, 10, 20, 30, 40]], tight["lambda"])
+    np.testing.assert_allclose(got, tight["loglik"], rtol=1e-9)
 
 
 def test_boxcox_ar_exact_likelihood_equals_r_arima_ml():

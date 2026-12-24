@@ -16,9 +16,8 @@ import pytest
 
 import statspai as sp
 
-REF = json.loads(
-    (Path(__file__).parent / "_fixtures" / "arimax_tsa.json").read_text("utf-8")
-)
+FIX = Path(__file__).parent / "_fixtures"
+REF = json.loads((FIX / "arimax_tsa.json").read_text("utf-8"))
 N = 160
 D = pd.DataFrame({k: REF["data"][k] for k in ("y", "x", "cy")})
 D["pulse"] = (np.arange(N) == 89).astype(float)
@@ -110,9 +109,10 @@ def test_arimax_equals_the_maximum_of_tsas_likelihood(key):
 
 def test_seasonal_standard_errors_with_the_denominator_fixed():
     # with delta held at its estimate, stats::arima and TSA::arimax (R 4.5)
-    # agree on these standard errors, and so do we. TSA's joint fit reports
-    # 0.0902 and 0.0728 for ma1 and sma1, below the values with delta known,
-    # which no positive definite information matrix can give
+    # agree on these standard errors, taken with one coarse difference; with
+    # extrapolated ones (fixture) R's are ours. TSA's joint fit reports 0.0902
+    # and 0.0728 for ma1 and sma1, below the values with delta known, which no
+    # positive definite information matrix can give
     r_fixed = {
         "ma.L1": 0.09161919,
         "ma.S.L12": 0.07297317,
@@ -125,7 +125,10 @@ def test_seasonal_standard_errors_with_the_denominator_fixed():
     )
     sub = info.loc[list(r_fixed), list(r_fixed)]
     se = np.sqrt(np.diag(np.linalg.inv(sub)))
-    np.testing.assert_allclose(se, list(r_fixed.values()), rtol=3e-5)
+    np.testing.assert_allclose(se, list(r_fixed.values()), rtol=2e-5)
+    tight = json.loads((FIX / "ts_spatial_tight_R.json").read_text(encoding="utf-8"))
+    tight = tight["arima"]["transfer_delta_fixed"]
+    np.testing.assert_allclose(se, tight["se"], rtol=1e-6)
     joint = REF["fits"]["seasonal"]["se"]
     assert joint[0] < r_fixed["ma.L1"] and joint[1] < r_fixed["ma.S.L12"]
     assert (res.std_errors[list(r_fixed)] >= se * (1 - 1e-6)).all()

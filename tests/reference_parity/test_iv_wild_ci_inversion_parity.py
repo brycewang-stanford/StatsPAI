@@ -50,10 +50,15 @@ def test_wre_matches_boottest(ref, data):
             wild_weight_type="rademacher",
         )
     assert float(r.pvalues["x"]) == pytest.approx(ref["p"], abs=1e-12)
+    # the bounds are where boottest's own p-value crosses 5%, found by
+    # bisection in Stata; the interval boottest prints ends inside the last
+    # bracket of its search, up to 5e-4 of the width further out
+    lo, hi = float(r.conf_int_lower["x"]), float(r.conf_int_upper["x"])
+    assert lo == pytest.approx(ref["lo_x"], rel=1e-7)
+    assert hi == pytest.approx(ref["hi_x"], rel=1e-7)
     width = ref["hi"] - ref["lo"]
-    # boottest locates the bounds to its ptol (1e-3)
-    assert float(r.conf_int_lower["x"]) == pytest.approx(ref["lo"], abs=1e-3 * width)
-    assert float(r.conf_int_upper["x"]) == pytest.approx(ref["hi"], abs=1e-3 * width)
+    assert 0 < lo - ref["lo"] < 1e-3 * width
+    assert 0 < ref["hi"] - hi < 1e-3 * width
 
 
 def test_ci_is_test_inversion(data):

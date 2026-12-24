@@ -216,6 +216,11 @@ def feglm_fit(
         kernel = (
             ("rust" if _rust_loaded() and len(fe) >= 2 else "numpy") if fe else "none"
         )
+    if converged:
+        start = (beta, Xt, W, eta, deviance)
+        beta, Xt, W, eta, deviance = _newton_finish(
+            family, start, y, X, w, codes, counts, fe_tol, fe_maxiter
+        )
     return _finish(
         family,
         y,
@@ -342,6 +347,78 @@ def _irls_python(
             converged = True
             break
     return beta, Xt, W, eta, float(deviance), it, converged
+
+
+def _newton_finish(
+    family: str,
+    start: Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float],
+    y: np.ndarray,
+    X: np.ndarray,
+    w: np.ndarray,
+    codes: List[np.ndarray],
+    counts: List[np.ndarray],
+    fe_tol: float,
+    fe_maxiter: int,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+    """Finish the fit with Newton steps on the observed curvature.
+
+    The deviance rule stops a few 1e-6 (relative, standard errors) short:
+    Fisher scoring of a probit converges at a linear rate, and for both links
+    the weights in the bread are those of the iterate before the last. Here
+    the bread is taken at the final fit, with Fisher weights as before.
+    The start is returned unchanged when a step fails or does not help.
+    """
+    from .fepois import _weighted_ap_demean
+
+    beta, _, _, eta, deviance = start
+
+    def within(v: np.ndarray, W: np.ndarray) -> np.ndarray:
+        if not codes:
+            return v
+        out, _, ok = _weighted_ap_demean(
+            v, codes, counts, W, max_iter=fe_maxiter, tol=fe_tol
+        )
+        if not ok:
+            raise ValueError("residualisation did not converge")
+        return np.asarray(out, dtype=np.float64)
+
+    def pieces(e: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        if family == "logit":
+            mu, dmu = _mean(family, e)
+            return w * (y - mu), np.maximum(w * dmu, 1e-300)
+        log_phi = -0.5 * e * e - 0.5 * np.log(2.0 * np.pi)
+        up = np.exp(log_phi - special.log_ndtr(e))  # phi / Phi(e)
+        down = np.exp(log_phi - special.log_ndtr(-e))  # phi / Phi(-e)
+        score = w * (y * up - (1.0 - y) * down)
+        curvature = w * (y * up * (up + e) + (1.0 - y) * down * (down - e))
+        return score, np.maximum(curvature, 1e-300)
+
+    try:
+        for _ in range(4):
+            score, H = pieces(eta)
+            r = within(score / H, H)
+            Xt = within(X, H)
+            XtH = Xt.T * H
+            step = np.linalg.solve(XtH @ Xt, XtH @ r)
+            # fixed effects move by what the residualisation took out
+            move = score / H - (r - Xt @ step)
+            eta_new = eta + move
+            dev_new = _deviance(y, _mean(family, eta_new)[0], w)
+            if not dev_new <= deviance + 1e-12 * (1.0 + abs(deviance)):
+                return start
+            eta, beta, deviance = eta_new, beta + step, dev_new
+            # what is left after a Newton step is of the order of its square
+            if float(np.sum(H * move * move)) < 1e-12:
+                break
+    except (np.linalg.LinAlgError, ValueError):
+        return start
+    if not np.isfinite(eta).all() or np.abs(eta).max() > (
+        30.0 if family == "logit" else 8.0
+    ):
+        return start
+    mu, dmu = _mean(family, eta)
+    W = w * dmu * dmu / np.clip(mu * (1.0 - mu), 1e-300, None)
+    return beta, within(X, W), W, eta, float(deviance)
 
 
 def _finish(

@@ -236,7 +236,7 @@
     "solver_best_start": "regression",
     "solver_near_best_start_count": 4,
     "solver_near_best_weight_class_count": 2,
-    "solver_near_best_weight_l1_max": 0.007786,
+    "solver_near_best_weight_l1_max": 0.007786009094986546,
     "weight_solution_nonunique": true,
     "native_note": "Headline row uses backend='native'. The Basque donor-weight solution is not unique under the ADH special-predictor nested-V specification: deterministic multi-start diagnostics find multiple near-best donor-weight classes, native tracks Stata synth on the same CSV, and R Synth and Stata synth choose measurably different local optima. Native correctness is separately certified on a uniquely identified DGP in module 52_scm_unique; backend='synth' is available when exact R Synth numbers are required."
   }

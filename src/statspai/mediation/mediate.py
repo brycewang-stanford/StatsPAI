@@ -381,11 +381,10 @@ def mediate(
         re-computed on ``n_boot`` case resamples (standard errors are the
         bootstrap standard deviations, intervals are percentile intervals,
         as R ``mediation::mediate(boot = TRUE)``). ``'delta'`` refuses them.
-        Point estimates agree with Stata to 1e-9 and the covariance of the
-        model coefficients to 1e-9; the effects' standard errors agree to
-        about 1e-4, which is the size of the numerical-derivative noise in
-        Stata's own variance (its standard errors move by that much when a
-        covariate is merely centred, ours do not).
+        Estimates and standard errors agree with Stata to 1e-9 when Stata
+        holds the variables as double. With integer variables stored as
+        byte, Stata's numerical derivatives move its own standard errors by
+        up to 2e-4.
     interaction : bool, default False
         Include the treatment-by-mediator interaction in the outcome model
         (``inference='robust'`` or ``'bootstrap'``). The natural indirect and direct

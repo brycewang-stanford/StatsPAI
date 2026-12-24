@@ -122,7 +122,7 @@ def sdid(
         units x post periods ([@clarke2024synthetic], eq. 7). This path follows
         Stata ``sdid`` 2.0.2, including its checks and inference rules;
         cohort detail is in ``model_info['tau_by_cohort']``.
-    covariate_method : {'projected', 'optimized'}, optional
+    covariate_method : {'projected', 'optimized', 'optimized_standardized'}, optional
         With ``treat=`` and ``covariates=``: ``'projected'`` removes
         ``X beta``, ``beta`` from a unit and period fixed-effects regression
         on the never-treated units, before estimation (Stata's
@@ -131,9 +131,15 @@ def sdid(
         ``synthdid_estimate(X=)`` does (single adoption date, point estimate
         only: pass ``se_method='noinference'``). It reproduces R to 1e-12.
         The iteration stops at its cap of 10,000 steps, not at an optimum,
-        and it depends on the scale of the covariates; Stata's ``sdid``,
-        whose default this is, lands about 3e-4 away from R on the same
-        data. Required whenever covariates are given.
+        so the result depends on the scale of the covariates.
+        ``'optimized_standardized'`` is the same iteration on z-scored
+        covariates, which is Stata ``sdid``'s default (``'optimized'`` is
+        its ``unstandardized`` option); ``covariate_beta`` is reported per
+        unit of the original covariate. Required whenever covariates are
+        given.
+
+        .. versionchanged:: 1.62
+           ``'optimized_standardized'`` added.
 
     Returns
     -------

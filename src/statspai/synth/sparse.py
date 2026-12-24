@@ -386,7 +386,7 @@ def sparse_synth(
         "lambda_v": lambda_v if mode == "joint" else None,
         "n_donors": J,
         "n_nonzero_weights": n_nonzero,
-        "sparsity_ratio": round(sparsity_ratio, 4),
+        "sparsity_ratio": sparsity_ratio,
         "n_pre_periods": len(pre_times),
         "n_post_periods": len(post_times),
         "pre_rmspe": pre_rmspe,

@@ -2,8 +2,9 @@
 
 ``_fixtures/_generate_evt_parity.R`` (evir, ismev, extRemes, evd, fExtremes,
 lmom) and ``_generate_ghyp_gld_parity.R`` (ghyp, gld, GLDEX, lmom). The R fits
-stop at the tolerance of ``optim``, so estimates are compared at 1e-4 or
-tighter and the maximised likelihoods at 1e-8.
+stop at the default tolerance of ``optim``; ``test_tight_references_parity.py``
+and ``test_reference_stopping_points.py`` run them to the end, where they agree
+with ours to 1e-6.
 """
 
 import json
@@ -54,7 +55,7 @@ def test_gpd_extrapolation_is_evir_riskmeasures(evt):
         got = fit.risk_measures(ref[:, 0], extrapolate=True)
     # evir's optimum is good to about 5e-5 in xi; quantile at p = 0.5 is near 0
     np.testing.assert_allclose(got["quantile"], ref[:, 1], atol=2e-4)
-    np.testing.assert_allclose(got["sfall"], ref[:, 2], atol=3e-3)
+    np.testing.assert_allclose(got["sfall"], ref[:, 2], atol=1e-3)
 
 
 def test_gev_pwm_is_lmom_pelgev(evt):
@@ -78,7 +79,7 @@ def test_r_largest_is_ismev_rlarg(evt, r):
     ref = evt["rlarg"][f"r{r}"]
     assert -fit.loglik == pytest.approx(ref["nllh"], abs=1e-7)
     np.testing.assert_allclose([fit.mu, fit.sigma, fit.xi], ref["est"], atol=3e-5)
-    np.testing.assert_allclose(fit.se[["mu", "sigma", "xi"]], ref["se"], rtol=2e-4)
+    np.testing.assert_allclose(fit.se[["mu", "sigma", "xi"]], ref["se"], rtol=5e-5)
 
 
 def test_r_largest_with_missing_order_statistics(evt):
@@ -106,17 +107,17 @@ def test_gpd_return_level_is_evd_fpot(evt):
     assert fit.xi == pytest.approx(shape, abs=2e-5)
     # evd interpolates the profile on a mesh; test_risk_evt_tools checks our
     # end points against the likelihood itself
-    np.testing.assert_allclose(got[["lower", "upper"]], evt["fpot"]["ci"], rtol=3e-3)
+    np.testing.assert_allclose(got[["lower", "upper"]], evt["fpot"]["ci"], rtol=5e-5)
 
 
 def test_gev_return_level_is_evd_fgev(evt):
     fit = gev_fit(evt["x"], 20)
     got = fit.return_level(20)
     assert got["level"] == pytest.approx(evt["fgev"]["est"][0], rel=2e-5)
-    np.testing.assert_allclose(got[["lower", "upper"]], evt["fgev"]["ci"], rtol=1e-3)
+    np.testing.assert_allclose(got[["lower", "upper"]], evt["fgev"]["ci"], rtol=1e-4)
     wald = fit.return_level(20, interval="wald")
     se = (wald["upper"] - wald["lower"]) / 2 / 1.959963984540054
-    assert se == pytest.approx(evt["fgev"]["se"][0], rel=1e-3)
+    assert se == pytest.approx(evt["fgev"]["se"][0], rel=2e-5)
 
 
 @pytest.mark.parametrize("r", [1, 3])
@@ -144,12 +145,12 @@ def test_hyperbolic_fits_are_ghyp(laws, name):
     assert fit.lr_test(sym)["pvalue"] == pytest.approx(ref["lr_p"], rel=1e-5)
     lam, alpha, delta, beta, mu = ref["est"]
     want = {"mu": mu, "alpha": alpha, "delta": delta, "beta": beta, "lambda": lam}
-    # the five-parameter likelihood is flat: 1e-6 in it is 1e-3 in lambda
-    tol = 2e-3 if name == "ghyp" else 1e-4
+    # ghyp's search stops there; Newton steps on the same likelihood from its
+    # estimates give ours to 1e-9 (test_reference_stopping_points.py)
     for key, value in fit.params.items():
-        assert value == pytest.approx(want[key], abs=tol)
+        assert value == pytest.approx(want[key], rel=2e-6)
     mean, var = _ghyp.moments(name, np.asarray(fit.params))
-    np.testing.assert_allclose([mean, var], ref["moments"], rtol=1e-4)
+    np.testing.assert_allclose([mean, var], ref["moments"], rtol=2e-6)
 
 
 @pytest.mark.parametrize(
@@ -181,8 +182,9 @@ def test_lambda_law_is_gld(laws, name, key):
 )
 def test_lambda_lmoment_fit_is_gldex(laws, name, key):
     fit = fit_distribution(laws["x"], name, method="lmom")
-    # GLDEX minimises the squared distance of the ratios with a loose tolerance
-    np.testing.assert_allclose(fit.params, laws[key], atol=2e-4)
+    # GLDEX minimises the squared distance of the ratios with a loose
+    # tolerance; ours solves the equations (test_reference_stopping_points.py)
+    np.testing.assert_allclose(fit.params, laws[key], atol=5e-7)
 
 
 def test_lambda_ml_fit_beats_gld(laws):
@@ -191,4 +193,5 @@ def test_lambda_ml_fit_beats_gld(laws):
     at_ref = float(np.sum(_gld.logpdf("gld", x, np.array(laws["gld_ml"]))))
     assert at_ref == pytest.approx(laws["gld_ml_loglik"], abs=1e-7)
     assert 0 <= fit.loglik - at_ref < 1e-4  # gld stops its Nelder-Mead search early
-    np.testing.assert_allclose(fit.params, laws["gld_ml"], atol=2e-3)
+    # and Newton steps from its values give ours (test_reference_stopping_points.py)
+    np.testing.assert_allclose(fit.params, laws["gld_ml"], rtol=2e-6)

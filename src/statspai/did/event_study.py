@@ -1317,8 +1317,8 @@ def _joint_wald_test(
     pvalue = float(sp_stats.f.sf(f_stat, q, df_denom))
 
     return {
-        "statistic": round(f_stat, 4),
-        "pvalue": round(pvalue, 4),
+        "statistic": float(f_stat),
+        "pvalue": pvalue,
         "df": q,
         "df_denom": df_denom,
         "test": "Cluster-robust joint Wald test on pre-treatment coefficients",

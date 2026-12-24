@@ -132,19 +132,19 @@ def test_nested_ordered_model_with_a_tiny_variance(
 ) -> None:
     """Subject variance 0.010 (SE 0.157), zero under the Laplace
     approximation: the search must leave the flat region near zero.  15
-    points on both sides, enough for all but the standard error of that
-    variance (4e-6, the quadrature error of Stata's fixed nodes)."""
+    points on both sides. The curvature in the log of that variance is 0.016,
+    so its standard error is where a rounding error of our differenced
+    Hessian showed (4e-6) until the step followed the curvature."""
     r = sp.meologit(data, "yord", X, NESTED, nAGQ=15)
     ref = stata["n3_olog_q15"]
     assert r.log_likelihood == pytest.approx(ref["ll"], abs=1e-9)
     sb, sse = _stata_vectors(ref, r)
     b, se = _our_vectors(r)
-    np.testing.assert_allclose(b, sb, rtol=1e-6)
-    np.testing.assert_allclose(se[:-1], sse[:-1], rtol=1e-6)
-    np.testing.assert_allclose(se[-1], sse[-1], rtol=5e-6)
+    np.testing.assert_allclose(b, sb, rtol=1e-7)
+    np.testing.assert_allclose(se, sse, rtol=1e-6)
     out = sp.icc(r, "sub")
     np.testing.assert_allclose(
-        [out.estimate, out.se], stata["icc_n3_olog_q15"]["sub|cl"], rtol=5e-6
+        [out.estimate, out.se], stata["icc_n3_olog_q15"]["sub|cl"], rtol=1e-6
     )
 
 

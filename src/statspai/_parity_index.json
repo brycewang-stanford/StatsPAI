@@ -1875,7 +1875,8 @@
         "tests/reference_parity/test_book_dec05_arma_utils_parity.py",
         "tests/reference_parity/test_forecasting_r_parity.py",
         "tests/reference_parity/test_scope_timeseries_parity.py",
-        "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
+        "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+        "tests/reference_parity/test_ts_spatial_tight_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -1885,8 +1886,8 @@
       "function": "arima",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 7.596553271125607e-07,
-        "rel_vs_Stata": 1.4159477132356082e-08,
+        "rel_vs_R": 7.43591138284323e-07,
+        "rel_vs_Stata": 1.9046997201045956e-09,
         "statistic": [
           "ar1",
           "ar2"
@@ -1899,8 +1900,8 @@
       "module_id": "39_arima",
       "notes": [],
       "point_estimate_rel": {
-        "R": 7.596553271125607e-07,
-        "Stata": 1.4159477132356082e-08
+        "R": 7.43591138284323e-07,
+        "Stata": 1.9046997201045956e-09
       },
       "python_call": "sp.arima",
       "reference": "stats::arima",
@@ -2456,7 +2457,8 @@
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/reference_parity/test_accounting_research_parity.py",
         "tests/reference_parity/test_auc_parity.py",
-        "tests/reference_parity/test_barrett_causal_inference_in_r_parity.py"
+        "tests/reference_parity/test_barrett_causal_inference_in_r_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -6446,6 +6448,7 @@
         "tests/reference_parity/test_csdid_conventions_stata_parity.py",
         "tests/reference_parity/test_csdid_options_stata_parity.py",
         "tests/reference_parity/test_did_synth_R_parity.py",
+        "tests/reference_parity/test_drdid_far_controls_parity.py",
         "tests/reference_parity/test_event_study_vcov_R_parity.py",
         "tests/reference_parity/test_fect_equivalence_parity.py",
         "tests/reference_parity/test_honest_did_backend_parity.py",
@@ -7164,6 +7167,9 @@
       "tolerance": "degree, betweenness (normalised and raw), closeness and PageRank at 1e-10 on Zachary's karate club. The eigenvector column is L2-normalised (networkx) where igraph max-scales it: the ratio is constant across nodes to 1e-14, so it is the same vector under a documented normalisation."
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_reference_stopping_points.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -7444,7 +7450,7 @@
         "tests/reference_parity/test_parts_m2_misc_parity.py",
         "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
       ],
-      "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM"
+      "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 3e-7 absolute (observed 2.3e-7, TraME solves it numerically; ours equals the closed form to 1e-12); beta covariance 1e-9 against cupid's Poisson GLM"
     },
     {
       "additional_tests": [
@@ -12761,6 +12767,7 @@
         "tests/reference_parity/test_cs_rcs_options_parity.py",
         "tests/reference_parity/test_drdid_cluster_parity.py",
         "tests/reference_parity/test_drdid_family_parity.py",
+        "tests/reference_parity/test_drdid_far_controls_parity.py",
         "tests/reference_parity/test_drdid_rc_parity.py",
         "tests/reference_parity/test_scope_did2_options_parity.py",
         "tests/reference_parity/test_stata_did_commands_parity.py"
@@ -13665,6 +13672,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_convention_switches_parity.py",
+        "tests/reference_parity/test_did_variants_parity.py",
         "tests/reference_parity/test_etwfe_glm_parity.py",
         "tests/reference_parity/test_etwfe_jacobian_parity.py",
         "tests/reference_parity/test_etwfe_linear_jwdid_parity.py",
@@ -14476,8 +14484,8 @@
       "function": "feglm",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 3.8457615405909784e-15,
-        "rel_vs_Stata": 1.7937687209868933e-09,
+        "rel_vs_R": 6.0419726715644604e-15,
+        "rel_vs_Stata": 1.793776517080677e-09,
         "statistic": [
           "feglm_logit_x1",
           "feglm_logit_x2",
@@ -14492,8 +14500,8 @@
       "module_id": "67_panel_glm",
       "notes": [],
       "point_estimate_rel": {
-        "R": 3.8457615405909784e-15,
-        "Stata": 1.7937687209868933e-09
+        "R": 6.0419726715644604e-15,
+        "Stata": 1.793776517080677e-09
       },
       "python_call": "sp.feglm / sp.fepois",
       "reference": "fixest::feglm (family=\"logit\") / fixest::fepois",
@@ -14627,8 +14635,8 @@
       "function": "fepois",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 3.8457615405909784e-15,
-        "rel_vs_Stata": 1.7937687209868933e-09,
+        "rel_vs_R": 6.0419726715644604e-15,
+        "rel_vs_Stata": 1.793776517080677e-09,
         "statistic": [
           "feglm_logit_x1",
           "feglm_logit_x2",
@@ -14643,8 +14651,8 @@
       "module_id": "67_panel_glm",
       "notes": [],
       "point_estimate_rel": {
-        "R": 3.8457615405909784e-15,
-        "Stata": 1.7937687209868933e-09
+        "R": 6.0419726715644604e-15,
+        "Stata": 1.793776517080677e-09
       },
       "python_call": "sp.feglm / sp.fepois",
       "reference": "fixest::feglm (family=\"logit\") / fixest::fepois",
@@ -17498,7 +17506,8 @@
         "tests/reference_parity/test_heckman_se_parity.py",
         "tests/reference_parity/test_ldv_design_stata_parity.py",
         "tests/reference_parity/test_qiu_jiaping_methods_stata.py",
-        "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
+        "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -21473,7 +21482,8 @@
     {
       "additional_tests": [
         "tests/external_parity/test_hyndman_fpp_pythonic.py",
-        "tests/reference_parity/test_probe_ts_parity.py"
+        "tests/reference_parity/test_probe_ts_parity.py",
+        "tests/reference_parity/test_ts_spatial_tight_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -22574,7 +22584,9 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py",
-        "tests/reference_parity/test_smoothers_parity.py"
+        "tests/reference_parity/test_reference_stopping_points.py",
+        "tests/reference_parity/test_smoothers_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -23076,7 +23088,8 @@
         "tests/reference_parity/test_scope_post_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
         "tests/reference_parity/test_survreg_margins_parity.py",
-        "tests/reference_parity/test_twopart_margins_parity.py"
+        "tests/reference_parity/test_twopart_margins_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -24691,7 +24704,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_midas_parity.py"
+        "tests/reference_parity/test_midas_parity.py",
+        "tests/reference_parity/test_reference_stopping_points.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -24779,6 +24793,7 @@
         "tests/reference_parity/test_icc_parity.py",
         "tests/reference_parity/test_inferences_parity.py",
         "tests/reference_parity/test_lrtest_parity.py",
+        "tests/reference_parity/test_mixed_optimum_parity.py",
         "tests/reference_parity/test_mixed_residuals_parity.py",
         "tests/reference_parity/test_scope_multilevel_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
@@ -24942,7 +24957,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_mle_mlexp_parity.py"
+        "tests/reference_parity/test_mle_mlexp_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -27044,7 +27060,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_estimator_options_stata_parity.py",
-        "tests/reference_parity/test_hansen_methods_stata_parity.py"
+        "tests/reference_parity/test_hansen_methods_stata_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -27830,7 +27847,8 @@
         "tests/reference_parity/test_oaxaca_threefold_r_parity.py",
         "tests/reference_parity/test_probe_econ_parity.py",
         "tests/reference_parity/test_scope_decomposition_parity.py",
-        "tests/reference_parity/test_track_a_convention_switches.py"
+        "tests/reference_parity/test_track_a_convention_switches.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -30832,7 +30850,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_pretrends_from_moments_stata.py",
-        "tests/reference_parity/test_pretrends_power_parity.py"
+        "tests/reference_parity/test_pretrends_power_parity.py",
+        "tests/reference_parity/test_pretrends_tight_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -30885,7 +30904,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_pretrends_power_parity.py"
+        "tests/reference_parity/test_pretrends_power_parity.py",
+        "tests/reference_parity/test_pretrends_tight_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -31312,6 +31332,7 @@
         "tests/external_parity/test_barrett_causal_inference_in_r.py",
         "tests/reference_parity/test_closed_form_identities.py",
         "tests/reference_parity/test_side_s2_design_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py",
         "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
       ],
       "also_verified_by": [
@@ -31558,7 +31579,8 @@
     {
       "additional_tests": [
         "tests/external_parity/test_barrett_causal_inference_in_r.py",
-        "tests/reference_parity/test_side_s2_design_parity.py"
+        "tests/reference_parity/test_side_s2_design_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -38107,7 +38129,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_side_s1_spatial_parity.py"
+        "tests/reference_parity/test_side_s1_spatial_parity.py",
+        "tests/reference_parity/test_ts_spatial_tight_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -38773,6 +38796,7 @@
         "tests/reference_parity/test_survreg_streg_stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
         "tests/reference_parity/test_twfe_decomposition_known_truth.py",
+        "tests/reference_parity/test_w5_causes_parity.py",
         "tests/reference_parity/test_westfall_young_wyoung_parity.py"
       ],
       "tolerance": ""
@@ -38843,7 +38867,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_survreg_margins_parity.py"
+        "tests/reference_parity/test_survreg_margins_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -41082,7 +41107,8 @@
         "tests/reference_parity/test_side_s3_counts_parity.py",
         "tests/reference_parity/test_spost_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
-        "tests/reference_parity/test_tnbreg_stata_parity.py"
+        "tests/reference_parity/test_tnbreg_stata_parity.py",
+        "tests/reference_parity/test_w5_causes_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -42470,6 +42496,9 @@
       "tolerance": "1e-12 absolute"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_w5_causes_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -45100,7 +45129,7 @@
       "evidence": "tests/reference_parity/test_panel_glmm_parity.py::test_ologit_with_25_points_matches_stata",
       "kind": "reference_numerics",
       "reason": "With 25 points on both sides everything agrees with Stata meologit to 1e-7; with fewer, Stata's Newton steps hold the nodes fixed and stop a quadrature error away. clmm2 is up to 2.7e-6 away in one model, where its own two optimisers end 1.9e-5 apart.",
-      "worst": 4.2e-06
+      "worst": 2.7e-06
     },
     "meoprobit": {
       "evidence": "tests/reference_parity/test_ordinal_hetero_parity.py::test_clmm2",

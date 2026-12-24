@@ -275,9 +275,9 @@ line-by-line translation, such as `ritest`, `honestdid`, `pretrends`,
 | `synth` post-treatment gap of -18.70 against -18.81 | Stata stores donor weights rounded to three decimals and builds its synthetic path from them. They sum to 0.999 here. Rounding our weights reproduces its path to 1e-9. |
 | `mediate` standard errors differ in the fourth digit | Stata's variance uses numerical derivatives. Its standard errors move by 1e-4 when a covariate is centred, which is an equivalent model. The analytic ones here do not move. |
 | `weakivtest` 30% critical values differ by 6e-4 | It evaluates the non-centrality at 3.33 where the definition is 1/0.3. |
-| `sdid ..., covariates(x)` differs by 3e-4 | Stata's default `optimized` method and R `synthdid` both stop a gradient iteration at 10,000 steps, at different points. `covariate_method='optimized'` follows R. `'projected'` is a regression and agrees with Stata. |
+| `sdid ..., covariates(x)` differs by 3e-4 | Stata z-scores the covariates before the iteration, R `synthdid` does not, and the iteration ends at its cap of 10,000 steps, so the scale matters. `covariate_method='optimized_standardized'` is Stata's default; `'optimized'` is R's and Stata's `unstandardized`. `'projected'` is a regression and agrees with Stata. |
 | `estat ptrends` differs by 3e-6 | The trend on raw years is nearly collinear with the treatment dummy. Stata's own `areg` with centred time gives the value here. |
-| `pretrends` power differs by 2e-4 | Both sides integrate a multivariate normal probability numerically. The likelihood ratio, which is closed form, agrees to 1e-13. |
+| `pretrends` power differs by 2e-4 | Stata's plugin integrates a multivariate normal probability with random points, so its power moves with the seed. Its own Mata quadrature gives the value here to 1e-7. |
 | `teffects ra` and `ipwra` are refused by `sp.stata` | They have no StatsPAI call with the same estimator. Translating them to a regression would change the estimand. |
 
 ## Fixes this exercise produced

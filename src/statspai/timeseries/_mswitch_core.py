@@ -18,7 +18,7 @@ rounding) and the Hessian a central difference of exact scores.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -44,6 +44,8 @@ class Spec:
     const: str
     sw_ar: bool
     sw_var: bool
+    #: state one period before the first; ``None``: ergodic distribution
+    first: Optional[int] = None
 
     @property
     def n_mu(self) -> int:
@@ -191,7 +193,10 @@ def _predict(spec: Spec, trans: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
 
 def _initial(spec: Spec, trans: np.ndarray) -> np.ndarray:
-    pi = ergodic(trans)
+    if spec.first is None:
+        pi = ergodic(trans)
+    else:
+        pi = trans[:, spec.first, :]
     dig = spec.digits()
     pe = spec.p_exp
     out = pi[:, dig[:, pe]]
@@ -432,7 +437,7 @@ def start_values(
     quantiles of the pooled residuals); otherwise a random perturbation.
     """
     k, p = spec.k, spec.p
-    dr = Spec(k, "dr", p, spec.nx, spec.nz, spec.const, spec.sw_ar, spec.sw_var)
+    dr = replace(spec, model="dr")
     design = design_dr(dr, data)
     yv = data.y[p:]
     pooled = design.mean(axis=1) if dr.n_mean else np.zeros((len(yv), 0))
@@ -573,18 +578,20 @@ def order_key(spec: Spec, parts: Dict[str, np.ndarray]) -> Tuple[np.ndarray, str
     return parts["lnsig"], "increasing standard deviation"
 
 
-def reorder(spec: Spec, theta: np.ndarray) -> Tuple[np.ndarray, str]:
+def reorder(spec: Spec, theta: np.ndarray) -> Tuple[Spec, np.ndarray, str]:
     """Relabel the states so that the ordering key increases."""
     parts = {key: v[0] for key, v in unpack(spec, theta[None, :]).items()}
     key, rule = order_key(spec, parts)
     perm = np.argsort(key, kind="stable")
     if np.array_equal(perm, np.arange(spec.k)):
-        return theta, rule
+        return spec, theta, rule
+    if spec.first is not None:
+        spec = replace(spec, first=int(np.flatnonzero(perm == spec.first)[0]))
     for name in ("mu", "b", "phi", "lnsig"):
         parts[name] = parts[name][perm]
     trans = np.clip(parts["P"][perm][:, perm], 1e-300, None)
     parts["P"] = trans
-    return pack(spec, parts), rule
+    return spec, pack(spec, parts), rule
 
 
 def covariance(
@@ -702,9 +709,7 @@ def _fit_starts_unit(
     extra: Sequence[np.ndarray] = (),
 ) -> Tuple[pd.DataFrame, List[np.ndarray], int]:
     """:func:`fit_starts` on the series as given."""
-    dr = Spec(
-        spec.k, "dr", spec.p, spec.nx, spec.nz, spec.const, spec.sw_ar, spec.sw_var
-    )
+    dr = replace(spec, model="dr")
     var_floor = 1e-8 * float(np.var(data.y))
     lnsig_floor = 0.5 * float(np.log(var_floor))
     runs: List[Dict[str, Any]] = []

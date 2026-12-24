@@ -130,9 +130,9 @@ sp.drdid(d, y="re", treat="experimental", time="post", id="id",
 
 All 54 cells of Table 3 (three samples, three covariate specifications,
 six estimators) round to the published dollars, point estimates and
-standard errors. Against Stata `drdid` on all 81 estimates of the
-replication the largest gap is $0.016 on an ATT near $1,000 (the logit
-stopping rule in the propensity score) and under $0.01 on the SE.
+standard errors. The 60 covariate-adjusted estimates also match Stata
+`drdid`, run with its covariates in double precision, to 1e-9 on the ATT
+and 1e-7 on the SE (relative).
 
 ## 3. Goodman-Bacon (2021): divorce reform and female suicide
 

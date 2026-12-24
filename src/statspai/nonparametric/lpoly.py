@@ -407,9 +407,11 @@ def lpoly(
         theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f``
         estimated by a local cubic and ``s2`` by a local linear fit. R
         ``KernSmooth::dpill`` is the same rule on binned data with pilot
-        kernels cut off at four bandwidths (``kernel='gaussian'``; its
-        results differ from these by 1 to 2% in the test data for that
-        reason).
+        kernels cut off at four bandwidths, which moves the bandwidth by 1
+        to 2% in the test data.
+
+        ``'dpill'``: ``'dpi'`` with that cut-off. With ``kernel='gaussian'``
+        it is ``dpill`` on a fine grid (``gridsize=``).
 
         The bandwidths are those of the regression function. Its
         derivatives need more smoothing (``n^{-1/7}`` for the slope of a
@@ -420,6 +422,8 @@ def lpoly(
            ``'rot'``, ``'cv'``, ``'aicc'``.
         .. versionadded:: 1.53
            ``'dpi'``.
+        .. versionadded:: 1.62
+           ``'dpill'``.
     degree : int, default 1
         Polynomial degree (0=Nadaraya-Watson, 1=local linear,
         2=local quadratic).
@@ -513,10 +517,10 @@ def lpoly(
     if n_grid <= 0:
         raise ValueError("sp.lpoly: n_grid must be positive")
     if isinstance(bandwidth, str):
-        if bandwidth.lower() not in ("rot", "cv", "aicc", "dpi"):
+        if bandwidth.lower() not in ("rot", "cv", "aicc", "dpi", "dpill"):
             raise MethodIncompatibility(
-                f"sp.lpoly: bandwidth must be a number, 'rot', 'cv', 'aicc' "
-                f"or 'dpi'; got {bandwidth!r}.",
+                f"sp.lpoly: bandwidth must be a number, 'rot', 'cv', 'aicc', "
+                f"'dpi' or 'dpill'; got {bandwidth!r}.",
                 recovery_hint="bandwidth='rot' is Stata lpoly's default; "
                 "'cv' is least-squares cross-validation.",
             )
@@ -568,10 +572,16 @@ def lpoly(
             _kernel_fn,
             _silverman_bandwidth(x_data),
         )
-    elif isinstance(bandwidth, str) and bandwidth.lower() == "dpi":
+    elif isinstance(bandwidth, str) and bandwidth.lower() in ("dpi", "dpill"):
         from ._plugin_bw import dpi_regression_bandwidth
 
-        bandwidth = dpi_regression_bandwidth(x_data, y_data, kernel, degree)
+        bandwidth = dpi_regression_bandwidth(
+            x_data,
+            y_data,
+            kernel,
+            degree,
+            reach=4.0 if bandwidth.lower() == "dpill" else np.inf,
+        )
     elif isinstance(bandwidth, str):
         bandwidth = _rot_bandwidth(x_data, y_data, degree, kernel)
     if se_method == "stata" and pwidth is None:

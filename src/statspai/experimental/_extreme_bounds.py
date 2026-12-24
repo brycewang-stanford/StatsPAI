@@ -50,6 +50,15 @@ def _neyman_arm(y: np.ndarray, n_missing: int, fill: float) -> Tuple[float, floa
     return float(full.mean()), float(full.var(ddof=1) / len(full))
 
 
+def _mixture_arm(y: np.ndarray, n_missing: int, fill: float) -> Tuple[float, float]:
+    """As :func:`_neyman_arm`, with the variance built from the respondents'."""
+    n = len(y) + n_missing
+    p = len(y) / n
+    own = float(y.mean()) if len(y) else fill
+    var = p * _var(y) + p * (1 - p) * (own - fill) ** 2
+    return p * own + (1 - p) * fill, var / n
+
+
 def _var(y: np.ndarray) -> float:
     return float(y.var(ddof=1)) if len(y) > 1 else 0.0
 
@@ -88,11 +97,14 @@ def extreme_bounds(
     attempted: Optional[np.ndarray] = None,
     r2: Optional[np.ndarray] = None,
     strata: Optional[np.ndarray] = None,
+    mixture: bool = False,
 ) -> Dict[str, Any]:
     """Lower and upper bounds with their standard errors.
 
     With ``strata`` the bounds of the strata are averaged with the strata's
-    sample shares as weights.
+    sample shares as weights. ``mixture`` takes the variance of a filled
+    outcome from the respondents' variance and share instead of the sample
+    variance of the filled column.
     """
     codes = np.zeros(len(y), dtype=int) if strata is None else strata
     est = np.zeros(2)
@@ -129,7 +141,8 @@ def extreme_bounds(
                 if attempted is not None and r2 is not None:
                     m, v = _double_arm(first, second, n_silent, n_lost, fill)
                 else:
-                    m, v = _neyman_arm(first, n_lost, fill)
+                    one_arm = _mixture_arm if mixture else _neyman_arm
+                    m, v = one_arm(first, n_lost, fill)
                 est[j] += share * sign * m
                 var[j] += share**2 * v
     se = np.sqrt(var)

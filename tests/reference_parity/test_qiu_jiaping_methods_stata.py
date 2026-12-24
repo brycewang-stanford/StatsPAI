@@ -392,8 +392,10 @@ def test_heckman_twostep_reports_the_selection_equation(lalonde):
     }
     for name, (coef, se) in stata.items():
         assert select.loc[name, "coefficient"] == pytest.approx(coef, rel=1e-8)
-        # six digits: Stata's probit stops at its own tolerance (three
-        # separate fits here, to machine precision, give 0.00595454327)
+        # six digits: this probit stops at its own tolerance. Stata's
+        # ``probit`` at nrtolerance(1e-14) gives our SEs to 1e-9, and
+        # its default matrix gives the outcome SEs printed below
+        # (test_w5_causes_parity.py)
         assert select.loc[name, "se"] == pytest.approx(se, rel=5e-6)
     outcome = res.detail.set_index("variable")["coefficient"]
     assert outcome["age"] == pytest.approx(335.6192939, rel=1e-9)

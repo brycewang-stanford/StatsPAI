@@ -556,21 +556,21 @@ def test_arima_estimates_and_forecasts_match_r(tag):
         y = np.log(y)
     fit = sp.arima(y, order=order, seasonal_order=seasonal, trend=trend)
     # sp.arima maximises the exact likelihood of the differenced series;
-    # R's Arima keeps the differences as states with a diffuse prior. The
-    # two coincide without differencing and are within about 1e-3 here
-    # (1.5e-2 on a series differenced both ways, where R's own arima on
-    # the differenced series reproduces ours).
+    # R's Arima gives the levels a prior of variance 1e6 sigma2, 1e-3 away
+    # in the log likelihood, and stops its search early. Without the prior
+    # and at the maximum R's numbers are ours to 1e-6
+    # (test_ts_spatial_tight_parity.py).
     assert fit.log_likelihood == pytest.approx(r["loglik"], abs=3e-3)
     for rname, val in r["coef"].items():
         mine = _R_NAME[rname]
         if mine is None:
             mine = f"ma.S.L{seasonal[3]}"
-        assert fit.params[mine] == pytest.approx(val, abs=2e-3), rname
+        assert fit.params[mine] == pytest.approx(val, abs=1e-4), rname
     h = len(r["mean"])
     fc = fit.forecast(h, level=(80, 95), dof_adjust=True)
-    np.testing.assert_allclose(fc["forecast"], r["mean"], rtol=2e-3)
-    np.testing.assert_allclose(fc["lower_95"], arr(r["lower"])[:, 1], rtol=5e-3)
-    np.testing.assert_allclose(fc["upper_95"], arr(r["upper"])[:, 1], rtol=5e-3)
+    np.testing.assert_allclose(fc["forecast"], r["mean"], rtol=1e-5)
+    np.testing.assert_allclose(fc["lower_95"], arr(r["lower"])[:, 1], rtol=1e-5)
+    np.testing.assert_allclose(fc["upper_95"], arr(r["upper"])[:, 1], rtol=1e-5)
 
 
 def test_arima_aicc_uses_observations_left_after_seasonal_differencing():
@@ -589,14 +589,15 @@ def test_dynamic_regression_estimates_and_scenario_forecast_match_r():
     df = pd.DataFrame({"y": series("dyn_y"), "x": series("dyn_x")})
     fit = sp.arima("y", order=(1, 0, 0), exog=["x"], data=df)
     assert fit.exog_names == ("x",)
-    assert fit.params["x"] == pytest.approx(r["coef"]["x"], abs=1e-4)
+    assert fit.params["x"] == pytest.approx(r["coef"]["x"], abs=5e-5)
     assert fit.params["const"] == pytest.approx(r["coef"]["intercept"], abs=1e-4)
     assert fit.params["ar.L1"] == pytest.approx(r["coef"]["ar1"], abs=1e-4)
     assert fit.log_likelihood == pytest.approx(r["loglik"], abs=1e-5)
     xf = np.asarray(r["x_future"]).reshape(-1, 1)
     fc = fit.forecast(len(xf), level=(80, 95), exog=xf, dof_adjust=True)
-    # two optimisers on one likelihood; the bounds pass near zero, hence
-    # an absolute tolerance
+    # R's search stops 7e-5 standard errors short (run to the end in
+    # test_ts_spatial_tight_parity.py); the bounds pass near zero, hence an
+    # absolute tolerance
     np.testing.assert_allclose(fc["forecast"], r["mean"], atol=1e-4)
     np.testing.assert_allclose(fc["lower_80"], arr(r["lower"])[:, 0], atol=1e-4)
     np.testing.assert_allclose(fc["upper_95"], arr(r["upper"])[:, 1], atol=1e-4)
@@ -714,10 +715,10 @@ def test_boxcox_arima_forecasts_match_r(biasadj, tag):
     )
     assert fit.log_likelihood == pytest.approx(r["loglik"], abs=3e-3)
     fc = fit.forecast(8, level=(80, 95), dof_adjust=True)
-    # two optimisers on one likelihood, mapped through the inverse transform
-    np.testing.assert_allclose(fc["forecast"], r["mean"], rtol=2e-3)
-    np.testing.assert_allclose(fc["lower_80"], arr(r["lower"])[:, 0], rtol=5e-3)
-    np.testing.assert_allclose(fc["upper_95"], arr(r["upper"])[:, 1], rtol=5e-3)
+    # R's prior on the levels and its stopping rule, as above
+    np.testing.assert_allclose(fc["forecast"], r["mean"], rtol=1e-5)
+    np.testing.assert_allclose(fc["lower_80"], arr(r["lower"])[:, 0], rtol=1e-5)
+    np.testing.assert_allclose(fc["upper_95"], arr(r["upper"])[:, 1], rtol=1e-5)
 
 
 @pytest.mark.parametrize("name", sorted(TSF["features"]))

@@ -146,7 +146,15 @@ def test_nonparametric_phi_matches_trame(ref):
         mu=np.array(i["muxy"], float), singles_men=i["mux0"], singles_women=i["mu0y"]
     )
     np.testing.assert_allclose(
-        res.phi.to_numpy(), ref["table1"]["nonparametric_phi"], rtol=0, atol=1e-6
+        res.phi.to_numpy(), ref["table1"]["nonparametric_phi"], rtol=0, atol=3e-7
+    )
+    # the surplus has a closed form, which TraME reaches by a numerical search
+    mu, n0, m0 = (np.array(i[k], float) for k in ("muxy", "mux0", "mu0y"))
+    np.testing.assert_allclose(
+        res.phi.to_numpy(),
+        2 * np.log(mu) - np.log(n0)[:, None] - np.log(m0),
+        rtol=1e-12,
+        atol=1e-14,
     )
 
 

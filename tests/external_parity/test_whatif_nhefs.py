@@ -197,6 +197,25 @@ class TestCh14GEstimation:
         assert ge.estimate == pytest.approx(PINNED_CH14_PSI, abs=0.05)
         assert ge.estimate == pytest.approx(BOOK_GEST_PSI, abs=BOOK_TOL_KG)
 
+    def test_snmm_psi_with_the_books_censoring_weights(self):
+        """Program 14.2 weights the uncensored rows by 1 / Pr[C = 0 | A, L].
+        With those weights the estimate is the printed one: 3.4 to its last
+        digit. The unweighted fit above (3.46) leaves that step out."""
+        import statsmodels.api as sm
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            dd, covs = _book_design(sp.datasets.nhefs(complete_case=False))
+            seen = dd["wt82_71"].notna()
+            Z = sm.add_constant(dd[covs + ["qsmk"]].astype(float))
+            fit = sm.Logit(seen.astype(float), Z).fit(disp=0)
+            dd["w"] = 1.0 / fit.predict(Z)
+            ge = sp.g_estimation(dd[seen], y="wt82_71", treatments=["qsmk"],
+                                 covariates_by_stage=[covs], weights="w",
+                                 n_bootstrap=2)
+        assert ge.estimate == pytest.approx(BOOK_GEST_PSI, abs=0.05)
+        assert ge.estimate == pytest.approx(3.4459, abs=1e-4)
+
 
 # =========================================================================
 # Chapter 15 — Outcome regression with effect modification

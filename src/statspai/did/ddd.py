@@ -564,13 +564,13 @@ def ddd(
     r_squared = 1 - rss / tss if tss > 0 else 0.0
 
     model_info = {
-        "r_squared": round(r_squared, 6),
+        "r_squared": float(r_squared),
         "n_obs": n,
         "n_treated": int(d.sum()),
         "n_control": int((1 - d).sum()),
         "n_subgroup": int(g.sum()),
         "n_comparison": int((1 - g).sum()),
-        "did_estimate": round(did_estimate, 6),
+        "did_estimate": float(did_estimate),
         "robust_se": robust,
         "cluster": cluster,
         "weights": weights,

@@ -45,7 +45,8 @@ out$dmr_bins <- list(coef = as.matrix(coef(m)), nobs = attributes(m)$nobs)
 m <- dmr(NULL, x[, 1:4], factor(d$y4), tol = 1e-16)
 out$dmr_factor <- list(coef = as.matrix(coef(m)))
 # ---- glmnet
-tight <- function(...) glmnet(..., thresh = 1e-16, maxit = 1e7)
+# 1e-22 never ends: the changes are rounding by then
+tight <- function(...) glmnet(..., thresh = 1e-18, maxit = 1e8)
 for (K in 3:4) for (tm in c("ungrouped", "grouped")) for (al in c(1, .5)) {
   y <- d[[paste0("y", K)]]
   f <- tight(x, y, family = "multinomial", type.multinomial = tm, alpha = al)
@@ -55,7 +56,7 @@ for (K in 3:4) for (tm in c("ungrouped", "grouped")) for (al in c(1, .5)) {
     beta = lapply(f$beta, function(b) as.matrix(b)[, s]))
   if (K == 3) {
     cv <- cv.glmnet(x, y, family = "multinomial", type.multinomial = tm, alpha = al,
-      foldid = d$fold, thresh = 1e-14, maxit = 1e7)
+      foldid = d$fold, thresh = 1e-18, maxit = 1e8)
     r <- c(r, list(cvm = cv$cvm, cvsd = cv$cvsd, lambda_min = cv$lambda.min,
       lambda_1se = cv$lambda.1se))
   }
@@ -65,7 +66,7 @@ S <- Matrix(x, sparse = TRUE)
 for (f in c("gaussian", "binomial")) for (al in c(1, .5)) {
   y <- d[[c(gaussian = "yg", binomial = "yb")[f]]]
   m <- tight(S, y, family = f, alpha = al); s <- c(5, 15, 30)
-  cv <- cv.glmnet(S, y, family = f, alpha = al, foldid = d$fold, thresh = 1e-14, maxit = 1e7)
+  cv <- cv.glmnet(S, y, family = f, alpha = al, foldid = d$fold, thresh = 1e-18, maxit = 1e8)
   out[[paste("sparse", f, al, sep = "_")]] <- list(lambda = m$lambda, dev = m$dev.ratio,
     segments = s, a0 = m$a0[s], beta = as.matrix(m$beta)[, s], cvm = cv$cvm,
     lambda_min = cv$lambda.min, lambda_1se = cv$lambda.1se)

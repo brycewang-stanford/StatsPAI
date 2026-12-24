@@ -1,0 +1,5 @@
+covariates,scaling,estimate
+x,zscore,-1.75657300000000e+01
+x,none,-1.75610000000000e+01
+x x2,zscore,-1.75441700000000e+01
+x x2,none,-1.75430900000000e+01

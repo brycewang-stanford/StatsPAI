@@ -62,8 +62,9 @@ I = "Intercept"  # noqa: E741
 
 #: Stata's truncreg stops with a gradient of 2e-7 that no tolerance removes
 #: (two-sided truncation: SEs up to 1.9e-6 from ours); that ours is the
-#: maximum is shown by ``test_truncreg_solves_the_likelihood_equations``.
-SE_BUDGET = {"trunc_both": 3e-6}
+#: maximum is shown by ``test_truncreg_solves_the_likelihood_equations`` and,
+#: for every ``vce()``, in ``test_truncreg_vce_parity.py``.
+SE_BUDGET = {"trunc_both": 2e-6}
 
 
 @lru_cache(maxsize=None)

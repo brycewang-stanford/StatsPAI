@@ -297,8 +297,9 @@ def test_spautolm(columbus, family, style, weighted):
     assert res.diagnostics["Log-Likelihood"] == pytest.approx(ref["LL"], abs=1e-9)
     assert res.diagnostics["LR"] == pytest.approx(ref["LR"], abs=1e-9)
     np.testing.assert_allclose(res.model_info["interval"], ref["interval"], rtol=1e-9)
-    # R differentiates the likelihood numerically with forward steps
-    assert res.std_errors["lambda"] == pytest.approx(ref["lambda_se"], rel=5e-4)
+    # R differentiates the likelihood numerically with forward steps; the
+    # extrapolated curvature gives ours (test_ts_spatial_tight_parity.py)
+    assert res.std_errors["lambda"] == pytest.approx(ref["lambda_se"], rel=4e-4)
     adj = sp.spautolm(*args, adj_se=True, **kw)
     np.testing.assert_allclose(adj.std_errors.iloc[:3], ref["se_adj"], rtol=1e-7)
     if family != "SMA":  # R uses lambda W u for the moving average too
@@ -306,7 +307,7 @@ def test_spautolm(columbus, family, style, weighted):
             res.data_info["fitted_values"], ref["fitted"], rtol=1e-6
         )
         np.testing.assert_allclose(
-            res.data_info["signal"], ref["stoch"], rtol=1e-5, atol=1e-6
+            res.data_info["signal"], ref["stoch"], rtol=1e-6, atol=1e-7
         )
 
 

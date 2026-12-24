@@ -592,6 +592,30 @@ def test_meglm_variance_ses_match_stata(panel, stata):
     assert "Std.Err" in lap.summary()
 
 
+@pytest.mark.parametrize("tag, method, k", [("mc25", "mc", 25), ("mv7", "mv", 7)])
+@pytest.mark.parametrize(
+    "cmd, family, y",
+    [("melogit", "binomial", "ybin"), ("mepoisson", "poisson", "ycnt")],
+)
+def test_meglm_quadrature_gap_is_statas_fixed_nodes(
+    panel, stata, cmd, family, y, tag, method, k
+):
+    """The 7e-4 of the last test: Stata's steps hold the seven mode-curvature
+    nodes fixed. With 25 of them, or with its default mean-variance nodes,
+    the variance and its standard error are the same number in both."""
+    fit = sp.meglm(
+        panel, y, XL, "pid", family=family, nAGQ=k, intmethod=f"{method}aghermite"
+    )
+    want = stata[f"{cmd}_{tag}"]
+    assert fit.log_likelihood == pytest.approx(want["ll"], rel=1e-10)
+    assert fit.variance_components["var(_cons)"] == pytest.approx(
+        want["var_cons"], rel=1e-7
+    )
+    assert fit.variance_components_se["var(_cons)"] == pytest.approx(
+        want["var_cons_se"], rel=1e-7
+    )
+
+
 # ---------------------------------------------------------------------------
 # 8. Overlap weights: sandwich standard error
 # ---------------------------------------------------------------------------

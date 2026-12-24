@@ -166,6 +166,17 @@ def _chord_polish(
     """
     from .glmm import _numerical_gradient, _numerical_hessian
 
+    def gradient(at: np.ndarray) -> np.ndarray:
+        # rounding / step, against a curvature that is small for a variance
+        # near zero: a wide step, with its truncation error extrapolated away
+        return (
+            np.asarray(
+                4.0 * _numerical_gradient(f, at, step=1e-3)
+                - _numerical_gradient(f, at, step=2e-3)
+            )
+            / 3.0
+        )
+
     z = np.asarray(z, dtype=float).copy()
     f0, last, H = float(f(z)), np.inf, None
     for _ in range(max_steps):
@@ -176,7 +187,7 @@ def _chord_polish(
             except np.linalg.LinAlgError:
                 return z, False
             last = np.inf
-        step = np.linalg.solve(H, _numerical_gradient(f, z))
+        step = np.linalg.solve(H, gradient(z))
         t, f1 = 1.0, float(f(z - step))
         slack = 1e-12 * max(abs(f0), 1.0)
         while not f1 <= f0 + slack and t > 1e-8:

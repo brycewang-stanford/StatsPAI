@@ -102,7 +102,8 @@ class TestPSMatch2StataParity:
         rp = stata_ref["_pdif"].to_numpy(dtype=float)
         mp = md["_pdif"].to_numpy(dtype=float)
         mask = ~np.isnan(rp)
-        assert np.allclose(rp[mask], mp[mask], atol=1e-6)
+        # Stata stops its logit 3e-9 (in the scores) short of the maximum
+        assert np.allclose(rp[mask], mp[mask], rtol=0, atol=2e-9)
 
     def test_neighbor_identity(self, fitted, stata_ref):
         """My _n1 and Stata's _n1 point to the same physical control."""

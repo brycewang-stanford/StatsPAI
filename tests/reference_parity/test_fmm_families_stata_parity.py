@@ -18,11 +18,11 @@ Tolerances: log likelihood 1e-11 relative, coefficients in standard errors
 and SEs relative 1e-6, the post-estimation tables 1e-6. Observed: at most
 6e-8 on coefficients and 6e-7 on SEs (probit, where Stata's own log
 likelihood is 7e-12 relative away from the analytic one; every other family
-is at 1e-7 or below). For ``margins`` 1e-7 absolute plus 1e-6 relative on the
-effect and 2e-5 on its SE: Stata takes the marginal effects and their
+is at 1e-7 or below). For ``margins`` 2e-8 absolute plus 1e-6 relative on the
+effect and 1.1e-5 on its SE: Stata takes the marginal effects and their
 delta-method Jacobian by numerical differences (observed gaps 2e-8 on effects
-of 0.003, 1.04e-5 relative on one SE, mlogit). Two tests compute an effect and
-the SE in question by hand from the estimates and agree with ours to 1e-8.
+of 0.003, 1.04e-5 relative on one SE, mlogit). ``test_margins_are_exact_where_stata_is_not``
+computes these effects and their SEs by hand and agrees with ours to 1e-8.
 """
 
 from __future__ import annotations
@@ -37,6 +37,8 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+
+from ._exact_derivs import scores
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 REF = json.loads((_FIX / "fmm_families_Stata.json").read_text(encoding="utf-8"))
@@ -165,8 +167,8 @@ def test_margins(key):
         real = var > 0  # the base level of a factor is zero
         table = res.margins(**call)
         se = np.sqrt(var[real])
-        np.testing.assert_allclose(table["estimate"], est[real], rtol=1e-6, atol=1e-7)
-        np.testing.assert_allclose(table["std_error"], se, rtol=2e-5)
+        np.testing.assert_allclose(table["estimate"], est[real], rtol=1e-6, atol=2e-8)
+        np.testing.assert_allclose(table["std_error"], se, rtol=1.1e-5)
 
 
 def test_probit_marginal_effect_is_the_analytic_one():
@@ -205,3 +207,69 @@ def test_mlogit_marginal_effect_se_is_the_hand_delta_method():
     ours = res.margins(dydx="x1", predict="mu", cls=1, outcome=2).iloc[0]
     assert ours["estimate"] == pytest.approx(effect(b), rel=1e-8)
     assert ours["std_error"] == pytest.approx(np.sqrt(J @ V @ J), rel=1e-7)
+
+
+def _margin_by_hand(family: str, names: list, df: pd.DataFrame):
+    """``theta -> `` the average marginal effects of ``x1`` (and of ``x2``
+    after the probit), written out with functions that take complex numbers."""
+    x1, x2, z = (df[c].to_numpy() for c in ("x1", "x2", "z"))
+    at = {name: i for i, name in enumerate(names)}
+
+    def expit(v):
+        return 1.0 / (1.0 + np.exp(-v))
+
+    def effect(theta):
+        def get(name):
+            return theta[at[name]]
+
+        p2 = expit(get("2.Class:_cons") + get("2.Class:z") * z)
+        total = 0.0
+        for k, prior in ((1, 1.0 - p2), (2, p2)):
+            if family == "probit":
+                b = [get(f"yp:{k}.Class#{t}") for t in ("x1", "x2", "_cons")]
+                eta = b[0] * x1 + b[1] * x2 + b[2]
+                density = np.exp(-(eta**2) / 2) / np.sqrt(2 * np.pi)
+                parts = [density * b[0], density * b[1]]
+            elif family == "cloglog":
+                b = [get(f"ycl:{k}.Class#{t}") for t in ("x1", "_cons")]
+                eta = b[0] * x1 + b[1]
+                parts = [np.exp(eta - np.exp(eta)) * b[0]]
+            elif family == "ologit":
+                b = [get(f"yo:{k}.Class#{t}") for t in ("x1", "x2")]
+                below = [
+                    expit(get(f"/cut{j}#{k}.Class") - b[0] * x1 - b[1] * x2)
+                    for j in (1, 2, 3)
+                ]
+                f = [0.0, *(p * (1 - p) for p in below), 0.0]
+                parts = [(f[j] - f[j + 1]) * b[0] for j in range(4)]
+            else:  # mlogit
+                c = [
+                    [get(f"ym:{k}.Class#[{j}]{t}") for t in ("x1", "x2", "_cons")]
+                    for j in (2, 3)
+                ]
+                e = [np.exp(a[0] * x1 + a[1] * x2 + a[2]) for a in c]
+                share = [v / (1.0 + e[0] + e[1]) for v in (1.0, *e)]
+                slope = [0.0, c[0][0], c[1][0]]
+                mean = share[1] * slope[1] + share[2] * slope[2]
+                parts = [q * (g - mean) for q, g in zip(share, slope)]
+            total = total + np.array([(prior * q).mean() for q in parts])
+        return total
+
+    return effect
+
+
+@pytest.mark.parametrize("key", ["probit", "cloglog", "ologit", "mlogit"])
+def test_margins_are_exact_where_stata_is_not(key):
+    """The four fits whose margins are more than 1e-6 from Stata's (1.0e-5 in
+    a standard error, 1.6e-8 in an effect of 0.003). Ours are the average
+    marginal effects written out, with the delta method on their exact
+    derivatives (complex step)."""
+    res = _fit(key)
+    names = list(res.params.index)
+    effect = _margin_by_hand(key, names, pd.read_csv(_FIX / "fmm_families.csv"))
+    theta = res.params.to_numpy()
+    table = res.margins(**CASES[key][2][0])
+    J = scores(effect, theta)
+    se = np.sqrt(np.diag(J @ res.vcov.loc[names, names].to_numpy() @ J.T))
+    np.testing.assert_allclose(table["estimate"], effect(theta), rtol=1e-9)
+    np.testing.assert_allclose(table["std_error"], se, rtol=1e-7)

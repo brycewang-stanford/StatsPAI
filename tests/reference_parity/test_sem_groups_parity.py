@@ -6,9 +6,10 @@ Same CSV bytes (``sem_groups.csv``). Regenerate with
 ``_fixtures/_generate_sem_groups_Stata.do``.
 
 Tolerance. The models without latent variables have a closed form and agree
-to 1e-8. For the others lavaan's ``nlminb`` stops with a gradient of up to
-1e-6, so its estimates are good to about 5e-6; Stata iterates further and
-agrees to 1e-6.
+to 1e-8. For the others lavaan's default ``nlminb`` stops up to 6e-6 short of
+the maximum, so the script fits with ``optim.method = "BFGS"`` run down to
+rounding, which ends at a likelihood at least as high and agrees to 5e-7;
+Stata agrees to 1e-6.
 """
 
 import json
@@ -84,7 +85,7 @@ def test_every_lavaan_case_is_tested():
 def test_matches_lavaan(data, case):
     model, options = CASES[case]
     ref = LAVAAN["cases"][case]
-    tol = 1e-8 if case in CLOSED_FORM else 8e-6
+    tol = 1e-8 if case in CLOSED_FORM else 5e-7
     fit = sp.path_analysis(model, data, **options)
     table = fit.params
     if "group" not in table:
@@ -112,7 +113,7 @@ def test_matches_lavaan(data, case):
             continue
         got = fit.fit[name]
         # chi-squared near zero in the saturated models
-        assert abs(got - value) <= 1e-6 * max(1.0, abs(value)), (theirs, got, value)
+        assert abs(got - value) <= 1e-7 * max(1.0, abs(value)), (theirs, got, value)
 
 
 def _stata_key(name):

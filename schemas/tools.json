@@ -10741,7 +10741,7 @@
         },
         "time_kernel": {
           "default": "bartlett",
-          "description": "Time kernel: ``\"bartlett\"`` (``1 - |dt| / (lag_cutoff + 1)``, the Newey-West convention, matching ``acreg``'s ``hac bartlett``) or ``\"uniform\"`` (indicator, matching ``acreg`` without ``hac``).",
+          "description": "Time kernel: ``\"bartlett\"`` (``1 - |dt| / (lag_cutoff + 1)``, the Newey-West convention, matching ``acreg``'s ``hac``) or ``\"uniform\"`` (indicator). ``acreg``'s option ``bartlett`` is the kernel in distance, here ``kernel=\"bartlett\"``.",
           "type": "string"
         },
         "unit": {
@@ -16921,6 +16921,15 @@
           "default": 100,
           "description": "Number of grid.",
           "type": "integer"
+        },
+        "quantile_rule": {
+          "default": "grid",
+          "description": "How ``method='ipw'`` reads quantiles. ``'grid'`` interpolates the two distribution functions tabulated on the ``n_grid`` points, so an effect is within one grid step of the sample one. ``'order_statistic'`` takes the smallest outcome at which the (weighted) sample distribution reaches the quantile (R ``quantile(type = 1)`` and the quantiles of ``spatstat.univar::ewcdf``); it does not depend on ``n_grid``.",
+          "enum": [
+            "grid",
+            "order_statistic"
+          ],
+          "type": "string"
         },
         "quantiles": {
           "description": "quantiles parameter (Optional[List[float]]).",
@@ -38891,6 +38900,15 @@
           "description": "True: one constant per regime; 'common': one constant; False: none",
           "type": "boolean"
         },
+        "initial": {
+          "default": "ergodic",
+          "description": "Distribution of the presample state: ergodic, or estimated (all mass on one state, as R MSwM)",
+          "enum": [
+            "ergodic",
+            "free"
+          ],
+          "type": "string"
+        },
         "maxiter": {
           "default": 500,
           "description": "Limit on EM iterations and on quasi-Newton iterations per start.",
@@ -39117,7 +39135,7 @@
     "name": "mswitch_lrtest"
   },
   {
-    "description": "Marginal treatment effect curve from a binary treatment and instruments by the polynomial (separate-MTR) estimator of Brinch, Mogstad and Wiswall, with ATE / ATT / ATU and bootstrap or analytic standard errors (same engine as sp.iv.mte). Validation: certified parity evidence. Assumptions: Binary treatment with a threshold-crossing selection equation; Instruments are independent of potential outcomes and unobserved resistance; Marginal treatment response functions are polynomials in u. Failure modes: propensity_model=<propensity_model> is not supported -> Use propensity_model='logit', 'probit' or 'linear'. Alternatives: sp.ivmte_bounds, sp.ivreg.",
+    "description": "Marginal treatment effect curve from a binary treatment and instruments by the polynomial (separate-MTR) estimator of Brinch, Mogstad and Wiswall, with ATE / ATT / ATU and bootstrap or analytic standard errors (same engine as sp.iv.mte). Validation: certified parity evidence. Assumptions: Binary treatment with a threshold-crossing selection equation; Instruments are independent of potential outcomes and unobserved resistance; Marginal treatment response functions are polynomials in u. Failure modes: propensity_model=<propensity_model> is not supported -> Use propensity_model='logit', 'probit' or 'linear'; integration=<integration> is not supported -> Use integration='exact' or 'grid'. Alternatives: sp.ivmte_bounds, sp.ivreg.",
     "input_schema": {
       "properties": {
         "add_const": {
@@ -39147,6 +39165,16 @@
           },
           "type": "array",
           "x-statspai-role": "columns",
+          "x-statspai-source": "signature"
+        },
+        "integration": {
+          "default": "exact",
+          "description": "How ATE, ATT and ATU are computed from the curve. ``'exact'`` integrates the polynomial over (0, 1), over ``u < p`` and over ``u >= p``. ``'grid'`` averages the curve over ``u_grid``, with weights ``P(p > u) / E[p]`` and ``P(p <= u) / E[1 - p]`` for the last two: the ``effects`` of Stata ``mtefe``. The grid then defaults to 0.01, 0.02, ..., 0.99, as there, and should cover (0, 1) evenly.",
+          "enum": [
+            "exact",
+            "grid"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "poly_degree": {
@@ -40873,9 +40901,10 @@
         },
         "vce": {
           "default": "robust",
-          "description": "Covariance of the group regressions. ``'robust'`` is HC1 (Stata ``vce(robust)``); ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. Not available with ``reference='pooled'``.",
+          "description": "Covariance of the group regressions. ``'robust'`` is HC1, each regression with its own factor ``n / (n - k)`` (Stata ``vce(robust)`` without a pooled model). ``'suest'`` is the same sandwich with the one factor ``N / (N - 1)``, ``N`` all observations, for every regression: Stata's ``oaxaca, omega vce(robust)`` and its ``suest`` option, which combine the regressions with ``suest``. ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. ``'analytic'`` is not available with ``reference='pooled'``.",
           "enum": [
             "robust",
+            "suest",
             "analytic"
           ],
           "type": "string"
@@ -62955,10 +62984,11 @@
           "type": "string"
         },
         "fluctuation": {
-          "description": "'single' (default for ATE): one clever covariate. 'per_arm' (R tmle's submodel; default and required for EY1 / EY0 / RR / OR): one per arm, fills result.detail (except for ATT / ATC).",
+          "description": "'single' (default for ATE): one clever covariate. 'per_arm' (R tmle's submodel; default and required for EY1 / EY0 / RR / OR): one per arm, fills result.detail (except for ATT / ATC). 'universal' (ATT / ATC only): R tmle's one-step path for these two.",
           "enum": [
             "single",
-            "per_arm"
+            "per_arm",
+            "universal"
           ],
           "type": "string"
         },
@@ -66999,6 +67029,15 @@
           "description": "Cluster variable for standard errors. Defaults to *group* (unit-level clustering).",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "cohort_weighting": {
+          "default": "cohort",
+          "description": "Weights of the cohort ATTs in the headline: 'cohort' (cohort size) or 'treated' (treated observations, the simple ATT of R emfx and Stata jwdid)",
+          "enum": [
+            "cohort",
+            "treated"
+          ],
+          "type": "string"
         },
         "controls": {
           "description": "Time-varying covariates to include.",

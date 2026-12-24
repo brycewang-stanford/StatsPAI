@@ -1711,13 +1711,31 @@ def _numerical_oim_cov(
     removes the O(h^2) term and divides the rounding by 100: the same
     standard error then agrees with Stata to 6e-10.
 
+    The rounding is absolute, so it weighs on a direction in which the
+    likelihood is nearly flat (the log of a variance that is close to zero:
+    curvature 0.016, and 2e-6 of its standard error). Such directions, with a
+    curvature below one, are differenced again with a step up to ten times
+    larger.
+
     Returns ``None`` when the Hessian is not positive definite.
     """
-    H = (
-        4.0 * _numerical_hessian(nll, theta, step=step)
-        - _numerical_hessian(nll, theta, step=2.0 * step)
-    ) / 3.0
+
+    def extrapolated(f: Any, x: np.ndarray) -> np.ndarray:
+        return (
+            np.asarray(
+                4.0 * _numerical_hessian(f, x, step=step)
+                - _numerical_hessian(f, x, step=2.0 * step)
+            )
+            / 3.0
+        )
+
+    H = extrapolated(nll, theta)
     k = H.shape[0]
+    d = np.diag(H)
+    if np.all(d > 0) and np.any(d < 1.0):
+        s = np.clip(1.0 / np.sqrt(d), 1.0, 10.0)
+        H = extrapolated(lambda z: nll(z * s), np.asarray(theta) / s)
+        H = H / np.outer(s, s)
     try:
         L = np.linalg.cholesky(H)
     except np.linalg.LinAlgError:

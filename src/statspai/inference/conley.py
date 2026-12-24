@@ -418,8 +418,9 @@ def conley(
         unit. Requires ``time``.
     time_kernel : str, default ``"bartlett"``
         Time kernel: ``"bartlett"`` (``1 - |dt| / (lag_cutoff + 1)``, the
-        Newey-West convention, matching ``acreg``'s ``hac bartlett``) or
-        ``"uniform"`` (indicator, matching ``acreg`` without ``hac``).
+        Newey-West convention, matching ``acreg``'s ``hac``) or
+        ``"uniform"`` (indicator). ``acreg``'s option ``bartlett`` is the
+        kernel in distance, here ``kernel="bartlett"``.
     unit : str, optional
         Column name identifying the panel unit. Enables panel de-duplication:
         the spatial neighbour search runs on the distinct unit coordinates

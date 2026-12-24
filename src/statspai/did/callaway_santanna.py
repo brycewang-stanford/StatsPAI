@@ -2611,7 +2611,7 @@ def _dr_imp_att(
             stacklevel=2,
         )
         return _dr_att(dy, d, x, pscore_trim, w)
-    pscore = np.clip(pscore, 1e-6, 1 - 1e-6)
+    pscore = np.minimum(pscore, 1 - 1e-6)
     keep = _pscore_trim_mask(pscore, d, pscore_trim)
     _TRIM_TALLY.record(keep, d)
 
@@ -2966,7 +2966,7 @@ def _pscore_trim_mask(
     control arm. Trimming bounds that leverage.
 
     ``trim=1.0`` disables control trimming (nothing is ``>= 1.0`` after the
-    ``1 − 1e-6`` clip in :func:`_estimate_pscore`).
+    ``1 − 1e-6`` cap in :func:`_estimate_pscore`).
     """
     keep = np.ones_like(pscore, dtype=float)
     is_control = d == 0
@@ -3101,7 +3101,10 @@ def _estimate_pscore(
         )
 
     _TRIM_TALLY.record_fit(pscore)
-    return np.clip(pscore, 1e-6, 1 - 1e-6)
+    # Capped from above only: a comparison unit with p(X) near zero keeps its
+    # near-zero odds. Raising it to 1e-6 gave far-away units weight and moved
+    # the ATT by up to 1e-4 (relative) from R DRDID and Stata drdid.
+    return np.minimum(pscore, 1 - 1e-6)
 
 
 def _estimate_outcome_reg(

@@ -33,11 +33,15 @@ cfa <- "f1 =~ a1 + a2 + a3\n f2 =~ b1 + b2 + b3"
 full <- paste0(cfa, "\n f2 ~ f1 + x\n f1 ~ x")
 path <- "a1 ~ x\n y ~ a1 + x"
 run <- function(m, ..., keep = TRUE) {
-  # nlminb calls a fit that cannot improve at this tolerance "false
-  # convergence"; judge it by its gradient instead
-  fit <- sem(m, d, ..., optim.force.converged = TRUE,
-             control = list(rel.tol = 1e-13, iter.max = 5000, eval.max = 5000))
-  stopifnot(max(abs(lavInspect(fit, "optim")$dx)) < 1e-6)
+  # nlminb, the default, stops up to 6e-6 short even at rel.tol = 1e-13;
+  # BFGS down to rounding does not. It must reach at least nlminb's
+  # likelihood and have a zero gradient (lavaan may call it unconverged).
+  first <- sem(m, d, ..., optim.force.converged = TRUE)
+  fit <- sem(m, d, ..., optim.method = "BFGS", optim.force.converged = TRUE,
+             control = list(reltol = 1e-18, maxit = 10000L))
+  dx <- lavInspect(fit, "optim")$dx
+  stopifnot(length(dx) > 0, max(abs(dx)) < 1e-7,
+            logLik(fit) >= logLik(first) - 1e-8)
   p <- parameterEstimates(fit, standardized = TRUE)
   cols <- intersect(c("lhs", "op", "rhs", "group", "est", "se", "std.all"), names(p))
   f <- fitMeasures(fit)

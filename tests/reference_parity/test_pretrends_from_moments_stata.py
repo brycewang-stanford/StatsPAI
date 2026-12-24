@@ -92,8 +92,9 @@ STATA_LR = 0.9993897914703789
 # pretrends power 0.5, numpre(3) b(beta) v(sigma)
 STATA_SLOPE_50 = 0.0744020441858424
 
-# The power is a numerically integrated probability on both sides.
-RTOL_INTEGRATED = 1e-3
+# Stata's plugin integrates by randomised quasi Monte Carlo. Without it Stata
+# gives our power to 1e-7: test_pretrends_tight_parity.py.
+RTOL_INTEGRATED = 3e-4
 
 
 def _quiet(fn, *args, **kwargs):

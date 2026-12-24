@@ -386,6 +386,27 @@ fixed. None of these has a switch to the old number unless one is named.
   variance-gamma laws were up to 3e-4 off next to a kink of the density.
 - `sp.causal_impact(n_seasons=)` fits the seasonal component. It was ignored
   with a warning.
+- `sp.callaway_santanna` and panel `sp.drdid` raised every propensity score to
+  at least 1e-6. Comparison units far from the treated then got weight they
+  should not have, and the ATT moved by up to 1.2e-4 of itself (LaLonde with
+  the CPS controls). Scores near zero are kept, as in R `DRDID` and Stata
+  `drdid`.
+- `sp.feglm` for logit and probit stopped early, and its covariance came from
+  the step before the last. It ends with Newton steps: probit coefficients
+  move by up to 1.1e-6 and standard errors by up to 4.4e-6.
+  `sp.fast.fepois(tol=)` defaults to 1e-10 instead of 1e-8.
+- `sp.meglm`, `sp.meologit` and `sp.icc` with a variance near zero: standard
+  errors move by up to 4e-6 and agree with Stata to 1.7e-7.
+- `sp.arima` ends with Newton steps. Estimates move by up to 2e-6 standard
+  errors.
+- `sp.loo`: the Monte Carlo standard error of `elpd` follows the lognormal
+  approximation of R `loo` (equal to 1e-11). The delta method used before
+  differs by up to 6e-4.
+- **Stored numbers are no longer rounded.** The balance tables of `sp.match`
+  and `sp.ebalance`, `sp.diagnose_result`, the pre-trend test of
+  `sp.event_study`, `r_squared` of `sp.did_2x2` and `sp.ddd`, the benchmark
+  table of `sp.sensemakr`, `sp.deepiv` and the weight summaries of `sp.synth`
+  kept 2 to 6 decimals. Printed tables look as before.
 
 **P-values and limits follow the distribution the other programs use.**
 Estimates and standard errors in this list do not change. Interval evidence
@@ -473,6 +494,15 @@ where the other program prints none or ours is a random draw.
     `sp.rolling(time=, id=)`, `sp.kdensity` with the `raised_cosine` and
     `parzen` kernels, Theil's U in `sp.forecast_accuracy`,
     `FactorResult.scores(method="bartlett")`, `PanelVARResult.irf(kind=)`.
+  - Added last: `sp.sdid(covariate_method="optimized_standardized")` (the
+    default of Stata `sdid`, which z-scores the covariates),
+    `sp.wooldridge_did(cohort_weighting="treated")` (the simple ATT of R
+    `emfx` and Stata `jwdid`), `sp.tmle(fluctuation="universal")` (R `tmle`
+    for ATT and ATC), `sp.mte(integration="grid")` (Stata `mtefe`),
+    `sp.distributional_te(quantile_rule="order_statistic")`,
+    `sp.attrition_bounds(se_method="mixture")`, `sp.oaxaca(vce="suest")`
+    (Stata), `sp.lpoly(bandwidth="dpill")` (R `KernSmooth`) and
+    `sp.mswitch(initial="free")` (R `MSwM`).
 - `scripts/parity_residuals/` explains every comparison with R or Stata that is
   looser than 1e-6: it agrees after all, an argument gives the other
   definition, or the reference stops early or rounds. Each entry names the test

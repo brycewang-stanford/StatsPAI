@@ -21,16 +21,15 @@ Tolerances
 ----------
 * 1e-9 relative for closed-form quantities (test statistics, rolling
   coefficients, forecasts given coefficients).
-* ARIMA: 1e-6 on the log-likelihood and 2e-4 on coefficients and
-  forecasts against R (plus 1e-5 absolute on forecasts, which pass through
-  zero). Both sides maximise the same likelihood with their own optimiser;
-  R was run with ``reltol = 1e-14``.
-* Stata 18 (``arima``, ``estat sbknown``, ``estat sbcusum, ols``,
-  ``vargranger``): 1e-7 on the log-likelihoods and the stability
-  statistics, 2e-6 on the Granger statistics, which Stata prints to eight
-  digits, and on the rescaled series, which ``generate`` stored in single
-  precision; 3e-4 on ARIMA coefficients, where Stata's optimiser stops
-  1e-4 from R's.
+* ARIMA: 1e-6 on the log-likelihood and 4e-5 on coefficients and
+  forecasts against R, 2e-4 against Stata. R's ``Arima`` gives the level of
+  a differenced series a prior of variance 1e6 sigma2, and the Stata numbers
+  come from data read in single precision. Without the prior, and in double
+  precision, both agree with ours to 1e-6
+  (``test_ts_spatial_tight_parity.py``).
+* Stata 18 (``estat sbknown``, ``estat sbcusum, ols``, ``vargranger``): 1e-7
+  on the stability statistics, 2e-6 on the Granger statistics, which Stata
+  prints to eight digits.
 * VECM against ``vars::vec2var``: 1e-7. ``ca.jo`` solves the same
   eigenproblem by a different factorisation.
 """
@@ -109,30 +108,30 @@ def test_arima_matches_r_exact_ml(R, d, key, col, order, trend, names, method):
     close(fit.bic, ref["bic"], rtol=1e-6)
     close(fit.aicc, ref["aicc"], rtol=1e-6)
     for ours, theirs in names.items():
-        close(fit.params[ours], ref["coef"][theirs], rtol=2e-4)
-    close(fit.params["sigma2"], ref["sigma2_ml"], rtol=2e-4)
+        close(fit.params[ours], ref["coef"][theirs], rtol=1e-5)
+    close(fit.params["sigma2"], ref["sigma2_ml"], rtol=2e-5)
     # forecasts inherit the coefficients' tolerance; some are near zero
-    close(fit.forecast(4)["forecast"].to_numpy(), ref["forecast"], rtol=2e-4, atol=1e-5)
+    close(fit.forecast(4)["forecast"].to_numpy(), ref["forecast"], rtol=4e-5, atol=1e-6)
 
 
 @pytest.mark.parametrize("method", ["statespace", "innovations_mle"])
 def test_arima_matches_stata(d, method):
     """Stata's ``arima`` differences the series and keeps a constant unless
-    told not to; its optimiser stops near 1e-4 of R's maximiser."""
+    told not to. These numbers come from single-precision data."""
     fit = _quiet(sp.arima, d["gdp"], order=(1, 1, 0), method=method)
     close(fit.log_likelihood, STATA["arima_110"]["ll"], rtol=1e-7)
-    close(fit.params["ar.L1"], STATA["arima_110"]["ar"], rtol=3e-4)
-    close(fit.params["sigma2"], STATA["arima_110"]["sigma2"], rtol=3e-4)
+    close(fit.params["ar.L1"], STATA["arima_110"]["ar"], rtol=2e-4)
+    close(fit.params["sigma2"], STATA["arima_110"]["sigma2"], rtol=2e-4)
     drift = _quiet(sp.arima, d["gdp"], order=(1, 1, 0), trend="c", method=method)
     close(drift.log_likelihood, STATA["arima_110_cons"]["ll"], rtol=1e-7)
-    close(drift.params["ar.L1"], STATA["arima_110_cons"]["ar"], rtol=3e-4)
-    close(drift.params["drift"], STATA["arima_110_cons"]["cons"], rtol=3e-4)
+    close(drift.params["ar.L1"], STATA["arima_110_cons"]["ar"], rtol=2e-4)
+    close(drift.params["drift"], STATA["arima_110_cons"]["cons"], rtol=2e-4)
     twice = _quiet(sp.arima, d["gdp"], order=(0, 2, 1), method=method)
     close(twice.log_likelihood, STATA["arima_021"]["ll"], rtol=1e-7)
-    close(twice.params["ma.L1"], STATA["arima_021"]["ma"], rtol=3e-4)
+    close(twice.params["ma.L1"], STATA["arima_021"]["ma"], rtol=2e-4)
     small = _quiet(sp.arima, d["gdp"] / 1000, order=(1, 1, 0), method=method)
     close(small.log_likelihood, STATA["arima_110_thousandth"]["ll"], rtol=2e-6)
-    close(small.params["ar.L1"], STATA["arima_110_thousandth"]["ar"], rtol=3e-4)
+    close(small.params["ar.L1"], STATA["arima_110_thousandth"]["ar"], rtol=2e-4)
 
 
 def test_arima_likelihood_at_a_near_unit_root_and_with_seasonal_terms(R, d):
@@ -153,7 +152,7 @@ def test_arima_does_not_depend_on_the_unit_of_measurement(R, d, scale, method):
     starts it, the AR coefficient of this series is 0.51 in the units
     given, 0.56 in thousands and 0.14 in thousandths."""
     fit = _quiet(sp.arima, d["gdp"] * scale, order=(1, 1, 0), method=method)
-    close(fit.params["ar.L1"], R["arima"]["gdp_110"]["coef"]["ar1"], rtol=2e-4)
+    close(fit.params["ar.L1"], R["arima"]["gdp_110"]["coef"]["ar1"], rtol=2e-6)
     n_used = len(d) - 1
     close(
         fit.log_likelihood + n_used * np.log(scale),
@@ -164,8 +163,8 @@ def test_arima_does_not_depend_on_the_unit_of_measurement(R, d, scale, method):
         sp.arima, d["gdp"] * scale, order=(1, 1, 0), trend="c", method=method
     )
     ref = R["arima"]["gdp_110_drift"]["coef"]
-    close(drift.params["ar.L1"], ref["ar1"], rtol=5e-4)
-    close(drift.params["drift"] / scale, ref["drift"], rtol=5e-4)
+    close(drift.params["ar.L1"], ref["ar1"], rtol=2e-6)
+    close(drift.params["drift"] / scale, ref["drift"], rtol=2e-6)
 
 
 def test_arima_r_itself_is_scale_free(R):

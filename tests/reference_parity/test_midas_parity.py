@@ -44,6 +44,25 @@ def _data() -> pd.DataFrame:
     return sp.midas_lags(x, m=3, lags=12).assign(y=y)
 
 
+# coefficients and standard errors printed by the R calls below, by the number
+# of weight parameters
+REF = {
+    2: (
+        [0.990269937592001, 2.030309393446877, 0.348274947031118, -0.053669255481980],
+        [
+            0.0377280562549413,
+            0.0643370067262412,
+            0.0768041705006943,
+            0.00864022035598832,
+        ],
+    ),
+    1: (
+        [0.986207680936114, 2.164067106543596, -0.171119610967642],
+        [0.0445014391234172, 0.0785030638026340, 0.0137896904850328],
+    ),
+}
+
+
 def test_midas_nealmon_matches_midasr():
     # R: coef(f2) 0.990269937592001 2.030309393446877 0.348274947031118
     #    -0.053669255481980; sqrt(diag(vcov(f2))) 0.0377280562549413
@@ -52,15 +71,10 @@ def test_midas_nealmon_matches_midasr():
     d = _data()
     f = sp.midas(d, "y", [c for c in d.columns if c.startswith("x_")], n_theta=2)
     assert f.n_obs == 197
-    ref = [0.990269937592001, 2.030309393446877, 0.348274947031118, -0.053669255481980]
-    np.testing.assert_allclose(f.params.to_numpy(), ref, rtol=2e-5)
-    se = [
-        0.0377280562549413,
-        0.0643370067262412,
-        0.0768041705006943,
-        0.00864022035598832,
-    ]
-    np.testing.assert_allclose(f.std_errors.to_numpy(), se, rtol=1e-4)
+    # nls stops there; test_reference_stopping_points.py takes it to the end
+    ref, se = REF[2]
+    np.testing.assert_allclose(f.params.to_numpy(), ref, rtol=1e-5)
+    np.testing.assert_allclose(f.std_errors.to_numpy(), se, rtol=5e-6)
     assert f.ssr == pytest.approx(53.9707252865566, rel=1e-11)
     assert f.ssr <= 53.9707252865566
     assert list(f.params.index) == ["(Intercept)", "x", "x:theta1", "x:theta2"]
@@ -73,16 +87,9 @@ def test_midas_nealmon_one_parameter_matches_midasr():
     #    0.0137896904850328; SSR 75.3720169892499
     d = _data()
     f = sp.midas(d, "y", [c for c in d.columns if c.startswith("x_")], n_theta=1)
-    np.testing.assert_allclose(
-        f.params.to_numpy(),
-        [0.986207680936114, 2.164067106543596, -0.171119610967642],
-        rtol=1e-5,
-    )
-    np.testing.assert_allclose(
-        f.std_errors.to_numpy(),
-        [0.0445014391234172, 0.0785030638026340, 0.0137896904850328],
-        rtol=1e-4,
-    )
+    ref, se = REF[1]
+    np.testing.assert_allclose(f.params.to_numpy(), ref, rtol=5e-6)
+    np.testing.assert_allclose(f.std_errors.to_numpy(), se, rtol=5e-6)
     assert f.ssr == pytest.approx(75.3720169892499, rel=1e-10)
     assert f.ssr <= 75.3720169892499
 

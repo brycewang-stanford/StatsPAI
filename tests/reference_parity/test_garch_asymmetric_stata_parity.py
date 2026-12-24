@@ -17,7 +17,8 @@ Tolerances are the distance from the maximum at which Stata's search stops:
 coefficients 5e-5 absolute (5e-6 for the models without a kink), OPG standard
 errors 3e-4 relative, log-likelihood 1e-8 relative.
 ``test_garch_stata_gap_parity.py`` shows for every model that Newton steps
-lead from Stata's numbers to ours. The pre-sample conventions were
+lead from Stata's numbers to ours and that Stata's standard errors are those of
+exact scores at the point where it stopped. The pre-sample conventions were
 identified by evaluating our likelihood at Stata's estimates
 (``test_same_objective_at_statas_estimates``).
 """

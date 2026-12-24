@@ -249,7 +249,8 @@ def test_auc_unweighted_matches_and_weighted_is_mann_whitney(df, ps, ref):
     roc = sp.roc_curve(t, ps, weights=w)
     assert roc.auc == pytest.approx(brute, rel=1e-12)
     assert np.isnan(roc.auc_se)
-    # halfmoon's weighted value: same to three decimals, not to parity
+    # halfmoon's weighted value: its trapezoids take vertical steps backwards
+    # (reproduced in test_w5_causes_parity.py)
     assert roc.auc == pytest.approx(ref["auc"]["w"], abs=2e-3)
     assert sp.auc(t, ps, weights=np.ones(len(t))) == pytest.approx(sp.auc(t, ps))
 

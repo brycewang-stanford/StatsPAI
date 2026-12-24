@@ -106,7 +106,8 @@ def test_margins_match_streg(data, frail, fits, model, predict) -> None:
         # likelihood written in scipy is 2e-5 at its estimates, 1e-10 at ours
         rel = 1e-7 if model.startswith("interval") else 2e-8
         assert got == pytest.approx(est, rel=rel), (what, term)
-        # 5e-6: Stata's numerical derivatives, see the module docstring
+        # 5e-6: Stata's numerical derivatives; ours is the delta method to
+        # 2e-7 (test_w5_causes_parity.py)
         assert row["se"] == pytest.approx(se, rel=5e-6), (what, term)
 
 

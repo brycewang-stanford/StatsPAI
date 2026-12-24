@@ -521,7 +521,7 @@ def bayes_mixlogit(
         "base": str(c.state["base"]),
         "components": "dp" if dp else cap,
         "random_dist": {v: DISTRIBUTIONS[k] for v, k in zip(random, dist)},
-        "prior_share": dict(zip(random, share.round(4).tolist())),
+        "prior_share": dict(zip(random, share.tolist())),
     }
     res: BayesMixlogitResult = assemble(
         BayesMixlogitResult,

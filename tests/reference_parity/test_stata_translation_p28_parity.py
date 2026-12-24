@@ -344,9 +344,10 @@ def test_xtreg_pa_lines_equal_stata(line, key):
     fit = sp.stata("xtset id t\n" + line, data=pd.read_csv(FIX / "panel_hac_data.csv"))
     for name, term in (("x", "x"), ("x2", "x2"), ("Intercept", "_cons")):
         se = P28[f"{key}_{term}_se"]
-        # Stata stops at its default tolerance(1e-6): 1e-5 of a standard error
+        # Stata stops at its default tolerance(1e-6); at tolerance(1e-14) it
+        # agrees to 1e-7 (test_w5_causes_parity.py)
         assert abs(fit.params[name] - P28[f"{key}_{term}"]) <= 1e-5 * se, name
-        assert fit.std_errors[name] == pytest.approx(se, rel=1e-5), name
+        assert fit.std_errors[name] == pytest.approx(se, rel=2e-6), name
 
 
 # ----------------------------------------------------- stintreg and streg

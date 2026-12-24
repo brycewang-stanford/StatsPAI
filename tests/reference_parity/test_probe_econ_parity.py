@@ -285,8 +285,8 @@ def test_event_study_pretrend_is_labelled_as_the_f_test_it_is(castle):
         window=(-4, 4),
     )
     pt = r.model_info["pretrend_test"]
-    assert pt["statistic"] == pytest.approx(R[("es_pretrend", "s", "F")], abs=2e-4)
-    assert pt["pvalue"] == pytest.approx(R[("es_pretrend", "s", "p")], abs=2e-4)
+    assert pt["statistic"] == pytest.approx(R[("es_pretrend", "s", "F")], rel=1e-9)
+    assert pt["pvalue"] == pytest.approx(R[("es_pretrend", "s", "p")], rel=1e-9)
     assert (pt["df"], pt["df_denom"]) == (3, 49)
     text = str(r.summary())
     assert "Pre-trend Test: F(3, 49)" in text
@@ -541,7 +541,9 @@ def test_oaxaca_unexplained_se_pooled_reference(card):
     Stata scales all three regressions by N/(N - 1) (``suest``), StatsPAI
     each by its own HC1 factor n/(n - k). The explained part isolates
     that: its SE ratio is exactly sqrt((N - 1)/(N - k)). The unexplained
-    SE mixes the three factors, so it is held to 0.5%.
+    SE mixes the three factors, so it is held to 0.5%; ``vce='suest'``
+    takes Stata's factor and gives its SEs to 1e-10
+    (``test_w5_causes_parity.py::test_oaxaca_suest_equals_stata``).
     """
     o = _oaxaca(card, "pooled").overall
     n, k = len(card), len(OAX_X) + 1

@@ -1,0 +1,227 @@
+[
+ {
+  "functions": [
+   "betareg"
+  ],
+  "topic": "vce(oim | robust | cluster)",
+  "kind": "within",
+  "worst": 1.5e-08,
+  "reason": "Stata's default stopping rule left 4.6e-5; at tolerance(1e-14) nrtolerance(1e-14) it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_vce_grid_meets_stata_run_to_convergence"
+ },
+ {
+  "functions": [
+   "truncreg"
+  ],
+  "topic": "vce(oim | robust | cluster)",
+  "kind": "within",
+  "worst": 4.6e-07,
+  "reason": "Stata's default stopping rule left 1.7e-6; at nrtolerance(1e-14) it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_vce_grid_meets_stata_run_to_convergence"
+ },
+ {
+  "functions": [
+   "zinb"
+  ],
+  "topic": "vce(oim | robust | cluster)",
+  "kind": "within",
+  "worst": 1e-11,
+  "reason": "Stata's default stopping rule left 1.4e-5 on ln alpha; at nrtolerance(1e-14) it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_vce_grid_meets_stata_run_to_convergence"
+ },
+ {
+  "functions": [
+   "glm"
+  ],
+  "topic": "link(log), gaussian family",
+  "kind": "within",
+  "worst": 1.6e-09,
+  "reason": "Stata's default stopping rule left 1e-5 on an intercept of -0.0098; at nrtolerance(1e-14) it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_vce_grid_meets_stata_run_to_convergence"
+ },
+ {
+  "functions": [
+   "xtgee"
+  ],
+  "topic": "xtreg, pa lines of sp.stata",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata's default tolerance(1e-6) left 1e-5 of a standard error; at tolerance(1e-14) it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_xtreg_pa_meets_stata_run_to_convergence"
+ },
+ {
+  "functions": [
+   "tnbreg"
+  ],
+  "topic": "dispersion(constant)",
+  "kind": "within",
+  "worst": 1e-07,
+  "reason": "Stata's default stopping rule left 3.1e-6 on an intercept of -0.011; at nrtolerance(1e-14) it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_tnbreg_constant_meets_stata_run_to_convergence"
+ },
+ {
+  "functions": [
+   "nls"
+  ],
+  "topic": "vce(opg)",
+  "kind": "within",
+  "worst": 1e-08,
+  "reason": "mlexp differentiates numerically and two parameters nearly cancel; given derivative() for each parameter it agrees.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_nls_opg_meets_mlexp_with_derivatives"
+ },
+ {
+  "functions": [
+   "heckman"
+  ],
+  "topic": "twostep standard errors",
+  "kind": "reference_numerics",
+  "worst": 2.5e-06,
+  "reason": "heckman, twostep takes the first-step variance from a probit stopped at the default tolerance and refuses nrtolerance(). The two-step formula gives Stata's standard errors to 1e-8 with Stata's own first-step matrix and ours with the converged one, which Stata's probit returns at nrtolerance(1e-14).",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_heckman_twostep_gap_is_the_variance_of_statas_probit"
+ },
+ {
+  "functions": [
+   "mixed"
+  ],
+  "topic": "crossed random effects",
+  "kind": "reference_numerics",
+  "worst": 8.1e-06,
+  "reason": "Stata stops short: with the likelihood written on the full covariance matrix the score is zero at our variances, one Newton step from Stata's lands on ours to 2e-8, and lmer agrees with ours to 6e-8.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_crossed_mixed_estimates_solve_the_score; tests/reference_parity/test_scope_multilevel_parity.py::test_mixed_matches_lmer"
+ },
+ {
+  "functions": [
+   "stintreg"
+  ],
+  "topic": "ancillary()",
+  "kind": "reference_numerics",
+  "worst": 1.9e-06,
+  "reason": "Newton steps on exact derivatives from Stata's estimates land on ours to 1e-8. The gap is 1.4e-6 standard errors on a coefficient of 0.025.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_stintreg_ancillary_is_the_maximum"
+ },
+ {
+  "functions": [
+   "survreg",
+   "stintreg",
+   "margins"
+  ],
+  "topic": "margins after survival models, standard errors",
+  "kind": "reference_numerics",
+  "worst": 4.7e-06,
+  "reason": "Stata differentiates the margin numerically. Estimates agree to 1e-7, and differentiating them by Richardson extrapolation gives our standard errors to 2e-7.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_survival_margins_se_is_the_delta_method"
+ },
+ {
+  "functions": [
+   "arima"
+  ],
+  "topic": "vce(oim | opg | robust)",
+  "kind": "reference_numerics",
+  "worst": 1.2e-06,
+  "reason": "Coefficients agree to 6e-7 relative. The likelihood rewritten with exact derivatives has its maximum at our estimates (1e-7 standard errors) and gives our OIM, OPG and robust variances to 3e-7; the 1.2e-6 is on Stata's robust standard errors.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_arima_estimates_and_every_variance_from_exact_derivatives"
+ },
+ {
+  "functions": [
+   "mle"
+  ],
+  "topic": "box bounds that do not bind",
+  "kind": "reference_numerics",
+  "worst": 1.1e-06,
+  "reason": "bbmle stops at optim's tolerance; Newton steps on exact derivatives from its estimates land on ours to 1e-7.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_mle_is_the_maximum_bbmle_stops_short_of"
+ },
+ {
+  "functions": [
+   "varma"
+  ],
+  "topic": "conditional likelihood, startup='recursive'",
+  "kind": "reference_numerics",
+  "worst": 7.2e-05,
+  "reason": "MTS stops its nlminb search early. The likelihood it climbs is reproduced to 1e-9, Newton steps on it from the MTS estimates land on ours to 1e-6 standard errors, and its forecasts, psi weights and autocovariances are the common formulas at its own estimates.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_varma_is_the_maximum_of_the_likelihood_MTS_climbs; tests/reference_parity/test_w5_causes_parity.py::test_varma_forecast_formulas_at_the_estimates_of_MTS"
+ },
+ {
+  "functions": [
+   "auc",
+   "roc_curve"
+  ],
+  "topic": "halfmoon::check_model_auc",
+  "kind": "reference_numerics",
+  "worst": 0.0011,
+  "reason": "halfmoon sorts the curve by the false positive rate alone, so the points of a vertical step run downwards and the trapezoids use the wrong end. Imitating that order gives its numbers to 1e-10; with ties ordered by sensitivity the area is ours, wilcox.test's and pROC's.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_halfmoon_auc_runs_vertical_steps_backwards"
+ },
+ {
+  "functions": [
+   "oaxaca"
+  ],
+  "topic": "robust standard errors of Stata's oaxaca",
+  "kind": "convention",
+  "worst": 0.0034,
+  "reason": "Stata's oaxaca takes the joint covariance from suest, which scales every regression by N/(N-1); the default uses each regression's own HC1 factor. With vce='suest' overall and detailed standard errors agree to 1e-10.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_oaxaca_suest_equals_stata",
+  "switch": "vce='suest'"
+ },
+ {
+  "functions": [
+   "lpoly"
+  ],
+  "topic": "dpill",
+  "kind": "convention",
+  "worst": 0.013,
+  "reason": "KernSmooth cuts the pilot kernels at four bandwidths. With bandwidth='dpill' the selected bandwidth agrees to 1e-6.",
+  "evidence": "tests/reference_parity/test_w5_causes_parity.py::test_lpoly_dpill_is_kernsmooth",
+  "switch": "bandwidth='dpill'"
+ },
+ {
+  "functions": [
+   "mde"
+  ],
+  "topic": "rct",
+  "kind": "within",
+  "worst": 1e-12,
+  "reason": "The former base-R reference left out the tail in the wrong direction; with both tails counted the effects agree.",
+  "evidence": "tests/reference_parity/test_power_extra_parity.py::test_mde_rct_matches_closed_form"
+ },
+ {
+  "functions": [
+   "event_study"
+  ],
+  "topic": "joint pre-trend test",
+  "kind": "within",
+  "worst": 1e-09,
+  "reason": "The statistic and p-value were rounded to four decimals in model_info; unrounded they are fixest's.",
+  "evidence": "tests/reference_parity/test_probe_econ_parity.py::test_event_study_pretrend_is_labelled_as_the_f_test_it_is"
+ },
+ {
+  "functions": [
+   "dwtest"
+  ],
+  "topic": "fifteen terms of Pan's algorithm",
+  "kind": "reference_numerics",
+  "worst": 0.00035,
+  "reason": "R's default evaluates the null distribution with 15 terms; run to convergence, and against Imhof's integral, the exact p-value is ours.",
+  "evidence": "tests/reference_parity/test_regdiag_parity.py::test_dwtest_exact_matches_converged_pan_and_imhof"
+ },
+ {
+  "functions": [
+   "choo_siow"
+  ],
+  "topic": "cupid's L-BFGS row",
+  "kind": "reference_numerics",
+  "worst": 0.00016,
+  "reason": "scikit-learn's L-BFGS stops with the moment conditions still open (above 1e-7 of the couples, ours below 1e-12), and with the Newton solver the package agrees to 1e-9.",
+  "evidence": "tests/reference_parity/test_choo_siow_cupid_parity.py::test_cupid_lbfgs_row_differs_only_by_its_stopping_rule; tests/reference_parity/test_choo_siow_cupid_parity.py::test_beta_and_covariance_match_cupid_newton"
+ },
+ {
+  "functions": [
+   "rifreg"
+  ],
+  "topic": "Gini in the rifreg package",
+  "kind": "reference_numerics",
+  "worst": 5.9e-05,
+  "reason": "rifreg integrates a piecewise-linear Lorenz curve with stats::integrate. With the exact integral in its place the package returns our coefficients to 1e-9.",
+  "evidence": "tests/reference_parity/test_decomp_R_parity.py::test_rifreg_gini_equals_rifreg_when_its_integral_is_exact"
+ }
+]

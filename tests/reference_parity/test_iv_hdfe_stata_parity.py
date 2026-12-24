@@ -248,8 +248,8 @@ def test_absorbed_iv_conley_matches_acreg(panel):
         spatial.std_errors["policy"], ACREG_SPATIAL_SE, rtol=1e-10
     )
 
-    # Spatial + serial: acreg carries a (numerically zero) constant column
-    # through the HAC block, which moves the last few digits only.
+    # Spatial + serial. acreg's ``hac`` is the Bartlett kernel in time, its
+    # ``bartlett`` the Bartlett kernel in distance.
     spacetime = sp.conley(
         res,
         panel,
@@ -257,13 +257,14 @@ def test_absorbed_iv_conley_matches_acreg(panel):
         lon="lon",
         dist_cutoff=500,
         distance="planar",
+        kernel="bartlett",
         time="ym",
         lag_cutoff=3,
         unit="county",
         time_kernel="bartlett",
     )
     np.testing.assert_allclose(
-        spacetime.std_errors["policy"], ACREG_SPATIAL_HAC_SE, rtol=1e-3
+        spacetime.std_errors["policy"], ACREG_SPATIAL_HAC_SE, rtol=1e-10
     )
 
 

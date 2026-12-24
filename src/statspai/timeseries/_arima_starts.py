@@ -25,7 +25,7 @@ Kept apart from ``arima.py`` so that the fitting code stays readable.
 
 from __future__ import annotations
 
-from typing import Dict, List, Sequence
+from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
@@ -169,3 +169,72 @@ def random_starts(
             v[pos] = -coef if prefix.startswith("ma") else coef
         out.append(v)
     return out
+
+
+#: difference steps of :func:`newton_polish`, in standard errors
+_POLISH_STEP = 0.05
+
+
+def newton_polish(
+    loglik: Callable[[np.ndarray], float], x0: np.ndarray, max_iter: int = 4
+) -> Optional[np.ndarray]:
+    """The maximum next to ``x0``, by Newton steps.
+
+    A quasi-Newton search on function values stops 1e-6 standard errors from
+    the maximum, where the likelihood changes by less than its rounding.
+    Here the score is a fourth-order central difference with a step of 0.05
+    standard errors, which resolves it to about 1e-9.
+
+    Returns ``None``, so that the caller keeps ``x0``, unless ``x0`` is within
+    a hundredth of a standard error of an interior maximum.
+    """
+    x = np.asarray(x0, dtype=float).copy()
+    k = x.shape[0]
+    f0 = loglik(x)
+    if k == 0 or not np.isfinite(f0):
+        return None
+    # standard errors one at a time: they only set the difference steps
+    unit = np.empty(k)
+    for j in range(k):
+        h = 1e-3 * max(1.0, abs(float(x[j])))
+        for _ in range(3):
+            e = np.zeros(k)
+            e[j] = h
+            curve = (loglik(x + e) - 2.0 * f0 + loglik(x - e)) / h**2
+            if not (np.isfinite(curve) and curve < 0.0):
+                return None
+            h = _POLISH_STEP / float(np.sqrt(-curve))
+        unit[j] = h
+    E = np.diag(unit)
+    moved = 0.0
+    for _ in range(max_iter):
+        f = loglik(x)
+        up = np.array([loglik(x + e) for e in E])
+        dn = np.array([loglik(x - e) for e in E])
+        up2 = np.array([loglik(x + 2.0 * e) for e in E])
+        dn2 = np.array([loglik(x - 2.0 * e) for e in E])
+        grad = (8.0 * (up - dn) - (up2 - dn2)) / 12.0
+        H = np.diag(up - 2.0 * f + dn)
+        for i in range(k):
+            for j in range(i):
+                H[i, j] = H[j, i] = 0.25 * (
+                    loglik(x + E[i] + E[j])
+                    - loglik(x + E[i] - E[j])
+                    - loglik(x - E[i] + E[j])
+                    + loglik(x - E[i] - E[j])
+                )
+        if not (np.isfinite(grad).all() and np.isfinite(H).all()):
+            return None
+        try:
+            np.linalg.cholesky(-H)
+            step = np.linalg.solve(-H, grad)
+        except np.linalg.LinAlgError:
+            return None
+        size = float(np.sqrt(max(step @ -H @ step, 0.0)))  # in standard errors
+        moved += size
+        if moved > 1e-2:
+            return None
+        x = x + unit * step
+        if size < 1e-9:
+            break
+    return x if loglik(x) >= f0 - 1e-10 * max(1.0, abs(f0)) else None

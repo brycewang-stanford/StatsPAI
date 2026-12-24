@@ -29,6 +29,7 @@ What maps to what.
   the polynomial exactly, ``E[int_0^P MTE] / E[P]``. The test rebuilds
   mtefe's two numbers from our curve and its weights to show that the
   curve is the same, and checks our exact value against fine quadrature.
+  ``integration="grid"`` returns mtefe's three effects.
 * ``e(iv)`` is two-stage least squares with the instruments themselves;
   ``late_2sls`` uses the fitted propensity score as the instrument. They
   are the same number under a linear first stage, which is compared.
@@ -101,7 +102,7 @@ def data():
     return pd.read_csv(FIX / "mte_mtefe.csv", float_precision="round_trip")
 
 
-def _fit(data, case):
+def _fit(data, case, **kw):
     sample, link, k = case.split("_")
     sub = data if sample == "all" else data[data["balanced"] == 1]
     return sp.mte(
@@ -113,6 +114,7 @@ def _fit(data, case):
         propensity_model=LINK[link],
         trim=0.0,
         u_grid=U,
+        **kw,
     )
 
 
@@ -230,9 +232,40 @@ def test_att_and_atu_are_mtefes_given_its_grid_weights(ref, data, case):
     assert res.atu == pytest.approx(
         np.mean(mte_u * (1 - above)) / (1 - p).mean(), rel=1e-5
     )
-    # the two conventions differ by the discretisation only: a few percent
-    assert res.att == pytest.approx(ref[f"{case}_b_effects__att"], rel=0.03)
-    assert res.atu == pytest.approx(ref[f"{case}_b_effects__atut"], rel=0.03)
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_grid_integration_is_mtefes_effects(ref, data, case):
+    """``integration="grid"``: mtefe's own ATE, ATT and ATUT, whose weights
+    are P(p > u) / (99 E[p]) and P(p <= u) / (99 E[1 - p])."""
+    res = _fit(data, case, integration="grid")
+    tol = _tol(case)
+    p = res.extra["p_hat"]
+    share = (p[:, None] > U).mean(axis=0)
+    w_att = [ref[f"{case}_watt_{j}"] for j in range(1, 100)]
+    np.testing.assert_allclose(share / (99 * p.mean()), w_att, rtol=1e-6)
+    names = {"ate": "ate", "att": "att", "atu": "atut"}
+    for ours, theirs in names.items():
+        want = ref[f"{case}_b_effects__{theirs}"]
+        assert getattr(res, ours) == pytest.approx(want, rel=tol), ours
+    # a few percent from the exact integrals
+    exact = _fit(data, case)
+    assert res.att == pytest.approx(exact.att, rel=0.03)
+    assert abs(res.att / exact.att - 1) > 1e-6
+    if case.startswith("bal"):
+        se = [ref[f"{case}_se_effects__{k}"] for k in names.values()]
+        got = [res.ate_se, res.extra["att_se"], res.extra["atu_se"]]
+        np.testing.assert_allclose(got, se, rtol=10 * tol)
+
+
+def test_grid_integration_default_grid_and_bad_value(data):
+    kw = dict(data=data, propensity_model="probit", trim=0.0)
+    res = sp.mte("y", "d", ["z1", "z2"], integration="grid", bootstrap=20, seed=1, **kw)
+    np.testing.assert_allclose(res.mte_curve["u"], U, rtol=1e-12)
+    assert res.ate == pytest.approx(res.mte_curve["mte"].mean(), rel=1e-12)
+    assert res.extra["se_method"] == "bootstrap"
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="integration"):
+        sp.mte("y", "d", ["z1", "z2"], integration="simpson", **kw)
 
 
 @pytest.mark.parametrize("case", ["all_lpm_k2", "bal_lpm_k2"])

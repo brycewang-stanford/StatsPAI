@@ -28,8 +28,11 @@ pack <- function(co, se, r_names, py_names) {
 r_nm <- c("(Intercept)", "x1", "x2")
 py_nm <- c("_cons", "x1", "x2")
 
-pm <- glm(yc ~ x1 + x2, family = poisson, data = df)
-nb <- glm.nb(yc ~ x1 + x2, data = df)
+# at the default epsilon (1e-8) glm's standard errors, read off the weights of
+# the iterate before the last, are 3e-5 from those at the maximum
+ctl <- glm.control(epsilon = 1e-15, maxit = 100)
+pm <- glm(yc ~ x1 + x2, family = poisson, data = df, control = ctl)
+nb <- glm.nb(yc ~ x1 + x2, data = df, control = ctl)
 q50 <- rq(yl ~ x1 + x2, tau = 0.50, data = df)
 q75 <- rq(yl ~ x1 + x2, tau = 0.75, data = df)
 tb <- tobit(yt ~ x1 + x2, left = 0, data = df)

@@ -28,6 +28,8 @@ from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
+#: covariates inside the weight problem: raw, or z-scored as Stata does
+_OPTIMIZED = ("optimized", "optimized_standardized")
 _SE_METHODS = ("placebo", "bootstrap", "jackknife", "noinference")
 
 
@@ -208,16 +210,29 @@ def _cohort_blocks(
     return Y_co[:, :T0], Y_co[:, T0:], Y_tr[:, :T0], Y_tr[:, T0:]
 
 
-def _fit_optimized(Y: np.ndarray, X: np.ndarray, adopt: np.ndarray) -> _Fit:
-    """Block design with covariates in the weight problem (R ``synthdid``)."""
+def _fit_optimized(
+    Y: np.ndarray, X: np.ndarray, adopt: np.ndarray, standardize: bool
+) -> _Fit:
+    """Block design with covariates in the weight problem (R ``synthdid``).
+
+    ``standardize`` z-scores each covariate over the whole panel first, the
+    default of Stata ``sdid``; ``beta`` is returned on the original scale.
+    """
     from .sdid import _sdid_optimized_covariates
 
     never = adopt < 0
     a = int(adopt[~never][0])
     order = np.r_[np.flatnonzero(never), np.flatnonzero(~never)]
+    scale = np.ones(X.shape[-1])
+    if standardize:
+        scale = X.std(axis=(0, 1), ddof=1)
+        # a constant covariate has no z-score and nothing to adjust for
+        scale = np.where(scale > 0, scale, 1.0)
+        X = (X - X.mean(axis=(0, 1))) / scale
     tau, beta, lam, omega, iterations = _sdid_optimized_covariates(
         Y[order], X[order], int(never.sum()), a
     )
+    beta = beta / scale
     weight = float((~never).sum() * (Y.shape[1] - a))
     fit = _Fit(tau, {a: tau}, {a: weight}, {a: omega}, {a: lam}, beta)
     fit.iterations = iterations  # type: ignore[attr-defined]
@@ -235,8 +250,10 @@ def _fit(
     from .sdid import _compute_weights, _estimate_tau
 
     never = adopt < 0
-    if X is not None and covariate_method == "optimized":
-        return _fit_optimized(panel_Y, X, adopt)
+    if X is not None and covariate_method in _OPTIMIZED:
+        return _fit_optimized(
+            panel_Y, X, adopt, covariate_method == "optimized_standardized"
+        )
     Y, beta = _project(panel_Y, X, never) if X is not None else (panel_Y, None)
     T = Y.shape[1]
     tau, weight, omega, lam = {}, {}, {}, {}
@@ -469,28 +486,31 @@ def sdid_from_treatment(
     if covariates:
         if covariate_method is None:
             raise MethodIncompatibility(
-                "sdid: covariates need covariate_method= ('projected' or "
-                "'optimized'). The two give different estimates, and Stata's "
-                "default is 'optimized', so neither is chosen silently.",
+                "sdid: covariates need covariate_method= ('projected', "
+                "'optimized' or 'optimized_standardized'). They give different "
+                "estimates; R synthdid uses 'optimized' and Stata's default is "
+                "'optimized_standardized', so none is chosen silently.",
                 recovery_hint="Pass covariate_method='projected' (a regression "
-                "adjustment, with standard errors) or 'optimized'.",
+                "adjustment, with standard errors), 'optimized' or "
+                "'optimized_standardized'.",
             )
-        if covariate_method not in ("projected", "optimized"):
+        if covariate_method not in ("projected", *_OPTIMIZED):
             raise MethodIncompatibility(
                 f"sdid: covariate_method={covariate_method!r} is not one of "
-                "'projected', 'optimized'.",
-                recovery_hint="Pass covariate_method='projected' or 'optimized'.",
+                "'projected', 'optimized', 'optimized_standardized'.",
+                recovery_hint="Pass covariate_method='projected', 'optimized' "
+                "or 'optimized_standardized'.",
             )
-        if covariate_method == "optimized":
+        if covariate_method in _OPTIMIZED:
             if method != "sdid":
                 raise MethodIncompatibility(
-                    "sdid: covariate_method='optimized' is defined for "
+                    f"sdid: covariate_method={covariate_method!r} is defined for "
                     f"method='sdid', not {method!r}.",
                     recovery_hint="Use covariate_method='projected'.",
                 )
             if se_method != "noinference":
                 raise MethodIncompatibility(
-                    "sdid: covariate_method='optimized' returns the point "
+                    f"sdid: covariate_method={covariate_method!r} returns the point "
                     "estimate only; its resampling standard errors are not "
                     f"implemented (se_method={se_method!r}).",
                     recovery_hint="Pass se_method='noinference', or use "
@@ -504,9 +524,9 @@ def sdid_from_treatment(
 
     panel = _build_panel(data, y, unit, time, treatment, covariates)
     _check_se_method(panel, se_method)
-    if covariate_method == "optimized" and len(set(panel.adopt[panel.adopt >= 0])) > 1:
+    if covariate_method in _OPTIMIZED and len(set(panel.adopt[panel.adopt >= 0])) > 1:
         raise MethodIncompatibility(
-            "sdid: covariate_method='optimized' is implemented for a single "
+            f"sdid: covariate_method={covariate_method!r} is implemented for a single "
             "adoption date.",
             recovery_hint="Use covariate_method='projected' with staggered "
             "adoption.",

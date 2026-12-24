@@ -29,7 +29,7 @@ from scipy.special import loggamma
 
 import statspai as sp
 
-from ._exact_derivs import gradient, hessian
+from ._exact_derivs import gradient, hessian, scores
 
 FIX = Path(__file__).parent / "_fixtures"
 
@@ -176,7 +176,7 @@ def _path(w, x_mean, omega, rho, psi, lags, how, al, ga, be, code, m, signs):
 
 
 def _likelihood(fit, kwargs, y, x, signs, m_held):
-    """``theta -> log-likelihood`` in the order of ``fit.params``."""
+    """``theta -> log-likelihood of each date`` in the order of ``fit.params``."""
     names = list(fit.params.index)
     code = {"garch": 0, "gjr": 1, "egarch": 2}[kwargs.get("model", "garch")]
     how = {"sd": 1, "log": 2}.get(kwargs.get("in_mean"), 0)
@@ -200,7 +200,7 @@ def _likelihood(fit, kwargs, y, x, signs, m_held):
         if m is None:  # the mean squared innovation starts the recursion
             u = w - x_mean
             m = np.mean((u - np.r_[0, rho[0] * u[:-1]] if rho.size else u) ** 2)
-        h, e = _path(
+        args = (
             w,
             x_mean,
             np.asarray(omega, complex) * np.ones(y.size),
@@ -213,20 +213,29 @@ def _likelihood(fit, kwargs, y, x, signs, m_held):
             block("beta["),
             code,
             complex(m),
-            signs,
         )
+        if signs is not None:
+            h, e = _path(*args, signs)
+            return h, e, p
+        own = np.where(w.real < 0, -1.0, 1.0)  # the signs of its own shocks
+        while True:
+            h, e = _path(*args, own)
+            new = np.where(e.real < 0, -1.0, 1.0)
+            if np.array_equal(new, own):
+                break
+            own = new
         return h, e, p
 
-    def loglik(theta):
+    def terms(theta):
         h, e, p = parts(theta)
         if "nu" not in p:
-            return np.sum(-0.5 * (np.log(2 * np.pi * h) + e**2 / h))
+            return -0.5 * (np.log(2 * np.pi * h) + e**2 / h)
         nu = p["nu"]
         c = loggamma((nu + 1) / 2) - loggamma(nu / 2) - np.log(np.pi * (nu - 2)) / 2
         tail = (nu + 1) / 2 * np.log(1 + e**2 / ((nu - 2) * h))
-        return np.sum(c - np.log(h) / 2 - tail)
+        return c - np.log(h) / 2 - tail
 
-    return loglik
+    return terms
 
 
 @pytest.mark.parametrize("family, name", ALL, ids=[m for _, m in ALL])
@@ -242,7 +251,11 @@ def test_gap_is_the_distance_at_which_arch_stopped(family, name):
     # estimates put it (test_presample_value_is_held_fixed_as_in_stata)
     held = float(np.mean(fit.residuals**2)) if "in_mean" in kwargs else None
     theirs = b[fit.params.index].to_numpy(float)
-    f = _likelihood(fit, kwargs, y, x, signs, held)
+    terms = _likelihood(fit, kwargs, y, x, signs, held)
+
+    def f(theta):
+        return np.sum(terms(theta))
+
     assert f(ours).real == pytest.approx(fit.log_likelihood, rel=1e-11)
     H = hessian(f, ours, scale=np.maximum(np.abs(ours), se))
     exact = np.sqrt(np.diag(np.linalg.inv(-H)))
@@ -262,3 +275,60 @@ def test_gap_is_the_distance_at_which_arch_stopped(family, name):
     away = np.max(np.abs(moved - ours) / exact)
     assert away < (1e-6 if kwargs.get("model") == "egarch" else 1e-7)
     assert away < raw / 5 and 5e-6 < raw < 2e-3
+
+
+def _opg_se(terms, theta):
+    G = scores(terms, theta)
+    return np.sqrt(np.diag(np.linalg.inv(G.T @ G)))
+
+
+OPG = [f for f in ALL if f[0] != "opt"]
+
+
+@pytest.mark.parametrize("family, name", OPG, ids=[m for _, m in OPG])
+def test_opg_standard_errors_differ_by_the_point_they_are_taken_at(family, name):
+    """``arch`` reports the outer product of the scores at the point where it
+    stopped. Exact scores there give its standard errors, and exact scores at
+    the maximum give ours."""
+    kwargs, b, _ = _reference(family, name)
+    fit = sp.garch("r", data=DATA[family], vce="opg", **kwargs)
+    order = (ASYM_MODELS if family == "asym" else EXT_MODELS)[name][1]
+    ref = (ASYM if family == "asym" else EXT)[name]
+    y = DATA[family]["r"].to_numpy(float)
+    signs = np.where(fit.residuals < 0, -1.0, 1.0)
+    held = float(np.mean(fit.residuals**2)) if "in_mean" in kwargs else None
+    terms = _likelihood(fit, kwargs, y, np.zeros(y.size), signs, held)
+    names = list(fit.params.index)
+    np.testing.assert_allclose(_opg_se(terms, fit.params), fit.std_errors, rtol=1e-4)
+    keep = [j for j, k in enumerate(order) if k != "arch"]
+    theirs = np.array([ref[f"se{j + 1}"] for j in keep])
+    start = b[names].to_numpy(float)
+
+    def gap(G):
+        at = pd.Series(np.sqrt(np.diag(np.linalg.inv(G.T @ G))), names)
+        if "nu" in names:
+            at["lndf"] = at["nu"] / (b["nu"] - 2)
+        if "gamma[1]" in names:
+            at["tarch"] = at["gamma[1]"]
+        return np.abs(at[[order[j] for j in keep]].to_numpy() / theirs - 1).max()
+
+    exact = gap(scores(terms, start))
+    if kwargs.get("model") != "egarch" or name == "eg2":
+        assert exact < 3e-6
+        return
+    own = _likelihood(fit, kwargs, y, np.zeros(y.size), None, held)
+    G = scores(own, start)
+    # an EGARCH score jumps where a shock crosses zero, and the smallest shock
+    # is 2e-5 to 8e-5 here. Stata's central differences straddle it. A step of
+    # 2.4e-4 in mu gives its six standard errors in both models without the
+    # variance in the mean; with it, archm moves the same shock and its own
+    # difference (step 1.7e-4) crosses as well
+    for j, h in [(0, 2.4e-4)] + ([(1, 1.7e-4)] if name == "meg" else []):
+        up, down = start.copy(), start.copy()
+        up[j], down[j] = start[j] + h, start[j] - h
+        G[:, j] = (own(up) - own(down)).real / (2 * h)
+    if name == "meg":
+        assert names[1] == "archm" and exact > 2e-5
+        assert gap(G) < 2e-6
+    else:
+        assert exact > 1e-4 and gap(G) < 1e-5

@@ -23,8 +23,7 @@ Tolerances
 ----------
 * Paper numbers: half a unit in the last printed decimal (the paper rounds).
 * Stata on the same bytes: relative 1e-6 (the Track A default) unless a
-  test states a looser bound and why (float storage in a ``.dta`` output,
-  a logit stopping rule).
+  test states a looser bound and why (float storage in a ``.dta`` output).
 
 All calls pass every convention explicitly (base period, estimator,
 control group, share variance), so a later change of a default cannot
@@ -76,6 +75,12 @@ def _paper_ok(value, printed, decimals):
 def _rel_close(a, b, rtol=1e-6, atol=0.0):
     return abs(a - b) <= atol + rtol * abs(b)
 
+
+#: Stata drdid / reghdfe rerun with the generated covariates in double
+#: precision (did_paper_gallery_double.do).
+STATA_DOUBLE = pd.read_csv(
+    Path(__file__).parent / "data" / "did_paper_gallery_double_Stata.csv"
+)
 
 #: The JEL Stata run wrote its numbers with 6 decimals ("%f").
 STATA6 = 5e-7 + 1e-12
@@ -164,19 +169,24 @@ class TestSantAnnaZhao2020:
             assert _paper_ok(att, printed["att"], 0) and _paper_ok(se, printed["se"], 0)
 
     def test_every_stata_drdid_estimate(self, lalonde):
-        """81 estimates; Stata wrote them with 4 decimals.
-
-        Bound: $0.05 on the ATT, $0.01 on the SE. The 4-decimal CSV accounts
-        for 5e-5; the rest is Stata's logit stopping rule in the IPW and DR
-        propensity scores (largest gap observed 0.016 on an ATT of about
-        $1,000, i.e. 1.6e-5 relative).
-        """
+        """81 estimates; Stata wrote them with 4 decimals. The last digit of
+        an SE also shows that this run built its covariates in float."""
         rows = self.ref["stata"]
         assert len(rows) == 81
         for r in rows:
             att, se = _lalonde_fit(lalonde, r["sample"], r["design"], r["spec"], r["estimator"])
-            assert abs(att - r["att"]) <= 0.05, (r, att)
-            assert abs(se - r["se"]) <= 0.01, (r, se)
+            assert abs(att - r["att"]) <= 5.1e-5, (r, att)
+            assert abs(se - r["se"]) <= 1e-4, (r, se)
+
+    def test_stata_drdid_at_full_precision(self, lalonde):
+        """The 60 covariate-adjusted estimates of Stata ``drdid`` (all but the
+        TWFE column), rerun with covariates and results in double precision."""
+        rows = STATA_DOUBLE[STATA_DOUBLE.panel == "lalonde"]
+        assert len(rows) == 60
+        for r in rows.itertuples():
+            att, se = _lalonde_fit(lalonde, r.sample, r.design, r.spec, r.estimator)
+            assert _rel_close(att, r.att, rtol=1e-8), (r, att)
+            assert _rel_close(se, r.se, rtol=1e-6), (r, se)
 
 
 # ====================================================================== #
@@ -448,12 +458,12 @@ class TestBakerEtAlJEL:
                       x=JEL_COVS, estimator=est, control_group="nevertreated",
                       base_period="varying")
         w = sp.callaway_santanna(s, weights="set_wt", **common)
-        st = self.ref["stata"][est]
-        # Bound 1e-5: the do-file builds the covariates with ``gen``, which
-        # stores them as float32, so Stata fits on covariates rounded at about
-        # 1e-7 relative (see test_twfe_with_time_varying_covariates).
-        assert abs(float(w.estimate) - st["att"]) < 1e-5, est
-        assert abs(float(w.se) - st["se"]) < 1e-5, est
+        # Covariates in double precision: ``gen`` alone stores float32, which
+        # moved the first Stata run by up to 2.4e-6.
+        st = STATA_DOUBLE[STATA_DOUBLE.estimator == est].iloc[-1]
+        assert st.panel == "jel"
+        assert _rel_close(float(w.estimate), st.att, rtol=1e-8), est
+        assert _rel_close(float(w.se), st.se, rtol=1e-8), est
         assert _paper_ok(float(w.estimate), self.ref["paper"]["table7"]["weighted"][est], 2)
         u = sp.callaway_santanna(s, **common)
         assert _paper_ok(float(u.estimate), self.ref["paper"]["table7"]["unweighted"][est], 2)
@@ -462,12 +472,11 @@ class TestBakerEtAlJEL:
         s = jel_2x2.assign(D=((jel_2x2.treat_year == 2014) & (jel_2x2.year == 2014)).astype(int))
         f = "crude_rate_20_64 ~ D + " + " + ".join(JEL_COVS) + " | county_code + year"
         w = sp.feols(f, s, weights="set_wt", vcov={"CRV1": "county_code"})
-        st = self.ref["stata"]["twfe_xt_weighted"]
-        # Bound 1e-5 relative, not 1e-6: Stata's ``gen`` stored the six
-        # covariates as float32, which moves this coefficient by 3e-6 relative
-        # (-1.369975 in Stata, -1.369979 on the float64 covariates).
-        assert _rel_close(float(w.params["D"]), st["att"], rtol=1e-5)
-        assert _rel_close(float(w.std_errors["D"]), st["se"], rtol=1e-5)
+        # With the six covariates in double precision (Stata's plain ``gen``
+        # stores float32, which moves the coefficient by 3e-6 relative).
+        st = STATA_DOUBLE[STATA_DOUBLE.estimator == "twfe_xt_weighted"].iloc[0]
+        assert _rel_close(float(w.params["D"]), st.att, rtol=1e-10)
+        assert _rel_close(float(w.std_errors["D"]), st.se, rtol=1e-10)
         # Point estimates only against the paper: its Table 5 SE for column 6
         # (1.62) uses R's own small-sample factor; Stata reghdfe and StatsPAI
         # both give 1.6149.

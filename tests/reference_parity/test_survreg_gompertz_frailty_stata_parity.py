@@ -22,11 +22,13 @@ from __future__ import annotations
 
 import pathlib
 import warnings
+from math import factorial
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from ._exact_derivs import gradient, hessian
 from ._intervals import every_fit
 
 #: every fit below also has its p-values and limits checked
@@ -288,5 +290,44 @@ def test_weibull_shared_invgaussian(data):
         rtol=RTOL,
     )
     assert r.model_info["ll_log_time"] == pytest.approx(-1.91236618591602e03, rel=1e-10)
-    # parfm reports 7 significant digits from a numerical Hessian
-    assert r.std_errors["x1"] == pytest.approx(0.03225506, rel=2e-6)
+    # parfm's numerical Hessian, 1.2e-6 off; ours is the exact curvature
+    assert r.std_errors["x1"] == pytest.approx(0.03225506, rel=1.5e-6)
+    f = _weibull_invgaussian_loglik(data)
+    theta = r.params[names].to_numpy()
+    assert np.abs(gradient(f, theta)).max() < 1e-5
+    exact = np.sqrt(np.diag(np.linalg.inv(-hessian(f, theta))))
+    np.testing.assert_allclose(r.std_errors[names], exact, rtol=1e-7)
+
+
+def _weibull_invgaussian_loglik(data):
+    """The shared inverse-Gaussian frailty likelihood written out.
+
+    With mean one and variance ``theta``, ``E[Z^D exp(-sZ)]`` is the Laplace
+    transform at ``s`` times the ``D``-th moment of an inverse Gaussian with
+    mean ``m = (1 + 2 theta s)^(-1/2)`` and shape ``1 / theta``.
+    """
+    codes = pd.factorize(data["clust"])[0]
+    G = np.eye(codes.max() + 1)[codes]
+    X = np.column_stack([data["x1"], data["x2"], np.ones(len(data))])
+    log_t, d = np.log(data["time"].to_numpy()), data["event"].to_numpy(float)
+    D = (G.T @ d).astype(int)
+
+    def loglik(v):
+        eta, p, theta = X @ v[:3], np.exp(v[3]), np.exp(v[4])
+        s = G.T @ np.exp(eta + p * log_t)
+        root = np.sqrt(1 + 2 * theta * s)
+        total = (d * (eta + v[3] + (p - 1) * log_t)).sum()
+        total = total + ((1 - root) / theta - D * np.log(root)).sum()
+        for g, n in enumerate(D):
+            z = theta / (2 * root[g])
+            total = total + np.log(
+                sum(
+                    factorial(n - 1 + k) / factorial(k) / factorial(n - 1 - k) * z**k
+                    for k in range(n)
+                )
+                if n
+                else 1.0
+            )
+        return total
+
+    return loglik

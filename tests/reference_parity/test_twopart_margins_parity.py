@@ -11,7 +11,9 @@ numerically, so ``dydx()`` of a probability carries an error of up to
 about 1e-6 in absolute terms.
 ``test_probability_slopes_equal_the_closed_form`` shows on which side it
 is: StatsPAI reproduces the closed-form derivative to 1e-12 in the cells
-where the two programs are furthest apart.
+where the two programs are furthest apart, and
+``test_slope_standard_errors_equal_the_exact_delta_method`` does the same for
+their standard errors.
 """
 
 from __future__ import annotations
@@ -24,6 +26,8 @@ import pytest
 from scipy import special, stats
 
 import statspai as sp
+
+from ._exact_derivs import gradient
 
 FIX = Path(__file__).parent / "_fixtures"
 
@@ -77,12 +81,12 @@ def test_margins_match_stata(data, fits, model, predict) -> None:
             # no differentiation in Stata; each program stops its own
             # likelihood search within about 1e-8 of the maximum
             assert level["margin"] == pytest.approx(est, rel=1e-7)
-            assert level["se"] == pytest.approx(se, rel=3e-6)
+            assert level["se"] == pytest.approx(se, rel=1e-6)
             continue
         row = slopes.loc[term]
-        # see the module docstring for the 2e-6
-        assert row["dy/dx"] == pytest.approx(est, rel=1e-7, abs=2e-6 * numeric)
-        assert row["se"] == pytest.approx(se, rel=5e-6, abs=1e-6 * numeric)
+        # see the module docstring for the absolute part
+        assert row["dy/dx"] == pytest.approx(est, rel=1e-7, abs=1.1e-6 * numeric)
+        assert row["se"] == pytest.approx(se, rel=1e-6, abs=5e-8 * numeric)
 
 
 @pytest.mark.parametrize("model", ["zip", "zinb"])
@@ -111,6 +115,53 @@ def test_probability_slopes_equal_the_closed_form(data, fits, model) -> None:
         )
         ours = sp.margins(fit, data=data, variables=["x"], predict=label)
         assert ours["dy/dx"].iloc[0] == pytest.approx(exact, abs=1e-12)
+
+
+@pytest.mark.parametrize("model", ["zip", "zinb", "hurdle_p", "hurdle_nb"])
+def test_slope_standard_errors_equal_the_exact_delta_method(data, fits, model) -> None:
+    """The slope written out and differentiated in the parameters by the
+    complex step: our standard errors have that Jacobian, Stata's
+    ``margins`` a numerical one (up to 2.5e-6 away)."""
+    fit = fits[model]
+    info, names = fit.data_info, list(fit.params.index)
+    hurdle = model.startswith("hurdle")
+    split = "hurdle:" if hurdle else "inflate:"
+    zero = [i for i, v in enumerate(names) if v.startswith(split)]
+    Xc, Xz = info["X_count"], info["X_zero"]
+    count = [i for i in range(len(names)) if i not in zero][: Xc.shape[1]]
+    bx, gx = names.index("count:x" if hurdle else "x"), names.index(split + "x")
+
+    def slope(theta, counts):
+        mu = np.exp(Xc @ theta[count])
+        q = 1 / (1 + np.exp(-Xz @ theta[zero]))  # P(structural zero) or P(y > 0)
+        if counts is None:  # hurdle pr(0)
+            return np.mean(-q * (1 - q) * theta[gx])
+        total = d_xb = 0.0
+        for j in counts:
+            if model == "zip":
+                p = np.exp(j * np.log(mu) - mu - special.gammaln(j + 1))
+                d = p * (j - mu)
+            else:
+                r = np.exp(-theta[-1])
+                p = np.exp(
+                    special.loggamma(j + r)
+                    - special.loggamma(r)
+                    - special.gammaln(j + 1)
+                    + j * np.log(mu / (mu + r))
+                    - r * np.log(1 + mu / r)
+                )
+                d = p * (j - mu) / (1 + mu / r)
+            total, d_xb = total + p, d_xb + d
+        return np.mean((1 - q) * d_xb * theta[bx] - q * (1 - q) * theta[gx] * total)
+
+    cases = {"pr(0)": None} if hurdle else {"pr(2)": [2], "pr(1,3)": [1, 2, 3]}
+    V = np.asarray(info["var_cov"], dtype=float)
+    theta = fit.params.to_numpy(dtype=float)
+    for label, counts in cases.items():
+        g = gradient(lambda t: slope(t, counts), theta)
+        ours = sp.margins(fit, data=data, variables=["x"], predict=label).iloc[0]
+        assert ours["dy/dx"] == pytest.approx(slope(theta, counts), abs=1e-12)
+        assert ours["se"] == pytest.approx(np.sqrt(g @ V @ g), rel=1e-7), label
 
 
 def test_predict_standard_errors_are_those_of_predictions(data, fits) -> None:

@@ -2670,7 +2670,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.MethodIncompatibility",
             "remedy": "Use propensity_model='logit', 'probit' or 'linear'.",
             "symptom": "propensity_model=<propensity_model> is not supported.",
-        }
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use integration='exact' or 'grid'.",
+            "symptom": "integration=<integration> is not supported.",
+        },
     ],
     "ndiffs": [
         {

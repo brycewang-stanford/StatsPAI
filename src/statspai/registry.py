@@ -7910,8 +7910,9 @@ def _build_registry() -> None:
                     "'single' (default for ATE): one clever covariate. "
                     "'per_arm' (R tmle's submodel; default and required for "
                     "EY1 / EY0 / RR / OR): one per arm, fills result.detail "
-                    "(except for ATT / ATC).",
-                    enum=["single", "per_arm"],
+                    "(except for ATT / ATC). 'universal' (ATT / ATC only): R "
+                    "tmle's one-step path for these two.",
+                    enum=["single", "per_arm", "universal"],
                 ),
                 ParamSpec(
                     "Q",
@@ -28271,6 +28272,15 @@ def _build_registry() -> None:
                     "Extra starting vectors, in the order and scale of "
                     "result.theta, tried after the built-in ones",
                 ),
+                ParamSpec(
+                    "initial",
+                    "str",
+                    False,
+                    "ergodic",
+                    "Distribution of the presample state: ergodic, or estimated "
+                    "(all mass on one state, as R MSwM)",
+                    ["ergodic", "free"],
+                ),
             ],
             returns="MarkovSwitchingResult",
             example='sp.mswitch("growth", data=df, states=2, model="ar", ar=1)',
@@ -38448,6 +38458,16 @@ def _build_registry() -> None:
                     "default, t(G-1) as reghdfe and fixest) or 'residual' "
                     "(t(N-K), the default through 1.61)",
                     ["t", "residual"],
+                ),
+                ParamSpec(
+                    "cohort_weighting",
+                    "str",
+                    False,
+                    "cohort",
+                    "Weights of the cohort ATTs in the headline: 'cohort' "
+                    "(cohort size) or 'treated' (treated observations, the "
+                    "simple ATT of R emfx and Stata jwdid)",
+                    ["cohort", "treated"],
                 ),
             ],
             returns="CausalResult",

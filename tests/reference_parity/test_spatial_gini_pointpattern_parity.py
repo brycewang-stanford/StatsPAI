@@ -76,7 +76,8 @@ def test_centrography_matches_pointpats() -> None:
     assert c.ellipse_minor == pytest.approx(375.7553238630577, rel=RTOL)
     assert c.ellipse_rotation == pytest.approx(-0.5147106951366316, rel=RTOL)
     # pointpats' BFGS stops at its default tolerance: its Euclidean median
-    # (538.0704713, 465.7666304) has a total distance 2e-7 larger than ours
+    # (538.0704713, 465.7666304) has a total distance 2e-7 larger than ours;
+    # Newton steps from there give ours (test_reference_stopping_points.py)
     dist = lambda z: np.linalg.norm(xy - z, axis=1).sum()  # noqa: E731
     assert dist(c.euclidean_median) <= dist(
         np.array([538.0704713453382, 465.7666303986371])

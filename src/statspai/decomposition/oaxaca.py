@@ -234,13 +234,19 @@ class OaxacaResult(DecompResultMixin):
         fixed = getattr(self, "means", "fixed") != "stochastic"
         opts = [
             o
-            for o, on in (("vce(robust)", vce_used != "analytic"), ("fixed", fixed))
+            for o, on in (
+                ("vce(robust)", vce_used != "analytic"),
+                ("suest", vce_used == "suest"),
+                ("fixed", fixed),
+            )
             if on
         ]
         stata_cmd = "oaxaca ..., " + " ".join(opts) if opts else "oaxaca ..."
         state = "held fixed" if fixed else "treated as estimated"
         how = f"  {state} (Stata: {stata_cmd})."
-        regs = "classical OLS" if vce_used == "analytic" else "HC1"
+        regs = {"analytic": "classical OLS", "suest": "suest-scaled robust"}.get(
+            vce_used, "HC1"
+        )
         lines.append(
             f"  SEs: delta method on {regs} group regressions, covariate means"
         )
@@ -642,13 +648,18 @@ def oaxaca(
         vce(robust) fixed``). ``'stochastic'`` adds their sampling
         variance (Jann 2008; the default of Stata ``oaxaca ...,
         vce(robust)``). Point estimates are the same.
-    vce : {'robust', 'analytic'}, default 'robust'
-        Covariance of the group regressions. ``'robust'`` is HC1
-        (Stata ``vce(robust)``); ``'analytic'`` is the classical OLS
-        covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``.
-        Stata's default standard errors are therefore
-        ``vce='analytic', means='stochastic'``. Not available with
-        ``reference='pooled'``.
+    vce : {'robust', 'suest', 'analytic'}, default 'robust'
+        Covariance of the group regressions. ``'robust'`` is HC1, each
+        regression with its own factor ``n / (n - k)`` (Stata
+        ``vce(robust)`` without a pooled model). ``'suest'`` is the same
+        sandwich with the one factor ``N / (N - 1)``, ``N`` all
+        observations, for every regression: Stata's
+        ``oaxaca, omega vce(robust)`` and its ``suest`` option, which
+        combine the regressions with ``suest``. ``'analytic'`` is the
+        classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata
+        ``oaxaca``. Stata's default standard errors are therefore
+        ``vce='analytic', means='stochastic'``. ``'analytic'`` is not
+        available with ``reference='pooled'``.
 
     Returns
     -------
@@ -697,12 +708,13 @@ def oaxaca(
             recovery_hint="Use means='fixed' or means='stochastic'.",
             diagnostics={"means": means},
         )
-    if vce not in ("robust", "analytic"):
+    if vce not in ("robust", "suest", "analytic"):
         raise MethodIncompatibility(
             f"vce={vce!r} is not recognised.",
             recovery_hint=(
-                "Use vce='robust' (HC1) or vce='analytic' (classical OLS, "
-                "the default of Stata oaxaca)."
+                "Use vce='robust' (HC1), vce='suest' (Stata oaxaca with a "
+                "pooled reference) or vce='analytic' (classical OLS, the "
+                "default of Stata oaxaca)."
             ),
             diagnostics={"vce": vce},
         )
@@ -716,7 +728,7 @@ def oaxaca(
             ),
             diagnostics={"vce": vce, "reference": reference},
         )
-    robust = vce == "robust"
+    robust = vce != "analytic"
     stochastic = means == "stochastic"
     data = data.copy()
     x = list(x)
@@ -758,6 +770,20 @@ def oaxaca(
     beta_a, vcov_a, resid_a = _ols(y_a, X_a, robust=robust)
     beta_b, vcov_b, resid_b = _ols(y_b, X_b, robust=robust)
 
+    def _robust_factor(n_g: int, k_g: int) -> float:
+        """Small-sample factor of a regression's sandwich."""
+        if vce == "suest":
+            return (n_a + n_b) / (n_a + n_b - 1.0)
+        return n_g / max(n_g - k_g, 1)
+
+    def _rescale(n_g: int, k_g: int) -> float:
+        """From the HC1 factor of ``_ols`` to the one asked for."""
+        return _robust_factor(n_g, k_g) / (n_g / max(n_g - k_g, 1))
+
+    if vce == "suest":
+        vcov_a = vcov_a * _rescale(n_a, X_a.shape[1])
+        vcov_b = vcov_b * _rescale(n_b, X_b.shape[1])
+
     # Means (with constant = 1)
     mean_X_a = np.concatenate([[1.0], X_a_raw.mean(axis=0)])
     mean_X_b = np.concatenate([[1.0], X_b_raw.mean(axis=0)])
@@ -777,6 +803,8 @@ def oaxaca(
         X_all = _add_constant(data[x].values.astype(float))
         y_all = data[y].values.astype(float)
         beta_star, vcov_star, resid_all = _ols(y_all, X_all)
+        if vce == "suest":
+            vcov_star = vcov_star * _rescale(*X_all.shape)
     elif reference == "cotton":
         w_a = n_a / (n_a + n_b)
         w_b = n_b / (n_a + n_b)
@@ -826,13 +854,13 @@ def oaxaca(
         # so the three are correlated. The unexplained part is
         # Xbar_a' beta_a - Xbar_b' beta_b - (Xbar_a - Xbar_b)' beta*; its
         # variance is the sum of squares of its influence function, each
-        # regression's scores carrying its own HC1 factor (the diagonal
+        # regression's scores carrying its own factor (the diagonal
         # blocks are then vcov_a, vcov_b and vcov_star exactly).
         def _scores(X_g: np.ndarray, e_g: np.ndarray, c_g: np.ndarray) -> np.ndarray:
             n_g, k_g = X_g.shape
             lin = np.linalg.solve(X_g.T @ X_g, c_g)
-            hc1 = np.sqrt(n_g / max(n_g - k_g, 1))
-            return np.asarray((X_g @ lin) * e_g * hc1)
+            factor = np.sqrt(_robust_factor(n_g, k_g))
+            return np.asarray((X_g @ lin) * e_g * factor)
 
         pos_a = np.flatnonzero(mask_a.to_numpy())
         pos_b = np.flatnonzero(mask_b.to_numpy())

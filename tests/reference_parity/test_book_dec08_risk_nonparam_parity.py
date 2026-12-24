@@ -168,5 +168,6 @@ def test_lpoly_cv_bandwidth_matches_np(kernel, degree, method, np_bw, np_crit):
     )
     ours = lpoly_cv_objective(x, y, res.bandwidth, degree, kernel, method, lp_kernel)
     assert ours <= crit_np + 1e-12
-    # flat optimum; np's optimiser stops ~1e-6 away
-    np.testing.assert_allclose(res.bandwidth, np_bw, rtol=1e-5)
+    # flat optimum; np's optimiser stops 1e-6 away, and Newton steps from its
+    # value give ours (test_reference_stopping_points.py)
+    np.testing.assert_allclose(res.bandwidth, np_bw, rtol=2e-6)

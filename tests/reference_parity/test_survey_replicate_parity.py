@@ -209,6 +209,14 @@ def test_cox_efron_difference_is_rs_zero_weight_rows(data):
     reps = np.asarray(reps)
     V = D.variance(ours.params.to_numpy(), reps)
     _close(np.sqrt(np.diag(V)), ref["cox_se"], 1e-7)
+    # and R's own replicate fits without those rows give ours. The remaining
+    # 3.6e-9 is on our side: sp.cox does not take a Newton step below 1e-9
+    # (R's default stops there too), the R fits here run down to rounding.
+    deleted = json.loads(
+        (_FIX / "survey_replicate_cox_deleted_R.json").read_text(encoding="utf-8")
+    )["jk1"]
+    V = D.variance(ours.params.to_numpy(), np.asarray(deleted))
+    _close(ours.std_errors, np.sqrt(np.diag(V)), 1e-8)
 
 
 STATA = {"brr": "brr", "fay": "fay", "jk1": "jk1", "jk1mse": "jk1"}

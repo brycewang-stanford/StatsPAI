@@ -30,7 +30,6 @@ from ..core._validate import require_binary_treatment
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
 from ._ebalance_se import ebalance_mestimation_se
-from .match import mean_decimals
 
 
 @records_call("ebalance")
@@ -711,21 +710,20 @@ def _balance_check(
         sd_pooled = np.sqrt((np.var(X_t[:, j], ddof=1) + np.var(X_c[:, j], ddof=1)) / 2)
         size = max(np.abs(X_t[:, j]).max(), np.abs(X_c[:, j]).max())
         sd_pooled = max(sd_pooled, 1e-10 * size) or 1.0
-        digits = mean_decimals(sd_pooled)
 
         smd_before = (mean_t - mean_c_raw) / sd_pooled
         smd_after = (mean_t_w - mean_c_w) / sd_pooled
 
         row = {
             "covariate": cov,
-            "mean_treated": round(mean_t, digits),
-            "mean_control_raw": round(mean_c_raw, digits),
-            "mean_control_balanced": round(mean_c_w, digits),
-            "smd_before": round(smd_before, 4),
-            "smd_after": round(smd_after, 4),
+            "mean_treated": mean_t,
+            "mean_control_raw": mean_c_raw,
+            "mean_control_balanced": mean_c_w,
+            "smd_before": smd_before,
+            "smd_after": smd_after,
         }
         if w_t is not None:
-            row["mean_treated_balanced"] = round(mean_t_w, digits)
+            row["mean_treated_balanced"] = mean_t_w
         rows.append(row)
 
     return pd.DataFrame(rows)

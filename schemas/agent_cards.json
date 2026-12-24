@@ -11484,10 +11484,11 @@
             "type": "string"
           },
           "fluctuation": {
-            "description": "'single' (default for ATE): one clever covariate. 'per_arm' (R tmle's submodel; default and required for EY1 / EY0 / RR / OR): one per arm, fills result.detail (except for ATT / ATC).",
+            "description": "'single' (default for ATE): one clever covariate. 'per_arm' (R tmle's submodel; default and required for EY1 / EY0 / RR / OR): one per arm, fills result.detail (except for ATT / ATC). 'universal' (ATT / ATC only): R tmle's one-step path for these two.",
             "enum": [
               "single",
-              "per_arm"
+              "per_arm",
+              "universal"
             ],
             "type": "string"
           },
@@ -15922,7 +15923,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R stats::nls with the analytic gradient from deriv() and sandwich::sandwich / vcovCL (gnr, HC1, cluster); Stata nl (gnr, robust, cluster, hc2, hc3) [R version 4.5.2 (2025-10-31), Stata 18, sandwich 3.1.1]; tolerance against R: estimates and standard errors 1e-8 relative at tol=1e-12 (observed 3e-9), 1e-6 at the default tol=1e-10 (estimates 2e-7); against Stata nl: estimates 1e-7, standard errors 1e-6 (observed 4.2e-7) -- tests/reference_parity/test_regcmd_stata_r_parity.py",
       "tests/reference_parity/test_estimator_options_stata_parity.py",
-      "tests/reference_parity/test_hansen_methods_stata_parity.py"
+      "tests/reference_parity/test_hansen_methods_stata_parity.py",
+      "tests/reference_parity/test_w5_causes_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -20109,7 +20111,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R stats::Box.test (Ljung-Box, Box-Pierce, fitdf); Stata wntestq [R version 4.5.2 (2025-10-31), Stata 18 MP]; tolerance statistic 1e-9 relative, degrees of freedom equal, p-value 1e-8 relative (down to 9e-210) -- tests/reference_parity/test_forecasting_r_parity.py",
       "tests/external_parity/test_hyndman_fpp_pythonic.py",
-      "tests/reference_parity/test_probe_ts_parity.py"
+      "tests/reference_parity/test_probe_ts_parity.py",
+      "tests/reference_parity/test_ts_spatial_tight_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -28004,7 +28007,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R midasr::midas_r (nealmon with one and two parameters, nbeta, two regressors) and lm on mls (unrestricted) [R version 4.5.2 (2025-10-31), midasr 0.9]; tolerance coefficients and standard errors 1e-6 relative (observed 2e-8), sum of squares 1e-10, unrestricted MIDAS 1e-9 -- tests/reference_parity/test_dec20_ts2_parity.py",
-      "tests/reference_parity/test_midas_parity.py"
+      "tests/reference_parity/test_midas_parity.py",
+      "tests/reference_parity/test_reference_stopping_points.py"
     ],
     "validation_status": "certified"
   },
@@ -29089,7 +29093,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (aligned) vs R aspace::calc_mnc, calc_mdc, calc_sdd, calc_sde; pracma::geo_median [R version 4.5.2 (2025-10-31), aspace 4.1.2, pracma 2.4.6]; tolerance mean centre, weighted mean centre, Manhattan median, ellipse axes and rotation 1e-10 relative; Euclidean median 1e-9 relative; standard distance and weighted ellipse axes 1e-10 after the stated factor -- tests/reference_parity/test_dec20_spatial_R_parity.py"
+      "Cross-language parity (aligned) vs R aspace::calc_mnc, calc_mdc, calc_sdd, calc_sde; pracma::geo_median [R version 4.5.2 (2025-10-31), aspace 4.1.2, pracma 2.4.6]; tolerance mean centre, weighted mean centre, Manhattan median, ellipse axes and rotation 1e-10 relative; Euclidean median 1e-9 relative; standard distance and weighted ellipse axes 1e-10 after the stated factor -- tests/reference_parity/test_dec20_spatial_R_parity.py",
+      "tests/reference_parity/test_reference_stopping_points.py"
     ],
     "validation_status": "certified"
   },
@@ -33947,7 +33952,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata mlexp (vce oim, opg, robust, cluster); R bbmle::mle2 (bounds) [R version 4.5.2 (2025-10-31), Stata 18.0 MP]; tolerance coefficients 1e-6 relative (observed 1e-7, where sp.mle's default tol = 1e-8 stops), standard errors 2e-7 (observed 5e-8), log-likelihood 1e-12 -- tests/reference_parity/test_pc_regression_models_parity.py",
-      "tests/reference_parity/test_mle_mlexp_parity.py"
+      "tests/reference_parity/test_mle_mlexp_parity.py",
+      "tests/reference_parity/test_w5_causes_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -35560,6 +35566,12 @@
         "exception": "statspai.MethodIncompatibility",
         "remedy": "Use propensity_model='logit', 'probit' or 'linear'.",
         "symptom": "propensity_model=<propensity_model> is not supported."
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Use integration='exact' or 'grid'.",
+        "symptom": "integration=<integration> is not supported."
       }
     ],
     "inherits_from": null,
@@ -35636,6 +35648,16 @@
             },
             "type": "array",
             "x-statspai-role": "columns",
+            "x-statspai-source": "signature"
+          },
+          "integration": {
+            "default": "exact",
+            "description": "How ATE, ATT and ATU are computed from the curve. ``'exact'`` integrates the polynomial over (0, 1), over ``u < p`` and over ``u >= p``. ``'grid'`` averages the curve over ``u_grid``, with weights ``P(p > u) / E[p]`` and ``P(p <= u) / E[1 - p]`` for the last two: the ``effects`` of Stata ``mtefe``. The grid then defaults to 0.01, 0.02, ..., 0.99, as there, and should cover (0, 1) evenly.",
+            "enum": [
+              "exact",
+              "grid"
+            ],
+            "type": "string",
             "x-statspai-source": "signature"
           },
           "poly_degree": {
@@ -44651,7 +44673,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs propensity::wt_ate / wt_att / wt_atu / wt_atm / wt_ato, with stabilize = TRUE and after ps_trunc (fixed and percentile) [R version 4.5.2 (2025-10-31), propensity 0.1.0]; tolerance 1e-9 relative (observed 2e-14) -- tests/reference_parity/test_matching_balance_r_parity.py",
       "tests/external_parity/test_barrett_causal_inference_in_r.py",
-      "tests/reference_parity/test_side_s2_design_parity.py"
+      "tests/reference_parity/test_side_s2_design_parity.py",
+      "tests/reference_parity/test_w5_causes_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -71895,6 +71918,15 @@
             "type": "object",
             "x-statspai-role": "dataframe"
           },
+          "initial": {
+            "default": "ergodic",
+            "description": "Distribution of the presample state: ergodic, or estimated (all mass on one state, as R MSwM)",
+            "enum": [
+              "ergodic",
+              "free"
+            ],
+            "type": "string"
+          },
           "maxiter": {
             "default": 500,
             "description": "Limit on EM iterations and on quasi-Newton iterations per start.",
@@ -95434,6 +95466,15 @@
             "type": "string",
             "x-statspai-role": "column"
           },
+          "cohort_weighting": {
+            "default": "cohort",
+            "description": "Weights of the cohort ATTs in the headline: 'cohort' (cohort size) or 'treated' (treated observations, the simple ATT of R emfx and Stata jwdid)",
+            "enum": [
+              "cohort",
+              "treated"
+            ],
+            "type": "string"
+          },
           "controls": {
             "description": "Time-varying covariates to include.",
             "items": {
@@ -95854,9 +95895,9 @@
       "Stata parity module 17_etwfe",
       "Cross-language parity (bit-exact) vs etwfe::etwfe + emfx [R version 4.5.2 (2025-10-31), etwfe 0.6.2]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 17_etwfe -- tests/r_parity/17_etwfe.py",
       "tests/reference_parity/test_convention_switches_parity.py",
+      "tests/reference_parity/test_did_variants_parity.py",
       "tests/reference_parity/test_etwfe_glm_parity.py",
       "tests/reference_parity/test_etwfe_jacobian_parity.py",
-      "tests/reference_parity/test_etwfe_linear_jwdid_parity.py",
       "Default cgroup='notyet' and cgroup='nevertreated' are pinned against R etwfe / Stata jwdid simple ATT values on did::mpdta. The historical cohort-share aggregation remains available via etwfe_emfx(..., weighting='cohort').",
       "Per-cohort ATTs (result.detail, etwfe_emfx(type='group') and every weighting='cohort' aggregation) are pinned against R etwfe::emfx(type='group') and Stata jwdid, estat group under both comparison groups by module 17_etwfe. They were read off an unsaturated cohort x post regression through 1.26.0 and were wrong by up to 37%; see the 1.27.0 CHANGELOG correctness entry. The pooled ATT is unchanged. weights= is pinned on the castle-doctrine and no-fault-divorce panels: estimates under agg_weights='estimation' reproduce Stata jwdid [pw=] + estat (simple / event / group / calendar) to ~1e-12 and the never-treated simple aggregate equals the weighted Callaway-Sant'Anna simple ATT to 1e-14; agg_weights='unit' reproduces R etwfe::emfx with weights= to ~1e-12 (SEs to ~3e-6, marginaleffects' numerical Jacobian). Stata SEs differ from R/StatsPAI only by the documented sqrt((n - K_R) / (n - K_Stata)) degrees-of-freedom factor (tests/test_etwfe_weights_reference.py)."
     ],
@@ -103124,7 +103165,7 @@
         "tests/reference_parity/test_parts_m2_misc_parity.py",
         "tests/reference_parity/_fixtures/parts_m2_misc_R.json"
       ],
-      "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM"
+      "tolerance": "beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 3e-7 absolute (observed 2.3e-7, TraME solves it numerically; ours equals the closed form to 1e-12); beta covariance 1e-9 against cupid's Poisson GLM"
     },
     "example": "sp.choo_siow(df, man=\"husband_educ\", woman=\"wife_educ\").counterfactual(new_margins=(men, women))",
     "failure_modes": [
@@ -103261,7 +103302,7 @@
     "validation_notes": [
       "tests/reference_parity/test_choo_siow_cupid_parity.py: beta and its covariance vs cupid_matching 1.3 (MIT) with a Newton solver to 1e-9; IPFP equilibrium to 1e-10",
       "tests/test_choo_siow.py: identities (margins, moment matching, saturated basis = nonparametric) and a Gumbel large-market simulation recovering Phi",
-      "Cross-language parity (bit-exact) vs R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance [R version 4.5.2 (2025-10-31), TraME.R 0.5.1, cupid_matching 1.3, nloptr 2.2.1]; tolerance beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 1e-6 absolute (observed 2.3e-7, TraME solves it numerically); beta covariance 1e-9 against cupid's Poisson GLM -- tests/reference_parity/test_choo_siow_trame_parity.py"
+      "Cross-language parity (bit-exact) vs R TraME.R 0.5.1 (TraME-Project/TraME-R, Galichon and co-authors, GPL-2, GitHub only): mle and mme of buildModel_TUlogit, solveEquilibrium.DSE, NonparametricEstimationTUGeneral with logit errors; cupid_matching 1.3 (Python) for the covariance [R version 4.5.2 (2025-10-31), TraME.R 0.5.1, cupid_matching 1.3, nloptr 2.2.1]; tolerance beta 1e-6 relative against TraME's maximum likelihood estimator (observed 9.5e-8 and 1.4e-7 from TraME's own start, 8.7e-12 and 1.9e-7 from a given start; the gap is TraME's nloptr stopping rule, the first-order conditions are 1e-12 at ours); equilibrium for a given surplus 1e-11 relative (observed 1.5e-13); saturated surplus 3e-7 absolute (observed 2.3e-7, TraME solves it numerically; ours equals the closed form to 1e-12); beta covariance 1e-9 against cupid's Poisson GLM -- tests/reference_parity/test_choo_siow_trame_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -119850,6 +119891,7 @@
       "tests/test_stintreg.py: likelihood by hand, special cases, coverage",
       "Cross-language parity (bit-exact) vs Stata 18 MP `stintreg` (exponential, weibull, gompertz, lognormal, loglogistic, ggamma; vce(oim), vce(robust), vce(cluster), vce(opg), ancillary(), anc2()); R survival::survreg(type = 'interval2'), flexsurv::flexsurvreg(gengamma), icenReg::ic_par(weibull, ph) [R version 4.5.2 (2025-10-31), Stata 18 MP, flexsurv 2.4.0, icenReg 2.0.16, survival 3.8.3]; tolerance 1e-6 rel on coefficients (5e-7 abs near zero) and standard errors, 1e-11 on the log likelihood against Stata; 1e-9 rel against survreg, 1e-6 against flexsurv and icenReg (observed 2e-8 and 2e-7) -- tests/reference_parity/test_stintreg_parity.py",
       "tests/reference_parity/test_survreg_margins_parity.py",
+      "tests/reference_parity/test_w5_causes_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_stintreg_parity.py",
       "API/unit contract evidence: tests/test_stintreg.py"
     ],
@@ -124194,6 +124236,7 @@
       "tests/reference_parity/test_spatial_rates_esda_R_parity.py: log-likelihoods, coefficients and standard errors equal spatialreg::spautolm to 1e-6 for SAR, CAR and SMA with and without weights; weighted CAR needs the symmetric precision, see the docstring",
       "Cross-language parity (bit-exact) vs R spatialreg::spautolm [R 4.5.2, spatialreg 1.4.3]; tolerance 1e-7 rel on coefficients, standard errors and log likelihood, 1e-6 on fitted values -- tests/reference_parity/test_spatial_rates_esda_R_parity.py",
       "tests/reference_parity/test_side_s1_spatial_parity.py",
+      "tests/reference_parity/test_ts_spatial_tight_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_spatial_rates_esda_R_parity.py",
       "API/unit contract evidence: tests/test_spatial_rates_esda.py"
     ],
@@ -130639,6 +130682,7 @@
       "tests/reference_parity/test_varma_parity.py: likelihood equal to MTS 1.2.1 at its estimates (1e-9) for six models; exact likelihood, estimates, standard errors and forecasts equal to Stata 18 sspace",
       "tests/test_varma.py: Kalman filter and smoother of statsmodels, VAR when q = 0, Monte Carlo spread of the estimates",
       "Cross-language parity (aligned) vs Stata sspace (exact likelihood); R MTS VARMA, sVARMA, Kronfit, SCMfit [MTS 1.2.1, R 4.5.2, Stata 18]; tolerance exact likelihood: 1e-8 abs on the log likelihood, 1e-9 abs on the coefficients, 1e-6 rel on standard errors, 1e-8 rel on forecasts; conditional likelihood: 1e-9 abs on the log likelihood at the MTS estimates -- tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/test_w5_causes_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_varma_parity.py",
       "API/unit contract evidence: tests/test_varma.py"
     ],
@@ -160623,7 +160667,8 @@
       "Stata parity module 76_pretrends",
       "Cross-language parity (bit-exact) vs pretrends::pretrends / pretrends::slope_for_power (GitHub, not CRAN) [R version 4.5.2 (2025-10-31), pretrends 0.1.0]; tolerance rel_est<=1e-06; parity module 76_pretrends -- tests/r_parity/76_pretrends.py",
       "tests/reference_parity/test_pretrends_from_moments_stata.py",
-      "tests/reference_parity/test_pretrends_power_parity.py"
+      "tests/reference_parity/test_pretrends_power_parity.py",
+      "tests/reference_parity/test_pretrends_tight_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -160803,7 +160848,8 @@
       "R parity module 76_pretrends",
       "Stata parity module 76_pretrends",
       "Cross-language parity (bit-exact) vs pretrends::pretrends / pretrends::slope_for_power (GitHub, not CRAN) [R version 4.5.2 (2025-10-31), pretrends 0.1.0]; tolerance rel_est<=1e-06; parity module 76_pretrends -- tests/r_parity/76_pretrends.py",
-      "tests/reference_parity/test_pretrends_power_parity.py"
+      "tests/reference_parity/test_pretrends_power_parity.py",
+      "tests/reference_parity/test_pretrends_tight_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -168485,7 +168531,8 @@
             "description": "With ``treat=`` and ``covariates=``: ``'projected'`` removes ``X beta``, ``beta`` from a unit and period fixed-effects regression on the never-treated units, before estimation (Stata's ``covariates(..., projected)``). ``'optimized'`` puts the covariates into the weight problem, as R ``synthdid_estimate(X=)`` does (single adoption date, point estimate",
             "enum": [
               "projected",
-              "optimized"
+              "optimized",
+              "optimized_standardized"
             ],
             "type": "string"
           },
@@ -169804,7 +169851,7 @@
       "tests/external_parity/test_barrett_causal_inference_in_r.py",
       "tests/reference_parity/test_closed_form_identities.py",
       "tests/reference_parity/test_side_s2_design_parity.py",
-      "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
+      "tests/reference_parity/test_w5_causes_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -183463,7 +183510,7 @@
           },
           "time_kernel": {
             "default": "bartlett",
-            "description": "Time kernel: ``\"bartlett\"`` (``1 - |dt| / (lag_cutoff + 1)``, the Newey-West convention, matching ``acreg``'s ``hac bartlett``) or ``\"uniform\"`` (indicator, matching ``acreg`` without ``hac``).",
+            "description": "Time kernel: ``\"bartlett\"`` (``1 - |dt| / (lag_cutoff + 1)``, the Newey-West convention, matching ``acreg``'s ``hac``) or ``\"uniform\"`` (indicator). ``acreg``'s option ``bartlett`` is the kernel in distance, here ``kernel=\"bartlett\"``.",
             "type": "string"
           },
           "unit": {
@@ -195539,9 +195586,10 @@
           },
           "vce": {
             "default": "robust",
-            "description": "Covariance of the group regressions. ``'robust'`` is HC1 (Stata ``vce(robust)``); ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. Not available with ``reference='pooled'``.",
+            "description": "Covariance of the group regressions. ``'robust'`` is HC1, each regression with its own factor ``n / (n - k)`` (Stata ``vce(robust)`` without a pooled model). ``'suest'`` is the same sandwich with the one factor ``N / (N - 1)``, ``N`` all observations, for every regression: Stata's ``oaxaca, omega vce(robust)`` and its ``suest`` option, which combine the regressions with ``suest``. ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. ``'analytic'`` is not available with ``reference='pooled'``.",
             "enum": [
               "robust",
+              "suest",
               "analytic"
             ],
             "type": "string"
@@ -203027,7 +203075,7 @@
             "type": "number"
           },
           "bandwidth": {
-            "description": "Kernel bandwidth. If None, uses Silverman's rule-of-thumb. ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS / n``, the integral over the central 90% of the range of ``x``, and for an even ``degree`` the bandwidth of ``degree + 1``. Equals Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3) for every kernel here, including the kernel constant, which Stata integrates numerically (up to 1.3% from the exact integral for ``'uniform'``). In Stata and here the rule is not free of the units of ``x``: it grows with their 4/5 power, so a regressor in grams gets a narrower window than the same one in kilograms. The other rules scale with ``x``. ``'cv'``: least-squares cross-validation, the minimiser of ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out local fits (R np ``npregbw(bwmethod = \"cv.ls\")``). ``'aicc'``: the corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H / n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual and ``H`` the smoother matrix at the data (np ``bwmethod = \"cv.aic\"``). Both use ``degree`` and ``kernel`` and search a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of ``x``), refined by Brent's method; a minimum at an end of that range warns. A bandwidth at which some local fit is not identified (fewer than ``degree + 1`` points with positive weight) is excluded. ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2 theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f`` estimated by a local cubic and ``s2`` by a local linear fit. R ``KernSmooth::dpill`` is the same rule on binned data with pilot kernels cut off at four bandwidths (``kernel='gaussian'``; its results differ from these by 1 to 2% in the test data for that reason). The bandwidths are those of the regression function. Its derivatives need more smoothing (``n^{-1/7}`` for the slope of a local linear or quadratic fit); ``sp.npregress(gradient_bandwidth= 'cv')`` selects one for the slope. .. versionadded:: 1.48 ``'rot'``, ``'cv'``, ``'aicc'``. .. versionadded:: 1.53 ``'dpi'``.",
+            "description": "Kernel bandwidth. If None, uses Silverman's rule-of-thumb. ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS / n``, the integral over the central 90% of the range of ``x``, and for an even ``degree`` the bandwidth of ``degree + 1``. Equals Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3) for every kernel here, including the kernel constant, which Stata integrates numerically (up to 1.3% from the exact integral for ``'uniform'``). In Stata and here the rule is not free of the units of ``x``: it grows with their 4/5 power, so a regressor in grams gets a narrower window than the same one in kilograms. The other rules scale with ``x``. ``'cv'``: least-squares cross-validation, the minimiser of ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out local fits (R np ``npregbw(bwmethod = \"cv.ls\")``). ``'aicc'``: the corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H / n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual and ``H`` the smoother matrix at the data (np ``bwmethod = \"cv.aic\"``). Both use ``degree`` and ``kernel`` and search a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of ``x``), refined by Brent's method; a minimum at an end of that range warns. A bandwidth at which some local fit is not identified (fewer than ``degree + 1`` points with positive weight) is excluded. ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2 theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f`` estimated by a local cubic and ``s2`` by a local linear fit. R ``KernSmooth::dpill`` is the same rule on binned data with pilot kernels cut off at four bandwidths, which moves the bandwidth by 1 to 2% in the test data. ``'dpill'``: ``'dpi'`` with that cut-off. With ``kernel='gaussian'`` it is ``dpill`` on a fine grid (``gridsize=``). The bandwidths are those of the regression function. Its derivatives need more smoothing (``n^{-1/7}`` for the slope of a local linear or quadratic fit); ``sp.npregress(gradient_bandwidth= 'cv')`` selects one for the slope. .. versionadded:: 1.48 ``'rot'``, ``'cv'``, ``'aicc'``. .. versionadded:: 1.53 ``'dpi'``. .. versionadded:: 1.62 ``'dpill'``.",
             "type": "number"
           },
           "ci": {
@@ -203098,6 +203146,7 @@
       "Cross-language parity (bit-exact) vs Stata lpoly (at(), bwidth(), degree(), kernel(), se(), pwidth()) [Stata 18 MP]; tolerance 1e-10 rel (observed 1.6e-12) -- tests/reference_parity/test_survival_epi_R_parity.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py",
+      "tests/reference_parity/test_reference_stopping_points.py",
       "tests/reference_parity/test_smoothers_parity.py"
     ],
     "validation_status": "certified"
@@ -205866,6 +205915,15 @@
           },
           "observed": {
             "description": "Indicator for observed outcome. If None, uses non-missing y.",
+            "type": "string"
+          },
+          "se_method": {
+            "default": "two_sample",
+            "description": "Standard errors of ``method='manski'``. ``'two_sample'`` takes the sample variance of the filled outcomes, divisor ``n - 1`` (R ``experiment::ATEbounds``). ``'mixture'`` builds it from the respondents' variance ``s1^2``, divisor ``n1 - 1``, as ``[p s1^2 + p (1 - p) (m1 - c)^2] / n`` with ``p`` the response rate and ``c`` the filled value (R ``attrition::estimator_ev``). They differ by a factor of order ``1 / n``.",
+            "enum": [
+              "two_sample",
+              "mixture"
+            ],
             "type": "string"
           },
           "strata": {
@@ -210793,6 +210851,15 @@
             "default": 100,
             "description": "Number of grid.",
             "type": "integer"
+          },
+          "quantile_rule": {
+            "default": "grid",
+            "description": "How ``method='ipw'`` reads quantiles. ``'grid'`` interpolates the two distribution functions tabulated on the ``n_grid`` points, so an effect is within one grid step of the sample one. ``'order_statistic'`` takes the smallest outcome at which the (weighted) sample distribution reaches the quantile (R ``quantile(type = 1)`` and the quantiles of ``spatstat.univar::ewcdf``); it does not depend on ``n_grid``.",
+            "enum": [
+              "grid",
+              "order_statistic"
+            ],
+            "type": "string"
           },
           "quantiles": {
             "description": "quantiles parameter (Optional[List[float]]).",

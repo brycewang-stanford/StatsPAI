@@ -57,8 +57,9 @@ comparison-arm weights `a_0`. Treated rows are never trimmed. Trimming does not
 touch the outcome regressions or the propensity fit (black box: matches R
 `att.inf.func` to 1e-9 on a design with 6 / 13 trimmed controls, the residual
 being R's logit stopping rule). Repeated-cross-section scores are capped at
-`1 - 1e-6`; the CS panel engines keep using `_estimate_pscore`, which clips to
-`[1e-6, 1 - 1e-6]`.
+`1 - 1e-6`, and so are the panel scores (`_estimate_pscore`, `_dr_imp_att`).
+Until 2026-12-24 those were also raised to at least `1e-6`; neither DRDID nor
+Stata `drdid` does that (`test_drdid_far_controls_parity.py`).
 
 **Standard error**: `sqrt(mean(IF^2) / n)` for every estimator except the TWFE
 regression, whose SE is `sd(IF) / sqrt(n)` with the `n - 1` divisor (black box:

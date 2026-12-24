@@ -29,8 +29,10 @@ pack <- function(co, se) {
   out
 }
 
-zp <- zeroinfl(y ~ x1 + x2 | z, data = df, dist = "poisson")
-zn <- zeroinfl(y ~ x1 + x2 | z, data = df, dist = "negbin")
+# the default reltol of optim (1.5e-8) stops 2e-4 short of the maximum
+ctl <- zeroinfl.control(reltol = 1e-16, maxit = 20000)
+zp <- zeroinfl(y ~ x1 + x2 | z, data = df, dist = "poisson", control = ctl)
+zn <- zeroinfl(y ~ x1 + x2 | z, data = df, dist = "negbin", control = ctl)
 
 out <- list(
   meta = list(

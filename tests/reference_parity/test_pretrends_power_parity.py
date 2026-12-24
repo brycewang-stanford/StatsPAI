@@ -62,8 +62,9 @@ R_BAYES = {0.02: 0.767764750944334, 0.05: 0.113163052944783}
 R_LR = {0.02: 0.369180669397493, 0.05: 0.00448269494048729}
 R_SLOPE = {0.5: 0.027901593818477, 0.8: 0.0424249541097126}
 
-# Monte-Carlo budget: R's own spread on this fixture is ~5e-4.
-MC_TOL = 1e-3
+# Monte-Carlo budget for the shipped package. With its integral converged the
+# agreement is 1e-6: test_pretrends_tight_parity.py.
+MC_TOL = 3e-4
 
 
 def _sigma() -> np.ndarray:
@@ -125,7 +126,8 @@ def test_slope_for_power_matches_pretrends_package(result, target):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         out = sp.pretrends_slope_for_power(result, target_power=target)
-    assert out["slope"] == pytest.approx(R_SLOPE[target], rel=2e-3)
+    # R's uniroot tolerance; 1e-6 once it converges (test_pretrends_tight_parity.py)
+    assert out["slope"] == pytest.approx(R_SLOPE[target], rel=5e-4)
     assert out["achieved_power"] == pytest.approx(target, abs=1e-4)
 
 

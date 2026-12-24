@@ -15,6 +15,8 @@ import statspai as sp
 from statspai.regression._mixed_draws import _halton_draws
 from statspai.regression._mixed_likelihood import simulated_scores
 
+from ._exact_derivs import hessian
+
 FIX = Path(__file__).parent / "_fixtures"
 
 
@@ -99,15 +101,42 @@ def _fit(data, x_fixed, x_random, dist, correlated=False, **kw):
     )  # fmt: skip
 
 
-def _loglik_at(fit, theta):
-    """StatsPAI's simulated likelihood at somebody else's estimate."""
+def _at(fit, theta):
+    """StatsPAI's simulated likelihood and score at somebody else's estimate."""
     s = fit._score_state
     draws = _halton_draws(
         40, len(s["random"].names), s["design"]["n_ind"], burn=15, shift=False
     )
-    return simulated_scores(
-        np.asarray(theta), s["design"], s["random"], draws, scores=False
-    )[0].sum()
+    ll, scores = simulated_scores(
+        np.asarray(theta), s["design"], s["random"], draws, scores=True
+    )[:2]
+    return ll.sum(), scores.sum(axis=0)
+
+
+def _check_against(fit, b, se, ll, step=1e-2):
+    """The two programs maximise one function and the reference stops short.
+
+    At its estimates it reports our log-likelihood, a score that is not zero
+    and the standard errors of our Hessian there; Newton steps from there end
+    at our estimates and standard errors. ``step``, in standard errors, has to
+    stay on one side of the kinks of a censored coefficient."""
+
+    def curvature(x):
+        return hessian(None, x, step=step, scale=se, grad=lambda t: _at(fit, t)[1])
+
+    def errors(x):
+        return np.sqrt(np.diag(np.linalg.inv(-curvature(x))))
+
+    value, score = _at(fit, b)
+    np.testing.assert_allclose(value, ll, rtol=1e-13)
+    np.testing.assert_allclose(errors(b), se, rtol=1e-8)
+    top = b
+    for _ in range(6):
+        top = top - np.linalg.solve(curvature(top), _at(fit, top)[1])
+    ours = fit.params.to_numpy()
+    np.testing.assert_allclose((ours - top) / se, 0, atol=1e-7)
+    np.testing.assert_allclose(fit.std_errors, errors(top), rtol=5e-8)
+    assert np.abs(_at(fit, ours)[1]).max() < np.abs(score).max() / 5
 
 
 @pytest.mark.parametrize(
@@ -123,14 +152,11 @@ def test_mixlogit_distributions_match_gmnl(mixed, tag, names, dist, correlated):
     fit = _fit(mixed, ["c"], names, dist, correlated)
     k = 6 if correlated else 5
     b, se, ll = _vec(f"gmnl.{tag}.b", k), _vec(f"gmnl.{tag}.se", k), R[f"gmnl.{tag}.ll"]
-    # the two likelihoods are one function ...
-    np.testing.assert_allclose(_loglik_at(fit, b), ll, rtol=1e-13)
-    # ... and gmnl's BFGS stops a little below its maximum (1.6e-9 relative
-    # for lognormal x censored normal at most 1e-6)
-    assert fit.model_info["log_likelihood"] >= ll - 1e-7
-    # in units of the standard error, because gmnl's estimates are that loose
-    assert np.abs((fit.params.to_numpy() - b) / se).max() < 5e-3
-    np.testing.assert_allclose(fit.std_errors, se, rtol=1e-2)
+    _check_against(fit, b, se, ll, step=1e-4 if "cn" in tag else 1e-2)
+    # gmnl's BFGS stops below the maximum, up to 0.003 of a standard error off
+    assert fit.model_info["log_likelihood"] >= ll - 1e-10
+    assert np.abs((fit.params.to_numpy() - b) / se).max() < 3e-3
+    np.testing.assert_allclose(fit.std_errors, se, rtol=1e-3)
 
 
 def test_truncated_normal_matches_apollo(mixed):
@@ -138,13 +164,11 @@ def test_truncated_normal_matches_apollo(mixed):
     apollo: m + s Phi^-1(Phi(-m/s) + u (1 - Phi(-m/s)))."""
     fit = _fit(mixed, ["c"], ["a", "b"], {"a": "truncated_normal"})
     b = _vec("apollo.truncated.b", 5)
-    ll = R["apollo.truncated.ll"]
-    np.testing.assert_allclose(_loglik_at(fit, b), ll, rtol=1e-13)
+    ll, se = R["apollo.truncated.ll"], _vec("apollo.truncated.se", 5)
+    _check_against(fit, b, se, ll)
     np.testing.assert_allclose(fit.model_info["log_likelihood"], ll, rtol=1e-11)
     np.testing.assert_allclose(fit.params, b, rtol=2e-5)
-    np.testing.assert_allclose(
-        fit.std_errors, _vec("apollo.truncated.se", 5), rtol=2e-5
-    )
+    np.testing.assert_allclose(fit.std_errors, se, rtol=2e-5)
 
 
 def test_partly_correlated_mixture_matches_apollo(mixed):
@@ -160,11 +184,11 @@ def test_partly_correlated_mixture_matches_apollo(mixed):
         "mean_c", "mean_a", "mean_b", "L[0,0]", "L[1,0]", "L[1,1]", "sd_c", "sd_third",
     ]  # fmt: skip
     b = _vec("apollo.mixture.b", 8)
-    ll = R["apollo.mixture.ll"]
-    np.testing.assert_allclose(_loglik_at(fit, b), ll, rtol=1e-13)
+    ll, se = R["apollo.mixture.ll"], _vec("apollo.mixture.se", 8)
+    _check_against(fit, b, se, ll)
     np.testing.assert_allclose(fit.model_info["log_likelihood"], ll, rtol=1e-11)
     np.testing.assert_allclose(fit.params, b, rtol=5e-5)
-    np.testing.assert_allclose(fit.std_errors, _vec("apollo.mixture.se", 8), rtol=5e-5)
+    np.testing.assert_allclose(fit.std_errors, se, rtol=5e-5)
 
 
 # ---------------------------------------------------------------- score tests

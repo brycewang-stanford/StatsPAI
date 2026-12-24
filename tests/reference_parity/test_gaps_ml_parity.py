@@ -241,6 +241,12 @@ def test_dml_sensitivity_rho_level_match_doubleml(dml_fits, dml_ref, model, i):
     # bound (both estimates are positive) is the null value 0
     at_rv = sp.dml_sensitivity(fit, cf_y=sens.rv_q, cf_d=sens.rv_q, rho=want["rho"])
     assert abs(at_rv.adjusted_estimate_low) <= 1e-9 * abs(fit.estimate)
+    # which doubleml's does not: its own lower bound (equal to ours, above) is
+    # further from zero at the value it reports
+    at_theirs = sp.dml_sensitivity(
+        fit, cf_y=want["rv"], cf_d=want["rv"], rho=want["rho"]
+    )
+    assert abs(at_theirs.adjusted_estimate_low) > abs(at_rv.adjusted_estimate_low)
 
 
 @pytest.mark.parametrize("model", ["plr", "irm"])

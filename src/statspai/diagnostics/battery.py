@@ -258,8 +258,8 @@ def _battery_ols(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
             checks.append(
                 {
                     "test": "Breusch-Pagan heteroskedasticity",
-                    "statistic": round(lm_stat, 4),
-                    "pvalue": round(pval, 4),
+                    "statistic": lm_stat,
+                    "pvalue": pval,
                     "pass": pval >= alpha,
                     "interpretation": (
                         "No heteroskedasticity detected"
@@ -276,8 +276,8 @@ def _battery_ols(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Model fit",
-                "R-squared": round(r2, 4),
-                "Adj. R-squared": round(adj_r2, 4) if adj_r2 else None,
+                "R-squared": r2,
+                "Adj. R-squared": adj_r2 if adj_r2 else None,
                 "pass": True,
                 "interpretation": f"R² = {r2:.3f}",
             }
@@ -323,7 +323,7 @@ def _battery_iv(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "First-stage F-statistic (weak instrument)",
-                "statistic": round(float(fs_f), 2),
+                "statistic": float(fs_f),
                 "threshold": 10.0,
                 "pass": float(fs_f) > 10,
                 "interpretation": f"F = {float(fs_f):.1f} {'> 10 ✓' if float(fs_f) > 10 else '< 10 — WEAK INSTRUMENT WARNING'}",
@@ -351,8 +351,8 @@ def _battery_iv(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Sargan over-identification test",
-                "statistic": round(float(sargan), 4),
-                "pvalue": round(float(sargan_p), 4),
+                "statistic": float(sargan),
+                "pvalue": float(sargan_p),
                 "pass": float(sargan_p) >= alpha,
                 "interpretation": (
                     "Instruments valid"
@@ -373,8 +373,8 @@ def _battery_iv(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Wu-Hausman endogeneity test",
-                "statistic": round(float(hausman), 4),
-                "pvalue": round(float(hausman_p), 4),
+                "statistic": float(hausman),
+                "pvalue": float(hausman_p),
                 "pass": float(hausman_p) < alpha,
                 "interpretation": (
                     "Endogeneity confirmed — IV needed"
@@ -419,7 +419,7 @@ def _battery_did(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
                     "Pre-trend test (joint significance of pre-treatment coefficients)"
                 ),
                 "statistic": pretrend.get("statistic"),
-                "pvalue": round(float(p_val), 4) if p_val is not None else None,
+                "pvalue": float(p_val) if p_val is not None else None,
                 "pass": float(p_val) >= alpha if p_val is not None else None,
                 "interpretation": verdict,
             }
@@ -459,9 +459,9 @@ def _battery_did(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Treatment effect",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(se), 4) if se else None,
-                "pvalue": round(float(pvalue), 4) if pvalue else None,
+                "estimate": float(estimate),
+                "se": float(se) if se else None,
+                "pvalue": float(pvalue) if pvalue else None,
                 "pass": True,
                 "interpretation": f"ATT = {float(estimate):.4f}"
                 + (f" (p = {float(pvalue):.4f})" if pvalue else ""),
@@ -483,7 +483,7 @@ def _battery_rd(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Bandwidth",
-                "h": round(float(bw), 4),
+                "h": float(bw),
                 "pass": True,
                 "interpretation": f"MSE-optimal bandwidth h = {float(bw):.4f}. "
                 "Recommendation: also check h/2 and 2h for robustness.",
@@ -525,9 +525,9 @@ def _battery_rd(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "RD treatment effect",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0)),
+                "pvalue": float(getattr(result, "pvalue", 1)),
                 "pass": True,
                 "interpretation": f"RD effect = {float(estimate):.4f}",
             }
@@ -548,7 +548,7 @@ def _battery_synth(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Pre-treatment RMSPE",
-                "value": round(float(rmspe), 4),
+                "value": float(rmspe),
                 "pass": True,
                 "interpretation": f"Pre-treatment fit: RMSPE = {float(rmspe):.4f}. "
                 "Lower is better. Compare with placebo distribution.",
@@ -603,7 +603,7 @@ def _battery_synth(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Treatment effect",
-                "estimate": round(float(estimate), 4),
+                "estimate": float(estimate),
                 "pass": True,
                 "interpretation": f"SCM effect = {float(estimate):.4f}",
             }
@@ -628,7 +628,7 @@ def _battery_matching(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
             checks.append(
                 {
                     "test": "Covariate balance (standardised mean difference)",
-                    "max_SMD": round(float(max_smd), 4),
+                    "max_SMD": float(max_smd),
                     "n_imbalanced": int(n_imbalanced),
                     "threshold": 0.1,
                     "pass": n_imbalanced == 0,
@@ -660,9 +660,9 @@ def _battery_matching(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Treatment effect",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0)),
+                "pvalue": float(getattr(result, "pvalue", 1)),
                 "pass": True,
                 "interpretation": f"ATT = {float(estimate):.4f}",
             }
@@ -684,7 +684,7 @@ def _battery_dml(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Outcome model fit (cross-validated R²)",
-                "R2": round(float(r2_y), 4),
+                "R2": float(r2_y),
                 "pass": float(r2_y) > 0.05,
                 "interpretation": f"R² = {float(r2_y):.3f}"
                 + (
@@ -698,7 +698,7 @@ def _battery_dml(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Treatment model fit (cross-validated R²)",
-                "R2": round(float(r2_t), 4),
+                "R2": float(r2_t),
                 "pass": float(r2_t) > 0.05,
                 "interpretation": f"R² = {float(r2_t):.3f}",
             }
@@ -709,9 +709,9 @@ def _battery_dml(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Treatment effect (DML)",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0)),
+                "pvalue": float(getattr(result, "pvalue", 1)),
                 "pass": True,
                 "interpretation": f"ATE = {float(estimate):.4f}",
             }
@@ -728,7 +728,7 @@ def _battery_generic(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Treatment effect",
-                "estimate": round(float(estimate), 4),
+                "estimate": float(estimate),
                 "pass": True,
             }
         )
@@ -788,7 +788,7 @@ def _battery_proximal(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "First-stage F (Z on W)",
-                "F": round(float(fs_F), 4),
+                "F": float(fs_F),
                 "pass": float(fs_F) >= 10.0,
                 "interpretation": (
                     f"F = {float(fs_F):.2f}"
@@ -815,9 +815,9 @@ def _battery_proximal(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Proximal ATE",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0.0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1.0)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0.0)),
+                "pvalue": float(getattr(result, "pvalue", 1.0)),
                 "pass": True,
                 "interpretation": f"ATE = {float(estimate):.4f} (bridge={bridge})",
             }
@@ -840,7 +840,7 @@ def _battery_msm(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Stabilized-weight mean (target ≈ 1)",
-                "sw_mean": round(float(sw_mean), 4),
+                "sw_mean": float(sw_mean),
                 "pass": deviation < 0.2,
                 "interpretation": (
                     f"sw mean = {float(sw_mean):.3f}"
@@ -856,7 +856,7 @@ def _battery_msm(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Max stabilized weight (positivity watchdog)",
-                "sw_max": round(float(sw_max), 4),
+                "sw_max": float(sw_max),
                 "pass": float(sw_max) < 50.0,
                 "interpretation": (
                     f"max sw = {float(sw_max):.2f}"
@@ -872,7 +872,7 @@ def _battery_msm(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Min stabilized weight",
-                "sw_min": round(float(sw_min), 4),
+                "sw_min": float(sw_min),
                 "pass": float(sw_min) > 1e-3,
                 "interpretation": f"min sw = {float(sw_min):.4f}",
             }
@@ -908,9 +908,9 @@ def _battery_msm(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Marginal causal effect",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0.0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1.0)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0.0)),
+                "pvalue": float(getattr(result, "pvalue", 1.0)),
                 "pass": True,
                 "interpretation": f"MSM coefficient = {float(estimate):.4f}",
             }
@@ -929,7 +929,7 @@ def _battery_principal_strat(result: Any, alpha: float = 0.05) -> Dict[str, Any]
         checks.append(
             {
                 "test": "Monotonicity violation fraction (fitted p11 < p10)",
-                "mono_violation_frac": round(float(viol), 4),
+                "mono_violation_frac": float(viol),
                 "pass": float(viol) <= 0.05,
                 "interpretation": (
                     f"{float(viol):.1%} of units have fitted p11(x) < p10(x)"
@@ -950,7 +950,7 @@ def _battery_principal_strat(result: Any, alpha: float = 0.05) -> Dict[str, Any]
         checks.append(
             {
                 "test": "Stratum proportions (sum ≈ 1)",
-                "proportions": {k: round(float(v), 4) for k, v in props.items()},
+                "proportions": {k: float(v) for k, v in props.items()},
                 "pass": abs(sum(float(v) for v in props.values()) - 1.0) < 0.05,
                 "interpretation": summary,
             }
@@ -982,8 +982,8 @@ def _battery_principal_strat(result: Any, alpha: float = 0.05) -> Dict[str, Any]
         checks.append(
             {
                 "test": "Zhang-Rubin SACE bounds",
-                "sace_lo": None if not valid else round(lo, 4),
-                "sace_hi": None if not valid else round(hi, 4),
+                "sace_lo": None if not valid else lo,
+                "sace_hi": None if not valid else hi,
                 "pass": valid and (lo <= hi),
                 "interpretation": (
                     f"SACE ∈ [{lo:.3f}, {hi:.3f}]"
@@ -1036,7 +1036,7 @@ def _battery_g_computation(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
                 "test": "Bootstrap health",
                 "n_boot": int(n_boot),
                 "n_boot_failed": int(n_failed),
-                "failure_frac": round(frac, 4),
+                "failure_frac": frac,
                 "pass": frac < 0.1,
                 "interpretation": (
                     f"{n_failed}/{n_boot} bootstrap replications failed "
@@ -1055,9 +1055,9 @@ def _battery_g_computation(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "G-computation effect",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0.0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1.0)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0.0)),
+                "pvalue": float(getattr(result, "pvalue", 1.0)),
                 "pass": True,
                 "interpretation": f"{estimand or 'Effect'} = {float(estimate):.4f}",
             }
@@ -1131,9 +1131,9 @@ def _battery_front_door(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         checks.append(
             {
                 "test": "Front-door ATE",
-                "estimate": round(float(estimate), 4),
-                "se": round(float(getattr(result, "se", 0.0)), 4),
-                "pvalue": round(float(getattr(result, "pvalue", 1.0)), 4),
+                "estimate": float(estimate),
+                "se": float(getattr(result, "se", 0.0)),
+                "pvalue": float(getattr(result, "pvalue", 1.0)),
                 "pass": True,
                 "interpretation": f"ATE = {float(estimate):.4f}",
             }
@@ -1171,10 +1171,10 @@ def _battery_mediation_interventional(
         checks.append(
             {
                 "test": "Decomposition additivity (IIE + IDE ≈ Total)",
-                "iie": round(float(iie), 4),
-                "ide": round(float(ide), 4),
-                "total": round(float(total), 4),
-                "residual": round(float(diff), 4),
+                "iie": float(iie),
+                "ide": float(ide),
+                "total": float(total),
+                "residual": float(diff),
                 "pass": diff < 1e-6,
                 "interpretation": (
                     f"IIE + IDE − Total = {diff:.2e} "
@@ -1259,6 +1259,13 @@ def _get_model_info(result: Any, key: str) -> Any:
 # ====================================================================== #
 
 
+def _shown(value: Any) -> Any:
+    """A number to four decimals for the screen; the stored one is exact."""
+    if isinstance(value, float) and np.isfinite(value):
+        return round(value, 4)
+    return value
+
+
 def _print_battery(output: Dict[str, Any]) -> None:
     """Print diagnostic battery in a clean format."""
     method = output.get("method_type", "unknown").upper()
@@ -1305,7 +1312,7 @@ def _print_battery(output: Dict[str, Any]) -> None:
             "n_donors_with_weight",
         ):
             if k in chk and chk[k] is not None:
-                print(f"         {k}: {chk[k]}")
+                print(f"         {k}: {_shown(chk[k])}")
 
         if interp:
             print(f"         -> {interp}")

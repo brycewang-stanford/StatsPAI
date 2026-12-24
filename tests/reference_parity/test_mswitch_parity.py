@@ -178,7 +178,7 @@ def test_optimum_matches_stata(key: str) -> None:
     # nrtolerance(1e-10) with numerical ones, so ours is not lower
     assert fit.loglik >= ref["ll"] - 1e-9
     assert fit.loglik == pytest.approx(ref["ll"], abs=1e-8)
-    target, _ = core.reorder(s["spec"], s["b"])
+    _, target, _ = core.reorder(s["spec"], s["b"])
     np.testing.assert_allclose(target, s["b"])  # Stata's order is ours here
     se = np.sqrt(np.diag(fit.vcov.to_numpy()))
     # Stata's stopping rule leaves it within about 1e-5 standard errors

@@ -2,6 +2,9 @@
 bytes (generators ``_generate_mts_varma.R`` and
 ``_generate_varma_exact_Stata.do`` in ``_fixtures``).
 
+That ours is the maximum its search approaches, and that its forecasts are the
+common formulas at its own estimates, is in ``test_w5_causes_parity.py``.
+
 ``MTS`` writes the moving average with a minus sign, ``Theta = -M``, and its
 optimiser (``nlminb`` with box bounds) stops short of the maximum. The
 likelihood functions are therefore compared at the ``MTS`` estimates, where
@@ -50,7 +53,7 @@ def test_conditional_likelihood_is_that_of_MTS(name, p):
     assert -1e-9 < fit.log_likelihood - ref["loglik"] < 1e-3
     # nlminb stops within a small fraction of a standard error
     z = (fit.params.to_numpy() - theta) / fit.std_errors.to_numpy()
-    assert np.abs(z).max() < 0.05
+    assert np.abs(z).max() < 1e-4
 
 
 def test_forecasts_and_psi_weights_match_MTS():
@@ -58,12 +61,12 @@ def test_forecasts_and_psi_weights_match_MTS():
     out = fit.forecast(4)
     ref = R["varma11_pred"]
     # limited by the MTS optimiser: forecasts inherit its estimates
-    assert _gap(ref["pred"], out[["y1", "y2"]]) < 2e-3
-    assert _gap(ref["se.err"], out[["y1_se", "y2_se"]]) < 2e-3
+    assert _gap(ref["pred"], out[["y1", "y2"]]) < 2e-5
+    assert _gap(ref["se.err"], out[["y1_se", "y2_se"]]) < 1e-5
     psi = sp.varma(Z2, p=2, q=1, startup="recursive").psi_weights(6)
     theirs = np.array(R["psi"]).reshape(2, 7, 2).transpose(1, 0, 2)
     assert _gap(psi[0], np.eye(2)) == 0
-    assert _gap(psi, theirs) < 5e-3
+    assert _gap(psi, theirs) < 1e-5
 
 
 def test_autocovariances_match_VARMAcov():
@@ -71,7 +74,7 @@ def test_autocovariances_match_VARMAcov():
     out = sp.varma(Z2, p=1, q=1, startup="recursive").autocov(3)
     theirs = np.array(R["cov"]["autocov"]).reshape(2, 4, 2).transpose(1, 0, 2)
     for lag in range(4):
-        assert _gap(out[lag], theirs[lag]) < 5e-5
+        assert _gap(out[lag], theirs[lag]) < 2e-5
 
 
 def test_kronecker_form_matches_Kronfit():

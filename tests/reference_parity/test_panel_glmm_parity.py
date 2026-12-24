@@ -407,10 +407,10 @@ def test_ologit_optimum_dominates_clmm(k):
 def test_estimates_match_r(spec, key):
     r, ref = fit(spec), R[key]
     for nm, rn in (("_cons", "(Intercept)"), ("x1", "x1"), ("x2", "x2")):
-        # atol 1e-7 only matters for the binomial intercept (0.014): lme4
+        # atol 5e-8 only matters for the binomial intercept (0.014): lme4
         # stops 4e-8 (5e-7 of its SE) away, with a log-likelihood 7e-11
         # below ours; Stata agrees with us there to 7e-9 relative.
-        _close(r.params[nm], ref["b"][rn], atol=1e-7, msg=f"{spec} {nm}")
+        _close(r.params[nm], ref["b"][rn], atol=5e-8, msg=f"{spec} {nm}")
     _close(r.variance_components["var(_cons)"], ref["var_cons"], msg=f"{spec} var")
 
 

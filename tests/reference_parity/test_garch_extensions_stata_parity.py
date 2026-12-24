@@ -51,7 +51,7 @@ def test_garch21_matches_stata(data, stata):
         fit = sp.garch("r", data=data, p=2, q=1, vce=vce)
         # coefficients: Stata's convergence tolerance
         np.testing.assert_allclose(fit.params.to_numpy(), b[order], rtol=2e-5)
-        # standard errors: numerical derivatives on both sides
+        # standard errors: at the point where Stata stopped
         np.testing.assert_allclose(fit.std_errors.to_numpy(), se[order], rtol=2e-4)
         # log-likelihood: the objectives agree to 2e-9 relative
         assert fit.log_likelihood == pytest.approx(stata[model]["ll"], rel=1e-8)

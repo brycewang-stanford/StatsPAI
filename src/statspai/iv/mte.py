@@ -147,6 +147,7 @@ def mte(
     trim: float = 0.01,
     bootstrap: Optional[int] = None,
     seed: Optional[int] = None,
+    integration: str = "exact",
 ) -> MTEResult:
     """
     Polynomial MTE (Brinch-Mogstad-Wiswall 2017).
@@ -178,6 +179,13 @@ def mte(
         fitted propensity score as known.
     seed : int, optional
         Seed for the bootstrap draws (alias ``random_state``).
+    integration : {'exact', 'grid'}, default 'exact'
+        How ATE, ATT and ATU are computed from the curve. ``'exact'``
+        integrates the polynomial over (0, 1), over ``u < p`` and over
+        ``u >= p``. ``'grid'`` averages the curve over ``u_grid``, with
+        weights ``P(p > u) / E[p]`` and ``P(p <= u) / E[1 - p]`` for the
+        last two: the ``effects`` of Stata ``mtefe``. The grid then defaults
+        to 0.01, 0.02, ..., 0.99, as there, and should cover (0, 1) evenly.
 
     Returns
     -------
@@ -225,6 +233,11 @@ def mte(
         raise MethodIncompatibility(
             f"propensity_model={propensity_model!r} is not supported.",
             recovery_hint="Use propensity_model='logit', 'probit' or 'linear'.",
+        )
+    if integration not in ("exact", "grid"):
+        raise MethodIncompatibility(
+            f"integration={integration!r} is not supported.",
+            recovery_hint="Use integration='exact' or 'grid'.",
         )
 
     X_raw = np.column_stack([np.ones(n), X_no_const]) if add_const else X_no_const
@@ -321,6 +334,8 @@ def mte(
     x_bar = X.mean(axis=0)
     # MTE(u | x̄) = x̄' (phi_1(u) - phi_0(u))
     u_min, u_max = float(p_hat.min()), float(p_hat.max())
+    if u_grid is None and integration == "grid":
+        u_grid = np.arange(1, 100) / 100
     if u_grid is None:
         u_grid = np.linspace(max(u_min, 0.01), min(u_max, 0.99), 101)
 
@@ -336,7 +351,8 @@ def mte(
         np.maximum(np.einsum("ij,jk,ik->i", L_curve, cov_diff, L_curve), 0)
     )
 
-    L_ate, L_att, L_atu = _aggregate_functionals(X, p_hat, K)
+    nodes = np.asarray(u_grid, dtype=float) if integration == "grid" else None
+    L_ate, L_att, L_atu = _aggregate_functionals(X, p_hat, K, nodes)
     ate = float(L_ate @ diff_flat)
     ate_se = float(np.sqrt(max(L_ate @ cov_diff @ L_ate, 0.0)))
     att = float(L_att @ diff_flat)
@@ -371,6 +387,7 @@ def mte(
                     u_grid,
                     propensity_model,
                     trim,
+                    nodes,
                 )
             except (ValueError, np.linalg.LinAlgError):  # pragma: no cover
                 continue
@@ -429,6 +446,7 @@ def mte(
                 "trim": trim,
                 "bootstrap": bootstrap,
                 "seed": seed,
+                "integration": integration,
             },
             data=data,
             overwrite=False,
@@ -496,7 +514,7 @@ def _hc1_cov(M: np.ndarray, resid: np.ndarray) -> np.ndarray:
 
 
 def _aggregate_functionals(
-    X: np.ndarray, p: np.ndarray, K: int
+    X: np.ndarray, p: np.ndarray, K: int, nodes: Optional[np.ndarray] = None
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Linear maps from the stacked MTE coefficients to ATE, ATT and ATU.
 
@@ -513,7 +531,20 @@ def _aggregate_functionals(
     unit contributes to the treated population in proportion to its
     propensity. Coefficients are ordered polynomial term first, then
     covariate, as in the design matrix.
+
+    With ``nodes`` the integrals are averages over those values of ``u``.
     """
+    if nodes is not None:
+        V = _poly_u(nodes, K)
+        below = nodes[None, :] < p[:, None]
+        treated = below @ V / len(nodes)
+        untreated = ~below @ V / len(nodes)
+        n = len(p)
+        return (
+            np.kron(V.mean(axis=0), X.mean(axis=0)),
+            (treated.T @ X / n).ravel() / p.mean(),
+            (untreated.T @ X / n).ravel() / (1.0 - p).mean(),
+        )
     orders = np.arange(1, K + 2)  # k + 1
     upper = p[:, None] ** orders / orders  # int_0^p u^k du
     full = 1.0 / orders
@@ -534,6 +565,7 @@ def _mte_point_only(
     u_grid: np.ndarray,
     propensity_model: str,
     trim: float,
+    nodes: Optional[np.ndarray] = None,
 ) -> Dict:
     """Internal: return *only* the point estimates for a (Y, D, Z, X) sample.
 
@@ -574,7 +606,7 @@ def _mte_point_only(
     V = _poly_u(u_grid, K)
     mte_u = V @ (theta1 - theta0) @ x_bar
     diff_flat = t1_flat - t0_flat
-    L_ate, L_att, L_atu = _aggregate_functionals(X, p, K)
+    L_ate, L_att, L_atu = _aggregate_functionals(X, p, K, nodes)
     return {
         "mte_curve": mte_u,
         "ate": float(L_ate @ diff_flat),

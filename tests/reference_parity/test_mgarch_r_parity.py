@@ -333,12 +333,13 @@ def test_bekk():
 
     C, A, B = (ref("bekk", f"par{j}").reshape(2, 2, order="F") for j in (1, 2, 3))
     e = np.ascontiguousarray(E[:, :2])
+    # mgarchBEKK sets H_1 to cov(e), divisor n - 1. Ours, like Stata, takes the
+    # presample covariances and outer products from the residuals, divisor n
+    H = core.kernel(core._bekk_loop)(e, C.T @ C, A[None], B[None], np.cov(e.T), 1)
+    got = H[:-1][DATES][:, [0, 1, 1], [0, 0, 1]].ravel()
+    assert np.abs(got - ref("bekk", "H")).max() < 1e-13
     S = e.T @ e / len(e)
     H = core.kernel(core._bekk_loop)(e, C.T @ C, A[None], B[None], S, 0)
-    got = H[:-1][DATES][:, [0, 1, 1], [0, 0, 1]]
-    gap = np.abs(got - ref("bekk", "H").reshape(-1, 3)).max(axis=1)
-    # mgarchBEKK starts the recursion elsewhere; the start is forgotten
-    assert gap[0] < 0.1 and gap[3] < 1e-5 and gap[4:].max() < 1e-14
     res = sp.mgarch(e, model="bekk", mean=False)
     quad, dets = core.kernel(core._quad_terms_loop)(e, H[:-1])[::-1]
     at_r = -0.5 * np.sum(2 * np.log(2 * np.pi) + dets + quad)

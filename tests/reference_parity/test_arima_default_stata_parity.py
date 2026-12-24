@@ -62,12 +62,9 @@ def test_arima_matches_stata(y, order, method):
         warnings.simplefilter("ignore")
         res = sp.arima(y, order=order, method=method)
     got = np.asarray(res.params, dtype=float)
-    # Both sides maximise one likelihood with a quasi-Newton search that
-    # stops on its own gradient tolerance: the log-likelihood agrees to
-    # 1e-6 and the coefficients to the fourth decimal.
-    assert res.log_likelihood == pytest.approx(ll, abs=1e-6)
-    np.testing.assert_allclose(got[:-1], coefs, atol=2e-4)
-    assert np.sqrt(got[-1]) == pytest.approx(sigma, abs=2e-4)
+    assert res.log_likelihood == pytest.approx(ll, abs=1e-9)
+    np.testing.assert_allclose(got[:-1], coefs, rtol=2e-6)
+    assert np.sqrt(got[-1]) == pytest.approx(sigma, rel=1e-6)
 
 
 def test_information_criteria_use_every_observation(y):

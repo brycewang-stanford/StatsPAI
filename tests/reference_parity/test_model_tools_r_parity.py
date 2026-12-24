@@ -79,8 +79,9 @@ def _gamma(t):
 def test_bounds_not_binding():
     ref = J["mle"]["interior"]
     m = sp.mle(_gamma, start={"a": 1.5, "b": 1.0}, lower=0.1, upper={"a": 10, "b": 5})
-    # bbmle's estimates carry optim's tolerance
-    np.testing.assert_allclose(m.params, list(ref["coef"].values()), rtol=5e-6)
+    # bbmle's estimates carry optim's tolerance: the maximum of the same
+    # likelihood is ours to 1e-7 (test_w5_causes_parity.py)
+    np.testing.assert_allclose(m.params, list(ref["coef"].values()), rtol=2e-6)
     np.testing.assert_allclose(m.std_errors, list(ref["se"].values()), rtol=1e-4)
     assert m.diagnostics["log_likelihood"] == pytest.approx(ref["loglik"], rel=1e-11)
 

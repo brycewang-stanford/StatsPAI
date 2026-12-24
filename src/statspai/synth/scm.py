@@ -2456,14 +2456,14 @@ class SyntheticControl:
             "solver_near_best_loss_tol": loss_tol,
             "solver_near_best_start_count": int(len(near_best_weights)),
             "solver_weight_class_l1_tol": weight_class_l1_tol,
-            "solver_near_best_weight_l1_max": round(near_best_weight_l1_max, 6),
+            "solver_near_best_weight_l1_max": near_best_weight_l1_max,
             "solver_near_best_weight_class_count": int(len(weight_class_reps)),
             # True / False, or None when nothing certified it (see above)
             "weight_solution_nonunique": weights_nonunique,
             "weight_uniqueness_method": weight_uniqueness,
             "n_active_donors": int(len(w_active)),
-            "weight_hhi": round(hhi, 4),
-            "effective_n_donors": round(n_effective, 2),
+            "weight_hhi": hhi,
+            "effective_n_donors": n_effective,
         }
         model_info.update(getattr(self, "_dropped_donors", {}))
         if self._custom_v is not None:

@@ -36,7 +36,7 @@ CASES = {
 }
 
 
-def fit(name):
+def fit(name, **kw):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return sp.distributional_te(
@@ -47,6 +47,7 @@ def fit(name):
             n_boot=2,
             seed=0,
             **CASES[name],
+            **kw,
         )
 
 
@@ -79,3 +80,11 @@ def test_quantile_effects_within_a_grid_step_of_exact_quantiles(name):
     step = GRID[1] - GRID[0]
     # each tabulated quantile is within one step of the exact one
     assert np.abs(fit(name).qte_effects - exact).max() < step
+    # which quantile_rule="order_statistic" gives
+    got = fit(name, quantile_rule="order_statistic").qte_effects
+    np.testing.assert_allclose(got, exact, rtol=1e-10)
+
+
+def test_order_statistic_rule_is_for_the_reweighted_sample_only():
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="quantile_rule"):
+        fit("dr", quantile_rule="order_statistic")

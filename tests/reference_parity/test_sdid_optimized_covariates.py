@@ -13,16 +13,20 @@ written to a CSV with 17 significant digits and, in R ``synthdid`` 0.0.9::
 Evidence tier. The estimate, ``beta`` and the weights agree with R to
 1e-12: T2 against the implementation of the method's authors.
 
-Stata ``sdid`` (whose default this method is) gives -17.56573 and -17.54417
-on the same data, about 3e-4 from R. Both run a first-order iteration to
-its cap of 10,000 steps (R reports 10,000 objective values), so each
-returns the state of its own iteration, not a common optimum: T4, a
-divergence between the two references. The test pins that gap so that a
-change on either side is noticed. The ``projected`` method, a regression,
-has no such problem and agrees with Stata to its printed digits.
+Stata ``sdid`` 2.0.2 runs the same iteration. Its default z-scores the
+covariates first, which moves the result by 3e-4 because the iteration ends
+at its cap of 10,000 steps and not at an optimum. That default is
+``covariate_method='optimized_standardized'``; Stata's ``unstandardized``
+option is ``'optimized'``. Both agree to the five decimals Stata stores
+(``sdid_optimized_Stata.csv``, ``_generate_sdid_optimized_Stata.do``).
+The ``projected`` method, a regression,
+does not depend on the scale and agrees with Stata to the same digits.
 """
 
+import pathlib
+
 import numpy as np
+import pandas as pd
 import pytest
 
 import statspai as sp
@@ -81,14 +85,41 @@ def test_two_covariates_match_r(df):
     assert beta["x2"] == pytest.approx(0.090130263594, rel=1e-9)
 
 
-def test_stata_lands_elsewhere_on_the_same_data(df):
-    # sdid packspercapita sid year treated, vce(noinference) covariates(x)
-    # -> -17.56573 ; covariates(x x2) -> -17.54417 (Stata stores 5 decimals)
-    one = _fit(df, ["x"]).estimate
-    two = _fit(df, ["x", "x2"]).estimate
-    assert one == pytest.approx(-17.56573, rel=5e-4)
-    assert two == pytest.approx(-17.54417, rel=5e-4)
-    assert abs(one - -17.56573) > 1e-3
+@pytest.mark.parametrize("covariates", ["x", "x x2"])
+@pytest.mark.parametrize(
+    "scaling, method",
+    [("zscore", "optimized_standardized"), ("none", "optimized")],
+)
+def test_optimized_matches_stata(df, covariates, scaling, method):
+    path = pathlib.Path(__file__).parent / "_fixtures" / "sdid_optimized_Stata.csv"
+    ref = pd.read_csv(path).set_index(["covariates", "scaling"])["estimate"]
+    res = _fit(df, covariates.split(), covariate_method=method)
+    # Stata keeps five decimals; the two scalings are 1e-3 or more apart
+    assert res.estimate == pytest.approx(ref[covariates, scaling], abs=5.1e-6)
+    assert abs(ref[covariates, "zscore"] - ref[covariates, "none"]) > 1e-3
+
+
+@pytest.mark.parametrize(
+    "option, method",
+    [("", "optimized_standardized"), (" unstandardized", "optimized")],
+)
+def test_stata_line_translates_to_the_matching_method(option, method):
+    line = "sdid y id t w, vce(noinference) covariates(x)" + option
+    out = sp.from_stata(line)
+    assert out["arguments"]["covariate_method"] == method
+    assert out["complete"]
+
+
+def test_standardized_does_not_depend_on_the_units(df):
+    a = _fit(df, ["x"], covariate_method="optimized_standardized")
+    b = _fit(
+        df.assign(x=3.0 + df["x"] / 100.0),
+        ["x"],
+        covariate_method="optimized_standardized",
+    )
+    assert b.estimate == pytest.approx(a.estimate, rel=1e-10)
+    beta = [r.model_info["covariate_beta"]["x"] for r in (a, b)]
+    assert beta[1] == pytest.approx(100.0 * beta[0], rel=1e-9)
 
 
 def test_projected_matches_stata(df):
@@ -127,12 +158,12 @@ def test_limits_are_stated(df):
         _fit(staggered, ["x"])
 
 
-def test_stata_default_is_not_substituted():
+def test_resampling_with_optimized_covariates_is_not_substituted():
     out = sp.from_stata(
-        "sdid packspercapita sid year treated, vce(noinference) covariates(x)"
+        "sdid packspercapita sid year treated, vce(placebo) covariates(x)"
     )
     assert out["untranslated_options"] == ["covariates"]
-    assert any("3e-4" in note for note in out["notes"])
+    assert any("not implemented" in note for note in out["notes"])
 
 
 @pytest.mark.parametrize("cm", ["optimized", "projected"])

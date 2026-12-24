@@ -38,6 +38,7 @@ from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from . import _arima_helpers as _lags
+from ._arima_starts import RIDGE_INTERIOR, newton_polish
 from .ts_tools import _kpss_level as _kpss_stat  # noqa: F401  (re-exported)
 from .ts_tools import _ndiffs as _kpss_ndiffs
 from .ts_tools import _nsdiffs
@@ -1619,11 +1620,16 @@ def arima(
                         par_i[0] += loc_i
                     par_i[-1] *= scale_i * scale_i  # innovation variance
                     r0 = _build_innov(y).smooth(par_i, cov_type="opg")
-            if _cov_type != "opg":
+            par0 = np.asarray(r0.params, dtype=float)
+            finer = None
+            ma_mod = np.abs(np.asarray(r0.maroots))
+            if not ma_mod.size or float(ma_mod.min()) >= RIDGE_INTERIOR:
+                finer = newton_polish(lambda v: float(r0.model.loglike(v)), par0)
+            if finer is not None or _cov_type != "opg":
                 with _warnings.catch_warnings():
                     _warnings.simplefilter("ignore")
                     r0 = r0.model.smooth(
-                        np.asarray(r0.params, dtype=float), cov_type=_cov_type
+                        par0 if finer is None else finer, cov_type=_cov_type
                     )
             return _Fit(r0, r0.llf, len(np.asarray(r0.params)), n_eff, None, True)
         # The deterministic term is a regressor of the level equation: a
@@ -1991,7 +1997,6 @@ def arima(
             )
         from_random = False
         if ridge_starts:
-            from ._arima_starts import RIDGE_INTERIOR
 
             for i_guess, guess in enumerate(ridge_starts):
                 try:
@@ -2027,6 +2032,14 @@ def arima(
             # model: its criterion and roots are enough
             llf_c = float(best.llf) - n_eff * float(np.log(unit))
             return _Fit(None, llf_c, k_all + 1, n_eff, det, converged, None, best)
+        if est.k_params:
+            ma_mod = np.abs(np.asarray(best.maroots))
+            if not ma_mod.size or float(ma_mod.min()) >= RIDGE_INTERIOR:
+                finer = newton_polish(
+                    lambda v: evaluate(v)[0], np.asarray(best.params, dtype=float)
+                )
+                if finer is not None:
+                    best = summarise(finer, converged)
         # the same parameters in the level model, for fitted values,
         # standard errors and forecasts
         full = SARIMAX(

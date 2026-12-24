@@ -2243,15 +2243,20 @@ def _h_sdid(cmd: StataCommand) -> Dict[str, Any]:
         if [h.lower() for h in how] == ["projected"]:
             args["covariates"] = names
             args["covariate_method"] = "projected"
+        elif args.get("se_method") == "noinference":
+            # sdid z-scores the covariates unless told not to
+            args["covariates"] = names
+            args["covariate_method"] = (
+                "optimized" if "unstandardized" in opts else "optimized_standardized"
+            )
         else:
             lost.append("covariates")
             notes.append(
                 "covariates() without `projected` is Stata's `optimized` "
-                "method, an iteration stopped at its cap. "
-                "sp.sdid(covariate_method='optimized', se_method="
-                "'noinference') runs the R synthdid version of it, which "
-                "differs from Stata's by about 3e-4, so it is not "
-                "substituted here; `covariates(x, projected)` translates."
+                "method. sp.sdid(covariate_method='optimized_standardized', "
+                "se_method='noinference') gives its point estimate; the "
+                "resampling standard errors are not implemented for it. "
+                "`covariates(x, projected)` translates with them."
             )
     if "seed" in args:
         notes.append(

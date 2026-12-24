@@ -18,14 +18,19 @@ Stata (mixtape ``Do/castle_1.do`` specification)::
     xi: xtreg l_homicide i.year $region $xvar $lintrend post ///
         [aweight=popwt], fe vce(cluster sid)
 
-Tolerance note: the bundled CSV round-trips Stata ``float`` storage
-through text, so agreement is ~1e-7 rather than machine epsilon.  1e-6
-still pins five significant digits of every coefficient.
+Tolerance note: the four regressions are read from the bundled CSV in
+double precision on both sides (``_generate_did_double_Stata.do``) and
+agree to 2e-11 or better. The first version of these constants came from a
+``float`` copy of the data and was 1e-6 away; the remaining constants still
+are such copies and keep the absolute 1e-6.
 """
 
 from __future__ import annotations
 
+import pathlib
+
 import numpy as np
+import pandas as pd
 import pytest
 
 import statspai as sp
@@ -37,10 +42,20 @@ _limits = every_fit(callaway_santanna=None, aggte=None)
 
 # Reference values -------------------------------------------------------
 # (coefficient on `post`, cluster-robust SE), Stata 18 MP.
-STATA_TWFE_UNWEIGHTED = (0.069398429, 0.055859635)
-STATA_TWFE_WEIGHTED = (0.075533239, 0.033193606)
-STATA_TWFE_WEIGHTED_CONTROLS = (0.079634870, 0.030875590)
-STATA_TWFE_FULL = (0.076948986, 0.033937717)
+# Read in double precision from the bundled CSV: _generate_did_double_Stata.do.
+_STATA_CSV = pd.read_csv(
+    pathlib.Path(__file__).parent / "_fixtures" / "did_double_Stata.csv",
+    na_values=".",
+    skipinitialspace=True,
+)
+_TWFE = {
+    r.spec: (r.estimate, r.se)
+    for r in _STATA_CSV[_STATA_CSV.block == "castle"].itertuples()
+}
+STATA_TWFE_UNWEIGHTED = _TWFE["unweighted"]
+STATA_TWFE_WEIGHTED = _TWFE["weighted"]
+STATA_TWFE_WEIGHTED_CONTROLS = _TWFE["controls"]
+STATA_TWFE_FULL = _TWFE["full"]
 
 # Stata `bacondecomp l_homicide post` (Goodman-Bacon 2021).
 STATA_BACON_TWFE = 0.069398429
@@ -52,6 +67,7 @@ CSDID_SIMPLE_ATT_GVAR_EFFYEAR = 0.110383035
 CSDID_SIMPLE_ATT_GVAR_EFFYEAR_PLUS1 = 0.019402808
 
 ATOL = 1e-6
+RTOL_TWFE = 1e-9  # observed 2e-11 at worst
 
 XVAR = [
     "l_police",
@@ -154,8 +170,8 @@ def test_twfe_unweighted_matches_stata(castle):
     b, se = _post(
         sp.feols("l_homicide ~ post | sid + year", data=castle, vcov={"CRV1": "sid"})
     )
-    assert b == pytest.approx(STATA_TWFE_UNWEIGHTED[0], abs=ATOL)
-    assert se == pytest.approx(STATA_TWFE_UNWEIGHTED[1], abs=ATOL)
+    assert b == pytest.approx(STATA_TWFE_UNWEIGHTED[0], rel=RTOL_TWFE)
+    assert se == pytest.approx(STATA_TWFE_UNWEIGHTED[1], rel=RTOL_TWFE)
 
 
 def test_twfe_weighted_matches_stata(castle):
@@ -171,8 +187,8 @@ def test_twfe_weighted_matches_stata(castle):
             vcov={"CRV1": "sid"},
         )
     )
-    assert b == pytest.approx(STATA_TWFE_WEIGHTED[0], abs=ATOL)
-    assert se == pytest.approx(STATA_TWFE_WEIGHTED[1], abs=ATOL)
+    assert b == pytest.approx(STATA_TWFE_WEIGHTED[0], rel=RTOL_TWFE)
+    assert se == pytest.approx(STATA_TWFE_WEIGHTED[1], rel=RTOL_TWFE)
 
 
 def test_twfe_weighted_with_controls_matches_stata(castle):
@@ -181,8 +197,8 @@ def test_twfe_weighted_with_controls_matches_stata(castle):
     )
     fml = "l_homicide ~ post + " + " + ".join(XVAR) + " | sid + year"
     b, se = _post(sp.feols(fml, data=castle, weights="popwt", vcov={"CRV1": "sid"}))
-    assert b == pytest.approx(STATA_TWFE_WEIGHTED_CONTROLS[0], abs=ATOL)
-    assert se == pytest.approx(STATA_TWFE_WEIGHTED_CONTROLS[1], abs=ATOL)
+    assert b == pytest.approx(STATA_TWFE_WEIGHTED_CONTROLS[0], rel=RTOL_TWFE)
+    assert se == pytest.approx(STATA_TWFE_WEIGHTED_CONTROLS[1], rel=RTOL_TWFE)
 
 
 def test_twfe_full_specification_matches_stata(castle):
@@ -198,8 +214,8 @@ def test_twfe_full_specification_matches_stata(castle):
     trends = [c for c in castle.columns if c.startswith("trend_")]
     fml = "l_homicide ~ post + " + " + ".join(XVAR + region + trends) + " | sid + year"
     b, se = _post(sp.feols(fml, data=castle, weights="popwt", vcov={"CRV1": "sid"}))
-    assert b == pytest.approx(STATA_TWFE_FULL[0], abs=ATOL)
-    assert se == pytest.approx(STATA_TWFE_FULL[1], abs=ATOL)
+    assert b == pytest.approx(STATA_TWFE_FULL[0], rel=RTOL_TWFE)
+    assert se == pytest.approx(STATA_TWFE_FULL[1], rel=RTOL_TWFE)
 
 
 # ---------------------------------------------------------------------------

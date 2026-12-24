@@ -10,10 +10,10 @@ References, frozen: ``scope_ts_Stata.csv`` / ``scope_ts_irf_Stata.csv``
 ``vars::VAR``) by ``_generate_scope_ts_R.R``.
 
 Tolerances. Least squares (VAR, local projections): 1e-9. ARIMA against
-Stata and R: 5e-6 of a standard error on the coefficients and 5e-6 relative
-on the SEs (observed 2e-6 and 1e-6). Both sides sit within 3e-12 of the same
-log-likelihood, and at a maximum a log-likelihood gap of 1e-12 is 1.4e-6
-standard errors, which is as far as a search on the function can resolve.
+Stata and R: 3e-6 of a standard error on the coefficients and 3e-6 relative
+on the SEs (observed 2.1e-6 and 1.2e-6). Ours are the maximum to 1e-7 standard
+errors (``test_w5_causes_parity.py``, the likelihood rewritten with exact
+derivatives), so the rest is the reference's search and its derivatives.
 """
 
 import json
@@ -97,11 +97,11 @@ def test_arima_matches_stata(case):
     b, se = fit.params[names].to_numpy(), fit.std_errors[names].to_numpy()
     if method == "ml":
         ci = fit.conf_int().loc[names].to_numpy()
-        _check(b, se, fit.pvalues[names], ci, ref, 5e-6, 5e-5)
+        _check(b, se, fit.pvalues[names], ci, ref, 3e-6, 3e-5)
         s2, s2_se = tail["b"] ** 2, 2 * tail["b"] * tail["se"]
     else:
-        np.testing.assert_allclose((b - ref["b"]) / ref["se"], 0, atol=5e-6)
-        np.testing.assert_allclose(se, ref["se"], rtol=5e-6)
+        np.testing.assert_allclose((b - ref["b"]) / ref["se"], 0, atol=3e-6)
+        np.testing.assert_allclose(se, ref["se"], rtol=3e-6)
         s2, s2_se = tail["b"], tail["se"]
     assert fit.params["sigma2"] == pytest.approx(s2, rel=5e-6)
     assert fit.std_errors["sigma2"] == pytest.approx(s2_se, rel=5e-6)
@@ -120,8 +120,8 @@ def test_innovations_likelihood_matches_stata(model, vce):
         fit.pvalues[names],
         ci,
         ref,
-        5e-6,
-        5e-5,
+        3e-6,
+        3e-5,
     )
 
 

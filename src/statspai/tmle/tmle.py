@@ -162,12 +162,18 @@ def tmle(
     g1W : array of length n or float, optional
         Propensity ``P(A = 1 | W)``, replacing the Super Learner fit. One
         number is a known randomisation probability.
-    fluctuation : {'single', 'per_arm'}, optional
+    fluctuation : {'single', 'per_arm', 'universal'}, optional
         ``'single'`` (the default for ATE) fluctuates along one clever
         covariate ``A/g - (1-A)/(1-g)``; ``'per_arm'`` (R ``tmle``'s
         submodel, and the default for EY1 / EY0 / RR / OR) uses one per
         arm, so the two arm-specific score equations are solved
-        separately and ``result.detail`` is filled.
+        separately and ``result.detail`` is filled. ``'universal'`` is for
+        ATT / ATC only and is what R ``tmle`` reports for them: the outcome
+        fit and the propensity score are updated together in steps of 0.001
+        until the likelihood stops rising, on the rows inside the common
+        support. It solves the influence-function equation up to the step,
+        the other two solve it exactly; the estimates differ by a small
+        fraction of a standard error. Use ``q_bound=5e-4`` for R's bounds.
     q_bound : float, default 1e-5
         The initial outcome predictions, on the [0, 1] scale the logistic
         fluctuation works on (continuous outcomes are min-max rescaled),
@@ -324,7 +330,15 @@ def tmle(
     >>> report = result.summary()
     """
     if isinstance(estimand, str) and estimand.upper() == "TSM":
-        if design is not None or se_method != "influence" or fluctuation == "single":
+        if (
+            design is not None
+            or se_method != "influence"
+            or fluctuation
+            not in (
+                None,
+                "per_arm",
+            )
+        ):
             raise MethodIncompatibility(
                 "tmle: estimand='TSM' targets each mean on its own and reports "
                 "influence-function standard errors; design=, "
@@ -653,10 +667,19 @@ class TMLE:
                 diagnostics={"estimand": estimand},
             )
         estimand = estimand.upper()
-        if fluctuation not in (None, "single", "per_arm"):
+        if fluctuation not in (None, "single", "per_arm", "universal"):
             raise ValueError(
                 f"tmle: unknown fluctuation={fluctuation!r}; use "
-                "'single' or 'per_arm'."
+                "'single', 'per_arm' or 'universal'."
+            )
+        if fluctuation == "universal" and (
+            estimand not in ("ATT", "ATC")
+            or any(v is not None for v in (weights, cluster, design))
+        ):
+            raise MethodIncompatibility(
+                "tmle: fluctuation='universal' is implemented for estimand='ATT' "
+                "and 'ATC', without weights=, cluster= or design=.",
+                recovery_hint="Use fluctuation='single' or 'per_arm'.",
             )
         if estimand in _ARM_ESTIMANDS:
             # A treatment-specific mean is only targeted when its own score
@@ -1086,8 +1109,25 @@ class TMLE:
         # and its numbers are unchanged. 'per_arm' exists so results can
         # be reconciled with ``tmle::tmle`` (Track A module 72).
         logit_Q_A = logit(Q_bar_A)
+        one_step: Any = None
 
-        if self.fluctuation == "single":
+        if self.fluctuation == "universal":
+            from ._one_step import one_step_att
+
+            one_step = one_step_att(
+                Y_scaled,
+                A,
+                Q_bar_1,
+                Q_bar_0,
+                1.0 - g_hat_raw if flip else g_hat_raw,
+                1.0 - self.propensity_bounds[1] if flip else self.propensity_bounds[0],
+                self.q_bound,
+            )
+            epsilon = one_step.distance
+            epsilon_vec = np.array([epsilon])
+            Q_star_1, Q_star_0 = one_step.Q1, one_step.Q0
+            Q_star_A = np.where(A == 1, Q_star_1, Q_star_0)
+        elif self.fluctuation == "single":
             epsilon = self._fit_epsilon(Y_scaled, logit_Q_A, H_A, weights=obs_w)
             epsilon_vec = np.array([float(epsilon)])
             Q_star_A = expit(logit_Q_A + epsilon * H_A)
@@ -1130,7 +1170,11 @@ class TMLE:
             Q_star_0_orig = Q_star_0
             Q_star_A_orig = Q_star_A
 
-        if not on_treated and obs_w is not None:
+        if one_step is not None:
+            psi = one_step.psi * y_range
+            EIF = np.full(n, np.nan)  # defined on the common support only
+            EIF[one_step.rows] = one_step.ic * y_range
+        elif not on_treated and obs_w is not None:
             # R tmle: mu_a = mean(w * Q*_a), IC = w * (... - (mu1 - mu0)).
             psi = float(np.mean(obs_w * (Q_star_1_orig - Q_star_0_orig)))
             EIF = obs_w * (
@@ -1205,7 +1249,11 @@ class TMLE:
             g_hat = 1.0 - g_hat
 
         # Standard error from influence function
-        se = se_of(EIF)
+        if one_step is None:
+            se = se_of(EIF)
+        else:
+            used = EIF[one_step.rows]
+            se = float(np.std(used, ddof=1) / np.sqrt(len(used)))
         z_crit = sp_stats.norm.ppf(1 - self.alpha / 2)
         ci = (psi - z_crit * se, psi + z_crit * se)
         pvalue = float(2 * sp_stats.norm.sf(abs(psi / se))) if se > 0 else 0.0
@@ -1267,8 +1315,8 @@ class TMLE:
             ),
             "outcome_type": "binary" if is_binary_outcome else "continuous",
             "n_folds": self.n_folds,
-            "Q_star_1_mean": float(np.mean(Q_star_1_orig)),
-            "Q_star_0_mean": float(np.mean(Q_star_0_orig)),
+            "Q_star_1_mean": float(np.nanmean(Q_star_1_orig)),
+            "Q_star_0_mean": float(np.nanmean(Q_star_0_orig)),
             "n_treated": int(np.sum(A == 1)),
             "n_control": int(np.sum(A == 0)),
             # Absent when the caller supplied the corresponding nuisance
@@ -1329,13 +1377,14 @@ class TMLE:
             "cross_fitted": folds is not None,
             "n_cv_folds": None if folds is None else int(folds.max()) + 1,
             "fluctuation": self.fluctuation,
+            "one_step": None if one_step is None else one_step.info,
             "q_bound": self.q_bound,
             # ``epsilon`` stays the scalar it has always been under the
             # default single-covariate fluctuation. Under 'per_arm' there
             # is no scalar fluctuation parameter, so it is None rather
             # than an arbitrary element of the pair; ``epsilon_vec``
             # carries the full vector in both modes.
-            "epsilon": (float(epsilon) if self.fluctuation == "single" else None),
+            "epsilon": (None if self.fluctuation == "per_arm" else float(epsilon)),
             "epsilon_vec": [float(v) for v in np.atleast_1d(epsilon_vec)],
             # Per-row efficient influence function at the targeted fit, in
             # the row order of the retained (complete-case) sample. For the

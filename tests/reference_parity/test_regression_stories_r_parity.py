@@ -105,17 +105,16 @@ def test_psis_loo_matches_r_loo(ref, case):
             np.testing.assert_allclose(
                 out.pointwise["n_eff"].to_numpy()[ok], n_eff[ok], rtol=1e-9
             )
-            # delta method here, another approximation in loo; compared
-            # where the weights are usable, since past the threshold the
-            # Monte Carlo error is not estimable by either
+            # compared where the weights are usable: past the threshold the
+            # Monte Carlo error is not estimable
             good = out.pareto_k <= out.k_threshold
             np.testing.assert_allclose(
                 out.pointwise["mcse_elpd"].to_numpy()[good],
                 np.array(want["mcse"])[good],
-                rtol=2e-2,
+                rtol=1e-9,
             )
             if want["mcse_total"] > 0:
-                assert out.mcse_elpd == pytest.approx(want["mcse_total"], rel=2e-2)
+                assert out.mcse_elpd == pytest.approx(want["mcse_total"], rel=1e-9)
             else:
                 assert np.isnan(out.mcse_elpd)
 

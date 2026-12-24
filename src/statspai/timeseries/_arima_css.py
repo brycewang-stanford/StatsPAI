@@ -218,7 +218,25 @@ def _minimise(
             recovery_hint="Try a lower order, or method='statespace' (exact "
             "maximum likelihood).",
         )
-    return np.asarray(best.x, dtype=float), bool(best.status > 0)
+    x = np.asarray(best.x, dtype=float)
+    # the sum of squares changes by less than its rounding within 1e-6
+    # standard errors of the minimum; its exact gradient does not
+    for _ in range(3 if x.size and best.cost > 0.0 else 0):
+        J = jac(x)
+        g = 2.0 * J.T @ fun(x)
+        try:
+            H = _sse_hessian(x, w, Xw, spec, convention)
+            np.linalg.cholesky(H)
+            step = -np.linalg.solve(H, g)
+        except np.linalg.LinAlgError:
+            break
+        gain = float(-g @ step) / (2.0 * best.cost)  # relative to the SSE
+        if not (np.isfinite(step).all() and 0.0 <= gain < 1e-8):
+            break
+        x = x + step
+        if gain < 1e-24:
+            break
+    return x, bool(best.status > 0)
 
 
 class _ConditionalModel:

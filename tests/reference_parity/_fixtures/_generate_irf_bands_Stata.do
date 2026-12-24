@@ -2,7 +2,9 @@
 * the variance decomposition.
 * Run from tests/reference_parity/_fixtures; writes irf_bands_Stata.csv.
 clear all
-import delimited "irf_bands.csv", clear
+set processors 1
+set type double
+import delimited "irf_bands.csv", clear asdouble
 tsset t
 quietly var y1 y2 y3, lags(1/2)
 tempfile irfs

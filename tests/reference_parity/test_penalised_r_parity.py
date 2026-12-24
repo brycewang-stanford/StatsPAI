@@ -2,9 +2,10 @@
 
 Reference: gamlr 1.13.9, distrom 1.0.2, textir 2.0.5, glmnet 4.1.10 on the
 same CSV (``_fixtures/_generate_penalised_R.R``). The R fits run at a
-convergence threshold of 1e-16 of the null deviance, which leaves the
-coefficients good to about 1e-8 (gamlr) and 1e-7 (multinomial glmnet, whose
-quadratic approximation converges linearly); the tolerances are those.
+convergence threshold of 1e-16 (gamlr) and 1e-18 (glmnet) of the null
+deviance, which leaves the coefficients good to about 1e-8; the tolerances
+are those. At 1e-16 the multinomial glmnet, whose quadratic approximation
+converges linearly, is still 1e-7 away.
 """
 
 import json
@@ -113,10 +114,10 @@ def test_multinomial_matches_glmnet(data, K, kind, alpha):
     assert fit.path["df"].tolist() == ref["df"]
     for row, s in enumerate(ref["segments"]):
         b = fit.coef(fit.path["lambda"].iloc[s - 1])
-        np.testing.assert_allclose(b["intercept"], ref["a0"][row], atol=1e-7)
+        np.testing.assert_allclose(b["intercept"], ref["a0"][row], atol=1.5e-8)
         for k in range(K):
             want = np.array(ref["beta"][str(k + 1)])[:, row]
-            np.testing.assert_allclose(b[X].iloc[k], want, atol=5e-7)
+            np.testing.assert_allclose(b[X].iloc[k], want, atol=1.5e-8)
 
 
 @pytest.mark.parametrize("kind,alpha", [("ungrouped", 1), ("grouped", 0.5)])
@@ -131,9 +132,8 @@ def test_multinomial_cv_matches_cv_glmnet(data, kind, alpha):
         alpha=alpha,
         foldid="fold",
     )
-    np.testing.assert_allclose(fit.cv["cvm"], ref["cvm"], rtol=5e-7)
-    # a standard error of five fold means: the same absolute gap weighs more
-    np.testing.assert_allclose(fit.cv["cvsd"], ref["cvsd"], rtol=5e-6)
+    np.testing.assert_allclose(fit.cv["cvm"], ref["cvm"], rtol=1e-7)
+    np.testing.assert_allclose(fit.cv["cvsd"], ref["cvsd"], rtol=1e-6)
     assert fit.lambda_min == pytest.approx(ref["lambda_min"], rel=1e-10)
     assert fit.lambda_1se == pytest.approx(ref["lambda_1se"], rel=1e-10)
 

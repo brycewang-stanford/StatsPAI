@@ -296,7 +296,8 @@ def test_tnbreg_constant_dispersion_matches_stata(S, ldv):
     # tnbreg ..., ll(0) dispersion(constant). The intercept is 0.011 and the
     # two optimisers stop 3e-8 apart (7e-8 of its standard error), which is
     # 3e-6 of the coefficient: hence the absolute term. Every other
-    # coefficient is within 1e-6 relative.
+    # coefficient is within 1e-6 relative, and Stata at nrtolerance(1e-14)
+    # agrees throughout (test_w5_causes_parity.py).
     fit = sp.tnbreg(ldv[ldv["cnt"] > 0], y="cnt", x=["x1", "x2"], dispersion="constant")
     _same_fit(
         fit,

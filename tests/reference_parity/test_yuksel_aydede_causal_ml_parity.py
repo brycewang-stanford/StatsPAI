@@ -507,7 +507,7 @@ def test_meta_learners_take_a_learner_per_arm(ref):
         propensity_model=logistic_regression(C=np.inf, tol=1e-12, max_iter=5000),
     )
     assert np.asarray(x.model_info["cate"]) == pytest.approx(
-        np.array(ref["metalearner"]["x"]), abs=1e-6
+        np.array(ref["metalearner"]["x"]), abs=1e-8
     )
     from statspai.exceptions import MethodIncompatibility
 

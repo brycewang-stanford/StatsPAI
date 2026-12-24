@@ -232,7 +232,7 @@ def test_effects_and_plugin_components_match_reghdfe_saved_effects(data):
     total = (d["alpha"] + d["psi"]).to_numpy()[keep]
     theirs = (ref["wfe2"] + ref["ffe2"]).to_numpy()[keep]
     # reghdfe splits the constant off; the sum is identified up to it
-    np.testing.assert_allclose(total - total.mean(), theirs - theirs.mean(), atol=1e-6)
+    np.testing.assert_allclose(total - total.mean(), theirs - theirs.mean(), atol=2e-9)
     ours = np.cov(d["alpha"].to_numpy()[keep], d["psi"].to_numpy()[keep])
     stata = np.cov(ref["wfe2"].to_numpy()[keep], ref["ffe2"].to_numpy()[keep])
     np.testing.assert_allclose(ours, stata, rtol=1e-6)

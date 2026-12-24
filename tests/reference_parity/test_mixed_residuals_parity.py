@@ -128,7 +128,8 @@ def test_residual_structures_match_stata(
     _check(r, ref, y, 1e-6)
     var = float(np.exp(2 * ref["b"]["lnsig_e:_cons"]))
     vc = r.variance_components
-    # 5e-6: these parameters are flatter than the fixed effects.
+    # 5e-6: these parameters are flatter than the fixed effects, and Stata
+    # stops short of the maximum (test_mixed_optimum_parity.py).
     assert vc["var(Residual)"] == pytest.approx(var, rel=5e-6)
     for ours, theirs in pars.items():
         raw = ref["b"][f"{theirs}:_cons"]
@@ -181,7 +182,8 @@ def test_ma2_is_the_toeplitz2_boundary_free_fit_by_group(
     [
         ("band0", "y", dict(residuals="banded", residuals_order=0), 1e-6),
         # 3e-6: Stata's optimum is 2e-10 / 2e-9 short in the likelihood and
-        # the standard errors move with the 13 to 25 covariance parameters.
+        # the standard errors move with the 13 to 25 covariance parameters
+        # (test_mixed_optimum_parity.py).
         ("band2", "yma", dict(residuals="banded", residuals_order=2), 3e-6),
         (
             "band1_by",
@@ -317,15 +319,15 @@ def test_robust_covariance_matches_stata(
     # ln(sd) -> variance: d var = 2 var d ln(sd)
     vc, se = r.variance_components, r.variance_components_se
     if "var(Residual)" in vc:
-        # 1e-5: the curvature and scores of variance parameters are
-        # numerical derivatives on both sides
+        # 5e-6: Stata's are the sandwich at the point where it stopped,
+        # ours at the maximum (test_mixed_optimum_parity.py)
         assert se["var(Residual)"] == pytest.approx(
-            2 * vc["var(Residual)"] * ref["se"]["lnsig_e:_cons"], rel=1e-5
+            2 * vc["var(Residual)"] * ref["se"]["lnsig_e:_cons"], rel=5e-6
         )
     if "lns1_1_1:_cons" in ref["b"] and spec not in ("by_rob",):
         name = "var(_cons|sch)" if spec.startswith("nest") else "var(_cons|id)"
         assert se[name] == pytest.approx(
-            2 * vc[name] * ref["se"]["lns1_1_1:_cons"], rel=1e-5
+            2 * vc[name] * ref["se"]["lns1_1_1:_cons"], rel=5e-6
         )
 
 
@@ -443,16 +445,17 @@ def test_residual_covariates_match_nlme(
     names = ["(Intercept)", "x", "t"]
     b = [ref["b"][k] for k in names]
     np.testing.assert_allclose(r.fixed_effects[list(TERMS)], b, atol=1e-6)
-    # 1e-5: nlme stops on a relative change of its own parameters
+    # 1e-6: nlme stops on a relative change of its own parameters, short of
+    # the maximum (test_mixed_optimum_parity.py)
     vc = r.variance_components
     gamma = np.atleast_1d(ref["gamma"])
     for k, g in zip(opts["residual_covariates"], gamma):
-        assert vc[f"lnsigma({k})"] == pytest.approx(g, abs=1e-5)
-    assert vc["lnsigma(_cons)"] == pytest.approx(ref["lnsigma0"], abs=1e-5)
+        assert vc[f"lnsigma({k})"] == pytest.approx(g, abs=1e-6)
+    assert vc["lnsigma(_cons)"] == pytest.approx(ref["lnsigma0"], abs=1e-6)
     se = [ref["se"][k] for k in names]
-    np.testing.assert_allclose(r.std_errors[list(TERMS)], se, rtol=1e-5)
+    np.testing.assert_allclose(r.std_errors[list(TERMS)], se, rtol=1e-6)
     if "rho" in ref:
-        assert vc["rho(Residual)"] == pytest.approx(ref["rho"], abs=1e-5)
+        assert vc["rho(Residual)"] == pytest.approx(ref["rho"], abs=1e-6)
 
 
 def test_constant_error_variance_is_xtreg_mle(data: pd.DataFrame) -> None:

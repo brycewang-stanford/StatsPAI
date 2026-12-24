@@ -244,6 +244,10 @@ def _stars(p: float) -> str:
 # ═══════════════════════════════════════════════════════════════════════
 
 
+#: ``detail`` column that weights the cohort ATTs in the headline.
+_COHORT_WEIGHT_COLUMN = {"cohort": "n_obs", "treated": "n_treated_obs"}
+
+
 def _cohort_atts_from_cells(
     event_study: pd.DataFrame,
     event_vcov: Optional[np.ndarray],
@@ -251,6 +255,7 @@ def _cohort_atts_from_cells(
     cohort_sizes: Dict[int, int],
     df_resid: float,
     alpha: float,
+    cohort_weighting: str = "cohort",
 ) -> Tuple[pd.DataFrame, np.ndarray, float, float, float, Tuple[float, float]]:
     """Aggregate saturated cohort x period cells into cohort-level ATTs.
 
@@ -270,8 +275,9 @@ def _cohort_atts_from_cells(
     the 1.27.0 CHANGELOG entry "ETWFE cohort-level ATT".
 
     Returns ``(detail, cohort_vcov, att_overall, att_se, pvalue, ci)`` where
-    the headline is the cohort-size-weighted average of ``ATT(g)`` and its
-    SE is the delta-method value implied by ``cohort_vcov``.
+    the headline is the average of ``ATT(g)`` weighted by cohort size, or by
+    treated observations (``cohort_weighting='treated'``), and its SE is the
+    delta-method value implied by ``cohort_vcov``.
     """
     post = event_study.loc[event_study["rel_time"] >= 0]
     if len(post) == 0:
@@ -346,7 +352,7 @@ def _cohort_atts_from_cells(
     else:
         cohort_vcov = np.diag(np.asarray(ses, dtype=float) ** 2)
 
-    sizes = detail["n_obs"].to_numpy(dtype=float)
+    sizes = detail[_COHORT_WEIGHT_COLUMN[cohort_weighting]].to_numpy(dtype=float)
     weights = (
         sizes / sizes.sum()
         if np.isfinite(sizes).all() and sizes.sum() > 0
@@ -386,6 +392,7 @@ def wooldridge_did(
     cluster: Optional[str] = None,
     alpha: float = 0.05,
     crit_dist: Optional[Literal["t", "residual"]] = None,
+    cohort_weighting: Literal["cohort", "treated"] = "cohort",
 ) -> CausalResult:
     """
     Wooldridge (2021) extended TWFE estimator for staggered DID.
@@ -448,11 +455,20 @@ def wooldridge_did(
 
         .. versionchanged:: 1.62
            The default was ``'residual'``.
+    cohort_weighting : {'cohort', 'treated'}, default 'cohort'
+        Weights of the cohort ATTs in ``estimate``. ``'cohort'`` uses each
+        cohort's observations over the whole sample, so early and late
+        cohorts of the same size count the same. ``'treated'`` uses its
+        treated observations, which gives the average over treated
+        observations that R ``emfx(type='simple')`` and Stata
+        ``jwdid, estat simple`` report. The cohort ATTs do not depend on it.
+
+        .. versionadded:: 1.62
 
     Returns
     -------
     CausalResult
-        ``estimate`` is the cohort-size-weighted average of ``ATT(g)``.
+        ``estimate`` is the average of ``ATT(g)`` under ``cohort_weighting``.
         ``detail`` holds one row per cohort with ``ATT(g)`` and its
         delta-method SE, aggregated from the saturated cells.
         ``model_info['event_study']`` holds the cohort x relative-time
@@ -470,6 +486,16 @@ def wooldridge_did(
     >>> bool(result.detail is not None)  # cohort-specific ATTs
     True
     """
+    if cohort_weighting not in _COHORT_WEIGHT_COLUMN:
+        raise MethodIncompatibility(
+            "wooldridge_did: cohort_weighting must be one of "
+            f"{list(_COHORT_WEIGHT_COLUMN)}; got {cohort_weighting!r}.",
+            recovery_hint=(
+                "Use 'cohort' (weights by cohort size) or 'treated' (weights "
+                "by treated observations, as R emfx(type='simple'))."
+            ),
+            diagnostics={"cohort_weighting": cohort_weighting},
+        )
     crit = resolve_crit_dist(
         check_crit_dist(
             crit_dist, None, function="wooldridge_did", legacy="residual", since="1.62"
@@ -693,8 +719,9 @@ def wooldridge_did(
         cohort_sizes,
         crit_df,
         alpha,
+        cohort_weighting,
     )
-    weights = detail["n_obs"].to_numpy(dtype=float)
+    weights = detail[_COHORT_WEIGHT_COLUMN[cohort_weighting]].to_numpy(dtype=float)
     weights = (
         weights / weights.sum()
         if weights.sum() > 0
@@ -712,7 +739,7 @@ def wooldridge_did(
         "n_clusters": n_clusters,
         "conventions": conventions(None, crit, crit_df),
         "cohort_weights": {int(g): float(w) for g, w in zip(cohorts, weights)},
-        "cohort_weighting": "cohort",
+        "cohort_weighting": cohort_weighting,
         "cohort_vcov": cohort_vcov,
     }
     if event_study_df is not None:

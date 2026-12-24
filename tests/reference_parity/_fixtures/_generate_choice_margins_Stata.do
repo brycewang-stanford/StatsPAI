@@ -165,7 +165,7 @@ keep if altn < 4
 bysort id: egen byte chosen = total(ch)
 keep if chosen == 1
 cmset id altn
-local mo "casevars(inc) basealternative(1) scalealternative(2) correlation(independent) stddev(homoskedastic) intpoints(2000) intmethod(hammersley)"
+local mo "casevars(inc) basealternative(1) scalealternative(2) correlation(independent) stddev(homoskedastic) intpoints(10000) intmethod(hammersley)"
 quietly cmmprobit ch cost time, `mo'
 file write out "L|mprobit_ll|" %20.15g (e(ll)) _n
 quietly margins

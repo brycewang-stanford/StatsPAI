@@ -71,7 +71,8 @@ def test_stata(spec, data):
     for term, b in _block(STATA, spec, "b").items():
         key, sign = _ours(fit, term, metric)
         # absolute 5e-7 for the coefficients near zero: Stata's numerical
-        # derivatives stop there (R survreg and this fit agree to 1e-12)
+        # derivatives stop there (R survreg and this fit agree to 1e-12, and
+        # test_w5_causes_parity.py finds the maximum at ours)
         assert sign * fit.params[key] == pytest.approx(b, rel=1e-6, abs=5e-7), term
         se = _block(STATA, spec, "se")[term]
         assert fit.std_errors[key] == pytest.approx(se, rel=1e-6), term

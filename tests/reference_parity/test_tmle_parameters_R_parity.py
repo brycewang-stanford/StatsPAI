@@ -19,7 +19,8 @@ What agrees and to what
   ``w = 1`` (so the unweighted variance is unaffected) but not when the
   weights vary. Adding that term to ours reproduces ``tmle``'s variance to
   ``1e-9``; we report the centred one.
-* Effects among the treated and the controls. Not a strict comparison:
+* Effects among the treated and the controls: ``fluctuation="universal"``
+  is ``tmle``'s estimator and agrees to ``1e-8``. The default is not:
   ``tmle`` reports a different, equally valid TMLE (it also updates ``g``,
   on the rows with ``g >= min(g | A = 1)``, along a small-step path that
   stops on the likelihood; ``test_r2_teffects_parity.py`` ports and pins
@@ -185,6 +186,50 @@ def test_effect_on_the_treated_solves_what_r_leaves_open(
     assert ref["n_ic"] < len(ic)
     assert abs(ref["ic_mean"]) > 1e4 * abs(ic.mean())
     # Different TMLEs of the same parameter: a small fraction of a standard
-    # error apart.
+    # error apart. fluctuation="universal" is R's (next test).
     assert abs(res.estimate - ref["psi"]) < 0.05 * res.se
     np.testing.assert_allclose(res.se**2, ref["var"], rtol=0.03)
+
+
+@pytest.mark.parametrize("family", ["gaussian", "binomial"])
+@pytest.mark.parametrize("estimand", ["ATT", "ATC"])
+def test_universal_path_is_the_effect_on_the_treated_of_r(
+    family: str, estimand: str
+) -> None:
+    ref = _ref()[f"{family}_plain"][estimand]
+    res = _fit(family, estimand, fluctuation="universal")
+    np.testing.assert_allclose(res.estimate, ref["psi"], rtol=RTOL)
+    np.testing.assert_allclose(res.se**2, ref["var"], rtol=RTOL)
+    np.testing.assert_allclose(res.ci, ref["ci"], rtol=RTOL)
+    np.testing.assert_allclose(res.pvalue, ref["pvalue"], rtol=1e-6)
+    info = res.model_info
+    ic = info["influence_function"]
+    assert np.isfinite(ic).sum() == info["one_step"]["n_on_support"] == ref["n_ic"]
+    # the path stops on the likelihood, so the equation is solved up to a step
+    # (R leaves the ATC curve with the sign of the relabelled problem)
+    sign = -1 if estimand == "ATC" else 1
+    np.testing.assert_allclose(sign * np.nanmean(ic), ref["ic_mean"], rtol=1e-5)
+
+
+def test_universal_path_is_for_the_effect_on_the_treated_only() -> None:
+    for extra in ({"estimand": "ATE"}, {"estimand": "ATT", "weights": "w"}):
+        with pytest.raises(sp.exceptions.MethodIncompatibility, match="universal"):
+            _fit("gaussian", fluctuation="universal", **extra)
+
+
+def test_universal_path_refuses_to_drop_many_comparison_units() -> None:
+    rng = np.random.default_rng(0)
+    d = np.r_[np.ones(100), np.zeros(200)]
+    df = pd.DataFrame({"y": rng.normal(size=300), "d": d, "x": 0.0})
+    g = np.r_[np.full(100, 0.5), np.full(150, 0.6), np.full(50, 0.1)]
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="common support"):
+        sp.tmle(
+            df,
+            "y",
+            "d",
+            ["x"],
+            Q=np.zeros((300, 2)),
+            g1W=g,
+            estimand="ATT",
+            fluctuation="universal",
+        )

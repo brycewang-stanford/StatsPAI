@@ -24,8 +24,9 @@ Three defects this caught (2026-10-03), none of which moved a coefficient:
   (shared with ``sp.fast.feols``).
 
 Tolerance. Both sides iterate. With StatsPAI's tolerances tightened the
-worst gap is 6.5e-8, which is fixest's own stopping rule; at StatsPAI's
-defaults it is 1.2e-6. The first is asserted at 5e-7, the second at 5e-6.
+worst gap is 6.5e-8, which is fixest's own stopping rule, and the defaults
+give the same. (Through 1.61.0 the default ``tol`` was 1e-8, which left
+standard errors 1.2e-6 away.)
 """
 
 from __future__ import annotations
@@ -42,8 +43,7 @@ from statspai.exceptions import MethodIncompatibility
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 TIGHT = dict(tol=1e-13, fe_tol=1e-13, maxiter=200, fe_maxiter=20000)
-RTOL_TIGHT = 5e-7
-RTOL_DEFAULT = 5e-6
+RTOL_TIGHT = 1e-7
 RTOL_COEF = 1e-10
 
 _REF = json.loads((_FIX / "fast_fepois_R.json").read_text(encoding="utf-8"))
@@ -95,7 +95,7 @@ def test_matches_fixest(data, key):
 def test_default_tolerances_stay_within_the_iteration_budget(data, key):
     b_gap, se_gap = _gaps(_fit(data, key), _REF[key])
     assert b_gap < RTOL_COEF
-    assert se_gap < RTOL_DEFAULT
+    assert se_gap < RTOL_TIGHT
 
 
 def test_old_convention_is_still_reachable_and_is_not_fixest_s(data):

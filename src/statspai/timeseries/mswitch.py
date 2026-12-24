@@ -8,8 +8,8 @@ an unobserved state that follows a first-order Markov chain.
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from dataclasses import dataclass, field, replace
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -209,7 +209,11 @@ class MarkovSwitchingResult(ResultProtocolMixin):
             f"AIC {self.aic:.4f}    BIC {self.bic:.4f}    HQIC {self.hqic:.4f}"
             f"    vce: {self.vce}",
             f"States ordered by {info['order_rule']}; initial distribution: "
-            "ergodic probabilities",
+            + (
+                f"all mass on {info['initial_state']} (estimated)"
+                if info.get("initial_state")
+                else "ergodic probabilities"
+            ),
             "",
             self.params.to_string(index=False, float_format=fmt),
             "",
@@ -573,6 +577,7 @@ def mswitch(
     tol: float = 1e-9,
     alpha: float = 0.05,
     start_params: Optional[Sequence[np.ndarray]] = None,
+    initial: Literal["ergodic", "free"] = "ergodic",
 ) -> MarkovSwitchingResult:
     """Markov-switching regression by maximum likelihood.
 
@@ -638,6 +643,13 @@ def mswitch(
         Further starting values, each a full parameter vector on the
         estimation scale and in the order of ``result.theta``. They are
         tried after the ``starts`` built-in ones and skip the EM phase.
+    initial : {'ergodic', 'free'}, default 'ergodic'
+        Distribution of the state one period before the first observation.
+        ``'free'`` estimates it with the other parameters, as R's
+        ``MSwM::msmFit`` does. The likelihood is linear in it, so its
+        maximum puts all mass on one state
+        (``model_info['initial_state']``); the model is fitted from each
+        state and the best fit kept. ``n_params`` does not count it.
 
     Returns
     -------
@@ -654,7 +666,7 @@ def mswitch(
     Notes
     -----
     The initial state distribution is the ergodic distribution of the
-    chain (Stata's ``p0(transition)``).
+    chain (Stata's ``p0(transition)``) unless ``initial='free'``.
 
     The likelihood is invariant to relabelling the states, so they are
     ordered after estimation: by increasing constant when it switches,
@@ -720,6 +732,10 @@ def mswitch(
         starts,
         alpha,
     )
+    if initial not in ("ergodic", "free"):
+        raise MethodIncompatibility(
+            f"mswitch: initial must be 'ergodic' or 'free', got {initial!r}."
+        )
     yv, n = dat.y, dat.n
     extra = [np.asarray(v, dtype=float).ravel() for v in (start_params or [])]
     if any(len(v) != spec.n_par or not np.isfinite(v).all() for v in extra):
@@ -728,15 +744,25 @@ def mswitch(
             "entries, in the order of result.theta.",
         )
     lnsig_floor = 0.5 * float(np.log(1e-8 * float(np.var(yv))))
-    table, fits, best = core.fit_starts(
-        spec, dat, int(starts), np.random.default_rng(seed), maxiter, tol, extra
-    )
+    firsts = [None] if initial == "ergodic" else list(range(spec.k))
+    top = None
+    for first in firsts:
+        trial = replace(spec, first=first)
+        run = core.fit_starts(
+            trial, dat, int(starts), np.random.default_rng(seed), maxiter, tol, extra
+        )
+        end = run[0].loc[run[2]]
+        rank = (bool(end["converged"]), float(np.nan_to_num(end["loglik"], nan=-1e300)))
+        if top is None or rank > top[0]:
+            top = (rank, trial, *run)
+    assert top is not None
+    _, spec, table, fits, best = top
     if not np.isfinite(table["loglik"]).any():
         raise MethodIncompatibility(
             "mswitch: the likelihood could not be evaluated from any start.",
             recovery_hint="Check the scale of the data; try more starts.",
         )
-    theta, order_rule = core.reorder(spec, fits[best])
+    spec, theta, order_rule = core.reorder(spec, fits[best])
     loglik = float(table.loc[best, "loglik"])
     converged = bool(table.loc[best, "converged"])
     done = table["converged"] if table["converged"].any() else table["loglik"] == loglik
@@ -816,7 +842,8 @@ def mswitch(
             "order_rule": order_rule,
             "n_distinct_maxima": n_max,
             "ergodic": core.ergodic(fs["P"][None])[0].tolist(),
-            "initial": "ergodic",
+            "initial": initial,
+            "initial_state": None if spec.first is None else f"state{spec.first + 1}",
             "notes": notes,
             "omitted": omitted,
         },

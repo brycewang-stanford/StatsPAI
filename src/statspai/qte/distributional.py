@@ -15,6 +15,7 @@ Athey, S. & Imbens, G. W. (2006).
 from __future__ import annotations
 
 import warnings
+from functools import partial
 from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
@@ -260,6 +261,16 @@ def _quantile_from_cdf(
     return np.asarray(np.interp(taus, cdf, grid, left=grid[0], right=grid[-1]))
 
 
+def _order_statistic(y: np.ndarray, w: np.ndarray, taus: np.ndarray) -> np.ndarray:
+    """Smallest outcome at which the weighted distribution reaches ``taus``."""
+    order = np.argsort(y, kind="stable")
+    share = np.cumsum(w[order])
+    share /= share[-1]
+    # 1e-12: a share that equals tau up to the rounding of the sum counts
+    at = np.searchsorted(share, np.asarray(taus) - 1e-12, side="left")
+    return np.asarray(y[order][np.minimum(at, len(y) - 1)])
+
+
 def _fit_cond_cdf_ctrl(
     X_ctrl: np.ndarray,
     Y_ctrl: np.ndarray,
@@ -316,6 +327,7 @@ def _dte_ipw(
     X: Optional[np.ndarray],
     grid: np.ndarray,
     taus: np.ndarray,
+    exact: bool = False,
 ) -> Dict[str, Any]:
     """IPW estimator for DTE."""
     treated, control = (D == 1), (D == 0)
@@ -327,8 +339,12 @@ def _dte_ipw(
     cdf_cf = _weighted_ecdf(Y[control], w_ctrl, grid)
     dte = cdf_t - cdf_cf
 
-    qt = _quantile_from_cdf(grid, cdf_t, taus)
-    qcf = _quantile_from_cdf(grid, cdf_cf, taus)
+    if exact:
+        qt = _order_statistic(Y[treated], np.ones(treated.sum()), taus)
+        qcf = _order_statistic(Y[control], w_ctrl, taus)
+    else:
+        qt = _quantile_from_cdf(grid, cdf_t, taus)
+        qcf = _quantile_from_cdf(grid, cdf_cf, taus)
     return dict(
         cdf_treated=cdf_t,
         cdf_cf=cdf_cf,
@@ -439,6 +455,7 @@ def distributional_te(
     n_boot: int = 500,
     alpha: float = 0.05,
     seed: Optional[int] = None,
+    quantile_rule: str = "grid",
 ) -> DTEResult:
     """Estimate distributional treatment effects.
 
@@ -462,6 +479,14 @@ def distributional_te(
     n_boot : int — bootstrap replications.
     alpha : float — significance level.
     seed : int, optional — random seed.
+    quantile_rule : {'grid', 'order_statistic'}, default 'grid'
+        How ``method='ipw'`` reads quantiles. ``'grid'`` interpolates the two
+        distribution functions tabulated on the ``n_grid`` points, so an
+        effect is within one grid step of the sample one.
+        ``'order_statistic'`` takes the smallest outcome at which the
+        (weighted) sample distribution reaches the quantile (R
+        ``quantile(type = 1)`` and the quantiles of
+        ``spatstat.univar::ewcdf``); it does not depend on ``n_grid``.
 
     Returns
     -------
@@ -490,6 +515,15 @@ def distributional_te(
         raise ValueError(f"method must be 'ipw', 'dr', or 'cic', got '{method}'")
     if method == "dr" and x is None:
         raise ValueError("Covariates (x) required for DR method.")
+    if quantile_rule not in ("grid", "order_statistic") or (
+        quantile_rule != "grid" and method != "ipw"
+    ):
+        raise MethodIncompatibility(
+            "distributional_te: quantile_rule is 'grid' or, with method='ipw' "
+            f"only, 'order_statistic'; got {quantile_rule!r} with {method!r}.",
+            recovery_hint="Drop quantile_rule=; method='cic' already uses sample "
+            "quantiles.",
+        )
 
     rng = np.random.default_rng(seed)
     cols = [y, treatment] + list(x or [])
@@ -534,7 +568,7 @@ def distributional_te(
 
     # Dispatch
     _est: Dict[str, Callable[..., Dict[str, Any]]] = {
-        "ipw": _dte_ipw,
+        "ipw": partial(_dte_ipw, exact=quantile_rule == "order_statistic"),
         "dr": _dte_dr,
         "cic": _dte_cic,
     }
