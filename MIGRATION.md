@@ -33,6 +33,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.causal_impact(n_seasons=)` | the seasonal component is fitted | leave out `n_seasons=` |
 | `sp.callaway_santanna`, panel `sp.drdid` with comparison units whose propensity score is below 1e-6 | the ATT, by up to 1.2e-4 of itself | none |
 | `sp.fast.fepois` | standard errors by up to 1.2e-6 | `tol=1e-8` |
+| `sp.jive(robust="hc1")`, `"hc2"`, `"hc3"` or an unknown word | refused; it returned HC0 errors | `robust="robust"` |
 | `sp.loo` | `mcse_elpd` by up to 6e-4 of itself | none |
 | `sp.match`, `sp.ebalance`, `sp.diagnose_result`, `sp.event_study`, `sp.did_2x2`, `sp.ddd`, `sp.sensemakr`, `sp.deepiv`, `sp.synth` | tables and diagnostics that held 2 to 6 decimals hold full precision | `round()` |
 | fits with a numerical search or numerical derivatives (list in the CHANGELOG) | the fourth to the seventh digit | none |

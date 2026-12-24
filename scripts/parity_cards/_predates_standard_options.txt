@@ -12,7 +12,7 @@ abc	n_sim
 abc	tol
 abc	quantile
 abc	adjust	'linear'	'none'
-abc	scale
+abc	scale	'mad'	'sd'
 abc	n_synthetic
 abc	draws
 abc	burnin
@@ -21,7 +21,7 @@ abc	vectorized	False	True
 abc	seed
 abc	level
 abc	inits
-abc	continue_from
+abc	continue_from	'rejection'	'synthetic'
 abc	verbose	False	True
 abc	keep_burnin	False	True
 abnormal_returns	data
@@ -32,7 +32,7 @@ abnormal_returns	ret
 abnormal_returns	event_date
 abnormal_returns	event_end
 abnormal_returns	model	'factor'	'market'	'market_adjusted'	'mean_adjusted'
-abnormal_returns	market
+abnormal_returns	market	'market'	'market_adjusted'
 abnormal_returns	factors
 abnormal_returns	event_window
 abnormal_returns	estimation_window
@@ -40,7 +40,7 @@ abnormal_returns	min_obs
 abnormal_returns	correlation	'calendar'	'event'
 abnormal_returns	alpha
 abnormal_returns	inference	False	True
-abnormal_returns	calendar
+abnormal_returns	calendar	'market'	'security'
 abnormal_returns	incomplete	'skip'	'sum'	'zero'
 abnormal_returns	variance	'estudy'	'forecast'
 abnormal_returns	standardize	'car'	'daily'
@@ -67,7 +67,7 @@ acf	data
 acf	output
 acf	free
 acf	state
-acf	proxy
+acf	proxy	'm'
 acf	panel_id
 acf	time
 acf	polynomial_degree
@@ -79,7 +79,7 @@ ackerberg_caves_frazer	data
 ackerberg_caves_frazer	output
 ackerberg_caves_frazer	free
 ackerberg_caves_frazer	state
-ackerberg_caves_frazer	proxy
+ackerberg_caves_frazer	proxy	'm'
 ackerberg_caves_frazer	panel_id
 ackerberg_caves_frazer	time
 ackerberg_caves_frazer	polynomial_degree
@@ -96,7 +96,7 @@ acm	vce	'oim'	'opg'	'robust'
 adaptive_inference	data
 adaptive_inference	y
 adaptive_inference	arm
-adaptive_inference	prob
+adaptive_inference	prob	'aw'	'ipw'	'mean'
 adaptive_inference	probs
 adaptive_inference	method	'aipw'	'aw'	'ipw'	'mean'
 adaptive_inference	contrasts
@@ -109,7 +109,7 @@ aft	data
 aft	family	'exponential'	'loglogistic'	'lognormal'	'weibull'
 aft	robust	'cluster'	'nonrobust'	'robust'
 aft	cluster
-aggte	result
+aggte	result	'base_period'
 aggte	type	'calendar'	'dynamic'	'group'	'simple'
 aggte	balance_e
 aggte	min_e
@@ -141,12 +141,12 @@ aipw	cluster
 aipw	propensity
 aipw	trim
 aipw	outcome_model	'linear'	'logit'	'poisson'	'probit'
-aipw	design
-aipw	ps_learner
-aipw	outcome_learner
-aipw	missing
+aipw	design	'fold_unit'	'psu'	'sandwich'
+aipw	ps_learner	'classification'
+aipw	outcome_learner	'sandwich'
+aipw	missing	'drop'	'raise'
 aipw	ps_covariates
-aipw	vce
+aipw	vce	'cluster <column>'	'robust'
 akm	data
 akm	y
 akm	worker
@@ -166,7 +166,7 @@ ancova	data
 ancova	outcome
 ancova	group
 ancova	covariates
-ancova	robust
+ancova	robust	'cluster'	'conley'	'cr0'	'cr2'	'cr3'	'ewc'	'hac'	'hc0'	'hc1'	'hc2'	'hc3'	'hc4'	'jackknife'	'nonrobust'	'robust'	'wild'
 ancova	cluster
 ancova	alpha
 ancova	group_value
@@ -194,7 +194,7 @@ anderson_rubin_test	ar_vcov	'HC0'	'HC1'	'HC2'	'HC3'	'classic'
 anm	data
 anm	x
 anm	y
-anm	regressor
+anm	regressor	'gp'	'linear'	'spline'
 anm	test	'hsic'	'kci'
 anm	alpha
 anm	split	False	True
@@ -245,7 +245,7 @@ arfima_simulate	seed
 arima	y
 arima	order
 arima	seasonal_order
-arima	exog
+arima	exog	'omitted'
 arima	auto	False	True
 arima	max_p
 arima	max_q
@@ -321,8 +321,8 @@ assign_placebo_dates	strata
 assign_placebo_dates	method	'empirical'	'proportional'
 assign_placebo_dates	require_observed	False	True
 assign_placebo_dates	seed
-assign_placebo_dates	column
-assign_placebo_dates	flag
+assign_placebo_dates	column	'placebo_event_time'
+assign_placebo_dates	flag	'placebo'
 assign_portfolios	data
 assign_portfolios	var
 assign_portfolios	time
@@ -330,9 +330,9 @@ assign_portfolios	n
 assign_portfolios	cuts
 assign_portfolios	breakpoint_sample	False	True
 assign_portfolios	within
-assign_portfolios	method
+assign_portfolios	method	'linear'	'sas'	'stata'
 assign_portfolios	ties	'both'	'lower'	'upper'
-assign_portfolios	name
+assign_portfolios	name	'portfolio'
 assimilative_causal	batches
 assimilative_causal	estimator
 assimilative_causal	prior_mean
@@ -371,12 +371,12 @@ attrition_bounds	data
 attrition_bounds	y
 attrition_bounds	treatment
 attrition_bounds	observed
-attrition_bounds	method
+attrition_bounds	method	'double_sampling'	'lee'	'manski'
 attrition_bounds	trimming	'exact'	'quantile'
 attrition_bounds	y_lower
 attrition_bounds	y_upper
-attrition_bounds	attempted
-attrition_bounds	followup
+attrition_bounds	attempted	'double_sampling'
+attrition_bounds	followup	'double_sampling'
 attrition_bounds	strata
 attrition_bounds	alpha
 attrition_bounds	ci_method	'bonferroni'	'imbens_manski'
@@ -399,7 +399,7 @@ augsynth	covariates
 augsynth	ridge_lambda
 augsynth	placebo	False	True
 augsynth	alpha
-augsynth	backend
+augsynth	backend	'Ridge'	'augsynth'	'native'	'r'
 augsynth	progfunc	'none'	'ridge'
 augsynth	scm	False	True
 augsynth	fixedeff	False	True
@@ -412,7 +412,7 @@ auto_cate	outcome_model
 auto_cate	propensity_model
 auto_cate	cate_model
 auto_cate	n_folds
-auto_cate	score
+auto_cate	score	'r_loss'
 auto_cate	alpha
 auto_cate	n_bootstrap
 auto_cate	random_state
@@ -433,17 +433,17 @@ auto_cate_tuned	n_bootstrap
 auto_cate_tuned	random_state
 auto_cate_tuned	sampler
 auto_cate_tuned	verbose	False	True
-average_treatment_effect	forest
+average_treatment_effect	forest	'CausalForest'
 average_treatment_effect	X
 average_treatment_effect	T
 average_treatment_effect	target_sample	'all'	'control'	'overlap'	'treated'
 average_treatment_effect	alpha
 average_treatment_effect	clip
 average_treatment_effect	variance	'bjs'	'forest'
-average_treatment_effect	covariates
+average_treatment_effect	covariates	'auto'	'bjs'	'none'
 average_treatment_effect	subset	False	True
 avg_comparisons	result
-avg_comparisons	variables
+avg_comparisons	variables	'iqr'	'minmax'	'pairwise'	'reference'	'sd'	'sequential'
 avg_comparisons	newdata
 avg_comparisons	by
 avg_comparisons	comparison	'difference'	'differenceavg'	'dydx'	'dydxavg'	'dyex'	'dyexavg'	'expdydx'	'expdydxavg'	'eydx'	'eydxavg'	'eyex'	'eyexavg'	'lift'	'liftavg'	'lnor'	'lnoravg'	'lnratio'	'lnratioavg'	'ratio'	'ratioavg'
@@ -463,12 +463,12 @@ avg_predictions	wts	False	True
 avg_predictions	df
 avg_predictions	conf_level
 avg_predictions	vcov	False	True
-avg_predictions	variables
+avg_predictions	variables	'd'
 avg_predictions	data
 avg_predictions	hypothesis
 avg_predictions	equivalence
 avg_slopes	result
-avg_slopes	variables
+avg_slopes	variables	'iqr'	'minmax'	'pairwise'	'reference'	'sd'	'sequential'
 avg_slopes	newdata
 avg_slopes	by
 avg_slopes	slope	'dydx'	'dyex'	'eydx'	'eyex'
@@ -490,7 +490,7 @@ bacon_decomposition	balance	'drop_units'	'error'	'observed_rows'
 bacon_decomposition	covariates
 bacon_decomposition	weights
 bagged_forecast	y
-bagged_forecast	forecaster
+bagged_forecast	forecaster	'arima'	'drift'	'ets'	'mean'	'naive'	'snaive'
 bagged_forecast	horizon
 bagged_forecast	n_boot
 bagged_forecast	period
@@ -503,7 +503,7 @@ bal_tab	treat
 bal_tab	covariates
 bal_tab	weights
 bal_tab	estimand	'ATC'	'ATE'	'ATM'	'ATO'	'ATT'
-bal_tab	focal
+bal_tab	focal	'ATT'
 bal_tab	treat_type	'binary'	'continuous'	'multinomial'
 bal_tab	pairwise	False	True
 bal_tab	binary	'raw'	'std'
@@ -583,7 +583,7 @@ bart	thin
 bart	seed
 bart	level
 bart	inits
-bart	continue_from
+bart	continue_from	'continued'	'exact'
 bart	verbose	False	True
 bart	keep_burnin	False	True
 bart_causal	data
@@ -592,7 +592,7 @@ bart_causal	treat
 bart_causal	covariates
 bart_causal	method	'bart'	'bcf'
 bart_causal	estimand	'ATC'	'ATE'	'ATT'
-bart_causal	propensity
+bart_causal	propensity	'bart'	'bcf'	'logit'	'none'
 bart_causal	draws
 bart_causal	burnin
 bart_causal	thin
@@ -607,7 +607,7 @@ bart_causal	seed
 bart_causal	level
 bart_causal	cut_grid	'auto'	'quantile'	'range'	'uniform'
 bart_causal	inits
-bart_causal	continue_from
+bart_causal	continue_from	'continued'	'exact'
 bart_causal	verbose	False	True
 bart_causal	keep_burnin	False	True
 bartik	data
@@ -627,7 +627,7 @@ bauer_sinning	group
 bauer_sinning	x
 bauer_sinning	model	'logit'	'probit'
 bauer_sinning	reference	0	1
-bauer_sinning	variant
+bauer_sinning	variant	'yun'
 bayes_apc	data
 bayes_apc	y
 bayes_apc	age
@@ -665,10 +665,10 @@ bayes_arima	seed
 bayes_arima	level
 bayes_arima	tune
 bayes_arima	inits
-bayes_arima	continue_from
+bayes_arima	continue_from	'continued'	'exact'
 bayes_arima	verbose	False	True
 bayes_arima	keep_burnin	False	True
-bayes_arima	log_prior
+bayes_arima	log_prior	'ar.L1'	'const'	'sigma2'
 bayes_arima	init	'conditional'	'stationary'
 bayes_bootstrap	formula
 bayes_bootstrap	data
@@ -687,7 +687,7 @@ bayes_changepoint	data
 bayes_changepoint	model	'binomial'	'normal'	'poisson'
 bayes_changepoint	n_changes
 bayes_changepoint	prior
-bayes_changepoint	change_prior
+bayes_changepoint	change_prior	'uniform'
 bayes_changepoint	exposure
 bayes_changepoint	trials
 bayes_changepoint	time
@@ -764,7 +764,7 @@ bayes_custom	keep_burnin	False	True
 bayes_custom	priors
 bayes_custom	bounds
 bayes_custom	sampler	'griddy'	'hmc'	'nuts'	'rwm'
-bayes_custom	grad
+bayes_custom	grad	'hmc'	'nuts'
 bayes_custom	grid
 bayes_custom	grid_points
 bayes_custom	target_accept
@@ -921,7 +921,7 @@ bayes_garch	verbose	False	True
 bayes_garch	keep_burnin	False	True
 bayes_heckman	formula
 bayes_heckman	data
-bayes_heckman	select
+bayes_heckman	select	'~'
 bayes_heckman	prior_mean
 bayes_heckman	prior_var
 bayes_heckman	select_prior_mean
@@ -969,8 +969,8 @@ bayes_impute_po	strata
 bayes_impute_po	strata_effects	'common'	'separate'
 bayes_impute_po	quantiles
 bayes_impute_po	prior_var
-bayes_impute_po	sigma_prior
-bayes_impute_po	strata_prior
+bayes_impute_po	sigma_prior	'uniform'
+bayes_impute_po	strata_prior	'common'	'uniform'
 bayes_impute_po	draws
 bayes_impute_po	burnin
 bayes_impute_po	thin
@@ -990,7 +990,7 @@ bayes_its	prior_trend_sigma
 bayes_its	prior_noise
 bayes_its	rope
 bayes_its	hdi_prob
-bayes_its	inference
+bayes_its	inference	'advi'	'nuts'	'pathfinder'	'smc'
 bayes_its	advi_iterations
 bayes_its	draws
 bayes_its	tune
@@ -1110,7 +1110,7 @@ bayes_mixed	inits
 bayes_mixed	continue_from
 bayes_mixed	verbose	False	True
 bayes_mixed	keep_burnin	False	True
-bayes_mixed	trials
+bayes_mixed	trials	'logit'
 bayes_mixed	size_prior
 bayes_mixed	error_variance	'common'	'group'
 bayes_mixed	group_variance_prior
@@ -1220,7 +1220,7 @@ bayes_mte	instrument
 bayes_mte	covariates
 bayes_mte	first_stage	'joint'	'plugin'
 bayes_mte	mte_method	'bivariate_normal'	'hv_latent'	'polynomial'
-bayes_mte	selection
+bayes_mte	selection	'normal'	'uniform'
 bayes_mte	u_grid
 bayes_mte	poly_u
 bayes_mte	prior_coef_sigma
@@ -1373,7 +1373,7 @@ bayes_quadrature	param_names
 bayes_quadrature	level
 bayes_quadrature	tol
 bayes_quadrature	max_eval
-bayes_r2	fit
+bayes_r2	fit	'acat'	'mlogit'	'ologit'	'oprobit'	'quantile'	'tobit'
 bayes_r2	kind	'model'	'residual'
 bayes_r2	level
 bayes_rd	data
@@ -1441,24 +1441,24 @@ bayes_regress	inference	'mcmc'	'subsample'	'vb'
 bayes_regress	prior	'vague'	'weakly_informative'
 bayes_regress	offset
 bayes_regress	exposure
-bayes_regress	trials
+bayes_regress	trials	'logit'
 bayes_regress	inits
 bayes_regress	continue_from
 bayes_regress	verbose	False	True
 bayes_regress	keep_burnin	False	True
-bayes_regress	coef_prior
+bayes_regress	coef_prior	'conjugate'	'x1'	'x2'
 bayes_regress	constraints
 bayes_regress	weights
-bayes_regress	variance
+bayes_regress	variance	'z'
 bayes_regress	variance_link	'exp'	'square'
-bayes_regress	variance_prior
+bayes_regress	variance_prior	'flat'	'z'
 bayes_regress	ar
 bayes_regress	ma
 bayes_regress	arma_prior
 bayes_regress	ar_start	'conditional'	'stationary'
 bayes_regress	time
 bayes_regress	dof_prior
-bayes_regress	cut_prior
+bayes_regress	cut_prior	'acat'	'cut1'	'cut2'	'gap'
 bayes_regress	subsample
 bayes_scale_usage	data
 bayes_scale_usage	items
@@ -1543,7 +1543,7 @@ bayes_synth	prior_weights_alpha
 bayes_synth	prior_noise
 bayes_synth	rope
 bayes_synth	hdi_prob
-bayes_synth	inference
+bayes_synth	inference	'advi'	'nuts'	'pathfinder'	'smc'
 bayes_synth	advi_iterations
 bayes_synth	draws
 bayes_synth	tune
@@ -1598,15 +1598,15 @@ bayes_vecm	trend	'c'	'ct'	'n'	'rc'	'rt'
 bayes_vecm	prior	'linear'	'space'
 bayes_vecm	exog
 bayes_vecm	season
-bayes_vecm	beta_pattern
+bayes_vecm	beta_pattern	'linear'
 bayes_vecm	beta_prior
 bayes_vecm	beta_bounds
-bayes_vecm	space_center
+bayes_vecm	space_center	'space'
 bayes_vecm	space_tau
 bayes_vecm	shrink
 bayes_vecm	coef_prior_var
 bayes_vecm	sigma_df
-bayes_vecm	sigma_scale
+bayes_vecm	sigma_scale	'space'
 bayes_vecm	draws
 bayes_vecm	burnin
 bayes_vecm	thin
@@ -1668,9 +1668,9 @@ bds	epsilon
 bds	distance
 bds	common_sample	False	True
 benjamini_hochberg	pvalues
-best_linear_projection	forest
+best_linear_projection	forest	'irm'	'vcov'
 best_linear_projection	A
-best_linear_projection	vce
+best_linear_projection	vce	'HC0'	'HC1'	'HC2'	'HC3'
 best_linear_projection	alpha
 best_subset	data
 best_subset	y
@@ -1684,13 +1684,13 @@ betareg	y
 betareg	x
 betareg	z
 betareg	link	'cloglog'	'logit'	'probit'
-betareg	robust
+betareg	robust	'cluster'	'hc0'	'hc1'	'nonrobust'	'robust'
 betareg	cluster
 betareg	maxiter
 betareg	tol
 betareg	alpha
 betareg	information	'expected'	'observed'
-betel	moments
+betel	moments	'('	'~'
 betel	data
 betel	start
 betel	moment_names
@@ -1799,7 +1799,7 @@ biprobit	y1
 biprobit	y2
 biprobit	x1
 biprobit	x2
-biprobit	robust
+biprobit	robust	'cluster'	'hc0'	'hc1'	'nonrobust'	'robust'
 biprobit	cluster
 biprobit	maxiter
 biprobit	tol
@@ -1849,15 +1849,15 @@ bjs	pretrends
 bjs	pretrend_method	'bjs'	'in-sample'	'symmetric'
 bjs	balanced	False	True
 bjs	min_n
-bjs	hetby
+bjs	hetby	'hetby'
 bjs	project
 bjs	save_weights	False	True
 bjs	save_residuals	False	True
 bjs	weights
 bjs	autosample	False	True
 bjs	shift
-bjs	missing
-bjs_pretrend_joint	result
+bjs	missing	'drop'	'raise'
+bjs_pretrend_joint	result	'event_study'
 bjs_pretrend_joint	data
 bjs_pretrend_joint	y
 bjs_pretrend_joint	group
@@ -1868,7 +1868,7 @@ bjs_pretrend_joint	cluster
 bjs_pretrend_joint	horizon
 bjs_pretrend_joint	n_boot
 bjs_pretrend_joint	seed
-bjs_pretrend_joint	vce
+bjs_pretrend_joint	vce	'cluster <column>'
 black_litterman	cov
 black_litterman	P
 black_litterman	q
@@ -1884,10 +1884,10 @@ blp	prices
 blp	x_linear
 blp	x_random
 blp	instruments
-blp	market_id
-blp	product_id
+blp	market_id	'market_id'
+blp	product_id	'product_id'
 blp	n_draws
-blp	method
+blp	method	'contraction'
 blp	maxiter
 blp	tol_inner
 blp	tol_outer
@@ -1901,7 +1901,7 @@ blp	optimizer	'l-bfgs-b'	'nelder-mead'
 blp	n_starts
 blp_instruments	data
 blp_instruments	x
-blp_instruments	market_id
+blp_instruments	market_id	'market_id'
 blp_instruments	firm_id
 blp_instruments	nest
 blp_instruments	count	False	True
@@ -1974,7 +1974,7 @@ bootstrap_series	y
 bootstrap_series	n_boot
 bootstrap_series	period
 bootstrap_series	block_size
-bootstrap_series	boxcox
+bootstrap_series	boxcox	'auto'
 bootstrap_series	seed
 bootstrap_series	data
 borusyak_jaravel_spiess	data
@@ -1997,25 +1997,25 @@ borusyak_jaravel_spiess	pretrends
 borusyak_jaravel_spiess	pretrend_method	'bjs'	'in-sample'	'symmetric'
 borusyak_jaravel_spiess	balanced	False	True
 borusyak_jaravel_spiess	min_n
-borusyak_jaravel_spiess	hetby
+borusyak_jaravel_spiess	hetby	'hetby'
 borusyak_jaravel_spiess	project
 borusyak_jaravel_spiess	save_weights	False	True
 borusyak_jaravel_spiess	save_residuals	False	True
 borusyak_jaravel_spiess	weights
 borusyak_jaravel_spiess	autosample	False	True
 borusyak_jaravel_spiess	shift
-borusyak_jaravel_spiess	missing
+borusyak_jaravel_spiess	missing	'drop'	'raise'
 boundary_rd	data
 boundary_rd	y
 boundary_rd	x1
 boundary_rd	x2
 boundary_rd	treatment
-boundary_rd	boundary
+boundary_rd	boundary	'pooled'
 boundary_rd	approach	'distance'	'location'	'pooled'
 boundary_rd	p
 boundary_rd	kernel	'epanechnikov'	'gaussian'	'triangular'	'uniform'
 boundary_rd	h
-boundary_rd	bwselect
+boundary_rd	bwselect	'cerrd'	'certwo'	'icerrd'	'icertwo'	'imserd'	'imsetwo'	'mserd'	'msetwo'
 boundary_rd	eval_points
 boundary_rd	n_eval
 boundary_rd	alpha
@@ -2030,7 +2030,7 @@ boundary_rd	fitmethod	'joint'	'separate'
 boundary_rd	bwparam	'itt'	'main'
 boundary_rd	method	'dpi'	'rot'
 boundary_rd	masspoints	'adjust'	'check'	'off'
-boundary_rd	bwcheck
+boundary_rd	bwcheck	'adjust'	'auto'
 boundary_rd	scaleregul
 boundary_rd	scalebiascrct
 boundary_rd	stdvars	False	True
@@ -2071,7 +2071,7 @@ bradford_hill	experiment
 bradford_hill	analogy
 breakdown_frontier	estimate
 breakdown_frontier	se
-breakdown_frontier	assumption
+breakdown_frontier	assumption	'exclusion_restriction'	'parallel_trends'	'selection_on_observables'
 breakdown_frontier	max_violation
 breakdown_frontier	n_grid
 breakdown_frontier	alpha
@@ -2086,7 +2086,7 @@ breakdown_frontier	cbar
 breakdown_frontier	clow
 breakdown_frontier	beta
 breakdown_frontier	hypothesis	'greater'	'less'	'sign'
-breakdown_frontier	rybar
+breakdown_frontier	rybar	'rxbar'
 breakdown_m	result
 breakdown_m	e
 breakdown_m	method	'relative_magnitude'	'smoothness'	'smoothness_relative_magnitude'
@@ -2094,7 +2094,7 @@ breakdown_m	alpha
 breakdown_m	honestdid_method	'C-F'	'C-LF'	'Conditional'	'FLCI'
 breakdown_m	bias_direction	'negative'	'positive'
 breakdown_m	monotonicity_direction	'decreasing'	'increasing'
-breakdown_m	l_vec
+breakdown_m	l_vec	'average'
 breakdown_m	window
 breakdown_m	seed
 breakdown_m	sigma
@@ -2126,7 +2126,7 @@ bvar	lambda4
 bvar	sigma	'ar'	'var'
 bvar	prior_mean
 bvar	prior	'conjugate'	'minnesota'	'normal-wishart'	'ssvs'
-bvar	coef_prior_var
+bvar	coef_prior_var	'conjugate'	'minnesota'	'normal-wishart'
 bvar	sigma_df
 bvar	sigma_scale
 bvar	draws
@@ -2143,11 +2143,11 @@ c_statistic	vce	'cluster'	'iid'	'robust'
 c_statistic	cluster
 c_statistic	data
 c_statistic	alpha
-calibrate_cate	forest
+calibrate_cate	forest	'grf'
 calibrate_cate	newdata
 calibrate_cate	alpha
 calibrate_cate	method	'auto'	'imputation'	'within'
-calibrate_cate	covariates
+calibrate_cate	covariates	'auto'	'none'
 calibrate_confounding_strength	estimate
 calibrate_confounding_strength	se
 calibrate_confounding_strength	observed_r2_outcome
@@ -2157,14 +2157,14 @@ calibrate_confounding_strength	alpha
 calibrate_confounding_strength	target_estimate
 calibrate_confounding_strength	multipliers
 calibrate_confounding_strength	ci_dof	'dof'	'dof-1'
-calibration_test	forest
+calibration_test	forest	'CausalForest'	'imputation'
 calibration_test	X
 calibration_test	Y
 calibration_test	T
 calibration_test	alpha
 calibration_test	vce	'HC0'	'HC1'	'HC2'	'HC3'
 calibration_test	method	'auto'	'imputation'	'within'
-calibration_test	covariates
+calibration_test	covariates	'auto'	'none'
 callaway_santanna	data
 callaway_santanna	y
 callaway_santanna	g
@@ -2195,10 +2195,10 @@ callaway_santanna	design
 callaway_santanna	variance_convention	'delta'	'reference'
 callaway_santanna	always_treated	'drop'	'error'
 callaway_santanna	parity	'r'	'stata'
-callaway_santanna	missing
+callaway_santanna	missing	'drop'	'raise'
 callaway_santanna	weights_period	'base'	'constant'	'earlier'
 callaway_santanna	method	'drimp'	'dripw'	'ipw'	'reg'	'stdipw'
-callaway_santanna	vce
+callaway_santanna	vce	'bootstrap'	'cluster <column>'
 cardinality_match	data
 cardinality_match	treatment
 cardinality_match	outcome
@@ -2207,7 +2207,7 @@ cardinality_match	smd_tolerance
 cardinality_match	time_limit
 cate_by_group	result
 cate_by_group	data
-cate_by_group	by
+cate_by_group	by	'cate'
 cate_by_group	n_groups
 cate_by_group	alpha
 cate_eval	cate
@@ -2236,14 +2236,14 @@ cate_gain_curve	n_boot
 cate_gain_curve	cluster
 cate_gain_curve	alpha
 cate_gain_curve	seed
-cate_pretrend_test	forest
+cate_pretrend_test	forest	'twoway'
 cate_pretrend_test	n_groups
 cate_pretrend_test	leads
 cate_pretrend_test	groups
 cate_pretrend_test	time_effects	'by_group'	'common'
 cate_pretrend_test	alpha
 cate_pretrend_test	covariates
-cate_summary	result
+cate_summary	result	'cate'
 causal_bandit	arms
 causal_bandit	reward_fn
 causal_bandit	context
@@ -2256,7 +2256,7 @@ causal_bert	text
 causal_bert	covariates
 causal_bert	embeddings
 causal_bert	encoder
-causal_bert	tokenizer
+causal_bert	tokenizer	'input_ids'
 causal_bert	mlm
 causal_bert	estimand	'ATE'	'ATT'
 causal_bert	n_folds
@@ -2348,7 +2348,7 @@ causal_policy_forest	depth
 causal_policy_forest	n_actions
 causal_policy_forest	subsample_frac
 causal_policy_forest	random_state
-causal_rl_benchmark	name
+causal_rl_benchmark	name	'confounded_bandit'	'confounded_dosage'	'confounded_pricing'	'confounded_routing'	'confounded_targeting'
 causal_rl_benchmark	n_episodes
 causal_rl_benchmark	confounding_strength
 causal_rl_benchmark	seed
@@ -2516,7 +2516,7 @@ cgs_continuous_did	control_group	'nevertreated'	'notyettreated'
 cgs_continuous_did	curve_basis	'fitted'	'reference'
 cgs_continuous_did	alpha
 cgs_continuous_did	cluster
-cgs_continuous_did	vce
+cgs_continuous_did	vce	'cluster <column>'
 charma	y
 charma	ar
 charma	order
@@ -2529,7 +2529,7 @@ check_absorbing	unit
 check_absorbing	time
 check_absorbing	treat
 check_absorbing	strict	False	True
-check_zeroinflation	result
+check_zeroinflation	result	'poisson'
 check_zeroinflation	tolerance
 choo_siow	data
 choo_siow	man
@@ -2564,9 +2564,9 @@ cic	alpha
 cic	seed
 cic	n_grid
 cic	covariates
-cic	first_stage
+cic	first_stage	'feols'
 cips	data
-cips	variable
+cips	variable	'resid'
 cips	id
 cips	time
 cips	lags
@@ -2588,7 +2588,7 @@ clogit	data
 clogit	y
 clogit	x
 clogit	group
-clogit	robust
+clogit	robust	'cluster'	'hc0'	'hc1'	'nonrobust'	'robust'
 clogit	cluster
 clogit	maxiter
 clogit	tol
@@ -2601,10 +2601,10 @@ cloglog	formula
 cloglog	data
 cloglog	y
 cloglog	x
-cloglog	robust
+cloglog	robust	'hc1'	'hc2'	'hc3'	'nonrobust'	'opg'	'robust'
 cloglog	cluster
 cloglog	weights
-cloglog	marginal_effects
+cloglog	marginal_effects	'at'	'average'	'mean'
 cloglog	maxiter
 cloglog	tol
 cloglog	alpha
@@ -2711,7 +2711,7 @@ cohort_anchored_event_study	lags
 cohort_anchored_event_study	cluster
 cohort_anchored_event_study	alpha
 cohort_anchored_event_study	n_boot
-cohort_anchored_event_study	vce
+cohort_anchored_event_study	vce	'cluster <column>'
 coint_level_shift	data
 coint_level_shift	variables
 coint_level_shift	lags
@@ -2725,7 +2725,7 @@ cointreg	method	'ccr'	'dols'	'fmols'
 cointreg	trend	'c'	'ct'	'ctt'	'n'
 cointreg	x_trend	'c'	'ct'	'ctt'	'n'
 cointreg	kernel	'bartlett'	'none'	'parzen'	'qs'
-cointreg	bandwidth
+cointreg	bandwidth	'andrews'	'newey-west'	'nwfixed'	'rule'
 cointreg	prewhite
 cointreg	leads
 cointreg	lags
@@ -2758,14 +2758,14 @@ compare_event_study_conventions	estimators
 compare_event_study_conventions	window
 compare_event_study_conventions	cluster
 compare_event_study_conventions	tolerance
-compare_event_study_conventions	vce
+compare_event_study_conventions	vce	'cluster <column>'
 compare_metalearners	data
 compare_metalearners	y
 compare_metalearners	treat
 compare_metalearners	covariates
 compare_metalearners	learners
 comparisons	result
-comparisons	variables
+comparisons	variables	'iqr'	'minmax'	'pairwise'	'reference'	'sd'	'sequential'
 comparisons	newdata
 comparisons	by
 comparisons	comparison	'difference'	'differenceavg'	'dydx'	'dydxavg'	'dyex'	'dyexavg'	'expdydx'	'expdydxavg'	'eydx'	'eydxavg'	'eyex'	'eyexavg'	'lift'	'liftavg'	'lnor'	'lnoravg'	'lnratio'	'lnratioavg'	'ratio'	'ratioavg'
@@ -2781,8 +2781,8 @@ conditional_density	data
 conditional_density	y
 conditional_density	covariates
 conditional_density	method	'hazard'	'location_scale'
-conditional_density	learner
-conditional_density	scale_learner
+conditional_density	learner	'linear'
+conditional_density	scale_learner	'location_scale'
 conditional_density	n_bins
 conditional_density	bins	'equal_mass'	'equal_range'
 conditional_density	smooth	False	True
@@ -2801,7 +2801,7 @@ conditional_lr_ci	n_sim
 conditional_lr_ci	add_const	False	True
 conditional_lr_ci	random_state
 conditional_lr_ci	method
-conformal	kind
+conformal	kind	'cate'	'cluster'	'conformal_cate'	'conformal_continuous'	'conformal_counterfactual'	'conformal_debiased_ml'	'conformal_density_ite'	'conformal_fair_ite'	'conformal_interference'	'conformal_ite_interval'	'conformal_ite_multidp'	'conformal_regression'	'continuous'	'counterfactual'	'debiased'	'debiased_ml'	'density'	'density_ite'	'dose'	'dose_response'	'fair'	'fair_ite'	'interference'	'ite'	'ite_interval'	'multi_stage'	'multidp'	'regression'	'wcp'	'weighted'	'weighted_conformal_prediction'
 conformal_cate	data
 conformal_cate	y
 conformal_cate	treat
@@ -2925,7 +2925,7 @@ conjugate_mvreg	prior_var
 conjugate_mvreg	prior_df
 conjugate_mvreg	prior_scale
 conjugate_mvreg	level
-conley	result
+conley	result	'X'	'residuals'	'y'
 conley	data
 conley	lat
 conley	lon
@@ -2934,11 +2934,11 @@ conley	kernel	'bartlett'	'uniform'
 conley	alpha
 conley	time
 conley	lag_cutoff
-conley	time_kernel
+conley	time_kernel	'bartlett'	'uniform'
 conley	unit
 conley	lag_cutoff_cross
-conley	distance
-conley_sensitivity	result
+conley	distance	'haversine'	'planar'
+conley_sensitivity	result	'iv'	'ols'
 conley_sensitivity	data
 conley_sensitivity	lat
 conley_sensitivity	lon
@@ -2983,7 +2983,7 @@ continuous_did	cluster
 continuous_did	n_boot
 continuous_did	alpha
 continuous_did	seed
-continuous_did	vce
+continuous_did	vce	'cluster <column>'
 continuous_iv_late	data
 continuous_iv_late	y
 continuous_iv_late	treat
@@ -2994,16 +2994,16 @@ continuous_iv_late	n_boot
 continuous_iv_late	seed
 contrast	result
 contrast	data
-contrast	variable
-contrast	method
-contrast	reference
+contrast	variable	'g.educ4'
+contrast	method	'a'	'ar'	'g'	'gw'	'h'	'hw'	'j'	'jw'	'p'	'q'	'r'
+contrast	reference	'r'
 contrast	alpha
 contrast	effect	'difference'	'odds_ratio'	'ratio'
 contrast	subset
 contrast	within
-contrast	interaction
+contrast	interaction	'.'	'a.other'
 contrast	crit_dist	'normal'
-copula	family
+copula	family	'clayton'	'frank'	'gaussian'	'gumbel'	'joe'	't'
 copula	theta
 copula	corr
 copula	dof
@@ -3012,11 +3012,11 @@ copula	dim
 copula	survival	False	True
 copula	weights
 copula_fit	data
-copula_fit	family
+copula_fit	family	'clayton'	'frank'	'gaussian'	'gumbel'	'joe'	't'
 copula_fit	method	'ifm'	'irho'	'itau'	'ml'	'mpl'
 copula_fit	corr	'exchangeable'	'unstructured'
 copula_fit	dof
-copula_fit	margins
+copula_fit	margins	'ifm'	'normal'
 copula_fit	survival	False	True
 copula_fit	alpha
 copula_fit	vce	'model'	'sandwich'
@@ -3097,7 +3097,7 @@ cox	event
 cox	x
 cox	ties	'breslow'	'efron'	'exact'
 cox	strata
-cox	robust
+cox	robust	'cluster'	'hc0'	'nonrobust'	'robust'	'stata'
 cox	cluster
 cox	hazard_ratio	False	True
 cox	alpha
@@ -3171,7 +3171,7 @@ cs_jackknife	id
 cs_jackknife	type	'calendar'	'dynamic'	'group'	'simple'
 cs_jackknife	cluster
 cs_jackknife	alpha
-cs_jackknife	vce
+cs_jackknife	vce	'cluster <column>'
 cs_report	data_or_result
 cs_report	y
 cs_report	g
@@ -3214,7 +3214,7 @@ ctmle	random_state
 ctmle	cluster
 ctmle	se_method	'bootstrap'	'influence'
 ctmle	n_boot
-ctmle	vce
+ctmle	vce	'bootstrap'	'cluster <column>'	'robust'
 ctree	data
 ctree	y
 ctree	covariates
@@ -3226,7 +3226,7 @@ ctree	min_bucket
 ctree	min_prob
 ctree	max_depth
 ctree	split_stat	'maximum'	'quadratic'
-cumby_huizinga	result
+cumby_huizinga	result	'gmm'
 cumby_huizinga	q
 cumby_huizinga	s
 cumby_huizinga	vce	'iid'	'robust'
@@ -3255,20 +3255,20 @@ cuped	covariates
 cuped	method	'cupac'	'cuped'	'lin'
 cuped	theta
 cuped	cluster
-cuped	learner
+cuped	learner	'cupac'
 cuped	n_folds
 cuped	seed
 cuped	alpha
 custom_family	variance
 custom_family	deviance
 custom_family	bounds
-custom_family	dispersion
-custom_family	default_link
-custom_family	name
+custom_family	dispersion	'pearson'
+custom_family	default_link	'cauchit'	'cloglog'	'identity'	'inverse'	'log'	'logit'	'loglog'	'power'	'probit'	'sqrt'
+custom_family	name	'custom'	'tweedie'
 custom_link	link
 custom_link	inverse
 custom_link	deriv
-custom_link	name
+custom_link	name	'custom'
 cusum_test	data
 cusum_test	y
 cusum_test	x
@@ -3279,7 +3279,7 @@ cusum_test	rescale	False	True
 cusum_test	functional	'max'	'range'
 cv_error	formula
 cv_error	data
-cv_error	folds
+cv_error	folds	'loo'
 cv_error	foldid
 cv_error	seed
 cv_folds	n
@@ -3288,7 +3288,7 @@ cv_folds	n_folds
 cv_folds	id
 cv_folds	time
 cv_folds	cluster
-cv_folds	strata
+cv_folds	strata	'kfold'
 cv_folds	validation_share
 cv_folds	first_window
 cv_folds	window_size
@@ -3312,7 +3312,7 @@ datagrid	newdata
 datagrid	by
 datagrid	grid_type	'balanced'	'counterfactual'	'dataframe'	'mean_or_mode'
 datagrid	response	False	True
-datagrid	FUN
+datagrid	FUN	'fivenum'	'max'	'mean'	'median'	'min'	'mode'	'range'	'threenum'	'unique'
 datagrid	FUN_character
 datagrid	FUN_factor
 datagrid	FUN_logical
@@ -3326,9 +3326,9 @@ ddc	state
 ddc	id
 ddc	time
 ddc	method	'ccp'	'nfxp'	'npl'
-ddc	utility
-ddc	beta
-ddc	transition
+ddc	utility	'quadratic'	'rust'
+ddc	beta	'beta_ci'	'beta_profile'	'estimate'
+ddc	transition	'auto'	'estimate'	'increments'	'rust'
 ddc	actions
 ddc	n_states
 ddc	cost	'linear'	'quadratic'
@@ -3342,7 +3342,7 @@ ddc	vce	'hessian'	'opg'	'sandwich'
 ddc	tol
 ddc	alpha
 ddc	stage	'full'	'partial'
-ddc	increment
+ddc	increment	'auto'	'full'	'increment'	'increments'
 ddd	data
 ddd	y
 ddd	treat
@@ -3357,7 +3357,7 @@ ddd	id
 ddd	method	'3wfe'	'dr'	'ipw'	'reg'
 ddd	crit_dist	'residual'	't'
 ddd	ssc	'n'	'n-1'
-ddd	vce
+ddd	vce	'cluster <column>'	'hc1'	'nonrobust'	'robust'
 ddd_heterogeneous	data
 ddd_heterogeneous	y
 ddd_heterogeneous	unit
@@ -3379,7 +3379,7 @@ dea	outputs
 dea	rts	'add'	'crs'	'drs'	'fdh'	'fdh+'	'irs'	'irs2'	'vrs'
 dea	orientation	'additive'	'graph'	'in'	'in-out'	'out'
 dea	superefficiency	False	True
-dea	direction
+dea	direction	'mea'
 dea	slacks	False	True
 dea	scale	False	True
 dea	reference
@@ -3424,7 +3424,7 @@ declare_design	measurement
 declare_design	inquiry_stage	'assigned'	'measured'	'population'	'sample'
 declare_design	targets
 declare_design	term
-declare_design	label
+declare_design	label	'design'
 decluster	x
 decluster	threshold
 decluster	run_length
@@ -3457,7 +3457,7 @@ demean	weights
 demean	drop_singletons	False	True
 demean	tol
 demean	maxiter
-demean	solver
+demean	solver	'lsmr'	'lsqr'	'map'
 demean	slopes
 demeaned_synth	data
 demeaned_synth	outcome
@@ -3502,7 +3502,7 @@ design_robust_event_study	cluster
 design_robust_event_study	alpha
 design_robust_event_study	parity	'r'	'stata'
 design_robust_event_study	crit_dist	'normal'	't'
-design_robust_event_study	vce
+design_robust_event_study	vce	'cluster <column>'
 dfl_decompose	data
 dfl_decompose	y
 dfl_decompose	group
@@ -3538,7 +3538,7 @@ diagnostic_test	fn
 diagnostic_test	fp
 diagnostic_test	tn
 diagnostic_test	alpha
-diagnostic_test	ci_method
+diagnostic_test	ci_method	'exact'	'wilson'
 did	data
 did	y
 did	treat
@@ -3563,14 +3563,14 @@ did	random_state
 did	panel	False	True
 did	allow_unbalanced_panel	False	True
 did	anticipation
-did	vce
+did	vce	'wild'
 did	wild_reps
-did	wild_weight_type
+did	wild_weight_type	'mammen'	'rademacher'	'webb'
 did	seed
-did	design
+did	design	'classic'	'cs'	'twfe'
 did	parity	'r'	'stata'
 did	crit_dist	'legacy'	'normal'	'residual'	't'
-did	missing
+did	missing	'drop'	'raise'
 did_2stage	data
 did_2stage	y
 did_2stage	group
@@ -3599,12 +3599,12 @@ did_2x2	robust	False	True
 did_2x2	alpha
 did_2x2	weights
 did_2x2	engine	'bayes'	'ols'
-did_2x2	vce
+did_2x2	vce	'wild'
 did_2x2	wild_reps
-did_2x2	wild_weight_type
+did_2x2	wild_weight_type	'mammen'	'rademacher'	'webb'
 did_2x2	seed
 did_2x2	d
-did_2x2	design
+did_2x2	design	'bayes'
 did_2x2	parity	'r'	'stata'
 did_2x2	crit_dist	'residual'	't'
 did_analysis	data
@@ -3623,7 +3623,7 @@ did_analysis	event_window
 did_analysis	cluster
 did_analysis	robust	False	True
 did_analysis	alpha
-did_analysis	vce
+did_analysis	vce	'cluster <column>'	'hc1'	'nonrobust'	'robust'
 did_balance	data
 did_balance	covariates
 did_balance	g
@@ -3651,7 +3651,7 @@ did_calibrated_simulation	y
 did_calibrated_simulation	id
 did_calibrated_simulation	time
 did_calibrated_simulation	cohort
-did_calibrated_simulation	estimators
+did_calibrated_simulation	estimators	'callaway_santanna'	'did_imputation'	'did_multiplegt_dyn'	'etwfe'	'gardner_did'	'lp_did'	'stacked_did'	'sun_abraham'	'twfe'
 did_calibrated_simulation	effect
 did_calibrated_simulation	assignment	'observed'	'random_timing'	'resample_cohorts'
 did_calibrated_simulation	calibrate	'imputation'	'none'
@@ -3679,7 +3679,7 @@ did_few_treated	time
 did_few_treated	treat
 did_few_treated	method	'conley_taber'	'ferman_pinto'
 did_few_treated	covariates
-did_few_treated	group_size
+did_few_treated	group_size	'ferman_pinto'
 did_few_treated	alpha
 did_few_treated	null_value
 did_few_treated	max_draws
@@ -3710,7 +3710,7 @@ did_had	time
 did_had	treat
 did_had	effects
 did_had	placebo
-did_had	bandwidth
+did_had	bandwidth	'ce-dpi'	'ce-rot'	'imse-dpi'	'imse-rot'	'mse-dpi'	'mse-rot'
 did_had	kernel	'epanechnikov'	'gaussian'	'triangular'	'uniform'
 did_had	alpha
 did_had	dynamic	False	True
@@ -3736,14 +3736,14 @@ did_imputation	pretrends
 did_imputation	pretrend_method	'bjs'	'in-sample'	'symmetric'
 did_imputation	balanced	False	True
 did_imputation	min_n
-did_imputation	hetby
+did_imputation	hetby	'hetby'
 did_imputation	project
 did_imputation	save_weights	False	True
 did_imputation	save_residuals	False	True
 did_imputation	weights
 did_imputation	autosample	False	True
 did_imputation	shift
-did_imputation	missing
+did_imputation	missing	'drop'	'raise'
 did_misclassified	data
 did_misclassified	y
 did_misclassified	treat
@@ -3753,7 +3753,7 @@ did_misclassified	pi_misclass
 did_misclassified	anticipation_periods
 did_misclassified	cluster
 did_misclassified	alpha
-did_misclassified	vce
+did_misclassified	vce	'cluster <column>'
 did_multiplegt	data
 did_multiplegt	y
 did_multiplegt	group
@@ -3770,7 +3770,7 @@ did_multiplegt	placebo_sign	'r'	'stata'
 did_multiplegt	robust_dynamic	False	True
 did_multiplegt	placebo_controls	'main'	'refit'
 did_multiplegt	firstdiff_placebo	False	True
-did_multiplegt	vce
+did_multiplegt	vce	'bootstrap'	'cluster <column>'
 did_multiplegt_dyn	data
 did_multiplegt_dyn	y
 did_multiplegt_dyn	group
@@ -3797,13 +3797,13 @@ did_multiplegt_dyn	design
 did_multiplegt_dyn	by_path
 did_multiplegt_dyn	normalized_weights	False	True
 did_multiplegt_dyn	parity	'stata'
-did_multiplegt_dyn	vce
+did_multiplegt_dyn	vce	'bootstrap'	'cluster <column>'
 did_multiplegt_stat	data
 did_multiplegt_stat	y
 did_multiplegt_stat	id
 did_multiplegt_stat	time
 did_multiplegt_stat	treat
-did_multiplegt_stat	estimator
+did_multiplegt_stat	estimator	'as'	'was'
 did_multiplegt_stat	placebo
 did_multiplegt_stat	exact_match	False	True
 did_multiplegt_stat	switchers	'down'	'up'
@@ -3818,20 +3818,20 @@ did_report	time
 did_report	first_treat
 did_report	group
 did_report	save_to
-did_report	methods
+did_report	methods	'all'	'auto'	'bjs'	'cs'	'etwfe'	'sa'	'stacked'
 did_report	controls
 did_report	cluster
 did_report	alpha
 did_report	include_sensitivity	False	True
-did_report	plot_sort_by
+did_report	plot_sort_by	'estimate'
 did_report	verbose	False	True
-did_report	vce
+did_report	vce	'cluster <column>'
 did_summary	data
 did_summary	y
 did_summary	time
 did_summary	first_treat
 did_summary	group
-did_summary	methods
+did_summary	methods	'all'	'auto'	'bjs'	'cs'	'etwfe'	'sa'	'stacked'
 did_summary	controls
 did_summary	cluster
 did_summary	alpha
@@ -3839,7 +3839,7 @@ did_summary	include_sensitivity	False	True
 did_summary	verbose	False	True
 did_summary	event_study	False	True
 did_summary	event_window
-did_summary	vce
+did_summary	vce	'cluster <column>'
 did_timevarying_covariates	data
 did_timevarying_covariates	y
 did_timevarying_covariates	unit
@@ -3888,11 +3888,11 @@ didregress	cluster
 didregress	alpha
 didregress	aggregate	'dlang'	'dlang_varying'	'standard'
 didregress	dlang_df	'residual'	'stata'
-didregress	vce
+didregress	vce	'cluster <column>'
 difference_in_means	data
 difference_in_means	y
 difference_in_means	treat
-difference_in_means	blocks
+difference_in_means	blocks	'Hybrid blocked'	'design'
 difference_in_means	cluster
 difference_in_means	estimand	'ATE'	'ATT'
 difference_in_means	alpha
@@ -3952,8 +3952,8 @@ discrete_hazard	alpha
 discrim	data
 discrim	y
 discrim	x
-discrim	method
-discrim	priors
+discrim	method	'knn'	'lda'	'naive_bayes'	'qda'
+discrim	priors	'equal'	'proportional'
 discrim	k
 discrim	ties	'first'	'missing'	'nearest'
 discrim	variance	'ml'	'unbiased'
@@ -3994,7 +3994,7 @@ distributional_did	y
 distributional_did	g
 distributional_did	t
 distributional_did	i
-distributional_did	n_bins
+distributional_did	n_bins	'auto'
 distributional_did	binpoints
 distributional_did	aggregation	'calendar'	'dynamic'	'group'	'simple'
 distributional_did	estimator	'dr'	'drimp'	'ipw'	'ipw_abadie'	'reg'	'stdipw'
@@ -4022,8 +4022,8 @@ distributional_te	quantile_rule	'grid'	'order_statistic'
 diversity_index	data
 diversity_index	species
 diversity_index	count
-diversity_index	by
-diversity_index	index
+diversity_index	by	'county'	'ym'
+diversity_index	index	'all'	'gini_simpson'	'hill'	'inv_simpson'	'pielou'	'richness'	'shannon'	'simpson'
 diversity_index	q
 diversity_index	base
 diversity_index	min_records
@@ -4058,25 +4058,25 @@ dm_test	varestimator	'acf'	'bartlett'
 dm_test	harvey	False	True
 dm_test	data
 dm_test	alpha
-dm_test	loss_diff
+dm_test	loss_diff	'bartlett'
 dml	data
 dml	y
 dml	d
 dml	X
 dml	treat
 dml	covariates
-dml	model_y
-dml	model_d
+dml	model_y	'IV-type'	'gbm'	'iivm'	'irm'	'lasso'	'lgbm'	'linear'	'logistic'	'ols'	'pliv'	'plr'	'rf'	'ridge'	'stack'	'stacking'	'xgb'
+dml	model_d	'IV-type'	'gbm'	'iivm'	'irm'	'lasso'	'lgbm'	'linear'	'logistic'	'ols'	'pliv'	'plr'	'rf'	'ridge'	'stack'	'stacking'	'xgb'
 dml	model	'iivm'	'irm'	'pliv'	'plr'
 dml	external_predictions
 dml	store_oof	False	True
 dml	observation_ids
-dml	design
-dml	missing
+dml	design	'irm'
+dml	missing	'drop'	'raise'
 dml	instrument
 dml	n_folds
-dml	ml_g
-dml	ml_m
+dml	ml_g	'gbm'	'lasso'	'lgbm'	'linear'	'plr'	'rf'	'ridge'	'stack'	'xgb'
+dml	ml_m	'plr'	'stack'
 dml	ml_r
 dml	alpha
 dml	random_state
@@ -4088,7 +4088,7 @@ dml	normalize_ipw	False	True
 dml	trimming_threshold
 dml	cluster
 dml	sample_weight
-dml_diagnostics	result
+dml_diagnostics	result	'diagnostics'	'pscore_min'
 dml_diagnostics	clip
 dml_did	data
 dml_did	y
@@ -4096,8 +4096,8 @@ dml_did	treat
 dml_did	covariates
 dml_did	time
 dml_did	id
-dml_did	ml_g
-dml_did	ml_m
+dml_did	ml_g	'lasso'	'linear'	'rf'
+dml_did	ml_m	'experimental'
 dml_did	score	'experimental'	'observational'
 dml_did	in_sample_normalization	False	True
 dml_did	treated_share	'fold'	'sample'
@@ -4136,7 +4136,7 @@ dml_panel	seed
 dml_panel	sample_weight
 dml_panel	fold_indices
 dml_panel	small	False	True
-dml_sensitivity	result
+dml_sensitivity	result	'irm'	'plr'
 dml_sensitivity	q
 dml_sensitivity	cf_y
 dml_sensitivity	cf_d
@@ -4182,7 +4182,7 @@ dnc_gnn_did	time
 dnc_gnn_did	id
 dnc_gnn_did	nc_outcome
 dnc_gnn_did	nc_exposure
-dnc_gnn_did	embedding
+dnc_gnn_did	embedding	'network_features'
 dnc_gnn_did	alpha
 dnc_gnn_did	n_boot
 dnc_gnn_did	seed
@@ -4226,7 +4226,7 @@ dose_response	covariates
 dose_response	n_dose_points
 dose_response	dose_range
 dose_response	treatment_model
-dose_response	outcome_model
+dose_response	outcome_model	'plr'
 dose_response	n_bootstrap
 dose_response	alpha
 dose_response	random_state
@@ -4352,7 +4352,7 @@ eb_moran	center	False	True
 eb_rates	cases
 eb_rates	population
 eb_rates	expected
-eb_rates	w
+eb_rates	w	'local'
 eb_rates	method	'gamma'	'global'	'local'	'lognormal'
 eb_rates	family	'binomial'	'poisson'
 eb_rates	convention	'geoda'	'marshall'
@@ -4508,13 +4508,13 @@ esize	unequal	False	True
 esize	alpha
 ess	weights
 ess	by
-estat	result
-estat	test
+estat	result	'Panel IV'	'model_info'	'model_type'
+estat	test	'abond2'	'all'	'ar'	'archlm'	'arellano_bond'	'beta'	'bgodfrey'	'calendar'	'classification'	'dif'	'difference_in_hansen'	'diffhansen'	'durbinalt'	'dwatson'	'endogenous'	'event'	'firststage'	'frequency'	'gof'	'gqtest'	'granger'	'group'	'hettest'	'ic'	'imtest'	'leverage'	'linktest'	'normality'	'overid'	'ovtest'	'poisson'	'ptrends'	'reset'	'simple'	'table'	'test'	'vargranger'	'varlmar'	'varstable'	'varwle'	'veclmar'	'vecstable'	'vif'	'white'
 estat	print_results	False	True
 estat	lags
 estat	powers
 estat	alpha
-estat	variables
+estat	variables	'fitted'	'rhs'
 estat	version	'fstat'	'iid'	'normal'	'stata'
 estat	rhs	False	True
 estat	fill	'drop'	'zero'
@@ -4525,7 +4525,7 @@ etpoisson	y
 etpoisson	x
 etpoisson	treat
 etpoisson	z
-etpoisson	vce
+etpoisson	vce	'cluster'	'oim'	'robust'
 etpoisson	cluster
 etpoisson	intpoints
 etpoisson	alpha
@@ -4535,13 +4535,13 @@ etregress	x
 etregress	treatment
 etregress	z
 etregress	method	'mle'	'twostep'
-etregress	robust
+etregress	robust	'cluster'	'nonrobust'	'robust'
 etregress	cluster
 etregress	maxiter
 etregress	tol
 etregress	alpha
 ets	y
-ets	model
+ets	model	'AAA'	'AAN'	'AAdN'	'ANN'	'MAM'	'ZZZ'
 ets	period
 ets	damped	False	True
 ets	alpha
@@ -4577,8 +4577,8 @@ etwfe	hettype	'cohort'	'event'	'time'	'timecohort'	'twfe'
 etwfe	separated	'drop'	'keep'
 etwfe	response_se	'margins'	'profile'	'unconditional'
 etwfe	ssc	'fixest'	'stata'
-etwfe	vce
-etwfe_emfx	result
+etwfe	vce	'cluster <column>'
+etwfe_emfx	result	'cohort'	'cohorts'	'estimator'	'etwfe_glm'	'n_obs'
 etwfe_emfx	type	'calendar'	'event'	'group'	'simple'
 etwfe_emfx	alpha
 etwfe_emfx	include_leads	False	True
@@ -4596,7 +4596,7 @@ evalue	delta
 evalue	true
 evalue	alpha
 evalue_from_result	result
-evalue_from_result	measure
+evalue_from_result	measure	'HR'	'MD'	'OR'	'RR'	'SMD'
 evalue_from_result	rare	False	True
 evalue_from_result	true
 evalue_from_result	sd
@@ -4624,13 +4624,13 @@ event_study	alpha
 event_study	weights
 event_study	bin_width
 event_study	expose_pre_vcov	False	True
-event_study	intensity
+event_study	intensity	'__unit__'
 event_study	absorb
 event_study	parity	'r'	'stata'
 event_study	crit_dist	'normal'	't'
-event_study	missing
-event_study	vce
-event_study_vcov	result
+event_study	missing	'drop'	'raise'
+event_study	vce	'cluster <column>'
+event_study_vcov	result	'_influence_funcs'
 event_study_vcov	allow_diagonal	False	True
 evidence_factors	y
 evidence_factors	gamma
@@ -4655,7 +4655,7 @@ expected_instrument	instrument_fn
 expected_instrument	shock_sampler
 expected_instrument	n_draws
 expected_instrument	seed
-expected_instrument	keep_draws
+expected_instrument	keep_draws	'auto'
 expected_instrument	observed_shocks
 extract_signal	y
 extract_signal	band
@@ -4775,60 +4775,60 @@ fect	pre_periods
 fect	parity	'stata'
 feglm	fml
 feglm	data
-feglm	family
+feglm	family	'gaussian'	'logit'	'negbin'	'probit'	'theta'	'theta_se'
 feglm	vcov
 feglm	cluster
 feglm	wild_reps
-feglm	wild_weight_type
+feglm	wild_weight_type	'rademacher'	'webb'
 feglm	seed
 feglm	conley_lat
 feglm	conley_lon
 feglm	conley_cutoff
 feglm	backend	'auto'	'native'	'pyfixest'
 feglm	bias_correction	False	True
-feglm	missing
+feglm	missing	'drop'	'raise'
 feols	fml
 feols	data
 feols	vcov
 feols	weights
-feols	ssc
+feols	ssc	'G_adj'	'G_df'	'areg'	'conventional'	'full'	'ivregress'	'k_adj'	'k_fixef'	'min'	'none'	'nonnested'	'reghdfe'	'xtreg'
 feols	fixef_rm	'none'	'singleton'
 feols	collin_tol
 feols	lean	False	True
 feols	cluster
 feols	wild_reps
-feols	wild_weight_type
+feols	wild_weight_type	'mammen'	'rademacher'	'webb'
 feols	seed
-feols	conley_lat
-feols	conley_lon
+feols	conley_lat	'conley'
+feols	conley_lon	'conley'
 feols	conley_cutoff
 feols	backend	'auto'	'native'	'pyfixest'
 feols	weights_as	'analytic'	'sampling'
-feols	missing
+feols	missing	'drop'	'raise'
 feols	coef_only	False	True
 fepois	fml
 fepois	data
 fepois	vcov
 fepois	weights
-fepois	ssc
+fepois	ssc	'G_adj'	'G_df'	'conventional'	'full'	'iid'	'k_adj'	'k_fixef'	'min'	'none'	'nonnested'	'xtpoisson'
 fepois	fixef_rm	'none'	'singleton'
 fepois	collin_tol
 fepois	iwls_tol
 fepois	iwls_maxiter
 fepois	cluster
 fepois	wild_reps
-fepois	wild_weight_type
+fepois	wild_weight_type	'rademacher'	'webb'
 fepois	seed
 fepois	conley_lat
 fepois	conley_lon
 fepois	conley_cutoff
 fepois	backend	'auto'	'native'	'pyfixest'
-fepois	missing
+fepois	missing	'drop'	'raise'
 ffl_decompose	data
 ffl_decompose	y
 ffl_decompose	group	'0'	'1'
 ffl_decompose	x
-ffl_decompose	stat
+ffl_decompose	stat	'atkinson'	'gini'	'iqr'	'log_var'	'mean'	'quantile'	'std'	'theil_l'	'theil_t'	'variance'
 ffl_decompose	tau
 ffl_decompose	reference	0	1
 ffl_decompose	weights
@@ -4877,9 +4877,9 @@ fit_distribution	method	'lmom'	'ml'
 fit_scm	data
 fit_scm	dag
 fit_scm	mechanisms
-fit_scm	regressor
+fit_scm	regressor	'boosting'	'linear'	'logit'	'spline'
 fit_scm	seed
-fitstat	result
+fitstat	result	'll'	'll_null'	'log_likelihood'	'log_likelihood_0'
 fitstat	mz_divisor	'n'	'n-1'
 fluctuation_test	e1
 fluctuation_test	e2
@@ -4912,7 +4912,7 @@ fmm	ll
 fmm	ul
 fmm	event
 fmm	metric	'aft'	'ph'
-fmm	base_value
+fmm	base_value	'mlogit'
 fmm	lcbase
 focal_cate	data
 focal_cate	y_columns
@@ -4925,12 +4925,12 @@ forecast_accuracy	forecast
 forecast_accuracy	train
 forecast_accuracy	period
 forecast_accuracy	crps	False	True
-forest_diagnostics	forest
+forest_diagnostics	forest	'CausalForest'
 forest_diagnostics	X
 forest_diagnostics	T
 forest_diagnostics	propensity_bounds
 forest_group_effects	forest
-forest_group_effects	by
+forest_group_effects	by	'cate_quantile'	'year'
 forest_group_effects	members
 forest_group_effects	n_groups
 forest_group_effects	cluster
@@ -4939,7 +4939,7 @@ forest_group_effects	alpha
 forest_group_effects	scale	'level'	'percent'
 forest_group_effects	min_rows
 forest_group_effects	covariates
-forest_policy_tree	forest
+forest_policy_tree	forest	'twoway'
 forest_policy_tree	depth
 forest_policy_tree	cost
 forest_policy_tree	x
@@ -4952,7 +4952,7 @@ forest_policy_tree	alpha
 forest_policy_tree	variance	'bjs'	'forest'
 forest_policy_tree	cluster
 forest_policy_tree	covariates
-forest_support	forest
+forest_support	forest	'_clusters'
 forest_support	X_new
 forest_support	k
 forest_support	quantile
@@ -4998,7 +4998,7 @@ fracreg	data
 fracreg	y
 fracreg	x
 fracreg	link	'logit'	'probit'
-fracreg	robust
+fracreg	robust	'cluster'	'hc0'	'hc1'	'robust'
 fracreg	cluster
 fracreg	maxiter
 fracreg	tol
@@ -5057,7 +5057,7 @@ functional_form_test	y
 functional_form_test	g
 functional_form_test	t
 functional_form_test	i
-functional_form_test	n_bins
+functional_form_test	n_bins	'auto'
 functional_form_test	binpoints
 functional_form_test	aggregation	'calendar'	'dynamic'	'group'	'simple'
 functional_form_test	estimator	'dr'	'drimp'	'ipw'	'ipw_abadie'	'reg'	'stdipw'
@@ -5123,7 +5123,7 @@ g_estimation	se_method	'bootstrap'	'sandwich'
 gam	formula
 gam	data
 gam	family	'binomial'	'gamma'	'gaussian'	'poisson'
-gam	link
+gam	link	'cauchit'	'cloglog'	'identity'	'inverse'	'log'	'logit'	'loglog'	'power'	'probit'	'sqrt'
 gam	k
 gam	lambda_
 gam	method	'gcv'	'reml'
@@ -5177,7 +5177,7 @@ garch	in_mean_lags
 garch	data
 garch	ma
 garch	fixed
-garch	ssc
+garch	ssc	'oim'	'opg'	'robust'	'stata'
 garch	exog
 garch	constraints	'positive_variance'	'stationary'
 garch	variance_exog
@@ -5204,7 +5204,7 @@ gardner_did	second_stage
 gardner_did	crit_dist	'normal'	't'
 gate_test	result
 gate_test	data
-gate_test	by
+gate_test	by	'cate'
 gate_test	n_groups
 gate_test	alpha
 gate_test	y
@@ -5212,8 +5212,8 @@ gate_test	treat
 gate_test	covariates
 gate_test	propensity
 gate_test	baseline
-gate_test	proxy
-gate_test	vce
+gate_test	proxy	'cross_fit'	'in_sample'
+gate_test	vce	'HC0'	'HC1'	'HC2'	'HC3'	'const'
 gate_test	n_folds
 gate_test	seed
 gate_test	clan
@@ -5226,7 +5226,7 @@ gee	formula
 gee	data
 gee	id
 gee	family	'binomial'	'gamma'	'gaussian'	'inverse_gaussian'	'negative_binomial'	'poisson'
-gee	link
+gee	link	'cauchit'	'cloglog'	'identity'	'inverse'	'log'	'logit'	'loglog'	'power'	'probit'	'sqrt'
 gee	corstr	'ar-m'	'ar1'	'ar2'	'exchangeable'	'independence'	'unstructured'
 gee	time
 gee	vce	'model'	'robust'
@@ -5374,9 +5374,9 @@ glm	formula
 glm	data
 glm	y
 glm	x
-glm	family
+glm	family	'binomial'	'gamma'	'gaussian'	'inverse_gaussian'	'negative_binomial'	'normal'	'poisson'	'quasibinomial'	'quasipoisson'	'tweedie'	'x2'
 glm	link	'cloglog'	'identity'	'inverse'	'log'	'logit'	'loglog'	'probit'
-glm	robust
+glm	robust	'hac'	'hc0'	'hc3'	'nonrobust'	'opg'	'robust'
 glm	cluster
 glm	weights
 glm	offset
@@ -5387,7 +5387,7 @@ glm	alpha
 glm	information	'expected'	'observed'
 glm	scale	'dev'	'x2'
 glm	weights_as	'analytic'	'frequency'	'sampling'
-glm	missing
+glm	missing	'drop'	'raise'
 glm	lags
 glm	nb_alpha
 glm	hac_kernel	'bartlett'	'parzen'	'qs'
@@ -5395,7 +5395,7 @@ glm	tweedie_power
 glm	constraints
 glm	crit_dist	'normal'	't'
 glmnet	data
-glmnet	y
+glmnet	y	'binomial'	'multinomial'
 glmnet	x
 glmnet	alpha
 glmnet	lambda_
@@ -5417,7 +5417,7 @@ glmnet	standardize_response	False	True
 gmm	moment_fn
 gmm	theta0
 gmm	data
-gmm	W
+gmm	W	'unadjusted'
 gmm	method	'cue'	'iterative'	'onestep'	'twostep'
 gmm	se	'robust'	'unadjusted'
 gmm	maxiter
@@ -5492,7 +5492,7 @@ gologit	x
 gologit	pl
 gologit	npl
 gologit	link	'logit'	'probit'
-gologit	vce
+gologit	vce	'cluster'	'oim'	'robust'
 gologit	cluster
 gologit	alpha
 gologit	formula
@@ -5540,7 +5540,7 @@ gpscore	covariates
 gpscore	transform	'bcskew0'	'boxcox'	'identity'	'lnskew0'	'log'
 gpscore	cutpoints
 gpscore	gps_blocks
-gpscore	index
+gpscore	index	'mean'	'median'
 gpscore	balance_covariates
 gpscore	normal_test	'ksmirnov'	'sktest'	'swilk'
 gqtest	result
@@ -5562,7 +5562,7 @@ grapple	beta_outcome
 grapple	se_exposure
 grapple	se_outcome
 grapple	loss	'huber'	'l2'	'tukey'
-grapple	k
+grapple	k	'l2'
 grapple	alpha
 grapple	beta_init
 grapple	tau2_init
@@ -5675,7 +5675,7 @@ harvest_did	time
 harvest_did	outcome
 harvest_did	treat
 harvest_did	cohort
-harvest_did	never_value
+harvest_did	never_value	'never treated'
 harvest_did	horizons
 harvest_did	reference
 harvest_did	alpha
@@ -5696,19 +5696,19 @@ hausman_test	sigmamore	False	True
 hclust	data
 hclust	variables
 hclust	method	'average'	'centroid'	'complete'	'mcquitty'	'median'	'single'	'ward.D'	'ward.D2'
-hclust	metric
+hclust	metric	'euclidean'	'manhattan'	'maximum'	'sqeuclidean'
 hdfe_ols	formula
 hdfe_ols	data
 hdfe_ols	weights
 hdfe_ols	cluster
-hdfe_ols	se_type
-hdfe_ols	vce
+hdfe_ols	se_type	'CR2'	'CR3'	'cluster'	'conley'	'hc0'	'hc1'	'hc_robust'	'iid'	'jackknife'	'multiway_cluster'	'robust'	'wild'	'wild_cluster'
+hdfe_ols	vce	'CR2'	'CR3'	'cluster'	'conley'	'hc0'	'hc1'	'jackknife'	'robust'	'wild'
 hdfe_ols	wild	False	True
 hdfe_ols	wild_n_boot
 hdfe_ols	wild_weight_type	'mammen'	'rademacher'	'webb'
 hdfe_ols	wild_seed
-hdfe_ols	conley_lat
-hdfe_ols	conley_lon
+hdfe_ols	conley_lat	'conley'
+hdfe_ols	conley_lon	'conley'
 hdfe_ols	conley_cutoff
 hdfe_ols	conley_time
 hdfe_ols	conley_unit
@@ -5731,17 +5731,17 @@ heckman	select
 heckman	z
 heckman	alpha
 heckman	method	'ml'	'mle'	'twostep'
-heckman	vce
+heckman	vce	'cluster firm'	'cluster'	'ml'	'oim'	'robust'
 heckman	cluster
 heckman	weights
-heckman	missing
+heckman	missing	'drop'	'raise'
 heckman	crit_dist	'normal'	't'
 heckprobit	data
 heckprobit	y
 heckprobit	x
 heckprobit	select
 heckprobit	z
-heckprobit	vce
+heckprobit	vce	'cluster firm'	'cluster'	'firm'	'oim'	'robust'
 heckprobit	cluster
 heckprobit	weights
 heckprobit	alpha
@@ -5766,7 +5766,7 @@ hetprobit	data
 hetprobit	y
 hetprobit	x
 hetprobit	het
-hetprobit	vce
+hetprobit	vce	'cluster'	'oim'	'robust'
 hetprobit	cluster
 hetprobit	alpha
 hetprobit	formula
@@ -5818,7 +5818,7 @@ hill_climb	seed
 hill_climb	max_iter
 histogram	data
 histogram	column
-histogram	bins
+histogram	bins	'stata'	'sturges'
 histogram	closed	'left'	'right'
 histogram	missing	'drop'	'raise'
 hits	graph
@@ -5836,14 +5836,14 @@ hmm	seed
 hmm	tol
 hmm	maxiter
 holm	pvalues
-honest_did	result
+honest_did	result	'base_period'	'event_study'	'model_info'	'varying'
 honest_did	e
 honest_did	m_grid
 honest_did	method	'relative_magnitude'	'smoothness'	'smoothness_relative_magnitude'
 honest_did	alpha
 honest_did	backend	'honestdid'	'native'	'r'
 honest_did	honestdid_method	'C-F'	'C-LF'	'Conditional'	'FLCI'
-honest_did	l_vec
+honest_did	l_vec	'average'	'r'
 honest_did	window
 honest_did	grid_lb
 honest_did	grid_ub
@@ -5861,7 +5861,7 @@ honest_did_from_moments	e
 honest_did_from_moments	m_grid
 honest_did_from_moments	method	'relative_magnitude'	'smoothness'	'smoothness_relative_magnitude'
 honest_did_from_moments	alpha
-honest_did_from_moments	backend
+honest_did_from_moments	backend	'honestdid'	'native'	'r'
 honest_did_from_moments	honestdid_method
 honest_did_from_moments	l_vec
 honest_did_from_moments	window
@@ -5874,7 +5874,7 @@ honest_did_from_moments	monotonicity_direction
 honest_did_from_moments	seed
 honest_did_from_moments	breakdown	False	True
 honest_did_from_result	result
-honest_variance	forest
+honest_variance	forest	'CausalForest'
 honest_variance	X
 honest_variance	n_splits
 honest_variance	seed
@@ -5893,7 +5893,7 @@ hsic_test	data
 hsic_test	x
 hsic_test	y
 hsic_test	method	'gamma'	'permutation'	'spectral'
-hsic_test	bandwidth
+hsic_test	bandwidth	'median'
 hsic_test	n_perm
 hsic_test	seed
 huber_location	y
@@ -5905,14 +5905,14 @@ hurdle	data
 hurdle	y
 hurdle	x
 hurdle	count_model	'nb1'	'negbin'	'poisson'
-hurdle	robust
+hurdle	robust	'cluster'	'nonrobust'	'robust'
 hurdle	cluster
 hurdle	maxiter
 hurdle	tol
 hurdle	alpha
 hurdle	zero
 hurdle	ssc	'joint'	'stata'
-hypotheses	result
+hypotheses	result	'std_error'
 hypotheses	hypothesis
 hypotheses	df
 hypotheses	conf_level
@@ -5923,13 +5923,13 @@ ibragimov_mueller	data
 ibragimov_mueller	formula
 ibragimov_mueller	cluster
 ibragimov_mueller	coef
-ibragimov_mueller	estimator
+ibragimov_mueller	estimator	'iv'	'ols'
 ibragimov_mueller	h0
 ibragimov_mueller	alpha
 ibragimov_mueller	min_group_size
 ibragimov_mueller	fit_kwargs
-icc	result
-icc	component
+icc	result	'_cov_type'	'gaussian'	'three-level-nested'
+icc	component	'_cons'
 icc	alpha
 icc	n_boot
 icc	seed
@@ -5943,7 +5943,7 @@ icp	test	'anova'	'ks'	'levene_wilcoxon'	'normal'
 icp	regression	'gam'	'linear'
 icp	gam_k
 ida	data
-ida	cpdag
+ida	cpdag	'cpdag'
 ida	x
 ida	y
 ida	method	'global'	'local'
@@ -5999,7 +5999,7 @@ indirect_standardize	population_study
 indirect_standardize	alpha
 indirect_standardize	ci_method	'exact'	'lognormal'
 inequality_index	y
-inequality_index	index
+inequality_index	index	'atkinson'	'gini'
 inequality_index	weights
 inequality_index	eps
 inequality_index	alpha
@@ -6013,12 +6013,12 @@ inferences	seed
 inferences	cluster
 inferences	estimator
 inferences	data_train
-inferences	data_calib
+inferences	data_calib	'conformal_split'
 inferences	y
 inferences	conformal_score	'residual_abs'	'softmax'
 inferences	folds
 influence_functions	result
-influence_functions	path
+influence_functions	path	'.parquet'
 influence_measures	result
 informed_sensitivity	data
 informed_sensitivity	y
@@ -6090,11 +6090,11 @@ interactive_fe	tol
 interactive_fe	robust	False	True
 interactive_fe	alpha
 interactive_fe	dof	'exact'	'regife'
-interactive_fe	vce
+interactive_fe	vce	'nonrobust'	'robust'
 interference	design	'aronow_samii'	'as'	'bai'	'bramoulle'	'cluster_cross'	'cluster_cross_interference'	'cluster_matched_pair'	'cluster_staggered'	'cluster_staggered_rollout'	'cross_interference'	'directed'	'dnc'	'dnc_gnn'	'dnc_gnn_did'	'horvitz_thompson'	'hudgens_halloran'	'inward_outward'	'inward_outward_spillover'	'linear_in_means'	'manski'	'matched_pair'	'network_exposure'	'network_hte'	'orthogonal'	'partial'	'peer_effects'	'saturation'	'spillover'	'staggered_cluster'	'two_stage'
 interference_test	Y
 interference_test	Z
-interference_test	adjacency
+interference_test	adjacency	'no_effect'	'no_spillover'
 interference_test	null	'anonymous'	'no_effect'	'no_higher_order'	'no_spillover'
 interference_test	statistic	'any_neighbor'	'difference_in_means'	'neighbor_share'	'second_order_share'	'weighted_share'
 interference_test	focal
@@ -6131,7 +6131,7 @@ intreg	data
 intreg	y_lower
 intreg	y_upper
 intreg	x
-intreg	vce
+intreg	vce	'cluster firm'	'cluster'	'firm'	'oim'	'robust'
 intreg	cluster
 intreg	weights
 intreg	alpha
@@ -6175,16 +6175,16 @@ ipw	cluster
 ipw	se_method	'bootstrap'	'sandwich'
 ipw	ps_model	'logit'	'probit'
 ipw	propensity
-ipw	design
-ipw	ps_learner
+ipw	design	'sandwich'
+ipw	ps_learner	'classification'	'sandwich'
 ipw	cross_fit	False	True
 ipw	n_folds
-ipw	missing
+ipw	missing	'drop'	'raise'
 ipw	truncate
 ipw	truncate_by	'arm'	'pooled'
 ipw	truncate_quantile	'centile'	'order_statistic'
-ipw	vce
-irf	var_result
+ipw	vce	'bootstrap'	'cluster <column>'	'robust'
+irf	var_result	'r'	'se_df'	'stata'	'unbiased'
 irf	periods
 irf	impulse
 irf	response
@@ -6201,8 +6201,8 @@ isotonic	y
 isotonic	x
 isotonic	increasing	False	True
 isotonic	weights
-itcv	result
-itcv	variable
+itcv	result	'data_info'	'iv'
+itcv	variable	'(Intercept)'	'Intercept'	'_cons'	'const'
 itcv	alpha
 its	data
 its	y
@@ -6217,7 +6217,7 @@ iv	formula
 iv	data
 iv	method	'2sls'	'bayes'	'continuous_late'	'deepiv'	'fuller'	'gmm'	'igmm'	'ijive'	'ivdml'	'ivmte_bounds'	'ivqreg'	'jive'	'jive1'	'jive_mw'	'kernel'	'lasso'	'liml'	'many_weak_ar'	'mte'	'npiv'	'plausibly_exog_ltz'	'plausibly_exog_uci'	'post_lasso'	'rjive'	'rlasso'	'shift_share'	'ujive'
 iv	augmented_diagnostics	False	True
-iv	missing
+iv	missing	'drop'	'raise'
 iv	weights
 iv	weights_as	'analytic'	'sampling'
 iv	small	False	True
@@ -6305,19 +6305,19 @@ iv_mediate	robust	False	True
 iv_mediate	level
 iv_mediate	equations	'independent'	'joint'
 iv_mediate	small	False	True
-iv_mediate	vce
+iv_mediate	vce	'cluster <column>'	'nonrobust'	'robust'
 iv_redundancy	result
 iv_redundancy	instruments
-iv_redundancy	vce
+iv_redundancy	vce	'cluster'	'iid'	'robust'
 iv_redundancy	cluster
 iv_redundancy	data
 iv_redundancy	alpha
-iv_wild_bootstrap	result
+iv_wild_bootstrap	result	'iv'
 iv_wild_bootstrap	data
 iv_wild_bootstrap	cluster
 iv_wild_bootstrap	variable
 iv_wild_bootstrap	n_boot
-iv_wild_bootstrap	weight_type
+iv_wild_bootstrap	weight_type	'mammen'	'rademacher'	'webb'
 iv_wild_bootstrap	seed
 iv_wild_bootstrap	alpha
 iv_wild_bootstrap	beta0
@@ -6329,9 +6329,9 @@ ivmte_bounds	treat
 ivmte_bounds	instruments
 ivmte_bounds	exog
 ivmte_bounds	data
-ivmte_bounds	target
+ivmte_bounds	target	'ate'	'att'	'atu'	'late'	'prte'
 ivmte_bounds	late_bounds
-ivmte_bounds	policy_prob
+ivmte_bounds	policy_prob	'prte'
 ivmte_bounds	basis_degree
 ivmte_bounds	n_propensity_bins
 ivmte_bounds	bounds_outcome
@@ -6359,7 +6359,7 @@ ivprobit	x
 ivprobit	endog
 ivprobit	instruments
 ivprobit	method	'mle'	'twostep'
-ivprobit	vce
+ivprobit	vce	'cluster firm'	'cluster'	'firm'	'mle'	'oim'	'robust'
 ivprobit	cluster
 ivprobit	alpha
 ivqreg	data
@@ -6380,17 +6380,17 @@ ivqreg	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'tri
 ivqreg	bwidth	'bofinger'	'hsheather'	'silverman'
 ivreg	formula
 ivreg	data
-ivreg	robust
+ivreg	robust	'boottest'	'cluster'	'conley'	'cr2'	'cr3'	'hac'	'hc0'	'hc3'	'jackknife'	'nonrobust'	'robust'	'wild'	'wre'
 ivreg	cluster
-ivreg	vce
-ivreg	vcov
+ivreg	vce	'wild'
+ivreg	vcov	'CRV1'	'HC0'	'HC3'	'firm'	'hetero'	'iid'
 ivreg	wild_reps
-ivreg	wild_weight_type
+ivreg	wild_weight_type	'wild'
 ivreg	seed
-ivreg	conley_lat
-ivreg	conley_lon
+ivreg	conley_lat	'conley'
+ivreg	conley_lon	'conley'
 ivreg	conley_cutoff
-ivreg	missing
+ivreg	missing	'drop'	'raise'
 ivreg	augmented_diagnostics	False	True
 ivreg	small	False	True
 ivreg	weights_as	'analytic'	'sampling'
@@ -6408,7 +6408,7 @@ ivtobit	instruments
 ivtobit	ll
 ivtobit	ul
 ivtobit	method	'mle'	'twostep'
-ivtobit	vce
+ivtobit	vce	'cluster firm'	'cluster'	'mle'	'oim'	'robust'
 ivtobit	cluster
 ivtobit	alpha
 jackknife	data
@@ -6428,14 +6428,14 @@ jive	y
 jive	x_endog
 jive	x_exog
 jive	z
-jive	robust
+jive	robust	'cluster'	'hc0'	'nonrobust'	'robust'
 jive	cluster
-jive	variant
+jive	variant	'jive1'	'jive2'
 jive	alpha
 johansen	data
 johansen	variables
 johansen	lags
-johansen	trend
+johansen	trend	'c'	'const'	'ct'	'n'	'none'	'rc'	'rt'	'trend'
 johansen	test	'maxeig'	'trace'
 johansen	alpha	0.01	0.05
 johansen	exog
@@ -6460,17 +6460,17 @@ jwdid	y
 jwdid	ivar
 jwdid	tvar
 jwdid	gvar
-jwdid	x
+jwdid	x	'i.region'	'simple'
 jwdid	method	'logit'	'poisson'	'ppmlhdfe'	'regress'
 jwdid	never	False	True
-jwdid	hettype
+jwdid	hettype	'cohort'	'event'	'time'	'timecohort'	'twfe'
 jwdid	exovar
 jwdid	cluster
 jwdid	predict	'mu'	'xb'
 jwdid	response_se	'margins'	'profile'
 jwdid	alpha
 jwdid	separated	'drop'	'keep'
-jwdid	vce
+jwdid	vce	'cluster <column>'
 kalman_filter	y
 kalman_filter	F
 kalman_filter	G
@@ -6500,7 +6500,7 @@ kaplan_meier	weights
 kaplan_meier	start
 kaplan_meier	cluster
 kaplan_meier	se_method	'greenwood'	'ij'	'xie_liu'
-kaplan_meier	design
+kaplan_meier	design	'surv'
 kaplan_meier	crit_dist	'normal'	't'
 katz_centrality	graph
 katz_centrality	alpha
@@ -6512,20 +6512,20 @@ kci_test	x
 kci_test	y
 kci_test	z
 kci_test	method	'gamma'	'spectral'
-kci_test	width
+kci_test	width	'empirical'	'median'
 kci_test	n_null
 kci_test	seed
 kdensity	data
 kdensity	x
 kdensity	bandwidth
-kdensity	kernel
-kdensity	bw_method
+kdensity	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'raised_cosine'	'triangular'	'triweight'	'uniform'
+kdensity	bw_method	'cv.ls'	'cv.ml'	'dpi'	'epanechnikov'	'lcv'	'lscv'	'nrd0'	'sheather-jones'	'silverman'	'stata'
 kdensity	n_grid
 kdensity	grid
 kdensity	weights
 keane_runkle	data
 keane_runkle	y
-keane_runkle	x
+keane_runkle	x	'D.x'
 keane_runkle	endog
 keane_runkle	instruments
 keane_runkle	id
@@ -6589,7 +6589,7 @@ kitagawa_test	xi
 kmeans	data
 kmeans	k
 kmeans	variables
-kmeans	start
+kmeans	start	'everykth'	'firstk'	'krandom'	'lastk'	'segments'
 kmeans	n_init
 kmeans	max_iter
 kmeans	seed
@@ -6625,7 +6625,7 @@ ksmirnov	data
 ksmirnov	y
 ksmirnov	by
 ksmirnov	exact	False	True
-ksmirnov	cdf
+ksmirnov	cdf	'normal'	'pnorm'	'uniform'
 ksmirnov	cdf_params
 ktau	data
 ktau	x
@@ -6653,7 +6653,7 @@ lasso_iv	y
 lasso_iv	x_endog
 lasso_iv	x_exog
 lasso_iv	z
-lasso_iv	robust
+lasso_iv	robust	'cluster'	'hac'	'hc0'	'hc1'	'hc2'	'hc3'	'nonrobust'	'robust'
 lasso_iv	cluster
 lasso_iv	penalty	'aic'	'bic'	'cv'
 lasso_iv	alpha
@@ -6712,7 +6712,7 @@ levinsohn_petrin	data
 levinsohn_petrin	output
 levinsohn_petrin	free
 levinsohn_petrin	state
-levinsohn_petrin	proxy
+levinsohn_petrin	proxy	'm'
 levinsohn_petrin	panel_id
 levinsohn_petrin	time
 levinsohn_petrin	polynomial_degree
@@ -6724,7 +6724,7 @@ levpet	data
 levpet	output
 levpet	free
 levpet	state
-levpet	proxy
+levpet	proxy	'm'
 levpet	panel_id
 levpet	time
 levpet	polynomial_degree
@@ -6741,7 +6741,7 @@ liml	y
 liml	x_endog
 liml	x_exog
 liml	z
-liml	robust
+liml	robust	'cluster'	'hc0'	'hc1'	'many_weak'	'manyweak'	'nonrobust'	'robust'
 liml	cluster
 liml	fuller
 liml	alpha
@@ -6854,7 +6854,7 @@ local_gp	design	'alc'	'nn'
 local_gp	start
 local_gp	end
 local_gp	close
-local_gp	lengthscale
+local_gp	lengthscale	'estimate'
 local_gp	nugget
 local_gp	scale	False	True
 local_gp	demean	False	True
@@ -6899,7 +6899,7 @@ local_projections	vce	'cluster'	'driscoll_kraay'	'hac'	'ols'	'robust'
 local_projections	dfk	False	True
 local_projections	trend	0	1	2
 local_projections	common_sample	False	True
-local_projections	state
+local_projections	state	'lpirfs_cholesky'
 local_projections	state_transform	'logistic'	'none'
 local_projections	gamma
 local_projections	hp_lambda
@@ -6924,10 +6924,10 @@ logit	formula
 logit	data
 logit	y
 logit	x
-logit	robust
+logit	robust	'hc1'	'hc2'	'hc3'	'nonrobust'	'opg'	'robust'
 logit	cluster
 logit	weights
-logit	marginal_effects
+logit	marginal_effects	'at'	'average'	'mean'
 logit	odds_ratio	False	True
 logit	maxiter
 logit	tol
@@ -6936,7 +6936,7 @@ logit	at_values
 logit	perfect_prediction	'drop'	'keep'
 logit	weights_as	'frequency'	'sampling'
 logit	design
-logit	missing
+logit	missing	'drop'	'raise'
 logit_gof	result
 logit_gof	groups
 logit_influence	result
@@ -6969,7 +6969,7 @@ longitudinal_analyze	treatment
 longitudinal_analyze	outcome
 longitudinal_analyze	time_varying
 longitudinal_analyze	baseline
-longitudinal_analyze	regime
+longitudinal_analyze	regime	'always_treat'	'static'
 longitudinal_analyze	method	'auto'	'g-formula'	'ipw'	'msm'
 longitudinal_analyze	alpha
 longitudinal_analyze	trim
@@ -6985,11 +6985,11 @@ loo	x
 loo	r_eff
 loo	save_weights	False	True
 loo_compare	names
-loo_predict	fit
+loo_predict	fit	'draws'
 loo_predict	loo_result
 loo_predict	what	'linear'	'mean'
 loo_predict	draws
-loo_r2	fit
+loo_r2	fit	'acat'	'mlogit'	'ologit'	'oprobit'	'quantile'	'tobit'
 loo_r2	loo_result
 loo_r2	n_boot
 loo_r2	seed
@@ -7031,7 +7031,7 @@ lp_did	weights
 lp_did	pooled_post
 lp_did	pooled_pre
 lp_did	crit_dist	'normal'	't'
-lp_did	vce
+lp_did	vce	'cluster <column>'
 lpbwselect_ce_rot	x
 lpbwselect_ce_rot	y
 lpbwselect_ce_rot	eval_point
@@ -7081,7 +7081,7 @@ lpoly	y
 lpoly	x
 lpoly	bandwidth
 lpoly	degree
-lpoly	kernel
+lpoly	kernel	'biweight'	'epan'	'epanechnikov'	'gaussian'	'triangular'	'triweight'	'uniform'
 lpoly	n_grid
 lpoly	grid
 lpoly	ci	False	True
@@ -7116,13 +7116,13 @@ lprobust_at_point	p
 lprobust_at_point	deriv
 lprobust_at_point	n_neighbors
 lrtest	restricted
-lrtest	full
+lrtest	full	'_cov_type'	'unstructured'
 lrtest	boundary	False	True
 lrtest	force	False	True
 lrvar	data
 lrvar	y
 lrvar	kernel	'bartlett'	'parzen'	'qs'	'truncated'	'tukey-hanning'
-lrvar	bandwidth
+lrvar	bandwidth	'andrews'	'newey-west'	'rule'	'sw'
 lrvar	prewhite
 lrvar	demean	False	True
 lrvar	adjust	False	True
@@ -7142,7 +7142,7 @@ ltmle	outcome_type	'auto'	'binary'	'continuous'
 ltmle	alpha
 ltmle	weights
 ltmle	q_learner
-ltmle	g_learner
+ltmle	g_learner	'classification'
 ltmle	design
 ltmle_msm	data
 ltmle_msm	y
@@ -7153,7 +7153,7 @@ ltmle_msm	summary_measures
 ltmle_msm	msm_terms
 ltmle_msm	baseline
 ltmle_msm	censoring
-ltmle_msm	msm_weights
+ltmle_msm	msm_weights	'empirical'
 ltmle_msm	propensity_bounds
 ltmle_msm	outcome_type	'auto'	'binary'	'continuous'
 ltmle_msm	weights
@@ -7239,13 +7239,13 @@ margins	method	'ame'	'mem'
 margins	eps
 margins	alpha
 margins	subset
-margins	predict
+margins	predict	'cm'	'count'	'e'	'hr'	'ir'	'mean lntime'	'mean time'	'median lntime'	'median time'	'ml'	'mle'	'n'	'p00'	'p01'	'p10'	'p11'	'pcond'	'pmargin'	'positive'	'pr'	'psel'	'pu0'	'xb'	'xbsel'	'ycond'	'yexpected'	'ystar'
 margins	category
 margins	vcov	False	True
 margins	slope	'dydx'	'dyex'	'eydx'	'eyex'
 margins	expression
 margins	vce	'delta'	'unconditional'
-margins	alternative
+margins	alternative	'bus'	'cost'	'each'	'mem'	'simultaneous'
 margins	tidy	False	True
 margins	crit_dist	'normal'
 margins_at	result
@@ -7258,20 +7258,20 @@ margins_at	predict
 margins_at	category
 margins_at	vcov	False	True
 margins_at	expression
-margins_at	alternative
+margins_at	alternative	'each'	'simultaneous'
 margins_at	tidy	False	True
 margins_at	crit_dist	'normal'
 markup	result
 markup	revenue
 markup	input_cost
-markup	flexible_input
+markup	flexible_input	'm'
 markup	correct_eta	False	True
 match	data
 match	y
 match	treat
 match	covariates
 match	method	'cardinality'	'cbps'	'cem'	'ebalance'	'full'	'genmatch'	'kernel'	'llr'	'mahalanobis'	'nearest'	'nnmatch'	'optimal'	'overlap'	'psm'	'radius'	'sbw'	'stratify'
-match	missing
+match	missing	'drop'	'raise'
 match	m_order	'closest'	'data'	'farthest'	'largest'	'smallest'	'smallest_min_dist'
 match	mahalanobis_cov	'pooled'	'total'
 match	caliper_scale	'raw'	'sd'
@@ -7297,7 +7297,7 @@ match	n_matches
 match	caliper
 match	replace	False	True
 match	bias_correction	False	True
-match	common_support
+match	common_support	'minmax'
 match	alpha
 match_analyses	analyses
 match_analyses	data
@@ -7312,7 +7312,7 @@ match_analyses	seed
 match_distance	data
 match_distance	treat
 match_distance	terms
-match_distance	ps
+match_distance	ps	'pscore'
 matched_set_balance	data
 matched_set_balance	treat
 matched_set_balance	covariates
@@ -7360,10 +7360,10 @@ mccrary_test	alpha
 mccrary_test	bin_width
 mchange	result
 mchange	variables
-mchange	amount
+mchange	amount	'all'	'binary'	'marginal'	'one'	'range'	'sd'
 mchange	at
 mchange	atmeans	False	True
-mchange	predict
+mchange	predict	'mean time'
 mchange	centered	False	True
 mchange	trim
 mchange	alpha
@@ -7414,7 +7414,7 @@ mediate	mediator_model	'linear'	'logit'	'probit'
 mediate	outcome_model	'linear'	'logit'	'poisson'	'probit'
 mediate	treat_values
 mediate	weights
-mediate	design
+mediate	design	'robust'
 mediate	treat_by_covariates	False	True
 mediate	mediator_by_covariates	False	True
 mediate_interventional	data
@@ -7429,7 +7429,7 @@ mediate_interventional	alpha
 mediate_interventional	pvalue_method	'bootstrap_sign'	'wald'
 mediate_interventional	seed
 mediate_interventional	interaction	False	True
-mediate_interventional	confounder_models
+mediate_interventional	confounder_models	'linear'	'logit'	'ologit'	'poisson'
 mediate_interventional	mediator_model	'linear'	'logit'	'ologit'	'poisson'
 mediate_ipw	data
 mediate_ipw	y
@@ -7465,7 +7465,7 @@ mediate_linear	interaction	False	True
 mediate_linear	treat_by_covariates	False	True
 mediate_linear	mediator_by_covariates	False	True
 mediate_linear	mediator_by_confounders	False	True
-mediate_linear	confounder_models
+mediate_linear	confounder_models	'linear'	'logit'
 mediate_linear	treat_values
 mediate_linear	at	'average'	'means'
 mediate_linear	weights
@@ -7572,10 +7572,10 @@ megamma	nAGQ
 meglm	data
 meglm	y
 meglm	x_fixed
-meglm	group
+meglm	group	'cluster'	'mom'
 meglm	family	'binomial'	'gamma'	'gaussian'	'nbinomial'	'poisson'
 meglm	x_random
-meglm	cov_type
+meglm	cov_type	'diagonal'	'identity'	'unstructured'
 meglm	trials
 meglm	offset
 meglm	nAGQ
@@ -7616,8 +7616,8 @@ mendelian_randomization	beta_exposure
 mendelian_randomization	beta_outcome
 mendelian_randomization	se_exposure
 mendelian_randomization	se_outcome
-mendelian_randomization	exposure_name
-mendelian_randomization	outcome_name
+mendelian_randomization	exposure_name	'Exposure'
+mendelian_randomization	outcome_name	'Outcome'
 mendelian_randomization	methods
 mendelian_randomization	alpha
 mendelian_randomization	seed
@@ -7626,7 +7626,7 @@ meologit	y
 meologit	x_fixed
 meologit	group
 meologit	x_random
-meologit	cov_type
+meologit	cov_type	'diagonal'	'identity'	'unstructured'
 meologit	offset
 meologit	nAGQ
 meologit	maxiter
@@ -7666,7 +7666,7 @@ mestreg	data
 mestreg	duration
 mestreg	event
 mestreg	x
-mestreg	group
+mestreg	group	'hospital'	'patient'	'region'
 mestreg	x_random
 mestreg	dist	'exponential'	'gamma'	'gompertz'	'loglogistic'	'lognormal'	'weibull'
 mestreg	metric	'aft'	'ph'
@@ -7707,9 +7707,9 @@ metalearner	y
 metalearner	treat
 metalearner	covariates
 metalearner	learner	'dr'	'r'	's'	't'	'x'
-metalearner	outcome_model
+metalearner	outcome_model	't'	'x'
 metalearner	propensity_model
-metalearner	cate_model
+metalearner	cate_model	'x'
 metalearner	n_folds
 metalearner	n_bootstrap
 metalearner	alpha
@@ -7718,7 +7718,7 @@ metalearner	x
 metalearner	fold_indices
 metalearner	weights
 metalearner	cluster
-metalearner	vce
+metalearner	vce	'cluster <column>'	'robust'
 mfvar	high
 mfvar	low
 mfvar	lags
@@ -7743,7 +7743,7 @@ mgarch	variance_model	'aparch'	'egarch'	'garch'	'gjr'	'ngarch'	'tgarch'
 mgarch	structure	'diagonal'	'full'	'scalar'
 mgarch	targeting	False	True
 mgarch	copula	'angles'	'normal'	't'
-mgarch	rotation
+mgarch	rotation	'gogarch'	'ica'	'ml'
 mgarch	lam
 mgarch	window
 mgarch	presample	'rugarch'	'stata'
@@ -7778,9 +7778,9 @@ mhbounds	treat
 mhbounds	strata
 mhbounds	gamma
 mhbounds	weights
-mhbounds	support
+mhbounds	support	'support'
 mhbounds	alpha
-mi_estimate	mice_result
+mi_estimate	mice_result	'all'
 mi_estimate	estimator
 mi_estimate	m_col
 mi_test	pooled
@@ -7790,7 +7790,7 @@ mi_test	small	False	True
 mice	data
 mice	m
 mice	max_iter
-mice	method
+mice	method	'logreg'	'norm'	'pmm'	'polyreg'	'sample'
 mice	predictors
 mice	seed
 mice	print_progress	False	True
@@ -7806,13 +7806,13 @@ midas_lags	x
 midas_lags	m
 midas_lags	lags
 midas_lags	n_low
-midas_lags	name
+midas_lags	name	'x'
 mixed	data
 mixed	y
 mixed	x_fixed
-mixed	group
+mixed	group	'class'	'school'
 mixed	x_random
-mixed	cov_type
+mixed	cov_type	'diagonal'	'identity'	'unstructured'
 mixed	method	'ml'	'reml'
 mixed	maxiter
 mixed	tol
@@ -7823,7 +7823,7 @@ mixed	crossed	False	True
 mixed	noconstant	False	True
 mixed	residuals	'ar'	'ar1'	'banded'	'exchangeable'	'exponential'	'independent'	'ma'	'toeplitz'	'unstructured'
 mixed	residuals_time
-mixed	residuals_by
+mixed	residuals_by	'independent'
 mixed	dfmethod	'kroger'	'kroger_firstorder'
 mixed	residuals_order
 mixed	residual_covariates
@@ -7846,13 +7846,13 @@ mixlogit	verbose	False	True
 mixlogit	halton_burn
 mixlogit	halton_shift	False	True
 mixlogit	small_sample	False	True
-mixlogit	vce
+mixlogit	vce	'nonrobust'	'robust'
 mixture_design	components
 mixture_design	kind	'simplex_centroid'	'simplex_lattice'	'space_filling'
 mixture_design	degree
 mixture_design	n
 mixture_design	lower
-mixture_design	constraint
+mixture_design	constraint	'space_filling'
 mixture_design	total
 mixture_design	seed
 mkspline	data
@@ -7880,12 +7880,12 @@ ml_bounds	n_splits
 ml_bounds	n_bootstrap
 ml_bounds	alpha
 ml_bounds	random_state
-mle	loglik
+mle	loglik	'oim'
 mle	start
 mle	data
 mle	param_names
 mle	vce	'cluster'	'oim'	'opg'	'robust'
-mle	cluster
+mle	cluster	'cluster'
 mle	gradient
 mle	derivatives	'auto'	'complex'	'numeric'
 mle	maxiter
@@ -7898,7 +7898,7 @@ mlogit	data
 mlogit	y
 mlogit	x
 mlogit	base
-mlogit	robust
+mlogit	robust	'HC1'	'nonrobust'	'robust'
 mlogit	cluster
 mlogit	rrr	False	True
 mlogit	maxiter
@@ -7907,10 +7907,10 @@ mlogit	alpha
 mlogit	base_value
 mlogit	constraints
 mlogtest	result
-mlogtest	test
-mlogtest	variables
+mlogtest	test	'all'	'combine'	'hausman'	'iia'	'lr'	'lrcombine'	'smhsiao'	'suest'	'wald'
+mlogtest	variables	'lr'	'wald'
 mlogtest	sets
-mlogtest	split
+mlogtest	split	'smhsiao'
 mlogtest	seed
 mmhc	data
 mmhc	variables
@@ -8055,7 +8055,7 @@ mr_heterogeneity	beta_exposure
 mr_heterogeneity	beta_outcome
 mr_heterogeneity	se_outcome
 mr_heterogeneity	method	'egger'	'ivw'
-mr_heterogeneity	se_exposure
+mr_heterogeneity	se_exposure	'egger'
 mr_ivw	beta_exposure
 mr_ivw	beta_outcome
 mr_ivw	se_exposure
@@ -8192,7 +8192,7 @@ msprt_lambda	variance
 msprt_lambda	tau
 msprt_lambda	theta0
 mswitch	y
-mswitch	x
+mswitch	x	'omitted'
 mswitch	data
 mswitch	states
 mswitch	model	'ar'	'dr'
@@ -8289,8 +8289,8 @@ multi_cutoff_rd	y
 multi_cutoff_rd	x
 multi_cutoff_rd	cutoffs
 multi_cutoff_rd	bandwidth
-multi_cutoff_rd	kernel
-multi_cutoff_rd	pooling
+multi_cutoff_rd	kernel	'epanechnikov'	'gaussian'	'triangular'	'uniform'
+multi_cutoff_rd	pooling	'equal'	'ivw'
 multi_cutoff_rd	alpha
 multi_cutoff_rd	cutoff_var
 multi_outcome_synth	data
@@ -8403,7 +8403,7 @@ negd	pre
 negd	post
 negd	covariates
 negd	method	'ancova'	'change_score'
-negd	robust
+negd	robust	'cluster'	'conley'	'cr0'	'cr2'	'cr3'	'ewc'	'hac'	'hc0'	'hc1'	'hc2'	'hc3'	'hc4'	'jackknife'	'nonrobust'	'robust'	'wild'
 negd	cluster
 negd	alpha
 negd	group_value
@@ -8486,7 +8486,7 @@ nlogit	constants	False	True
 nlogit	common_lambda	False	True
 nlogit	fixed_lambda
 nlogit	base
-nlogit	vce
+nlogit	vce	'cluster'	'oim'	'robust'
 nlogit	cluster
 nlogit	alpha
 nlogit	case_vars
@@ -8585,8 +8585,8 @@ npadditive	data
 npadditive	y
 npadditive	x
 npadditive	method	'backfitting'	'integration'	'two-step'
-npadditive	bandwidth
-npadditive	bandwidth_first
+npadditive	bandwidth	'gcv'	'rot'
+npadditive	bandwidth_first	'integration'	'rot'	'two-step'
 npadditive	degree	0	1	2
 npadditive	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 npadditive	unordered
@@ -8601,14 +8601,14 @@ npcdensity	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	
 npcdensity	order	2	4	6	8
 npcdensity	unordered_kernel	'aitchison-aitken'	'li-racine'
 npcdensity	ordered_kernel	'li-racine'	'racine-li-yan'	'wang-van-ryzin'
-npcdensity	bandwidth
+npcdensity	bandwidth	'cv_cdf'	'cv_ls'	'cv_ml'	'rot'
 npcdensity	alpha
 npcdensity	nstart
-npdeneq_test	x
+npdeneq_test	x	'data'	'x'	'y'
 npdeneq_test	y
 npdeneq_test	data
 npdeneq_test	statistic	'entropy'	'isd'
-npdeneq_test	bandwidth
+npdeneq_test	bandwidth	'rot'	'sj'
 npdeneq_test	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 npdeneq_test	unordered
 npdeneq_test	ordered
@@ -8617,7 +8617,7 @@ npdeneq_test	seed
 npdens_test	x
 npdens_test	data
 npdens_test	dist	'exponential'	'gamma'	'laplace'	'logistic'	'lognormal'	'normal'	'weibull'
-npdens_test	bandwidth
+npdens_test	bandwidth	'rot'	'sj'
 npdens_test	n_boot
 npdens_test	seed
 npdensity	data
@@ -8628,15 +8628,15 @@ npdensity	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'
 npdensity	order	2	4	6	8
 npdensity	unordered_kernel	'aitchison-aitken'	'li-racine'
 npdensity	ordered_kernel	'li-racine'	'racine-li-yan'	'wang-van-ryzin'
-npdensity	bandwidth
+npdensity	bandwidth	'cv_ls'	'cv_ml'	'rot'
 npdensity	alpha
 npdensity	nstart
 nphet_test	data
 nphet_test	y
 nphet_test	x
-nphet_test	mean
+nphet_test	mean	'nonparametric'	'~'
 nphet_test	degree	0	1
-nphet_test	bandwidth
+nphet_test	bandwidth	'aicc'	'cv'	'rot'
 nphet_test	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 nphet_test	unordered
 nphet_test	ordered
@@ -8646,7 +8646,7 @@ npindep_test	x
 npindep_test	y
 npindep_test	data
 npindep_test	statistic	'entropy'	'isd'
-npindep_test	bandwidth
+npindep_test	bandwidth	'rot'	'x'
 npindep_test	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 npindep_test	n_boot
 npindep_test	seed
@@ -8658,12 +8658,12 @@ npiv_cf	instruments
 npiv_cf	exog
 npiv_cf	method	'local'	'series'
 npiv_cf	at
-npiv_cf	k_g
-npiv_cf	k_v
+npiv_cf	k_g	'cv'	'g'	'lambda'
+npiv_cf	k_v	'cv'	'g'	'lambda'
 npiv_cf	k_first
 npiv_cf	exog_form	'full'	'linear'
-npiv_cf	bandwidth
-npiv_cf	bandwidth_first
+npiv_cf	bandwidth	'D'	'V'
+npiv_cf	bandwidth_first	'D'	'V'
 npiv_cf	degree	0	1	2
 npiv_cf	degree_first	0	1	2	3
 npiv_cf	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
@@ -8676,7 +8676,7 @@ nppanel	y
 nppanel	x
 nppanel	id
 nppanel	method	'fe'	'pooled'	'profile'	're'	'wang'
-nppanel	bandwidth
+nppanel	bandwidth	'cv'	'rot'
 nppanel	degree	0	1	2
 nppanel	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 nppanel	unordered
@@ -8695,8 +8695,8 @@ npregress	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'
 npregress	order	2	4	6	8
 npregress	unordered_kernel	'aitchison-aitken'	'li-racine'
 npregress	ordered_kernel	'li-racine'	'racine-li-yan'	'wang-van-ryzin'
-npregress	bandwidth
-npregress	gradient_bandwidth
+npregress	bandwidth	'aicc'	'cv'	'rot'
+npregress	gradient_bandwidth	'cv'
 npregress	discrete_terms	'kernel'	'linear'
 npregress	vce	'bootstrap'	'none'	'robust'
 npregress	cluster
@@ -8707,10 +8707,10 @@ npregress	nstart
 npshape	data
 npshape	y
 npshape	x
-npshape	shape
+npshape	shape	'None'	'concave'	'convex'	'decreasing'	'increasing'	'k'	'l'
 npshape	lower
 npshape	upper
-npshape	bandwidth
+npshape	bandwidth	'aicc'	'cv'	'rot'	'sp.npregress'
 npshape	degree	0	1	2
 npshape	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 npshape	unordered
@@ -8727,8 +8727,8 @@ npsig_test	x
 npsig_test	variables
 npsig_test	method	'lavergne-vuong'	'racine'
 npsig_test	degree	0	1
-npsig_test	bandwidth
-npsig_test	bandwidth_null
+npsig_test	bandwidth	'aicc'	'cv'	'rot'	'x'
+npsig_test	bandwidth_null	'cv'	'lavergne-vuong'
 npsig_test	pivot	False	True
 npsig_test	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 npsig_test	unordered
@@ -8737,12 +8737,12 @@ npsig_test	boot	'mammen'	'rademacher'	'residual'
 npsig_test	n_boot
 npsig_test	seed
 npspec_test	data
-npspec_test	null
+npspec_test	null	'sp.npadditive'	'sp.semipar'	'sp.single_index'	'sp.smooth_coef'	'x'	'y'
 npspec_test	x
 npspec_test	y
 npspec_test	method	'hardle-mammen'	'horowitz-hardle'	'li-wang'	'ullah'
-npspec_test	alternative
-npspec_test	bandwidth
+npspec_test	alternative	'horowitz-hardle'	'ullah'	'x'
+npspec_test	bandwidth	'aicc'	'cv'	'npcmstest'	'rot'	'x'	'y'
 npspec_test	degree	0	1
 npspec_test	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 npspec_test	unordered
@@ -8753,9 +8753,9 @@ npspec_test	n_boot
 npspec_test	seed
 npsym_test	x
 npsym_test	data
-npsym_test	center
+npsym_test	center	'mean'	'median'
 npsym_test	statistic	'entropy'	'isd'
-npsym_test	bandwidth
+npsym_test	bandwidth	'npsymtest'	'rot'	'sj'
 npsym_test	n_boot
 npsym_test	seed
 nsdiffs	y
@@ -8783,7 +8783,7 @@ odds_ratio	c
 odds_ratio	d
 odds_ratio	method	'exact'	'woolf'
 odds_ratio	alpha
-odds_ratio	correction
+odds_ratio	correction	'haldane'	'woolf'
 offline_safe_policy	data
 offline_safe_policy	state
 offline_safe_policy	action
@@ -8794,10 +8794,10 @@ offline_safe_policy	discount
 offline_safe_policy	n_iter
 offline_safe_policy	seed
 olley_pakes	data
-olley_pakes	output
+olley_pakes	output	'y'
 olley_pakes	free
 olley_pakes	state
-olley_pakes	proxy
+olley_pakes	proxy	'i'
 olley_pakes	panel_id
 olley_pakes	time
 olley_pakes	polynomial_degree
@@ -8810,7 +8810,7 @@ ologit	formula
 ologit	data
 ologit	y
 ologit	x
-ologit	robust
+ologit	robust	'cluster'	'hc0'	'hc1'	'nonrobust'	'robust'
 ologit	cluster
 ologit	maxiter
 ologit	tol
@@ -8818,12 +8818,12 @@ ologit	alpha
 oneway	data
 oneway	y
 oneway	by
-oneway	compare
+oneway	compare	'bonferroni'	'scheffe'	'sidak'	'tukey'
 opreg	data
-opreg	output
+opreg	output	'y'
 opreg	free
 opreg	state
-opreg	proxy
+opreg	proxy	'i'
 opreg	panel_id
 opreg	time
 opreg	polynomial_degree
@@ -8836,7 +8836,7 @@ oprobit	formula
 oprobit	data
 oprobit	y
 oprobit	x
-oprobit	robust
+oprobit	robust	'cluster'	'hc0'	'hc1'	'nonrobust'	'robust'
 oprobit	cluster
 oprobit	maxiter
 oprobit	tol
@@ -8873,9 +8873,9 @@ optimal_rule	maximize	False	True
 optimal_rule	budget
 optimal_rule	min_propensity
 optimal_rule	reference
-optimal_rule	outcome_learner
-optimal_rule	propensity_learner
-optimal_rule	blip_learner
+optimal_rule	outcome_learner	'linear'
+optimal_rule	propensity_learner	'linear'
+optimal_rule	blip_learner	'linear'
 optimal_rule	propensity
 optimal_rule	estimator	'onestep'	'tmle'
 optimal_rule	n_folds
@@ -8887,7 +8887,7 @@ optimal_rule	cluster
 optimal_rule	alpha
 optimal_rule	random_state
 ordinal_gof	result
-ordinal_gof	test
+ordinal_gof	test	'all'	'hosmer'	'lipsitz'	'pulkstenis_chi2'	'pulkstenis_deviance'
 ordinal_gof	categorical
 ordinal_gof	data
 ordinal_gof	groups
@@ -8908,11 +8908,11 @@ ordinal_model	alpha
 orthog	data
 orthog	variables
 orthog	weights
-orthog	prefix
+orthog	prefix	'q'
 orthogonal_to_bias	data
 orthogonal_to_bias	features
 orthogonal_to_bias	protected
-orthogonal_to_bias	method
+orthogonal_to_bias	method	'residualize'
 orthpoly	data
 orthpoly	variable
 orthpoly	degree
@@ -8964,8 +8964,8 @@ overlap_weights	alpha
 overlap_weights	seed
 overlap_weights	trim
 overlap_weights	se_method	'bootstrap'	'sandwich'
-pagan_hall	result
-pagan_hall	indicators
+pagan_hall	result	'gmm'
+pagan_hall	indicators	'fitlev'	'fitsq'	'ivcp'	'ivlev'	'ivsq'
 pagan_hall	data
 pagan_hall	alpha
 pagerank	graph
@@ -8978,9 +8978,9 @@ panel	formula
 panel	entity
 panel	time
 panel	method	'ab'	'be'	'chamberlain'	'fd'	'fe'	'mundlak'	'pooled'	're'	'system'	'twoway'
-panel	missing
+panel	missing	'drop'	'raise'
 panel	weights_as	'analytic'	'sampling'
-panel	robust
+panel	robust	'classical'	'iid'	'nonrobust'
 panel	cluster
 panel	ssc	'fixest'	'linearmodels'	'stata'
 panel	lags
@@ -8995,7 +8995,7 @@ panel_compare	formula
 panel_compare	entity
 panel_compare	time
 panel_compare	methods
-panel_compare	robust
+panel_compare	robust	'cluster'	'nonrobust'	'robust'
 panel_compare	cluster
 panel_fgls	data
 panel_fgls	y
@@ -9022,7 +9022,7 @@ panel_logit	id
 panel_logit	time
 panel_logit	method	'cre'	'fe'	're'
 panel_logit	n_quadrature
-panel_logit	robust
+panel_logit	robust	'cre'	'nonrobust'	're'	'robust'
 panel_logit	cluster
 panel_logit	maxiter
 panel_logit	tol
@@ -9057,7 +9057,7 @@ panel_probit	id
 panel_probit	time
 panel_probit	method	'cre'	're'
 panel_probit	n_quadrature
-panel_probit	robust
+panel_probit	robust	'cre'	'nonrobust'	're'	'robust'
 panel_probit	cluster
 panel_probit	maxiter
 panel_probit	tol
@@ -9087,8 +9087,8 @@ panel_system	within_instruments
 panel_system	model	'fe'	're'
 panel_system	inst_method	'am'	'baltagi'	'bms'	'bvk'
 panel_system	random_method	'amemiya'	'swar'	'walhus'
-panel_system	sigma_e
-panel_system	sigma_u
+panel_system	sigma_e	'fe'
+panel_system	sigma_u	'fe'
 panel_system	iterate	False	True
 panel_system	maxiter
 panel_system	tol
@@ -9102,7 +9102,7 @@ panel_unitroot	id
 panel_unitroot	time
 panel_unitroot	test	'fisher'	'hadri'	'ips'	'llc'
 panel_unitroot	lags
-panel_unitroot	trend
+panel_unitroot	trend	'c'	'ct'	'n'
 panel_unitroot	convention	'plm'	'stata'
 panel_unitroot	dfcor	False	True
 panel_unitroot	robust	False	True
@@ -9118,7 +9118,7 @@ panel_var	max_instr_lags
 panel_var	collapse	False	True
 panel_var	method	'fe'	'gmm'	'ols'
 panel_var	vce	'nonrobust'	'robust'
-parallel_trends_robustness	result
+parallel_trends_robustness	result	'event_study'	'vcv_pre'
 parallel_trends_robustness	m_grid
 parallel_trends_robustness	families
 parallel_trends_robustness	alpha
@@ -9197,7 +9197,7 @@ pca_impute	tol
 pca_impute	max_iter
 pca_impute	seed
 pcdtest	data
-pcdtest	variable
+pcdtest	variable	'resid'
 pcdtest	id
 pcdtest	time
 pcdtest	formula
@@ -9292,7 +9292,7 @@ poisson	formula
 poisson	data
 poisson	y
 poisson	x
-poisson	robust
+poisson	robust	'hc0'	'hc1'	'nonrobust'	'opg'	'robust'
 poisson	cluster
 poisson	weights
 poisson	offset
@@ -9302,7 +9302,7 @@ poisson	maxiter
 poisson	tol
 poisson	alpha
 poisson	weights_as	'frequency'	'sampling'
-poisson	missing
+poisson	missing	'drop'	'raise'
 policy_targeting	cate
 policy_targeting	budget
 policy_targeting	frac
@@ -9331,7 +9331,7 @@ policy_weight_marginal	bandwidth
 policy_weight_marginal	propensity
 policy_weight_marginal	policy	'additive'	'index'	'proportional'
 policy_weight_marginal	link	'logit'	'probit'
-policy_weight_observed_prte	propensity_sample
+policy_weight_observed_prte	propensity_sample	'propensity'
 policy_weight_observed_prte	shift
 policy_weight_observed_prte	bw_method
 policy_weight_prte	shift
@@ -9379,7 +9379,7 @@ portfolio_optimize	A_eq
 portfolio_optimize	b_eq
 portfolio_optimize	budget
 portfolio_optimize	fully_invested	False	True
-portfolio_optimize	risk_budgets
+portfolio_optimize	risk_budgets	'risk_parity'
 portfolio_optimize	risk_measure	'es'	'sd'
 portfolio_optimize	alpha
 portfolio_optimize	max_cvar
@@ -9390,8 +9390,8 @@ portfolio_optimize	wealth	'additive'	'compound'
 portfolio_optimize	tail_k
 portfolio_risk	weights
 portfolio_risk	data
-portfolio_risk	mean
-portfolio_risk	cov
+portfolio_risk	mean	'normal'
+portfolio_risk	cov	'normal'
 portfolio_risk	measure	'es'	'sd'	'var'
 portfolio_risk	method	'historical'	'modified'	'normal'
 portfolio_risk	alpha
@@ -9410,7 +9410,7 @@ portfolio_sort	control_n
 portfolio_sort	cuts
 portfolio_sort	control_cuts
 portfolio_sort	breakpoint_sample	False	True
-portfolio_sort	method
+portfolio_sort	method	'linear'	'sas'	'stata'
 portfolio_sort	ties	'both'	'lower'	'upper'
 portfolio_sort	weights
 portfolio_sort	factors
@@ -9419,8 +9419,8 @@ portfolio_sort	characteristics
 portfolio_sort	id
 portfolio_sort	alpha
 positive_correlation_test	data
-positive_correlation_test	coverage
-positive_correlation_test	claim
+positive_correlation_test	coverage	'residuals'
+positive_correlation_test	claim	'residuals'
 positive_correlation_test	covariates
 positive_correlation_test	method	'biprobit'	'residuals'
 positive_correlation_test	claim_covariates
@@ -9429,12 +9429,12 @@ positive_correlation_test	cluster
 positive_correlation_test	alpha
 poststratify	fit
 poststratify	cells
-poststratify	count
+poststratify	count	'N'
 poststratify	by
 poststratify	level
 poststratify	new_groups	'error'	'sample'	'zero'
-power	design
-power	n
+power	design	'cluster_rct'	'correlation'	'did'	'iv'	'logistic'	'logit'	'monte_carlo'	'montecarlo'	'ols'	'onecorrelation'	'onemean'	'pairedmeans'	'rct'	'rd'	'sim'	'simulation'	'ttest'	'twomeans'
+power	n	'cluster_rct'	'cluster_size_exact'	'n_clusters_per_arm'	'n_exact'	'n_per_arm'	'rct'
 power	effect_size
 power	power_target
 power_case_control	n_cases
@@ -9491,7 +9491,7 @@ power_ols	r2_other
 power_ols	alpha
 power_ols	sigma
 power_ols	test	'f'	'z'
-power_onecorrelation	n
+power_onecorrelation	n	'n_exact'
 power_onecorrelation	effect_size
 power_onecorrelation	r0
 power_onecorrelation	alpha
@@ -9535,7 +9535,7 @@ pp_fit	threshold
 pp_fit	npy
 pp_fit	tail	'lower'	'upper'
 ppc	fit
-ppc	stat
+ppc	stat	'max'	'mean'	'median'	'min'	'prop_zero'	'sd'	'skew'	'var'
 ppc	draws
 ppc	seed
 ppi_mean	y
@@ -9560,16 +9560,16 @@ ppmlhdfe	data
 ppmlhdfe	y
 ppmlhdfe	x
 ppmlhdfe	absorb
-ppmlhdfe	robust
-ppmlhdfe	cluster
+ppmlhdfe	robust	'hc0'	'hc1'	'nonrobust'	'robust'
+ppmlhdfe	cluster	'a'	'b'
 ppmlhdfe	weights
 ppmlhdfe	separation	'drop'	'warn'
 ppmlhdfe	maxiter
 ppmlhdfe	tol
 ppmlhdfe	alpha
-ppmlhdfe	vce
+ppmlhdfe	vce	'CR2'	'CR3'	'hc0'	'hc1'	'jackknife'	'robust'	'wild'
 ppmlhdfe	wild_reps
-ppmlhdfe	wild_weight_type
+ppmlhdfe	wild_weight_type	'rademacher'	'webb'
 ppmlhdfe	seed
 ppmlhdfe	conley_lat
 ppmlhdfe	conley_lon
@@ -9598,7 +9598,7 @@ predictions	wts	False	True
 predictions	df
 predictions	conf_level
 predictions	vcov	False	True
-predictions	variables
+predictions	variables	'd'
 predictions	data
 predictions	hypothesis
 predictions	equivalence
@@ -9615,7 +9615,7 @@ pretrends_power	sigma
 pretrends_power	event_times
 pretrends_power	num_pre_periods
 pretrends_power	threshold
-pretrends_slope_for_power	result
+pretrends_slope_for_power	result	'vcv_pre'
 pretrends_slope_for_power	target_power
 pretrends_slope_for_power	alpha
 pretrends_slope_for_power	test	'individual'	'joint'
@@ -9630,7 +9630,7 @@ pretrends_test	result
 pretrends_test	type	'auto'	'f'	'wald'
 pretrends_test	alpha
 pretrends_test	window
-pretrends_test	sigma
+pretrends_test	sigma	'f'
 pretrends_test	event_times
 pretrends_test	num_pre_periods
 prevalence_ratio	a
@@ -9699,10 +9699,10 @@ probit	formula
 probit	data
 probit	y
 probit	x
-probit	robust
+probit	robust	'hc1'	'hc2'	'hc3'	'nonrobust'	'opg'	'robust'
 probit	cluster
 probit	weights
-probit	marginal_effects
+probit	marginal_effects	'at'	'average'	'mean'
 probit	maxiter
 probit	tol
 probit	alpha
@@ -9710,13 +9710,13 @@ probit	at_values
 probit	perfect_prediction	'drop'	'keep'
 probit	weights_as	'frequency'	'sampling'
 probit	design
-probit	missing
+probit	missing	'drop'	'raise'
 probit	information	'expected'	'observed'
 prod_fn	data
 prod_fn	output
 prod_fn	free
 prod_fn	state
-prod_fn	proxy
+prod_fn	proxy	'i'	'm'	'op'
 prod_fn	panel_id
 prod_fn	time
 prod_fn	method	'acf'	'lp'	'op'	'wrdg'
@@ -9732,7 +9732,7 @@ propensity_score	data
 propensity_score	treatment
 propensity_score	covariates
 propensity_score	method	'gbm'	'logit'	'probit'
-propensity_score	trimming
+propensity_score	trimming	'crump'
 proximal	data
 proximal	y
 proximal	treat
@@ -9795,7 +9795,7 @@ ps_select	c_lin
 ps_select	c_qua
 ps_select	quadratic	False	True
 ps_weights	ps
-ps_weights	treat
+ps_weights	treat	'binary'	'continuous'
 ps_weights	estimand	'ATC'	'ATE'	'ATM'	'ATO'	'ATT'
 ps_weights	stabilize	False	True
 ps_weights	truncate
@@ -9819,7 +9819,7 @@ psm	data
 psm	y
 psm	d
 psm	X
-psm	method
+psm	method	'ATC'	'ATE'	'ATT'	'cardinality'	'cbps'	'cem'	'ebalance'	'full'	'genmatch'	'mahalanobis'	'nearest'	'nnmatch'	'optimal'	'overlap'	'population'	'psm'	'sample'	'sbw'	'stratify'
 psm	weights
 psmatch2	data
 psmatch2	treat
@@ -9840,7 +9840,7 @@ psmatch2	ps_poly
 psmatch2	ps_model	'logit'	'probit'
 psmatch2	pscore
 psmatch2	radius_weights	'pairs'	'treated'
-psmatch2	distance
+psmatch2	distance	'propensity'
 psmatch2	bootstrap_reps
 psmatch2	bootstrap_seed
 psmatch2	llr_stata_compat	False	True
@@ -9905,7 +9905,7 @@ qreg	vce	'cluster'	'iid'	'ker'	'kernel'	'nid'	'powell'	'robust'	'statsmodels'
 qreg	cluster
 qreg	kernel_scale	'mad'	'silverman'
 qreg	weights
-qreg	missing
+qreg	missing	'drop'	'raise'
 qte	data
 qte	y
 qte	treatment
@@ -10017,11 +10017,11 @@ randomize	treatment_col
 randomize	rerand_accept
 randomize	block_prob
 randomize	block_m
-randomize	prob_unit
+randomize	prob_unit	'simple'
 ranksum	data
 ranksum	y
 ranksum	by
-rate	forest
+rate	forest	'CausalForest'	'_clusters'
 rate	X
 rate	Y
 rate	T
@@ -10033,7 +10033,7 @@ rate	priorities
 rate	se_method	'auto'	'half_sample'	'imputation'	'influence'
 rate	n_bootstrap
 rate	variance	'bjs'	'forest'
-rate	cluster
+rate	cluster	'dyadic'
 rate	members
 rate	covariates	'auto'	'none'
 rate_split	forest
@@ -10076,12 +10076,12 @@ rd2d	y
 rd2d	x1
 rd2d	x2
 rd2d	treatment
-rd2d	boundary
+rd2d	boundary	'pooled'
 rd2d	approach	'distance'	'location'	'pooled'
 rd2d	p
 rd2d	kernel	'epanechnikov'	'gaussian'	'triangular'	'uniform'
 rd2d	h
-rd2d	bwselect
+rd2d	bwselect	'cerrd'	'certwo'	'icerrd'	'icertwo'	'imserd'	'imsetwo'	'mserd'	'msetwo'
 rd2d	eval_points
 rd2d	n_eval
 rd2d	alpha
@@ -10096,7 +10096,7 @@ rd2d	fitmethod	'joint'	'separate'
 rd2d	bwparam	'itt'	'main'
 rd2d	method	'dpi'	'rot'
 rd2d	masspoints	'adjust'	'check'	'off'
-rd2d	bwcheck
+rd2d	bwcheck	'adjust'	'auto'
 rd2d	scaleregul
 rd2d	scalebiascrct
 rd2d	stdvars	False	True
@@ -10128,7 +10128,7 @@ rd2d_bw	fuzzy
 rd2d_bw	bwparam	'itt'	'main'
 rd2d_bw	fitmethod	'joint'	'separate'
 rd2d_bw	masspoints	'adjust'	'check'	'off'
-rd2d_bw	bwcheck
+rd2d_bw	bwcheck	'auto'
 rd2d_bw	scaleregul
 rd2d_bw	scalebiascrct
 rd2d_bw	stdvars	False	True
@@ -10158,7 +10158,7 @@ rd_bias_aware_fuzzy	kernel	'epanechnikov'	'triangular'	'uniform'
 rd_bias_aware_fuzzy	alpha
 rd_bias_aware_fuzzy	cluster
 rd_bias_aware_fuzzy	n_grid
-rd_bias_aware_fuzzy	vce
+rd_bias_aware_fuzzy	vce	'cluster <column>'
 rd_boost	data
 rd_boost	y
 rd_boost	x
@@ -10198,7 +10198,7 @@ rd_diff_in_disc	kernel	'epanechnikov'	'triangular'	'uniform'
 rd_diff_in_disc	cluster
 rd_diff_in_disc	covariates
 rd_diff_in_disc	alpha
-rd_diff_in_disc	vce
+rd_diff_in_disc	vce	'cluster <column>'	'hc1'	'robust'
 rd_discrete	data
 rd_discrete	y
 rd_discrete	x
@@ -10256,7 +10256,7 @@ rd_flex	learner	'boost'	'forest'	'lasso'	'ridge'
 rd_flex	sklearn_estimator
 rd_flex	n_folds
 rd_flex	fuzzy
-rd_flex	bwselect
+rd_flex	bwselect	'cct'	'cercomb1'	'cercomb2'	'cerrd'	'certwo'	'msecomb1'	'msecomb2'	'mserd'	'msetwo'
 rd_flex	kernel	'epanechnikov'	'triangular'	'uniform'
 rd_flex	p
 rd_flex	cluster
@@ -10287,7 +10287,7 @@ rd_honest	sclass	'H'	'T'
 rd_honest	cluster
 rd_honest	se_method	'ehw'	'nn'
 rd_honest	J
-rd_honest	vce
+rd_honest	vce	'cluster <column>'
 rd_interference	data
 rd_interference	y
 rd_interference	running
@@ -10327,7 +10327,7 @@ rd_multi_extrapolate	method	'linear'	'polynomial'	'weighted'
 rd_multi_extrapolate	alpha
 rd_multi_extrapolate	cutoff_var
 rd_multi_extrapolate	h
-rd_multi_extrapolate	kernel
+rd_multi_extrapolate	kernel	'constant_bias'	'triangular'
 rd_multi_score	data
 rd_multi_score	y
 rd_multi_score	running_vars
@@ -10379,8 +10379,8 @@ rdbwhte	c
 rdbwhte	p
 rdbwhte	kernel	'epanechnikov'	'triangular'	'uniform'
 rdbwhte	q
-rdbwhte	bwselect
-rdbwhte	vce
+rdbwhte	bwselect	'cercomb1'	'cercomb2'	'cerrd'	'cersum'	'certwo'	'msecomb1'	'msecomb2'	'mserd'	'msesum'	'msetwo'
+rdbwhte	vce	'cr1'	'hc3'
 rdbwhte	cluster
 rdbwselect	data
 rdbwselect	y
@@ -10444,7 +10444,7 @@ rdhte	p
 rdhte	h
 rdhte	b
 rdhte	kernel	'epanechnikov'	'triangular'	'uniform'
-rdhte	bwselect
+rdhte	bwselect	'cercomb1'	'cercomb2'	'cerrd'	'cersum'	'certwo'	'msecomb1'	'msecomb2'	'mserd'	'msesum'	'msetwo'
 rdhte	cluster
 rdhte	alpha
 rdhte	eval_points
@@ -10454,7 +10454,7 @@ rdhte	vce	'cr1'	'hc0'	'hc1'	'hc2'	'hc3'
 rdhte_lincom	result
 rdhte_lincom	weights
 rdhte_lincom	alpha
-rdhte_lincom	linfct
+rdhte_lincom	linfct	'coef_names'
 rdit	data
 rdit	y
 rdit	time
@@ -10468,13 +10468,13 @@ rdit	cluster
 rdit	alpha
 rdit	inference	'ar1'	'normal'
 rdit	max_lag
-rdit	vce
+rdit	vce	'cluster <column>'	'hac'
 rdmc	data
 rdmc	y
 rdmc	x
 rdmc	cutoffs
 rdmc	bandwidth
-rdmc	kernel
+rdmc	kernel	'epanechnikov'	'gaussian'	'triangular'	'uniform'
 rdmc	pooling	'equal'	'ivw'
 rdmc	alpha
 rdmc	cutoff_var
@@ -10510,7 +10510,7 @@ rdplot	y
 rdplot	x
 rdplot	c
 rdplot	nbins
-rdplot	binselect
+rdplot	binselect	'adjust'	'es'	'esmv'	'esmvpr'	'espr'	'qs'	'qsmv'	'qsmvpr'	'qspr'
 rdplot	p
 rdplot	kernel	'epanechnikov'	'triangular'	'uniform'
 rdplot	ci_level
@@ -10562,10 +10562,10 @@ rdrandinf	x
 rdrandinf	c
 rdrandinf	wl
 rdrandinf	wr
-rdrandinf	statistic
+rdrandinf	statistic	'all'	'diffmeans'	'ksmirnov'	'ranksum'	'ttest'
 rdrandinf	p
 rdrandinf	covs
-rdrandinf	kernel
+rdrandinf	kernel	'epanechnikov'	'triangular'	'uniform'
 rdrandinf	n_perms
 rdrandinf	fuzzy
 rdrandinf	alpha
@@ -10579,7 +10579,7 @@ rdrandinf	dscale
 rdrandinf	evall
 rdrandinf	evalr
 rdrandinf	interfci
-rdrandinf	vce
+rdrandinf	vce	'hc0'	'hc1'	'hc2'	'hc3'	'tsls'	'tsls_vce'
 rdrbounds	data
 rdrbounds	y
 rdrbounds	x
@@ -10618,13 +10618,13 @@ rdrobust	manipulation_test	False	True
 rdrobust	engine	'bayes'	'ols'
 rdrobust	masspoints	'adjust'	'check'	'off'
 rdrobust	scalepar
-rdrobust	missing
+rdrobust	missing	'drop'	'raise'
 rdrobust	nnmatch
 rdrobust	scaleregul
 rdrobust	bwcheck
 rdrobust	bwrestrict	False	True
 rdrobust	stdvars	False	True
-rdrobust	rdrobust_version
+rdrobust	rdrobust_version	'nn'
 rdsampsi	tau
 rdsampsi	var_left
 rdsampsi	var_right
@@ -10643,7 +10643,7 @@ rdsensitivity	x
 rdsensitivity	c
 rdsensitivity	wlist
 rdsensitivity	nwindows
-rdsensitivity	statistic
+rdsensitivity	statistic	'diffmeans'	'ksmirnov'	'ranksum'
 rdsensitivity	p
 rdsensitivity	n_perms
 rdsensitivity	seed
@@ -10671,7 +10671,7 @@ rdwinselect	covs
 rdwinselect	wmin
 rdwinselect	wstep
 rdwinselect	nwindows
-rdwinselect	statistic
+rdwinselect	statistic	'diffmeans'	'hotelling'	'ksmirnov'	'ranksum'	'ttest'
 rdwinselect	p
 rdwinselect	seed
 rdwinselect	alpha
@@ -10680,7 +10680,7 @@ rdwinselect	wobs
 rdwinselect	wasymmetric	False	True
 rdwinselect	approx	False	True
 rdwinselect	n_perms
-rdwinselect	kernel
+rdwinselect	kernel	'epanechnikov'	'triangular'	'uniform'
 rdwinselect	dropmissing	False	True
 rdwinselect	wmasspoints	False	True
 rdwinselect	vce	'hc1'	'hc2'	'hc3'
@@ -10703,11 +10703,11 @@ recentered_iv	ri_null
 recentered_iv	balance
 recentered_iv	alpha
 recentered_iv	absorb
-recentered_iv	expected
+recentered_iv	expected	'expected_draw_gap'
 recentered_iv	resid_var
 recentered_iv	resid_mean
-recentered_iv	conley_lat
-recentered_iv	conley_lon
+recentered_iv	conley_lat	'conley'
+recentered_iv	conley_lon	'conley'
 recentered_iv	conley_cutoff
 recentered_iv	conley_kernel	'bartlett'	'uniform'
 recentered_iv	conley_distance	'haversine'	'planar'
@@ -10717,10 +10717,10 @@ reconcile	base
 reconcile	S
 reconcile	method	'bottom_up'	'middle_out'	'mint_cov'	'mint_shrink'	'ols'	'top_down'	'wls_struct'	'wls_var'
 reconcile	residuals
-reconcile	history
+reconcile	history	'middle_out'	'top_down'
 reconcile	proportions	'average'	'forecast'	'of_averages'
 reconcile	sd
-reconcile	middle
+reconcile	middle	'middle_out'
 redesign	design
 redesign	expand	False	True
 refute	estimator
@@ -10731,7 +10731,7 @@ refute	covariates
 refute	method	'data_subset'	'dummy_outcome'	'placebo_treatment'	'random_common_cause'
 refute	n_simulations
 refute	subset_fraction
-refute	outcome_function
+refute	outcome_function	'dummy_outcome'
 refute	alpha
 refute	seed
 reg_var_errors	data
@@ -10742,7 +10742,7 @@ reg_var_errors	intercept	False	True
 reg_var_errors	alpha
 reg_var_errors	maxiter
 reg_var_errors	tol
-regime	rule
+regime	rule	'cd4'
 regime	name
 regime	K
 regress	formula
@@ -10750,10 +10750,10 @@ regress	data
 regress	robust	'ewc'	'hac'	'hc0'	'hc1'	'hc2'	'hc3'	'hc4'	'newey'	'nonrobust'
 regress	cluster
 regress	weights
-regress	vce
-regress	vcov
-regress	conley_lat
-regress	conley_lon
+regress	vce	'cluster <var>'	'conley'	'cr2'	'cr3'	'jackknife'	'robust'	'wild'
+regress	vcov	'CRV1'	'HC0'	'HC3'	'firm'	'hetero'	'iid'
+regress	conley_lat	'conley'
+regress	conley_lon	'conley'
 regress	conley_cutoff
 regress	collinear	'omit'	'pinv'	'raise'	'stata'
 regress	hac_lags
@@ -10763,7 +10763,7 @@ regress	ewc_df
 regress	dfadjust	False	True
 regress	weights_as	'analytic'	'frequency'	'sampling'
 regress	design
-regress	missing
+regress	missing	'drop'	'raise'
 regress	coef_only	False	True
 regress	hac_kernel	'bartlett'	'parzen'	'qs'	'truncated'
 regress	hac_bandwidth	'andrews'	'nw1994'
@@ -10794,7 +10794,7 @@ relative_risk	b
 relative_risk	c
 relative_risk	d
 relative_risk	alpha
-relative_risk	correction
+relative_risk	correction	'haldane'
 replay_correction	pvalue
 replay_correction	tail_matches
 replay_correction	tail_replays
@@ -10802,7 +10802,7 @@ replay_correction	body_matches
 replay_correction	body_replays
 replay_correction	alpha
 rescaled_range_test	y
-rescaled_range_test	lags
+rescaled_range_test	lags	'auto'
 rescaled_range_test	data
 rescaled_range_test	alpha
 rescaled_range_test	convention	'article'	'stata'
@@ -10826,7 +10826,7 @@ residual_balance	alpha
 resit	data
 resit	variables
 resit	alpha
-resit	regressor
+resit	regressor	'gp'	'linear'	'spline'
 resit	test	'hsic'	'kci'
 resit	hsic_rule	'dhsic'	'lingam'
 result_card	result
@@ -10838,7 +10838,7 @@ retrodesign	method	'exact'	'shifted'
 ri_test	data
 ri_test	y
 ri_test	treat
-ri_test	stat
+ri_test	stat	'diff_means'	'ht'	'ipw'	'ks'	'lin'	'lin_t'	'ols'	'ols_t'	'rank_sum'	't'
 ri_test	n_perms
 ri_test	cluster
 ri_test	seed
@@ -10846,21 +10846,21 @@ ri_test	alpha
 ri_test	strata
 ri_test	covariates
 ri_test	absorb
-ri_test	interact
+ri_test	interact	'ols'	'ols_t'
 ri_test	alternative	'greater'	'less'	'two-sided'
 ri_test	perms
-ri_test	prob
+ri_test	prob	'ht'	'ipw'
 ri_test	null_effect
 ridge	formula
 ridge	data
 ridge	y
 ridge	x
-ridge	lambda_
+ridge	lambda_	'gcv'	'hkb'	'lw'
 ridge	select	'gcv'	'hkb'	'lw'
 rif_decomposition	formula
 rif_decomposition	data
 rif_decomposition	group
-rif_decomposition	statistic
+rif_decomposition	statistic	'atkinson'	'gini'	'iqr'	'log_var'	'mean'	'quantile'	'std'	'theil_l'	'theil_t'	'variance'
 rif_decomposition	tau
 rif_decomposition	reference
 rif_decomposition	quantile_convention	'dineq'	'rifhdreg'	'rifreg'	'statspai'
@@ -10907,7 +10907,7 @@ rkd	p
 rkd	cluster
 rkd	alpha
 rkd	headline	'conventional'	'robust'
-rkd	vce
+rkd	vce	'cluster <column>'	'hc1'	'robust'
 rlasso	X
 rlasso	y
 rlasso	post	False	True
@@ -10917,7 +10917,7 @@ rlasso	control
 rlasso	colnames
 rlasso	rng
 rlasso	cluster
-rlasso	absorb
+rlasso	absorb	'lassopack'
 rlasso_effect	x
 rlasso_effect	y
 rlasso_effect	d
@@ -10929,8 +10929,8 @@ rlasso_effect	penalty
 rlasso_effect	control
 rlasso_effect	cluster
 rlasso_effect	robust	False	True
-rlasso_effect	absorb
-rlasso_effect	vce
+rlasso_effect	absorb	'iteration'	'lassopack'
+rlasso_effect	vce	'cluster <column>'	'nonrobust'	'robust'
 rlasso_effects	X
 rlasso_effects	y
 rlasso_effects	index
@@ -10942,7 +10942,7 @@ rlasso_effects	control
 rlasso_effects	cluster
 rlasso_effects	robust	False	True
 rlasso_effects	absorb
-rlasso_effects	vce
+rlasso_effects	vce	'cluster <column>'	'nonrobust'	'robust'
 rlasso_iv	y
 rlasso_iv	d
 rlasso_iv	z
@@ -10956,7 +10956,7 @@ rlasso_iv	penalty
 rlasso_iv	control
 rlasso_iv	cluster
 rlasso_iv	robust	False	True
-rlasso_iv	vce
+rlasso_iv	vce	'cluster <column>'	'nonrobust'	'robust'
 rlassologit	X
 rlassologit	y	'0'	'1'
 rlassologit	post	False	True
@@ -10993,7 +10993,7 @@ robreg	psi	'bisquare'	'huber'
 robreg	efficiency
 robreg	tuning
 robreg	init	'lad'	'ls'
-robreg	scale
+robreg	scale	'fixed'	'lad'	'm'	'mad'
 robreg	vce	'avar1'	'huber'	'robust'
 robreg	small	False	True
 robreg	breakdown
@@ -11043,7 +11043,7 @@ robvar	data
 robvar	y
 robvar	by
 roc_curve	y_true
-roc_curve	scores
+roc_curve	scores	'positive'
 roc_curve	alpha
 roc_curve	se_method	'delong'	'hanley'	'hanley-empirical'
 roc_curve	weights
@@ -11066,7 +11066,7 @@ rolling_var	es_rule	'order'	'strict'
 rolling_var	zero_mean	False	True
 rolling_var	ddof
 rolling_var	portfolio_weights
-rolling_var	dist
+rolling_var	dist	'fit'	't'
 rolling_var	fit_method	'lmom'	'ml'
 rolling_var	refit_every
 rologit	formula
@@ -11096,7 +11096,7 @@ romano_wolf	n_boot
 romano_wolf	seed
 romano_wolf	alpha
 romano_wolf	plus_one	False	True
-romano_wolf	vce
+romano_wolf	vce	'cluster <column>'
 rook_weights	gdf
 rosenbaum_bounds	treated
 rosenbaum_bounds	control
@@ -11153,7 +11153,7 @@ rotemberg_summary	data
 rotemberg_summary	y
 rotemberg_summary	x
 rotemberg_summary	shares
-rotemberg_summary	shocks
+rotemberg_summary	shocks	'g'	'industry'	'period'
 rotemberg_summary	time
 rotemberg_summary	covariates
 rotemberg_summary	weights
@@ -11161,7 +11161,7 @@ rotemberg_summary	cluster
 rotemberg_summary	top
 rotemberg_summary	ci_grid
 rotemberg_summary	alpha
-rotemberg_summary	vce
+rotemberg_summary	vce	'cluster <column>'	'robust'
 rreg	data
 rreg	y
 rreg	x
@@ -11208,21 +11208,21 @@ sar_gmm	W
 sar_gmm	data
 sar_gmm	formula
 sar_gmm	row_normalize	False	True
-sar_gmm	robust
+sar_gmm	robust	'het'
 sar_gmm	w_lags
 sar_gmm	sig2n_k	False	True
-sar_gmm	vce
+sar_gmm	vce	'nonrobust'	'robust'
 sarar_gmm	W
 sarar_gmm	data
 sarar_gmm	formula
 sarar_gmm	row_normalize	False	True
-sarar_gmm	robust
+sarar_gmm	robust	'het'
 sarar_gmm	sig2n_k	False	True
 sarar_gmm	w_lags
 sarar_gmm	method	'gs2sls'	'kp'
-sarar_gmm	vce
-savage_dickey	result
-savage_dickey	param
+sarar_gmm	vce	'nonrobust'	'robust'
+savage_dickey	result	'_ext'	'_extras'	'cond_mean'	'conjugate'	'normal'	'oprobit'	'probit'
+savage_dickey	param	'sigma'	'sigma2'
 savage_dickey	value
 sbw	data
 sbw	treat
@@ -11254,7 +11254,7 @@ scest	unit
 scest	time
 scest	treated_unit
 scest	treatment_time
-scest	w_constr
+scest	w_constr	'L1-L2'	'lasso'	'ls'	'ols'	'ridge'	'simplex'
 scest	lasso_lambda
 scest	ridge_lambda
 scest	Q
@@ -11265,7 +11265,7 @@ scest	anticipation
 schmidt_phillips_test	y
 schmidt_phillips_test	degree
 schmidt_phillips_test	data
-schmidt_phillips_test	lags
+schmidt_phillips_test	lags	'auto'
 schmidt_phillips_test	alpha
 schmidt_phillips_test	n_sim
 schmidt_phillips_test	seed
@@ -11303,7 +11303,7 @@ scpi	unit
 scpi	time
 scpi	treated_unit
 scpi	treatment_time
-scpi	w_constr
+scpi	w_constr	'L1-L2'	'lasso'	'ols'	'ridge'	'simplex'
 scpi	pi_type	'both'	'in_sample'	'out_of_sample'
 scpi	e_method	'gaussian'	'ls'	'qreg'
 scpi	alpha
@@ -11394,14 +11394,14 @@ sem_gmm	W
 sem_gmm	data
 sem_gmm	formula
 sem_gmm	row_normalize	False	True
-sem_gmm	robust
+sem_gmm	robust	'gs2sls'	'het'	'kp'
 sem_gmm	method	'gs2sls'	'kp'
-sem_gmm	vce
+sem_gmm	vce	'nonrobust'	'robust'
 semipar	data
 semipar	y
-semipar	x
+semipar	x	'g'	'z'
 semipar	z
-semipar	bandwidth
+semipar	bandwidth	'aicc'	'cv'	'g'	'lpoly'	'rot'	'semipar'	'stata'	'x'	'x1'	'x2'	'y'	'z'
 semipar	degree	0	1
 semipar	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 semipar	unordered
@@ -11416,11 +11416,11 @@ semiparametric_bayes	model	'custom'	'student_t'	'weibull'
 semiparametric_bayes	interest
 semiparametric_bayes	prior_sd
 semiparametric_bayes	delta_prior_sd
-semiparametric_bayes	loglik
-semiparametric_bayes	score
-semiparametric_bayes	efficient_score
-semiparametric_bayes	simulate
-semiparametric_bayes	log_prior
+semiparametric_bayes	loglik	'custom'
+semiparametric_bayes	score	'custom'
+semiparametric_bayes	efficient_score	'custom'
+semiparametric_bayes	simulate	'custom'
+semiparametric_bayes	log_prior	'custom'
 semiparametric_bayes	theta_start
 semiparametric_bayes	param_names
 semiparametric_bayes	draws
@@ -11443,13 +11443,13 @@ sensemakr	alpha
 sensemakr	kd
 sensemakr	ky
 sensitivity_rr	result
-sensitivity_rr	Mbar
+sensitivity_rr	Mbar	'C-LF'	'relative_magnitude'	'smoothness'
 sensitivity_rr	method	'C-LF'	'relative_magnitude'	'smoothness'	'smoothness_relative_magnitude'
 sensitivity_rr	alpha
 sensitivity_rr	n_grid
 sensitivity_rr	honestdid_method	'C-F'	'C-LF'	'Conditional'	'FLCI'
 sensitivity_rr	e
-sensitivity_rr	l_vec
+sensitivity_rr	l_vec	'average'
 sensitivity_rr	seed
 sensitivity_rr	sigma
 sensitivity_rr	event_times
@@ -11501,7 +11501,7 @@ series	alpha
 shapley_inequality	data
 shapley_inequality	y
 shapley_inequality	x
-shapley_inequality	index
+shapley_inequality	index	'gini'
 shapley_inequality	weights
 shapley_inequality	gini	'corrected'	'population'
 shapley_r2	data
@@ -11516,7 +11516,7 @@ share_within_buffer	buffer_km
 share_within_buffer	group_col
 share_within_buffer	allow_geographic	False	True
 sharp_ope_unobserved	data
-sharp_ope_unobserved	actions
+sharp_ope_unobserved	actions	'quantile_balancing'
 sharp_ope_unobserved	rewards
 sharp_ope_unobserved	logging_prob
 sharp_ope_unobserved	target_prob
@@ -11598,8 +11598,8 @@ single_index	data
 single_index	y
 single_index	x
 single_index	method	'ichimura'	'klein-spady'
-single_index	bandwidth
-single_index	base
+single_index	bandwidth	'cv'
+single_index	base	'x'
 single_index	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 single_index	vce	'cluster'	'nonrobust'	'robust'
 single_index	cluster
@@ -11630,7 +11630,7 @@ sl_screener	method	'coefs'	'correlation_pvalue'	'correlation_rank'	'importance'
 sl_screener	threshold
 sl_screener	n_keep
 sl_screener	min_keep
-sl_screener	learner
+sl_screener	learner	'coefs'	'importance'
 sl_screener	always
 slogit	formula
 slogit	data
@@ -11645,7 +11645,7 @@ slogit	maxiter
 slogit	tol
 slogit	alpha
 slopes	result
-slopes	variables
+slopes	variables	'iqr'	'minmax'	'pairwise'	'reference'	'sd'	'sequential'
 slopes	newdata
 slopes	by
 slopes	slope	'dydx'	'dyex'	'eydx'	'eyex'
@@ -11667,7 +11667,7 @@ smc_filter	init
 smc_filter	transition
 smc_filter	log_obs
 smc_filter	method	'auxiliary'	'bootstrap'
-smc_filter	look_ahead
+smc_filter	look_ahead	'auxiliary'
 smc_filter	n_particles
 smc_filter	resampling	'multinomial'	'residual'	'stratified'	'systematic'
 smc_filter	ess_threshold
@@ -11679,14 +11679,14 @@ smm	simulate
 smm	data_moments
 smm	theta0
 smm	n_sim
-smm	W
+smm	W	'identity'	'optimal'
 smm	bounds
 smm	seed
 smm	data_moment_cov
 smm	n_obs
 smm	sim_n_obs
 smm	vcov	'cluster'	'hac'	'iid'
-smm	cluster
+smm	cluster	'cluster'
 smm	hac_bandwidth
 smm	jac_step
 smm	optimizer	'BFGS'	'L-BFGS-B'	'Nelder-Mead'	'Powell'
@@ -11699,7 +11699,7 @@ smooth_coef	data
 smooth_coef	y
 smooth_coef	x
 smooth_coef	z
-smooth_coef	bandwidth
+smooth_coef	bandwidth	'aicc'	'cv'	'npscoef'	'rot'	'z'
 smooth_coef	degree	0	1
 smooth_coef	kernel	'biweight'	'cosine'	'epan'	'epanechnikov'	'gaussian'	'parzen'	'triangular'	'triweight'	'uniform'
 smooth_coef	unordered
@@ -11852,7 +11852,7 @@ spatial_panel	vce	'gls'	'information'	'oim'
 spatial_panel	twoways_lag	'splm'	'within'
 spatial_panel	serial	'ar1'
 spatial_panel	unit_effects	'general'	'independent'	'kkp'
-spatial_panel	W_error
+spatial_panel	W_error	'gls'	'pooled'	're'
 spatial_treatment	data
 spatial_treatment	y
 spatial_treatment	coords
@@ -11892,7 +11892,7 @@ spec_curve	data
 spec_curve	y
 spec_curve	x
 spec_curve	controls
-spec_curve	se_types
+spec_curve	se_types	'cluster'	'hc1'	'nonrobust'	'robust'
 spec_curve	subsets
 spec_curve	cluster_var
 spec_curve	y_transforms
@@ -11934,7 +11934,7 @@ sqreg	alpha
 sqreg	reps
 sqreg	seed
 sqreg	cluster
-sqreg	vce
+sqreg	vce	'nid'
 srm_test	data
 srm_test	treat
 srm_test	expected
@@ -11981,7 +11981,7 @@ stacked_did	own_overlap	'drop'	'keep'
 stacked_did	aggregation	'event_time'	'treated_obs'
 stacked_did	cluster_stack	False	True
 stacked_did	crit_dist	'normal'	't'
-stacked_did	vce
+stacked_did	vce	'cluster <column>'
 staggered_cs	data
 staggered_cs	y
 staggered_cs	i
@@ -12041,7 +12041,7 @@ standardize	formula
 standardize	exclude
 standardize	binary	'-0.5/0.5'	'0/1'	'center'	'full'	'none'
 standardize	divisor
-standardize_coefs	result
+standardize_coefs	result	'df_resid'
 standardize_coefs	data
 standardize_coefs	variables
 standardize_coefs	scale_y	False	True
@@ -12067,7 +12067,7 @@ statespace	y
 statespace	build
 statespace	start
 statespace	param_names
-statespace	transform
+statespace	transform	'sigma2'
 statespace	data
 statespace	init	'auto'	'diffuse'	'exact'	'stationary'
 statespace	kappa
@@ -12137,7 +12137,7 @@ stochvol	chains
 stochvol	seed
 stochvol	level
 stochvol	inits
-stochvol	continue_from
+stochvol	continue_from	'volatility'
 stochvol	verbose	False	True
 stochvol	keep_burnin	False	True
 stochvol	covariates
@@ -12163,7 +12163,7 @@ structural_break	alpha
 structural_break	pvalue_method	'hansen'	'simulate'
 structural_break	break_vars
 structural_break	vce	'hac'	'hc0'	'hc1'	'nonrobust'
-structural_break	candidates
+structural_break	candidates	'chow'	'sup-f'
 structural_break	hac_lags
 structural_mdp	data
 structural_mdp	state_cols
@@ -12211,11 +12211,11 @@ subgroup_analysis	data
 subgroup_analysis	formula
 subgroup_analysis	x
 subgroup_analysis	by
-subgroup_analysis	robust
+subgroup_analysis	robust	'hc0'	'hc1'	'hc2'	'hc3'	'nonrobust'	'robust'
 subgroup_decompose	data
 subgroup_decompose	y
 subgroup_decompose	by
-subgroup_decompose	index
+subgroup_decompose	index	'atkinson'	'gini'
 subgroup_decompose	weights
 subgroup_decompose	eps
 subgroup_decompose	alpha
@@ -12226,7 +12226,7 @@ suest	cluster
 suest	cluster_df	'min'	'per_term'
 suest	subset
 suest	names
-suest	vce
+suest	vce	'cluster <column>'	'robust'
 summary_index	data
 summary_index	outcomes
 summary_index	treat
@@ -12257,8 +12257,8 @@ sun_abraham	anticipation
 sun_abraham	ref_p
 sun_abraham	parity	'r'	'stata'
 sun_abraham	crit_dist	'normal'	't'
-sun_abraham	missing
-sun_abraham	vce
+sun_abraham	missing	'drop'	'raise'
+sun_abraham	vce	'cluster <column>'
 super_learner	X
 super_learner	y
 super_learner	library
@@ -12293,7 +12293,7 @@ surrogate_index	treatment
 surrogate_index	surrogates
 surrogate_index	long_term_outcome
 surrogate_index	covariates
-surrogate_index	model
+surrogate_index	model	'ols'
 surrogate_index	alpha
 surrogate_index	n_boot
 surrogate_index	random_state
@@ -12332,9 +12332,9 @@ survival_tmle	time_grid
 survival_tmle	cause
 survival_tmle	reference
 survival_tmle	estimator	'onestep'	'tmle'
-survival_tmle	outcome_learner
-survival_tmle	propensity_learner
-survival_tmle	censoring_learner
+survival_tmle	outcome_learner	'linear'
+survival_tmle	propensity_learner	'linear'
+survival_tmle	censoring_learner	'linear'
 survival_tmle	propensity_bounds
 survival_tmle	censoring_bound
 survival_tmle	n_folds
@@ -12359,12 +12359,12 @@ survreg	duration
 survreg	event
 survreg	x
 survreg	dist	'exponential'	'ggamma'	'gompertz'	'loglogistic'	'lognormal'	'weibull'
-survreg	robust
+survreg	robust	'cluster'	'nonrobust'	'opg'	'robust'	'streg'
 survreg	cluster
 survreg	alpha
 survreg	frailty	'gamma'	'invgaussian'	'lognormal'
 survreg	metric	'aft'	'ph'
-survreg	shared
+survreg	shared	'llobs'	'n_groups'
 survreg	start
 survreg	ancillary
 survreg	ancillary2
@@ -12378,9 +12378,9 @@ svar	n_draws
 svar	max_tries
 svar	seed
 svar	alpha
-svar	proxy
+svar	proxy	'bootstrap'
 svar	proxy_target
-svar	proxy_scale
+svar	proxy_scale	'std'	'unit'
 svar	proxy_block_length
 svec	vec_result
 svec	short_run
@@ -12424,7 +12424,7 @@ svydesign	cluster
 svydesign	fpc
 svydesign	nest	False	True
 svydesign	lonely_psu	'adjust'	'average'	'certainty'	'fail'	'remove'
-svydesign	missing
+svydesign	missing	'drop'	'error'
 svyglm	formula
 svyglm	design
 svyglm	family	'binomial'	'gaussian'	'poisson'
@@ -12455,7 +12455,7 @@ switchback	data
 switchback	y
 switchback	treat
 switchback	m
-switchback	design
+switchback	design	'every'	'optimal'
 switchback	p
 switchback	time
 switchback	n_draws
@@ -12464,7 +12464,7 @@ switchback	seed
 switchback	outcome_bound
 switchback_design	n_periods
 switchback_design	m
-switchback_design	design
+switchback_design	design	'every'	'optimal'
 switchback_design	p
 switchback_design	seed
 synth	data
@@ -12481,9 +12481,9 @@ synth	alpha
 synth	inference
 synth	treatment
 synth	y
-synth	missing
+synth	missing	'drop'	'raise'
 synth	bias_correct	'ols'	'ridge'
-synth	backend
+synth	backend	'native'	'r'	'synth'
 synth_compare	data
 synth_compare	outcome
 synth_compare	unit
@@ -12522,7 +12522,7 @@ synth_experimental_design	penalization
 synth_experimental_design	n_random
 synth_experimental_design	random_state
 synth_experimental_design	criterion	'loo_fit'	'population'
-synth_experimental_design	population_weights
+synth_experimental_design	population_weights	'population'
 synth_experimental_design	n_search
 synth_loo	data
 synth_loo	outcome
@@ -12534,7 +12534,7 @@ synth_loo	penalization
 synth_loo	alpha
 synth_loo	covariates
 synth_loo	special_predictors
-synth_loo	v_method
+synth_loo	v_method	'equal'	'mean'	'nested'	'regression'
 synth_loo	standardize_predictors	False	True
 synth_mde	data
 synth_mde	outcome
@@ -12617,7 +12617,7 @@ synth_time_placebo	n_placebo_times
 synth_time_placebo	alpha
 synth_time_placebo	covariates
 synth_time_placebo	special_predictors
-synth_time_placebo	v_method
+synth_time_placebo	v_method	'equal'	'mean'	'nested'	'regression'
 synth_time_placebo	standardize_predictors	False	True
 synth_ttest	data
 synth_ttest	outcome
@@ -12686,14 +12686,14 @@ tar_test	delay
 tar_test	method	'arranged'	'lr'
 tar_test	data
 tar_test	trim
-tar_test	threshold_var
+tar_test	threshold_var	'arranged'
 tar_test	initial
 tar_test	constant	False	True
 tar_test	reps
 tar_test	seed
 target_trial_checklist	result
 target_trial_checklist	fmt	'markdown'	'text'
-target_trial_emulate	protocol
+target_trial_emulate	protocol	'observational emulation'
 target_trial_emulate	data
 target_trial_emulate	outcome_col
 target_trial_emulate	treatment_col
@@ -12702,7 +12702,7 @@ target_trial_emulate	weights
 target_trial_emulate	vce	'hc0'	'hc1'
 target_trial_protocol	eligibility
 target_trial_protocol	treatment_strategies
-target_trial_protocol	assignment
+target_trial_protocol	assignment	'observational emulation'	'randomization'
 target_trial_protocol	time_zero
 target_trial_protocol	followup_end
 target_trial_protocol	outcome
@@ -12719,8 +12719,8 @@ target_trial_report	authors
 target_trial_report	funding
 target_trial_report	registration
 target_trial_report	data_availability
-target_trial_report	background
-target_trial_report	limitations
+target_trial_report	background	'bmj'	'jama'
+target_trial_report	limitations	'bmj'	'jama'
 tarnet	data
 tarnet	y
 tarnet	treat
@@ -12760,17 +12760,17 @@ tebalance	reference
 tebalance	balance
 tebalance	overid	False	True
 test	result
-test	hypothesis
+test	hypothesis	'i.race'	'x1 x2'
 test	omitted	'error'	'skip'
 test	mtest	'bonferroni'	'holm'	'noadjust'	'sidak'
-test_calibration	forest
+test_calibration	forest	'CausalForest'	'imputation'
 test_calibration	X
 test_calibration	Y
 test_calibration	T
 test_calibration	alpha
 test_calibration	vce	'HC0'	'HC1'	'HC2'	'HC3'
 test_calibration	method	'auto'	'imputation'	'within'
-test_calibration	covariates
+test_calibration	covariates	'auto'	'none'
 text_treatment_effect	data
 text_treatment_effect	text_col
 text_treatment_effect	outcome
@@ -12825,14 +12825,14 @@ tmle	Q
 tmle	g1W
 tmle	fluctuation	'per_arm'	'single'	'universal'
 tmle	q_bound
-tmle	fold_indices
+tmle	fold_indices	'cross_fitted'	'n_cv_folds'	'sl_outcome_weights_by_fold'	'sl_propensity_weights_by_fold'
 tmle	weights
 tmle	cluster
 tmle	se_method	'bootstrap'	'influence'
 tmle	n_boot
-tmle	design
+tmle	design	'bootstrap'
 tmle	reference
-tmle	vce
+tmle	vce	'bootstrap'	'cluster <column>'	'robust'
 tmle_shift	data
 tmle_shift	y
 tmle_shift	treat
@@ -12842,9 +12842,9 @@ tmle_shift	shift_type	'additive'	'multiplicative'
 tmle_shift	bounds
 tmle_shift	estimator	'onestep'	'tmle'
 tmle_shift	fluctuation	'standard'	'weighted'
-tmle_shift	outcome_learner
+tmle_shift	outcome_learner	'linear'
 tmle_shift	density_method	'hazard'	'location_scale'
-tmle_shift	density_learner
+tmle_shift	density_learner	'linear'
 tmle_shift	scale_learner
 tmle_shift	n_bins
 tmle_shift	trim
@@ -12859,7 +12859,7 @@ tnbreg	data
 tnbreg	y
 tnbreg	x
 tnbreg	ll
-tnbreg	vce
+tnbreg	vce	'cluster'	'oim'	'robust'
 tnbreg	cluster
 tnbreg	alpha
 tnbreg	formula
@@ -12870,12 +12870,12 @@ tobit	x
 tobit	ll
 tobit	ul
 tobit	alpha
-tobit	vce
+tobit	vce	'cluster firm'	'cluster'	'oim'	'robust'
 tobit	cluster
 tobit	weights
 tobit	method	'mle'	'scls'
 tobit	formula
-tobit	missing
+tobit	missing	'drop'	'raise'
 tobit	crit_dist	'normal'	't'
 topic_model	counts
 topic_model	n_topics
@@ -12892,7 +12892,7 @@ tpoisson	y
 tpoisson	x
 tpoisson	ll
 tpoisson	ul
-tpoisson	vce
+tpoisson	vce	'cluster'	'oim'	'robust'
 tpoisson	cluster
 tpoisson	alpha
 tpoisson	formula
@@ -12901,7 +12901,7 @@ translog_design	data
 translog_design	inputs
 translog_design	include_interactions	False	True
 translog_design	include_squares	False	True
-translog_design	interaction_prefix
+translog_design	interaction_prefix	'tl_'
 transport_generalize	rct
 transport_generalize	target_population
 transport_generalize	features
@@ -12941,7 +12941,7 @@ trimming	treatment
 trimming	covariates
 trimming	method	'crump'	'sturmer'
 trimming	ps
-trimming	ps_method
+trimming	ps_method	'gbm'	'logit'	'probit'
 truncated_product	pvalues
 truncated_product	trunc
 truncreg	data
@@ -12949,7 +12949,7 @@ truncreg	y
 truncreg	x
 truncreg	ll
 truncreg	ul
-truncreg	robust
+truncreg	robust	'cluster'	'hc0'	'hc1'	'nonrobust'	'robust'
 truncreg	cluster
 truncreg	maxiter
 truncreg	tol
@@ -12964,7 +12964,7 @@ tsay_test	order
 tsay_test	constant	False	True
 tsay_test	min_abs_t
 tscv	y
-tscv	forecaster
+tscv	forecaster	'arima'	'drift'	'ets'	'mean'	'naive'	'snaive'
 tscv	horizon
 tscv	initial
 tscv	step
@@ -13069,7 +13069,7 @@ tvp_var	obs_var
 tvp_var	state_var
 tvp_var	lam
 tvp_var	kappa
-tvp_var	sigma0
+tvp_var	sigma0	'forgetting'
 tvp_var	sigma_update	'filtered'	'predicted'
 tvp_var	prior	'diffuse'	'minnesota'
 tvp_var	m0
@@ -13108,7 +13108,7 @@ two_criteria_match	treat
 two_criteria_match	pair
 two_criteria_match	balance
 two_criteria_match	ratio
-two_criteria_match	ps
+two_criteria_match	ps	'pscore'
 two_criteria_match	control_cost
 two_criteria_match	subset_cost
 two_stage_interference	data
@@ -13142,7 +13142,7 @@ twostep_weakiv	gamma_min
 twostep_weakiv	distortion
 twostep_weakiv	small	False	True
 twostep_weakiv	grid
-twoway_cluster	result
+twoway_cluster	result	'X'	'residuals'	'y'
 twoway_cluster	data
 twoway_cluster	cluster1
 twoway_cluster	cluster2
@@ -13153,19 +13153,19 @@ twowayfeweights	group
 twowayfeweights	time
 twowayfeweights	treat
 twowayfeweights	type	'fdTR'	'feTR'
-twowayfeweights	treat_level
+twowayfeweights	treat_level	'fdTR'
 twowayfeweights	covariates
 twowayfeweights	other_treatments
 twowayfeweights	test_random_weights
 twowayfeweights	weights
 twowayfeweights	alpha
 ucm	y
-ucm	model
+ucm	model	'dconstant'	'dtrend'	'lldtrend'	'llevel'	'lltrend'	'ntrend'	'rtrend'	'rwalk'	'rwdrift'	'strend'
 ucm	seasonal
 ucm	exog
 ucm	data
 ucm	vce	'oim'	'opg'
-unified_sensitivity	result
+unified_sensitivity	result	'matched_pairs'
 unified_sensitivity	term
 unified_sensitivity	measure	'HR'	'OLS'	'OR'	'RR'	'SMD'	'auto'
 unified_sensitivity	outcome_sd
@@ -13193,25 +13193,25 @@ unitroot	data
 unitroot	y
 unitroot	test	'adf'	'dfgls'	'kpss'	'pp'
 unitroot	trend	'c'	'ct'	'n'
-unitroot	lags
+unitroot	lags	'aic'	'auto'	'bic'	'hobijn'	'kpss'	'maic'	'pp'	'seqt'	'sic'
 unitroot	max_lags
 unitroot	time
 unitroot	alpha
 unitroot	common_sample	False	True
 value_at_risk	x
 value_at_risk	alpha
-value_at_risk	method
+value_at_risk	method	'ghyp'	'gld'	'gld_rs'	'gpd'	'historical'	'hyp'	'nig'	'normal'	'sged'	't'	'vg'
 value_at_risk	type
 value_at_risk	ddof
 value_at_risk	threshold
 value_at_risk	es_rule	'order'	'strict'
 value_at_risk	zero_mean	False	True
-value_at_risk	portfolio_weights
+value_at_risk	portfolio_weights	'normal'
 value_at_risk	extrapolate	False	True
 var	data
 var	variables
 var	lags
-var	trend
+var	trend	'c'	'ct'	'n'
 var	alpha
 var	se_df	'ml'	'r'	'stata'	'unbiased'
 var	exog
@@ -13227,7 +13227,7 @@ var_backtest	var
 var_backtest	alpha
 var_backtest	es
 var_backtest	var_scale	'loss'	'return'
-variable_importance	forest
+variable_importance	forest	'_engine'
 variable_importance	decay_exponent
 variable_importance	max_depth
 varma	data
@@ -13242,7 +13242,7 @@ varma	scm
 varma	scm_pivots
 varma	constraints
 varma	missing	'ml'	'raise'
-varma	startup
+varma	startup	'recursive'	'zero'
 varma	factor_order	'regular'	'seasonal'
 varma	vce	'eim'	'oim'
 varma	start
@@ -13250,7 +13250,7 @@ varma	alpha
 varma	maxiter
 varma	tol
 varma_impute	data
-varma_impute	model
+varma_impute	model	'ar'	'const'	'ma'	'sigma'
 varma_impute	variables
 varma_impute	method	'auto'	'conditional'	'exact'
 varsoc	data
@@ -13272,7 +13272,7 @@ vcnet	n_bootstrap
 vcnet	alpha
 vcnet	random_state
 vcov	result
-vcov	vce
+vcov	vce	'bootstrap'	'cluster state'	'hc3'	'robust'
 vcov	data
 vcov_compare	result
 vcov_compare	vce
@@ -13285,7 +13285,7 @@ vec	rank
 vec	trend	'c'	'ct'	'n'	'rc'	'rt'
 vec	alpha
 vec	alpha_constraints
-vec	beta_constraints
+vec	beta_constraints	'rc'	'rt'
 vec	exog
 vec	season
 vif	data
@@ -13307,7 +13307,7 @@ weakrobust	clr_simulations
 weakrobust	grid_size
 weakrobust	random_state
 weakrobust	clr_method	'exact'	'simulate'
-weakrobust	cluster
+weakrobust	cluster	'cluster'
 weakrobust	test_vcov	'classic'	'cluster'	'robust'
 weakrobust	subset
 weakrobust	project
@@ -13326,7 +13326,7 @@ weighted_rank	treat
 weighted_rank	block
 weighted_rank	treated
 weighted_rank	gamma
-weighted_rank	phi
+weighted_rank	phi	'mixed'	'quade'	'u858'	'u868'	'u878'	'u888'	'wilcoxon'
 weighted_rank	alternative	'greater'	'less'	'two-sided'
 weighted_rank	scores
 weighted_rank	block_scale	'gap'	'range'
@@ -13342,7 +13342,7 @@ weighted_rank_power	data
 weighted_rank_power	treat
 weighted_rank_power	block
 weighted_rank_power	treated
-weighted_rank_power	phi
+weighted_rank_power	phi	'mixed'	'quade'	'u858'	'u868'	'u878'	'u888'	'wilc'	'wilcoxon'
 weighted_rank_power	sample_ratio
 weighted_rank_power	alpha
 weightit	data
@@ -13350,7 +13350,7 @@ weightit	treat
 weightit	covariates
 weightit	method	'cbps'	'ebal'	'energy'	'glm'	'optweight'
 weightit	estimand	'ATC'	'ATE'	'ATM'	'ATO'	'ATT'
-weightit	focal
+weightit	focal	'ATC'	'ATT'
 weightit	treat_type	'binary'	'continuous'	'multinomial'
 weightit	moments
 weightit	interactions	False	True
@@ -13369,7 +13369,7 @@ westfall_young	cluster
 westfall_young	n_perms
 westfall_young	seed
 westfall_young	robust	False	True
-westfall_young	vce
+westfall_young	vce	'cluster <column>'	'hc1'	'nonrobust'	'robust'
 wild_cluster_boot	result
 wild_cluster_boot	data
 wild_cluster_boot	cluster
@@ -13397,7 +13397,7 @@ wild_cluster_ci_inv	x
 wild_cluster_ci_inv	cluster
 wild_cluster_ci_inv	test_var
 wild_cluster_ci_inv	n_boot
-wild_cluster_ci_inv	weight_type
+wild_cluster_ci_inv	weight_type	'mammen'	'rademacher'	'webb'
 wild_cluster_ci_inv	alpha
 wild_cluster_ci_inv	grid_size
 wild_cluster_ci_inv	grid_span
@@ -13412,12 +13412,12 @@ wooldridge_did	cluster
 wooldridge_did	alpha
 wooldridge_did	crit_dist	'residual'	't'
 wooldridge_did	cohort_weighting	'cohort'	'treated'
-wooldridge_did	vce
+wooldridge_did	vce	'cluster <column>'
 wooldridge_prod	data
-wooldridge_prod	output
+wooldridge_prod	output	'y'
 wooldridge_prod	free
 wooldridge_prod	state
-wooldridge_prod	proxy
+wooldridge_prod	proxy	'm'
 wooldridge_prod	panel_id
 wooldridge_prod	time
 wooldridge_prod	polynomial_degree
@@ -13460,7 +13460,7 @@ xtabond	collapse	False	True
 xtabond	time_dummies	False	True
 xtabond	orthogonal	False	True
 xtabond	cluster
-xtabond	steps
+xtabond	steps	'cue'	'iterated'
 xtabond	iter_tol
 xtabond	iter_maxiter
 xtabond	ah_instrument	'differences'	'levels'
@@ -13476,7 +13476,7 @@ xtabond	singular_weight	'invsym'	'pinv'	'refuse'
 xtabond	small	False	True
 xtabond	artests
 xtabond	sigma2_divisor	'n'	'n-k'
-xtabond	vce
+xtabond	vce	'cluster <column>'	'nonrobust'	'robust'
 xtdpdsys	data
 xtdpdsys	y
 xtdpdsys	x
@@ -13490,7 +13490,7 @@ xtdpdsys	alpha
 xtdpdsys	collapse	False	True
 xtdpdsys	iv_equation	'both'	'diff'	'level'
 xtdpdsys	h
-xtdpdsys	vce
+xtdpdsys	vce	'nonrobust'	'robust'
 xtevent	data
 xtevent	y
 xtevent	policy
@@ -13508,7 +13508,7 @@ xtevent	alpha
 xtevent	trend
 xtevent	trend_method	'gmm'	'ols'
 xtevent	proxy
-xtevent	proxy_iv
+xtevent	proxy_iv	'select'
 xtevent_smpath	result
 xtevent_smpath	postwindow
 xtevent_smpath	maxorder
@@ -13564,7 +13564,7 @@ xtivreg	id
 xtivreg	method	'be'	'fd'	'fe'	're'
 xtivreg	ec2sls	False	True
 xtivreg	nosa	False	True
-xtivreg	vce
+xtivreg	vce	'cluster'	'robust'
 xtivreg	cluster
 xtivreg	alpha
 xtivreg	time
@@ -13601,7 +13601,7 @@ xtnbreg	entity
 xtnbreg	time
 xtnbreg	model	'fe'	'normal_re'	'pooled'	're'	'ufe'
 xtnbreg	time_effects	False	True
-xtnbreg	robust
+xtnbreg	robust	'fe'	'nonrobust'	'normal_re'	'oim'	'pooled'	're'	'ufe'
 xtnbreg	cluster
 xtnbreg	weights
 xtnbreg	offset
@@ -13618,7 +13618,7 @@ xtoverid	id
 xtoverid	cluster
 xtoverid	alpha
 xtoverid	small_sample	False	True
-xtoverid	vce
+xtoverid	vce	'cluster <column>'
 xtpcse	data
 xtpcse	y
 xtpcse	x
@@ -13654,8 +13654,8 @@ xtregar	y
 xtregar	x
 xtregar	id
 xtregar	time
-xtregar	method
-xtregar	rhotype
+xtregar	method	'fe'	're'
+xtregar	rhotype	'dw'	'freg'	'nagar'	'onestep'	'regress'	'theil'	'tscorr'
 xtregar	rhof
 xtregar	twostep	False	True
 xtregar	lbi	False	True
@@ -13680,7 +13680,7 @@ xttobit	intpoints
 xttobit	alpha
 xttobit_fe	data
 xttobit_fe	y
-xttobit_fe	x
+xttobit_fe	x	'omitted'
 xttobit_fe	id
 xttobit_fe	time
 xttobit_fe	ll
@@ -13714,7 +13714,7 @@ yun_nonlinear	group
 yun_nonlinear	x
 yun_nonlinear	model	'logit'	'probit'
 yun_nonlinear	reference	0	1
-yun_nonlinear	variant
+yun_nonlinear	variant	'yun'
 zero_first_stage	data
 zero_first_stage	y
 zero_first_stage	endog
@@ -13726,13 +13726,13 @@ zero_first_stage	cluster
 zero_first_stage	alpha
 zero_first_stage	n_boot
 zero_first_stage	random_state
-zero_first_stage	vce
+zero_first_stage	vce	'cluster <column>'
 zinb	formula
 zinb	data
 zinb	y
 zinb	x
 zinb	inflate
-zinb	robust
+zinb	robust	'cluster'	'nonrobust'
 zinb	cluster
 zinb	maxiter
 zinb	tol
@@ -13742,7 +13742,7 @@ zip_model	data
 zip_model	y
 zip_model	x
 zip_model	inflate
-zip_model	robust
+zip_model	robust	'HC0'	'HC1'	'cluster'	'nonrobust'
 zip_model	cluster
 zip_model	maxiter
 zip_model	tol

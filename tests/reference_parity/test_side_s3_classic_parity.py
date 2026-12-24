@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.exceptions import MethodIncompatibility
 
 FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((FIX / "side_s3_classic_R.json").read_text(encoding="utf-8"))
@@ -197,6 +198,15 @@ def test_jive_matches_r():
         close(rob.std_errors[order], ref[variant]["hc0"])
     fit = sp.jive(d, "y", **kw)
     close(fit.params[["Intercept", "x1", "x2", "d"]], ref["steiniv"])
+
+
+def test_jive_refuses_a_standard_error_it_does_not_compute():
+    # any word was answered with the HC0 errors
+    d = read("rd_iv_ivw.csv")
+    kw = dict(x_endog=["d"], x_exog=["x1"], z=["z1", "z2", "z3"])
+    for word in ("hc1", "hc3", "robsut"):
+        with pytest.raises(MethodIncompatibility, match="'hc0', 'nonrobust'"):
+            sp.jive(d, "y", robust=word, **kw)
 
 
 def test_threshold_matches_chngpt(ts):

@@ -224,7 +224,8 @@ def test_a_card_and_a_ledger_entry_cannot_disagree(card, monkeypatch):
 
 def _without(monkeypatch, *known):
     """``cohen_kappa`` as if only the arguments ``known`` predated the standard."""
-    before = {p: [] for p in known}
+    now = accept._parameters("cohen_kappa")
+    before = {p: [repr(c) for c in now[p]["choices"]] for p in known}
     monkeypatch.setattr(accept, "_old_options", lambda: {"cohen_kappa": before})
 
 
@@ -265,9 +266,34 @@ def test_a_new_choice_of_an_older_argument_counts(monkeypatch):
         "kernel": {"default": "tri", "required": False, "choices": ["tri", "uni"]},
     }
     monkeypatch.setattr(accept, "_parameters", lambda name: now)
-    before = {"f": {"vce": ["'iid'"], "kernel": []}}
+    before = {"f": {"vce": ["'iid'"], "kernel": ["'tri'", "'uni'"]}}
     monkeypatch.setattr(accept, "_old_options", lambda: before)
     assert accept._listed(accept.new_options("f")) == ["vce=hc9"]
+
+
+def test_choices_the_schema_does_not_list_are_read():
+    # a bandwidth is also a number, so the schema can list no choices
+    bandwidth = accept._parameters("npregress")["bandwidth"]
+    assert not bandwidth["listed"]
+    assert {"cv", "aicc", "rot"} <= set(bandwidth["choices"])
+    # stated only by the code, and written down in _enum_seeds.ACCEPTS
+    assert "hc0" in accept._parameters("truncreg")["robust"]["choices"]
+    assert accept._parameters("lp_did")["vce"]["choices"] == ["cluster <column>"]
+    assert accept._used("cluster <column>", {"'cluster state'"})
+    assert not accept._used("cluster <column>", {"'robust'"})
+
+
+def test_documentation_and_code_are_both_read():
+    doc = "x : str\n    ``'a'`` or ``'b'``.\n\ny, z : float\n    Not 'c d e'.\n"
+    entries = accept._doc_entries(doc)
+    assert [w for _, w in accept._QUOTED.findall(entries["x"])] == ["a", "b"]
+    assert entries["y"] == entries["z"]
+    assert accept._QUOTED.findall(entries["z"]) == []
+
+    def helper(mode):
+        return mode in ("fast", "exact")
+
+    assert accept._compared_literals(helper)["mode"] == {"fast", "exact"}
 
 
 def test_an_excused_option_needs_a_reason(monkeypatch):

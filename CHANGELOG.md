@@ -431,8 +431,17 @@ where the other program prints none or ours is a random draw.
 - `sp.rifreg` reports p-values and limits. `tidy()` of the time-series models
   fills in limits that were missing.
 
+**Standard errors that were not what was asked for.** `sp.jive(robust=)` took
+any word and answered with the HC0 sandwich, so `robust="hc3"` or a misspelling
+gave HC0 errors without saying so. It accepts `"nonrobust"`, `"robust"`,
+`"hc0"` and `"cluster"` and refuses the rest. The numbers of those four are
+unchanged.
+
 ### Added
 
+- The schema descriptions of 44 arguments name the values they accept, which
+  only the code stated before, for example `robust=` of `sp.truncreg` and
+  `bwselect=` of `sp.rdhte`.
 - **Arguments that give the number of R or Stata.** Where two programs define a
   quantity differently, an argument now selects the definition. Defaults are
   unchanged.
@@ -589,6 +598,10 @@ where the other program prints none or ours is a random draw.
 
 ### Tests
 
+- A new function, and a new option of an older one, has to agree with R or
+  Stata to 1e-6 before it can be pushed, or show by a test why it cannot. The
+  gap is measured by running the comparison
+  (`scripts/parity_acceptance.py`, `docs/dev/handbook/parity_acceptance.md`).
 - `tests/test_units_contract.py` runs the example of every function again with
   the data in other units, every night. A function may be listed as an
   exception, with the reason. `tests/_units_scan.py` does the same for one

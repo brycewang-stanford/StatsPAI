@@ -512,6 +512,9 @@ def liml(
     return attach_term_aliases(_result, {"_cons": INTERCEPT}, "sp.liml")
 
 
+_JIVE_SE_KINDS = ("nonrobust", "robust", "hc0", "cluster")
+
+
 @records_call("jive")
 @accepts_aliases(vce="robust")
 def jive(
@@ -539,6 +542,9 @@ def jive(
     x_exog : list of str, optional
     z : list of str
     robust : str, default 'nonrobust'
+        ``'nonrobust'``, ``'robust'`` or ``'hc0'`` (the same sandwich, no
+        small-sample factor), or ``'cluster'`` with ``cluster=``. Any other
+        kind raises.
     cluster : str, optional
     variant : str, default 'jive1'
         Angrist, Imbens & Krueger (1999) jackknife instrument, used as the
@@ -593,6 +599,14 @@ def jive(
     >>> bool(abs(result.params['x'] - 1.0) < 0.2)  # bias-reduced IV estimate
     True
     """
+    from ..core._vcov_spec import parse_se_request
+
+    # Any word used to be taken and answered with the HC0 sandwich, so
+    # robust='hc3' or a misspelling returned HC0 errors without saying so.
+    se_request = parse_se_request(
+        robust, cluster, function="jive", supported=_JIVE_SE_KINDS
+    )
+    robust, cluster = se_request.kind, se_request.cluster
     if x_exog is None:
         x_exog = []
     if z is None:
@@ -705,8 +719,7 @@ def jive(
             "variant": variant,
             "first_stage_f": first_stage_f,
             "omitted": omitted,
-            # what the summary prints as "Std. errors": every robust=
-            # other than 'nonrobust' is the HC0 sandwich computed above
+            # what the summary prints as "Std. errors": 'robust' is HC0 here
             "robust": "nonrobust" if robust == "nonrobust" else "hc0",
             **(
                 {"cluster": cluster, "n_clusters": n_cl, "robust": "cluster"}

@@ -2754,7 +2754,7 @@
    "result_sha256": "af52945f2240d403b22f0d7edec7689170483b2963ebb8feda4f5de23e1acfbe"
   },
   "59_liml": {
-   "seconds": 0.97,
+   "seconds": 0.98,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2783,7 +2783,7 @@
     "src/statspai/output/_lineage.py": "cf08e7168fbbe3c31c3979c3dc3c88d2777f50df10c132d5bb4f5b2c376c242c",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "34f23039b53587a4d2aa6d916b168d98657b34658bf4856771461c32ff817f6e",
-    "src/statspai/regression/advanced_iv.py": "17395738f1b348c1e790be0935dd5026aa8ede0c7e754eba9c26e7b461a5985b",
+    "src/statspai/regression/advanced_iv.py": "1a2b1ccaf007359ead47a8c77b92c2fe09f68770fc8548f3b24f30de5b86eeec",
     "src/statspai/regression/iv.py": "d9176d7eed0811d627465da0730e190a9e8aacf6bb0e4f09b70730007cd00ec8"
    },
    "dependency_versions": {

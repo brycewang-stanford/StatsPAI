@@ -28,9 +28,11 @@ import hashlib
 import inspect
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -42,7 +44,7 @@ BASELINE_SHA256 = "596c8989f57e23996ff5d71bf8a3f95ea4e9a9ddf7471dda26f2349680df0
 
 #: The arguments of the older estimators and their choices on the same day.
 OLD_OPTIONS = CARD_DIR / "_predates_standard_options.txt"
-OLD_OPTIONS_SHA256 = "95bd4f61f01e8a4b8c4ff95cb5e36db9d29193aafb5d9bd479d4f125ec867dea"
+OLD_OPTIONS_SHA256 = "adbd2ee6bbdabded5e1c04b19107de48e0d2bea42c7de0836299562efea95516"
 
 TARGET = 1e-6
 PROGRAMS = ("R", "Stata")
@@ -117,16 +119,15 @@ def _old_options() -> Dict[str, Dict[str, List[str]]]:
 def new_options(name: str) -> Dict[str, Dict[str, Any]]:
     """What an older estimator accepts today and did not on 2026-12-24.
 
-    A new argument comes with all its choices, an old one with the added ones.
-    An argument that had no listed choices is not new when they get listed:
-    the schema learned to say what the code already accepted.
+    A new argument comes with all its choices, an old one with the added ones,
+    whether they were added to the schema, the documentation or the code.
     """
     before = _old_options().get(name, {})
     out: Dict[str, Dict[str, Any]] = {}
     for param, info in _parameters(name).items():
         if param not in before:
             out[param] = info
-        elif before[param]:
+        else:
             added = [c for c in info["choices"] if repr(c) not in before[param]]
             if added:
                 out[param] = {**info, "choices": added}
@@ -220,8 +221,72 @@ def _results(measured: Dict[str, Any], test_id: str) -> List[Dict[str, Any]]:
     ]
 
 
+_QUOTED = re.compile(
+    r"""(?<![\w'"])(['"])([A-Za-z][\w.+-]*(?: [a-z][\w-]*| <\w+>)?)\1(?!\w)"""
+)
+_DOC_ENTRY = re.compile(r"^(\*{0,2}\w+(?:, \*{0,2}\w+)*)\s*:")
+
+
+def _doc_entries(doc: str) -> Dict[str, str]:
+    """Argument -> its entry in the ``Parameters`` section of a docstring."""
+    out: Dict[str, List[str]] = {}
+    current: List[str] = []
+    for line in doc.splitlines():
+        entry = _DOC_ENTRY.match(line)
+        if entry:
+            current = []
+            for param in entry.group(1).split(","):
+                out[param.strip(" *")] = current
+            current.append(line[entry.end() :])
+        elif line[:1].isspace() or not line.strip():
+            current.append(line)
+        else:
+            current = []
+    return {param: "\n".join(lines) for param, lines in out.items()}
+
+
+def _compared_literals(func: Any) -> Dict[str, set]:
+    """Name -> the strings the function's own source compares it with."""
+    out: Dict[str, set] = {}
+    try:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(func)))
+    except (OSError, TypeError, SyntaxError):
+        return out
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Compare):
+            names = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+            values = {
+                n.value
+                for n in ast.walk(node)
+                if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            }
+            for name in names:
+                out.setdefault(name, set()).update(v for v in values if v)
+    return out
+
+
+def _schema_choices(prop: Dict[str, Any]) -> List[Any]:
+    """Every ``enum`` of a schema, those of its alternatives included."""
+    out = list(prop.get("enum", []))
+    for part in [*prop.get("anyOf", []), prop.get("items")]:
+        if isinstance(part, dict):
+            out += [c for c in _schema_choices(part) if c not in out]
+    return [c for c in out if c is not None]
+
+
+def _takes_text(prop: Dict[str, Any]) -> bool:
+    types = [prop, *prop.get("anyOf", [])]
+    return any("string" in str(t.get("type")) for t in types)
+
+
 def _parameters(name: str) -> Dict[str, Dict[str, Any]]:
-    """Argument -> its default and the choices the schema lists."""
+    """Argument -> its default and its choices.
+
+    ``listed`` says whether the schema lists the choices. Where it does not (a
+    bandwidth is a number or a rule's name, a grammar, a value checked deep in
+    a helper), they are the words its documentation quotes and the strings the
+    function compares it with. Column names have no choices.
+    """
     import statspai as sp
 
     schema = sp.function_schema(name).get("parameters", {}).get("properties", {})
@@ -229,22 +294,39 @@ def _parameters(name: str) -> Dict[str, Dict[str, Any]]:
         signature = inspect.signature(getattr(sp, name)).parameters
     except (TypeError, ValueError):
         signature = {}
+    func = inspect.unwrap(getattr(sp, name))
+    docs, literals = _doc_entries(inspect.getdoc(func) or ""), _compared_literals(func)
     out: Dict[str, Dict[str, Any]] = {}
     for param in dict.fromkeys([*signature, *schema]):
         sig = signature.get(param)
         if sig is not None and sig.kind in (sig.VAR_POSITIONAL, sig.VAR_KEYWORD):
             continue
         prop = schema.get(param, {})
-        choices = [c for c in prop.get("enum", []) if c is not None]
+        choices = _schema_choices(prop)
         default = sig.default if sig is not None else prop.get("default")
         if not choices and (prop.get("type") == "boolean" or isinstance(default, bool)):
             choices = [True, False]
+        listed = bool(choices)
+        text = isinstance(default, str) or _takes_text(prop)
+        if not listed and text and "x-statspai-role" not in prop:
+            quoted = _QUOTED.findall(prop.get("description", ""))
+            quoted += _QUOTED.findall(docs.get(param, ""))
+            choices = sorted({word for _, word in quoted} | literals.get(param, set()))
         out[param] = {
+            "listed": listed,
             "default": None if default is inspect.Parameter.empty else default,
             "required": default is inspect.Parameter.empty,
             "choices": choices,
         }
     return out
+
+
+def _used(choice: Any, seen: set) -> bool:
+    """Whether a call passed ``choice``; ``'cluster <column>'`` is a pattern."""
+    if isinstance(choice, str) and " <" in choice:
+        stem = repr(choice.partition("<")[0])[:-1]
+        return any(value.startswith(stem) for value in seen)
+    return repr(choice) in seen
 
 
 def uncovered_options(
@@ -260,7 +342,7 @@ def uncovered_options(
         if info["choices"]:
             for choice in info["choices"]:
                 key = f"{param}={choice}"
-                if repr(choice) not in seen and key not in exempt:
+                if not _used(choice, seen) and key not in exempt:
                     missing.append(key)
         elif not info["required"] and seen <= {default}:
             missing.append(param)

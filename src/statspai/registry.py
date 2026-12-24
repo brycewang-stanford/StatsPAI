@@ -50525,6 +50525,12 @@ def _apply_enum_seeds() -> None:
         for src in tspec.params:
             if src.enum:
                 fill(alias, src.name, [str(v) for v in src.enum])
+    for (func, name), (_where, values) in seeds.ACCEPTS.items():
+        q = param(func, name)
+        if q is not None and not q.enum:
+            words = ", ".join(f"'{v}'" for v in values)
+            text = (q.description or "").rstrip()
+            q.description = f"{text} Accepted names: {words}.".strip()
 
 
 #: Signature parameters deliberately kept out of a hand-written entry's

@@ -4681,7 +4681,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -5168,7 +5168,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -8954,7 +8954,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -10400,7 +10400,7 @@
       "properties": {
         "kind": {
           "default": "cate",
-          "description": "Conformal estimator -- call sp.conformal_available_kinds() for the full list.",
+          "description": "Conformal estimator -- call sp.conformal_available_kinds() for the full list. Accepted names: 'cate', 'cluster', 'conformal_cate', 'conformal_continuous', 'conformal_counterfactual', 'conformal_debiased_ml', 'conformal_density_ite', 'conformal_fair_ite', 'conformal_interference', 'conformal_ite_interval', 'conformal_ite_multidp', 'conformal_regression', 'continuous', 'counterfactual', 'debiased', 'debiased_ml', 'density', 'density_ite', 'dose', 'dose_response', 'fair', 'fair_ite', 'interference', 'ite', 'ite_interval', 'multi_stage', 'multidp', 'regression', 'wcp', 'weighted', 'weighted_conformal_prediction'.",
           "type": "string"
         }
       },
@@ -12684,7 +12684,7 @@
         },
         "default_link": {
           "default": "identity",
-          "description": "Link when sp.glm is given none",
+          "description": "Link when sp.glm is given none Accepted names: 'identity', 'log', 'logit', 'probit', 'inverse', 'cloglog', 'loglog', 'cauchit', 'power', 'sqrt'.",
           "type": "string"
         },
         "deviance": {
@@ -13485,7 +13485,7 @@
         },
         "solver": {
           "default": "map",
-          "description": "solver parameter (str).",
+          "description": "Accepted names: 'map', 'lsmr', 'lsqr'.",
           "type": "string"
         },
         "tol": {
@@ -14106,7 +14106,7 @@
         },
         "wild_weight_type": {
           "default": "rademacher",
-          "description": "Wild weight distribution.",
+          "description": "Wild weight distribution. Accepted names: 'rademacher', 'webb', 'mammen'.",
           "type": "string",
           "x-statspai-source": "signature"
         },
@@ -15511,7 +15511,7 @@
             }
           ],
           "default": "auto",
-          "description": "Same as :func:`did_summary`."
+          "description": "Same as :func:`did_summary`. Accepted names: 'auto', 'all', 'cs', 'sa', 'bjs', 'etwfe', 'stacked'."
         },
         "plot_sort_by": {
           "default": "estimate",
@@ -22420,7 +22420,7 @@
         },
         "robust": {
           "default": "robust",
-          "description": "Always use robust SE (quasi-MLE).",
+          "description": "Always use robust SE (quasi-MLE). Accepted names: 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -23224,7 +23224,7 @@
           "description": "Fixed smoothing parameter(s), one per smooth; chosen by method when omitted"
         },
         "link": {
-          "description": "Link; canonical if omitted",
+          "description": "Link; canonical if omitted Accepted names: 'identity', 'log', 'logit', 'probit', 'inverse', 'cloglog', 'loglog', 'cauchit', 'power', 'sqrt'.",
           "type": "string"
         },
         "maxiter": {
@@ -23820,7 +23820,7 @@
         },
         "proxy": {
           "default": "cross_fit",
-          "description": "As in :func:`blp_test`.",
+          "description": "As in :func:`blp_test`. Accepted names: 'cross_fit', 'in_sample'.",
           "type": "string"
         },
         "result": {
@@ -23839,7 +23839,7 @@
         },
         "vce": {
           "default": "HC1",
-          "description": "As in :func:`blp_test`.",
+          "description": "As in :func:`blp_test`. Accepted names: 'const', 'HC0', 'HC1', 'HC2', 'HC3'.",
           "type": "string"
         },
         "y": {
@@ -23913,7 +23913,7 @@
           "x-statspai-role": "column"
         },
         "link": {
-          "description": "Link; canonical when omitted",
+          "description": "Link; canonical when omitted Accepted names: 'identity', 'log', 'logit', 'probit', 'inverse', 'cloglog', 'loglog', 'cauchit', 'power', 'sqrt'.",
           "type": "string"
         },
         "maxiter": {
@@ -27203,7 +27203,7 @@
         },
         "backend": {
           "default": "native",
-          "description": "As in :func:`honest_did`.",
+          "description": "As in :func:`honest_did`. Accepted names: 'native', 'honestdid', 'r'.",
           "type": "string"
         },
         "betahat": {
@@ -29750,7 +29750,7 @@
         },
         "weight_type": {
           "default": "rademacher",
-          "description": "Bootstrap controls (see ``wild_cluster_boot``).",
+          "description": "Bootstrap controls (see ``wild_cluster_boot``). Accepted names: 'rademacher', 'webb', 'mammen'.",
           "type": "string"
         }
       },
@@ -30405,7 +30405,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "``'nonrobust'``, ``'robust'`` or ``'hc0'`` (the same sandwich, no small-sample factor), or ``'cluster'`` with ``cluster=``. Any other kind raises. Accepted names: 'nonrobust', 'robust', 'hc0', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -31537,7 +31537,7 @@
         },
         "robust": {
           "default": "robust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'hc2', 'hc3', 'hac', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -36510,7 +36510,7 @@
         },
         "cov_type": {
           "default": "unstructured",
-          "description": "Random slopes and covariance structure, as in :func:`meglm`.",
+          "description": "Random slopes and covariance structure, as in :func:`meglm`. Accepted names: 'unstructured', 'diagonal', 'identity'.",
           "type": [
             "object",
             "string"
@@ -41008,7 +41008,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -41090,7 +41090,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -42166,7 +42166,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Passed to each ``panel()`` call.",
+          "description": "Passed to each ``panel()`` call. Accepted names: 'nonrobust', 'robust', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -45265,7 +45265,7 @@
         },
         "wild_weight_type": {
           "default": "rademacher",
-          "description": "Wild weight distribution.",
+          "description": "Wild weight distribution. Accepted names: 'rademacher', 'webb'.",
           "type": "string"
         },
         "x": {
@@ -48366,7 +48366,7 @@
         },
         "bwselect": {
           "default": "mserd",
-          "description": "``mserd``/``cerrd`` (common), ``msetwo``/``certwo`` (per side), ``i``-prefixed forms integrate over the evaluation points.",
+          "description": "``mserd``/``cerrd`` (common), ``msetwo``/``certwo`` (per side), ``i``-prefixed forms integrate over the evaluation points. Accepted names: 'mserd', 'cerrd', 'imserd', 'icerrd', 'msetwo', 'certwo', 'imsetwo', 'icertwo'.",
           "type": "string"
         },
         "cluster": {
@@ -49677,6 +49677,17 @@
         "bwselect": {
           "default": "mserd",
           "description": "Forwarded to :func:`rdrobust`.",
+          "enum": [
+            "mserd",
+            "msetwo",
+            "cerrd",
+            "certwo",
+            "msecomb1",
+            "msecomb2",
+            "cercomb1",
+            "cercomb2",
+            "cct"
+          ],
           "type": "string",
           "x-statspai-source": "signature"
         },
@@ -50522,7 +50533,7 @@
       "properties": {
         "bwselect": {
           "default": "mserd",
-          "description": "bwselect parameter (str).",
+          "description": "Accepted names: 'mserd', 'msetwo', 'msesum', 'msecomb1', 'msecomb2', 'cerrd', 'certwo', 'cersum', 'cercomb1', 'cercomb2'.",
           "type": "string"
         },
         "c": {
@@ -50978,7 +50989,7 @@
         },
         "bwselect": {
           "default": "mserd",
-          "description": "One of the CCT selectors (``mserd``, ``msetwo``, ``cerrd``, ...).",
+          "description": "One of the CCT selectors (``mserd``, ``msetwo``, ``cerrd``, ...). Accepted names: 'mserd', 'msetwo', 'msesum', 'msecomb1', 'msecomb2', 'cerrd', 'certwo', 'cersum', 'cercomb1', 'cercomb2'.",
           "type": "string"
         },
         "c": {
@@ -51228,7 +51239,7 @@
         },
         "kernel": {
           "default": "triangular",
-          "description": "Kernel function used for weighting or smoothing.",
+          "description": "Accepted names: 'triangular', 'uniform', 'epanechnikov', 'gaussian'.",
           "type": "string"
         },
         "pooling": {
@@ -52251,7 +52262,7 @@
         },
         "statistic": {
           "default": "diffmeans",
-          "description": "Test statistic for inference.",
+          "description": "Test statistic for inference. Accepted names: 'diffmeans', 'ksmirnov', 'ranksum'.",
           "type": "string"
         },
         "vce": {
@@ -52424,7 +52435,7 @@
         },
         "kernel": {
           "default": "uniform",
-          "description": "Kernel function used for weighting or smoothing.",
+          "description": "Accepted names: 'uniform', 'triangular', 'epanechnikov'.",
           "type": "string"
         },
         "n_perms": {
@@ -53482,7 +53493,7 @@
         },
         "statistic": {
           "default": "quantile",
-          "description": "statistic parameter (StatisticKind).",
+          "description": "Accepted names: 'quantile', 'mean', 'variance', 'std', 'log_var', 'iqr', 'gini', 'theil_t', 'theil_l', 'atkinson'.",
           "type": "string"
         },
         "tau": {
@@ -59757,7 +59768,7 @@
         },
         "robust": {
           "default": "hc1",
-          "description": "Standard error type for subgroup regressions.",
+          "description": "Standard error type for subgroup regressions. Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'hc2', 'hc3'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -63734,7 +63745,7 @@
         },
         "ps_method": {
           "default": "logit",
-          "description": "Method for PS estimation if *ps* is None.",
+          "description": "Method for PS estimation if *ps* is None. Accepted names: 'logit', 'probit', 'gbm'.",
           "type": "string"
         },
         "treatment": {
@@ -63809,7 +63820,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Robust standard-error or covariance estimator option.",
+          "description": "Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'cluster'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -66571,7 +66582,7 @@
             }
           ],
           "default": "u868",
-          "description": "Block weights"
+          "description": "Block weights Accepted names: 'wilcoxon', 'wilc', 'quade', 'mixed', 'u868', 'u878', 'u888', 'u858'."
         },
         "sample_ratio": {
           "default": 1.0,
@@ -66991,7 +67002,7 @@
         },
         "weight_type": {
           "default": "webb",
-          "description": "weight_type parameter (str).",
+          "description": "Accepted names: 'rademacher', 'webb', 'mammen'.",
           "type": "string"
         },
         "x": {

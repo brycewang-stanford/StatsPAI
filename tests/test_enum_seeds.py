@@ -8,9 +8,11 @@ so each entry is checked against its stated source.
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import re
 import sys
+from typing import get_args
 
 import pytest
 
@@ -68,6 +70,25 @@ def test_forwarded_argument_is_passed_unchanged(key):
     assert re.search(rf"{target}\b", src), f"{func} never names {target}"
     assert re.search(rf"\b{tparam}\s*=\s*{param}\b", src), (func, param)
     assert _enum(func, param) == _enum(target, tparam)
+
+
+@pytest.mark.parametrize("key", list(seeds.ACCEPTS))
+def test_accepted_names_are_stated_by_the_code(key):
+    func, param = key
+    where, values = seeds.ACCEPTS[key]
+    module, name = where.split(":")
+    stated = getattr(importlib.import_module(f"statspai.{module}"), name)
+    if get_args(stated):  # a Literal
+        assert set(values) == set(get_args(stated))
+    elif callable(stated):
+        src = inspect.getsource(inspect.unwrap(stated))
+        missing = [v for v in values if not re.search(rf"[\"']{v}[\"']", src)]
+        assert missing == []
+    else:
+        assert set(values) == set(stated)
+    prop = sp.function_schema(func)["parameters"]["properties"][param]
+    assert "enum" not in prop
+    assert all(f"'{v}'" in prop["description"] for v in values)
 
 
 @pytest.mark.parametrize("alias", list(seeds.SAME_CALL))
