@@ -1,9 +1,10 @@
 #!/usr/bin/env python
-"""Acceptance standard for new public functions.
+"""Acceptance standard for new public functions and new options.
 
 A function registered after 2026-12-24 enters StatsPAI only with an acceptance
 card, ``scripts/parity_cards/<name>.json``. If R or Stata can compute what
-it computes, the card has to show agreement to 1e-6 relative. The rules and a
+it computes, the card has to show agreement to 1e-6 relative. An estimator that
+is older needs a card for the arguments and choices added to it since. The rules and a
 worked card are in ``docs/dev/handbook/parity_acceptance.md``.
 
     python scripts/parity_acceptance.py --new NAME      # write a blank card
@@ -14,13 +15,15 @@ worked card are in ``docs/dev/handbook/parity_acceptance.md``.
 ``measured`` is written by ``--measure`` from a run of the tests. The parity
 index reads the card, so a carded function needs no entry in
 ``parity_promotions``, ``parity_ceiling``, ``parity_residuals`` or
-``parity_second_side``.
+``parity_second_side``. An older function keeps its entries there; its card
+speaks for the new options only.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
 import inspect
 import json
@@ -36,6 +39,10 @@ CARD_DIR = ROOT / "scripts" / "parity_cards"
 #: Names registered when the standard took effect. Nothing is ever added.
 BASELINE = CARD_DIR / "_predates_standard.txt"
 BASELINE_SHA256 = "596c8989f57e23996ff5d71bf8a3f95ea4e9a9ddf7471dda26f2349680df0a7b"
+
+#: The arguments of the older estimators and their choices on the same day.
+OLD_OPTIONS = CARD_DIR / "_predates_standard_options.txt"
+OLD_OPTIONS_SHA256 = "95bd4f61f01e8a4b8c4ff95cb5e36db9d29193aafb5d9bd479d4f125ec867dea"
 
 TARGET = 1e-6
 PROGRAMS = ("R", "Stata")
@@ -90,6 +97,40 @@ def baseline() -> set:
             "predate the acceptance standard. A new function needs a card."
         )
     return set(BASELINE.read_text(encoding="utf-8").split())
+
+
+@functools.lru_cache(maxsize=None)
+def _old_options() -> Dict[str, Dict[str, List[str]]]:
+    """function -> argument -> the choices it had, as ``repr`` strings."""
+    if _sha(OLD_OPTIONS) != OLD_OPTIONS_SHA256:
+        raise ValueError(
+            f"{OLD_OPTIONS.name} was edited. It is the closed list of options that "
+            "predate the acceptance standard. A new option needs a card."
+        )
+    out: Dict[str, Dict[str, List[str]]] = {}
+    for line in OLD_OPTIONS.read_text(encoding="utf-8").splitlines():
+        name, param, *choices = line.split("\t")
+        out.setdefault(name, {})[param] = choices
+    return out
+
+
+def new_options(name: str) -> Dict[str, Dict[str, Any]]:
+    """What an older estimator accepts today and did not on 2026-12-24.
+
+    A new argument comes with all its choices, an old one with the added ones.
+    An argument that had no listed choices is not new when they get listed:
+    the schema learned to say what the code already accepted.
+    """
+    before = _old_options().get(name, {})
+    out: Dict[str, Dict[str, Any]] = {}
+    for param, info in _parameters(name).items():
+        if param not in before:
+            out[param] = info
+        elif before[param]:
+            added = [c for c in info["choices"] if repr(c) not in before[param]]
+            if added:
+                out[param] = {**info, "choices": added}
+    return out
 
 
 def load_cards(directory: Optional[Path] = None) -> Dict[str, Dict[str, Any]]:
@@ -272,8 +313,15 @@ def _check_program(name: str, program: str, meta: Dict[str, Any]) -> List[str]:
     return problems
 
 
-def check_card(name: str, card: Dict[str, Any]) -> List[str]:
-    """Everything that keeps ``name`` from being accepted."""
+def check_card(
+    name: str,
+    card: Dict[str, Any],
+    options: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> List[str]:
+    """Everything that keeps ``name`` from being accepted.
+
+    ``options`` limits the card to the new options of an older function.
+    """
     from statspai.parity import _stratum
 
     if "not_numeric" in card:
@@ -286,6 +334,12 @@ def check_card(name: str, card: Dict[str, Any]) -> List[str]:
         return [] if _filled(card["not_numeric"]) else ["'not_numeric' gives no reason"]
 
     problems: List[str] = []
+    exempt = card.get("options_not_compared") or {}
+    empty = sorted(k for k, v in exempt.items() if not _filled(v))
+    if empty:
+        return [f"options_not_compared gives no reason for {empty}"]
+    if options is not None and not uncovered_options(options, [], exempt):
+        return []  # every new option is excused, so nothing is left to compare
     programs = card.get("programs") or {}
     for program in PROGRAMS:
         problems += _check_program(name, program, programs.get(program) or {})
@@ -360,12 +414,9 @@ def check_card(name: str, card: Dict[str, Any]) -> List[str]:
     unread = sorted(set(measured.get("unread", [])))
     if unread:
         problems.append(f"no evidence test reads {unread}")
-    if compared:
-        exempt = card.get("options_not_compared") or {}
-        empty = sorted(k for k, v in exempt.items() if not _filled(v))
-        if empty:
-            problems.append(f"options_not_compared gives no reason for {empty}")
-        missing = uncovered_options(_parameters(name), calls, exempt)
+    if compared or options is not None:
+        wanted = _parameters(name) if options is None else options
+        missing = uncovered_options(wanted, calls, exempt)
         if missing:
             problems.append(
                 "no compared call uses these arguments or choices, and "
@@ -374,20 +425,46 @@ def check_card(name: str, card: Dict[str, Any]) -> List[str]:
     return problems
 
 
+def _listed(options: Dict[str, Dict[str, Any]]) -> List[str]:
+    return [
+        text
+        for param, info in options.items()
+        for text in ([f"{param}={c}" for c in info["choices"]] or [param])
+    ]
+
+
 def gaps(names: Optional[Iterable[str]] = None) -> Dict[str, List[str]]:
     """Every function that fails the standard, with the reasons."""
     import statspai as sp
+    from statspai.parity import _stratum
 
     old, cards = baseline(), load_cards()
     registered = set(sp.list_functions())
     out: Dict[str, List[str]] = {}
     for name in sorted(cards):
-        if name in old:
-            out[name] = ["predates the standard; its evidence stays in the ledgers"]
-        elif name not in registered:
+        if name not in registered:
             out[name] = ["has a card but is not registered"]
-    for name in sorted(names if names is not None else registered - old):
+    for name in sorted(names if names is not None else registered):
         if inspect.isclass(getattr(sp, name, None)):
+            continue
+        if name in old:
+            if _stratum(name) != "estimator":
+                continue
+            options = new_options(name)
+            if not options:
+                if name in cards:
+                    out[name] = ["has a card but no option newer than the standard"]
+                continue
+            problems = (
+                check_card(name, cards[name], options)
+                if name in cards
+                else [
+                    f"new options {_listed(options)} without an acceptance card; run "
+                    f"`python scripts/parity_acceptance.py --new {name}`"
+                ]
+            )
+            if problems:
+                out[name] = problems
             continue
         if name not in cards:
             out[name] = [
@@ -432,7 +509,7 @@ def measure(name: str, card: Dict[str, Any]) -> Dict[str, Any]:
     fixtures = {
         f
         for p in PROGRAMS
-        for f in _split((card["programs"].get(p) or {}).get("fixtures"))
+        for f in _split(((card.get("programs") or {}).get(p) or {}).get("fixtures"))
     }
     calls = [json.loads(c) for c in sorted({json.dumps(c) for c in raw["calls"]})]
     return {
@@ -485,6 +562,12 @@ def _worst(card: Dict[str, Any]) -> float:
         ),
         default=0.0,
     )
+
+
+def new_function_cards() -> Dict[str, Dict[str, Any]]:
+    """The cards the ledgers read; older functions have entries already."""
+    old = baseline()
+    return {n: c for n, c in load_cards().items() if n not in old}
 
 
 def ledger_entries(cards: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
@@ -585,8 +668,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     sys.path.insert(0, str(ROOT / "src"))
 
     if args.new:
-        if (CARD_DIR / f"{args.new}.json").exists() or args.new in baseline():
-            parser.error(f"{args.new} already has a card or predates the standard")
+        if (CARD_DIR / f"{args.new}.json").exists():
+            parser.error(f"{args.new} already has a card")
+        if args.new in baseline():
+            options = new_options(args.new)
+            if not options:
+                parser.error(f"{args.new} has no option newer than the standard")
+            print(f"compare the new options: {_listed(options)}")
         print(f"wrote {write_card(args.new, blank_card())}")
         return 0
 
@@ -616,7 +704,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         for problem in problems:
             print(f"  - {problem}")
     if not failed:
-        print("parity acceptance: every new function meets the standard")
+        print("parity acceptance: every new function and option meets the standard")
     return 1 if failed else 0
 
 

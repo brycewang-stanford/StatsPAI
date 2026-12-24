@@ -10126,7 +10126,7 @@ _load_promotion_files(_FROZEN_PROMOTIONS)
 
 def _add_cards(ledger: str, target: Dict[str, Dict[str, Any]]) -> None:
     """Add what the acceptance cards of new functions say to one ledger."""
-    entries = acceptance.ledger_entries(acceptance.load_cards())[ledger]
+    entries = acceptance.ledger_entries(acceptance.new_function_cards())[ledger]
     repeated = sorted(set(entries) & set(target))
     if repeated:
         raise ValueError(f"{repeated} have an acceptance card and a {ledger} entry")

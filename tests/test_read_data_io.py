@@ -14,6 +14,14 @@ import pytest
 
 import statspai as sp
 
+try:
+    # Imported here because ``mock.patch.dict(sys.modules, ...)`` drops every
+    # module first imported inside it, and pandas registers its Arrow types on
+    # import: a second import raises "already defined".
+    import pandas.core.arrays.arrow.extension_types  # noqa: F401
+except ImportError:  # no pyarrow
+    pass
+
 
 @pytest.fixture
 def labelled_dta(tmp_path):

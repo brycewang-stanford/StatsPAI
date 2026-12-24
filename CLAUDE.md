@@ -105,7 +105,7 @@ python tests/stata_parity/verify_reproduce_stata.py   # Stata 侧（需 Stata �
 - **改了任何 Track A 模块估计路径上的源码，都要重录 provenance trace**：跑 `python scripts/trace_parity_provenance.py --stale`。它找出两个 ledger 里过期的模块，重跑并与已提交的 `*_py.json` 比对（1e-9），一致才重录；报 `NOT REPRODUCED` 就先查原因，不要改结果文件。
 - **golden 文件不得手改**，只能实跑重生成；复现性容差 1e-9。
 - **新增 Track A 模块**：写完后跑 `tests/test_parity_harness_contract.py`、`python scripts/tier_a_fixture_lock.py`、`cd Paper-JSS && make audit`，按报错补齐，不要对着清单打勾。`make audit` 会按当前版本重写 `Paper-JSS/replication/results/`，看完输出就 `git -C Paper-JSS restore replication/results/`，不提交（论文只在改锚时点重生成，见 §13）。
-- **🚨 新增对外函数必须当场对齐（2026-12-24 起，全包的核心规则）**：能和 R 或 Stata 对齐的，同一次提交里就要对到 ≤ 1e-6，每个选项都要比过，否则不能推送，没有「以后再补」。特殊情况（参考软件自身的误差、随机方法、确实没有实现）要有证据。**写函数之前先读 [`parity_acceptance.md`](docs/dev/handbook/parity_acceptance.md)**，然后 `python scripts/parity_acceptance.py --new <函数名>` 建验收卡，`--measure` 实测。`waived` 只有 Bryce 当次同意才能写，`_predates_standard.txt` 不许加名字。
+- **🚨 新增对外函数、老函数新增选项，都必须当场对齐（2026-12-24 起，全包的核心规则）**：能和 R 或 Stata 对齐的，同一次提交里就要对到 ≤ 1e-6，每个选项都要比过，否则不能推送，没有「以后再补」。特殊情况（参考软件自身的误差、随机方法、确实没有实现）要有证据。**动手之前先读 [`parity_acceptance.md`](docs/dev/handbook/parity_acceptance.md)**，然后 `python scripts/parity_acceptance.py --new <函数名>` 建验收卡，`--measure` 实测。`waived` 只有 Bryce 当次同意才能写，`_predates_standard*.txt` 不许改。
 - 对不上时**先假定是我们错了**，二分定位。禁止为了变绿放宽容差、手改 golden、删模块。
 
 ---

@@ -320,7 +320,7 @@ repos:
       # 15 s. A failure prints what the function still lacks; the standard is
       # docs/dev/handbook/parity_acceptance.md.
       - id: parity-acceptance
-        name: every new function agrees with R / Stata or shows why it cannot
+        name: every new function and option agrees with R / Stata or shows why it cannot
         entry: >-
           python3 -m pytest -q --no-header -o addopts= -p no:cacheprovider
           -m "not slow"

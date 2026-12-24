@@ -1,4 +1,4 @@
-"""New functions agree with R / Stata, or show why they cannot.
+"""New functions and options agree with R / Stata, or show why they cannot.
 
 The gate is ``test_every_new_function_is_accepted``. The rest shows that it
 refuses what it should, on a real card for ``sp.cohen_kappa``, which R and
@@ -215,9 +215,68 @@ def test_the_index_reads_the_card(card):
 
 
 def test_a_card_and_a_ledger_entry_cannot_disagree(card, monkeypatch):
-    monkeypatch.setattr(build.acceptance, "load_cards", lambda: {"cohen_kappa": card})
+    monkeypatch.setattr(
+        build.acceptance, "new_function_cards", lambda: {"cohen_kappa": card}
+    )
     with pytest.raises(ValueError, match="have an acceptance card"):
         build._add_cards("promotions", {"cohen_kappa": {}})
+
+
+def _without(monkeypatch, *known):
+    """``cohen_kappa`` as if only the arguments ``known`` predated the standard."""
+    before = {p: [] for p in known}
+    monkeypatch.setattr(accept, "_old_options", lambda: {"cohen_kappa": before})
+
+
+OLD = ("rater_a", "rater_b", "alpha")
+
+
+def test_the_list_of_older_options_is_closed(tmp_path, monkeypatch):
+    longer = tmp_path / "list.txt"
+    longer.write_bytes(accept.OLD_OPTIONS.read_bytes() + b"regress\tmine\n")
+    monkeypatch.setattr(accept, "OLD_OPTIONS", longer)
+    accept._old_options.cache_clear()
+    with pytest.raises(ValueError, match="needs a card"):
+        accept._old_options()
+    accept._old_options.cache_clear()
+
+
+def test_a_new_option_of_an_older_function_needs_a_card(monkeypatch):
+    _without(monkeypatch, *OLD, "weights")
+    (why,) = accept.gaps(["cohen_kappa"])["cohen_kappa"]
+    assert "new options ['test_se=asymptotic', 'test_se=null']" in why
+
+
+def test_a_new_option_is_accepted_once_compared(card, monkeypatch):
+    # alpha is older, so the card does not have to speak for it
+    card["options_not_compared"] = {}
+    _without(monkeypatch, *OLD)
+    monkeypatch.setattr(accept, "load_cards", lambda: {"cohen_kappa": card})
+    assert set(accept.new_options("cohen_kappa")) == {"weights", "test_se"}
+    assert accept.gaps(["cohen_kappa"]) == {}
+    for call in card["measured"]["calls"]:
+        call.pop("test_se", None)
+    assert "['test_se=null']" in accept.gaps(["cohen_kappa"])["cohen_kappa"][0]
+
+
+def test_a_new_choice_of_an_older_argument_counts(monkeypatch):
+    now = {
+        "vce": {"default": "iid", "required": False, "choices": ["iid", "hc9"]},
+        "kernel": {"default": "tri", "required": False, "choices": ["tri", "uni"]},
+    }
+    monkeypatch.setattr(accept, "_parameters", lambda name: now)
+    before = {"f": {"vce": ["'iid'"], "kernel": []}}
+    monkeypatch.setattr(accept, "_old_options", lambda: before)
+    assert accept._listed(accept.new_options("f")) == ["vce=hc9"]
+
+
+def test_an_excused_option_needs_a_reason(monkeypatch):
+    _without(monkeypatch, *OLD, "weights")
+    options = accept.new_options("cohen_kappa")
+    excuse = {"options_not_compared": {"test_se": "prints progress only"}}
+    assert accept.check_card("cohen_kappa", excuse, options) == []
+    excuse["options_not_compared"]["test_se"] = "TODO"
+    assert "no reason" in accept.check_card("cohen_kappa", excuse, options)[0]
 
 
 @pytest.mark.slow
@@ -227,7 +286,8 @@ def test_the_measurements_still_hold(name):
     if name is None:
         pytest.skip("no function has been added since the standard took effect")
     card = accept.load_cards()[name]
-    if "not_numeric" in card:
-        pytest.skip("not numeric")
+    if not accept._evidence_ids(card):
+        pytest.skip("the card compares nothing")
     card["measured"] = accept.measure(name, card)
-    assert accept.check_card(name, card) == []
+    options = accept.new_options(name) if name in accept.baseline() else None
+    assert accept.check_card(name, card, options) == []
