@@ -62,7 +62,7 @@ StatsPAI/
 
 细则（agent 卡片的三个自动来源、核心层冻结的 `--ack` 写法、polars 输入层的实现约束）见 [`docs/dev/handbook/api.md`](docs/dev/handbook/api.md)。
 
-- 新对外函数**必须注册** → [`src/statspai/registry.py`](src/statspai/registry.py)。给已注册函数**加参数也要**在 `params=[...]` 补 `ParamSpec`，再 `python scripts/dump_schemas.py`（pre-push `registry-params` 会拦）。
+- 新对外函数**必须注册** → [`src/statspai/registry.py`](src/statspai/registry.py)，并通过对齐验收（§5.1）。给已注册函数**加参数也要**在 `params=[...]` 补 `ParamSpec`，再 `python scripts/dump_schemas.py`（pre-push `registry-params` 会拦）。
 - docstring 用 NumPy 风格（`Parameters` / `Returns` / `Examples` / `References`）；`References` 只写 bib key 或核验过的规范引用。
 - **agent 卡片里能从代码读出来的不要手写**：`enum` 来自 `Literal` 或 `src/statspai/_enum_seeds.py`（不要凭记忆写取值）；失败模式来自带 `recovery_hint` 的 taxonomy 异常（改了 `raise` 跑 `python scripts/gen_source_failure_modes.py`）；中文词表 `_discovery_zh.py` 写 `\uXXXX` 转义 + 汉字注释。
 - **核心层签名冻结**：`CORE_FUNCTIONS` 的 32 个签名由 `tests/test_core_api_freeze.py` 守着。新增带默认值的参数不算破坏；其他改动先走弃用流程再 `scripts/core_api_snapshot.py --write --ack`。
@@ -105,7 +105,7 @@ python tests/stata_parity/verify_reproduce_stata.py   # Stata 侧（需 Stata �
 - **改了任何 Track A 模块估计路径上的源码，都要重录 provenance trace**：跑 `python scripts/trace_parity_provenance.py --stale`。它找出两个 ledger 里过期的模块，重跑并与已提交的 `*_py.json` 比对（1e-9），一致才重录；报 `NOT REPRODUCED` 就先查原因，不要改结果文件。
 - **golden 文件不得手改**，只能实跑重生成；复现性容差 1e-9。
 - **新增 Track A 模块**：写完后跑 `tests/test_parity_harness_contract.py`、`python scripts/tier_a_fixture_lock.py`、`cd Paper-JSS && make audit`，按报错补齐，不要对着清单打勾。`make audit` 会按当前版本重写 `Paper-JSS/replication/results/`，看完输出就 `git -C Paper-JSS restore replication/results/`，不提交（论文只在改锚时点重生成，见 §13）。
-- **新增对外估计器必须二选一**：在 `scripts/parity_promotions/` 登记跨语言对照，或在 `scripts/parity_ceiling/` 写明为什么没法对照、查过哪里（`tests/test_parity_ceiling_ledger.py` 会拦）。
+- **🚨 新增对外函数必须当场对齐（2026-12-24 起，全包的核心规则）**：能和 R 或 Stata 对齐的，同一次提交里就要对到 ≤ 1e-6，每个选项都要比过，否则不能推送，没有「以后再补」。特殊情况（参考软件自身的误差、随机方法、确实没有实现）要有证据。**写函数之前先读 [`parity_acceptance.md`](docs/dev/handbook/parity_acceptance.md)**，然后 `python scripts/parity_acceptance.py --new <函数名>` 建验收卡，`--measure` 实测。`waived` 只有 Bryce 当次同意才能写，`_predates_standard.txt` 不许加名字。
 - 对不上时**先假定是我们错了**，二分定位。禁止为了变绿放宽容差、手改 golden、删模块。
 
 ---
@@ -268,4 +268,4 @@ Memory 在 `~/.claude/projects/-Users-brycewang-Documents-GitHub-StatsPAI/memory
 
 ---
 
-*最后更新：2026-12-22。过期信息会蔓延到每一次 agent 会话，持续维护本文件；新的细则写进 `docs/dev/handbook/` 或 `docs/dev/modules/`，这里只加一行指针。*
+*最后更新：2026-12-24。过期信息会蔓延到每一次 agent 会话，持续维护本文件；新的细则写进 `docs/dev/handbook/` 或 `docs/dev/modules/`，这里只加一行指针。*

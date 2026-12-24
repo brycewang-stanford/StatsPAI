@@ -315,6 +315,24 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      # Until 2026-12-24 the four parity ledgers were checked at night only, so
+      # a function nobody had compared with R or Stata could reach main. About
+      # 15 s. A failure prints what the function still lacks; the standard is
+      # docs/dev/handbook/parity_acceptance.md.
+      - id: parity-acceptance
+        name: every new function agrees with R / Stata or shows why it cannot
+        entry: >-
+          python3 -m pytest -q --no-header -o addopts= -p no:cacheprovider
+          -m "not slow"
+          tests/test_parity_acceptance.py
+          tests/test_parity_ceiling_ledger.py
+          tests/test_parity_residuals_ledger.py
+          tests/test_parity_second_side_ledger.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       # An argument added to a registered function without a ParamSpec is
       # invisible to sp.function_schema() and so to every agent. The test
       # was CI-only: lm_lin(blocks=) and tobit(formula=) reached main that

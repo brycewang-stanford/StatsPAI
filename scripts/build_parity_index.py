@@ -60,6 +60,9 @@ for _stream in (sys.stdout, sys.stderr):
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import parity_acceptance as acceptance  # noqa: E402
 
 from statspai._parity_taxonomy import (  # noqa: E402
     ALIAS_PROOF_TEST,
@@ -10121,6 +10124,18 @@ def _load_promotion_files(target: Dict[str, Dict[str, Any]]) -> None:
 _load_promotion_files(_FROZEN_PROMOTIONS)
 
 
+def _add_cards(ledger: str, target: Dict[str, Dict[str, Any]]) -> None:
+    """Add what the acceptance cards of new functions say to one ledger."""
+    entries = acceptance.ledger_entries(acceptance.load_cards())[ledger]
+    repeated = sorted(set(entries) & set(target))
+    if repeated:
+        raise ValueError(f"{repeated} have an acceptance card and a {ledger} entry")
+    target.update(entries)
+
+
+_add_cards("promotions", _FROZEN_PROMOTIONS)
+
+
 #: Promotions whose reference is a composition of standard R / Stata commands
 #: written for the fixture (``lm`` + ``predict`` + ``vcovHC``, a closed form in
 #: base R, a likelihood handed to ``mlexp``), because no package ships the
@@ -10261,6 +10276,7 @@ def _attach_ceiling(
     the ledger cannot outlive what it explains.
     """
     ledger = _load_ceiling_files()
+    _add_cards("ceiling", ledger)
     for fn in sorted(ledger):
         if registered and fn not in registered:
             raise ValueError(f"parity_ceiling names {fn!r}, which is not registered")
@@ -10347,6 +10363,7 @@ def _load_residual_files() -> Dict[str, Dict[str, Any]]:
 def _attach_residuals(by_fn: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     """The ledger, refusing entries for functions with no comparison."""
     ledger = _load_residual_files()
+    _add_cards("residuals", ledger)
     for fn in sorted(ledger):
         if by_fn.get(fn, {}).get("status") not in CROSS_LANGUAGE_STATUSES:
             raise ValueError(f"parity_residuals names {fn!r}, which is not compared")
@@ -10472,6 +10489,7 @@ def _load_second_side_files() -> Dict[str, Dict[str, Any]]:
 def _attach_second_side(by_fn: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     """The ledger; a program that was run joins the record's ``sides``."""
     ledger = _load_second_side_files()
+    _add_cards("second_side", ledger)
     for fn in sorted(ledger):
         meta, rec = ledger[fn], by_fn.get(fn, {})
         if rec.get("status") not in CROSS_LANGUAGE_STATUSES:

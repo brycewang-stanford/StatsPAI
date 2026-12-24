@@ -44,7 +44,8 @@ Track A 只覆盖九十来个模块。分母里的其余估计器由两处数据
 
 规矩：
 
-- **新增对外估计器时，同一个提交里就要补上一条**，否则闸门红。先查 CRAN、r-universe、GitHub、`ssc describe` / `search`，再写 `no_reference`；「前沿方法没有同类实现」不经查证不许写。
+- **2026-12-24 之后新增的函数不走这两处**，走验收卡，见 [`parity_acceptance.md`](parity_acceptance.md)。下面的规矩只管此前已有的函数。
+- 先查 CRAN、r-universe、GitHub、`ssc describe` / `search`，再写 `no_reference`；「前沿方法没有同类实现」不经查证不许写。
 - **别名跟着本体走**：同一个函数的两个名字不许一个写对照过、一个写没有参考。
 - **拼装参考单独计数**：没有现成命令、参考是用标准 R / Stata 命令拼出来的脚本时，登记到 `build_parity_index.py::_COMPOSED_REFERENCES`，记录带 `reference_kind: "composed"`。数字是真的跨语言对照，但不能说成「对齐某个包」。
 - **只对上一部分**：比较的是点估计、固定随机输入后的一步、或关掉随机性后的确定性核心，`status` 写 `aligned` 并在 `note` 写明剩下什么没比。训练出来的网络只有 AIPW 一步可比时不算对照，进 `stochastic`。

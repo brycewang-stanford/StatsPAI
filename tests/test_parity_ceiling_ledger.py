@@ -51,7 +51,8 @@ def test_status_returns_the_ledger_entry():
 def test_summary_counts_the_ledger():
     counts = sp.parity_summary()["no_cross_language_by_kind"]
     assert set(counts) <= set(build.CEILING_KINDS)
-    assert sum(counts.values()) == len(build._load_ceiling_files())
+    index, _ = build.build_index()
+    assert sum(counts.values()) == len(index["no_cross_language"])
 
 
 @pytest.mark.parametrize(
