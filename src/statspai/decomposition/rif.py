@@ -227,8 +227,8 @@ def rifreg(
         :func:`rif_decomposition` and :func:`ffl_decompose`, so name the
         convention when results are to be compared with theirs.
 
-    .. versionchanged:: 1.63.0
-        The default was ``"statspai"``.
+        .. versionchanged:: 1.63.0
+           The default was ``"statspai"``.
 
     Examples
     --------

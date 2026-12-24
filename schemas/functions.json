@@ -106645,7 +106645,7 @@
         },
         "quantile_convention": {
           "default": "rifhdreg",
-          "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth. The default ``\"rifhdreg\"`` is the rule of Stata ``rifhdreg``; ``\"rifreg\"`` is that of R ``rifreg`` and ``\"dineq\"`` that of R ``dineq::rif``. ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule; it is still the default of :func:`rif_values`, :func:`rif_decomposition` and :func:`ffl_decompose`, so name the convention when results are to be compared with theirs. The default was ``\"statspai\"``.",
+          "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth. The default ``\"rifhdreg\"`` is the rule of Stata ``rifhdreg``; ``\"rifreg\"`` is that of R ``rifreg`` and ``\"dineq\"`` that of R ``dineq::rif``. ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule; it is still the default of :func:`rif_values`, :func:`rif_decomposition` and :func:`ffl_decompose`, so name the convention when results are to be compared with theirs. .. versionchanged:: 1.63.0 The default was ``\"statspai\"``.",
           "enum": [
             "statspai",
             "dineq",
