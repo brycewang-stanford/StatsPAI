@@ -139,6 +139,9 @@ returns 0.1104 (0.0387), the same as R `did`. See
 [staggered DiD: which package?](staggered-did-python-packages.md) and the
 [library comparison](python-econometrics-libraries.md).
 
+**Learn the method.** [Chapter 23](https://brycewang-stanford.github.io/statspai-book/chapters/23-difference-in-differences.html) and [Chapter 24](https://brycewang-stanford.github.io/statspai-book/chapters/24-staggered-did.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.43.1 on 2026-11-12. The code and numbers on this page

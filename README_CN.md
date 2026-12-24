@@ -27,6 +27,8 @@
 
 StatsPAI 是写给实证研究者、面向 Agent 设计的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字：每个函数都用机器可读的 schema 说明自己，随包的 MCP 服务让 Agent 直接调用。
 
+**想系统学方法？** 可以读免费在线教材[《用 AI 智能体做因果推断》](https://brycewang-stanford.github.io/statspai-book/zh/)，中英双语，方法配有 Python、Stata 和 R 代码。
+
 ## 让 Agent 做实证，也能查它做了什么
 
 Agent 可以跑一百个回归，只给你看其中一个。StatsPAI 在估计之前先把研究写成一个文件，再把实际跑过的每个估计都记下来。

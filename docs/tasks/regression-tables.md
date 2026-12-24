@@ -77,6 +77,9 @@ wrappers over `sp.regtable`.
 0.70.0); statsmodels has `summary_col` and LaTeX/HTML summaries for single
 models. See the [library comparison](python-econometrics-libraries.md).
 
+**Learn the method.** [Chapter 32](https://brycewang-stanford.github.io/statspai-book/chapters/32-tables-replication.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.43.1 on 2026-11-12. The code and numbers on this page

@@ -25,6 +25,7 @@ Install: `pip install statspai` (`pip install "statspai[fixest,plotting]"` for h
 - [Choosing a Python econometrics library](docs/tasks/python-econometrics-libraries.md): capability matrix checked against each library's docs
 - [AI agents and MCP](docs/tasks/ai-agents-mcp.md): Claude Code / Cursor setup, `statspai mcp doctor`, compatibility table
 - [Claims and evidence](docs/claims-and-evidence.md): every public claim and the command that re-checks it
+- [Book: Causal Inference with AI Agents](https://brycewang-stanford.github.io/statspai-book/): free online textbook, 35 chapters in English and Chinese, with code in Python, Stata and R; [page list](https://brycewang-stanford.github.io/statspai-book/llms.txt)
 
 ## 中文任务页 (Chinese task pages, same tested code)
 

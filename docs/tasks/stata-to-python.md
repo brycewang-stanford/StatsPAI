@@ -86,6 +86,9 @@ line it could not translate. The companion
 run the original do-file next to the Python version when you have a Stata
 licence.
 
+**Learn the method.** [Appendix A](https://brycewang-stanford.github.io/statspai-book/chapters/A-translation-table.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.43.1 on 2026-11-12. The code and numbers on this page

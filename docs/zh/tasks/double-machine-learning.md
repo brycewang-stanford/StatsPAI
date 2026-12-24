@@ -125,6 +125,8 @@ bounds if the confounder explains 3%: [0.068, 0.080]
 
 StatsPAI 的 `sp.dml` 就是以 DoubleML 为参照核对的，DoubleML 覆盖的 DML 模型也比 `sp.dml` 多。如果目标是随协变量变化的效应，EconML 是更合适的选择。StatsPAI 的长处是 DML 与流程的其余部分（回归、IV、DiD、结果表）在同一个 API 里，并有上面的核对。另见[各库对比](python-econometrics-libraries.md)。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 17 章](https://brycewang-stanford.github.io/statspai-book/zh/17-double-ml.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.56.1 上测试（2026-12-18）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

@@ -61,6 +61,8 @@ post 0.0694 0.0559 1.24 0.2200
 
 Mata、自己写的 `ml` 程序，以及在 StatsPAI 中没有对应的用户自编命令，都需要重写。`sp.from_stata` 会指出一行里哪部分没能翻译。有 Stata 许可证时，配套的 [stata-code](https://github.com/brycewang-stanford/stata-code/) MCP 服务器可以把原 do 文件和 Python 版本放在一起运行。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[附录 A](https://brycewang-stanford.github.io/statspai-book/zh/A-translation-table.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.43.1 上测试（2026-11-12）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

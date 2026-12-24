@@ -88,6 +88,9 @@ estimation, bandwidth selection and plots. DoubleML's `RDFlex` adds
 machine-learning covariate adjustment. See the
 [library comparison](python-econometrics-libraries.md).
 
+**Learn the method.** [Chapter 21](https://brycewang-stanford.github.io/statspai-book/chapters/21-regression-discontinuity.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.43.1 on 2026-11-12. The code and numbers on this page

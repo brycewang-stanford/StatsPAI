@@ -124,6 +124,8 @@ did -27.35
 
 pysyncon 和 scpi_pkg 最接近各自方法的参考实现，scpi_pkg 的推断出自方法作者本人。StatsPAI 的长处是覆盖面和统一接口。合成控制、SDID、增强合成控制、预测区间等共用一个结果对象，上面的核对说明了哪些数字与 R 或 Stata 一致。另见[各库对比](python-econometrics-libraries.md)。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 25 章](https://brycewang-stanford.github.io/statspai-book/zh/25-synthetic-control.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.56.1 上测试（2026-12-18）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

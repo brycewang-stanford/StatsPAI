@@ -124,6 +124,8 @@ print({k: v for k, v in r.to_dict(detail="minimal").items() if k == "n_obs"})
 - **查看证据等级**。`sp.parity_status(name)` 告诉智能体某个函数的数字是否与 Stata 或 R 比较过。智能体用到没比较过的函数时，应当说明这一点。
 - **要求给出代码**。好的智能体回答会包括它运行的调用、StatsPAI 版本和数据哈希（每个 MCP 结果中的 `data_provenance`），方便别人重跑。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 33 章](https://brycewang-stanford.github.io/statspai-book/zh/33-directing-agents.html)和[第 34 章](https://brycewang-stanford.github.io/statspai-book/zh/34-crews-evaluation.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *测试于 2026-11-12（MCP 检查用 PyPI 上的 StatsPAI 1.43.0，Python 代码块用 1.43.1，由 `tests/test_docs_task_pages.py` 运行）。

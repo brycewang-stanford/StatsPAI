@@ -108,6 +108,8 @@ diff-stream 的 Sun–Abraham 标准误默认用 CRV0 聚类（换成 CRV1 是 0
 
 [DID 任务页](difference-in-differences.md)用 StatsPAI 完整走了一遍交错采纳的分析。[库对比页](python-econometrics-libraries.md)覆盖 DID 以外的 Python 计量库。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 24 章](https://brycewang-stanford.github.io/statspai-book/zh/24-staggered-did.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *2026-12-18 用上面列出的版本实跑。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/staggered_did_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*

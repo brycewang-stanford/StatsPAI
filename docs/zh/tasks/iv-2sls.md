@@ -79,6 +79,8 @@ N 3,010 3,010
 
 除 StatsPAI 之外，`linearmodels` 是 Python 生态里 IV 估计量和第一阶段诊断最全的（2SLS、LIML、GMM、CUE、Kleibergen–Paap）。`pyfixest` 支持带固定效应的 IV 和有效 F。见[各库对比](python-econometrics-libraries.md)。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 20 章](https://brycewang-stanford.github.io/statspai-book/zh/20-instrumental-variables.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.43.1 上测试（2026-11-12）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

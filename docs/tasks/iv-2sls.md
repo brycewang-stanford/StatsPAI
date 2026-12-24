@@ -102,6 +102,9 @@ diagnostics in the Python ecosystem besides StatsPAI (2SLS, LIML, GMM, CUE,
 Kleibergen–Paap); `pyfixest` supports IV with fixed effects and an effective
 F. See the [library comparison](python-econometrics-libraries.md).
 
+**Learn the method.** [Chapter 20](https://brycewang-stanford.github.io/statspai-book/chapters/20-instrumental-variables.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.43.1 on 2026-11-12. The code and numbers on this page

@@ -23,6 +23,9 @@ the test suite, so the numbers shown are the numbers you will get.
 | pick the right Python library for my analysis | [Choosing a Python library](python-econometrics-libraries.md) |
 | let Claude Code, Cursor or another agent run the analysis | [AI agents and MCP](ai-agents-mcp.md) |
 
+To learn the methods from the start, read the free online book
+[*Causal Inference with AI Agents*](https://brycewang-stanford.github.io/statspai-book/).
+
 For a broader map of research tasks to functions, see
 [research tasks: where to start](../guides/research_tasks.md); for what each
 number has been checked against, see the [evidence scorecard](../scorecard.md)

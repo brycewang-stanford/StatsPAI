@@ -184,6 +184,9 @@ DML sits next to the rest of the workflow (regression, IV, DiD, tables) in
 one API, with the checks above. See also the
 [library comparison](python-econometrics-libraries.md).
 
+**Learn the method.** [Chapter 17](https://brycewang-stanford.github.io/statspai-book/chapters/17-double-ml.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.56.1 on 2026-12-18. The code and numbers on this page

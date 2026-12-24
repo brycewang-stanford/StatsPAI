@@ -203,6 +203,7 @@ statspai-mcp = "statspai.agent.mcp_server:main"
 Homepage = "https://github.com/brycewang-stanford/statspai"
 Documentation = "https://brycewang-stanford.github.io/StatsPAI/"
 Repository = "https://github.com/brycewang-stanford/statspai"
+Book = "https://brycewang-stanford.github.io/statspai-book/"
 "Bug Reports" = "https://github.com/brycewang-stanford/statspai/issues"
 
 [tool.setuptools.packages.find]

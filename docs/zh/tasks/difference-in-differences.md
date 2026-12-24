@@ -100,6 +100,8 @@ relative_time att se
 
 `diff-diff`、`csdid`、`differences`、`moderndid` 和 `diff-stream` 都实现了 Callaway–Sant'Anna。`pyfixest` 提供 Gardner 的 `did2s`、局部投影和饱和事件研究。DoubleML 有基于 DML 的交错 DiD。我们在这份面板上把它们并排跑过，每个 Callaway–Sant'Anna 实现都得到 0.1104（0.0387），与 R `did` 相同。见[Python 做交错 DID 用哪个包](staggered-did-python-packages.md)和[各库对比](python-econometrics-libraries.md)。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 23 章](https://brycewang-stanford.github.io/statspai-book/zh/23-difference-in-differences.html)和[第 24 章](https://brycewang-stanford.github.io/statspai-book/zh/24-staggered-did.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.43.1 上测试（2026-11-12）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

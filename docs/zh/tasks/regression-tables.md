@@ -63,6 +63,8 @@ cs_result.to_excel("event_study.xlsx")
 
 `pyfixest.etable` 为 pyfixest 模型生成表格（0.70.0 版起支持 Word 输出）。statsmodels 有 `summary_col`，以及单个模型的 LaTeX / HTML 摘要。见[各库对比](python-econometrics-libraries.md)。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 32 章](https://brycewang-stanford.github.io/statspai-book/zh/32-tables-replication.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.43.1 上测试（2026-11-12）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

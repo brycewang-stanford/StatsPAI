@@ -103,6 +103,9 @@ parts of the panel module, can call pyfixest as an optional backend, and
 `sp.cross_validate` re-runs a model in pyfixest, linearmodels or DoubleML to
 compare the numbers.
 
+**Learn the method.** [Chapter 3](https://brycewang-stanford.github.io/statspai-book/chapters/03-first-analysis.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Checked on 2026-11-12 against each library's documentation. The StatsPAI

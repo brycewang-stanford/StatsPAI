@@ -193,6 +193,9 @@ the rest share one result object, and the checks above say which numbers
 agree with R or Stata. See also the
 [library comparison](python-econometrics-libraries.md).
 
+**Learn the method.** [Chapter 25](https://brycewang-stanford.github.io/statspai-book/chapters/25-synthetic-control.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested with StatsPAI 1.56.1 on 2026-12-18. The code and numbers on this page

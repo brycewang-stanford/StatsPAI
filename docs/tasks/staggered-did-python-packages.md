@@ -151,6 +151,9 @@ staggered-adoption analysis in StatsPAI, and the
 [library comparison](python-econometrics-libraries.md) covers Python
 econometrics beyond DiD.
 
+**Learn the method.** [Chapter 24](https://brycewang-stanford.github.io/statspai-book/chapters/24-staggered-did.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Run on 2026-12-18 with the versions above. Package facts come from each

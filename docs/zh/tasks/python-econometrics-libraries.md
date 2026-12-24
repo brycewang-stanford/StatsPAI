@@ -62,6 +62,8 @@ dml bit-exact DoubleML::DoubleMLPLR
 
 这些库也可以一起用。StatsPAI 的面板模块有一部分在内部使用 linearmodels，可以把 pyfixest 作为可选后端调用，`sp.cross_validate` 还能在 pyfixest、linearmodels 或 DoubleML 中重跑同一个模型来比较数字。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 3 章](https://brycewang-stanford.github.io/statspai-book/zh/03-first-analysis.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *2026-11-12 按各库文档核对。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。

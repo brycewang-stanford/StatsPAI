@@ -124,6 +124,8 @@ nav:
       - "从 Stata 转到 Python": zh/tasks/stata-to-python.md
       - "Python 计量与因果推断库怎么选": zh/tasks/python-econometrics-libraries.md
       - "用 AI 智能体做计量分析（MCP）": zh/tasks/ai-agents-mcp.md
+  - "Book: Causal Inference with AI Agents": https://brycewang-stanford.github.io/statspai-book/
+  - "教材：用 AI 智能体做因果推断": https://brycewang-stanford.github.io/statspai-book/zh/
   - Claims and evidence: claims-and-evidence.md
   - Cookbook: cookbook.md
   - FAQ & troubleshooting: faq.md

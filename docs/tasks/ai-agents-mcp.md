@@ -183,6 +183,9 @@ The server speaks MCP revisions 2024-11-05 through 2026-07-28
   StatsPAI version and the data hash (`data_provenance` in every MCP result),
   so a person can rerun it.
 
+**Learn the method.** [Chapter 33](https://brycewang-stanford.github.io/statspai-book/chapters/33-directing-agents.html) and [Chapter 34](https://brycewang-stanford.github.io/statspai-book/chapters/34-crews-evaluation.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 *Tested on 2026-11-12 (StatsPAI 1.43.0 from PyPI for the MCP checks, 1.43.1

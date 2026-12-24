@@ -64,6 +64,8 @@ sp.panel(df, "y ~ x", entity="firm", time="year", method="re")          # random
 
 `pyfixest` 紧跟 `fixest` 的设计。如果你只需要高维固定效应回归，它是很稳妥的选择。`linearmodels` 提供 `PanelOLS`（最多两组效应）、`AbsorbingLS` 和随机效应。见[各库对比](python-econometrics-libraries.md)。
 
+**系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 22 章](https://brycewang-stanford.github.io/statspai-book/zh/22-panel-data.html)，配有 Python、Stata 和 R 代码。
+
 ---
 
 *本页在 StatsPAI 1.43.1 上测试（2026-11-12）。页面上的代码和数字由 `tests/test_docs_task_pages.py` 运行。

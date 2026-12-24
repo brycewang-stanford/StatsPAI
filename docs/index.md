@@ -52,8 +52,9 @@ sp.parity_status("ivreg")                 # matches R AER::ivreg within 1e-6
 | let an AI agent run the analysis | [AI agents and MCP](tasks/ai-agents-mcp.md) |
 | fix the analysis in advance and let others check it | [Study protocols](guides/study_protocol.md) |
 | compare Python libraries | [Choosing a library](tasks/python-econometrics-libraries.md) |
+| learn causal inference from the start, or teach it | the free book [*Causal Inference with AI Agents*](https://brycewang-stanford.github.io/statspai-book/) |
 
-中文读者可以从[中文任务页](zh/tasks/index.md)开始，代码与英文页相同。
+中文读者可以从[中文任务页](zh/tasks/index.md)开始，代码与英文页相同。想系统学习，可以读[中文版教材](https://brycewang-stanford.github.io/statspai-book/zh/)。
 
 ## Let an agent run it, and check what it did
 

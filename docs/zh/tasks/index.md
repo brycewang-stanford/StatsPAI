@@ -20,6 +20,8 @@ description: 按要做的分析找页面，包括双重差分、固定效应、�
 | 为自己的分析挑选合适的 Python 库 | [Python 计量库怎么选](python-econometrics-libraries.md) |
 | 让 Claude Code、Cursor 或其他智能体来跑分析 | [AI 智能体与 MCP](ai-agents-mcp.md) |
 
+想从头系统学习这些方法，可以读免费在线教材[《用 AI 智能体做因果推断》](https://brycewang-stanford.github.io/statspai-book/zh/)。
+
 研究任务与函数之间更完整的对照，见 [Research tasks: where to start](../../guides/research_tasks.md)（英文）。每个数字核对过什么，见 [Evidence scorecard](../../scorecard.md) 和 [Claims and evidence](../../claims-and-evidence.md)（英文）。
 
 本页英文版见 [Start from a task](../../tasks/index.md)。

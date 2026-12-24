@@ -35,6 +35,11 @@ functions and get the same numbers: every function describes itself in a
 machine-readable schema, and the bundled MCP server lets an agent call it
 directly.
 
+**New to the methods?** Read the free online book
+[*Causal Inference with AI Agents*](https://brycewang-stanford.github.io/statspai-book/),
+in English and [Chinese](https://brycewang-stanford.github.io/statspai-book/zh/), with
+code in Python, Stata and R.
+
 ## Let an agent do the empirical work, and check what it did
 
 An agent can run a hundred regressions and show you one. StatsPAI puts the
