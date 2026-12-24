@@ -55,7 +55,14 @@ def test_loess_local_fits_match_lowess(key, bw, degree):
     """lowess takes the rows i-k..i+k and divides by 1.0001 times the largest
     distance. A loess with span above 1 uses every row it is given and the
     largest distance times sqrt(span), so it reproduces each local fit."""
-    d = read("smooth_basis_data.csv").sort_values("x", ignore_index=True)
+    # Six values of x come twice, and a window that ends between the two takes
+    # one of them. This is the order Stata's sort left them in; the default
+    # sort of numpy orders them differently from one processor to the next.
+    order = (
+        np.argsort(read("smooth_basis_data.csv")["x"], kind="stable").to_numpy().copy()
+    )
+    order[[13, 14, 96, 97]] = order[[14, 13, 97, 96]]
+    d = read("smooth_basis_data.csv").iloc[order].reset_index(drop=True)
     n = len(d)
     close(d["x"], ref("lowess.x", n))
     k = int((n * bw - 0.5) / 2)

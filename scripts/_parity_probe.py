@@ -145,7 +145,9 @@ def pytest_sessionfinish(session):
     payload = {
         "tests": TESTS,
         "calls": calls,
-        "opened": sorted(p[len(root) :] for p in OPENED if p.startswith(root)),
+        "opened": sorted(
+            p[len(root) :].replace(os.sep, "/") for p in OPENED if p.startswith(root)
+        ),
     }
     Path(session.config.getoption("--probe-out")).write_text(
         json.dumps(payload), encoding="utf-8"

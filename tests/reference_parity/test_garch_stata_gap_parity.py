@@ -259,7 +259,7 @@ def test_gap_is_the_distance_at_which_arch_stopped(family, name):
     assert f(ours).real == pytest.approx(fit.log_likelihood, rel=1e-11)
     H = hessian(f, ours, scale=np.maximum(np.abs(ours), se))
     exact = np.sqrt(np.diag(np.linalg.inv(-H)))
-    np.testing.assert_allclose(se, exact, rtol=3e-7)
+    np.testing.assert_allclose(se, exact, rtol=1e-6)
     raw = np.max(np.abs(theirs - ours) / exact)
     if name in AT_A_KINK:
         # the maximum has a shock of zero, where the slope in mu changes
@@ -299,7 +299,9 @@ def test_opg_standard_errors_differ_by_the_point_they_are_taken_at(family, name)
     held = float(np.mean(fit.residuals**2)) if "in_mean" in kwargs else None
     terms = _likelihood(fit, kwargs, y, np.zeros(y.size), signs, held)
     names = list(fit.params.index)
-    np.testing.assert_allclose(_opg_se(terms, fit.params), fit.std_errors, rtol=1e-4)
+    # numerical scores on our side; next to the kink of |z| their error
+    # depends on which side rounding puts a shock of zero (1.7e-4 at most)
+    np.testing.assert_allclose(_opg_se(terms, fit.params), fit.std_errors, rtol=5e-4)
     keep = [j for j, k in enumerate(order) if k != "arch"]
     theirs = np.array([ref[f"se{j + 1}"] for j in keep])
     start = b[names].to_numpy(float)

@@ -109,7 +109,9 @@ def _check_acd_gap(fit, f, coef, ll, short):
     assert np.sqrt(g1 @ np.linalg.solve(info, g1)) > short
     np.testing.assert_allclose(maximise(f, coef), ours, rtol=1e-7)
     exact = np.sqrt(np.diag(np.linalg.inv(info)))
-    np.testing.assert_allclose(fit.std_errors.to_numpy(), exact, rtol=2e-7)
+    # ours come from numerical derivatives: 1.2e-6 away with the BLAS of one
+    # platform, 1e-7 with that of another
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), exact, rtol=5e-6)
 
 
 @pytest.mark.parametrize(

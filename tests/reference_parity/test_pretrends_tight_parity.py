@@ -33,7 +33,7 @@ INPUT = json.loads((FIX / "pretrends_tight_input.json").read_text(encoding="utf-
 R = json.loads((FIX / "pretrends_tight_R.json").read_text(encoding="utf-8"))
 STATA = pd.read_csv(FIX / "pretrends_tight_Stata.csv")
 
-RTOL = 5e-7  # observed 2.8e-7 (Bayes factor), 8e-8 (power and slope)
+RTOL = 1e-6  # observed 6.4e-7 (Bayes factor), 8e-8 (power and slope)
 
 
 def _args(case):

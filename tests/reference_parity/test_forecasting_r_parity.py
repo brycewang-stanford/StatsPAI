@@ -565,6 +565,12 @@ def test_arima_estimates_and_forecasts_match_r(tag):
         mine = _R_NAME[rname]
         if mine is None:
             mine = f"ma.S.L{seasonal[3]}"
+        if val < -0.9998:
+            # The maximum is on the boundary, at -1, where the likelihood is
+            # flat (5e-8 over the last 1e-4). R stops at -0.99989, we stop
+            # nearer; rounding decides by how much.
+            assert -1 <= fit.params[mine] < val, rname
+            continue
         assert fit.params[mine] == pytest.approx(val, abs=1e-4), rname
     h = len(r["mean"])
     fc = fit.forecast(h, level=(80, 95), dof_adjust=True)

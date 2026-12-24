@@ -232,7 +232,11 @@ def test_matches_cbps_when_its_optimiser_converges(name, est, variant):
     assert float(res.estimate) == pytest.approx(ref["effect"], rel=tol)
     X = _data(name)[4]
     np.testing.assert_allclose(
-        1 / (1 + np.exp(-X @ res.model_info["beta"])), ref["fitted"], rtol=tol
+        1 / (1 + np.exp(-X @ res.model_info["beta"])),
+        ref["fitted"],
+        rtol=tol,
+        # probabilities near zero: 2e-8 where the score itself is 0.016
+        atol=1e-7 if variant == "over" else 0,
     )
     if variant == "over":
         assert res.model_info["gmm_objective"] == pytest.approx(ref["J"], rel=tol)

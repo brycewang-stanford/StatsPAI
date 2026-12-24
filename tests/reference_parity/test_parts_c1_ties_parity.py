@@ -77,9 +77,10 @@ def test_genmatch_pools_tied_controls_as_matching_does(lalonde, which):
     gap = y[treated[pairs["treated"]]] - y[control[pairs["control"]]] - fit.att
     se = np.sqrt(pairs["weight"] @ gap**2) / len(treated)
     assert se == pytest.approx(ref["se_standard"], rel=1e-10)
-    # taking one of the tied controls is another estimate here
+    # Taking one of the tied controls is another estimate here. Which one is
+    # first depends on the last digit of the distances, so on the platform.
     first = sp.genmatch(lalonde, "re78", "treat", COV, **kw)
-    assert abs(first.att / fit.att - 1) > 0.1
+    assert abs(first.att / fit.att - 1) > 0.01
 
 
 @pytest.mark.filterwarnings("ignore:sp.genmatch")

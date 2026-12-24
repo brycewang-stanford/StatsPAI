@@ -139,12 +139,13 @@ def test_estimates_are_one_newton_step_from_statas(case, fits, monkeypatch):
 def test_standard_errors_at_statas_estimates(case, monkeypatch):
     """Evaluated at Stata's own point the standard errors agree to the
     accuracy of its one-step numerical derivatives (see the next test).
-    ``mgarch dvech``, which has analytic ones, agrees to 1e-7."""
+    ``mgarch dvech``, which has analytic ones, agrees to 2e-7,
+    the last digits depending on the platform."""
     se = _stata(case, "se", case.endswith("het"))
     res, _ = _at_stata(case, monkeypatch)
     # With two ARCH lags the two ARCH coefficients are nearly collinear, which
     # magnifies the error of Stata's differences.
-    tol = {"ccc2_x_arch2": 4e-4, "dvech2": 1e-7}.get(case, 5e-5)
+    tol = {"ccc2_x_arch2": 4e-4, "dvech2": 5e-7}.get(case, 5e-5)
     assert (res.std_errors[se.index] / se - 1).abs().max() < tol
 
 
