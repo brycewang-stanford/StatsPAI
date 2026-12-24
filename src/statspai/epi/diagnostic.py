@@ -718,7 +718,10 @@ def cohen_kappa(
     [@cohen1960coefficient]
     """
     if test_se not in ("asymptotic", "null"):
-        raise ValueError(f"test_se must be 'asymptotic' or 'null'; got {test_se!r}.")
+        raise MethodIncompatibility(
+            f"test_se must be 'asymptotic' or 'null'; got {test_se!r}.",
+            recovery_hint="'null' is the test of R irr and Stata kap.",
+        )
     a = np.asarray(rater_a)
     b = np.asarray(rater_b)
     if a.shape != b.shape:

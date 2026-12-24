@@ -460,8 +460,9 @@ def mr_median(
             f"weighting must be 'weighted', 'simple' or 'penalized', got {weighting!r}"
         )
     if penalty_center not in ("median", "ivw"):
-        raise ValueError(
-            f"penalty_center must be 'median' or 'ivw', got {penalty_center!r}"
+        raise MethodIncompatibility(
+            f"penalty_center must be 'median' or 'ivw', got {penalty_center!r}",
+            recovery_hint="Pass penalty_center='median' or 'ivw'.",
         )
     bx = np.asarray(beta_exposure, dtype=float)
     by = np.asarray(beta_outcome, dtype=float)

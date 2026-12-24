@@ -246,7 +246,10 @@ def residual_bandwidth(e: np.ndarray, tau: float, rule: Union[str, float]) -> fl
     n = len(e)
     if not isinstance(rule, str):
         if not (np.isfinite(rule) and rule > 0):
-            raise ValueError(f"bwidth must be positive; got {rule!r}")
+            raise MethodIncompatibility(
+                f"bwidth must be positive; got {rule!r}",
+                recovery_hint="Pass a positive number or a rule by name.",
+            )
         return float(rule)
     iqr = _stata_percentile(e, 75) - _stata_percentile(e, 25)
     sd = float(np.std(e, ddof=1))
@@ -262,9 +265,10 @@ def residual_bandwidth(e: np.ndarray, tau: float, rule: Union[str, float]) -> fl
             * (4.5 * stats.norm.pdf(q) ** 4 / (2.0 * q**2 + 1.0) ** 2) ** 0.2
         )
     else:
-        raise ValueError(
+        raise MethodIncompatibility(
             "bwidth must be 'silverman', 'hsheather', 'bofinger' or a positive "
-            f"number; got {rule!r}"
+            f"number; got {rule!r}",
+            recovery_hint="Use bwidth='silverman', the default.",
         )
     if tau - h <= 0 or tau + h >= 1:
         raise MethodIncompatibility(

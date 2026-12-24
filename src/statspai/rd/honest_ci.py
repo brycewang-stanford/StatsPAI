@@ -25,6 +25,7 @@ from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
+from ..exceptions import MethodIncompatibility
 
 # --------------------------------------------------------------------------- #
 # Kernels
@@ -197,9 +198,15 @@ def rd_honest(
 
     se_method = str(se_method).lower()
     if se_method not in ("nn", "ehw"):
-        raise ValueError(f"se_method must be 'nn' or 'ehw', got {se_method!r}")
+        raise MethodIncompatibility(
+            f"se_method must be 'nn' or 'ehw', got {se_method!r}",
+            recovery_hint="Pass se_method='nn' or 'ehw'.",
+        )
     if int(J) != J or J < 1:
-        raise ValueError(f"J must be a positive integer, got {J!r}")
+        raise MethodIncompatibility(
+            f"J must be a positive integer, got {J!r}",
+            recovery_hint="J counts the nearest neighbours; 3 is usual.",
+        )
 
     check_columns(
         data,

@@ -118,7 +118,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core.results import CausalResult
-from ..exceptions import NumericalInstability
+from ..exceptions import MethodIncompatibility, NumericalInstability
 from ._common import ols_hc1
 
 __all__ = ["llm_annotator_correct", "LLMAnnotatorResult"]
@@ -1255,7 +1255,10 @@ def llm_annotator_correct(
             "'reliability'."
         )
     if vce not in {"hc1", "classical"}:
-        raise ValueError(f"Unknown vce={vce!r}. Supported: 'hc1', 'classical'.")
+        raise MethodIncompatibility(
+            f"Unknown vce={vce!r}. Supported: 'hc1', 'classical'.",
+            recovery_hint="Pass vce='hc1' or vce='classical'.",
+        )
     _validate_inputs(
         annotations_llm,
         annotations_human,
