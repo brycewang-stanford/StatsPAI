@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.61.0 → next: ⚠️ every comparison looser than 1e-6 taken apart (2026-12-24)
+## 1.61.0 → 1.62.0: ⚠️ every comparison looser than 1e-6 taken apart (2026-12-24)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.match`, `sp.ebalance`, `sp.diagnose_result`, `sp.event_study`, `sp.did_2x2`, `sp.ddd`, `sp.sensemakr`, `sp.deepiv`, `sp.synth` | tables and diagnostics that held 2 to 6 decimals hold full precision | `round()` |
 | fits with a numerical search or numerical derivatives (list in the CHANGELOG) | the fourth to the seventh digit | none |
 
-## 1.61.0 → next: ⚠️ options compared with Stata and R one by one (2026-12-23)
+## 1.61.0 → 1.62.0: ⚠️ options compared with Stata and R one by one (2026-12-23)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 Estimates and standard errors not named here are unchanged.
 
-## 1.61.0 → next: ⚠️ results no longer depend on how the frame is laid out (2026-12-23)
+## 1.61.0 → 1.62.0: ⚠️ results no longer depend on how the frame is laid out (2026-12-23)
 
 Nothing changes for a frame with a default index, no missing values and the row
 order of the fit. No argument gives the old numbers, because they came from
@@ -83,7 +83,7 @@ the wrong rows.
 | `sp.ges`, `sp.panel_fgls`, missing values | `LinAlgError` | row left out, with a warning |
 | `sp.augsynth`, `sp.sequential_sdid`, `sp.ltmle`, `sp.ltmle_msm`, `sp.q_learning`, `sp.a_learning`, `sp.snmm`, `sp.snaft`, `sp.structural_mdp`, `sp.counterfactual_policy_optimization`, `sp.conformal_interference`, `sp.conley`, `sp.blp_test`, `sp.gate_test`, `sp.mixlogit`, `sp.gformula_ice_fn`, missing values | an error from NumPy or scikit-learn | `DataInsufficient` that names the columns and counts |
 
-## 1.61.0 → next: ⚠️ the same answer on every platform (2026-12-22)
+## 1.61.0 → 1.62.0: ⚠️ the same answer on every platform (2026-12-22)
 
 Some results could differ between macOS, Linux and Windows. No argument
 gives the old behaviour, because the old answer depended on the machine.
@@ -97,7 +97,7 @@ gives the old behaviour, because the old answer depended on the machine.
 | `sp.staggered_synth(...)`, treated units matched exactly by the donors | 0/0, reported as `SVD did not converge` on some processors | the weights of the separate fit, which are optimal |
 | `sp.gp_regress(...)` | stopped within about 1e-4 of the maximum, depending on the row order | the maximum itself |
 
-## 1.61.0 → next: ⚠️ four defaults follow the R reference (2026-12-22)
+## 1.61.0 → 1.62.0: ⚠️ four defaults follow the R reference (2026-12-22)
 
 | Call | Before | Now | How to get the old number |
 | --- | --- | --- | --- |
@@ -110,7 +110,7 @@ Under `method="bsts"` the results depend on `seed=` and `niter=`, the p-value
 is the one-sided posterior tail area that R reports, and `n_boot=` has no
 effect. It applies to `method="plugin"` only.
 
-## 1.61.0 → next: ⚠️ results no longer depend on the units of the data (2026-12-21)
+## 1.61.0 → 1.62.0: ⚠️ results no longer depend on the units of the data (2026-12-21)
 
 Results no longer depend on the units of the outcome or of the covariates. The
 calls below also change on data of ordinary size, or change their default rule.

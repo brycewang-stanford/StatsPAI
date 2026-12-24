@@ -4,6 +4,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.62.0] — 2026-12-24
+
+Of 1,355 estimators, 1,210 have been compared with R or Stata. Every
+difference above 1e-6 relative in those comparisons is now closed, reachable
+by an argument, or explained. Several estimates, standard errors, p-values and
+limits change. Review `MIGRATION.md` before reusing earlier results.
+
 ### ⚠️ Correctness fixes
 
 **Everyday options compared with Stata and R one by one.** `sp.validation_scope`
