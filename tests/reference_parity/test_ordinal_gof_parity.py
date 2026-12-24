@@ -39,8 +39,6 @@ def test_statistics_match_generalhoslem(fits, row):
         categorical=["b", "c3"] if factor else "b",
         data=data,
         groups=int(row["groups"]) or 10,
-        # R subtracts the number of variables, here 2, not the 3 indicators
-        n_terms=2 if factor else None,
     )[row["test"]]
     assert out["df"] == int(row["df"])
     # both maximise the likelihood to a gradient of about 1e-11

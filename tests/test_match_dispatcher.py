@@ -258,6 +258,7 @@ def test_standalone_genmatch_still_works(match_data):
         covariates=["x1", "x2"],
         population_size=20,
         generations=2,
+        ties="first",
     )
     assert r is not None
     # Golden values moved in v1.21 when the genetic-matching distance was

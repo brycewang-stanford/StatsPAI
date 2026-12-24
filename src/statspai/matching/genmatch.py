@@ -314,7 +314,7 @@ def genmatch(
     mutation_rate: float = 0.2,
     alpha: float = 0.05,
     random_state: int = 42,
-    ties: Literal["first", "all"] = "first",
+    ties: Literal["first", "all"] = "all",
     weight_vector: Optional[Sequence[float]] = None,
 ) -> GenMatchResult:
     """
@@ -334,12 +334,17 @@ def genmatch(
     mutation_rate : float, default 0.2
     alpha : float, default 0.05
     random_state : int, default 42
-    ties : {"first", "all"}, default "first"
+    ties : {"all", "first"}, default "all"
+        ``"all"``: every control whose squared distance is within 1e-5 of
+        the k-th smallest, weighted equally: the default of R
+        ``Matching::Match`` (``ties = TRUE``) and of ``sp.match``.
         ``"first"``: exactly ``k`` controls per treated unit, whichever of
-        the tied ones comes out. ``"all"``: every control whose squared
-        distance is within 1e-5 of the k-th smallest, weighted equally: the
-        default of R ``Matching::Match`` (``ties = TRUE``). With discrete
-        covariates the two can differ a lot.
+        the tied ones comes out. With discrete covariates the two can differ
+        a lot. The rule also applies inside the genetic search, so it can
+        change the weights found.
+
+        .. versionchanged:: 1.63.0
+            The default was ``"first"``.
     weight_vector : sequence of float, optional
         The diagonal of ``W``, one non-negative number per covariate (after
         categorical ones are expanded). It replaces the genetic search, so

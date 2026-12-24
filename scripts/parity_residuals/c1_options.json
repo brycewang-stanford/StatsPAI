@@ -87,11 +87,10 @@
    "genmatch"
   ],
   "topic": "tied controls",
-  "kind": "convention",
+  "kind": "within",
   "worst": 1e-09,
-  "reason": "Matching pools every control at the match distance; the default takes the first M. Pairs, weights, effect and its standard error at a given weight matrix.",
-  "evidence": "tests/reference_parity/test_parts_c1_ties_parity.py::test_genmatch_pools_tied_controls_as_matching_does",
-  "switch": "ties='all', weight_vector="
+  "reason": "The default pools every control at the match distance, as Matching does. Pairs, weights, effect and its standard error at a given weight matrix (weight_vector=).",
+  "evidence": "tests/reference_parity/test_parts_c1_ties_parity.py::test_genmatch_pools_tied_controls_as_matching_does"
  },
  {
   "functions": [

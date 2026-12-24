@@ -4,6 +4,23 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Changed defaults
+
+Four defaults differed from Stata and R although an argument already gave
+their numbers. The defaults now follow the references. The old numbers stay
+available (`MIGRATION.md`).
+
+- `sp.rifreg` uses the quantile rule of Stata `rifhdreg`
+  (`quantile_convention="rifhdreg"`; it was `"statspai"`).
+- `sp.ordinal_gof` subtracts the number of categorical variables from the
+  degrees of freedom of the Pulkstenis-Robinson tests, as R `generalhoslem`
+  and Stata `ologitgof`. It subtracted the number of indicators.
+- `sp.cohen_kappa` takes `z` and the p-value from the standard error under
+  kappa = 0, as Stata `kap` and R `irr::kappa2` (`test_se="null"`; it was
+  `"asymptotic"`). With perfect agreement `z` was 0 and the p-value 1.
+- `sp.genmatch` averages tied controls, as R `Matching::Match` and `sp.match`
+  (`ties="all"`; it was `"first"`).
+
 ## [1.62.0] — 2026-12-24
 
 Of 1,355 estimators, 1,210 have been compared with R or Stata. Every

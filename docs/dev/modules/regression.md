@@ -119,7 +119,7 @@
 - `score_test` 对随机系数默认用方差得分在零点的精确形式（不需要模拟，按人求外积）。R `scoretest` 在标准差 0.1 处求模拟得分并按选择情境求外积，用 `at_sd=0.1, n_draws=40, halton_burn=99, opg_by="situation"` 复现。
 - `mixlogit` 的 `halton_burn=15` 对应 gmnl `haltons=NA` 与 Stata `burn(15)`，`halton_burn=99` 对应 R `mlogit` 的 `halton=NA`。截断正态在似然里有折点，Hessian 在冻结正部集合后计算。
 - `mvprobit` 两到三个方程走 Gauss 求积，四个以上走 Halton GHK；传 `draws=` 可在同一批均匀数上与其他程序逐位比较。常数项名是 `<eq>:Intercept`，与 `biprobit` 一致。
-- `ordinal_gof` 的 Pulkstenis-Robinson 自由度按分类变量的设计列数扣减；generalhoslem 按变量个数扣减，用 `n_terms=` 复现。
+- `ordinal_gof` 的 Pulkstenis-Robinson 自由度按分类变量的**个数**扣减，与 generalhoslem 和 Stata `ologitgof` 一致（2026-12-25 起，Bryce 同意；之前按设计列数扣减，用 `n_terms=` 取回）。
 - `power_logistic` 的效应是 x 每变动一单位的对数优势比；`p0` 必填。WebPower 0.9.5 在 R >= 4.2 下必须显式传 `family=` 和 `alternative=`，否则报错。功效对效应不是单调的，`mde` 返回达到目标的最小效应。
 - `core/_diag_keys.py` 的同义键只影响 `[]` 和 `.get`，不影响 `in`、遍历和导出；新估计器用 logit 的键名，不要再发明拼写，新拼写加进 `SYNONYM_GROUPS`。
 

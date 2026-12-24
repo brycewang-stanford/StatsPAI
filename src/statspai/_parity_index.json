@@ -8124,12 +8124,13 @@
       ],
       "function": "cohen_kappa",
       "notes": [
-        "Frozen-R fixture: unweighted Cohen's kappa + observed/expected agreement match base R exactly. Unweighted, linear and quadratic kappa with the asymptotic standard error and interval match vcd. z and p use that standard error by default; test_se='null' gives the z of Stata kap and irr::kappa2. Regenerate via _generate_epi_extra_R.R."
+        "Frozen-R fixture: unweighted Cohen's kappa + observed/expected agreement match base R exactly. Unweighted, linear and quadratic kappa with the asymptotic standard error and interval match vcd. z and p use the standard error under kappa = 0, as Stata kap and irr::kappa2; test_se='asymptotic' gives the z of vcd. Regenerate via _generate_epi_extra_R.R."
       ],
-      "reference": "base-R closed form (point estimate); R vcd::Kappa and confint (standard error, interval); Stata kap (z)",
+      "reference": "base-R closed form (point estimate); R vcd::Kappa and confint (standard error, interval); R irr::kappa2 (z, p-value); Stata kap (z)",
       "reference_kind": "composed",
       "reference_versions": {
-        "R": "R version 4.5.2 (2025-10-31)"
+        "R": "R version 4.5.2 (2025-10-31)",
+        "irr": "0.85"
       },
       "sides": [
         "py",
@@ -8141,9 +8142,10 @@
       "test": [
         "tests/reference_parity/test_parts_m1_misc_parity.py",
         "tests/reference_parity/test_epi_extra_parity.py",
-        "tests/reference_parity/_fixtures/epi_extra_R.json"
+        "tests/reference_parity/_fixtures/epi_extra_R.json",
+        "tests/reference_parity/_fixtures/kappa_null_R.json"
       ],
-      "tolerance": "kappa, agreements 1e-12 abs (observed ~1e-16); standard error, interval and null z 1e-11 relative"
+      "tolerance": "kappa, agreements 1e-12 abs (observed ~1e-16); standard error, interval and null z 1e-11 relative, p-value 1e-7"
     },
     {
       "also_verified_by": [
@@ -28251,7 +28253,7 @@
       ],
       "function": "ordinal_gof",
       "notes": [
-        "After proportional-odds and cloglog fits of ordinal::clm. The Pulkstenis-Robinson degrees of freedom subtract the design columns of the categorical variables; R subtracts the number of variables, reproduced with n_terms. Stata ologitgof was not run."
+        "After proportional-odds and cloglog fits of ordinal::clm. The Pulkstenis-Robinson degrees of freedom subtract the number of categorical variables, as R and Stata ologitgof do."
       ],
       "reference": "generalhoslem::logitgof(ord = TRUE), lipsitz.test, pulkrob.chisq, pulkrob.deviance",
       "reference_versions": {
@@ -34893,7 +34895,7 @@
         "tests/reference_parity/test_scope_decomposition_parity.py",
         "tests/reference_parity/test_decomp_R_parity.py"
       ],
-      "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (quantile_convention='rifhdreg'), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature). The default quantile rule is no reference's"
+      "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (the default), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature)"
     },
     {
       "also_verified_by": [
@@ -45557,10 +45559,10 @@
       "worst": 2.1e-13
     },
     "rifreg": {
-      "evidence": "tests/reference_parity/test_scope_decomposition_parity.py::test_rifreg_quantiles_equal_stata",
+      "evidence": "tests/reference_parity/test_scope_decomposition_parity.py::test_rifreg_quantiles_equal_r",
       "kind": "convention",
-      "reason": "The quantile, the bandwidth of the density and the treatment of ties are each program's own choice; the default is no other program's. One argument reproduces each: 'rifhdreg' (Stata), 'rifreg' and 'dineq' (R). The other statistics need no switch.",
-      "switch": "quantile_convention='rifhdreg'",
+      "reason": "The quantile, the bandwidth of the density and the treatment of ties are each program's own choice. The default is Stata rifhdreg's (test_rifreg_quantiles_equal_stata); R's are one argument away, 'rifreg' and 'dineq'. The other statistics need no switch.",
+      "switch": "quantile_convention='rifreg'",
       "worst": 1e-09
     },
     "rlassologit": {
@@ -50235,7 +50237,7 @@
       "status": "no_reference"
     },
     "ordinal_gof": {
-      "compares": "ordinal Hosmer-Lemeshow, Lipsitz and both Pulkstenis-Robinson tests: statistic, df, p with 5, 7, 10 and 14 groups; n_terms=2 for a factor and a 0/1 variable (both R and Stata count variables). When n/groups is not whole Stata cuts at an order statistic and we, as R, interpolate (test_ologitgof_cuts_groups_at_an_order_statistic)",
+      "compares": "ordinal Hosmer-Lemeshow, Lipsitz and both Pulkstenis-Robinson tests: statistic, df, p with 5, 7, 10 and 14 groups; a factor and a 0/1 variable included (all three count variables). When n/groups is not whole Stata cuts at an order statistic and we, as R, interpolate (test_ologitgof_cuts_groups_at_an_order_statistic)",
       "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_ordinal_gof_matches_ologitgof",
       "reference": "ologitgof 1.0.0 (Stata Journal st0491) after ologit",
       "side": "Stata",

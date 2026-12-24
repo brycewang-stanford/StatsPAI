@@ -238,18 +238,35 @@ def test_kappa_standard_error_and_interval_match_vcd(data, ref, weights):
     close(fit.kappa, want["kappa"], 1e-12)
     close(fit.se, want["se"], 1e-11)
     close(fit.ci, want["ci"], 1e-11)
-    close(fit.z, want["kappa"] / want["se"], 1e-11)
+    wald = sp.cohen_kappa(
+        data["rater_a"], data["rater_b"], weights=weights, test_se="asymptotic"
+    )
+    close(wald.z, want["kappa"] / want["se"], 1e-11)
+    close([wald.se, *wald.ci], [fit.se, *fit.ci], 1e-15)
 
 
 @pytest.mark.parametrize(
     "weights, key", [("unweighted", "kap"), ("linear", "kapw"), ("quadratic", "kapw2")]
 )
 def test_kappa_null_z_matches_stata_kap(data, stata, weights, key):
-    fit = sp.cohen_kappa(
-        data["rater_a"], data["rater_b"], weights=weights, test_se="null"
-    )
+    fit = sp.cohen_kappa(data["rater_a"], data["rater_b"], weights=weights)
     close(fit.kappa, stata[f"{key}.kappa"], 1e-12)
     close(fit.z, stata[f"{key}.z"], 1e-12)
+
+
+@pytest.mark.parametrize("weights", ["unweighted", "linear", "quadratic"])
+def test_kappa_default_test_matches_irr(data, weights):
+    """``_fixtures/_generate_kappa_null.R``."""
+    text = (FIX / "kappa_null_R.json").read_text(encoding="utf-8")
+    ref = json.loads(text)
+    for rows, want in ((len(data), ref[weights]), (20, ref[f"{weights}20"])):
+        d = data[:rows]
+        fit = sp.cohen_kappa(d["rater_a"], d["rater_b"], weights=weights)
+        close(fit.kappa, want["kappa"], 1e-12)
+        close(fit.z, want["z"], 1e-11)
+    # irr's 1 - pnorm(z) is 0 in the full sample, so the p-value is compared here
+    assert want["p"] > 1e-8
+    np.testing.assert_allclose(fit.p_value, want["p"], rtol=1e-7)
 
 
 @pytest.mark.parametrize("n", [4, 5, 7, 10, 11, 12, 20])

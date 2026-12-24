@@ -199,8 +199,20 @@ CASES = [
     ("oaxaca", lambda: _oax(reference="pooled"), "estimate_only", "not_covered"),
     ("rifreg", lambda: _rif("wage", statistic="gini"), "covered", None),
     ("rifreg", lambda: _rif(quantile_convention="dineq"), "covered", None),
-    ("rifreg", lambda: _rif(), "disclosure_only", None),
-    ("rifreg", lambda: _rif(statistic="iqr"), "not_covered", None),
+    ("rifreg", lambda: _rif(), "covered", None),
+    ("rifreg", lambda: _rif(statistic="iqr"), "covered", None),
+    (
+        "rifreg",
+        lambda: _rif(quantile_convention="statspai"),
+        "disclosure_only",
+        None,
+    ),
+    (
+        "rifreg",
+        lambda: _rif(statistic="iqr", quantile_convention="rifreg"),
+        "not_covered",
+        None,
+    ),
 ]
 
 

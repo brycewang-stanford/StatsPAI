@@ -245,7 +245,7 @@ def test_the_list_of_older_options_is_closed(tmp_path, monkeypatch):
 def test_a_new_option_of_an_older_function_needs_a_card(monkeypatch):
     _without(monkeypatch, *OLD, "weights")
     (why,) = accept.gaps(["cohen_kappa"])["cohen_kappa"]
-    assert "new options ['test_se=asymptotic', 'test_se=null']" in why
+    assert "new options ['test_se=null', 'test_se=asymptotic']" in why
 
 
 def test_a_new_option_is_accepted_once_compared(card, monkeypatch):
@@ -257,7 +257,7 @@ def test_a_new_option_is_accepted_once_compared(card, monkeypatch):
     assert accept.gaps(["cohen_kappa"]) == {}
     for call in card["measured"]["calls"]:
         call.pop("test_se", None)
-    assert "['test_se=null']" in accept.gaps(["cohen_kappa"])["cohen_kappa"][0]
+    assert "['test_se=asymptotic']" in accept.gaps(["cohen_kappa"])["cohen_kappa"][0]
 
 
 def test_a_new_choice_of_an_older_argument_counts(monkeypatch):

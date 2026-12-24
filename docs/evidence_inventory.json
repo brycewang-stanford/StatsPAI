@@ -39821,7 +39821,7 @@
               "statspai"
             ]
           },
-          "compares": "the default quantile and bandwidth rule is no reference's: up to 0.09 standard errors from Stata rifhdreg"
+          "compares": "our own quantile and bandwidth rule is no reference's: up to 0.09 standard errors from Stata rifhdreg"
         }
       ]
     },

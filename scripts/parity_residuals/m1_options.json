@@ -390,11 +390,10 @@
    "cohen_kappa"
   ],
   "topic": "z and p-value",
-  "kind": "convention",
+  "kind": "within",
   "worst": 1e-09,
-  "reason": "Stata's kap divides by the standard error under no agreement; the default divides by the one of the interval.",
-  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_kappa_null_z_matches_stata_kap",
-  "switch": "test_se='null'"
+  "reason": "The default divides by the standard error under no agreement, as Stata kap (test_kappa_null_z_matches_stata_kap) and R irr::kappa2. test_se='asymptotic' gives the z of vcd::Kappa. kap prints a one-sided p-value.",
+  "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_kappa_default_test_matches_irr"
  },
  {
   "functions": [

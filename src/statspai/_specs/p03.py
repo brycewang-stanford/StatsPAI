@@ -528,7 +528,8 @@ SPECS = [
                 "n_terms",
                 "int",
                 None,
-                "Categorical terms taken off the degrees of freedom",
+                "Categorical terms taken off the degrees of freedom; default "
+                "the number of variables in categorical, as R and Stata",
             ),
         ],
         returns="OrdinalGofResult",

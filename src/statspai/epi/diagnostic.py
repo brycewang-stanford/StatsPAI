@@ -678,7 +678,7 @@ def cohen_kappa(
     *,
     weights: str = "unweighted",
     alpha: float = 0.05,
-    test_se: str = "asymptotic",
+    test_se: str = "null",
 ) -> KappaResult:
     """Cohen's (1960) kappa for two raters.
 
@@ -691,12 +691,17 @@ def cohen_kappa(
         scale.  "unweighted" recovers the classic Cohen kappa.
     alpha : float, default 0.05
         One minus the level of the interval.
-    test_se : {"asymptotic", "null"}, default "asymptotic"
-        Standard error behind ``z`` and ``p_value``. ``"asymptotic"``: the
-        one reported as ``se``. ``"null"``: the standard error under the
-        hypothesis that kappa is zero, as Stata ``kap`` and R
-        ``irr::kappa2``. ``se`` and the interval do not change. The p-value
-        is two-sided; Stata prints the one-sided one.
+    test_se : {"null", "asymptotic"}, default "null"
+        Standard error behind ``z`` and ``p_value``. ``"null"``: the standard
+        error under the hypothesis that kappa is zero, as Stata ``kap`` and R
+        ``irr::kappa2``. ``"asymptotic"``: the one reported as ``se``, so
+        that ``z`` is ``kappa / se`` as R ``vcd::Kappa`` prints it. ``se``
+        and the interval are the same under both, so with ``"null"`` the test
+        and the interval can disagree near the margin. The p-value is
+        two-sided; Stata prints the one-sided one.
+
+        .. versionchanged:: 1.63.0
+            The default was ``"asymptotic"``.
 
     Examples
     --------

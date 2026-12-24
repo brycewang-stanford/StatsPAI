@@ -61029,9 +61029,10 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "base-R closed form (point estimate); R vcd::Kappa and confint (standard error, interval); Stata kap (z)",
+      "reference": "base-R closed form (point estimate); R vcd::Kappa and confint (standard error, interval); R irr::kappa2 (z, p-value); Stata kap (z)",
       "reference_versions": {
-        "R": "R version 4.5.2 (2025-10-31)"
+        "R": "R version 4.5.2 (2025-10-31)",
+        "irr": "0.85"
       },
       "sides": [
         "py",
@@ -61043,9 +61044,10 @@
       "tests": [
         "tests/reference_parity/test_parts_m1_misc_parity.py",
         "tests/reference_parity/test_epi_extra_parity.py",
-        "tests/reference_parity/_fixtures/epi_extra_R.json"
+        "tests/reference_parity/_fixtures/epi_extra_R.json",
+        "tests/reference_parity/_fixtures/kappa_null_R.json"
       ],
-      "tolerance": "kappa, agreements 1e-12 abs (observed ~1e-16); standard error, interval and null z 1e-11 relative"
+      "tolerance": "kappa, agreements 1e-12 abs (observed ~1e-16); standard error, interval and null z 1e-11 relative, p-value 1e-7"
     },
     "example": "k = sp.cohen_kappa(a, b)",
     "failure_modes": [
@@ -61115,11 +61117,11 @@
             "type": "string"
           },
           "test_se": {
-            "default": "asymptotic",
-            "description": "Standard error behind z and the p-value: 'null' is the one under kappa = 0 that Stata kap and R irr::kappa2 use",
+            "default": "null",
+            "description": "Standard error behind z and the p-value: 'null' is the one under kappa = 0 that Stata kap and R irr::kappa2 use, 'asymptotic' the one of the interval",
             "enum": [
-              "asymptotic",
-              "null"
+              "null",
+              "asymptotic"
             ],
             "type": "string"
           },
@@ -61145,7 +61147,7 @@
     "stability": "stable",
     "typical_n_min": 30,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs base-R closed form (point estimate); R vcd::Kappa and confint (standard error, interval); Stata kap (z) [R version 4.5.2 (2025-10-31)]; tolerance kappa, agreements 1e-12 abs (observed ~1e-16); standard error, interval and null z 1e-11 relative -- tests/reference_parity/test_parts_m1_misc_parity.py",
+      "Cross-language parity (bit-exact) vs base-R closed form (point estimate); R vcd::Kappa and confint (standard error, interval); R irr::kappa2 (z, p-value); Stata kap (z) [R version 4.5.2 (2025-10-31), irr 0.85]; tolerance kappa, agreements 1e-12 abs (observed ~1e-16); standard error, interval and null z 1e-11 relative, p-value 1e-7 -- tests/reference_parity/test_parts_m1_misc_parity.py",
       "tests/reference_parity/test_side_s3_tables_parity.py",
       "API/unit contract evidence: tests/test_epi_diagnostic.py"
     ],
@@ -115157,7 +115159,7 @@
             "type": "integer"
           },
           "n_terms": {
-            "description": "Categorical terms taken off the degrees of freedom",
+            "description": "Categorical terms taken off the degrees of freedom; default the number of variables in categorical, as R and Stata",
             "type": "integer"
           },
           "result": {
@@ -174998,11 +175000,11 @@
             "x-canonical": "seed"
           },
           "ties": {
-            "default": "first",
-            "description": "``\"first\"``: exactly ``k`` controls per treated unit, whichever of the tied ones comes out. ``\"all\"``: every control whose squared distance is within 1e-5 of the k-th smallest, weighted equally: the default of R ``Matching::Match`` (``ties = TRUE``). With discrete covariates the two can differ a lot.",
+            "default": "all",
+            "description": "``\"all\"``: every control whose squared distance is within 1e-5 of the k-th smallest, weighted equally: the default of R ``Matching::Match`` (``ties = TRUE``) and of ``sp.match``. ``\"first\"``: exactly ``k`` controls per treated unit, whichever of the tied ones comes out. With discrete covariates the two can differ a lot. The rule also applies inside the genetic search, so it can change the weights found. .. versionchanged:: 1.63.0 The default was ``\"first\"``.",
             "enum": [
-              "first",
-              "all"
+              "all",
+              "first"
             ],
             "type": "string"
           },
@@ -225670,7 +225672,7 @@
         "tests/reference_parity/test_scope_decomposition_parity.py",
         "tests/reference_parity/test_decomp_R_parity.py"
       ],
-      "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (quantile_convention='rifhdreg'), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature). The default quantile rule is no reference's"
+      "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (the default), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature)"
     },
     "example": "r = sp.rifreg(\n 'log_wage ~ education + experience',\n data=df, statistic='quantile', tau=0.5,\n)",
     "failure_modes": [
@@ -225735,8 +225737,8 @@
             "x-statspai-role": "formula"
           },
           "quantile_convention": {
-            "default": "statspai",
-            "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth, so name the program you are comparing with: ``\"rifhdreg\"`` for Stata ``rifhdreg``, ``\"rifreg\"`` for R ``rifreg``, ``\"dineq\"`` for R ``dineq::rif``. The default ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule. See :func:`rif_values`.",
+            "default": "rifhdreg",
+            "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth. The default ``\"rifhdreg\"`` is the rule of Stata ``rifhdreg``; ``\"rifreg\"`` is that of R ``rifreg`` and ``\"dineq\"`` that of R ``dineq::rif``. ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule; it is still the default of :func:`rif_values`, :func:`rif_decomposition` and :func:`ffl_decompose`, so name the convention when results are to be compared with theirs. The default was ``\"statspai\"``.",
             "enum": [
               "statspai",
               "dineq",
@@ -225771,7 +225773,7 @@
     "stability": "stable",
     "typical_n_min": 200,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs Stata rifhdreg; R rifreg::rifreg (variance, quantiles) and dineq::rif + lm [Stata 18 MP, ddecompose 1.0.0, dineq 0.1.0, rifhdreg 2.55, rifreg 1.1.0]; tolerance Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (quantile_convention='rifhdreg'), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature). The default quantile rule is no reference's -- tests/reference_parity/test_scope_decomposition_parity.py",
+      "Cross-language parity (bit-exact) vs Stata rifhdreg; R rifreg::rifreg (variance, quantiles) and dineq::rif + lm [Stata 18 MP, ddecompose 1.0.0, dineq 0.1.0, rifhdreg 2.55, rifreg 1.1.0]; tolerance Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (the default), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature) -- tests/reference_parity/test_scope_decomposition_parity.py",
       "tests/reference_parity/test_decomposition_family_parity.py",
       "tests/reference_parity/test_intervals_misc_parity.py"
     ],

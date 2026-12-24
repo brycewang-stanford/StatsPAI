@@ -163,13 +163,18 @@ def test_hosmer_table_and_degrees_of_freedom(data):
     )
 
 
-def test_pulkstenis_robinson_degrees_of_freedom_count_indicators(data):
+def test_pulkstenis_robinson_degrees_of_freedom_count_variables(data):
     fit = sp.ologit("y ~ x + C(f)", data)
     out = sp.ordinal_gof(
         fit, ["pulkstenis_chi2", "pulkstenis_deviance"], categorical="f", data=data
     )
-    # three patterns split in two, four categories, two indicators
-    assert [v["df"] for v in out.values()] == [(2 * 3 - 1) * 3 - 2 - 1] * 2
+    # three patterns split in two, four categories, one variable
+    assert [v["df"] for v in out.values()] == [(2 * 3 - 1) * 3 - 1 - 1] * 2
+    by_level = sp.ordinal_gof(
+        fit, "pulkstenis_chi2", categorical="f", data=data, n_terms=2
+    )["pulkstenis_chi2"]
+    assert by_level["df"] == (2 * 3 - 1) * 3 - 2 - 1
+    assert by_level["statistic"] == out["pulkstenis_chi2"]["statistic"]
     obs = out["pulkstenis_chi2"]["observed"]
     sizes = data["f"].value_counts()
     assert obs.iloc[0].sum() + obs.iloc[1].sum() == sizes["p"]

@@ -204,7 +204,7 @@ def rifreg(
     tau: float = 0.5,
     quantile_convention: Literal[
         "statspai", "dineq", "rifreg", "rifhdreg"
-    ] = "statspai",
+    ] = "rifhdreg",
 ) -> RIFResult:
     """RIF regression (Firpo, Fortin & Lemieux 2009).
 
@@ -219,11 +219,16 @@ def rifreg(
     quantile_convention : {"statspai", "dineq", "rifreg", "rifhdreg"}
         How the quantile, the density at the quantile and ties are treated
         (``statistic="quantile"`` and ``"iqr"`` only). The coefficients
-        depend on it through the bandwidth, so name the program you are
-        comparing with: ``"rifhdreg"`` for Stata ``rifhdreg``, ``"rifreg"``
-        for R ``rifreg``, ``"dineq"`` for R ``dineq::rif``. The default
+        depend on it through the bandwidth. The default ``"rifhdreg"`` is
+        the rule of Stata ``rifhdreg``; ``"rifreg"`` is that of R
+        ``rifreg`` and ``"dineq"`` that of R ``dineq::rif``.
         ``"statspai"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other
-        program's rule. See :func:`rif_values`.
+        program's rule; it is still the default of :func:`rif_values`,
+        :func:`rif_decomposition` and :func:`ffl_decompose`, so name the
+        convention when results are to be compared with theirs.
+
+    .. versionchanged:: 1.63.0
+        The default was ``"statspai"``.
 
     Examples
     --------

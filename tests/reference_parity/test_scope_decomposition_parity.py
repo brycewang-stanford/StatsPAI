@@ -17,7 +17,7 @@ below 1e-11).
 ``quantile_convention='rifhdreg'`` is Stata's quantile rule, read off
 ``rifvar`` output on data that separate the candidates
 (``_generate_rif_quantile_Stata.do``).
-``quantile_convention='statspai'``, the default of ``sp.rifreg``, is not a
+It is the default of ``sp.rifreg``. ``quantile_convention='statspai'`` is not a
 reference's rule: it interpolates the empirical distribution function and
 uses the 1.06 sd n^(-1/5) bandwidth. Stata and the two R packages use their
 own quantile and bandwidth. The last test records the distance and claims no
@@ -177,11 +177,11 @@ def test_rifreg_interquartile_range_equals_dineq():
 
 
 @pytest.mark.parametrize("q", [10, 25, 50, 90])
-def test_rifreg_default_quantile_rule_is_close_to_stata_not_equal(q):
+def test_rifreg_own_quantile_rule_is_close_to_stata_not_equal(q):
     """Screen only (largest gap observed 0.089 SE): near ``rifhdreg`` and never
-    within 1e-6, so the default must not be described as aligned."""
+    within 1e-6, so this rule must not be described as aligned."""
     s = STATA[f"rif.q{q}"].loc[["_cons"] + X]
-    m = _rif("y", "quantile", tau=q / 100)
+    m = _rif("y", "quantile", tau=q / 100, quantile_convention="statspai")
     gap = np.abs(m.params.to_numpy() - s.b.to_numpy()) / s.se.to_numpy()
     assert 1e-6 < gap.max() < 0.1
     close(m.std_errors, s.se, rtol=0.02)
@@ -196,14 +196,14 @@ _RQ = pd.read_csv(FIX / "rif_quantile_Stata.csv")
 @pytest.mark.parametrize("q", [10, 25, 50, 90])
 def test_rifreg_quantiles_equal_stata(q):
     s = STATA[f"rif.q{q}"].loc[["_cons"] + X]
-    m = _rif("y", "quantile", tau=q / 100, quantile_convention="rifhdreg")
+    m = _rif("y", "quantile", tau=q / 100)
     close(m.params, s.b)
     close(m.std_errors, s.se)
 
 
 def test_rifreg_interquartile_range_equals_stata():
     s = STATA["rif.iqr"].loc[["_cons"] + X]
-    m = _rif("y", "iqr", quantile_convention="rifhdreg")
+    m = _rif("y", "iqr")
     close(m.params, s.b)
     close(m.std_errors, s.se)
 

@@ -234,9 +234,9 @@
  "rifreg": {
   "kind": "convention",
   "worst": 1e-09,
-  "reason": "The quantile, the bandwidth of the density and the treatment of ties are each program's own choice; the default is no other program's. One argument reproduces each: 'rifhdreg' (Stata), 'rifreg' and 'dineq' (R). The other statistics need no switch.",
-  "evidence": "tests/reference_parity/test_scope_decomposition_parity.py::test_rifreg_quantiles_equal_stata",
-  "switch": "quantile_convention='rifhdreg'"
+  "reason": "The quantile, the bandwidth of the density and the treatment of ties are each program's own choice. The default is Stata rifhdreg's (test_rifreg_quantiles_equal_stata); R's are one argument away, 'rifreg' and 'dineq'. The other statistics need no switch.",
+  "evidence": "tests/reference_parity/test_scope_decomposition_parity.py::test_rifreg_quantiles_equal_r",
+  "switch": "quantile_convention='rifreg'"
  },
  "yun_nonlinear": {
   "kind": "within",

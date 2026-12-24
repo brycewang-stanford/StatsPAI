@@ -1430,7 +1430,7 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                 row(
                     _DEC,
                     _EST_SE,
-                    "the default quantile and bandwidth rule is no reference's: "
+                    "our own quantile and bandwidth rule is no reference's: "
                     "up to 0.09 standard errors from Stata rifhdreg",
                     kind="T4",
                     quantile_convention="statspai",

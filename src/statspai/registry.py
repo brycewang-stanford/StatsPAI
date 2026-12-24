@@ -24151,10 +24151,11 @@ def _build_registry() -> None:
                     "test_se",
                     "str",
                     False,
-                    "asymptotic",
+                    "null",
                     "Standard error behind z and the p-value: 'null' is the one "
-                    "under kappa = 0 that Stata kap and R irr::kappa2 use",
-                    ["asymptotic", "null"],
+                    "under kappa = 0 that Stata kap and R irr::kappa2 use, "
+                    "'asymptotic' the one of the interval",
+                    ["null", "asymptotic"],
                 ),
             ],
             returns="KappaResult",

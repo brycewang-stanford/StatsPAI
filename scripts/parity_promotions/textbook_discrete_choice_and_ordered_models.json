@@ -143,7 +143,7 @@
       "tests/reference_parity/test_ordinal_gof_parity.py",
       "tests/reference_parity/_fixtures/b7_ordinal_gof.csv"
     ],
-    "note": "After proportional-odds and cloglog fits of ordinal::clm. The Pulkstenis-Robinson degrees of freedom subtract the design columns of the categorical variables; R subtracts the number of variables, reproduced with n_terms. Stata ologitgof was not run."
+    "note": "After proportional-odds and cloglog fits of ordinal::clm. The Pulkstenis-Robinson degrees of freedom subtract the number of categorical variables, as R and Stata ologitgof do."
   },
   "power_logistic": {
     "status": "aligned",

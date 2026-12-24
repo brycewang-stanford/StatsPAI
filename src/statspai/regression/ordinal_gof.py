@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import warnings
 from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -111,12 +110,6 @@ def _tables(
     }
 
 
-def _n_terms(names: Sequence[str], variable: str) -> int:
-    """Design columns that belong to ``variable`` alone (its main effect)."""
-    token = re.compile(rf"(?<![\w.]){re.escape(variable)}(?![\w.])")
-    return sum(1 for n in names if ":" not in n and token.search(n)) or 1
-
-
 def ordinal_gof(
     result: Any,
     test: Union[str, Sequence[str]] = "all",
@@ -154,9 +147,12 @@ or list of them, default 'all'
     n_terms : int, optional
         Number ``k`` of categorical terms subtracted from the degrees of
         freedom of the Pulkstenis-Robinson tests. Default: the number of
-        design columns of the variables in ``categorical``. R subtracts the
-        number of variables, which is the same thing for 0/1 variables and
-        smaller for a factor with more than two levels.
+        variables in ``categorical``, as R ``generalhoslem`` and Stata
+        ``ologitgof``. To count the indicators of a factor instead, pass
+        their number; for 0/1 variables the two are the same.
+
+        .. versionchanged:: 1.63.0
+            The default was the number of design columns of these variables.
 
     Returns
     -------
@@ -342,11 +338,7 @@ def _pulkstenis(
     observed, expected = _counts(cell, y, P)
     _warn_sparse(expected, "Pulkstenis-Robinson")
     J = P.shape[1]
-    k = (
-        sum(_n_terms(state["names"], v) for v in cats)
-        if n_terms is None
-        else int(n_terms)
-    )
+    k = len(set(cats)) if n_terms is None else int(n_terms)
     df = (2 * n_patterns - 1) * (J - 1) - k - 1
     if df < 1:
         raise DataInsufficient(

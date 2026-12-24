@@ -54,7 +54,7 @@ def test_genmatch_pools_tied_controls_as_matching_does(lalonde, which):
     text = (FIX / "parts_c1_genmatch_R.json").read_text(encoding="utf-8")
     ref = json.loads(text)[which]
     kw = dict(k=ref["M"], weight_vector=ref["w"])
-    fit = sp.genmatch(lalonde, "re78", "treat", COV, ties="all", **kw)
+    fit = sp.genmatch(lalonde, "re78", "treat", COV, **kw)
     assert fit.att == pytest.approx(ref["est"], rel=1e-10)
     np.testing.assert_array_equal(fit.weights, ref["w"])
 
@@ -79,7 +79,7 @@ def test_genmatch_pools_tied_controls_as_matching_does(lalonde, which):
     assert se == pytest.approx(ref["se_standard"], rel=1e-10)
     # Taking one of the tied controls is another estimate here. Which one is
     # first depends on the last digit of the distances, so on the platform.
-    first = sp.genmatch(lalonde, "re78", "treat", COV, **kw)
+    first = sp.genmatch(lalonde, "re78", "treat", COV, ties="first", **kw)
     assert abs(first.att / fit.att - 1) > 0.01
 
 
@@ -88,8 +88,8 @@ def test_genmatch_tie_rules_agree_without_ties(lalonde):
     g = np.random.default_rng(0)
     d = lalonde.assign(u=g.normal(size=len(lalonde)), v=g.normal(size=len(lalonde)))
     kw = dict(k=2, population_size=6, generations=2, random_state=1)
-    a = sp.genmatch(d, "re78", "treat", ["u", "v"], **kw)
-    b = sp.genmatch(d, "re78", "treat", ["u", "v"], ties="all", weight_vector=a.weights)
+    a = sp.genmatch(d, "re78", "treat", ["u", "v"], ties="first", **kw)
+    b = sp.genmatch(d, "re78", "treat", ["u", "v"], k=2, weight_vector=a.weights)
     extra = len(b.detail["pairs"]) - 2 * a.n_treated
     assert extra <= 2  # squared distances closer than 1e-5 by chance
     if extra == 0:

@@ -205,8 +205,6 @@ def test_ordinal_gof_matches_ologitgof(ordinal, key, groups):
             categorical=["b", "c3"] if factor else "b",
             data=ordinal,
             groups=groups,
-            # the number of variables, as in R; our default is the 3 indicators
-            n_terms=2 if factor else None,
         )
     for test, names in TESTS.items():
         ours = [out[test][q] for q in ("statistic", "df", "pvalue")]

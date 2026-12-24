@@ -640,7 +640,7 @@
   "status": "compared",
   "reference": "ologitgof 1.0.0 (Stata Journal st0491) after ologit",
   "worst": 6.3e-14,
-  "compares": "ordinal Hosmer-Lemeshow, Lipsitz and both Pulkstenis-Robinson tests: statistic, df, p with 5, 7, 10 and 14 groups; n_terms=2 for a factor and a 0/1 variable (both R and Stata count variables). When n/groups is not whole Stata cuts at an order statistic and we, as R, interpolate (test_ologitgof_cuts_groups_at_an_order_statistic)",
+  "compares": "ordinal Hosmer-Lemeshow, Lipsitz and both Pulkstenis-Robinson tests: statistic, df, p with 5, 7, 10 and 14 groups; a factor and a 0/1 variable included (all three count variables). When n/groups is not whole Stata cuts at an order statistic and we, as R, interpolate (test_ologitgof_cuts_groups_at_an_order_statistic)",
   "evidence": "tests/reference_parity/test_side_s3_learners_parity.py::test_ordinal_gof_matches_ologitgof"
  },
  "orthog": {

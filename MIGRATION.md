@@ -5,6 +5,19 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.62.0 → next release: ⚠️ four defaults now follow Stata and R (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.rifreg` with `statistic="quantile"` or `"iqr"` | coefficients and standard errors: the quantile, bandwidth and tie rule of Stata `rifhdreg`. The old rule was no other program's | `quantile_convention="statspai"` |
+| `sp.ordinal_gof(categorical=)` with a factor of three or more levels | degrees of freedom and p-values of the two Pulkstenis-Robinson tests: the number of variables is subtracted, as R `generalhoslem` and Stata `ologitgof` do, not the number of indicators | `n_terms=` the number of indicators |
+| `sp.cohen_kappa` | `z` and `p_value`: the standard error under kappa = 0, as Stata `kap` and R `irr::kappa2`. Kappa, `se` and the interval are unchanged | `test_se="asymptotic"` |
+| `sp.genmatch`, `sp.match(method="genmatch")` | the effect, its standard error, the balance table and the weights found: tied controls are averaged, as R `Matching::Match` and `sp.match` do. Squared distances within 1e-5 count as tied, so continuous covariates can be affected slightly | `ties="first"` |
+
+`sp.rif_decomposition` and `sp.ffl_decompose` keep
+`quantile_convention="statspai"`. Pass `"rifhdreg"` to them when their results
+stand next to those of `sp.rifreg`.
+
 ## 1.61.0 → 1.62.0: ⚠️ every comparison looser than 1e-6 taken apart (2026-12-24)
 
 | Call | What changes | For the old numbers |

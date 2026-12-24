@@ -2878,22 +2878,23 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     "cohen_kappa": {
         "status": "bit-exact",
         "reference": "base-R closed form (point estimate); R vcd::Kappa and confint "
-        "(standard error, interval); Stata kap (z)",
-        "reference_versions": {"R": "R version 4.5.2 (2025-10-31)"},
+        "(standard error, interval); R irr::kappa2 (z, p-value); Stata kap (z)",
+        "reference_versions": {"R": "R version 4.5.2 (2025-10-31)", "irr": "0.85"},
         "tolerance": "kappa, agreements 1e-12 abs (observed ~1e-16); standard "
-        "error, interval and null z 1e-11 relative",
+        "error, interval and null z 1e-11 relative, p-value 1e-7",
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_parts_m1_misc_parity.py",
             "tests/reference_parity/test_epi_extra_parity.py",
             "tests/reference_parity/_fixtures/epi_extra_R.json",
+            "tests/reference_parity/_fixtures/kappa_null_R.json",
         ],
         "note": (
             "Frozen-R fixture: unweighted Cohen's kappa + observed/expected "
             "agreement match base R exactly. Unweighted, linear and quadratic "
             "kappa with the asymptotic standard error and interval match vcd. "
-            "z and p use that standard error by default; test_se='null' gives "
-            "the z of Stata kap and irr::kappa2. "
+            "z and p use the standard error under kappa = 0, as Stata kap and "
+            "irr::kappa2; test_se='asymptotic' gives the z of vcd. "
             "Regenerate via _generate_epi_extra_R.R."
         ),
     },
@@ -3670,7 +3671,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "dineq": "0.1.0",
             "ddecompose": "1.0.0",
         },
-        "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (quantile_convention='rifhdreg'), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature). The default quantile rule is no reference's",
+        "tolerance": "Coefficients and OLS standard errors at 1e-9: quantiles and interquartile range against Stata rifhdreg (the default), R rifreg ('rifreg') and dineq ('dineq'); the other statistics against rifhdreg; the Gini against rifreg with its integral exact (stock rifreg 6e-5, its quadrature)",
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_scope_decomposition_parity.py",
