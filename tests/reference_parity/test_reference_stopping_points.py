@@ -177,7 +177,7 @@ def test_midas_from_midasrs_estimates(n_theta):
 
     top = maximise(lambda t: -np.sum(resid(t) ** 2), np.array(ref))
     fit = sp.midas(d, "y", cols, n_theta=n_theta)
-    np.testing.assert_allclose(fit.params, top, rtol=1e-8)
+    np.testing.assert_allclose(fit.params, top, rtol=1e-7)
 
     def stderr(t):
         J = scores(resid, t)

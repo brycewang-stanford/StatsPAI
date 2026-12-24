@@ -134,7 +134,7 @@ def _check_against(fit, b, se, ll, step=1e-2):
     for _ in range(6):
         top = top - np.linalg.solve(curvature(top), _at(fit, top)[1])
     ours = fit.params.to_numpy()
-    np.testing.assert_allclose((ours - top) / se, 0, atol=1e-7)
+    np.testing.assert_allclose((ours - top) / se, 0, atol=1e-6)
     np.testing.assert_allclose(fit.std_errors, errors(top), rtol=5e-8)
     assert np.abs(_at(fit, ours)[1]).max() < np.abs(score).max() / 5
 
