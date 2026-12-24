@@ -49589,7 +49589,8 @@ def _param_description(name: str, typ: str, explicit: str = "") -> str:
 def _json_schema_type(type_name: str) -> str:
     """Map Python-ish annotation strings to JSON-schema primitive types."""
     t = (type_name or "").replace("typing.", "")
-    lower = t.lower()
+    # the choices of a Literal are not type names ('doubled', 'point')
+    lower = re.sub(r"literal\[[^\]]*\]", "literal", t.lower())
     unionish = "|" in lower or lower.startswith("union[")
     bool_pos = lower.find("bool")
     container_tokens = (

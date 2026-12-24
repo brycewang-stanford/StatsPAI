@@ -14186,6 +14186,9 @@
       "tolerance": "1e-12 relative on theta; exceedance and block counts equal"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_factor_heywood_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -15982,6 +15985,7 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/reference_parity/test_gaps_epi_parity.py",
+        "tests/reference_parity/test_gee_time_parity.py",
         "tests/reference_parity/test_glm_gee_b7_parity.py"
       ],
       "also_verified_by": [
@@ -33794,6 +33798,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_rdlocrand_extensions_parity.py",
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py",
         "tests/reference_parity/test_rdlocrand_v1_parity.py",
         "tests/test_book_rd_practical.py"
       ],
@@ -34033,6 +34038,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_rdlocrand_extensions_parity.py",
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py",
         "tests/reference_parity/test_rdlocrand_v1_parity.py",
         "tests/test_book_rd_practical.py",
         "tests/test_book_dec05r2_misc.py"

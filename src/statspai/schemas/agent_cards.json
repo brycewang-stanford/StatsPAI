@@ -18793,12 +18793,14 @@
         "heywood": "Any",
         "loadings": "Any",
         "loglik": "Any",
+        "lower": "Any",
         "lr_factors": "Any",
         "lr_independence": "Any",
         "method": "Any",
         "n_factors": "Any",
         "n_iter": "Any",
         "n_obs": "Any",
+        "n_starts": "Any",
         "rotation": "Any",
         "rotation_matrix": "Any",
         "uniqueness": "Any",
@@ -18814,6 +18816,11 @@
             "description": "The data",
             "type": "object",
             "x-statspai-role": "dataframe"
+          },
+          "lower": {
+            "default": 0.005,
+            "description": "Lower bound of the uniquenesses for ml (R factanal's default; 1e-6 comes close to Stata's unbounded fit)",
+            "type": "number"
           },
           "maxiter": {
             "default": 1000,
@@ -18840,10 +18847,8 @@
             "type": "integer"
           },
           "n_starts": {
-            "default": 1,
-            "description": "For ``'ml'``: the number of starting points for the search over the uniquenesses. The first is R ``factanal``'s; the others are drawn uniformly on (0, 1) (R's ``control = list(nstart = )``) and the fit with the smallest discrepancy is kept. The likelihood can have several local maxima, typically when a uniqueness reaches its lower bound of 0.005 (a Heywood case); a single start then warns.",
-            "type": "integer",
-            "x-statspai-source": "signature"
+            "description": "Starting points for ml (default: one, and 19 random ones more when a uniqueness ends at its lower bound)",
+            "type": "integer"
           },
           "order": {
             "default": "r",
@@ -18857,7 +18862,7 @@
           },
           "seed": {
             "default": 0,
-            "description": "Seed of the random starting points (``n_starts > 1``).",
+            "description": "Seed of the random starting points.",
             "type": "integer",
             "x-statspai-source": "signature"
           },
@@ -18883,7 +18888,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (aligned) vs Stata factor (pf, pcf, ipf, ml); R stats::factanal (ml) [R version 4.5.2 (2025-10-31), Stata 18.0 MP]; tolerance pf / pcf loadings, uniquenesses, eigenvalues 1e-12 absolute (observed 2e-15); ml loadings and uniquenesses 1e-7 absolute (observed 1e-8) with the discrepancy and LR statistic at 1e-9; ipf differs from Stata by 2e-4 (stopping rule) -- tests/reference_parity/test_pc_regression_multivariate_parity.py"
+      "Cross-language parity (aligned) vs Stata factor (pf, pcf, ipf, ml); R stats::factanal (ml) [R version 4.5.2 (2025-10-31), Stata 18.0 MP]; tolerance pf / pcf loadings, uniquenesses, eigenvalues 1e-12 absolute (observed 2e-15); ml loadings and uniquenesses 1e-7 absolute (observed 1e-8) with the discrepancy and LR statistic at 1e-9; ipf differs from Stata by 2e-4 (stopping rule) -- tests/reference_parity/test_pc_regression_multivariate_parity.py",
+      "tests/reference_parity/test_factor_heywood_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -46313,6 +46319,16 @@
             "type": "string",
             "x-statspai-role": "formula"
           },
+          "gaps": {
+            "default": "drop",
+            "description": "Clusters with a gap in time under an autoregressive corstr: 'drop' leaves them out (Stata xtgee), 'lag' uses the actual distances in time, 'position' takes the rows as consecutive (Stata's force)",
+            "enum": [
+              "drop",
+              "lag",
+              "position"
+            ],
+            "type": "string"
+          },
           "id": {
             "description": "Cluster identifier",
             "type": "string",
@@ -46352,7 +46368,7 @@
             "x-statspai-source": "signature"
           },
           "time": {
-            "description": "Orders observations within a cluster (ar1 / unstructured)",
+            "description": "Period of each observation: aligns clusters that start late or have gaps (ar1 / unstructured)",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -46385,6 +46401,7 @@
       "Cross-language parity (bit-exact) vs gee::gee (independence, exchangeable, AR-M); Stata 18 xtgee (independent, exchangeable, ar 1; with and without nmp) [R version 4.5.2 (2025-10-31), Stata 18, gee 4.13.30]; tolerance vs gee 1e-9 rel on coefficients, naive and robust SE, scale and alpha; vs xtgee 1e-6 rel (its convergence tolerance) -- tests/reference_parity/test_linear_model_extensions_parity.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_gaps_epi_parity.py",
+      "tests/reference_parity/test_gee_time_parity.py",
       "tests/reference_parity/test_glm_gee_b7_parity.py"
     ],
     "validation_status": "certified"
@@ -164433,6 +164450,15 @@
             "description": "Order of the polynomial in the score fitted on each side. The statistic is then the difference in fitted values at the cutoff (or at ``evall`` / ``evalr``).",
             "type": "integer"
           },
+          "pvalue": {
+            "default": "abs",
+            "description": "Two-sided randomization p-value. ``'abs'`` is the share of draws with ``|T| >= |T(obs)|``, as R ``rdlocrand``. ``'doubled'`` is twice the smaller of the two one-sided p-values, at most 1: what Stata's ``permute`` reports since the Stata 16 update of 28 April 2020, and therefore Stata's ``rdrandinf``. The two agree when the randomization distribution is symmetric about zero, as it is with equally many units on each side, and can be far apart when it is skewed. The rule applies to every statistic, ``'ksmirnov'`` included as in Stata (where the lower tail means \"less different than usual\", so ``'abs'`` is the usual test), and to the interval ``ci`` inverts. .. versionadded:: 1.63.0",
+            "enum": [
+              "abs",
+              "doubled"
+            ],
+            "type": "string"
+          },
           "seed": {
             "default": 42,
             "description": "Random seed for reproducibility.",
@@ -164479,6 +164505,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs rdlocrand::rdrandinf 2.0 (Cattaneo, Titiunik & Vazquez-Bare) [R version 4.5.2 (2025-10-31), rdlocrand 2.0]; tolerance observed statistic & asymptotic p-value 1e-8 rel (observed 2.3e-15) -- tests/reference_parity/test_rdlocrand_parity.py",
       "tests/reference_parity/test_rdlocrand_extensions_parity.py",
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py",
       "tests/reference_parity/test_rdlocrand_v1_parity.py",
       "tests/test_book_rd_practical.py"
     ],
@@ -164624,7 +164651,7 @@
           },
           "dropmissing": {
             "default": false,
-            "description": "Drop rows with a missing covariate before the windows are built.",
+            "description": "Drop rows with a missing covariate before the windows are built. By default the windows are built on every row with an observed score and incomplete rows are dropped inside each window.",
             "type": "boolean"
           },
           "kernel": {
@@ -164652,6 +164679,15 @@
             "description": "Polynomial order for the covariate adjustment model.",
             "type": "integer"
           },
+          "pvalue": {
+            "default": "abs",
+            "description": "Two-sided randomization p-value of the balance tests: ``'abs'`` as R ``rdlocrand``, ``'doubled'`` (twice the smaller one-sided p-value) as Stata's ``rdwinselect`` in Stata 16 and later; see :func:`rdrandinf`. Ignored with ``approx=True``. .. versionadded:: 1.63.0",
+            "enum": [
+              "abs",
+              "doubled"
+            ],
+            "type": "string"
+          },
           "seed": {
             "default": 42,
             "description": "Random seed.",
@@ -164664,7 +164700,7 @@
           },
           "vce": {
             "default": "hc3",
-            "description": "Variance of the large-sample balance tests when ``p > 0``; see :func:`rdrandinf`. Ignored when ``p = 0``. By default the windows are built on every row with an observed score and incomplete rows are dropped inside each window.",
+            "description": "Variance of the large-sample balance tests when ``p > 0``; see :func:`rdrandinf`. Ignored when ``p = 0``.",
             "enum": [
               "hc3",
               "hc2",
@@ -164712,9 +164748,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs rdlocrand::rdwinselect 2.0 (Cattaneo, Titiunik & Vazquez-Bare) [R version 4.5.2 (2025-10-31), rdlocrand 2.0]; tolerance window grid 1e-12 rel (observed 0); per-window counts Nl / Nr asserted as exact integer equality -- tests/reference_parity/test_rdlocrand_parity.py",
       "tests/reference_parity/test_rdlocrand_extensions_parity.py",
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py",
       "tests/reference_parity/test_rdlocrand_v1_parity.py",
-      "tests/test_book_rd_practical.py",
-      "tests/test_book_dec05r2_misc.py"
+      "tests/test_book_rd_practical.py"
     ],
     "validation_status": "certified"
   },
@@ -199016,10 +199052,7 @@
               "joint",
               "stata"
             ],
-            "type": [
-              "integer",
-              "string"
-            ]
+            "type": "string"
           },
           "tol": {
             "default": 1e-08,
@@ -236239,10 +236272,7 @@
               "exact",
               "rddinterf"
             ],
-            "type": [
-              "integer",
-              "string"
-            ]
+            "type": "string"
           },
           "contrasts": {
             "description": "``{name: [[d, g], [d', g']]}``: effective treatments to compare, the first placed right of the distance cutoff. E.g. under ``'one.treated'``, ``{'direct': [[1, 0], [0, 0]], 'spillover': [[0, 1], [0, 0]]}``. Without it only the two overall effects are estimated.",

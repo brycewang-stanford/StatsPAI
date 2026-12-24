@@ -23907,6 +23907,16 @@
           "type": "string",
           "x-statspai-role": "formula"
         },
+        "gaps": {
+          "default": "drop",
+          "description": "Clusters with a gap in time under an autoregressive corstr: 'drop' leaves them out (Stata xtgee), 'lag' uses the actual distances in time, 'position' takes the rows as consecutive (Stata's force)",
+          "enum": [
+            "drop",
+            "lag",
+            "position"
+          ],
+          "type": "string"
+        },
         "id": {
           "description": "Cluster identifier",
           "type": "string",
@@ -23946,7 +23956,7 @@
           "x-statspai-source": "signature"
         },
         "time": {
-          "description": "Orders observations within a cluster (ar1 / unstructured)",
+          "description": "Period of each observation: aligns clusters that start late or have gaps (ar1 / unstructured)",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -27523,10 +27533,7 @@
             "joint",
             "stata"
           ],
-          "type": [
-            "integer",
-            "string"
-          ]
+          "type": "string"
         },
         "tol": {
           "default": 1e-08,
@@ -49974,10 +49981,7 @@
             "exact",
             "rddinterf"
           ],
-          "type": [
-            "integer",
-            "string"
-          ]
+          "type": "string"
         },
         "contrasts": {
           "description": "``{name: [[d, g], [d', g']]}``: effective treatments to compare, the first placed right of the distance cutoff. E.g. under ``'one.treated'``, ``{'direct': [[1, 0], [0, 0]], 'spillover': [[0, 1], [0, 0]]}``. Without it only the two overall effects are estimated.",
@@ -52014,6 +52018,15 @@
           "description": "Order of the polynomial in the score fitted on each side. The statistic is then the difference in fitted values at the cutoff (or at ``evall`` / ``evalr``).",
           "type": "integer"
         },
+        "pvalue": {
+          "default": "abs",
+          "description": "Two-sided randomization p-value. ``'abs'`` is the share of draws with ``|T| >= |T(obs)|``, as R ``rdlocrand``. ``'doubled'`` is twice the smaller of the two one-sided p-values, at most 1: what Stata's ``permute`` reports since the Stata 16 update of 28 April 2020, and therefore Stata's ``rdrandinf``. The two agree when the randomization distribution is symmetric about zero, as it is with equally many units on each side, and can be far apart when it is skewed. The rule applies to every statistic, ``'ksmirnov'`` included as in Stata (where the lower tail means \"less different than usual\", so ``'abs'`` is the usual test), and to the interval ``ci`` inverts. .. versionadded:: 1.63.0",
+          "enum": [
+            "abs",
+            "doubled"
+          ],
+          "type": "string"
+        },
         "seed": {
           "default": 42,
           "description": "Random seed for reproducibility.",
@@ -52430,7 +52443,7 @@
         },
         "dropmissing": {
           "default": false,
-          "description": "Drop rows with a missing covariate before the windows are built.",
+          "description": "Drop rows with a missing covariate before the windows are built. By default the windows are built on every row with an observed score and incomplete rows are dropped inside each window.",
           "type": "boolean"
         },
         "kernel": {
@@ -52458,6 +52471,15 @@
           "description": "Polynomial order for the covariate adjustment model.",
           "type": "integer"
         },
+        "pvalue": {
+          "default": "abs",
+          "description": "Two-sided randomization p-value of the balance tests: ``'abs'`` as R ``rdlocrand``, ``'doubled'`` (twice the smaller one-sided p-value) as Stata's ``rdwinselect`` in Stata 16 and later; see :func:`rdrandinf`. Ignored with ``approx=True``. .. versionadded:: 1.63.0",
+          "enum": [
+            "abs",
+            "doubled"
+          ],
+          "type": "string"
+        },
         "seed": {
           "default": 42,
           "description": "Random seed.",
@@ -52470,7 +52492,7 @@
         },
         "vce": {
           "default": "hc3",
-          "description": "Variance of the large-sample balance tests when ``p > 0``; see :func:`rdrandinf`. Ignored when ``p = 0``. By default the windows are built on every row with an observed score and incomplete rows are dropped inside each window.",
+          "description": "Variance of the large-sample balance tests when ``p > 0``; see :func:`rdrandinf`. Ignored when ``p = 0``.",
           "enum": [
             "hc3",
             "hc2",

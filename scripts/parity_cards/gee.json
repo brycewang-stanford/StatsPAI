@@ -399,7 +399,7 @@
       "tests/reference_parity/_fixtures/_generate_gee_time_Stata.do": "3abc88fe21a6c69be524264a45182abd4c625fb184fe597a308c7e69d0135ef3",
       "tests/reference_parity/_fixtures/gee_time_R.json": "e6f6c767cd127ca980e063c7eda9d5dcc6c92ae9de89ad6cbec6d7b619931f3d",
       "tests/reference_parity/_fixtures/gee_time_Stata.csv": "690bfc4711a01e537f20b071c7d58395e20803a0746b4e9bb193a269326a13ae",
-      "tests/reference_parity/test_gee_time_parity.py": "6f03a148ea68b96bb845f7b7d54e07a9051d078f3df6fbe020299f6db6d31b32"
+      "tests/reference_parity/test_gee_time_parity.py": "b69711c59b883613850dfcba74286e0667e5f2da4963825da4d3283d8d2d3b4a"
     }
   }
 }
