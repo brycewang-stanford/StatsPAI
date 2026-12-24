@@ -254,12 +254,29 @@ def biprobit(
 
     ll = float(-neg_ll(theta_hat))
 
+    from ._separation import check_binary_separation
+
+    # whatever rho is, a row's probability rises to that of the other
+    # equation alone as one index goes to infinity
+    separation, separated_terms = None, []
+    for X, outcome, b, labels in (
+        (X1, y1_data, beta1, names[:k1]),
+        (X2, y2_data, beta2, names[k1 : k1 + k2]),
+    ):
+        verdict, terms = check_binary_separation(
+            "biprobit", labels, X, outcome, stats.norm.cdf(X @ b)
+        )
+        separation = separation or verdict
+        separated_terms += terms
+
     fit = EconometricResults(
         params=params,
         std_errors=std_errors,
         model_info={
             "alpha": alpha,
             "model_type": "Bivariate Probit",
+            "separation": separation,
+            "separated_terms": separated_terms,
             "robust": robust,
             "cluster": cluster,
             "omitted": omitted,

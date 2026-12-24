@@ -1,0 +1,214 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "rdlocrand::rdrandinf (pvalue='abs')",
+      "version": "rdlocrand 3.0.1",
+      "evidence": [
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdrandinf"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rdlocrand_abs_R.json",
+        "tests/reference_parity/_fixtures/rdlocrand_abs_draws.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rdlocrand_abs_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "rdrandinf (pvalue='doubled')",
+      "version": "rdlocrand 3.0, Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_statistics",
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_null_effect_and_fuzzy_design",
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_interval_inverts_the_same_test"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rdlocrand_doubled_Stata.csv",
+        "tests/reference_parity/_fixtures/rdlocrand_doubled_draws.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rdlocrand_doubled_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "none: the option does not change the estimate",
+    "std_error": "none: randomization inference has no standard error",
+    "interval": "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_interval_inverts_the_same_test",
+    "p_value": "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_statistics"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdrandinf[diffmeans]": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdrandinf[ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdrandinf[ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_interval_inverts_the_same_test": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_null_effect_and_fuzzy_design": {
+        "n": 2,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_statistics[diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_statistics[ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_statistics[ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "n_perms": "500",
+        "ci": "<ndarray>",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "n_perms": "500",
+        "fuzzy": "'rx'",
+        "ci": "False",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "n_perms": "500",
+        "nulltau": "0.4",
+        "ci": "False",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "n_perms": "500",
+        "nulltau": "0.4",
+        "ci": "False",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "ci": "False",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "ci": "False",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "ci": "False",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "ci": "False",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "ci": "False",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0",
+        "wl": "-1.2",
+        "wr": "1.2",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "ci": "False",
+        "pvalue": "'doubled'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_rdlocrand_abs_R.R": "4ac60049d50cce8cfd2fab9d8f87bb9399a3f2e1e2e58d5852aa63cc30adf66a",
+      "tests/reference_parity/_fixtures/_generate_rdlocrand_doubled_Stata.do": "9ae54f462aa7e6d17de15403e7438485aeee30a9506703f7b9cee827bb316b79",
+      "tests/reference_parity/_fixtures/rdlocrand_abs_R.json": "f42f8a164dec4eff35b3f0f11f4bfe9ac1ae9b5f1f9291165526a3e7a3b70cb5",
+      "tests/reference_parity/_fixtures/rdlocrand_abs_draws.csv": "d58d93421bb64527c5c0c63dd4d544d9234e5ccdf651251813b099145e5bd0fe",
+      "tests/reference_parity/_fixtures/rdlocrand_doubled_Stata.csv": "1fa44467759ac8bbb02eb7748f9cf2b18ccd40ac64cce9fa9acf1409852f21ca",
+      "tests/reference_parity/_fixtures/rdlocrand_doubled_draws.csv": "7d2c52f1105b77e86fe3fd5f6116d32510b5c32b7b6b0093f5a822baedfa9244",
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py": "69087eac4c174a2a1ac0a0e2a660a83c6086ce5ad69e1465d0cfe2db477ff14b"
+    }
+  }
+}

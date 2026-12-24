@@ -21,6 +21,57 @@ available (`MIGRATION.md`).
 - `sp.genmatch` averages tied controls, as R `Matching::Match` and `sp.match`
   (`ties="all"`; it was `"first"`).
 
+### ⚠️ Correctness fixes
+
+- `sp.gee` with `corstr="unstructured"` or `"ar1"`, `"ar2"`, ... aligned the
+  clusters by the order of their rows. `time=` only sorted them, so the first
+  row of a unit that enters in period 3 was taken as period 1 and mixed with
+  the first period of the others. On panels with late entry or gaps the
+  working correlation, the coefficients and their standard errors change; on
+  balanced panels nothing does. The rows are now placed by `time=`. For
+  `"unstructured"` the matrix has one row per distinct time
+  (`model_info["time_positions"]`). For the autoregressive structures, clusters
+  with a gap are left out with a warning, as in Stata `xtgee`. The new argument
+  `gaps=` chooses: `"drop"` (the default), `"lag"` (keep them and use the actual
+  distance in time) or `"position"` (Stata's `force`, the old rule). Two rows of
+  a cluster with the same time are refused. Without `time=` and with clusters of
+  different sizes, a warning says what is assumed. Two periods never observed in
+  the same cluster have a NaN correlation, not zero. Checked against Stata 18
+  `xtgee` and R `gee` / `geepack`.
+- `sp.factor(method="ml")` could stop at an inferior local maximum when a
+  uniqueness ends at its lower bound (a Heywood case). It now tries 19 more
+  random starts in that case only and keeps the best; `n_starts` on the result
+  says how many were used. Other fits are unchanged. `n_starts=1` is R
+  `factanal`'s default.
+
+### Added
+
+- `sp.factor(lower=)`: the lower bound of the uniquenesses under
+  `method="ml"`, 0.005 by default as in R `factanal`. A small value such as
+  `1e-6` gives Stata's `factor, ml` in a Heywood case.
+- `sp.rdrandinf` and `sp.rdwinselect`: `pvalue="doubled"` is twice the smaller
+  one-sided p-value, which Stata's `permute`, `rdrandinf` and `rdwinselect` have
+  reported since the Stata 16 update of 28 April 2020. The default `"abs"`
+  is R's rule and is unchanged. The interval inverts the same test.
+  `sp.from_stata` writes `pvalue="doubled"`.
+- `sp.clogit`, `sp.mlogit`, `sp.ologit`, `sp.oprobit`, `sp.panel_logit`,
+  `sp.panel_probit`, `sp.melogit`, `sp.meprobit`, `sp.biprobit` and binomial
+  `sp.gee` warn when a regressor perfectly predicts an outcome, and name it.
+  They returned a coefficient of 20 or more with a huge standard error and said
+  nothing. `model_info["separation"]` is `"complete"`, `"quasi-complete"`,
+  `"suspected"` or `None`, and `["separated_terms"]` lists the coefficients
+  without a finite estimate. The numbers are unchanged.
+
+### Fixed
+
+- `sp.dml`, `sp.dml_model_averaging`, `sp.bayes_dml`, `sp.tmle`,
+  `sp.super_learner`, `sp.shrinkage`, `sp.svm`, `sp.lasso_iv`,
+  `sp.residual_balance`, `sp.qte_hd_panel` and `sp.ivdml` advanced NumPy's global
+  random stream, so later `np.random` draws in your script depended on whether
+  they had been called. They leave it alone. Their results are the same to the
+  last digit. A learner you pass in yourself still draws from the global stream
+  when its `random_state` is `None`, as in scikit-learn.
+
 ## [1.62.0] — 2026-12-24
 
 Of 1,355 estimators, 1,210 have been compared with R or Stata. Every

@@ -1,0 +1,437 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "rdlocrand::rdwinselect (pvalue='abs')",
+      "version": "rdlocrand 3.0.1",
+      "evidence": [
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rdlocrand_abs_R.json",
+        "tests/reference_parity/_fixtures/rdlocrand_abs_draws.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rdlocrand_abs_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "rdwinselect (pvalue='doubled')",
+      "version": "rdlocrand 3.0, Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rdlocrand_doubled_Stata.csv",
+        "tests/reference_parity/_fixtures/rdlocrand_doubled_draws.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rdlocrand_doubled_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "none: the option does not change the estimate",
+    "std_error": "none: randomization inference has no standard error",
+    "interval": "none: rdwinselect reports no interval",
+    "p_value": "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[12-diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[12-hotelling]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[12-ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[12-ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[6-diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[6-hotelling]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[6-ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[6-ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[9-diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[9-hotelling]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[9-ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_abs_is_r_rdwinselect[9-ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[12-diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[12-hotelling]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[12-ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[12-ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[6-diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[6-hotelling]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[6-ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[6-ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[9-diffmeans]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[9-hotelling]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[9-ksmirnov]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py::test_window_selection[9-ranksum]": {
+        "n": 1,
+        "worst": 0.0,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'hotelling'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'hotelling'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.6",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'hotelling'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'hotelling'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "0.9",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'diffmeans'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'hotelling'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'hotelling'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ksmirnov'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "pvalue": "'abs'"
+      },
+      {
+        "data": "<DataFrame>",
+        "x": "'x'",
+        "covs": "<list>",
+        "wmin": "1.2",
+        "wstep": "0.3",
+        "nwindows": "1",
+        "statistic": "'ranksum'",
+        "n_perms": "500",
+        "pvalue": "'doubled'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_rdlocrand_abs_R.R": "4ac60049d50cce8cfd2fab9d8f87bb9399a3f2e1e2e58d5852aa63cc30adf66a",
+      "tests/reference_parity/_fixtures/_generate_rdlocrand_doubled_Stata.do": "9ae54f462aa7e6d17de15403e7438485aeee30a9506703f7b9cee827bb316b79",
+      "tests/reference_parity/_fixtures/rdlocrand_abs_R.json": "f42f8a164dec4eff35b3f0f11f4bfe9ac1ae9b5f1f9291165526a3e7a3b70cb5",
+      "tests/reference_parity/_fixtures/rdlocrand_abs_draws.csv": "d58d93421bb64527c5c0c63dd4d544d9234e5ccdf651251813b099145e5bd0fe",
+      "tests/reference_parity/_fixtures/rdlocrand_doubled_Stata.csv": "1fa44467759ac8bbb02eb7748f9cf2b18ccd40ac64cce9fa9acf1409852f21ca",
+      "tests/reference_parity/_fixtures/rdlocrand_doubled_draws.csv": "7d2c52f1105b77e86fe3fd5f6116d32510b5c32b7b6b0093f5a822baedfa9244",
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py": "69087eac4c174a2a1ac0a0e2a660a83c6086ce5ad69e1465d0cfe2db477ff14b"
+    }
+  }
+}

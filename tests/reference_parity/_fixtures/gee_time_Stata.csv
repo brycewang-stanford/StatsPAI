@@ -1,0 +1,609 @@
+case,name,b,se
+late_uns_robust,x, .5878727880098905123, .0326987442330811326
+late_uns_robust,_cons, .9988045354372365736, .0379275205176269684
+late_uns_robust,N,                  539,                  120
+late_uns_robust,R_2_1, .4715805974838420123,.
+late_uns_robust,R_3_1, .3775625898080299803,.
+late_uns_robust,R_3_2, .2336355929911891338,.
+late_uns_robust,R_4_1, .0571424034351132246,.
+late_uns_robust,R_4_2, .0299443741633588292,.
+late_uns_robust,R_4_3,-.1912274019301991035,.
+late_uns_robust,R_5_1, -.179676874146324661,.
+late_uns_robust,R_5_2,-.1911295777305112298,.
+late_uns_robust,R_5_3,-.1885840451508302706,.
+late_uns_robust,R_5_4,-.0630926224817061759,.
+late_uns_robust,R_6_1,-.0666567684631922536,.
+late_uns_robust,R_6_2,  .122506634876629189,.
+late_uns_robust,R_6_3, .0638592743157149617,.
+late_uns_robust,R_6_4, .0953336518842934355,.
+late_uns_robust,R_6_5,-.0336717295736412015,.
+late_uns_poisson_robust,x, .4075152163683908313, .0455486697385802594
+late_uns_poisson_robust,_cons, .1797501408343709639, .0604451558762462704
+late_uns_poisson_robust,N,                  539,                  120
+late_uns_poisson_robust,R_2_1, .2782542069621907199,.
+late_uns_poisson_robust,R_3_1, .3438896115284150734,.
+late_uns_poisson_robust,R_3_2, .3366770186784879826,.
+late_uns_poisson_robust,R_4_1,-.1109780296430730451,.
+late_uns_poisson_robust,R_4_2, .1566678511583727007,.
+late_uns_poisson_robust,R_4_3, .3128790915702202025,.
+late_uns_poisson_robust,R_5_1, .1777285753685872993,.
+late_uns_poisson_robust,R_5_2, .1763879452749315402,.
+late_uns_poisson_robust,R_5_3, .2996030133051492128,.
+late_uns_poisson_robust,R_5_4, .1752151832395883735,.
+late_uns_poisson_robust,R_6_1, .1606429356455519597,.
+late_uns_poisson_robust,R_6_2, .1778719456209532923,.
+late_uns_poisson_robust,R_6_3, .2439316143590019859,.
+late_uns_poisson_robust,R_6_4, .1754386003543783601,.
+late_uns_poisson_robust,R_6_5, .2324245766144251157,.
+late_ar1_robust,x,  .549806874520694655, .0400450567067361929
+late_ar1_robust,_cons, 1.027650300665631011, .0461613635485737112
+late_ar1_robust,N,                  432,                   91
+late_ar1_robust,R_2_1, .0682467439823428307,.
+late_ar1_robust,R_3_1,  .004657618064191447,.
+late_ar1_robust,R_3_2, .0682467439823428307,.
+late_ar1_robust,R_4_1, .0003178672675944089,.
+late_ar1_robust,R_4_2,  .004657618064191447,.
+late_ar1_robust,R_4_3, .0682467439823428307,.
+late_ar1_robust,R_5_1, .0000216934060318825,.
+late_ar1_robust,R_5_2, .0003178672675944089,.
+late_ar1_robust,R_5_3,  .004657618064191447,.
+late_ar1_robust,R_5_4, .0682467439823428307,.
+late_ar1_robust,R_6_1, 1.48050432756290e-06,.
+late_ar1_robust,R_6_2, .0000216934060318825,.
+late_ar1_robust,R_6_3, .0003178672675944089,.
+late_ar1_robust,R_6_4,  .004657618064191447,.
+late_ar1_robust,R_6_5, .0682467439823428307,.
+late_ar2_robust,x,  .553199012127532419, .0407657319548664632
+late_ar2_robust,_cons, 1.032724451247759356, .0472468844281770384
+late_ar2_robust,N,                  420,                   85
+late_ar2_robust,R_2_1, .0687238006850672267,.
+late_ar2_robust,R_3_1, .0890213963597537156,.
+late_ar2_robust,R_3_2, .0687238006850672267,.
+late_ar2_robust,R_4_1, .0114205132261406654,.
+late_ar2_robust,R_4_2, .0890213963597537156,.
+late_ar2_robust,R_4_3, .0687238006850672267,.
+late_ar2_robust,R_5_1, .0082583600024611677,.
+late_ar2_robust,R_5_2, .0114205132261406654,.
+late_ar2_robust,R_5_3, .0890213963597537156,.
+late_ar2_robust,R_5_4, .0687238006850672267,.
+late_ar2_robust,R_6_1, .0014867755404959775,.
+late_ar2_robust,R_6_2, .0082583600024611677,.
+late_ar2_robust,R_6_3, .0114205132261406654,.
+late_ar2_robust,R_6_4, .0890213963597537156,.
+late_ar2_robust,R_6_5, .0687238006850672267,.
+late_ar1_force_robust,x, .5644140653099188887, .0361578840011442665
+late_ar1_force_robust,_cons, 1.006032342865061713, .0408451132996365887
+late_ar1_force_robust,N,                  534,                  115
+late_ar1_force_robust,R_2_1, .0419633774219515879,.
+late_ar1_force_robust,R_3_1, .0017609250446571562,.
+late_ar1_force_robust,R_3_2, .0419633774219515879,.
+late_ar1_force_robust,R_4_1, .0000738943622607152,.
+late_ar1_force_robust,R_4_2, .0017609250446571562,.
+late_ar1_force_robust,R_4_3, .0419633774219515879,.
+late_ar1_force_robust,R_5_1, 3.10085701290081e-06,.
+late_ar1_force_robust,R_5_2, .0000738943622607152,.
+late_ar1_force_robust,R_5_3, .0017609250446571562,.
+late_ar1_force_robust,R_5_4, .0419633774219515879,.
+late_ar1_force_robust,R_6_1, 1.30122433163862e-07,.
+late_ar1_force_robust,R_6_2, 3.10085701290081e-06,.
+late_ar1_force_robust,R_6_3, .0000738943622607152,.
+late_ar1_force_robust,R_6_4, .0017609250446571562,.
+late_ar1_force_robust,R_6_5, .0419633774219515879,.
+late_ar2_force_robust,x, .5669899120418916416, .0366276146368489167
+late_ar2_force_robust,_cons, 1.008928285912023881, .0416256396473206891
+late_ar2_force_robust,N,                  522,                  109
+late_ar2_force_robust,R_2_1,  .042232298554488755,.
+late_ar2_force_robust,R_3_1, .0468664574994196934,.
+late_ar2_force_robust,R_3_2,  .042232298554488755,.
+late_ar2_force_robust,R_4_1, .0037972431938198235,.
+late_ar2_force_robust,R_4_2, .0468664574994196934,.
+late_ar2_force_robust,R_4_3,  .042232298554488755,.
+late_ar2_force_robust,R_5_1,  .002269774171490263,.
+late_ar2_force_robust,R_5_2, .0037972431938198235,.
+late_ar2_force_robust,R_5_3, .0468664574994196934,.
+late_ar2_force_robust,R_5_4,  .042232298554488755,.
+late_ar2_force_robust,R_6_1, .0002630250876952872,.
+late_ar2_force_robust,R_6_2,  .002269774171490263,.
+late_ar2_force_robust,R_6_3, .0037972431938198235,.
+late_ar2_force_robust,R_6_4, .0468664574994196934,.
+late_ar2_force_robust,R_6_5,  .042232298554488755,.
+late_uns_conventional,x, .5878727880098905123, .0379030786827909277
+late_uns_conventional,_cons, .9988045354372365736, .0382025393857049408
+late_uns_conventional,N,                  539,                  120
+late_uns_conventional,R_2_1, .4715805974838420123,.
+late_uns_conventional,R_3_1, .3775625898080299803,.
+late_uns_conventional,R_3_2, .2336355929911891338,.
+late_uns_conventional,R_4_1, .0571424034351132246,.
+late_uns_conventional,R_4_2, .0299443741633588292,.
+late_uns_conventional,R_4_3,-.1912274019301991035,.
+late_uns_conventional,R_5_1, -.179676874146324661,.
+late_uns_conventional,R_5_2,-.1911295777305112298,.
+late_uns_conventional,R_5_3,-.1885840451508302706,.
+late_uns_conventional,R_5_4,-.0630926224817061759,.
+late_uns_conventional,R_6_1,-.0666567684631922536,.
+late_uns_conventional,R_6_2,  .122506634876629189,.
+late_uns_conventional,R_6_3, .0638592743157149617,.
+late_uns_conventional,R_6_4, .0953336518842934355,.
+late_uns_conventional,R_6_5,-.0336717295736412015,.
+late_uns_poisson_conventional,x, .4075152163683908313, .0369606890032192978
+late_uns_poisson_conventional,_cons, .1797501408343709639, .0527436744535836749
+late_uns_poisson_conventional,N,                  539,                  120
+late_uns_poisson_conventional,R_2_1, .2782542069621907199,.
+late_uns_poisson_conventional,R_3_1, .3438896115284150734,.
+late_uns_poisson_conventional,R_3_2, .3366770186784879826,.
+late_uns_poisson_conventional,R_4_1,-.1109780296430730451,.
+late_uns_poisson_conventional,R_4_2, .1566678511583727007,.
+late_uns_poisson_conventional,R_4_3, .3128790915702202025,.
+late_uns_poisson_conventional,R_5_1, .1777285753685872993,.
+late_uns_poisson_conventional,R_5_2, .1763879452749315402,.
+late_uns_poisson_conventional,R_5_3, .2996030133051492128,.
+late_uns_poisson_conventional,R_5_4, .1752151832395883735,.
+late_uns_poisson_conventional,R_6_1, .1606429356455519597,.
+late_uns_poisson_conventional,R_6_2, .1778719456209532923,.
+late_uns_poisson_conventional,R_6_3, .2439316143590019859,.
+late_uns_poisson_conventional,R_6_4, .1754386003543783601,.
+late_uns_poisson_conventional,R_6_5, .2324245766144251157,.
+late_ar1_conventional,x,  .549806874520694655, .0439434357449504237
+late_ar1_conventional,_cons, 1.027650300665631011, .0454072826198428439
+late_ar1_conventional,N,                  432,                   91
+late_ar1_conventional,R_2_1, .0682467439823428307,.
+late_ar1_conventional,R_3_1,  .004657618064191447,.
+late_ar1_conventional,R_3_2, .0682467439823428307,.
+late_ar1_conventional,R_4_1, .0003178672675944089,.
+late_ar1_conventional,R_4_2,  .004657618064191447,.
+late_ar1_conventional,R_4_3, .0682467439823428307,.
+late_ar1_conventional,R_5_1, .0000216934060318825,.
+late_ar1_conventional,R_5_2, .0003178672675944089,.
+late_ar1_conventional,R_5_3,  .004657618064191447,.
+late_ar1_conventional,R_5_4, .0682467439823428307,.
+late_ar1_conventional,R_6_1, 1.48050432756290e-06,.
+late_ar1_conventional,R_6_2, .0000216934060318825,.
+late_ar1_conventional,R_6_3, .0003178672675944089,.
+late_ar1_conventional,R_6_4,  .004657618064191447,.
+late_ar1_conventional,R_6_5, .0682467439823428307,.
+late_ar2_conventional,x,  .553199012127532419, .0444913111254459162
+late_ar2_conventional,_cons, 1.032724451247759356, .0487581232228022424
+late_ar2_conventional,N,                  420,                   85
+late_ar2_conventional,R_2_1, .0687238006850672267,.
+late_ar2_conventional,R_3_1, .0890213963597537156,.
+late_ar2_conventional,R_3_2, .0687238006850672267,.
+late_ar2_conventional,R_4_1, .0114205132261406654,.
+late_ar2_conventional,R_4_2, .0890213963597537156,.
+late_ar2_conventional,R_4_3, .0687238006850672267,.
+late_ar2_conventional,R_5_1, .0082583600024611677,.
+late_ar2_conventional,R_5_2, .0114205132261406654,.
+late_ar2_conventional,R_5_3, .0890213963597537156,.
+late_ar2_conventional,R_5_4, .0687238006850672267,.
+late_ar2_conventional,R_6_1, .0014867755404959775,.
+late_ar2_conventional,R_6_2, .0082583600024611677,.
+late_ar2_conventional,R_6_3, .0114205132261406654,.
+late_ar2_conventional,R_6_4, .0890213963597537156,.
+late_ar2_conventional,R_6_5, .0687238006850672267,.
+late_ar1_force_conventional,x, .5644140653099188887, .0406476713297118514
+late_ar1_force_conventional,_cons, 1.006032342865061713, .0405108379669483487
+late_ar1_force_conventional,N,                  534,                  115
+late_ar1_force_conventional,R_2_1, .0419633774219515879,.
+late_ar1_force_conventional,R_3_1, .0017609250446571562,.
+late_ar1_force_conventional,R_3_2, .0419633774219515879,.
+late_ar1_force_conventional,R_4_1, .0000738943622607152,.
+late_ar1_force_conventional,R_4_2, .0017609250446571562,.
+late_ar1_force_conventional,R_4_3, .0419633774219515879,.
+late_ar1_force_conventional,R_5_1, 3.10085701290081e-06,.
+late_ar1_force_conventional,R_5_2, .0000738943622607152,.
+late_ar1_force_conventional,R_5_3, .0017609250446571562,.
+late_ar1_force_conventional,R_5_4, .0419633774219515879,.
+late_ar1_force_conventional,R_6_1, 1.30122433163862e-07,.
+late_ar1_force_conventional,R_6_2, 3.10085701290081e-06,.
+late_ar1_force_conventional,R_6_3, .0000738943622607152,.
+late_ar1_force_conventional,R_6_4, .0017609250446571562,.
+late_ar1_force_conventional,R_6_5, .0419633774219515879,.
+late_ar2_force_conventional,x, .5669899120418916416, .0412361195129470476
+late_ar2_force_conventional,_cons, 1.008928285912023881, .0423550879298642616
+late_ar2_force_conventional,N,                  522,                  109
+late_ar2_force_conventional,R_2_1,  .042232298554488755,.
+late_ar2_force_conventional,R_3_1, .0468664574994196934,.
+late_ar2_force_conventional,R_3_2,  .042232298554488755,.
+late_ar2_force_conventional,R_4_1, .0037972431938198235,.
+late_ar2_force_conventional,R_4_2, .0468664574994196934,.
+late_ar2_force_conventional,R_4_3,  .042232298554488755,.
+late_ar2_force_conventional,R_5_1,  .002269774171490263,.
+late_ar2_force_conventional,R_5_2, .0037972431938198235,.
+late_ar2_force_conventional,R_5_3, .0468664574994196934,.
+late_ar2_force_conventional,R_5_4,  .042232298554488755,.
+late_ar2_force_conventional,R_6_1, .0002630250876952872,.
+late_ar2_force_conventional,R_6_2,  .002269774171490263,.
+late_ar2_force_conventional,R_6_3, .0037972431938198235,.
+late_ar2_force_conventional,R_6_4, .0468664574994196934,.
+late_ar2_force_conventional,R_6_5,  .042232298554488755,.
+biennial_uns_robust,x, .6108450296547716096, .0290811986696846263
+biennial_uns_robust,_cons,  .989461361646182036,  .034327871786687135
+biennial_uns_robust,N,                  640,                  120
+biennial_uns_robust,R_2_1, .4850016175485580283,.
+biennial_uns_robust,R_3_1, .2884409925368374705,.
+biennial_uns_robust,R_3_2, .2539727561265098799,.
+biennial_uns_robust,R_4_1, .0647214785884137611,.
+biennial_uns_robust,R_4_2,-.0208190326700443025,.
+biennial_uns_robust,R_4_3,-.2097400500290101666,.
+biennial_uns_robust,R_5_1,-.1778092718280968876,.
+biennial_uns_robust,R_5_2,-.1944258929971681704,.
+biennial_uns_robust,R_5_3, -.139042353992975265,.
+biennial_uns_robust,R_5_4, -.078026033087126051,.
+biennial_uns_robust,R_6_1,-.0926940737617694271,.
+biennial_uns_robust,R_6_2, .1151865608481911912,.
+biennial_uns_robust,R_6_3, .1340240096292755201,.
+biennial_uns_robust,R_6_4, .0852820206767229555,.
+biennial_uns_robust,R_6_5,-.0556586859459879194,.
+biennial_uns_poisson_robust,x, .3855196992294104286, .0432245138292412096
+biennial_uns_poisson_robust,_cons, .1906388889387783392, .0593913860647061684
+biennial_uns_poisson_robust,N,                  640,                  120
+biennial_uns_poisson_robust,R_2_1, .2523848062993072627,.
+biennial_uns_poisson_robust,R_3_1, .2669172036918547319,.
+biennial_uns_poisson_robust,R_3_2, .2473831441619914473,.
+biennial_uns_poisson_robust,R_4_1,-.0527427006726293376,.
+biennial_uns_poisson_robust,R_4_2, .1676515211100096103,.
+biennial_uns_poisson_robust,R_4_3, .3680880798580907221,.
+biennial_uns_poisson_robust,R_5_1, .1613944520450866504,.
+biennial_uns_poisson_robust,R_5_2,  .165608471003021146,.
+biennial_uns_poisson_robust,R_5_3, .3216248984961078694,.
+biennial_uns_poisson_robust,R_5_4, .2583782181717443338,.
+biennial_uns_poisson_robust,R_6_1, .0917159508661828243,.
+biennial_uns_poisson_robust,R_6_2, .2256587238554092212,.
+biennial_uns_poisson_robust,R_6_3, .3263961564651116642,.
+biennial_uns_poisson_robust,R_6_4, .1723637830486844658,.
+biennial_uns_poisson_robust,R_6_5, .1940397728129125698,.
+biennial_ar1_robust,x, .5990844065913190075, .0333922126629799324
+biennial_ar1_robust,_cons,  .993352832506783856, .0365578672202606231
+biennial_ar1_robust,N,                  640,                  120
+biennial_ar1_robust,R_2_1, .0335301222048606934,.
+biennial_ar1_robust,R_3_1, .0011242690950728921,.
+biennial_ar1_robust,R_3_2, .0335301222048606934,.
+biennial_ar1_robust,R_4_1, .0000376968801489422,.
+biennial_ar1_robust,R_4_2, .0011242690950728921,.
+biennial_ar1_robust,R_4_3, .0335301222048606934,.
+biennial_ar1_robust,R_5_1, 1.26398099813602e-06,.
+biennial_ar1_robust,R_5_2, .0000376968801489422,.
+biennial_ar1_robust,R_5_3, .0011242690950728921,.
+biennial_ar1_robust,R_5_4, .0335301222048606934,.
+biennial_ar1_robust,R_6_1, 4.23814373321225e-08,.
+biennial_ar1_robust,R_6_2, 1.26398099813602e-06,.
+biennial_ar1_robust,R_6_3, .0000376968801489422,.
+biennial_ar1_robust,R_6_4, .0011242690950728921,.
+biennial_ar1_robust,R_6_5, .0335301222048606934,.
+biennial_ar2_robust,x, .5992487651600447718, .0333898692694474322
+biennial_ar2_robust,_cons, .9943047733814669442, .0365834096604467085
+biennial_ar2_robust,N,                  640,                  120
+biennial_ar2_robust,R_2_1, .0335543867384482664,.
+biennial_ar2_robust,R_3_1, .0375561458531667794,.
+biennial_ar2_robust,R_3_2, .0335543867384482664,.
+biennial_ar2_robust,R_4_1,   .00243798576868515,.
+biennial_ar2_robust,R_4_2, .0375561458531667794,.
+biennial_ar2_robust,R_4_3, .0335543867384482664,.
+biennial_ar2_robust,R_5_1, .0014485434873060532,.
+biennial_ar2_robust,R_5_2,   .00243798576868515,.
+biennial_ar2_robust,R_5_3, .0375561458531667794,.
+biennial_ar2_robust,R_5_4, .0335543867384482664,.
+biennial_ar2_robust,R_6_1, .0001357488401139216,.
+biennial_ar2_robust,R_6_2, .0014485434873060532,.
+biennial_ar2_robust,R_6_3,   .00243798576868515,.
+biennial_ar2_robust,R_6_4, .0375561458531667794,.
+biennial_ar2_robust,R_6_5, .0335543867384482664,.
+biennial_ar1_force_robust,x, .5990844065913190075, .0333922126629799324
+biennial_ar1_force_robust,_cons,  .993352832506783856, .0365578672202606231
+biennial_ar1_force_robust,N,                  640,                  120
+biennial_ar1_force_robust,R_2_1, .0335301222048606934,.
+biennial_ar1_force_robust,R_3_1, .0011242690950728921,.
+biennial_ar1_force_robust,R_3_2, .0335301222048606934,.
+biennial_ar1_force_robust,R_4_1, .0000376968801489422,.
+biennial_ar1_force_robust,R_4_2, .0011242690950728921,.
+biennial_ar1_force_robust,R_4_3, .0335301222048606934,.
+biennial_ar1_force_robust,R_5_1, 1.26398099813602e-06,.
+biennial_ar1_force_robust,R_5_2, .0000376968801489422,.
+biennial_ar1_force_robust,R_5_3, .0011242690950728921,.
+biennial_ar1_force_robust,R_5_4, .0335301222048606934,.
+biennial_ar1_force_robust,R_6_1, 4.23814373321225e-08,.
+biennial_ar1_force_robust,R_6_2, 1.26398099813602e-06,.
+biennial_ar1_force_robust,R_6_3, .0000376968801489422,.
+biennial_ar1_force_robust,R_6_4, .0011242690950728921,.
+biennial_ar1_force_robust,R_6_5, .0335301222048606934,.
+biennial_ar2_force_robust,x, .5992487651600447718, .0333898692694474322
+biennial_ar2_force_robust,_cons, .9943047733814669442, .0365834096604467085
+biennial_ar2_force_robust,N,                  640,                  120
+biennial_ar2_force_robust,R_2_1, .0335543867384482664,.
+biennial_ar2_force_robust,R_3_1, .0375561458531667794,.
+biennial_ar2_force_robust,R_3_2, .0335543867384482664,.
+biennial_ar2_force_robust,R_4_1,   .00243798576868515,.
+biennial_ar2_force_robust,R_4_2, .0375561458531667794,.
+biennial_ar2_force_robust,R_4_3, .0335543867384482664,.
+biennial_ar2_force_robust,R_5_1, .0014485434873060532,.
+biennial_ar2_force_robust,R_5_2,   .00243798576868515,.
+biennial_ar2_force_robust,R_5_3, .0375561458531667794,.
+biennial_ar2_force_robust,R_5_4, .0335543867384482664,.
+biennial_ar2_force_robust,R_6_1, .0001357488401139216,.
+biennial_ar2_force_robust,R_6_2, .0014485434873060532,.
+biennial_ar2_force_robust,R_6_3,   .00243798576868515,.
+biennial_ar2_force_robust,R_6_4, .0375561458531667794,.
+biennial_ar2_force_robust,R_6_5, .0335543867384482664,.
+biennial_uns_conventional,x, .6108450296547716096, .0346778451145785746
+biennial_uns_conventional,_cons,  .989461361646182036, .0343331879355044944
+biennial_uns_conventional,N,                  640,                  120
+biennial_uns_conventional,R_2_1, .4850016175485580283,.
+biennial_uns_conventional,R_3_1, .2884409925368374705,.
+biennial_uns_conventional,R_3_2, .2539727561265098799,.
+biennial_uns_conventional,R_4_1, .0647214785884137611,.
+biennial_uns_conventional,R_4_2,-.0208190326700443025,.
+biennial_uns_conventional,R_4_3,-.2097400500290101666,.
+biennial_uns_conventional,R_5_1,-.1778092718280968876,.
+biennial_uns_conventional,R_5_2,-.1944258929971681704,.
+biennial_uns_conventional,R_5_3, -.139042353992975265,.
+biennial_uns_conventional,R_5_4, -.078026033087126051,.
+biennial_uns_conventional,R_6_1,-.0926940737617694271,.
+biennial_uns_conventional,R_6_2, .1151865608481911912,.
+biennial_uns_conventional,R_6_3, .1340240096292755201,.
+biennial_uns_conventional,R_6_4, .0852820206767229555,.
+biennial_uns_conventional,R_6_5,-.0556586859459879194,.
+biennial_uns_poisson_conventional,x, .3855196992294104286, .0346042065453226466
+biennial_uns_poisson_conventional,_cons, .1906388889387783392, .0506382963751517423
+biennial_uns_poisson_conventional,N,                  640,                  120
+biennial_uns_poisson_conventional,R_2_1, .2523848062993072627,.
+biennial_uns_poisson_conventional,R_3_1, .2669172036918547319,.
+biennial_uns_poisson_conventional,R_3_2, .2473831441619914473,.
+biennial_uns_poisson_conventional,R_4_1,-.0527427006726293376,.
+biennial_uns_poisson_conventional,R_4_2, .1676515211100096103,.
+biennial_uns_poisson_conventional,R_4_3, .3680880798580907221,.
+biennial_uns_poisson_conventional,R_5_1, .1613944520450866504,.
+biennial_uns_poisson_conventional,R_5_2,  .165608471003021146,.
+biennial_uns_poisson_conventional,R_5_3, .3216248984961078694,.
+biennial_uns_poisson_conventional,R_5_4, .2583782181717443338,.
+biennial_uns_poisson_conventional,R_6_1, .0917159508661828243,.
+biennial_uns_poisson_conventional,R_6_2, .2256587238554092212,.
+biennial_uns_poisson_conventional,R_6_3, .3263961564651116642,.
+biennial_uns_poisson_conventional,R_6_4, .1723637830486844658,.
+biennial_uns_poisson_conventional,R_6_5, .1940397728129125698,.
+biennial_ar1_conventional,x, .5990844065913190075,  .037020151590011631
+biennial_ar1_conventional,_cons,  .993352832506783856, .0359343403348817633
+biennial_ar1_conventional,N,                  640,                  120
+biennial_ar1_conventional,R_2_1, .0335301222048606934,.
+biennial_ar1_conventional,R_3_1, .0011242690950728921,.
+biennial_ar1_conventional,R_3_2, .0335301222048606934,.
+biennial_ar1_conventional,R_4_1, .0000376968801489422,.
+biennial_ar1_conventional,R_4_2, .0011242690950728921,.
+biennial_ar1_conventional,R_4_3, .0335301222048606934,.
+biennial_ar1_conventional,R_5_1, 1.26398099813602e-06,.
+biennial_ar1_conventional,R_5_2, .0000376968801489422,.
+biennial_ar1_conventional,R_5_3, .0011242690950728921,.
+biennial_ar1_conventional,R_5_4, .0335301222048606934,.
+biennial_ar1_conventional,R_6_1, 4.23814373321225e-08,.
+biennial_ar1_conventional,R_6_2, 1.26398099813602e-06,.
+biennial_ar1_conventional,R_6_3, .0000376968801489422,.
+biennial_ar1_conventional,R_6_4, .0011242690950728921,.
+biennial_ar1_conventional,R_6_5, .0335301222048606934,.
+biennial_ar2_conventional,x, .5992487651600447718, .0369417214019879744
+biennial_ar2_conventional,_cons, .9943047733814669442, .0367408996571177982
+biennial_ar2_conventional,N,                  640,                  120
+biennial_ar2_conventional,R_2_1, .0335543867384482664,.
+biennial_ar2_conventional,R_3_1, .0375561458531667794,.
+biennial_ar2_conventional,R_3_2, .0335543867384482664,.
+biennial_ar2_conventional,R_4_1,   .00243798576868515,.
+biennial_ar2_conventional,R_4_2, .0375561458531667794,.
+biennial_ar2_conventional,R_4_3, .0335543867384482664,.
+biennial_ar2_conventional,R_5_1, .0014485434873060532,.
+biennial_ar2_conventional,R_5_2,   .00243798576868515,.
+biennial_ar2_conventional,R_5_3, .0375561458531667794,.
+biennial_ar2_conventional,R_5_4, .0335543867384482664,.
+biennial_ar2_conventional,R_6_1, .0001357488401139216,.
+biennial_ar2_conventional,R_6_2, .0014485434873060532,.
+biennial_ar2_conventional,R_6_3,   .00243798576868515,.
+biennial_ar2_conventional,R_6_4, .0375561458531667794,.
+biennial_ar2_conventional,R_6_5, .0335543867384482664,.
+biennial_ar1_force_conventional,x, .5990844065913190075,  .037020151590011631
+biennial_ar1_force_conventional,_cons,  .993352832506783856, .0359343403348817633
+biennial_ar1_force_conventional,N,                  640,                  120
+biennial_ar1_force_conventional,R_2_1, .0335301222048606934,.
+biennial_ar1_force_conventional,R_3_1, .0011242690950728921,.
+biennial_ar1_force_conventional,R_3_2, .0335301222048606934,.
+biennial_ar1_force_conventional,R_4_1, .0000376968801489422,.
+biennial_ar1_force_conventional,R_4_2, .0011242690950728921,.
+biennial_ar1_force_conventional,R_4_3, .0335301222048606934,.
+biennial_ar1_force_conventional,R_5_1, 1.26398099813602e-06,.
+biennial_ar1_force_conventional,R_5_2, .0000376968801489422,.
+biennial_ar1_force_conventional,R_5_3, .0011242690950728921,.
+biennial_ar1_force_conventional,R_5_4, .0335301222048606934,.
+biennial_ar1_force_conventional,R_6_1, 4.23814373321225e-08,.
+biennial_ar1_force_conventional,R_6_2, 1.26398099813602e-06,.
+biennial_ar1_force_conventional,R_6_3, .0000376968801489422,.
+biennial_ar1_force_conventional,R_6_4, .0011242690950728921,.
+biennial_ar1_force_conventional,R_6_5, .0335301222048606934,.
+biennial_ar2_force_conventional,x, .5992487651600447718, .0369417214019879744
+biennial_ar2_force_conventional,_cons, .9943047733814669442, .0367408996571177982
+biennial_ar2_force_conventional,N,                  640,                  120
+biennial_ar2_force_conventional,R_2_1, .0335543867384482664,.
+biennial_ar2_force_conventional,R_3_1, .0375561458531667794,.
+biennial_ar2_force_conventional,R_3_2, .0335543867384482664,.
+biennial_ar2_force_conventional,R_4_1,   .00243798576868515,.
+biennial_ar2_force_conventional,R_4_2, .0375561458531667794,.
+biennial_ar2_force_conventional,R_4_3, .0335543867384482664,.
+biennial_ar2_force_conventional,R_5_1, .0014485434873060532,.
+biennial_ar2_force_conventional,R_5_2,   .00243798576868515,.
+biennial_ar2_force_conventional,R_5_3, .0375561458531667794,.
+biennial_ar2_force_conventional,R_5_4, .0335543867384482664,.
+biennial_ar2_force_conventional,R_6_1, .0001357488401139216,.
+biennial_ar2_force_conventional,R_6_2, .0014485434873060532,.
+biennial_ar2_force_conventional,R_6_3,   .00243798576868515,.
+biennial_ar2_force_conventional,R_6_4, .0375561458531667794,.
+biennial_ar2_force_conventional,R_6_5, .0335543867384482664,.
+holes_uns_robust,x, .6314136632368422264, .0368159193129540541
+holes_uns_robust,_cons, .9875592982590396529,  .035792471728513936
+holes_uns_robust,N,                  600,                  120
+holes_uns_robust,R_2_1,                    0,.
+holes_uns_robust,R_3_1, .5321414496566575503,.
+holes_uns_robust,R_3_2, .5166304284680260928,.
+holes_uns_robust,R_4_1,-.2866717669274063129,.
+holes_uns_robust,R_4_2, .0629601850042192102,.
+holes_uns_robust,R_4_3, -.205285325716127065,.
+holes_uns_robust,R_5_1,-.0936272017056270778,.
+holes_uns_robust,R_5_2, .0235073278031872751,.
+holes_uns_robust,R_5_3,-.1397979996043487438,.
+holes_uns_robust,R_5_4, -.077211627250580922,.
+holes_uns_robust,R_6_1, .0121298553875836355,.
+holes_uns_robust,R_6_2, .2151149396834518279,.
+holes_uns_robust,R_6_3, .1306463008321879504,.
+holes_uns_robust,R_6_4, .0843846458525275428,.
+holes_uns_robust,R_6_5,-.0535785000803402356,.
+holes_uns_poisson_robust,x, .3840928184684431201, .0437694770751177256
+holes_uns_poisson_robust,_cons,  .224724790695833454, .0585428875623702633
+holes_uns_poisson_robust,N,                  600,                  120
+holes_uns_poisson_robust,R_2_1,                    0,.
+holes_uns_poisson_robust,R_3_1, .1425740459121220549,.
+holes_uns_poisson_robust,R_3_2, .3155870953766825582,.
+holes_uns_poisson_robust,R_4_1,  .001985186646057081,.
+holes_uns_poisson_robust,R_4_2, .0974033930961832051,.
+holes_uns_poisson_robust,R_4_3, .3583903683467333789,.
+holes_uns_poisson_robust,R_5_1, .1648333443689345423,.
+holes_uns_poisson_robust,R_5_2, .2743667593196981169,.
+holes_uns_poisson_robust,R_5_3, .3110881734985196934,.
+holes_uns_poisson_robust,R_5_4, .2514955980702117122,.
+holes_uns_poisson_robust,R_6_1, .2456463055523580574,.
+holes_uns_poisson_robust,R_6_2,  .216599054353681153,.
+holes_uns_poisson_robust,R_6_3, .3143015500218988012,.
+holes_uns_poisson_robust,R_6_4, .1663019925616491534,.
+holes_uns_poisson_robust,R_6_5, .1842823640147780995,.
+holes_ar1_robust,x, .6412307418253365698, .0548060307209664033
+holes_ar1_robust,_cons, 1.019241071857477809, .0582187095583848666
+holes_ar1_robust,N,                  300,                   60
+holes_ar1_robust,R_2_1, .0949687683599433757,.
+holes_ar1_robust,R_3_1, .0090190669638045822,.
+holes_ar1_robust,R_3_2, .0949687683599433757,.
+holes_ar1_robust,R_4_1, .0008565296813083751,.
+holes_ar1_robust,R_4_2, .0090190669638045822,.
+holes_ar1_robust,R_4_3, .0949687683599433757,.
+holes_ar1_robust,R_5_1, .0000813435688975912,.
+holes_ar1_robust,R_5_2, .0008565296813083751,.
+holes_ar1_robust,R_5_3, .0090190669638045822,.
+holes_ar1_robust,R_5_4, .0949687683599433757,.
+holes_ar2_robust,x, .6423210623800177377, .0547742909209032736
+holes_ar2_robust,_cons, 1.018900594288418393, .0580730874053458218
+holes_ar2_robust,N,                  300,                   60
+holes_ar2_robust,R_2_1, .0950115541042916567,.
+holes_ar2_robust,R_3_1, -.016735591795775856,.
+holes_ar2_robust,R_3_2, .0950115541042916567,.
+holes_ar2_robust,R_4_1,-.0041014726706311393,.
+holes_ar2_robust,R_4_2, -.016735591795775856,.
+holes_ar2_robust,R_4_3, .0950115541042916567,.
+holes_ar2_robust,R_5_1, .0000352648933269228,.
+holes_ar2_robust,R_5_2,-.0041014726706311393,.
+holes_ar2_robust,R_5_3, -.016735591795775856,.
+holes_ar2_robust,R_5_4, .0950115541042916567,.
+holes_ar1_force_robust,x, .6083663817115215755, .0385093244429352069
+holes_ar1_force_robust,_cons, 1.005873065705702674, .0384115235504332644
+holes_ar1_force_robust,N,                  600,                  120
+holes_ar1_force_robust,R_2_1,  .045841086246856691,.
+holes_ar1_force_robust,R_3_1, .0021014051882917535,.
+holes_ar1_force_robust,R_3_2,  .045841086246856691,.
+holes_ar1_force_robust,R_4_1, .0000963306964760744,.
+holes_ar1_force_robust,R_4_2, .0021014051882917535,.
+holes_ar1_force_robust,R_4_3,  .045841086246856691,.
+holes_ar1_force_robust,R_5_1, 4.41590376537950e-06,.
+holes_ar1_force_robust,R_5_2, .0000963306964760744,.
+holes_ar1_force_robust,R_5_3, .0021014051882917535,.
+holes_ar1_force_robust,R_5_4,  .045841086246856691,.
+holes_ar2_force_robust,x, .6120360906301711701,  .038372385094738698
+holes_ar2_force_robust,_cons, 1.005869087021336705, .0382317128056598315
+holes_ar2_force_robust,N,                  600,                  120
+holes_ar2_force_robust,R_2_1, .0461197322934194381,.
+holes_ar2_force_robust,R_3_1,-.0538888776850038956,.
+holes_ar2_force_robust,R_3_2, .0461197322934194381,.
+holes_ar2_force_robust,R_4_1,-.0052138013922242016,.
+holes_ar2_force_robust,R_4_2,-.0538888776850038956,.
+holes_ar2_force_robust,R_4_3, .0461197322934194381,.
+holes_ar2_force_robust,R_5_1, .0027711114213808488,.
+holes_ar2_force_robust,R_5_2,-.0052138013922242016,.
+holes_ar2_force_robust,R_5_3,-.0538888776850038956,.
+holes_ar2_force_robust,R_5_4, .0461197322934194381,.
+holes_uns_conventional,x, .6314136632368422264, .0348326140320598179
+holes_uns_conventional,_cons, .9875592982590396529,  .035621939304873583
+holes_uns_conventional,N,                  600,                  120
+holes_uns_conventional,R_2_1,                    0,.
+holes_uns_conventional,R_3_1, .5321414496566575503,.
+holes_uns_conventional,R_3_2, .5166304284680260928,.
+holes_uns_conventional,R_4_1,-.2866717669274063129,.
+holes_uns_conventional,R_4_2, .0629601850042192102,.
+holes_uns_conventional,R_4_3, -.205285325716127065,.
+holes_uns_conventional,R_5_1,-.0936272017056270778,.
+holes_uns_conventional,R_5_2, .0235073278031872751,.
+holes_uns_conventional,R_5_3,-.1397979996043487438,.
+holes_uns_conventional,R_5_4, -.077211627250580922,.
+holes_uns_conventional,R_6_1, .0121298553875836355,.
+holes_uns_conventional,R_6_2, .2151149396834518279,.
+holes_uns_conventional,R_6_3, .1306463008321879504,.
+holes_uns_conventional,R_6_4, .0843846458525275428,.
+holes_uns_conventional,R_6_5,-.0535785000803402356,.
+holes_uns_poisson_conventional,x, .3840928184684431201, .0351693346993938866
+holes_uns_poisson_conventional,_cons,  .224724790695833454, .0511446357765463766
+holes_uns_poisson_conventional,N,                  600,                  120
+holes_uns_poisson_conventional,R_2_1,                    0,.
+holes_uns_poisson_conventional,R_3_1, .1425740459121220549,.
+holes_uns_poisson_conventional,R_3_2, .3155870953766825582,.
+holes_uns_poisson_conventional,R_4_1,  .001985186646057081,.
+holes_uns_poisson_conventional,R_4_2, .0974033930961832051,.
+holes_uns_poisson_conventional,R_4_3, .3583903683467333789,.
+holes_uns_poisson_conventional,R_5_1, .1648333443689345423,.
+holes_uns_poisson_conventional,R_5_2, .2743667593196981169,.
+holes_uns_poisson_conventional,R_5_3, .3110881734985196934,.
+holes_uns_poisson_conventional,R_5_4, .2514955980702117122,.
+holes_uns_poisson_conventional,R_6_1, .2456463055523580574,.
+holes_uns_poisson_conventional,R_6_2,  .216599054353681153,.
+holes_uns_poisson_conventional,R_6_3, .3143015500218988012,.
+holes_uns_poisson_conventional,R_6_4, .1663019925616491534,.
+holes_uns_poisson_conventional,R_6_5, .1842823640147780995,.
+holes_ar1_conventional,x, .6412307418253365698, .0522623719356002103
+holes_ar1_conventional,_cons, 1.019241071857477809, .0533288106589984157
+holes_ar1_conventional,N,                  300,                   60
+holes_ar1_conventional,R_2_1, .0949687683599433757,.
+holes_ar1_conventional,R_3_1, .0090190669638045822,.
+holes_ar1_conventional,R_3_2, .0949687683599433757,.
+holes_ar1_conventional,R_4_1, .0008565296813083751,.
+holes_ar1_conventional,R_4_2, .0090190669638045822,.
+holes_ar1_conventional,R_4_3, .0949687683599433757,.
+holes_ar1_conventional,R_5_1, .0000813435688975912,.
+holes_ar1_conventional,R_5_2, .0008565296813083751,.
+holes_ar1_conventional,R_5_3, .0090190669638045822,.
+holes_ar1_conventional,R_5_4, .0949687683599433757,.
+holes_ar2_conventional,x, .6423210623800177377, .0522525134246263831
+holes_ar2_conventional,_cons, 1.018900594288418393, .0525301181941666279
+holes_ar2_conventional,N,                  300,                   60
+holes_ar2_conventional,R_2_1, .0950115541042916567,.
+holes_ar2_conventional,R_3_1, -.016735591795775856,.
+holes_ar2_conventional,R_3_2, .0950115541042916567,.
+holes_ar2_conventional,R_4_1,-.0041014726706311393,.
+holes_ar2_conventional,R_4_2, -.016735591795775856,.
+holes_ar2_conventional,R_4_3, .0950115541042916567,.
+holes_ar2_conventional,R_5_1, .0000352648933269228,.
+holes_ar2_conventional,R_5_2,-.0041014726706311393,.
+holes_ar2_conventional,R_5_3, -.016735591795775856,.
+holes_ar2_conventional,R_5_4, .0950115541042916567,.
+holes_ar1_force_conventional,x, .6083663817115215755, .0381567919075067041
+holes_ar1_force_conventional,_cons, 1.005873065705702674, .0377334730244939104
+holes_ar1_force_conventional,N,                  600,                  120
+holes_ar1_force_conventional,R_2_1,  .045841086246856691,.
+holes_ar1_force_conventional,R_3_1, .0021014051882917535,.
+holes_ar1_force_conventional,R_3_2,  .045841086246856691,.
+holes_ar1_force_conventional,R_4_1, .0000963306964760744,.
+holes_ar1_force_conventional,R_4_2, .0021014051882917535,.
+holes_ar1_force_conventional,R_4_3,  .045841086246856691,.
+holes_ar1_force_conventional,R_5_1, 4.41590376537950e-06,.
+holes_ar1_force_conventional,R_5_2, .0000963306964760744,.
+holes_ar1_force_conventional,R_5_3, .0021014051882917535,.
+holes_ar1_force_conventional,R_5_4,  .045841086246856691,.
+holes_ar2_force_conventional,x, .6120360906301711701, .0381429774623288503
+holes_ar2_force_conventional,_cons, 1.005869087021336705, .0364868367464704496
+holes_ar2_force_conventional,N,                  600,                  120
+holes_ar2_force_conventional,R_2_1, .0461197322934194381,.
+holes_ar2_force_conventional,R_3_1,-.0538888776850038956,.
+holes_ar2_force_conventional,R_3_2, .0461197322934194381,.
+holes_ar2_force_conventional,R_4_1,-.0052138013922242016,.
+holes_ar2_force_conventional,R_4_2,-.0538888776850038956,.
+holes_ar2_force_conventional,R_4_3, .0461197322934194381,.
+holes_ar2_force_conventional,R_5_1, .0027711114213808488,.
+holes_ar2_force_conventional,R_5_2,-.0052138013922242016,.
+holes_ar2_force_conventional,R_5_3,-.0538888776850038956,.
+holes_ar2_force_conventional,R_5_4, .0461197322934194381,.

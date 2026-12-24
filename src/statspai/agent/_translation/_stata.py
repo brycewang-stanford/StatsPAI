@@ -366,6 +366,17 @@ def _h_xtgee(cmd: StataCommand) -> Dict[str, Any]:
         args["corstr"] = corstr
 
     semantics: List[str] = []
+    if "force" in cmd.options:
+        cmd.options.get("force")
+        if corstr.startswith("ar"):
+            # rows taken as consecutive whatever their times
+            args["gaps"] = "position"
+    if not time and (corstr.startswith("ar") or corstr == "unstructured"):
+        semantics.append(
+            "xtgee places the rows by the time variable of `xtset`. Pass it as "
+            "time=: without it sp.gee takes the j-th row of every panel as "
+            "period j, which differs when panels start late or have gaps."
+        )
     if corstr.startswith("ar") and corstr[2:].isdigit() and int(corstr[2:]) > 1:
         semantics.append(
             f"xtgee, corr(ar {corstr[2:]}) leaves out the panels with "

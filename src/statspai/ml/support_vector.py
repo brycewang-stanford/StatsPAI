@@ -301,6 +301,9 @@ def svm(
             if scale and target.std() > 0:
                 out = (float(target.mean()), float(target.std(ddof=1)))
                 target = (target - out[0]) / out[1]
+        # libsvm needs no seed here, but scikit-learn draws one from NumPy's
+        # global generator when this is None (SVR has no such argument).
+        model.random_state = 0
         return model.fit(Z, target), (mean, sd), out
 
     grid = list(product(gammas, costs))

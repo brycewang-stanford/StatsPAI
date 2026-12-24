@@ -465,9 +465,15 @@ def test_factor_ml_multistart_reaches_factanal_nstart_optimum():
 
 def test_factor_ml_single_start_warns_at_heywood_case():
     df = _equity_like()
+    # the default goes on to random starts and finds the better one
+    best = sp.factor(df, method="ml", n_factors=4)
+    assert best.n_starts == 20
+    assert _discrepancy(df, best.uniqueness.to_numpy(), 4) == pytest.approx(
+        0.00836531052, rel=1e-6
+    )
     # R: factanal(d, 4): objective 0.01210788538 (the inferior local optimum)
     with pytest.warns(ConvergenceWarning, match="n_starts"):
-        fa = sp.factor(df, method="ml", n_factors=4)
+        fa = sp.factor(df, method="ml", n_factors=4, n_starts=1)
     assert _discrepancy(df, fa.uniqueness.to_numpy(), 4) == pytest.approx(
         0.01210788538, rel=1e-6
     )

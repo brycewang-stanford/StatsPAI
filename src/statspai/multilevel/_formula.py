@@ -376,7 +376,7 @@ def formula_interface(func: _F) -> _F:
             formula, kwargs.pop("data", None), name, ordinal=ordinal
         )
         result = func(call.data, **call.args, **kwargs)
-        result.model_info = dict(call.info)
+        result.model_info = {**(result.model_info or {}), **call.info}
         result.data_info = {"factor_levels": call.factor_levels}
         if hasattr(result, "_sample_columns"):
             extra = [

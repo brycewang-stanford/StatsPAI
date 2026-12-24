@@ -217,7 +217,9 @@ def _double_selection(
         # In units of the target's own standard deviation: the plug-in
         # penalty of an equation is proportional to its noise level.
         penalty = lam if lasso_alpha is None else lasso_alpha / spread
-        fit = Lasso(alpha=float(penalty), max_iter=5000).fit(Xs, target / spread)
+        fit = Lasso(alpha=float(penalty), max_iter=5000, random_state=0).fit(
+            Xs, target / spread
+        )
         keep |= np.abs(fit.coef_) > 1e-10
 
     if not keep.any():

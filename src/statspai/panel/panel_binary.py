@@ -428,6 +428,17 @@ def _wrap_re_result(
             UserWarning,
             stacklevel=3,
         )
+    from ..regression._separation import check_binary_separation
+
+    used = data[[id_col, y] + x_vars].dropna()
+    design = np.column_stack([np.ones(len(used)), used[x_vars].to_numpy(dtype=float)])
+    separation, separated_terms = check_binary_separation(
+        f"panel_{link}",
+        ["_cons"] + list(x_vars),
+        design,
+        used[y].to_numpy(dtype=float),
+        np.real(link_cdf(design @ np.asarray(beta, dtype=float))),
+    )
     # _fit_re_binary prepends the constant to the design, so the first
     # coefficient is `_cons`. It is reported last, matching Stata's layout
     # and the rest of this package.
@@ -456,6 +467,8 @@ def _wrap_re_result(
         "intmethod": intmethod,
         "quadrature_check": check,
         "alpha": alpha,
+        "separation": separation,
+        "separated_terms": separated_terms,
     }
     if original_x is not None:
         model_info["original_x"] = original_x
@@ -693,6 +706,22 @@ def panel_logit(
         data, y, x_vars, id_col, maxiter, tol
     )
     k = len(x_vars)
+    from ..regression._separation import check_separation, conditional_rows
+
+    informative = used.loc[varies]
+    Xw = informative[x_vars].to_numpy(dtype=float)
+    top = np.max(np.abs(Xw), axis=0, initial=0.0)
+    separation, separated_terms = check_separation(
+        "panel_logit",
+        x_vars,
+        np.linalg.pinv(vcov) if np.all(np.isfinite(vcov)) else np.zeros((k, k)),
+        np.where(top > 0, top, 1.0),
+        lambda: conditional_rows(
+            Xw,
+            informative[y].to_numpy(dtype=float) == 1,
+            pd.factorize(informative[id_col])[0],
+        ),
+    )
     return EconometricResults(
         pd.Series(beta, index=x_vars),
         pd.Series(se, index=x_vars),
@@ -705,6 +734,8 @@ def panel_logit(
             "converged": ok,
             "log_likelihood": ll,
             "n_dropped_units": n_dropped,
+            "separation": separation,
+            "separated_terms": separated_terms,
             **({"omitted": omitted_info} if omitted_info else {}),
         },
         data_info={

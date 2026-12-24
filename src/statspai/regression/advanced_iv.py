@@ -891,7 +891,7 @@ def lasso_iv(
             best_alpha = alphas[0]
 
             for a in alphas:
-                lasso_temp = Lasso(alpha=a, max_iter=10000)
+                lasso_temp = Lasso(alpha=a, max_iter=10000, random_state=0)
                 lasso_temp.fit(Z_tilde, x_j)
                 pred = lasso_temp.predict(Z_tilde)
                 rss = np.sum((x_j - pred) ** 2)
@@ -905,7 +905,7 @@ def lasso_iv(
                     best_bic = criterion
                     best_alpha = a
 
-            lasso = Lasso(alpha=best_alpha, max_iter=10000)
+            lasso = Lasso(alpha=best_alpha, max_iter=10000, random_state=0)
             lasso.fit(Z_tilde, x_j)
 
         # Selected instruments

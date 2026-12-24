@@ -254,9 +254,11 @@ def _fit_outcome(
             random_state=random_state,
         )
         if outcome_model == "lasso":
-            model = LassoCV(cv=folds, max_iter=20000)
+            model = LassoCV(cv=folds, max_iter=20000, random_state=0)
         else:
-            model = ElasticNetCV(l1_ratio=l1_ratio, cv=folds, max_iter=20000)
+            model = ElasticNetCV(
+                l1_ratio=l1_ratio, cv=folds, max_iter=20000, random_state=0
+            )
         # The penalty grid is built through logarithms, which rounds
         # differently for every size of y, and coordinate descent stops at a
         # loose tolerance: in standard deviations both see the same numbers.

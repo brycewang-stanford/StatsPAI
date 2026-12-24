@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import re
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
+from .._default_change import external_stacklevel as _stacklevel
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
@@ -35,8 +37,17 @@ from ..exceptions import (
     ConvergenceFailure,
     DataInsufficient,
     MethodIncompatibility,
+    StatsPAIWarning,
 )
-from .glm import FAMILIES, NegativeBinomial, _get_link, require_outcome_in_support
+from ..exceptions import warn as _sp_warn
+from .glm import (
+    FAMILIES,
+    IdentityLink,
+    LogLink,
+    NegativeBinomial,
+    _get_link,
+    require_outcome_in_support,
+)
 
 _CORSTR = {
     "independence": "independence",
@@ -90,26 +101,46 @@ def _ar_autocorrelations(first: np.ndarray, m: int) -> np.ndarray:
     return np.asarray(out[:m], dtype=float)
 
 
-def _working_correlation(kind: str, alpha: Any, m: int) -> np.ndarray:
-    """The ``m x m`` working correlation matrix of one cluster."""
+def _working_correlation(kind: str, alpha: Any, pos: np.ndarray) -> np.ndarray:
+    """Working correlation of a cluster observed at the positions ``pos``.
+
+    The autoregressive structures depend on the distances between the
+    positions only; the unstructured one takes their rows and columns out of
+    the matrix ``alpha``.
+    """
+    m = len(pos)
     if kind == "independence" or m == 1:
         return np.eye(m)
     if kind == "exchangeable":
         R = np.full((m, m), float(alpha))
         np.fill_diagonal(R, 1.0)
         return R
+    if kind == "unstructured":
+        return np.asarray(np.asarray(alpha, dtype=float)[np.ix_(pos, pos)])
+    lag = np.abs(np.subtract.outer(pos, pos))
     if kind in ("ar1", "ar-m"):
-        lag = np.abs(np.subtract.outer(np.arange(m), np.arange(m)))
         return np.asarray(float(alpha) ** lag, dtype=float)
-    if kind == "ar":
-        lag = np.abs(np.subtract.outer(np.arange(m), np.arange(m)))
-        return np.asarray(_ar_autocorrelations(np.asarray(alpha), m)[lag])
-    return np.asarray(alpha, dtype=float)[:m, :m]
+    span = int(lag.max()) + 1
+    return np.asarray(_ar_autocorrelations(np.asarray(alpha), span)[lag])
+
+
+def _lagged_products(r: np.ndarray, pos: np.ndarray, j: int) -> np.ndarray:
+    """Products of the residuals of one cluster ``j`` positions apart."""
+    if len(r) and pos[-1] - pos[0] == len(r) - 1:  # no gap
+        return np.asarray(r[:-j] * r[j:])
+    # positions are increasing: the partner of row i, if it was observed
+    partner = np.searchsorted(pos, pos + j)
+    inside = partner < len(pos)
+    first = np.flatnonzero(inside)
+    second = partner[inside]
+    hit = pos[second] == pos[first] + j
+    return np.asarray(r[first[hit]] * r[second[hit]])
 
 
 def _estimate_alpha(
     kind: str,
     resid: List[np.ndarray],
+    positions: List[np.ndarray],
     phi: float,
     p: int,
     correct: bool,
@@ -117,7 +148,9 @@ def _estimate_alpha(
 ) -> Any:
     """Moment estimator of the working-correlation parameters.
 
-    ``resid`` holds the Pearson residuals cluster by cluster.
+    ``resid`` holds the Pearson residuals cluster by cluster and
+    ``positions`` the place of each on the time axis (integers, increasing
+    within a cluster).
     """
     if kind == "independence":
         return 0.0
@@ -145,11 +178,14 @@ def _estimate_alpha(
         # more here than there.
         top = 0.0
         bottom = 0.0
-        for r in resid:
-            if len(r) > 1:
-                top += float(np.sum(r[:-1] * r[1:])) / (len(r) - 1)
+        n_pairs = 0
+        for r, pos in zip(resid, positions):
+            products = _lagged_products(r, pos, 1)
+            if len(products):
+                top += float(np.sum(products)) / len(products)
+                n_pairs += len(products)
             bottom += float(np.sum(r**2)) / len(r)
-        if top == 0.0 and all(len(r) < 2 for r in resid):
+        if n_pairs == 0:
             raise DataInsufficient(
                 "gee: no adjacent within-cluster pairs to estimate the AR(1) "
                 "correlation.",
@@ -159,10 +195,10 @@ def _estimate_alpha(
     if kind == "ar1":
         num = 0.0
         pairs = 0.0
-        for r in resid:
-            if len(r) > 1:
-                num += float(np.sum(r[:-1] * r[1:]))
-                pairs += len(r) - 1
+        for r, pos in zip(resid, positions):
+            products = _lagged_products(r, pos, 1)
+            num += float(np.sum(products))
+            pairs += len(products)
         denom = pairs - (p if correct else 0)
         if denom <= 0:
             raise DataInsufficient(
@@ -176,9 +212,9 @@ def _estimate_alpha(
         # lags; the correlations further out follow from Yule-Walker
         out = np.empty(order)
         for j in range(1, order + 1):
-            num = sum(float(np.sum(r[:-j] * r[j:])) for r in resid if len(r) > j)
-            denom = sum(len(r) - j for r in resid if len(r) > j)
-            denom -= p if correct else 0
+            lagged = [_lagged_products(r, q, j) for r, q in zip(resid, positions)]
+            num = sum(float(np.sum(v)) for v in lagged)
+            denom = sum(len(v) for v in lagged) - (p if correct else 0)
             if denom <= 0:
                 raise DataInsufficient(
                     f"gee: no within-cluster pairs {j} positions apart to "
@@ -187,20 +223,187 @@ def _estimate_alpha(
                 )
             out[j - 1] = num / (denom * phi)
         return out
-    # unstructured: one correlation per pair of positions; clusters shorter
-    # than the longest contribute to the positions they have
-    m_max = max(len(r) for r in resid)
+    # unstructured: one correlation per pair of positions, from the clusters
+    # observed at both
+    m_max = 1 + max(int(pos[-1]) for pos in positions)
     num_m = np.zeros((m_max, m_max))
     cnt = np.zeros((m_max, m_max))
-    for r in resid:
-        m = len(r)
-        num_m[:m, :m] += np.outer(r, r)
-        cnt[:m, :m] += 1.0
+    for r, pos in zip(resid, positions):
+        block = np.ix_(pos, pos)
+        num_m[block] += np.outer(r, r)
+        cnt[block] += 1.0
     denom_m = cnt - (p if correct else 0)
+    short = np.triu((cnt > 0) & (denom_m <= 0), k=1)
+    if np.any(short):
+        i, j = (int(v[0]) for v in np.nonzero(short))
+        raise DataInsufficient(
+            f"gee: {int(short.sum())} pair(s) of positions are observed "
+            f"together in no more than {p} cluster(s), the number of "
+            f"coefficients (positions {i + 1} and {j + 1}: "
+            f"{int(cnt[i, j])}), so their correlation cannot be estimated "
+            "with the N - p divisor.",
+            recovery_hint="Use dof_correction=False (Stata xtgee's divisor) or "
+            "a structure with fewer parameters, such as "
+            "corstr='exchangeable'.",
+            diagnostics={"n_pairs": int(short.sum())},
+        )
+    # a pair of positions no cluster is observed at has no estimate. It is
+    # NaN, not zero; no cluster's working correlation reads it.
     with np.errstate(divide="ignore", invalid="ignore"):
-        R = np.where(denom_m > 0, num_m / (denom_m * phi), 0.0)
+        R = np.where(cnt > 0, num_m / (denom_m * phi), np.nan)
     np.fill_diagonal(R, 1.0)
     return (R + R.T) / 2.0
+
+
+def _time_axis(times: pd.Series) -> Tuple[np.ndarray, bool]:
+    """``(values, numeric)``: the time column as sortable numbers.
+
+    Dates, strings and categories are replaced by their rank among the
+    distinct times of the sample (a category's declared order), so that
+    calendar months, whose lengths differ, are equally spaced.
+    """
+    if isinstance(times.dtype, pd.CategoricalDtype):
+        return np.unique(times.cat.codes, return_inverse=True)[1].astype(float), False
+    if pd.api.types.is_numeric_dtype(times.dtype):
+        return times.to_numpy(dtype=float), True
+    return np.asarray(pd.factorize(times, sort=True)[0], dtype=float), False
+
+
+_GAPS = ("drop", "lag", "position")
+
+
+def _modal_spacing(steps: np.ndarray) -> float:
+    """The most frequent spacing (the smallest of several equally frequent)."""
+    grain = float(np.max(steps)) * 1e-9
+    values, counts = np.unique(np.round(steps / grain), return_counts=True)
+    return float(values[np.argmax(counts)] * grain)
+
+
+@dataclass
+class _Positions:
+    """Where the rows sit on the time axis, and what had to be left out."""
+
+    pos: np.ndarray  # integer position of each row that is kept
+    keep: np.ndarray  # mask of the rows kept
+    labels: Optional[List[Any]] = None  # times behind the unstructured matrix
+    spacing: Optional[float] = None
+    n_gap_groups: int = 0
+
+
+def _positions(
+    kind: str,
+    codes: np.ndarray,
+    times: Optional[pd.Series],
+    gaps: str,
+    time_name: Optional[str],
+    label: str,
+) -> _Positions:
+    """Positions of the rows, which are sorted by cluster and time."""
+    n = len(codes)
+    everyone = np.ones(n, dtype=bool)
+    new = np.r_[True, codes[1:] != codes[:-1]]
+    starts = np.flatnonzero(new)
+    rank = np.arange(n) - np.repeat(starts, np.diff(np.r_[starts, n]))
+    if kind in ("independence", "exchangeable"):
+        return _Positions(rank, everyone)
+    if times is None:
+        sizes = np.diff(np.r_[starts, n])
+        if sizes.min() != sizes.max():
+            _sp_warn(
+                StatsPAIWarning,
+                f"gee: corstr={label!r} without time=, and the clusters have "
+                f"between {sizes.min()} and {sizes.max()} rows. The j-th row of "
+                "every cluster is taken as period j and the rows as "
+                "consecutive; if some clusters start late or skip a period "
+                "the working correlation mixes different periods.",
+                recovery_hint="Pass time= so that the rows are aligned by period.",
+                diagnostics={
+                    "cluster_size_min": int(sizes.min()),
+                    "cluster_size_max": int(sizes.max()),
+                },
+                stacklevel=_stacklevel() + 1,
+            )
+        return _Positions(rank, everyone)
+
+    value, _ = _time_axis(times)
+    within = ~new[1:]
+    steps = np.diff(value)[within]
+    if np.any(steps <= 0):
+        at = int(np.flatnonzero(within & (np.diff(value) <= 0))[0])
+        raise MethodIncompatibility(
+            f"gee: {int(np.sum(steps <= 0))} row(s) repeat a value of "
+            f"{time_name!r} within a cluster (first: {times.iloc[at]!r}); "
+            f"corstr={label!r} needs one row per cluster and period.",
+            recovery_hint="Aggregate or drop the duplicates, or use "
+            "corstr='exchangeable'.",
+            diagnostics={"n_duplicates": int(np.sum(steps <= 0))},
+        )
+    if kind == "unstructured":
+        # Stata xtgee, corr(unstructured): one row and column per distinct
+        # time of the sample, however these are spaced
+        first, pos = np.unique(value, return_index=True, return_inverse=True)[1:]
+        return _Positions(
+            np.asarray(pos, dtype=int),
+            everyone,
+            labels=[times.iloc[int(i)] for i in first],
+        )
+    if gaps == "position" or not len(steps):
+        return _Positions(rank, everyone)
+
+    unit = _modal_spacing(steps)
+    ratio = steps / unit
+    regular = np.abs(ratio - 1.0) <= 1e-6
+    if np.all(regular):
+        return _Positions(rank, everyone, spacing=unit)
+    group = np.cumsum(new) - 1
+    if gaps == "lag":
+        whole = np.rint(ratio)
+        if np.any(np.abs(ratio - whole) > 1e-6) or np.any(whole < 1):
+            raise MethodIncompatibility(
+                f"gee: gaps='lag' measures distances in units of the most "
+                f"frequent spacing of {time_name!r} ({unit:g}), and some "
+                "spacings are not whole multiples of it.",
+                recovery_hint="Recode time= in whole periods, or use "
+                "gaps='position' to treat the rows as consecutive.",
+                diagnostics={"modal_spacing": unit},
+            )
+        jump = np.zeros(n, dtype=int)
+        jump[1:][within] = whole.astype(int)
+        total = np.cumsum(jump)
+        return _Positions(total - total[starts][group], everyone, spacing=unit)
+    # gaps == "drop": Stata xtgee leaves out the panels that have a gap
+    bad = np.zeros(len(starts), dtype=bool)
+    bad[group[1:][within][~regular]] = True
+    keep = ~bad[group]
+    n_bad = int(bad.sum())
+    options = (
+        "gaps='lag' keeps them, with correlations at the actual distance in "
+        "time; gaps='position' treats their rows as consecutive (Stata's "
+        "force option)."
+    )
+    if len(starts) - n_bad < 2:
+        raise DataInsufficient(
+            f"gee: {n_bad} of {len(starts)} clusters are not observed every "
+            f"{unit:g} unit(s) of {time_name!r}, which leaves "
+            f"{len(starts) - n_bad} to fit corstr={label!r} on.",
+            recovery_hint=options,
+            diagnostics={"n_groups_dropped": n_bad, "modal_spacing": unit},
+        )
+    _sp_warn(
+        StatsPAIWarning,
+        f"gee: observations not equally spaced: {n_bad} of {len(starts)} "
+        f"clusters ({int(np.sum(~keep))} rows) have a gap in {time_name!r} "
+        f"(modal spacing {unit:g}) and are left out of the corstr={label!r} "
+        "fit, as in Stata xtgee.",
+        recovery_hint=options,
+        diagnostics={
+            "n_groups_dropped": n_bad,
+            "n_obs_dropped": int(np.sum(~keep)),
+            "modal_spacing": unit,
+        },
+        stacklevel=_stacklevel() + 1,
+    )
+    return _Positions(rank[keep], keep, spacing=unit, n_gap_groups=n_bad)
 
 
 @records_call("gee")
@@ -222,6 +425,7 @@ def gee(
     offset: Optional[str] = None,
     exposure: Optional[str] = None,
     nb_alpha: Optional[float] = None,
+    gaps: Literal["drop", "lag", "position"] = "drop",
 ) -> EconometricResults:
     """
     Generalized estimating equations for clustered and longitudinal data.
@@ -259,10 +463,15 @@ def gee(
         ``gee``'s estimator of its parameter (see Notes). ``"ar2"``,
         ``"ar3"`` ... are Stata's ``corr(ar 2)``, ``corr(ar 3)``.
     time : str, optional
-        Column that orders observations within a cluster. Needed for
-        ``"ar1"`` and ``"unstructured"`` unless the rows are already in
-        time order; it is used to sort, so unequally spaced times are
-        treated as consecutive positions.
+        Period of each observation. It places the rows on a common time
+        axis, so that a cluster that enters late is compared with the others
+        in the same periods: the ``"unstructured"`` correlation has one row
+        and column per distinct time of the sample, and the autoregressive
+        ones go by the distance in time (see ``gaps``). Dates, strings and
+        categories count by their rank among the times of the sample.
+        Without it the ``j``-th row of every cluster is period ``j``; a
+        warning says so when the clusters differ in size. The
+        ``"independence"`` and ``"exchangeable"`` fits do not depend on it.
     vce : {"robust", "model"}, default "robust"
         ``"robust"`` is the Liang-Zeger sandwich (R ``gee``'s "Robust
         S.E."; Stata ``xtgee, vce(robust)`` with ``ssc="stata"``);
@@ -308,6 +517,19 @@ def gee(
         Overdispersion of ``family="negative_binomial"`` (Stata ``xtgee,
         family(nbinomial #)``), held fixed; 1 when omitted, as in Stata.
         An estimate to plug in: ``sp.nbreg(...)`` on the pooled data.
+    gaps : {"drop", "lag", "position"}, default "drop"
+        What an autoregressive ``corstr`` does with clusters whose rows are
+        not one period apart, the period being the most frequent spacing of
+        ``time``. ``"drop"`` leaves these clusters out with a warning, as
+        Stata ``xtgee`` does. ``"lag"`` keeps them and uses the actual
+        distances: rows three periods apart have the third
+        autocorrelation, and only rows one period apart enter the estimate
+        of the first. ``"position"`` takes consecutive rows as consecutive
+        periods whatever their times, Stata's ``force`` option (the
+        behaviour through 1.62.0). Not used without ``time=`` nor by the
+        other structures.
+
+        .. versionadded:: 1.63.0
 
     Returns
     -------
@@ -319,7 +541,11 @@ def gee(
         ``n_clusters`` and ``iterations``, and ``omitted``: the regressors
         left out because they are constant or an exact linear combination
         of earlier ones (one ``{"variable", "reason"}`` record each; a
-        warning names them). ``diagnostics`` carries ``"QIC"``, ``"QICu"``,
+        warning names them). ``time_positions`` lists the times behind the
+        rows of an unstructured ``working_correlation``, in which a pair of
+        times no cluster is observed at is NaN; ``n_groups_dropped`` and
+        ``n_obs_dropped`` count what ``gaps="drop"`` left out.
+        ``diagnostics`` carries ``"QIC"``, ``"QICu"``,
         ``"Quasi-likelihood"`` and ``"CIC"`` (see Notes).
 
     Notes
@@ -412,6 +638,13 @@ def gee(
             ),
             diagnostics={"ssc": ssc},
         )
+    if gaps not in _GAPS:
+        raise MethodIncompatibility(
+            f"gee: gaps={gaps!r} is not 'drop', 'lag' or 'position'.",
+            recovery_hint="gaps='drop' is Stata xtgee's default and "
+            "gaps='position' its force option.",
+            diagnostics={"gaps": repr(gaps)},
+        )
     vce_key = str(vce).lower()
     if vce_key in ("naive", "conventional", "nonrobust"):
         vce_key = "model"
@@ -474,11 +707,19 @@ def gee(
     n, p = X.shape
     groups = keep.loc[rows, id]
     codes = pd.factorize(groups, sort=True)[0]
-    if time is not None:
-        order = np.lexsort((keep.loc[rows, time].to_numpy(), codes))
+    times = None if time is None else keep.loc[rows, time]
+    if times is not None:
+        order = np.lexsort((_time_axis(times)[0], codes))
+        times = times.iloc[order]
     else:
         order = np.argsort(codes, kind="stable")
     y, X, codes, off = y[order], X[order], codes[order], off[order]
+    label = kind if kind != "ar" else f"ar{ar_order}"
+    axis = _positions(kind, codes, times, gaps, time, label)
+    n_gap_rows = int(np.sum(~axis.keep))
+    if n_gap_rows:
+        y, X, codes, off = (v[axis.keep] for v in (y, X, codes, off))
+        n = len(y)
     bounds = np.flatnonzero(np.diff(codes)) + 1
     starts = np.concatenate([[0], bounds])
     stops = np.concatenate([bounds, [n]])
@@ -492,6 +733,9 @@ def gee(
         raise DataInsufficient(
             f"gee: {n} observations for {p} coefficients.",
         )
+
+    where = [axis.pos[s:e] for s, e in zip(starts, stops)]
+    patterns = [np.asarray(q) for q in {tuple(q.tolist()) for q in where}]
 
     # start from the pooled GLM fit (independence working correlation)
     mu = fam.initialize_mu(y)
@@ -521,6 +765,7 @@ def gee(
         a_b = _estimate_alpha(
             kind,
             [pearson[s:e] for s, e in zip(starts, stops)],
+            where,
             phi_b,
             p,
             dof_correction,
@@ -549,7 +794,7 @@ def gee(
                 per = np.add.reduceat(u, starts, axis=0)
                 meat = per.T @ per
             return bread, score, meat
-        for s, t in zip(starts, stops):
+        for s, t, pos in zip(starts, stops, where):
             m = t - s
             Di = Dm[s:t] / sd[s:t, None]
             ei = e[s:t] / sd[s:t]
@@ -560,7 +805,7 @@ def gee(
                 RiD = (Di - c * Di.sum(axis=0)) / (1.0 - a)
                 Rie = (ei - c * ei.sum()) / (1.0 - a)
             else:
-                Rm = _working_correlation(kind, a_now, m)
+                Rm = _working_correlation(kind, a_now, pos)
                 sol = np.linalg.solve(Rm, np.column_stack([Di, ei]))
                 RiD, Rie = sol[:, :p], sol[:, p]
             bread += Di.T @ RiD
@@ -575,7 +820,7 @@ def gee(
     _, _, _, phi, a_hat = moments(beta)
     if not converged:
         for iterations in range(1, maxiter + 1):
-            _check_alpha(kind, a_hat, int(max(stops - starts)))
+            _check_alpha(kind, a_hat, patterns)
             bread, score, _ = pieces(beta, a_hat, with_meat=False)
             step = np.linalg.solve(bread, score)
             beta = np.asarray(beta + step, dtype=float)
@@ -589,7 +834,7 @@ def gee(
             recovery_hint="Raise maxiter, or try corstr='independence'.",
             diagnostics={"iterations": iterations, "corstr": kind},
         )
-    _check_alpha(kind, a_hat, int(max(stops - starts)))
+    _check_alpha(kind, a_hat, patterns)
 
     bread, _, meat = pieces(beta, a_hat, with_meat=True)
     bread_inv = np.linalg.inv(bread)
@@ -604,9 +849,33 @@ def gee(
     cov = cov_robust if vce_key == "robust" else cov_model
     se = np.sqrt(np.diag(cov))
 
+    separation: Optional[str] = None
+    separated_terms: List[str] = []
+    if fam_key == "binomial" and not isinstance(lnk, (IdentityLink, LogLink)):
+        from ._separation import check_binary_separation
+
+        separation, separated_terms = check_binary_separation(
+            "gee", names, X, y, lnk.inverse(X @ beta + off)
+        )
+
     sizes = stops - starts
     m_max = int(sizes.max())
-    wc = _working_correlation(kind, a_hat, m_max)
+    # the working correlation of a cluster observed at every position
+    wc = _working_correlation(kind, a_hat, np.arange(1 + int(axis.pos.max())))
+    if kind == "unstructured" and np.any(np.isnan(wc)):
+        i, j = (int(v[0]) for v in np.nonzero(np.isnan(wc)))
+        # without time= the positions are nested and every pair is observed
+        first = [i, j] if axis.labels is None else [axis.labels[i], axis.labels[j]]
+        _sp_warn(
+            StatsPAIWarning,
+            f"gee: {int(np.isnan(wc).sum()) // 2} pair(s) of times are never "
+            f"observed in the same cluster (first: {first[0]} and {first[1]}), "
+            "so their correlation has no estimate and is NaN in "
+            "model_info['working_correlation']. The coefficients and standard "
+            "errors do not use it.",
+            recovery_hint="corstr='exchangeable' has one parameter for every pair.",
+            stacklevel=_stacklevel() + 1,
+        )
     params = pd.Series(beta, index=names)
     std_errors = pd.Series(se, index=names)
     mu_hat = lnk.inverse(X @ beta + off)
@@ -655,6 +924,13 @@ def gee(
         "omitted": omitted,
         "offset": offset,
         "exposure": exposure,
+        "time": time,
+        "gaps": gaps,
+        "time_positions": axis.labels,
+        "n_groups_dropped": axis.n_gap_groups,
+        "n_obs_dropped": n_gap_rows,
+        "separation": separation,
+        "separated_terms": separated_terms,
     }
     data_info = {
         "nobs": int(n),
@@ -764,18 +1040,25 @@ def _quasi_likelihood(family: str, y: np.ndarray, mu: np.ndarray) -> Optional[fl
     return total if np.isfinite(total) else None
 
 
-def _check_alpha(kind: str, a_hat: Any, m_max: int) -> None:
-    """Refuse a working correlation that is not positive definite."""
+def _check_alpha(kind: str, a_hat: Any, patterns: List[np.ndarray]) -> None:
+    """Refuse a working correlation that is not positive definite.
+
+    ``patterns`` holds the distinct sets of positions at which clusters are
+    observed: these are the matrices that get inverted.
+    """
+    m_max = max(len(q) for q in patterns)
     if kind == "exchangeable":
         lo = -1.0 / max(m_max - 1, 1)
         ok = lo < float(a_hat) < 1.0
     elif kind in ("ar1", "ar-m"):
         ok = abs(float(a_hat)) < 1.0
-    elif kind == "ar":
-        R = _working_correlation(kind, a_hat, m_max)
-        ok = bool(np.all(np.isfinite(R)) and np.min(np.linalg.eigvalsh(R)) > 1e-10)
-    elif kind == "unstructured":
-        ok = bool(np.min(np.linalg.eigvalsh(np.asarray(a_hat))) > 1e-10)
+    elif kind in ("ar", "unstructured"):
+        ok = True
+        for q in patterns:
+            R = _working_correlation(kind, a_hat, q)
+            if not np.all(np.isfinite(R)) or np.linalg.eigvalsh(R)[0] <= 1e-10:
+                ok = False
+                break
     else:
         return
     if not ok:

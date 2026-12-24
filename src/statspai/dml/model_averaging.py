@@ -96,7 +96,13 @@ def _default_candidates() -> List[Tuple[Any, Any, str]]:
     from ..core._unit_learners import standardized, tree_units
 
     return [
-        (standardized(LassoCV(cv=5)), standardized(LassoCV(cv=5)), "lasso"),
+        (
+            # random_state=0: cyclic descent uses no randomness, but without
+            # it scikit-learn draws a seed from NumPy's global generator
+            standardized(LassoCV(cv=5, random_state=0)),
+            standardized(LassoCV(cv=5, random_state=0)),
+            "lasso",
+        ),
         (standardized(RidgeCV()), standardized(RidgeCV()), "ridge"),
         (
             tree_units(

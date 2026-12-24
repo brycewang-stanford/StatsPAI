@@ -1,0 +1,405 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "gee::gee (gaps='position'), geepack::geeglm with waves (gaps='lag')",
+      "version": "gee 4.13.30, geepack 1.3.13",
+      "evidence": [
+        "tests/reference_parity/test_gee_time_parity.py::test_lag_uses_the_distance_in_time",
+        "tests/reference_parity/test_gee_time_parity.py::test_position_is_r_gee"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/gee_time_R.json"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_gee_time_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "xtgee, corr(unstructured | ar #) [force]",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time",
+        "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps",
+        "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/gee_time_Stata.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_gee_time_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps",
+    "std_error": "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps",
+    "interval": "none: the new option changes the estimate and its standard error, of which the interval is a fixed function",
+    "p_value": "none: the new option changes the estimate and its standard error, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[biennial-1-model-conventional]": {
+        "n": 19,
+        "worst": 4.2157846349404585e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[biennial-1-robust-robust]": {
+        "n": 19,
+        "worst": 4.2157846349404585e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[biennial-2-model-conventional]": {
+        "n": 19,
+        "worst": 2.0965414513936443e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[biennial-2-robust-robust]": {
+        "n": 19,
+        "worst": 2.0965414513936443e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[holes-1-model-conventional]": {
+        "n": 14,
+        "worst": 1.0579637530949953e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[holes-1-robust-robust]": {
+        "n": 14,
+        "worst": 1.0579637530949953e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[holes-2-model-conventional]": {
+        "n": 14,
+        "worst": 2.2879686513061735e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[holes-2-robust-robust]": {
+        "n": 14,
+        "worst": 2.2879686513061735e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[late-1-model-conventional]": {
+        "n": 19,
+        "worst": 3.956241613900071e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[late-1-robust-robust]": {
+        "n": 19,
+        "worst": 3.956241613900071e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[late-2-model-conventional]": {
+        "n": 19,
+        "worst": 2.1497717156559012e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_autoregressive_leaves_out_panels_with_gaps[late-2-robust-robust]": {
+        "n": 19,
+        "worst": 2.1497717156559012e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_lag_uses_the_distance_in_time[False-lag_plain]": {
+        "n": 6,
+        "worst": 9.119480695255157e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_lag_uses_the_distance_in_time[True-lag_corrected]": {
+        "n": 6,
+        "worst": 6.4029612047405145e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_r_gee": {
+        "n": 5,
+        "worst": 5.29596409718034e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[biennial-1-model-conventional]": {
+        "n": 19,
+        "worst": 4.2157846349404585e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[biennial-1-robust-robust]": {
+        "n": 19,
+        "worst": 4.2157846349404585e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[biennial-2-model-conventional]": {
+        "n": 19,
+        "worst": 2.0965414513936443e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[biennial-2-robust-robust]": {
+        "n": 19,
+        "worst": 2.0965414513936443e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[holes-1-model-conventional]": {
+        "n": 14,
+        "worst": 1.1393762124383957e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[holes-1-robust-robust]": {
+        "n": 14,
+        "worst": 1.1393762124383957e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[holes-2-model-conventional]": {
+        "n": 14,
+        "worst": 1.374123679983116e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[holes-2-robust-robust]": {
+        "n": 14,
+        "worst": 1.374123679983116e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[late-1-model-conventional]": {
+        "n": 19,
+        "worst": 2.422757301649993e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[late-1-robust-robust]": {
+        "n": 19,
+        "worst": 2.422757301649993e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[late-2-model-conventional]": {
+        "n": 19,
+        "worst": 1.4200457138672735e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_position_is_stata_force[late-2-robust-robust]": {
+        "n": 19,
+        "worst": 1.4200457138672735e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time[biennial-model-conventional]": {
+        "n": 38,
+        "worst": 9.30228276824346e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time[biennial-robust-robust]": {
+        "n": 38,
+        "worst": 9.30228276824346e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time[holes-model-conventional]": {
+        "n": 36,
+        "worst": 1.6600660346131408e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time[holes-robust-robust]": {
+        "n": 36,
+        "worst": 1.6600660346131408e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time[late-model-conventional]": {
+        "n": 38,
+        "worst": 1.4810735605998456e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_gee_time_parity.py::test_unstructured_is_aligned_by_time[late-robust-robust]": {
+        "n": 38,
+        "worst": 1.4810735605998456e-13,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "formula": "'c ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "family": "'poisson'",
+        "corstr": "'unstructured'",
+        "time": "'t'",
+        "vce": "'model'",
+        "dof_correction": "False",
+        "scale": "1.0",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'r'"
+      },
+      {
+        "formula": "'c ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "family": "'poisson'",
+        "corstr": "'unstructured'",
+        "time": "'t'",
+        "vce": "'robust'",
+        "dof_correction": "False",
+        "scale": "1.0",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'stata'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar-m'",
+        "time": "'t'",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "gaps": "'position'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar1'",
+        "time": "'t'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "gaps": "'lag'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar1'",
+        "time": "'t'",
+        "dof_correction": "True",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "gaps": "'lag'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar1'",
+        "time": "'t'",
+        "vce": "'model'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'r'",
+        "gaps": "'drop'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar1'",
+        "time": "'t'",
+        "vce": "'model'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'r'",
+        "gaps": "'position'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar1'",
+        "time": "'t'",
+        "vce": "'robust'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'stata'",
+        "gaps": "'drop'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar1'",
+        "time": "'t'",
+        "vce": "'robust'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'stata'",
+        "gaps": "'position'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar2'",
+        "time": "'t'",
+        "vce": "'model'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'r'",
+        "gaps": "'drop'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar2'",
+        "time": "'t'",
+        "vce": "'model'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'r'",
+        "gaps": "'position'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar2'",
+        "time": "'t'",
+        "vce": "'robust'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'stata'",
+        "gaps": "'drop'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'ar2'",
+        "time": "'t'",
+        "vce": "'robust'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'stata'",
+        "gaps": "'position'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'unstructured'",
+        "time": "'t'",
+        "vce": "'model'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'r'"
+      },
+      {
+        "formula": "'y ~ x'",
+        "data": "<DataFrame>",
+        "id": "'id'",
+        "corstr": "'unstructured'",
+        "time": "'t'",
+        "vce": "'robust'",
+        "dof_correction": "False",
+        "maxiter": "500",
+        "tol": "1e-13",
+        "ssc": "'stata'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_gee_time_R.R": "6c5cdf3a7b20cfbf2dfd16e73ac0716e7b8e7edda4066a2ece43014df41d7e10",
+      "tests/reference_parity/_fixtures/_generate_gee_time_Stata.do": "3abc88fe21a6c69be524264a45182abd4c625fb184fe597a308c7e69d0135ef3",
+      "tests/reference_parity/_fixtures/gee_time_R.json": "e6f6c767cd127ca980e063c7eda9d5dcc6c92ae9de89ad6cbec6d7b619931f3d",
+      "tests/reference_parity/_fixtures/gee_time_Stata.csv": "690bfc4711a01e537f20b071c7d58395e20803a0746b4e9bb193a269326a13ae",
+      "tests/reference_parity/test_gee_time_parity.py": "6f03a148ea68b96bb845f7b7d54e07a9051d078f3df6fbe020299f6db6d31b32"
+    }
+  }
+}

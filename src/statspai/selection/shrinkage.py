@@ -263,6 +263,7 @@ def _path(
             precompute=k <= max(n, _GRAM_MAX),
             tol=lasso_tol,
             max_iter=100_000,
+            random_state=0,  # unused by cyclic descent; None draws a global seed
         )
         out = np.empty((len(grid), k))
         out[order] = coefs.T

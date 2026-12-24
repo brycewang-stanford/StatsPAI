@@ -840,6 +840,21 @@ def mlogit(
             stacklevel=3,
         )
 
+    from ._separation import check_separation, multinomial_rows
+
+    top = np.max(np.abs(X), axis=0)
+    scale = np.tile(np.where(top > 0, top, 1.0), J - 1)
+    if restriction is not None:
+        scale = np.maximum(np.max(np.abs(restriction[1]) * scale[:, None], 0), 1e-300)
+    separation, separated_terms = check_separation(
+        "mlogit",
+        [f"[{categories[j]}]{v}" for j in non_base for v in var_names],
+        -H,
+        scale,
+        lambda: (multinomial_rows(X, Y_idx, J, base), None),
+        None if restriction is None else restriction[1],
+    )
+
     # Null model log-likelihood (intercept only => equal probs)
     freq = np.array([np.sum(Y_idx == j) for j in range(J)]) / n
     ll_0 = float(np.sum(Y_oh * np.log(np.maximum(freq[np.newaxis, :], 1e-300))))
@@ -970,6 +985,8 @@ def mlogit(
         "robust": robust if cluster is None else f"cluster({cluster})",
         "iia_skipped": iia_skipped,
         "constraints": None if restriction is None else restriction[2],
+        "separation": separation,
+        "separated_terms": separated_terms,
     }
 
     data_info = {
@@ -1153,6 +1170,17 @@ def _ordered_model(
             stacklevel=3,
         )
 
+    from ._separation import check_separation, ordered_rows
+
+    top = np.max(np.abs(X_no_const), axis=0) if k else np.zeros(0)
+    separation, separated_terms = check_separation(
+        f"o{link}",
+        var_names + [f"/cut{j + 1}" for j in range(n_cuts)],
+        -H_exact,
+        np.r_[np.where(top > 0, top, 1.0), np.ones(n_cuts)],
+        lambda: (ordered_rows(X_no_const, Y_idx, J), None),
+    )
+
     # Null model (cutpoints only) is saturated in the category shares, so
     # its maximum is closed-form: sum_j n_j log(n_j / n).
     counts = np.bincount(Y_idx, minlength=J).astype(float)
@@ -1253,6 +1281,8 @@ def _ordered_model(
         "brant_error": brant_error,
         # slopes of the binary logits y > j behind the Brant test
         "brant_binary_slopes": brant_slopes,
+        "separation": separation,
+        "separated_terms": separated_terms,
     }
 
     data_info = {
@@ -1881,6 +1911,20 @@ def clogit(
     except np.linalg.LinAlgError:
         H_inv = _as_float_array(np.linalg.pinv(info))
 
+    from ._separation import check_separation, conditional_rows
+
+    informative = single_rows | multi_rows
+    within = np.max(np.abs(X[informative]), axis=0)
+    separation, separated_terms = check_separation(
+        "clogit",
+        var_names,
+        info,
+        np.where(within > 0, within, 1.0),
+        lambda: conditional_rows(
+            X[informative], positive[informative], codes_all[informative]
+        ),
+    )
+
     S_obs = score_obs_clogit(beta_hat)
 
     # The clogit score is a per-*group* contribution, so clusters are mapped
@@ -1942,6 +1986,8 @@ def clogit(
         "converged": robust_convergence(res)[0],
         "robust": robust if cluster is None else f"cluster({cluster})",
         "omitted": omitted,
+        "separation": separation,
+        "separated_terms": separated_terms,
     }
 
     data_info = {

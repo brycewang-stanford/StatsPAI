@@ -32,6 +32,7 @@ def test_rdrandinf_window_and_cutoff_are_carried_over():
         "wr": 1.7652,
         "seed": 50,
         "ci": False,
+        "pvalue": "doubled",
     }
     assert out["untranslated_options"] == []
     assert any("not Stata's" in n for n in out["notes"])
@@ -132,6 +133,7 @@ def test_rdwinselect_covariates_and_renames():
         "wstep": 0.01,
         "alpha": 0.135,
         "seed": 50,
+        "pvalue": "doubled",
     }
 
 
@@ -302,3 +304,20 @@ def test_rdmcplot_per_cutoff_options_come_from_the_data():
     assert list(fig.rdmcplot_data[30.0]["J"]) == [6, 8]
     assert list(fig.rdmcplot_data[60.0]["J"]) == [7, 9]
     plt.close("all")
+
+
+@pytest.mark.parametrize(
+    "command, there",
+    [
+        ("rdrandinf Y X, wl(-1) wr(1)", True),
+        ("rdwinselect X Z", True),
+        # large-sample p-values: no permutation distribution to double
+        ("rdwinselect X Z, approx", False),
+    ],
+)
+def test_two_sided_rule_is_statas(command, there):
+    """Twice the smaller one-sided p-value, as Stata's permute reports since
+    the Stata 16 update of 28 April 2020."""
+    out = _t(command)
+    assert (out["arguments"].get("pvalue") == "doubled") is there
+    assert any("permute" in n for n in out["notes"]) is there

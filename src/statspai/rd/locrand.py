@@ -21,7 +21,7 @@ Cattaneo, M.D., Titiunik, R. and Vazquez-Bare, G. (2016).
 """
 
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -358,6 +358,57 @@ def _resolve_vce(vce: str, p: int) -> str:
     return key if p > 0 else "hc2"
 
 
+_PVALUES = ("abs", "doubled")
+
+
+def _check_pvalue_rule(pvalue: str, function: str) -> str:
+    key = str(pvalue).lower()
+    if key not in _PVALUES:
+        raise MethodIncompatibility(
+            f"{function}: pvalue={pvalue!r} is not 'abs' or 'doubled'.",
+            recovery_hint=(
+                "pvalue='abs' counts |T| >= |T(obs)| (R rdlocrand); "
+                "pvalue='doubled' is twice the smaller one-sided p-value "
+                "(Stata's permute, and so Stata's rdrandinf, since Stata 16)."
+            ),
+            diagnostics={"pvalue": repr(pvalue)},
+        )
+    return key
+
+
+class _TailCounts:
+    """Counts of randomization draws at least as extreme as the observed
+    statistic, for a two-sided p-value.
+
+    ``'abs'`` counts ``|T| >= |T(obs)|``. ``'doubled'`` counts each tail and
+    doubles the smaller one-sided p-value, capped at one; it is applied to
+    every statistic, the non-negative ones included, as Stata's ``permute``
+    does. The two agree when the randomization distribution is symmetric
+    about zero. ``observed`` may be an array (a grid of hypotheses), with
+    the draws along the first axis.
+    """
+
+    def __init__(self, rule: str, observed: Any, tol: float = 1e-14) -> None:
+        self.rule = rule
+        self.observed = observed
+        self.tol = tol
+        self.upper: Any = 0
+        self.lower: Any = 0
+
+    def add(self, draws: np.ndarray) -> None:
+        if self.rule == "abs":
+            hit = np.abs(draws) >= np.abs(self.observed) - self.tol
+            self.upper = self.upper + np.sum(hit, axis=0)
+            return
+        self.upper = self.upper + np.sum(draws >= self.observed - self.tol, axis=0)
+        self.lower = self.lower + np.sum(draws <= self.observed + self.tol, axis=0)
+
+    def pvalue(self, total: int) -> Any:
+        if self.rule == "abs":
+            return self.upper / total
+        return np.minimum(1.0, 2.0 * np.minimum(self.upper, self.lower) / total)
+
+
 def _randomization_test(
     y: np.ndarray,
     xc: np.ndarray,
@@ -377,6 +428,7 @@ def _randomization_test(
     alpha: float,
     keep_draws: bool = False,
     vce: str = "hc2",
+    pvalue: str = "abs",
 ) -> Dict[str, Any]:
     """Observed statistics, randomization p-values and the inverted interval.
 
@@ -410,13 +462,17 @@ def _randomization_test(
     if "ksmirnov" in stat_names:
         obs["ksmirnov"] = float(_lr.ks_from_labels(y0, z[None, :])[0])
 
-    exceed = {s: 0 for s in stat_names}
+    counts = {s: _TailCounts(pvalue, obs[s]) for s in stat_names}
     total = 0
     kept: List[np.ndarray] = []
     grid = ci_grid
-    grid_exceed = np.zeros(0 if grid is None else grid.shape[0])
     tau_hat = float(g @ y)
     g_shift = float(g @ shift)
+    # H0: tau = t0. Observed g @ (y - t0 * shift); each draw is a - t0 * b,
+    # so the whole grid costs one outer product.
+    grid_counts = (
+        None if grid is None else _TailCounts(pvalue, tau_hat - grid * g_shift)
+    )
     for size in _lr.chunks(n_perms, n):
         if labels_scheme:
             if prob is None:
@@ -436,13 +492,9 @@ def _randomization_test(
             a = (lab @ wy) / w1 - ((1.0 - lab) @ wy) / w0
             b = (lab @ ws) / w1 - ((1.0 - lab) @ ws) / w0
             if "ranksum" in stat_names:
-                rs = _lr.ranksum_from_labels(ranks, lab)
-                exceed["ranksum"] += int(
-                    np.sum(np.abs(rs) >= abs(obs["ranksum"]) - 1e-14)
-                )
+                counts["ranksum"].add(_lr.ranksum_from_labels(ranks, lab))
             if "ksmirnov" in stat_names:
-                ks = _lr.ks_from_labels(y0, lab)
-                exceed["ksmirnov"] += int(np.sum(ks >= obs["ksmirnov"] - 1e-14))
+                counts["ksmirnov"].add(_lr.ks_from_labels(y0, lab))
             total += lab.shape[0]
         else:
             idx = _lr.permutation_indices(rng, size, n)
@@ -452,15 +504,9 @@ def _randomization_test(
         if keep_draws:
             kept.append(np.asarray(a, dtype=float))
         if "diffmeans" in stat_names:
-            exceed["diffmeans"] += int(
-                np.sum(np.abs(a - nulltau * b) >= abs(obs["diffmeans"]) - 1e-14)
-            )
-        if grid is not None:
-            # H0: tau = t0. Observed g @ (y - t0 * shift); each draw is
-            # a - t0 * b, so the whole grid costs one outer product.
-            obs_grid = np.abs(tau_hat - grid * g_shift)
-            draws = np.abs(a[:, None] - b[:, None] * grid[None, :])
-            grid_exceed += np.sum(draws >= obs_grid[None, :] - 1e-14, axis=0)
+            counts["diffmeans"].add(a - nulltau * b)
+        if grid is not None and grid_counts is not None:
+            grid_counts.add(a[:, None] - b[:, None] * grid[None, :])
 
     if total == 0:
         raise DataInsufficient(
@@ -470,14 +516,14 @@ def _randomization_test(
     out: Dict[str, Any] = {
         "observed": obs,
         "se": se,
-        "pvalue": {s: exceed[s] / total for s in stat_names},
+        "pvalue": {s: float(counts[s].pvalue(total)) for s in stat_names},
         "n_draws": total,
         "ci": None,
         "ci_truncated": False,
         "draws": np.concatenate(kept) if kept else None,
     }
-    if grid is not None:
-        keep = grid[(grid_exceed / total) > alpha]
+    if grid is not None and grid_counts is not None:
+        keep = grid[grid_counts.pvalue(total) > alpha]
         if keep.size:
             out["ci"] = (float(keep.min()), float(keep.max()))
             out["ci_truncated"] = bool(
@@ -532,6 +578,7 @@ def rdrandinf(
     evalr: Optional[float] = None,
     interfci: Optional[float] = None,
     vce: Optional[str] = None,
+    pvalue: Literal["abs", "doubled"] = "abs",
 ) -> CausalResult:
     """
     Randomization inference for regression discontinuity designs.
@@ -664,6 +711,19 @@ def rdrandinf(
            ``p > 0`` used HC2, as ``rdlocrand`` up to 2.0 did. The
            reference moved to HC3 in 3.0 and so does the default here;
            ``vce='hc2'`` gives the earlier numbers.
+    pvalue : {'abs', 'doubled'}, default 'abs'
+        Two-sided randomization p-value. ``'abs'`` is the share of draws
+        with ``|T| >= |T(obs)|``, as R ``rdlocrand``. ``'doubled'`` is twice
+        the smaller of the two one-sided p-values, at most 1: what Stata's
+        ``permute`` reports since the Stata 16 update of 28 April 2020, and
+        therefore Stata's ``rdrandinf``. The two agree when the
+        randomization distribution is symmetric about zero, as it is with
+        equally many units on each side, and can be far apart when it is
+        skewed. The rule applies to every statistic, ``'ksmirnov'`` included as in Stata
+        (where the lower tail means "less different than usual", so
+        ``'abs'`` is the usual test), and to the interval ``ci`` inverts.
+
+        .. versionadded:: 1.63.0
 
     Returns
     -------
@@ -734,6 +794,7 @@ def rdrandinf(
     else:
         tsls_vce = "hc1"
         vce_used = _resolve_vce("hc3" if vce is None else vce, int(p))
+    pvalue_rule = _check_pvalue_rule(pvalue, "rdrandinf")
     wl_value, wr_value = _window_bounds(c, wl, wr)
     kernel = _lr.canonical_kernel(kernel)
     p = int(p)
@@ -881,6 +942,7 @@ def rdrandinf(
         alpha=alpha,
         keep_draws=interfci is not None,
         vce=vce_used,
+        pvalue=pvalue_rule,
     )
     y0 = yv - float(nulltau) * shift
     results = {}
@@ -913,6 +975,7 @@ def rdrandinf(
         "n_draws": test["n_draws"],
         "randomization": "bernoulli" if prob is not None else "fixed margins",
         "nulltau": float(nulltau),
+        "pvalue_rule": pvalue_rule,
         "vce": vce_used if p > 0 else None,
         "covariates": covs,
         "results_by_stat": results,
@@ -1064,6 +1127,7 @@ def rdwinselect(
     dropmissing: bool = False,
     wmasspoints: bool = False,
     vce: str = "hc3",
+    pvalue: Literal["abs", "doubled"] = "abs",
 ) -> pd.DataFrame:
     """
     Data-driven window selection for local randomization RD.
@@ -1134,11 +1198,18 @@ def rdwinselect(
     kernel : str, default 'uniform'
     dropmissing : bool, default False
         Drop rows with a missing covariate before the windows are built.
+        By default the windows are built on every row with an observed
+        score and incomplete rows are dropped inside each window.
     vce : {'hc3', 'hc2', 'hc1'}, default 'hc3'
         Variance of the large-sample balance tests when ``p > 0``; see
         :func:`rdrandinf`. Ignored when ``p = 0``.
-        By default the windows are built on every row with an observed
-        score and incomplete rows are dropped inside each window.
+    pvalue : {'abs', 'doubled'}, default 'abs'
+        Two-sided randomization p-value of the balance tests: ``'abs'`` as
+        R ``rdlocrand``, ``'doubled'`` (twice the smaller one-sided
+        p-value) as Stata's ``rdwinselect`` in Stata 16 and later; see
+        :func:`rdrandinf`. Ignored with ``approx=True``.
+
+        .. versionadded:: 1.63.0
     wmasspoints : bool, default False
         For a discrete running variable: window ``k`` runs from the
         ``k``-th mass point below the cutoff to the ``k``-th at or above
@@ -1219,6 +1290,7 @@ def rdwinselect(
     """
     rng = np.random.default_rng(seed)
     vce_used = _resolve_vce(vce, int(p))
+    pvalue_rule = _check_pvalue_rule(pvalue, "rdwinselect")
     if statistic == "ttest":
         statistic = "diffmeans"
     if statistic not in _WINSELECT_STATS:
@@ -1298,13 +1370,13 @@ def rdwinselect(
                 if approx:
                     pval = _lr.hotelling_pvalue_f(t2, Z.shape[0], k_cov)
                 elif np.isfinite(t2):
-                    hits = total = 0
+                    tails = _TailCounts(pvalue_rule, t2, tol=1e-12)
+                    total = 0
                     for size in _lr.chunks(n_perms, Z.shape[0]):
                         lab = z[_lr.permutation_indices(rng, size, Z.shape[0])]
-                        draws = _lr.hotelling_t2(Z, lab)
-                        hits += int(np.sum(draws >= t2 - 1e-12))
+                        tails.add(_lr.hotelling_t2(Z, lab))
                         total += size
-                    pval = hits / total
+                    pval = float(tails.pvalue(total))
                 else:
                     pval = float("nan")
                 if np.isfinite(pval):
@@ -1326,6 +1398,7 @@ def rdwinselect(
                     n_perms=n_perms,
                     rng=rng,
                     vce=vce_used,
+                    pvalue=pvalue_rule,
                 )
                 if np.isfinite(pval) and pval < best:
                     best, best_name = pval, cv
@@ -1387,6 +1460,7 @@ def _balance_pvalue(
     n_perms: int,
     rng: np.random.Generator,
     vce: str = "hc2",
+    pvalue: str = "abs",
 ) -> float:
     """Balance p-value for one covariate in one window; NaN if constant."""
     if np.ptp(vals) < 1e-14:
@@ -1421,6 +1495,7 @@ def _balance_pvalue(
             ci_grid=None,
             alpha=0.05,
             vce=vce,
+            pvalue=pvalue,
         )
     except ValueError:
         # The polynomial is not identified in this window for this

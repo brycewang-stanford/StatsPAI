@@ -59,13 +59,16 @@ class FactorResult(ResultProtocolMixin):
         unrestricted correlation matrix (Bartlett-corrected).
     heywood : bool
         True when a uniqueness is at its lower bound (an improper
-        solution): 0.005 for maximum likelihood, below zero otherwise.
+        solution): ``lower`` for maximum likelihood, below zero otherwise.
     converged : bool
         Whether the iterations of ``'ipf'`` (the communalities) or ``'ml'``
         (the optimiser) stopped at their tolerance. Always True for
         ``'pf'`` and ``'pcf'``, which do not iterate.
     n_iter : int
         Iterations taken; 0 for ``'pf'`` and ``'pcf'``.
+    n_starts, lower : int, float
+        Maximum likelihood only: the number of starting points tried and
+        the lower bound of the uniquenesses.
 
     Examples
     --------
@@ -102,6 +105,8 @@ class FactorResult(ResultProtocolMixin):
         self.heywood: bool = fields.pop("heywood", False)
         self.converged: bool = bool(fields.pop("converged", True))
         self.n_iter: int = int(fields.pop("n_iter", 0))
+        self.n_starts: Optional[int] = fields.pop("n_starts", None)
+        self.lower: Optional[float] = fields.pop("lower", None)
         #: set by :meth:`rotate`
         self.rotation: Optional[str] = None
         self.rotation_matrix: Optional[pd.DataFrame] = None
@@ -321,9 +326,83 @@ class FactorResult(ResultProtocolMixin):
         return self.summary()
 
 
+#: random starts added when the default single start ends at the lower bound
+_EXTRA_STARTS = 19
+
+
+def _at_bound(psi: np.ndarray, lower: float) -> np.ndarray:
+    return np.asarray(psi <= lower * (1.0 + 1e-6))
+
+
+def _polish_uniquenesses(
+    R_inv: np.ndarray, k: int, psi: np.ndarray, lower: float
+) -> Tuple[np.ndarray, float, bool]:
+    """Newton steps on the log uniquenesses that are off the bounds.
+
+    The quasi-Newton search stops early when a uniqueness is tiny: the
+    eigenvalues of ``Psi^{-1/2} R Psi^{-1/2}`` then reach ``1 / lower`` and the
+    ``p - k`` small ones, of which the discrepancy is made, drown in their
+    rounding. They are the reciprocals of the largest eigenvalues of
+    ``Psi^{1/2} R^{-1} Psi^{1/2}``, which are of order one (Joreskog's form).
+
+    Returns the uniquenesses, the discrepancy there in the accurate form, and
+    whether the first-order conditions hold. The discrepancy never rises.
+    """
+    p = len(psi)
+
+    def evaluate(u: np.ndarray) -> Tuple[float, np.ndarray]:
+        half = np.exp(u / 2.0)
+        values, vectors = np.linalg.eigh(R_inv * np.outer(half, half))
+        theta = 1.0 / values[k:]
+        value = float(np.sum(theta - np.log(theta)) - (p - k))
+        return value, np.asarray((vectors[:, k:] ** 2) @ (1.0 - theta))
+
+    low, high = np.log(lower), 0.0
+    u = np.clip(np.log(psi), low, high)
+    value, grad = evaluate(u)
+    for _ in range(50):
+        held = ((u <= low + 1e-6) & (grad >= 0)) | ((u >= high) & (grad <= 0))
+        free = np.flatnonzero(~held)
+        if len(free) == 0 or np.max(np.abs(grad[free])) < 1e-12:
+            break
+        H = np.empty((len(free), len(free)))
+        h = 1e-5
+        for a, j in enumerate(free):
+            shift = np.zeros(p)
+            shift[j] = h
+            up, down = evaluate(u + shift)[1], evaluate(u - shift)[1]
+            H[a] = (up[free] - down[free]) / (2.0 * h)
+        H = (H + H.T) / 2.0
+        lam, vec = np.linalg.eigh(H)
+        lam = np.maximum(np.abs(lam), 1e-10)
+        step = np.zeros(p)
+        step[free] = -vec @ ((vec.T @ grad[free]) / lam)
+        t = min(1.0, 2.0 / max(float(np.max(np.abs(step))), 1e-300))
+        for _ in range(40):
+            trial = np.clip(u + t * step, low, high)
+            trial_value, trial_grad = evaluate(trial)
+            if trial_value <= value + 1e-15:
+                break
+            t *= 0.5
+        else:
+            break
+        moved = float(np.max(np.abs(trial - u)))
+        u, value, grad = trial, trial_value, trial_grad
+        if moved < 1e-13:
+            break
+    held = ((u <= low + 1e-6) & (grad >= 0)) | ((u >= high) & (grad <= 0))
+    ok = bool(np.all(np.abs(grad[~held]) < 1e-8))
+    out = np.where(u <= low + 1e-6, lower, np.exp(u))
+    return np.asarray(np.minimum(out, 1.0)), value, ok
+
+
 def _ml_loadings(
-    R: np.ndarray, k: int, n_starts: int = 1, seed: Optional[int] = 0
-) -> Tuple[np.ndarray, np.ndarray, float, Tuple[bool, int]]:
+    R: np.ndarray,
+    k: int,
+    n_starts: Optional[int] = None,
+    seed: Optional[int] = 0,
+    lower: float = 0.005,
+) -> Tuple[np.ndarray, np.ndarray, float, Tuple[bool, int, int]]:
     """Loadings, uniquenesses and the minimised discrepancy
     ``log|S| - log|R| + tr(R S^{-1}) - p`` of the ``k``-factor model.
 
@@ -333,7 +412,9 @@ def _ml_loadings(
 
     The first start is R ``factanal``'s; ``n_starts - 1`` more are drawn
     uniformly on (0, 1), as ``factanal(control = list(nstart = ))`` does,
-    and the fit with the smallest discrepancy is kept.
+    and the fit with the smallest discrepancy is kept. ``n_starts=None``
+    uses the first start alone unless it ends with a uniqueness at ``lower``;
+    then ``_EXTRA_STARTS`` random ones are tried as well.
     """
     p = R.shape[0]
 
@@ -355,29 +436,33 @@ def _ml_loadings(
         out: np.ndarray = np.diag(inv @ (fitted - R) @ inv)
         return out
 
-    first = np.clip((1.0 - 0.5 * k / p) / np.diag(np.linalg.inv(R)), 0.005, 1.0)
-    starts = [first]
-    if n_starts > 1:
-        draws = np.random.default_rng(seed).uniform(size=(n_starts - 1, p))
-        starts += [np.clip(row, 0.005, 1.0) for row in draws]
-    fit = None
-    for start in starts:
-        trial = optimize.minimize(
+    def search(start: np.ndarray) -> Any:
+        return optimize.minimize(
             objective,
-            start,
+            np.clip(start, lower, 1.0),
             jac=gradient,
             method="L-BFGS-B",
-            bounds=[(0.005, 1.0)] * p,
+            bounds=[(lower, 1.0)] * p,
             options={"maxiter": 2000, "ftol": 1e-15, "gtol": 1e-10},
         )
-        if fit is None or trial.fun < fit.fun:
-            fit = trial
-    assert fit is not None
-    psi = np.asarray(fit.x, dtype=float)
+
+    fit = search((1.0 - 0.5 * k / p) / np.diag(np.linalg.inv(R)))
+    if n_starts is not None:
+        extra = n_starts - 1
+    else:
+        extra = _EXTRA_STARTS if np.any(_at_bound(fit.x, lower)) else 0
+    if extra:
+        for start in np.random.default_rng(seed).uniform(size=(extra, p)):
+            trial = search(start)
+            if trial.fun < fit.fun:
+                fit = trial
+    psi, fun, polished = _polish_uniquenesses(
+        np.linalg.inv(R), k, np.asarray(fit.x, dtype=float), lower
+    )
     values, vectors = parts(psi)
     lead = vectors[:, :k] * np.sqrt(np.clip(values[:k] - 1.0, 0.0, None))
-    state = (bool(fit.success), int(fit.nit))
-    return lead * np.sqrt(psi)[:, None], psi, float(fit.fun), state
+    state = (polished, int(fit.nit), 1 + extra)
+    return lead * np.sqrt(psi)[:, None], psi, fun, state
 
 
 def factor(
@@ -389,9 +474,10 @@ def factor(
     min_eigenvalue: Optional[float] = None,
     tol: float = 1e-8,
     maxiter: int = 1000,
-    n_starts: int = 1,
+    n_starts: Optional[int] = None,
     seed: Optional[int] = 0,
     order: str = "r",
+    lower: float = 0.005,
 ) -> FactorResult:
     """Exploratory factor analysis of the correlation matrix.
 
@@ -423,15 +509,22 @@ def factor(
         Iteration limit for ``'ipf'``. Reaching it raises a
         ``ConvergenceWarning``; ``converged`` and ``n_iter`` on the result
         say how the iterations ended.
-    n_starts : int, default 1
+    n_starts : int, optional
         For ``'ml'``: the number of starting points for the search over the
         uniquenesses. The first is R ``factanal``'s; the others are drawn
         uniformly on (0, 1) (R's ``control = list(nstart = )``) and the fit
         with the smallest discrepancy is kept. The likelihood can have
-        several local maxima, typically when a uniqueness reaches its
-        lower bound of 0.005 (a Heywood case); a single start then warns.
+        several local maxima, typically when a uniqueness reaches its lower
+        bound (a Heywood case). By default one start is used, and 19 random
+        ones are added when it ends at the bound. ``n_starts=1`` is R's
+        default whatever happens, with a warning in a Heywood case. The
+        number used is ``n_starts`` on the result.
+
+        .. versionchanged:: 1.63.0
+           ⚠️ The default was a single start, which could return an inferior
+           maximum in a Heywood case.
     seed : int, optional, default 0
-        Seed of the random starting points (``n_starts > 1``).
+        Seed of the random starting points.
     order : {'r', 'stata'}, default 'r'
         Order of the ``'ml'`` factors. ``'r'`` sorts them by the variance
         they account for (the column sums of squared loadings), as R
@@ -442,6 +535,13 @@ def factor(
         need not decrease (Stata prints the same). The loadings are the
         same columns either way. Other methods order by eigenvalue, where
         the two rules agree.
+    lower : float, default 0.005
+        For ``'ml'``: lower bound of the uniquenesses, R ``factanal``'s
+        ``control = list(lower = )`` and its default. Stata's ``factor, ml``
+        has no such bound: in a Heywood case its uniqueness goes to zero,
+        which ``lower=1e-6`` approaches.
+
+        .. versionadded:: 1.63.0
 
     Returns
     -------
@@ -530,18 +630,27 @@ def factor(
                 f"sp.factor: {k} factors are not identified from {p} variables.",
                 recovery_hint="Ask for fewer factors.",
             )
-        if isinstance(n_starts, bool) or int(n_starts) != n_starts or n_starts < 1:
+        if n_starts is not None and (
+            isinstance(n_starts, bool) or int(n_starts) != n_starts or n_starts < 1
+        ):
             raise MethodIncompatibility(
                 f"sp.factor: n_starts must be a whole number >= 1; got "
                 f"{n_starts!r}.",
                 recovery_hint="Use n_starts=20 to search from several starts.",
             )
-        load, psi, discrepancy, (ml_ok, ml_iter) = _ml_loadings(
-            R, k, int(n_starts), seed
+        if not 0.0 < float(lower) < 1.0:
+            raise MethodIncompatibility(
+                f"sp.factor: lower must lie strictly between 0 and 1; got {lower!r}.",
+                recovery_hint="Use lower=1e-6 to come close to an unbounded fit.",
+            )
+        lower = float(lower)
+        load, psi, discrepancy, (ml_ok, ml_iter, used_starts) = _ml_loadings(
+            R, k, None if n_starts is None else int(n_starts), seed, lower
         )
-        if int(n_starts) == 1 and np.any(psi <= 0.005 + 1e-9):
+        heywood = bool(np.any(_at_bound(psi, lower)))
+        if used_starts == 1 and heywood:
             warnings.warn(
-                "sp.factor: a uniqueness is at its lower bound of 0.005 "
+                f"sp.factor: a uniqueness is at its lower bound of {lower:g} "
                 "(Heywood case). The likelihood often has several local "
                 "maxima here and one start may stop at an inferior one; "
                 "compare the fit with n_starts=20.",
@@ -573,7 +682,9 @@ def factor(
                 if df_k > 0
                 else None
             ),
-            "heywood": bool(np.any(psi <= 0.005 + 1e-9)),
+            "heywood": heywood,
+            "n_starts": used_starts,
+            "lower": lower,
             "converged": ml_ok,
             "n_iter": ml_iter,
         }

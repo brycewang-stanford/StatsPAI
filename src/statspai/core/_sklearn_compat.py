@@ -53,6 +53,7 @@ def logistic_regression(*, C: float = 1.0, l1: bool = False, **kwargs: Any) -> A
     from sklearn.linear_model import LogisticRegression
 
     params = inspect.signature(LogisticRegression.__init__).parameters
+    kwargs.setdefault("random_state", 0)  # never the global generator
     return LogisticRegression(**_penalty_kwargs(params, C=C, l1=l1), **kwargs)
 
 
@@ -77,6 +78,7 @@ def logistic_regression_cv(*, l1: bool = False, **kwargs: Any) -> Any:
 
     params = inspect.signature(LogisticRegressionCV.__init__).parameters
     kwargs.setdefault("scoring", "accuracy")
+    kwargs.setdefault("random_state", 0)  # never the global generator
     if "penalty" in params and params["penalty"].default != "deprecated":
         kwargs["penalty"] = "l1" if l1 else "l2"
     else:

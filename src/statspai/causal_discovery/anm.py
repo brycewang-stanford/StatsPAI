@@ -74,7 +74,7 @@ def _predict(
             # A hyperparameter at its bound is a flat or noise-free fit, not
             # a failure.
             warnings.simplefilter("ignore", ConvergenceWarning)
-            gp = GaussianProcessRegressor(kernel=kernel).fit(X, y)
+            gp = GaussianProcessRegressor(kernel=kernel, random_state=0).fit(X, y)
         return np.asarray(gp.predict(X_new), dtype=float)
     if regressor == "linear":
         A, B = X, X_new

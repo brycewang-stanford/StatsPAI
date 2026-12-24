@@ -18,6 +18,22 @@ Internal version-to-version migrations are at the top; the long-form
 `quantile_convention="statspai"`. Pass `"rifhdreg"` to them when their results
 stand next to those of `sp.rifreg`.
 
+## 1.62.0 → next release: ⚠️ `sp.gee` places rows by `time=` (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.gee(corstr="unstructured", time=)` on clusters that miss some periods | coefficients, standard errors, working correlation | leave out `time=` and sort the data by cluster and time |
+| `sp.gee(corstr="ar1")`, `"ar2"`, ..., `"ar-m"` with `time=` and gaps | clusters with a gap are left out, as in Stata `xtgee` | `gaps="position"` |
+| the same when every cluster has a gap | refused | `gaps="position"`, or `gaps="lag"` for the actual distances |
+| `sp.gee` with two rows of a cluster at the same time, unstructured or autoregressive | refused | leave out `time=` |
+| `sp.gee` without `time=`, clusters of different sizes, unstructured or autoregressive | a warning; same numbers | none needed |
+| `sp.factor(method="ml")` when a uniqueness is at its bound | more random starts; the loadings can change | `n_starts=1` |
+| `sp.clogit`, `sp.mlogit`, `sp.ologit`, `sp.oprobit`, `sp.panel_logit`, `sp.panel_probit`, `sp.melogit`, `sp.meprobit`, `sp.biprobit`, binomial `sp.gee` with perfect prediction | a `ConvergenceWarning`; same numbers | none needed |
+| `sp.from_stata("rdrandinf ...")`, `"rdwinselect ..."` | the call has `pvalue="doubled"` | `pvalue="abs"` |
+
+Balanced panels, and `corstr="exchangeable"` or `"independence"`, are
+unaffected.
+
 ## 1.61.0 → 1.62.0: ⚠️ every comparison looser than 1e-6 taken apart (2026-12-24)
 
 | Call | What changes | For the old numbers |

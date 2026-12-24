@@ -1,0 +1,23 @@
+case,value
+permute_y_6, .1880000000000000004
+permute_y_9, .2600000000000000089
+permute_y_12, .1559999999999999998
+rdrandinf_diffmeans, .1559999999999999998
+rdrandinf_ranksum, .1160000000000000059
+rdrandinf_ksmirnov, .4359999999999999987
+rdrandinf_nulltau, .6239999999999999991
+rdrandinf_fuzzy, .1559999999999999998
+rdrandinf_ci_low,-.2000000000000000111
+rdrandinf_ci_high, 1.350000000000000089
+rdwinselect_diffmeans_6, .0919999999999999985
+rdwinselect_ranksum_6, .1199999999999999956
+rdwinselect_ksmirnov_6, .7720000000000000195
+rdwinselect_hotelling_6, .5200000000000000178
+rdwinselect_diffmeans_9, .2600000000000000089
+rdwinselect_ranksum_9, .1280000000000000027
+rdwinselect_ksmirnov_9,                    1
+rdwinselect_hotelling_9, .8719999999999999973
+rdwinselect_diffmeans_12, .1559999999999999998
+rdwinselect_ranksum_12, .1160000000000000059
+rdwinselect_ksmirnov_12, .4359999999999999987
+rdwinselect_hotelling_12, .4759999999999999787

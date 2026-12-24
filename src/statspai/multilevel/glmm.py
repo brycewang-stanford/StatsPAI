@@ -2664,6 +2664,21 @@ def meglm(
         df, [term], X_df, fam.obs_weight(y_df, fam.inv_link(eta_df), w_df, dispersion)
     )
 
+    fit_info: Dict[str, Any] = {}
+    if fam_key == "binomial":
+        from ..regression._separation import check_binary_separation
+
+        ceiling = w_all if trials else 1.0
+        share = np.where(y_all <= 0, 0.0, np.where(y_all >= ceiling, 1.0, 0.5))
+        # X_all is in the units of the search
+        fit_info["separation"], fit_info["separated_terms"] = check_binary_separation(
+            "meglm",
+            fixed_names,
+            X_all,
+            share,
+            fam.inv_link(X_all @ (s_x * beta_hat)),
+        )
+
     return MEGLMResult(
         fixed_effects=pd.Series(beta_hat, index=fixed_names),
         random_effects=random_effects_df,
@@ -2701,6 +2716,7 @@ def meglm(
         _cluster=cluster_name,
         _n_clusters=n_clusters,
         _system=system,
+        model_info=fit_info,
     )
 
 

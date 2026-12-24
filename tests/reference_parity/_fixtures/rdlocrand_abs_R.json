@@ -1,0 +1,22 @@
+{
+  "rdrandinf_diffmeans": 0.138,
+  "rdrandinf_ranksum": 0.09,
+  "rdrandinf_ksmirnov": 0.214,
+  "rdrandinf_nulltau": 0.598,
+  "rdwinselect_diffmeans_6": 0.076,
+  "rdwinselect_ranksum_6": 0.08,
+  "rdwinselect_ksmirnov_6": 0.302,
+  "rdwinselect_hotelling_6": 0.254,
+  "rdwinselect_diffmeans_9": 0.29,
+  "rdwinselect_ranksum_9": 0.156,
+  "rdwinselect_ksmirnov_9": 0.678,
+  "rdwinselect_hotelling_9": 0.552,
+  "rdwinselect_diffmeans_12": 0.138,
+  "rdwinselect_ranksum_12": 0.09,
+  "rdwinselect_ksmirnov_12": 0.214,
+  "rdwinselect_hotelling_12": 0.252,
+  "_meta": {
+    "rdlocrand": "3.0.1",
+    "R": "R version 4.5.2 (2025-10-31)"
+  }
+}

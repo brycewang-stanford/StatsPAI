@@ -11147,6 +11147,22 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("tol", "float", False, 1e-8, "Convergence for ipf"),
                 ParamSpec("maxiter", "int", False, 1000, "Iteration limit for ipf"),
+                ParamSpec(
+                    "n_starts",
+                    "int",
+                    False,
+                    None,
+                    "Starting points for ml (default: one, and 19 random ones "
+                    "more when a uniqueness ends at its lower bound)",
+                ),
+                ParamSpec(
+                    "lower",
+                    "float",
+                    False,
+                    0.005,
+                    "Lower bound of the uniquenesses for ml (R factanal's "
+                    "default; 1e-6 comes close to Stata's unbounded fit)",
+                ),
             ],
             returns="FactorResult",
             example='sp.factor(df, tests, method="ml", n_factors=2).loadings',
@@ -18458,7 +18474,19 @@ def _build_registry() -> None:
                     "str",
                     False,
                     None,
-                    "Orders observations within a cluster (ar1 / unstructured)",
+                    "Period of each observation: aligns clusters that start late "
+                    "or have gaps (ar1 / unstructured)",
+                ),
+                ParamSpec(
+                    "gaps",
+                    "str",
+                    False,
+                    "drop",
+                    "Clusters with a gap in time under an autoregressive corstr: "
+                    "'drop' leaves them out (Stata xtgee), 'lag' uses the actual "
+                    "distances in time, 'position' takes the rows as consecutive "
+                    "(Stata's force)",
+                    ["drop", "lag", "position"],
                 ),
                 ParamSpec(
                     "vce",

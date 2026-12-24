@@ -180,7 +180,11 @@ def default_library(task: str, seed: int, n: int) -> List[Any]:
             max_iter=60, max_leaf_nodes=8, random_state=seed
         )
     if task == "classification":
-        return [logit_learner(), trees, DummyClassifier(strategy="prior")]
+        return [
+            logit_learner(),
+            trees,
+            DummyClassifier(strategy="prior", random_state=0),
+        ]
     return [LinearRegression(), trees, DummyRegressor()]
 
 

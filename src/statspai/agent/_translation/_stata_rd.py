@@ -21,6 +21,12 @@ _SEED_NOTE = (
     "seed() fixes StatsPAI's random draws, not Stata's: randomization "
     "p-values agree up to simulation error, not digit for digit."
 )
+_PVALUE_NOTE = (
+    "pvalue='doubled' is the two-sided p-value of Stata's permute, on which the "
+    "command rests, since the Stata 16 update of 28 April 2020: twice the "
+    "smaller one-sided p-value. Earlier releases, and R's rdlocrand, count "
+    "|T| >= |T(obs)|, which is pvalue='abs'."
+)
 _STATISTICS = {"diffmeans", "ttest", "ksmirnov", "ranksum", "all"}
 _KERNELS = {"uniform", "triangular", "epan"}
 _VCE = {"hc1", "hc2", "hc3"}
@@ -156,6 +162,8 @@ def _h_rdrandinf(cmd: StataCommand) -> Dict[str, Any]:
     else:
         # Stata computes no interval unless asked.
         args["ci"] = False
+    args["pvalue"] = "doubled"
+    notes.append(_PVALUE_NOTE)
     out = _emit("rdrandinf", args, _call("rdrandinf", args), notes)
     out["untranslated_options"] = lost
     return out
@@ -196,6 +204,9 @@ def _h_rdwinselect(cmd: StataCommand) -> Dict[str, Any]:
         _number(opts, "seed", args, lost, integer=True)
         if "approx" not in opts:
             notes.append(_SEED_NOTE)
+    if "approx" not in opts:
+        args["pvalue"] = "doubled"
+        notes.append(_PVALUE_NOTE)
     if "wmin" not in args:
         notes.append(
             "Without wmin(), the first window is the smallest with obsmin "

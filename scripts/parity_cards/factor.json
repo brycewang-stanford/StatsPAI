@@ -1,0 +1,142 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "stats::factanal(control = list(lower =, nstart =))",
+      "version": "R 4.5.2",
+      "evidence": [
+        "tests/reference_parity/test_factor_heywood_parity.py::test_default_reaches_the_best_of_sixty_starts_of_factanal",
+        "tests/reference_parity/test_factor_heywood_parity.py::test_one_start_is_factanal_default",
+        "tests/reference_parity/test_factor_heywood_parity.py::test_small_lower_bound_against_factanal"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/factor_heywood_R.json"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_factor_heywood_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "factor, ml protect(50)",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_factor_heywood_parity.py::test_unbounded_solution_is_stata_factor_ml"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/factor_heywood_Stata.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_factor_heywood_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_factor_heywood_parity.py::test_default_reaches_the_best_of_sixty_starts_of_factanal",
+    "std_error": "none: factor reports no standard errors",
+    "interval": "none: factor reports no intervals",
+    "p_value": "none: the chi-squared statistic is compared, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_factor_heywood_parity.py::test_default_reaches_the_best_of_sixty_starts_of_factanal[107-0.005]": {
+        "n": 57,
+        "worst": 6.790461744768415e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_default_reaches_the_best_of_sixty_starts_of_factanal[107-0.05]": {
+        "n": 57,
+        "worst": 1.4445652980229525e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_default_reaches_the_best_of_sixty_starts_of_factanal[61-0.005]": {
+        "n": 57,
+        "worst": 8.862790313866177e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_default_reaches_the_best_of_sixty_starts_of_factanal[61-0.05]": {
+        "n": 57,
+        "worst": 1.648496537101744e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_one_start_is_factanal_default[0.005]": {
+        "n": 8,
+        "worst": 2.7056841945391867e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_one_start_is_factanal_default[0.05]": {
+        "n": 8,
+        "worst": 8.392029207678993e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_small_lower_bound_against_factanal": {
+        "n": 7,
+        "worst": 7.143953395280904e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_unbounded_solution_is_stata_factor_ml[107]": {
+        "n": 30,
+        "worst": 4.6030061793322845e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_factor_heywood_parity.py::test_unbounded_solution_is_stata_factor_ml[61]": {
+        "n": 30,
+        "worst": 9.723241866735555e-09,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "lower": "0.005"
+      },
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "lower": "0.05"
+      },
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "lower": "1e-06"
+      },
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "n_starts": "1",
+        "lower": "0.005"
+      },
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "n_starts": "1",
+        "lower": "0.05"
+      },
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "order": "'stata'",
+        "lower": "1.43003451358314e-06"
+      },
+      {
+        "data": "<DataFrame>",
+        "method": "'ml'",
+        "n_factors": "3",
+        "order": "'stata'",
+        "lower": "4.11257032811863e-06"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_factor_heywood_R.R": "060f08e23b1961e8ef54c9656f903c2b7e4dd221d09750130b2cea83a1c4c8cc",
+      "tests/reference_parity/_fixtures/_generate_factor_heywood_Stata.do": "a086ef6316972d446cb242762ccbb5d78423f58f2d3d87556459f5ecd0b9e845",
+      "tests/reference_parity/_fixtures/factor_heywood_R.json": "2d5ef7469661905b7998363057dbb15229e53b4367f243f76bcd9f59e1cf4435",
+      "tests/reference_parity/_fixtures/factor_heywood_Stata.csv": "59056b29b74cb7e629f8c368162d2fb2308917466266cfa8de9d6a3ba93391d0",
+      "tests/reference_parity/test_factor_heywood_parity.py": "5389810a2025ea1e043cf98aa352f7a05cbd422e127b3774507251d3fbf8d54c"
+    }
+  }
+}

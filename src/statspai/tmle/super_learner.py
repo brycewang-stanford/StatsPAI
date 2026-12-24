@@ -704,8 +704,8 @@ class SuperLearner:
         else:
             return [
                 LinearRegression(),
-                standardized(Ridge(alpha=1.0)),
-                standardized(Lasso(alpha=0.1, max_iter=5000)),
+                standardized(Ridge(alpha=1.0, random_state=0)),
+                standardized(Lasso(alpha=0.1, max_iter=5000, random_state=0)),
                 tree_units(
                     RandomForestRegressor(
                         n_estimators=100, max_depth=5, random_state=self.random_state

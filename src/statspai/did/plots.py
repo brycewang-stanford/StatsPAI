@@ -1423,8 +1423,11 @@ def cohort_event_study_plot(
             "#16A085",
         ]
         palette = default_colors[: len(cohorts)]
+        # Further cohorts: a fixed stream, so the same figure has the same
+        # colours every time and the global generator is left alone.
+        extra = np.random.default_rng(0)
         while len(palette) < len(cohorts):
-            palette.append(f"#{np.random.randint(0, 0xFFFFFF):06X}")
+            palette.append(f"#{extra.integers(0, 0xFFFFFF):06X}")
 
     if ax is None:
         fig, ax = plt.subplots(figsize=figsize)

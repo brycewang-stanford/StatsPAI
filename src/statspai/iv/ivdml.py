@@ -109,7 +109,9 @@ def ivdml(
         ZX_tr = np.hstack([Z[tr], X[tr]])
         ZX_te = np.hstack([Z[te], X[te]])
         try:
-            lasso_d = standardized(LassoCV(cv=3, max_iter=2000)).fit(ZX_tr, D[tr])
+            lasso_d = standardized(LassoCV(cv=3, max_iter=2000, random_state=0)).fit(
+                ZX_tr, D[tr]
+            )
             D_hat[te] = lasso_d.predict(ZX_te)
         except Exception as exc:  # pragma: no cover
             from ..core._fallback import warn_fallback
