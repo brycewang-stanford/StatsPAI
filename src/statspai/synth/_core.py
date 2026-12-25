@@ -1482,8 +1482,9 @@ def solve_synth_weights_adh(
         inner_loss = float(np.sum(V * (X1_s - X0_s @ w) ** 2))
         if not found["settled"]:
             warnings.warn(
-                "synth(v_search='global'): the last restarts still improved "
-                "the fit, so a better V may exist; converged=False.",
+                "synth(v_search='global'): the best fit was found only once "
+                "by independent searches, so a better V may exist; "
+                "converged=False.",
                 RuntimeWarning,
                 stacklevel=3,
             )

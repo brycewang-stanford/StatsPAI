@@ -197,6 +197,39 @@ def test_refused_with_a_fixed_v_or_a_penalty(panel, extra):
         fit(panel, "six", placebo=False, **extra)
 
 
+PROP99 = json.loads((FIX / "synth_global_v_prop99_R.json").read_text())
+
+
+@pytest.mark.parametrize("ref", PROP99, ids=[r["state"] for r in PROP99])
+def test_hard_minima_of_the_proposition_99_data(ref):
+    """States where most single searches end at a local minimum."""
+    data = pd.read_csv(
+        Path(sp.__file__).parent / "datasets" / "data" / "california_prop99.csv"
+    )
+    window = slice(1980, 1988)
+    names = ("lnincome", "age15to24", "retprice", "beer")
+    info = sp.synth(
+        data,
+        outcome="cigsale",
+        unit="state",
+        time="year",
+        treated_unit=ref["state"],
+        treatment_time=1989,
+        special_predictors=[(v, window, "mean") for v in names]
+        + [("cigsale", y, "mean") for y in (1988, 1980, 1975)],
+        v_search="global",
+        placebo=False,
+    ).model_info
+    assert info["converged"]
+    np.testing.assert_allclose(info["pre_treatment_mspe"], ref["loss"], rtol=1e-6)
+    w = info["weights"].set_index("unit")["weight"]
+    wanted_w = pd.Series(ref["w"])
+    every = w.index.union(wanted_w.index)
+    np.testing.assert_allclose(
+        w.reindex(every).fillna(0.0), wanted_w.reindex(every).fillna(0.0), atol=1e-5
+    )
+
+
 def test_unknown_search_and_outcomes_only(panel):
     args = dict(outcome="y", unit="unit", time="time", treated_unit=1)
     with pytest.raises(MethodIncompatibility, match="v_search"):

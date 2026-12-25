@@ -18,8 +18,7 @@ quadratic programme. (2) Otherwise the weights that fit the outcomes best
 with no predictors at all bound the loss from below; whether some admissible
 V yields them is a linear feasibility problem in V, and if so they are the
 global optimum. (3) Otherwise differential evolution runs over the logs of
-the ratios, once for each predictor taken as the one with the largest
-weight, and the best point is refined.
+V from many independent populations, and the best point is refined.
 
 This module was written from the paper and the help pages of ``MSCMT``
 (GPL); its source was not consulted.
@@ -220,14 +219,19 @@ def _evolve(
     spread: float,
     seed: int,
 ) -> Tuple[np.ndarray, float]:
-    """Differential evolution (rand/1/bin) with coordinate ``top`` fixed at 0."""
+    """Differential evolution (rand/1/bin) with a random step per trial.
+
+    The loss depends on the ratios of V only. ``top`` is the coordinate held
+    at 0, or -1 to leave all of them free: neither way finds every minimum.
+    """
     np.random.seed(seed)
     n, K = pop.shape
     P = np.empty_like(D)
     w = np.empty(D.shape[1])
     f = np.empty(n)
     for i in range(n):
-        pop[i, top] = 0.0
+        if top >= 0:
+            pop[i, top] = 0.0
         f[i] = _outer_loss(pop[i], D, E, P, w)
     trial = np.empty(K)
     mark = f.min()
@@ -238,15 +242,16 @@ def _evolve(
             b = np.random.randint(n)
             c = np.random.randint(n)
             forced = np.random.randint(K)
+            step = 0.3 + 0.7 * np.random.random()
             for k in range(K):
                 trial[k] = pop[i, k]
                 if k != top and (k == forced or np.random.random() < 0.9):
-                    v = pop[a, k] + 0.5 * (pop[b, k] - pop[c, k])
-                    # reflect at the bounds, then clip
+                    v = pop[a, k] + step * (pop[b, k] - pop[c, k])
+                    # at a bound: stop there or reflect, one time in two
                     if v < low:
-                        v = 2.0 * low - v
+                        v = low if np.random.random() < 0.5 else 2.0 * low - v
                     if v > 0.0:
-                        v = -v
+                        v = 0.0 if np.random.random() < 0.5 else -v
                     trial[k] = min(max(v, low), 0.0)
             g = _outer_loss(trial, D, E, P, w)
             if g <= f[i]:
@@ -378,8 +383,8 @@ def solve_nested_global(
     dict
         ``w``, ``u`` (log V, maximum 0), ``loss``, ``stage``
         (``'outcome_optimum'`` or ``'search'``), ``runs`` (the best loss of
-        every run) and ``settled`` (two rounds of restarts in a row brought
-        nothing better).
+        every run) and ``settled`` (at least two independent runs ended at
+        the best point and the restarts from it brought nothing better).
     """
     D = np.ascontiguousarray(D, dtype=np.float64)
     E = np.ascontiguousarray(E, dtype=np.float64)
@@ -406,37 +411,50 @@ def solve_nested_global(
                     "settled": True,
                 }
 
-    # (3) one evolutionary search per candidate for the largest weight
+    # (3) independent evolutionary searches, two with each predictor held at the
+    # largest weight and as many with none held. One search reaches the global
+    # minimum with a probability of about 0.3 in hard cases, so there are more
+    # until two have ended at the best point. The optimum often has several
+    # weights at a bound, a corner that a uniform population hardly ever holds,
+    # so some entries start there.
     rng = np.random.default_rng(seed)
     n = max(20 * (K - 1), 20)
     ends: List[Tuple[float, np.ndarray]] = []
-    for top in range(K):
+    hits = 0
+    while len(ends) < 4 * K or (hits < 2 and len(ends) < 8 * K):
         pop = rng.uniform(low, 0.0, size=(n, K))
+        at_bound = rng.random((n, K))
+        pop[at_bound < 0.15] = low
+        pop[at_bound > 0.85] = 0.0
+        top = -1 if len(ends) % 2 else (len(ends) // 2) % K
         u, f = _evolve(pop, top, D, E, low, 1000, 60, 1e-7, int(rng.integers(2**31)))
-        ends.append((f, u))
+        ends.append((f, u - u.max()))
+        least = min(e[0] for e in ends)
+        hits = sum(e[0] <= least * (1.0 + 1e-4) for e in ends)
     runs = [f for f, _ in ends]
     # restarts around the best point until they bring nothing: the end points
     # of all runs, small moves, and moves of one or two coordinates to
-    # anywhere in their range (neighbouring minima often differ in one weight)
+    # the bound or anywhere in their range (neighbouring minima often differ in
+    # one weight)
     ends.sort(key=lambda e: e[0])
     f, u = ends[0]
+    first = f
     quiet = 0
     settled = False
     for _ in range(12):
-        top = int(np.argmax(u))
         pop = u + rng.normal(scale=0.3, size=(n, K))
         jumps = u + np.zeros((n, K))
         for row in jumps:
             at = rng.choice(K, size=min(int(rng.integers(1, 3)), K), replace=False)
-            row[at] = rng.uniform(low, 0.0, size=at.size)
-        others = np.vstack([e[1] for e in ends])
+            row[at] = low if rng.random() < 0.3 else rng.uniform(low, 0.0, size=at.size)
+        others = np.vstack([e[1] for e in ends[: 4 * K]])
         pop = np.clip(np.vstack([u, others, pop[: n // 3], jumps]), low, 0.0)
-        u2, f2 = _evolve(pop, top, D, E, low, 1000, 60, 1e-7, int(rng.integers(2**31)))
+        u2, f2 = _evolve(pop, -1, D, E, low, 1000, 60, 1e-7, int(rng.integers(2**31)))
         quiet = 0 if f2 < f * (1.0 - 1e-6) else quiet + 1
         if f2 < f:
-            f, u = f2, u2
+            f, u = f2, u2 - u2.max()
         if quiet == 2:
-            settled = True
+            settled = hits >= 2 and f >= first * (1.0 - 1e-4)
             break
     # refinement: a tight population, which copes with the kinks where a donor
     # enters or leaves, then a simplex search until it stands still
@@ -445,7 +463,7 @@ def solve_nested_global(
         pop[0] = u
         u2, f2 = _evolve(
             pop,
-            int(np.argmax(u)),
+            -1,
             D,
             E,
             low,
@@ -455,7 +473,7 @@ def solve_nested_global(
             int(rng.integers(2**31)),
         )
         if f2 < f:
-            f, u = f2, u2
+            f, u = f2, u2 - u2.max()
 
     def loss_at(x: np.ndarray) -> float:
         x = np.clip(x - x.max(), low, 0.0)
