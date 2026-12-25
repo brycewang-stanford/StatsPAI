@@ -1,0 +1,103 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "MSCMT::mscmt; quadprog::solve.QP for units inside the donors' predictor hull",
+      "version": "MSCMT 1.4.4, quadprog 1.5.8",
+      "evidence": [
+        "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt",
+        "tests/reference_parity/test_synth_global_v_parity.py::test_every_placebo_is_mscmt",
+        "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/synth_global_v_R.json",
+        "tests/reference_parity/_fixtures/synth_global_v.csv"
+      ],
+      "generator": "tests/reference_parity/_generate_synth_global_v_R.R"
+    },
+    "Stata": {
+      "status": "not_comparable",
+      "reference": "synth, nested allopt",
+      "reason": "synth, nested searches for V from one start and nested allopt from three, with a local optimiser, so it returns a local minimum of the same loss: on the California data 1.7576 (RMSPE; 1.7963 with sigf(6)) against the global 1.7540, and other local minima when the predictors are listed in another order. No Stata command searches globally or bounds the ratio of the predictor weights.",
+      "searched": [
+        "ssc: synth, synth2, allsynth, multisynth, npsynth, scul (2026-12-25)",
+        "search: net search synthetic control, 13 packages (2026-12-25)"
+      ]
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt",
+    "std_error": "none: the option changes the weights; the spread of the placebo effects is a fixed function of them",
+    "interval": "none: it inverts the placebo test whose ratios are compared",
+    "p_value": "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights"
+  },
+  "options_not_compared": {
+    "v_search=multistart": "the default, the search used before the option existed; its numbers are unchanged and are compared with R Synth in the synth entries of the parity ledgers"
+  },
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_synth_global_v_parity.py::test_every_placebo_is_mscmt[hull]": {
+        "n": 143,
+        "worst": 2.811978910166816e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_every_placebo_is_mscmt[six]": {
+        "n": 143,
+        "worst": 3.377837080905964e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights[hull]": {
+        "n": 13,
+        "worst": 6.433231172793995e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights[six]": {
+        "n": 13,
+        "worst": 8.15379618530791e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt[hull]": {
+        "n": 13,
+        "worst": 9.40521697355841e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt[six]": {
+        "n": 13,
+        "worst": 3.253638464517265e-07,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'time'",
+        "treated_unit": "1",
+        "treatment_time": "13",
+        "covariates": "<list>",
+        "placebo": "True",
+        "v_search": "'global'",
+        "special_predictors": "<list>"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'time'",
+        "treated_unit": "1",
+        "treatment_time": "13",
+        "covariates": "<list>",
+        "placebo": "True",
+        "v_search": "'global'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/synth_global_v.csv": "7862213e4b7dd98fff771ffe537d81296c1ca4f6358ba7ef35a9c00caf5fc182",
+      "tests/reference_parity/_fixtures/synth_global_v_R.json": "e49662958a599e04873ab6814d1fd4ffc93e3086ace7da5cebc7a8bcda581018",
+      "tests/reference_parity/_generate_synth_global_v_R.R": "db5b15e3897f79c91814eb32efa5cc13c072d4ba4281fffd2969bec6ebc0301e",
+      "tests/reference_parity/test_synth_global_v_parity.py": "03c1918bdebeb7ca7e086f429ac129d07a40ebebec98ef187efa216b9e8e94dc"
+    }
+  }
+}

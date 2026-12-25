@@ -937,6 +937,29 @@ def _inner_w_given_v(
     return solve_simplex_weights(y, X, penalization=penalization, w0=w0)
 
 
+def refine_simplex_weights(y: np.ndarray, X: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """Replace ``w`` if it is not optimal relative to its own loss.
+
+    The solvers above stop at tolerances relative to the size of the data.
+    With very uneven predictor weights the loss itself is many orders of
+    magnitude smaller, and a donor that belongs in the solution can be left
+    out. The duality gap of ``min ||y - X w||^2`` on the simplex tells; the
+    active-set solution then takes over.
+    """
+    r = y - X @ w
+    loss = float(r @ r)
+    grad = -2.0 * X.T @ r
+    noise = (np.finfo(float).eps * float(np.abs(X).max() + np.abs(y).max())) ** 2
+    if float(grad @ w - grad.min()) <= 1e-9 * loss or loss <= 1e4 * y.size * noise:
+        return w
+    from ._nested_global import _nearest_in_hull
+
+    better = np.empty(X.shape[1])
+    _nearest_in_hull(np.ascontiguousarray(X - y[:, None]), better)
+    r = y - X @ better
+    return better if float(r @ r) < loss * (1.0 - 1e-9) else w
+
+
 def _v_from_params(v_params: np.ndarray, K: int) -> np.ndarray:
     """
     Map unconstrained ``v_params`` (length K) to a non-negative diagonal
@@ -1195,8 +1218,9 @@ def _exact_balance_weights(
     # ~1e-4 when the optimum has zero loss). Re-solve the equality-constrained
     # least squares exactly on the active support via its KKT system; keep
     # the result only if it stays feasible and does not raise the loss.
-    support = np.flatnonzero(w > 1e-9)
-    if support.size:
+    def on_support(support: np.ndarray) -> Optional[np.ndarray]:
+        if not support.size:
+            return None
         Q = H[np.ix_(support, support)]
         A_s = A[:, support]
         m = A_s.shape[0]
@@ -1204,17 +1228,49 @@ def _exact_balance_weights(
         rhs = np.concatenate([2.0 * Z0[:, support].T @ Z1, b])
         sol = np.linalg.lstsq(kkt, rhs, rcond=None)[0]
         w_s = sol[: support.size]
-        if np.all(w_s >= -1e-12):
-            w_pol = np.zeros(J)
-            w_pol[support] = np.clip(w_s, 0.0, None)
-            loss_pol = objective(w_pol)
-            viol_pol = float(np.abs(A @ w_pol - b).max())
-            if viol_pol <= 1e-10 and loss_pol <= loss + 1e-12 * max(loss, 1.0):
-                w, loss = w_pol, loss_pol
+        if not np.all(w_s >= -1e-12):
+            return None
+        w_pol = np.zeros(J)
+        w_pol[support] = np.clip(w_s, 0.0, None)
+        if float(np.abs(A @ w_pol - b).max()) > 1e-10:
+            return None
+        return w_pol
 
-    g = gradient(w)
-    fw = optimize.linprog(g, A_eq=A, b_eq=b, bounds=bounds, method="highs")
-    gap = float(g @ w - fw.fun) if fw.status == 0 else float("inf")
+    def certificate(w: np.ndarray) -> float:
+        g = gradient(w)
+        fw = optimize.linprog(g, A_eq=A, b_eq=b, bounds=bounds, method="highs")
+        return float(g @ w - fw.fun) if fw.status == 0 else float("inf")
+
+    w_pol = on_support(np.flatnonzero(w > 1e-9))
+    if w_pol is not None and objective(w_pol) <= loss + 1e-12 * max(loss, 1.0):
+        w, loss = w_pol, objective(w_pol)
+    gap = certificate(w)
+
+    # trust-constr can stop with donors that should carry nothing still above
+    # any threshold, and the support is then wrong. An active-set solution
+    # with the balance constraints as heavy penalties finds the support.
+    if not gap <= 1e-8 * max(loss, 1.0):
+        from ._nested_global import _nearest_in_hull
+
+        size = max(float(np.abs(Z0 - Z1[:, None]).max()), 1e-300)
+        reach = max(float(np.abs(X0_s - X1_s[:, None]).max()), 1e-300)
+        for weight in (1e3, 1e4, 1e5, 1e6):
+            points = np.vstack(
+                [
+                    (Z0 - Z1[:, None]) / size,
+                    weight * (X0_s - X1_s[:, None]) / reach,
+                ]
+            )
+            near = np.empty(J)
+            _nearest_in_hull(np.ascontiguousarray(points), near)
+            w_new = on_support(np.flatnonzero(near > 1e-9))
+            if w_new is None:
+                continue
+            gap_new = certificate(w_new)
+            if gap_new < gap:
+                w, loss, gap = w_new, objective(w_new), gap_new
+            if gap <= 1e-8 * max(loss, 1.0):
+                break
     return {
         "w": w,
         "loss": loss,
@@ -1238,6 +1294,7 @@ def solve_synth_weights_adh(
     penalization: float = 0.0,
     random_state: Optional[int] = 42,
     perfect_fit: str = "legacy",
+    v_search: str = "multistart",
 ) -> Dict[str, object]:
     """
     Canonical Abadie-Diamond-Hainmueller (2010) SCM weights via nested
@@ -1290,6 +1347,13 @@ def solve_synth_weights_adh(
         with the smallest outer loss (see ``_exact_balance_weights``) — a
         different estimator, not a tie-break. Only applies when
         ``penalization == 0``.
+    v_search : {'multistart', 'global'}, default 'multistart'
+        ``'global'`` minimises over all V whose entries are at least 1e-8
+        times the largest, the predictors divided by their standard
+        deviation across units (see ``_nested_global``). Inside the hull it
+        takes the exact-balance weights. ``standardize``, ``v_inits``,
+        ``n_random_starts``, ``optimizer`` and ``perfect_fit`` are then not
+        used. Needs ``penalization == 0``.
 
     Returns
     -------
@@ -1312,6 +1376,19 @@ def solve_synth_weights_adh(
             "perfect_fit must be 'legacy' or 'exact_balance'.",
             diagnostics={"perfect_fit": repr(perfect_fit)},
         )
+    if v_search not in ("multistart", "global"):
+        raise MethodIncompatibility(
+            "v_search must be 'multistart' or 'global'.",
+            diagnostics={"v_search": repr(v_search)},
+        )
+    if v_search == "global":
+        if penalization != 0.0:
+            raise MethodIncompatibility(
+                "v_search='global' solves the problem without a ridge penalty.",
+                recovery_hint="Use penalization=0 or v_search='multistart'.",
+                diagnostics={"penalization": penalization},
+            )
+        perfect_fit = "exact_balance"
     X1 = np.asarray(X1, dtype=np.float64).ravel()
     X0 = np.asarray(X0, dtype=np.float64)
     Z1 = np.asarray(Z1, dtype=np.float64).ravel()
@@ -1336,7 +1413,10 @@ def solve_synth_weights_adh(
             },
         )
 
-    if standardize:
+    if v_search == "global":
+        scale = predictor_sd_scale(X1, X0)
+        X1_s, X0_s = X1 / scale, X0 / scale[:, None]
+    elif standardize:
         X1_s, X0_s, scale = standardize_predictors(X1, X0)
     else:
         X1_s, X0_s = X1, X0
@@ -1390,6 +1470,44 @@ def solve_synth_weights_adh(
             "in_predictor_hull": True,
             "v_identified": False,
             "exact_balance_gap": pf["fw_gap"] * unit**2,
+        }
+
+    if v_search == "global":
+        from ._nested_global import solve_nested_global
+
+        found = solve_nested_global(X0_s - X1_s[:, None], Z0 - Z1[:, None])
+        ratio = np.exp(found["u"])
+        V = K * ratio / ratio.sum()
+        w = found["w"]
+        inner_loss = float(np.sum(V * (X1_s - X0_s @ w) ** 2))
+        if not found["settled"]:
+            warnings.warn(
+                "synth(v_search='global'): the last restarts still improved "
+                "the fit, so a better V may exist; converged=False.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+        return {
+            "w": w,
+            "v": V,
+            "loss": found["loss"] * unit**2,
+            "inner_loss": inner_loss,
+            "scale": scale,
+            "n_starts": len(found["runs"]),
+            "converged": found["settled"],
+            "best_start": f"global_{found['stage']}",
+            "start_diagnostics": [
+                {
+                    "start": f"global_{found['stage']}",
+                    "success": found["settled"],
+                    "loss": found["loss"] * unit**2,
+                    "inner_loss": inner_loss,
+                    "weights": w,
+                    "v": V,
+                }
+            ],
+            "in_predictor_hull": in_hull,
+            "v_identified": None,
         }
 
     # W(V) must be a function of V alone. When the inner minimiser is not
