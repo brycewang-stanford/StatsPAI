@@ -36,6 +36,11 @@ All notable changes to StatsPAI will be documented in this file.
   one exists. Both now find it. The default still returns the best invertible
   maximum, which can be higher than before. These fits take about three times as
   long.
+- `sp.arima(vce="oim")` and `vce="robust"` lost accuracy close to a unit root:
+  with a seasonal AR coefficient of 0.988 the standard error of the AR(1) term
+  was 2.4e-3 off. The Hessian now uses steps scaled by the standard errors and
+  agrees with Stata and with the exact likelihood written without a Kalman
+  filter to 2e-6. The default (`"opg"`) is unchanged.
 
 ### Added
 

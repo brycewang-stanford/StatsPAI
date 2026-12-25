@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import warnings as _warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -38,7 +38,7 @@ from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from . import _arima_helpers as _lags
-from ._arima_starts import RIDGE_INTERIOR, newton_polish
+from ._arima_starts import RIDGE_INTERIOR, newton_polish, observed_covariance
 from .ts_tools import _kpss_level as _kpss_stat  # noqa: F401  (re-exported)
 from .ts_tools import _ndiffs as _kpss_ndiffs
 from .ts_tools import _nsdiffs
@@ -716,6 +716,47 @@ def _near_unit_root(res: Any, tol: float = 1.01) -> bool:
 _NEAR_UNIT_ROOT_WARN = 1.05
 
 
+def _information_cov(
+    loglik: Callable[[np.ndarray], float], model: Any, theta: np.ndarray, vce: str
+) -> Optional[np.ndarray]:
+    """Covariance of the estimates ``theta`` from the observed information of
+    ``loglik`` (``'oim'``), or the sandwich around the outer product of the
+    scores of ``model`` (``'robust'``); see :func:`observed_covariance`.
+
+    ``None``: keep statsmodels' complex-step Hessian (a likelihood without an
+    interior maximum, or an autoregressive root too close to the unit circle
+    for a difference step).
+    """
+    cov = observed_covariance(loglik, theta)
+    if cov is None or vce == "oim":
+        return cov
+    meat = np.asarray(
+        model.opg_information_matrix(theta, transformed=True, includes_fixed=True),
+        dtype=float,
+    ) * float(model.nobs - model.ssm.loglikelihood_burn)
+    return np.asarray(cov @ meat @ cov)
+
+
+def _stationary_loglik(model: Any) -> Callable[[np.ndarray], float]:
+    """Log-likelihood of a statsmodels ARMA model, NaN outside the stationary
+    region (where the filter would return a number that means nothing)."""
+    lags = []
+    for stem in ("ar.L", "ar.S.L"):
+        where = [i for i, nm in enumerate(model.param_names) if nm.startswith(stem)]
+        lags.append((where, [int(model.param_names[i][len(stem) :]) for i in where]))
+
+    def loglik(v: np.ndarray) -> float:
+        for where, at in lags:
+            if where:
+                poly = np.zeros(max(at) + 1)
+                poly[0], poly[at] = 1.0, -v[where]
+                if np.any(np.abs(np.roots(poly)) >= 1.0):  # inverse roots
+                    return float("nan")
+        return float(model.loglike(v))
+
+    return loglik
+
+
 def _lag_root_moduli(params: pd.Series, period: int) -> Dict[str, float]:
     """Smallest root modulus of each estimated lag polynomial.
 
@@ -957,7 +998,8 @@ def arima(
         Covariance of the estimates. ``'opg'``: outer product of the
         scores, the default of Stata's ``arima``. ``'oim'``: inverse of
         the observed information (the numerical Hessian of the
-        log-likelihood), what R's ``stats::arima`` /
+        log-likelihood, with difference steps of a hundredth of a standard
+        error since 1.64.0), what R's ``stats::arima`` /
         ``forecast::Arima`` report and Stata's ``arima, vce(oim)``.
         ``'robust'``: the sandwich of the two times ``N / (N - 1)``, ``N``
         the observations after differencing (Stata's ``vce(robust)``; the
@@ -1264,7 +1306,8 @@ def arima(
             diagnostics={"method": method},
         )
     vce_norm = str(vce).lower()
-    # statsmodels names: 'approx' is the numerical Hessian of the
+    # statsmodels names, used when _information_cov (more accurate second
+    # derivatives) has no answer: 'approx' is the numerical Hessian of the
     # log-likelihood (its 'oim' is Harvey's recursion for the expected
     # information, which is not what R or Stata report)
     _cov_types = {"opg": "opg", "oim": "approx", "robust": "robust_approx"}
@@ -1643,9 +1686,29 @@ def arima(
             if finer is not None or _cov_type != "opg":
                 with _warnings.catch_warnings():
                     _warnings.simplefilter("ignore")
-                    r0 = r0.model.smooth(
-                        par0 if finer is None else finer, cov_type=_cov_type
+                    at = np.asarray(par0 if finer is None else finer, dtype=float)
+                    cov_i = (
+                        None
+                        if _cov_type == "opg" or n_diff_obs
+                        else _information_cov(
+                            _stationary_loglik(r0.model), r0.model, at, vce_norm
+                        )
                     )
+                    r0 = r0.model.smooth(
+                        at, cov_type=_cov_type if cov_i is None else "none"
+                    )
+                    if cov_i is not None:
+                        return _Fit(
+                            r0,
+                            r0.llf,
+                            len(np.asarray(r0.params)),
+                            n_eff,
+                            None,
+                            True,
+                            np.sqrt(np.diag(cov_i)),
+                            None,
+                            cov_i,
+                        )
             return _Fit(r0, r0.llf, len(np.asarray(r0.params)), n_eff, None, True)
         # The deterministic term is a regressor of the level equation: a
         # column of ones (the mean), or the time index, whose difference is
@@ -2154,11 +2217,10 @@ def arima(
         llf = float(best.llf) - n_eff * float(np.log(unit))
         with _warnings.catch_warnings():
             _warnings.simplefilter("ignore")
-            if unit == 1.0 and A_reg is None:
-                res_full = full.smooth(theta, cov_type=_cov_type)
-                bse = None
-                cov = None
-            else:
+            bse = None
+            cov = None
+            full_s = full
+            if unit != 1.0 or A_reg is not None:
                 # the covariance is computed by numerical differentiation,
                 # which is only reliable on the rescaled series and
                 # regressors; it is mapped back
@@ -2171,8 +2233,29 @@ def arima(
                     enforce_invertibility=True,
                 )
                 _exact_diffuse(full_s)
+
+            def level_free(v: np.ndarray) -> float:
+                """Log-likelihood of the differenced series at the
+                coefficients and the innovation variance: no diffuse states,
+                whose rounding would show in second differences."""
+                phi = _ac.expand(arma_full(v[:-1]), *orders)[0]
+                if v[-1] <= 0.0 or (
+                    phi.size and _lags.min_root_modulus(phi, -1.0) <= 1.0
+                ):
+                    return float("nan")
+                ll, sig = evaluate(v[:-1])  # at the best variance, ``sig``
+                r = sig / v[-1]
+                return ll + 0.5 * n_w * float(np.log(r) + 1.0 - r)
+
+            if _cov_type != "opg":
+                cov = _information_cov(level_free, full_s, theta_s, vce_norm)
+            if cov is None and full_s is not full:
                 res_s = full_s.smooth(theta_s, cov_type=_cov_type)
-                cov = M @ np.asarray(res_s.cov_params(), dtype=float) @ M.T
+                cov = np.asarray(res_s.cov_params(), dtype=float)
+            if cov is None:
+                res_full = full.smooth(theta, cov_type=_cov_type)
+            else:
+                cov = M @ cov @ M.T
                 with np.errstate(invalid="ignore"):
                     bse = np.sqrt(np.diag(cov))
                 res_full = full.smooth(theta, cov_type="none")
