@@ -44,8 +44,8 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | `honest_did` | 116640 | -- | -- | -- | -- | 159 / 116640 | -- | 159 / 116640 |
 | `hurdle` | 60 | 30 / 60 | 21 / 60 | -- | -- | -- | 21 / 60 | 21 / 60 |
 | `ipw` | 480 | 28 / 480 | 12 / 480 | -- | -- | -- | 12 / 480 | 12 / 480 |
-| `iv` | 896 | 476 / 896 | 78 / 896 | -- | 3 / 896 | 3 / 896 | 76 / 896 | 78 / 896 |
-| `ivreg` | 896 | 476 / 896 | 78 / 896 | -- | 3 / 896 | 3 / 896 | 76 / 896 | 78 / 896 |
+| `iv` | 896 | 476 / 896 | 80 / 896 | -- | 3 / 896 | 3 / 896 | 76 / 896 | 80 / 896 |
+| `ivreg` | 896 | 476 / 896 | 80 / 896 | -- | 3 / 896 | 3 / 896 | 76 / 896 | 80 / 896 |
 | `kaplan_meier` | 256 | 256 / 256 | 72 / 256 | -- | -- | -- | 19 / 256 | 72 / 256 |
 | `liml` | 40 | 30 / 40 | 21 / 40 | -- | -- | -- | 21 / 40 | 21 / 40 |
 | `lincom` | 3024 | 318 / 3024 | 318 / 3024 | -- | -- | -- | 102 / 3024 | 102 / 3024 |
@@ -203,13 +203,13 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `ipw` | se | 0 | 0 | 0 | 0 | 468 |
 | `ipw` | interval | 0 | 0 | 0 | 0 | 468 |
 | `iv` | estimate | 0 | 0 | 0 | 0 | 420 |
-| `iv` | se | 0 | 0 | 0 | 4 | 814 |
+| `iv` | se | 0 | 0 | 0 | 4 | 812 |
 | `iv` | coverage | 0 | 0 | 1 | 0 | 895 |
 | `iv` | diagnostic | 0 | 0 | 0 | 0 | 893 |
 | `iv` | joint_test | 0 | 0 | 0 | 0 | 893 |
 | `iv` | interval | 0 | 0 | 0 | 0 | 820 |
 | `ivreg` | estimate | 0 | 0 | 0 | 0 | 420 |
-| `ivreg` | se | 0 | 0 | 0 | 4 | 814 |
+| `ivreg` | se | 0 | 0 | 0 | 4 | 812 |
 | `ivreg` | coverage | 0 | 0 | 1 | 0 | 895 |
 | `ivreg` | diagnostic | 0 | 0 | 0 | 0 | 893 |
 | `ivreg` | joint_test | 0 | 0 | 0 | 0 | 893 |
@@ -1130,7 +1130,7 @@ Dimensions: `estimator` in {2sls, liml, fuller, gmm}; `vce` in {classical, hc0, 
 | T2 | estimate, se, interval | estimator=2sls/liml; vce=classical/cr1/hc0; identification=just/over; absorb=none; small=false; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method=..., small=False)` |
 | T2 | estimate, se, interval | estimator=liml; vce=hc0; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method='liml', robust='hc0')` |
 | T2 | estimate, se, interval | estimator=fuller; vce=classical/cr1/hc0/hc1; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method='fuller', ...)` |
-| T2 | estimate, se, interval | estimator=2sls; vce=cluster_multiway; identification=just/over; absorb=none; small=true; convention=raw_twoway | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, cluster=['g', 'yr'])` |
+| T2 | estimate, se, interval | estimator=2sls; vce=cluster_multiway; identification=just/over; absorb=none; small=true; convention=raw_twoway | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, cluster=['g', 'yr'], psd_correct=False)` |
 | T4 | se | estimator=2sls/fuller/liml; vce=cluster_multiway; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method=..., cluster=['g', 'yr'])` |
 | T2 | estimate, se, interval | estimator=2sls; vce=conley; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, vce='conley', ...)` |
 | T2 | estimate, se | estimator=2sls; vce=wild; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, vce='wild', cluster='g')` |
@@ -1139,6 +1139,7 @@ Dimensions: `estimator` in {2sls, liml, fuller, gmm}; `vce` in {classical, hc0, 
 | T2 | estimate, se, interval | estimator=2sls/fuller/liml; vce=cluster_multiway; identification=over; absorb=none; small=false/true; convention=raw_twoway | `tests/reference_parity/test_iv_twoway_conventions_parity.py` | `sp.ivreg(F, data, cluster=[a, b], psd_correct=False, small=False)` |
 | T2 | estimate, se, interval | estimator=2sls/liml; vce=cluster_multiway; identification=over; absorb=set; small=true; convention=raw_twoway | `tests/reference_parity/test_iv_twoway_conventions_parity.py` | `sp.iv(F, data, cluster=[a, b], absorb=..., psd_correct=False)` |
 | T2 | estimate, se, interval | estimator=2sls; vce=cluster_multiway; identification=over; absorb=none/set; small=true; convention=default | `tests/reference_parity/test_iv_twoway_conventions_parity.py` | `sp.iv(F, data, cluster=[a, b], absorb=...)` |
+| T2 | estimate, se | estimator=gmm; vce=cluster_multiway; identification=over; absorb=none; small=false/true; convention=default | `tests/reference_parity/test_iv_gmm_twoway_parity.py` | `sp.iv(F, data, method='gmm', cluster=[a, b])` |
 
 `vce` is ignored for estimate: the least-squares / k-class point estimate is computed before, and independently of, the covariance estimator
 
@@ -1171,7 +1172,7 @@ Dimensions: `estimator` in {2sls, liml, fuller, gmm}; `vce` in {classical, hc0, 
 | T2 | estimate, se, interval | estimator=2sls/liml; vce=classical/cr1/hc0; identification=just/over; absorb=none; small=false; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method=..., small=False)` |
 | T2 | estimate, se, interval | estimator=liml; vce=hc0; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method='liml', robust='hc0')` |
 | T2 | estimate, se, interval | estimator=fuller; vce=classical/cr1/hc0/hc1; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method='fuller', ...)` |
-| T2 | estimate, se, interval | estimator=2sls; vce=cluster_multiway; identification=just/over; absorb=none; small=true; convention=raw_twoway | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, cluster=['g', 'yr'])` |
+| T2 | estimate, se, interval | estimator=2sls; vce=cluster_multiway; identification=just/over; absorb=none; small=true; convention=raw_twoway | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, cluster=['g', 'yr'], psd_correct=False)` |
 | T4 | se | estimator=2sls/fuller/liml; vce=cluster_multiway; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.iv(IV[ident], data, method=..., cluster=['g', 'yr'])` |
 | T2 | estimate, se, interval | estimator=2sls; vce=conley; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, vce='conley', ...)` |
 | T2 | estimate, se | estimator=2sls; vce=wild; identification=just/over; absorb=none; small=true; convention=default | `tests/reference_parity/test_vce_menu_parity.py` | `sp.ivreg(IV[ident], data, vce='wild', cluster='g')` |
@@ -1180,6 +1181,7 @@ Dimensions: `estimator` in {2sls, liml, fuller, gmm}; `vce` in {classical, hc0, 
 | T2 | estimate, se, interval | estimator=2sls/fuller/liml; vce=cluster_multiway; identification=over; absorb=none; small=false/true; convention=raw_twoway | `tests/reference_parity/test_iv_twoway_conventions_parity.py` | `sp.ivreg(F, data, cluster=[a, b], psd_correct=False, small=False)` |
 | T2 | estimate, se, interval | estimator=2sls/liml; vce=cluster_multiway; identification=over; absorb=set; small=true; convention=raw_twoway | `tests/reference_parity/test_iv_twoway_conventions_parity.py` | `sp.iv(F, data, cluster=[a, b], absorb=..., psd_correct=False)` |
 | T2 | estimate, se, interval | estimator=2sls; vce=cluster_multiway; identification=over; absorb=none/set; small=true; convention=default | `tests/reference_parity/test_iv_twoway_conventions_parity.py` | `sp.iv(F, data, cluster=[a, b], absorb=...)` |
+| T2 | estimate, se | estimator=gmm; vce=cluster_multiway; identification=over; absorb=none; small=false/true; convention=default | `tests/reference_parity/test_iv_gmm_twoway_parity.py` | `sp.iv(F, data, method='gmm', cluster=[a, b])` |
 
 `vce` is ignored for estimate: the least-squares / k-class point estimate is computed before, and independently of, the covariance estimator
 

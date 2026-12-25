@@ -207,7 +207,10 @@ What the matrix makes explicit today:
   See `tests/reference_parity/test_iv_wild_boottest_parity.py`.
 - **`ivreg` has native two-way clustering** via `cluster=["a", "b"]` — the
   CGM (2011) inclusion-exclusion sandwich on the projected regressors, matching
-  Stata `ivreg2, cluster(a b) small`.
+  R `fixest`. Add `psd_correct=False` for Stata `ivreg2, cluster(a b) small`:
+  the two differ only when the matrix is not positive semi-definite, and
+  StatsPAI then warns. `sp.iv(method="gmm", cluster=["a", "b"])` is
+  `ivreg2, gmm2s cluster(a b)`.
 - **`ivreg` has native bias-reduced cluster SEs** via `vce="CR2"` (Bell-
   McCaffrey) and `vce="CR3"` (== `vce="jackknife"`) — the Pustejovsky-Tipton
   (2018) adjustment on the projected 2SLS regressors, matching R

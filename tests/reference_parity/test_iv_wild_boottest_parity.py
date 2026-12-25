@@ -180,7 +180,8 @@ def test_multiendogenous_wild_matches_boottest() -> None:
 
 def test_iv_twoway_cluster_matches_ivreg2() -> None:
     df = _twoway_panel()
-    r = ivreg("y ~ w + (d ~ z1 + z2)", data=df, cluster=["firm", "year"])
+    f = "y ~ w + (d ~ z1 + z2)"
+    r = ivreg(f, data=df, cluster=["firm", "year"], psd_correct=False)
     assert np.isclose(float(r.params["d"]), STATA_TW_COEF_D, atol=1e-6)
     assert np.isclose(float(r.std_errors["d"]), STATA_TW_SE_D, atol=1e-5)
 

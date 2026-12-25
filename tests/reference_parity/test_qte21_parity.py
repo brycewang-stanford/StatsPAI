@@ -5,8 +5,9 @@ qte 2.1.0 (CRAN, November 2026) replaced the two-period ``QDiD`` / ``MDiD`` /
 changed their quantiles from R type 7 to type 1. ``qdid`` also changed its
 construction: each treated pre-period outcome ``y`` is mapped to
 ``y + Q01(F10(y)) - Q00(F10(y))`` and the QTT compares quantiles of that
-counterfactual sample. The default of both functions is unchanged and stays
-pinned to qte 1.3.1 by ``test_qdid_parity.py`` / ``test_panel_qtet_parity.py``.
+counterfactual sample. That is the default of ``sp.qdid`` since 1.64.0;
+``sp.panel_qtet`` keeps the type-7 rule of qte 1.3.1
+(``test_panel_qtet_parity.py``).
 
 The 2.1.0 behaviour was reconstructed from help pages and black-box output
 only (the package is GPL; its source was not read).
@@ -88,8 +89,7 @@ def test_qdid_type1_matches_qte_210(rjson, case):
         time="post",
         quantiles=probs,
         n_boot=2,
-        quantile_type=1,
-    )
+    )  # quantile_type=1 is the default
     _assert_close(res.effects, np.asarray(rjson[case]["qdid"], dtype=float))
     assert res.model_info["quantile_type"] == 1
 
@@ -126,7 +126,6 @@ def test_mdid_type1_matches_qte_210(rjson, case):
         quantiles=list(rjson["probs"]),
         n_boot=2,
         method="mdid",
-        quantile_type=1,
     )
     _assert_close(res.effects, np.asarray(rjson[case]["mdid"], dtype=float))
     assert res.model_info["method"] == "mdid"
@@ -199,8 +198,8 @@ def test_conventions_part_on_mass_points(rjson):
 def test_qdid_type7_matches_qte_131():
     """quantile_type=7 is the formula of qte 1.3.1 QDiD, to machine precision.
 
-    The default (None) differs from it by up to ~152 on this fixture; see
-    test_qdid_parity.py.
+    ``None``, the default through 1.63, differs from it by up to ~152 on
+    this fixture; see test_qdid_parity.py.
     """
     ref_json = json.loads((_FIX / "qte_panel_R.json").read_text(encoding="utf-8"))
     assert ref_json["_meta"]["qte_version"] == "1.3.1"
@@ -290,5 +289,19 @@ def test_quantile_type_with_cic_raises():
             group="treat",
             time="post",
             method="cic",
-            quantile_type=1,
+            quantile_type=7,
         )
+
+
+def test_mass_points_are_announced():
+    """60% of the treated earn nothing in 1975, so they share one rank."""
+    from statspai.exceptions import AssumptionWarning
+
+    kw = dict(y="y", group="treat", time="post", n_boot=2)
+    with pytest.warns(AssumptionWarning, match="share one value"):
+        res = sp.qdid(_two_period("lalonde"), **kw)
+    assert res.model_info["tie_fraction_max"] > 0.2
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", AssumptionWarning)
+        sp.qdid(_two_period("synth"), **kw)
+        sp.qdid(_two_period("lalonde"), quantile_type=7, **kw)

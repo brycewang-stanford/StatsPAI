@@ -1601,10 +1601,10 @@ def _build_registry() -> None:
                     "psd_correct",
                     "bool",
                     False,
-                    None,
+                    True,
                     "Multiway clustering: set the negative eigenvalues of the "
-                    "matrix to zero (fixest, sp.iv). Default False with two "
-                    "cluster variables: the raw matrix, as ivreg2",
+                    "matrix to zero (fixest, sp.iv). False reports the raw "
+                    "matrix, as ivreg2 and as this function through 1.63",
                 ),
                 ParamSpec(
                     "fuller_alpha",
@@ -34348,14 +34348,15 @@ def _build_registry() -> None:
                     "quantile_type",
                     "int",
                     False,
-                    None,
-                    "Quantile convention (method='qdid' or 'mdid'). None "
-                    "keeps the interpolated empirical CDF; 7 uses R type-7 "
-                    "quantiles and reproduces qte::QDiD 1.3.1; 1 reproduces "
-                    "qte 2.1.0. For qdid that means type-1 quantiles of a "
-                    "unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) "
-                    "built from the treated pre-period outcomes; for mdid, "
-                    "type-1 quantiles of the shifted sample (qte::mdid).",
+                    1,
+                    "Quantile convention (method='qdid' or 'mdid'). 1 "
+                    "(default) reproduces qte 2.1.0: for qdid, type-1 "
+                    "quantiles of a unit-level counterfactual "
+                    "y + Q01(F10(y)) - Q00(F10(y)) built from the treated "
+                    "pre-period outcomes; for mdid, type-1 quantiles of the "
+                    "shifted sample. 7 contrasts four R type-7 quantiles and "
+                    "reproduces qte::QDiD 1.3.1. None interpolates the "
+                    "empirical CDF, the default through 1.63.",
                     [7, 1],
                 ),
             ],

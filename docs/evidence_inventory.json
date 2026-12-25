@@ -18481,8 +18481,8 @@
       },
       "cells": 896,
       "overall": {
-        "covered": 78,
-        "estimate_only": 398,
+        "covered": 80,
+        "estimate_only": 396,
         "not_covered": 420
       },
       "by_output": {
@@ -18491,9 +18491,9 @@
           "not_covered": 420
         },
         "se": {
-          "reference": 78,
+          "reference": 80,
           "disclosure": 4,
-          "not_covered": 814
+          "not_covered": 812
         },
         "coverage": {
           "coverage_simulation": 1,
@@ -19201,7 +19201,7 @@
         {
           "kind": "T2",
           "artifact": "tests/reference_parity/test_vce_menu_parity.py",
-          "entry_point": "sp.ivreg(IV[ident], data, cluster=['g', 'yr'])",
+          "entry_point": "sp.ivreg(IV[ident], data, cluster=['g', 'yr'], psd_correct=False)",
           "outputs": [
             "estimate",
             "se",
@@ -19228,7 +19228,7 @@
               "raw_twoway"
             ]
           },
-          "compares": "sp.ivreg(cluster=[a, b]) reports the raw two-way matrix and equals Stata ivreg2, cluster(g yr) small, to 1e-9; where that matrix is not PSD it differs from sp.iv's projected one (next row); p-values and 95% / 90% limits on the reference's distribution"
+          "compares": "the raw two-way matrix equals Stata ivreg2, cluster(g yr) small, to 1e-9 (psd_correct=False; the default is the same where that matrix is PSD, else the projected one, next row); p-values and 95% / 90% limits on the reference's distribution"
         },
         {
           "kind": "T4",
@@ -19486,6 +19486,37 @@
             ]
           },
           "compares": "R fixest IV, cluster = ~g + yr, with and without fixed effects: SEs, p-values and limits, 1e-9; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_iv_gmm_twoway_parity.py",
+          "entry_point": "sp.iv(F, data, method='gmm', cluster=[a, b])",
+          "outputs": [
+            "estimate",
+            "se"
+          ],
+          "configuration": {
+            "estimator": [
+              "gmm"
+            ],
+            "vce": [
+              "cluster_multiway"
+            ],
+            "identification": [
+              "over"
+            ],
+            "absorb": [
+              "none"
+            ],
+            "small": [
+              "false",
+              "true"
+            ],
+            "convention": [
+              "default"
+            ]
+          },
+          "compares": "Stata ivreg2, gmm2s cluster(g t), with and without small: coefficients, SEs, p-values, limits and J, 1e-9"
         }
       ]
     },
@@ -19550,8 +19581,8 @@
       },
       "cells": 896,
       "overall": {
-        "covered": 78,
-        "estimate_only": 398,
+        "covered": 80,
+        "estimate_only": 396,
         "not_covered": 420
       },
       "by_output": {
@@ -19560,9 +19591,9 @@
           "not_covered": 420
         },
         "se": {
-          "reference": 78,
+          "reference": 80,
           "disclosure": 4,
-          "not_covered": 814
+          "not_covered": 812
         },
         "coverage": {
           "coverage_simulation": 1,
@@ -20270,7 +20301,7 @@
         {
           "kind": "T2",
           "artifact": "tests/reference_parity/test_vce_menu_parity.py",
-          "entry_point": "sp.ivreg(IV[ident], data, cluster=['g', 'yr'])",
+          "entry_point": "sp.ivreg(IV[ident], data, cluster=['g', 'yr'], psd_correct=False)",
           "outputs": [
             "estimate",
             "se",
@@ -20297,7 +20328,7 @@
               "raw_twoway"
             ]
           },
-          "compares": "sp.ivreg(cluster=[a, b]) reports the raw two-way matrix and equals Stata ivreg2, cluster(g yr) small, to 1e-9; where that matrix is not PSD it differs from sp.iv's projected one (next row); p-values and 95% / 90% limits on the reference's distribution"
+          "compares": "the raw two-way matrix equals Stata ivreg2, cluster(g yr) small, to 1e-9 (psd_correct=False; the default is the same where that matrix is PSD, else the projected one, next row); p-values and 95% / 90% limits on the reference's distribution"
         },
         {
           "kind": "T4",
@@ -20555,6 +20586,37 @@
             ]
           },
           "compares": "R fixest IV, cluster = ~g + yr, with and without fixed effects: SEs, p-values and limits, 1e-9; p-values and 95% / 90% limits on the reference's distribution"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_iv_gmm_twoway_parity.py",
+          "entry_point": "sp.iv(F, data, method='gmm', cluster=[a, b])",
+          "outputs": [
+            "estimate",
+            "se"
+          ],
+          "configuration": {
+            "estimator": [
+              "gmm"
+            ],
+            "vce": [
+              "cluster_multiway"
+            ],
+            "identification": [
+              "over"
+            ],
+            "absorb": [
+              "none"
+            ],
+            "small": [
+              "false",
+              "true"
+            ],
+            "convention": [
+              "default"
+            ]
+          },
+          "compares": "Stata ivreg2, gmm2s cluster(g t), with and without small: coefficients, SEs, p-values, limits and J, 1e-9"
         }
       ]
     },
@@ -46984,10 +47046,10 @@
       "not_covered": 95049612
     },
     "se": {
-      "reference": 7068,
+      "reference": 7072,
       "stochastic_screen": 22,
       "disclosure": 46,
-      "not_covered": 93234078
+      "not_covered": 93234074
     },
     "coverage": {
       "coverage_simulation": 14,
