@@ -52,6 +52,33 @@
 
 2026-12-24 之前就有的选项只按函数评级。`python scripts/option_coverage.py --run <目录>` 跑全部提到 R 或 Stata 的测试（约两小时），`--report <目录>` 列出从没被这些测试用过的参数和取值。名单会多报：通过 `sp.did(method=...)` 这类入口调用的只记给入口，Track A 脚本里比过的看不见。补对照时按族做，一族一个 R 脚本、一个 do 文件。
 
+### 选项对照的停止线（2026-12-26，Bryce 同意）
+
+函数级对照已经完成，不再开全库轮次。老选项只保证下表 168 个常用函数；其余没比过的选项标为「未对照」，有人报告问题再处理。新函数和新选项不受影响，照本文上半部分执行。
+
+| 领域 | 函数 |
+| --- | --- |
+| 回归 | `regress`, `logit`, `probit`, `cloglog`, `ologit`, `oprobit`, `mlogit`, `clogit`, `poisson`, `nbreg`, `ppmlhdfe`, `zip_model`, `zinb`, `hurdle`, `tobit`, `intreg`, `heckman`, `truncreg`, `glm`, `gee`, `qreg`, `sqreg`, `fracreg`, `betareg`, `nls`, `sureg`, `wild_cluster_bootstrap`, `wild_cluster_boot`, `subcluster_wild_bootstrap`, `twoway_cluster`, `cr2_se`, `conley`, `test`, `lincom`, `nlcom`, `margins`, `avg_slopes`, `avg_predictions`, `avg_comparisons`, `rlasso`, `lasso_select`, `oster_bounds`, `sensemakr` |
+| 面板 | `feols`, `fepois`, `feglm`, `hdfe_ols`, `absorb_ols`, `panel`, `panel_logit`, `panel_probit`, `xtabond`, `xtdpdsys`, `xtivreg`, `xtpcse`, `panel_fgls`, `xtregar`, `xtserial`, `fama_macbeth`, `hausman`, `mixed`, `melogit`, `meprobit`, `mepoisson`, `interactive_fe` |
+| 工具变量 | `iv`, `ivreg`, `iv_diag`, `iv_compare`, `twostep_weakiv`, `ivprobit`, `ivtobit`, `ivpoisson`, `liml`, `jive`, `effective_f_test`, `anderson_rubin_test`, `weakrobust`, `bartik`, `shift_share_se`, `ssaggregate`, `ivqreg`, `mte`, `rlasso_iv`, `kitagawa_test` |
+| 双重差分 | `did`, `did_2x2`, `callaway_santanna`, `aggte`, `sun_abraham`, `did_imputation`, `etwfe`, `etwfe_emfx`, `jwdid`, `wooldridge_did`, `stacked_did`, `gardner_did`, `did_multiplegt`, `did_multiplegt_dyn`, `drdid`, `ddd`, `bacon_decomposition`, `honest_did`, `pretrends_test`, `event_study`, `xtevent`, `lp_did`, `sdid`, `continuous_did`, `did_had`, `cic`, `qdid`, `panel_match`, `twowayfeweights`, `fect`, `staggered_rollout` |
+| 断点 | `rdrobust`, `rdbwselect`, `rdplot`, `rddensity`, `rdrandinf`, `rdwinselect`, `rdsensitivity`, `rdrbounds`, `rdmc`, `rdms`, `rdpower`, `rdsampsi`, `rkd`, `rd_honest`, `rd2d`, `rdhte`, `rdbwhte`, `rd_interference`, `rdbalance` |
+| 合成控制 | `synth`, `augsynth`, `scpi`, `scdata`, `scest`, `gsynth`, `demeaned_synth`, `mc_synth`, `synthdid_estimate`, `synthdid_placebo`, `synth_ttest`, `conformal_synth` |
+| 匹配与加权 | `match`, `psmatch2`, `pscore`, `propensity_score`, `ebalance`, `cbps`, `genmatch`, `optimal_match`, `full_match`, `weightit`, `ipw`, `aipw`, `overlap_weights`, `sbw`, `balance_diagnostics`, `bal_tab`, `ps_balance`, `ps_blocks`, `tebalance`, `rosenbaum_bounds`, `mhbounds` |
+
+2026-12-26 的核对结果：扫描在这 168 个函数里列出 454 处，逐处核对后，绝大多数是扫描看不见的已有对照（`sp.iv`、`sp.rd` 是可调用模块；从子模块导入的调用；写在字典里的取值），或说明文字里的词、画图开关、迭代上限。真缺的已补在 `tests/reference_parity/test_common_options_parity.py` 和 `tests/test_common_options_equal_direct.py`。
+
+仍不比的，原因如下：
+
+| 选项 | 原因 |
+| --- | --- |
+| `did_had(bandwidth="ce-dpi")` | R 和 Stata 的 `did_had` 都没有这个带宽 |
+| `panel_match(refinement="cbps_match")` | `sp.cbps` 的过度识别 ATT 与 R `CBPS` 不同，只有筛查 |
+| `fect` 的交叉验证折、`gsynth(inference="nonparametric")`、`genmatch` 的变异率、wild 权重、`method="gbm"` | 随机，两边抽样不同；确定性部分已比 |
+| `gsynth(min_T0=2, n_factors=2)` 一类 | R 用 3 期拟合两个因子加截距，我们拒绝 |
+
+核对时先用 `grep` 找现有测试，再写新的：这一轮的候选有九成以上早就比过。
+
 ## 误差不能手填
 
 卡里的 `measured` 由工具写。`--measure` 实跑卡里列的测试，记录每一处比较的真实相对误差、函数每次被调用时的参数、实际读过的参考文件，并存下这些文件的哈希。测试或参考文件一改，卡就过期，要重新实测。
