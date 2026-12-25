@@ -14,6 +14,16 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.ffl_decompose`, and `sp.dfl_decompose(stat_convention="hmisc")`, with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning. The old numbers were wrong | none |
 | `sp.ffl_decompose(quantile_convention="rifreg")` or `"dineq"` with weights | the observation at the quantile is counted on the right side; terms can move by about 0.001 | none |
 
+## 1.63.0 → next release: ⚠️ two-way clustered IV and `sp.qdid` (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.iv(method="gmm")` or `"igmm"` with several cluster variables | coefficients, standard errors and J: all cluster variables count, as in Stata `ivreg2, gmm2s cluster(a b)`. Before, only the first one did | `cluster=` the first name, with `t` limits on its own number of clusters. The old numbers were one-way |
+| the same when the two-way matrix of the moments is not positive definite | refused, as `ivreg2` does | use `method="2sls"`, or `wmatrix="robust"` for a multiway variance |
+| `sp.ivreg` with two cluster variables, when the covariance matrix is not positive semi-definite | standard errors, p-values and limits: negative eigenvalues are set to zero, as `sp.iv` and `fixest` do, with a warning | `psd_correct=False` (Stata `ivreg2, small`) |
+| `sp.qdid` with `method="qdid"` | effects, standard errors and limits: the unit-level counterfactual and type-1 quantiles of R `qte` 2.1.0. `ate` is unchanged. On continuous outcomes the change is small; with many equal values it can be large, and there is a warning | `quantile_type=None`, or `7` for `qte` 1.3.1 |
+| `sp.qdid(method="mdid")` | effects, standard errors and limits: type-1 quantiles | the same |
+
 ## 1.63.0 → next release: ⚠️ near-collinear regressors and ARMA maxima (2026-12-25)
 
 | Call | What changes | For the old numbers |

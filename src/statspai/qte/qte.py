@@ -414,7 +414,7 @@ def qdid(
     alpha: float = 0.05,
     seed: int = 42,
     method: str = "qdid",
-    quantile_type: Optional[Literal[7, 1]] = None,
+    quantile_type: Optional[Literal[7, 1]] = 1,
 ) -> Any:
     """Quantile Difference-in-Differences (QDiD) and its alternatives.
 
@@ -433,8 +433,18 @@ def qdid(
     ``CausalResult``. ``method='mdid'`` is mean DiD applied to the whole
     distribution, as in ``qte::mdid``. ``ddid2`` is not implemented.
 
-    QTE_DID(τ) = F_{11}^{-1}(τ) - F_{10}^{-1}(τ)
-                - [F_{01}^{-1}(τ) - F_{00}^{-1}(τ)]
+    Without treatment, a treated unit at rank ``u`` of its pre-period
+    distribution is assumed to change as the control quantiles at that rank
+    do. Each treated pre-period outcome ``y`` becomes
+    ``y + Q01(u) - Q00(u)`` with ``u = F10(y)``, and
+
+    ``QTT(τ) = Q11(τ) - (τ-quantile of these counterfactual outcomes)``.
+
+    In a continuous distribution where the counterfactual keeps the order of
+    the outcomes this is the contrast of four quantiles,
+    ``Q11(τ) - Q10(τ) - [Q01(τ) - Q00(τ)]``, which ``quantile_type=7`` and
+    ``None`` compute directly. An outcome with many equal values has no
+    unique rank there, and the function warns.
 
     Parameters
     ----------
@@ -461,7 +471,7 @@ def qdid(
         is stronger than parallel trends in means, because it also fixes
         the shape of that distribution. ``'cic'`` delegates to
         :func:`statspai.cic`.
-    quantile_type : {None, 7, 1}, default None
+    quantile_type : {1, 7, None}, default 1
         Which quantile convention, and so which reference, the curve
         follows. ``method='qdid'`` and ``'mdid'`` only. For ``'mdid'``,
         ``1`` reproduces ``qte::mdid`` 2.1.0 (type-1 quantiles of the
@@ -469,23 +479,21 @@ def qdid(
         with the conventions below. The rest of this entry describes
         ``'qdid'``.
 
-        ``None``
-            Linear interpolation of the empirical CDF through
-            ``(k / n, x_(k))``, the long-standing behaviour. It is close to
-            but not the same as either R convention.
-        ``7``
-            R's default type-7 quantiles in the formula above. Reproduces
-            ``qte::QDiD`` 1.3.1.
         ``1``
-            ``qte::qdid`` 2.1.0, which changed the construction as well as
-            the convention. Each treated pre-period outcome ``y`` becomes
-            ``y + Q01(F10(y)) - Q00(F10(y))``, with ``F10`` the
-            right-continuous ECDF of the treated pre-period outcomes and
-            ``Q`` the type-1 quantile (the smallest order statistic whose
-            ECDF reaches the level). The QTT is ``Q11(tau)`` minus the
-            ``tau``-quantile of that counterfactual sample. With mass
-            points the three choices part widely (by about 3e3 at the low
-            quantiles of ``lalonde.psid.panel`` earnings).
+            The construction above, with ``F10`` the right-continuous ECDF
+            of the treated pre-period outcomes and ``Q`` the type-1
+            quantile (the smallest order statistic whose ECDF reaches the
+            level). Reproduces ``qte::qdid`` 2.1.0.
+        ``7``
+            The contrast of four quantiles with R's default type-7
+            quantiles. Reproduces ``qte::QDiD`` 1.3.1.
+        ``None``
+            The same contrast with a linear interpolation of the empirical
+            CDF through ``(k / n, x_(k))``, the default through 1.63. No
+            other program computes it.
+
+        With mass points the three choices part widely (by about 3e3 at
+        the low quantiles of ``lalonde.psid.panel`` earnings).
 
         The bootstrap replicates use the same convention. The reported
         ``ate`` (the mean DiD) does not depend on it.
@@ -511,7 +519,7 @@ def qdid(
     >>> round(res.ate, 2)  # true effect = 2.0
     2.14
     >>> np.round(res.effects, 2)  # QTE at each quantile
-    array([1.96, 1.94, 2.26])
+    array([2.01, 1.87, 2.27])
     """
     if method not in ("qdid", "mdid", "cic"):
         raise ValueError(
@@ -520,7 +528,7 @@ def qdid(
         )
     check_quantile_type(quantile_type, "sp.qdid", allow_none=True)
     if method == "cic":
-        if quantile_type is not None:
+        if quantile_type not in (None, 1):
             raise MethodIncompatibility(
                 "sp.qdid: quantile_type= applies to method='qdid' or 'mdid' "
                 "only; method='cic' delegates to sp.cic, which has its own "
@@ -568,6 +576,18 @@ def qdid(
 
     qtype = None if quantile_type is None else int(quantile_type)
     is_mdid = method == "mdid"
+    tied = float(np.unique(y10, return_counts=True)[1].max()) / len(y10)
+    if qtype == 1 and not is_mdid and tied > 0.2:
+        warnings.warn(
+            f"qdid: {tied:.0%} of the treated pre-period outcomes share one "
+            "value. They all get the same rank, so their counterfactual "
+            "change is read at a single control quantile and the effects at "
+            "low quantiles can be far off. QDiD assumes a continuous outcome. "
+            "Compare with quantile_type=7, or use method='cic'. The mean "
+            "DiD (`ate`) is not affected.",
+            AssumptionWarning,
+            stacklevel=2,
+        )
     qte_point = _qdid_point(y00, y01, y10, y11, taus, qtype, is_mdid)
     ate = float(np.mean(y11) - np.mean(y10) - (np.mean(y01) - np.mean(y00)))
 
@@ -600,7 +620,12 @@ def qdid(
         method="Mean DiD (MDiD) QTT" if is_mdid else "Quantile DiD (QDiD)",
         n_obs=len(df),
         alpha=alpha,
-        model_info={"n_boot": n_boot, "quantile_type": qtype, "method": method},
+        model_info={
+            "n_boot": n_boot,
+            "quantile_type": qtype,
+            "method": method,
+            "tie_fraction_max": tied,
+        },
     )
 
 

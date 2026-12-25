@@ -62,9 +62,9 @@
   "topic": "two-way clustered SE",
   "kind": "convention",
   "worst": 4e-15,
-  "reason": "sp.iv sets negative eigenvalues of the two-way matrix to zero, as fixest; ivreg2 and ivreghdfe report the raw matrix. sp.ivreg defaults to the raw one with normal p-values; crit_dist='t' gives ivreg2, small's t(G_min - 1), small=False plain ivreg2.",
+  "reason": "sp.iv sets negative eigenvalues of the two-way matrix to zero, as fixest; ivreg2 and ivreghdfe report the raw matrix. sp.ivreg does as sp.iv since 1.64. small=False gives plain ivreg2.",
   "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2",
-  "switch": "psd_correct=False, crit_dist='t'"
+  "switch": "psd_correct=False"
  },
  {
   "functions": [

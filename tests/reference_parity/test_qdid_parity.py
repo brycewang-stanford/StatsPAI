@@ -26,7 +26,8 @@ Tolerance
 ---------
 Anchored on point estimates, which are deterministic. R's quantiles come
 from ``BMisc::weighted_quantile`` (``stats::optimize`` on a piecewise-linear
-check function) while ``sp.qdid`` interpolates the empirical inverse CDF, so
+check function) while ``quantile_type=None``, the default of ``sp.qdid``
+through 1.63 tested here, interpolates the empirical inverse CDF, so
 the two differ by plateau width -- the same convention gap documented at
 length in ``test_firpo_qte_parity.py``. On this fixture the gap is at most
 ~152 currency units against effects running to ~8900, and the curves agree
@@ -86,6 +87,7 @@ def test_qdid_matches_r(rjson, two_period_panel):
         time="post",
         quantiles=probs,
         n_boot=2,
+        quantile_type=None,
     )
     scale = float(np.mean(np.abs(ref)))
     dev = np.abs(res.effects - ref)

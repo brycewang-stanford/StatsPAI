@@ -160,7 +160,7 @@
   "qdid": {
     "kind": "convention",
     "worst": 3.9e-13,
-    "reason": "The default interpolates the inverse empirical CDF and is up to 6% of the mean effect away from qte 1.3.1. quantile_type=7 is qte 1.3.1 and quantile_type=1 is qte 2.1.0; the gap given is the one under the switch.",
+    "reason": "The default is qte 2.1.0. quantile_type=7 is qte 1.3.1, a different construction; the gap given is the one under the switch. quantile_type=None, the default through 1.63, interpolates the empirical CDF and is up to 6% of the mean effect away from qte 1.3.1.",
     "evidence": "tests/reference_parity/test_qte21_parity.py::test_qdid_type7_matches_qte_131",
     "switch": "quantile_type=7"
   },

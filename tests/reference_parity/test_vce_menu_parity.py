@@ -371,8 +371,8 @@ def test_fuller_matches_ivreg2(data, ref_stata, ident, row):
 
 @pytest.mark.parametrize("ident", ["over", "just"])
 def test_ivreg_two_way_matches_ivreg2(data, ref_stata, ident):
-    """sp.ivreg(cluster=[a, b]) reports the raw CGM matrix, as ivreg2 does."""
-    fit = _quiet(sp.ivreg, IV[ident], data, cluster=["g", "yr"])
+    """psd_correct=False reports the raw CGM matrix, as ivreg2 does."""
+    fit = _quiet(sp.ivreg, IV[ident], data, cluster=["g", "yr"], psd_correct=False)
     _assert_stata(fit, ref_stata[f"ivreg2_{ident}_2sls_twoway_small"])
     _cell(fit, estimator="2sls", vce="cluster_multiway", identification=ident)
 
@@ -476,14 +476,15 @@ def test_ivreg_conley_negative_variance_is_nan_as_in_acreg(ref_stata):
 def test_ivreg_two_way_negative_variance_is_nan_as_in_ivreg2(ref_stata):
     """Correctness fix: the raw two-way matrix had negative variances for d
     and the intercept, reported as se = 0; ivreg2 reports them as missing.
-    sp.iv's projected matrix gives finite standard errors on the same data."""
+    The default, projected matrix gives finite standard errors on the same
+    data and says that it was adjusted."""
     from statspai.inference.iv_wild import iv_twoway_vcov
 
     df = pd.read_csv(_FIX / "vce_menu_nonpsd_twoway.csv")
     formula = "y ~ (d ~ z) + x"
     ref = ref_stata["nonpsd_twoway"]
     with pytest.warns(RuntimeWarning, match="negative variances"):
-        fit = sp.ivreg(formula, df, cluster=["a", "b"])
+        fit = sp.ivreg(formula, df, cluster=["a", "b"], psd_correct=False)
     np.testing.assert_allclose(fit.params["d"], ref["b_d"], rtol=RTOL)
     assert ref["se_d_missing"] == 1 and ref["se__cons_missing"] == 1
     assert np.isnan(fit.std_errors["d"]) and np.isnan(fit.std_errors["Intercept"])
@@ -496,3 +497,7 @@ def test_ivreg_two_way_negative_variance_is_nan_as_in_ivreg2(ref_stata):
     for term, key in (("d", "V_d"), ("x", "V_x"), ("Intercept", "V__cons")):
         np.testing.assert_allclose(V.loc[term, term], ref[key], rtol=RTOL)
     assert np.isfinite(projected.std_errors).all()
+    assert projected.model_info["n_negative_eigenvalues"] >= 1
+    with pytest.warns(RuntimeWarning, match="set to zero"):
+        default = sp.ivreg(formula, df, cluster=["a", "b"])
+    np.testing.assert_allclose(default.std_errors, projected.std_errors, rtol=1e-12)

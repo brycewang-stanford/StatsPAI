@@ -1339,11 +1339,10 @@ _add(
                     "small": _vals("true"),
                 },
                 _EST_SE,
-                "sp.ivreg(cluster=[a, b]) reports the raw two-way matrix and "
-                "equals Stata ivreg2, cluster(g yr) small, to 1e-9; where that "
-                "matrix is not PSD it differs from sp.iv's projected one (next "
-                "row)",
-                "sp.ivreg(IV[ident], data, cluster=['g', 'yr'])",
+                "the raw two-way matrix equals Stata ivreg2, cluster(g yr) "
+                "small, to 1e-9 (psd_correct=False; the default is the same "
+                "where that matrix is PSD, else the projected one, next row)",
+                "sp.ivreg(IV[ident], data, cluster=['g', 'yr'], " "psd_correct=False)",
             ),
             _Row(
                 "T4",

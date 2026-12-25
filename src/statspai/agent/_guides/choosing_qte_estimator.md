@@ -233,24 +233,24 @@ data. Fixtures and generators live in
 
 `qte` 2.1.0 (CRAN, November 2026) renamed the panel estimators to `qdid` /
 `panel_qtt` and switched them to type-1 quantiles (the smallest order
-statistic whose ECDF reaches the level). To reproduce it, pass
-`quantile_type=1`:
+statistic whose ECDF reaches the level). `sp.qdid` follows it by default
+since 1.64. `sp.panel_qtet` needs `quantile_type=1`:
 
 ```python
 sp.panel_qtet(df, y="re", treat="treat", unit="id", time="year",
               t=1978, tmin1=1975, tmin2=1974, quantile_type=1)  # panel_qtt
-sp.qdid(two_period, y="re", group="treat", time="post",
-        quantile_type=1)                                        # qdid
+sp.qdid(two_period, y="re", group="treat", time="post")          # qdid
 ```
 
-`sp.qdid(method="mdid", quantile_type=1)` reproduces 2.1.0's `mdid`.
-`sp.qdid(quantile_type=1)` also follows 2.1.0's construction. Each treated
+`sp.qdid(method="mdid")` reproduces 2.1.0's `mdid`.
+`sp.qdid` also follows 2.1.0's construction. Each treated
 pre-period outcome `y` becomes `y + Q01(F10(y)) - Q00(F10(y))`, and the QTT
 compares quantiles of that counterfactual sample. `quantile_type=7` gives
 1.3.1's type-7 `QDiD`. Both match R to machine precision
 (`tests/reference_parity/test_qte21_parity.py`). On outcomes with many
 zeros the conventions differ by thousands at the low quantiles, so say which
-one a table uses.
+one a table uses. `sp.qdid` warns when more than a fifth of the treated
+pre-period outcomes share one value.
 
 One thing worth knowing when you compare against R yourself: R's weighted
 quantiles come from `BMisc::weighted_quantile`, which minimises the check

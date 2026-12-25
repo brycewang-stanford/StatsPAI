@@ -877,7 +877,8 @@
             "description": "Rows with a missing value in a used column (outcome, regressors, weights, cluster): 'drop' deletes them listwise and reports the count; 'raise' refuses the data with DataInsufficient naming each column and its count. A dict sets the rule per role, e.g. {'response': 'raise', 'predictors': 'drop'}: 'response' is the outcome, 'predictors' every other used column (weights and cluster included); a role left out is 'drop'"
           },
           "psd_correct": {
-            "description": "Multiway clustering: set the negative eigenvalues of the matrix to zero (fixest, sp.iv). Default False with two cluster variables: the raw matrix, as ivreg2",
+            "default": true,
+            "description": "Multiway clustering: set the negative eigenvalues of the matrix to zero (fixest, sp.iv). False reports the raw matrix, as ivreg2 and as this function through 1.63",
             "type": "boolean"
           },
           "robust": {
@@ -87699,7 +87700,7 @@
       "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
-      "reference": "qte::QDiD 1.3.1",
+      "reference": "qte::qdid / qte::mdid 2.1.0",
       "reference_versions": {},
       "sides": [
         "py",
@@ -87714,7 +87715,7 @@
         "tests/reference_parity/test_qte21_parity.py",
         "tests/reference_parity/_fixtures/qte21_R.json"
       ],
-      "tolerance": "max deviation / scale < 0.08, sign agreement on the large effects and correlation > 0.999. R's quantiles come from BMisc::weighted_quantile (stats::optimize on a piecewise-linear check function, which has plateaus where every point is a minimiser) while sp.qdid interpolates the empirical inverse CDF; on this fixture the gap is at most ~152 currency units against effects running to ~8900."
+      "tolerance": "19 quantiles, max deviation / scale < 1e-10 (observed 4.7e-16 for qdid, 4.6e-15 for method='mdid') on lalonde earnings and a continuous synthetic panel."
     },
     "example": "sp.qdid(df, y=\"wage\", group=\"treat\", time=\"post\")",
     "failure_modes": [
@@ -87812,7 +87813,8 @@
             "type": "integer"
           },
           "quantile_type": {
-            "description": "Quantile convention (method='qdid' or 'mdid'). None keeps the interpolated empirical CDF; 7 uses R type-7 quantiles and reproduces qte::QDiD 1.3.1; 1 reproduces qte 2.1.0. For qdid that means type-1 quantiles of a unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) built from the treated pre-period outcomes; for mdid, type-1 quantiles of the shifted sample (qte::mdid).",
+            "default": 1,
+            "description": "Quantile convention (method='qdid' or 'mdid'). 1 (default) reproduces qte 2.1.0: for qdid, type-1 quantiles of a unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) built from the treated pre-period outcomes; for mdid, type-1 quantiles of the shifted sample. 7 contrasts four R type-7 quantiles and reproduces qte::QDiD 1.3.1. None interpolates the empirical CDF, the default through 1.63.",
             "enum": [
               7,
               1
@@ -87855,7 +87857,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (aligned) vs qte::QDiD 1.3.1; tolerance max deviation / scale < 0.08, sign agreement on the large effects and correlation > 0.999. R's quantiles come from BMisc::weighted_quantile (stats::optimize on a piecewise-linear check function, which has plateaus where every point is a minimiser) while sp.qdid interpolates the empirical inverse CDF; on this fixture the gap is at most ~152 currency units against effects running to ~8900. -- tests/reference_parity/test_qdid_parity.py",
+      "Cross-language parity (aligned) vs qte::qdid / qte::mdid 2.1.0; tolerance 19 quantiles, max deviation / scale < 1e-10 (observed 4.7e-16 for qdid, 4.6e-15 for method='mdid') on lalonde earnings and a continuous synthetic panel. -- tests/reference_parity/test_qdid_parity.py",
       "tests/reference_parity/test_qte_parity.py",
       "tests/reference_parity/test_side_s2_did_parity.py",
       "API/unit contract evidence: tests/test_qte.py"

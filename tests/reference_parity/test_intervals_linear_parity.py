@@ -186,7 +186,7 @@ def test_fuller_matches_ivreg2(menu, ident, vce):
 
 @pytest.mark.parametrize("ident", ["over", "just"])
 def test_ivreg_two_way_matches_ivreg2(menu, ident):
-    fit = _quiet(sp.ivreg, IV[ident], menu, cluster=["g", "yr"])
+    fit = _quiet(sp.ivreg, IV[ident], menu, cluster=["g", "yr"], psd_correct=False)
     check_fit(fit, STATA[f"iv_2sls_{ident}_twoway_small"], CONS)
 
 

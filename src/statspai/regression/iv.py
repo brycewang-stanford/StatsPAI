@@ -216,7 +216,7 @@ def _k_class_fit(
     # at κ = 1 (2SLS), but a ~0.05% finite-sample gap to both references.
     AX = PX
     if cluster is not None:
-        var_cov = _cluster_cov(AX, None, residuals, XAX_inv, cluster, psd_correct)
+        var_cov = _cluster_cov(AX, None, residuals, XAX_inv, cluster, False)
     elif robust == "hac":
         var_cov = _hac_cov(AX, residuals, XAX_inv, hac, n, k)
     elif robust != "nonrobust":
@@ -225,6 +225,7 @@ def _k_class_fit(
         sigma2 = np.sum(residuals**2) / (n - k)
         var_cov = sigma2 * XAX_inv
 
+    var_cov, n_negative = _finish_multiway_cov(var_cov, cluster, psd_correct)
     std_errors = _se_from_cov(var_cov, psd_correct)
 
     # --- Model diagnostics ---
@@ -247,6 +248,7 @@ def _k_class_fit(
         "params": params,
         "std_errors": std_errors,
         "var_cov": var_cov,
+        "n_negative_eigenvalues": n_negative,
         "fitted_values": fitted_values,
         "residuals": residuals,
         "r_squared": r_squared,
@@ -522,6 +524,7 @@ def _gmm_fit(
     iterate: bool = False,
     tol: float = 1e-10,
     max_iter: int = 300,
+    psd_correct: bool = True,
 ) -> Dict[str, Any]:
     """
     Efficient two-step GMM estimator for IV.
@@ -530,7 +533,9 @@ def _gmm_fit(
     ``'cluster'`` or ``'hac'``); ``None`` derives it from ``cluster`` /
     ``robust`` as :func:`_resolve_gmm_wmatrix` does. The variance is
     clustered whenever ``cluster`` is given, whatever the weight matrix
-    (Stata ``wmatrix(robust) vce(cluster c)``). With ``wmatrix='hac'``
+    (Stata ``wmatrix(robust) vce(cluster c)``); several cluster variables
+    give the inclusion-exclusion matrix in both places, as ``ivreg2, gmm2s
+    cluster(a b)``. With ``wmatrix='hac'``
     (``hac_kernel`` / ``hac_lags`` as resolved by
     ``_iv_hac.resolve_hac_options``) the sandwich variance uses the same
     HAC estimator at the final residuals, as Stata's default
@@ -582,20 +587,29 @@ def _gmm_fit(
         beta_init = XhXh_inv @ X_hat.T @ y
     resid_init = y - X_actual @ beta_init
 
+    multiway = cluster is not None and _as_cluster_frame(cluster).shape[1] > 1
+
     # Step 2: Optimal weighting matrix
     # S = (1/n) sum_i (Z_i * e_i)(Z_i * e_i)' for heteroskedastic case
     if wmatrix is None:
         wmatrix = _resolve_gmm_wmatrix(None, robust, cluster)
     w_codes = None
     if wmatrix == "cluster":
-        # Cluster-robust weighting matrix. With multiway clustering the
-        # inclusion-exclusion matrix is not guaranteed PSD, so it cannot
-        # serve as a GMM weight; ``ivreg2`` uses the first clustering
-        # dimension for W and the multiway estimator only for the VCE.
-        # We follow that convention.
+        # Cluster-robust weighting matrix. Under multiway clustering it is
+        # the inclusion-exclusion matrix, as in ``ivreg2, gmm2s cluster(a
+        # b)``; ``_step`` refuses one that is not positive definite, as
+        # ivreg2 does. (Through 1.63 the first dimension alone set both the
+        # weights and the variance.)
         w_codes = _cluster_codes(_as_cluster_frame(cluster), (0,))
         n_g = int(w_codes.max()) + 1
-        if n_g <= W.shape[1]:
+        if multiway:
+            if m == k2 and not _full_rank_moments(
+                _multiway_moments(W, resid_init, cluster)
+            ):
+                # exactly identified: any weight gives the IV estimate
+                wmatrix = "unadjusted"
+                gmm_vcov = "sandwich"
+        elif n_g <= W.shape[1]:
             # rank(S) <= G: there is no optimal weight matrix, and inverting
             # S anyway returned an arbitrary estimate.
             if m > k2:
@@ -620,7 +634,20 @@ def _gmm_fit(
         )
 
     def _moments(resid: np.ndarray) -> np.ndarray:
-        if wmatrix == "cluster":
+        if wmatrix == "cluster" and multiway:
+            S = _multiway_moments(W, resid, cluster) / n
+            if not _full_rank_moments(S):
+                raise DataInsufficient(
+                    "method='gmm': the multiway cluster covariance of the "
+                    f"{W.shape[1]} moments is not positive definite, so it "
+                    "cannot weight them (Stata's ivreg2 stops here too).",
+                    recovery_hint=(
+                        "Use method='2sls' with the same cluster=, or pass "
+                        "wmatrix='robust', which keeps the multiway variance."
+                    ),
+                    diagnostics={"n_moments": int(W.shape[1])},
+                )
+        elif wmatrix == "cluster":
             S, _ = _cluster_meat(W, resid, cast(np.ndarray, w_codes))
             S /= n
         elif wmatrix == "hac":
@@ -689,7 +716,10 @@ def _gmm_fit(
     if cluster is not None:
         _frame = _as_cluster_frame(cluster)
         _codes = _cluster_codes(_frame, (0,))
-        _g = int(_codes.max()) + 1
+        # the smallest dimension under multiway clustering, as ivreg2
+        _g = min(
+            int(_cluster_codes(_frame, (c,)).max()) + 1 for c in range(_frame.shape[1])
+        )
         ssc = (_g / (_g - 1)) * ((n - 1) / max(n - k, 1))
     else:
         ssc = n / max(n - k, 1)
@@ -701,7 +731,9 @@ def _gmm_fit(
         # Omega must match the clustering structure of the weight matrix;
         # using the heteroskedasticity form under cluster= understates the
         # variance whenever moments are correlated within cluster.
-        if cluster is not None:
+        if multiway:
+            Omega = _multiway_moments(W, residuals, cluster) / n
+        elif cluster is not None:
             Omega, _ = _cluster_meat(W, residuals, _codes)
             Omega = Omega / n
         elif wmatrix == "hac":
@@ -716,7 +748,8 @@ def _gmm_fit(
         meat_n = Q_xw_Sinv @ Omega @ S_inv @ Q_xw.T
         var_cov = ssc * (bread_n @ meat_n @ bread_n) / n
 
-    std_errors = np.sqrt(np.maximum(np.diag(var_cov), 0))
+    var_cov, n_negative = _finish_multiway_cov(var_cov, cluster, psd_correct)
+    std_errors = _se_from_cov(var_cov, psd_correct)
 
     # Diagnostics
     y_bar = np.mean(y)
@@ -756,6 +789,7 @@ def _gmm_fit(
         "params": params,
         "std_errors": std_errors,
         "var_cov": var_cov,
+        "n_negative_eigenvalues": n_negative,
         "fitted_values": fitted_values,
         "residuals": residuals,
         "r_squared": r_squared,
@@ -860,8 +894,10 @@ def _jive_fit(
     # ``_cluster_cov`` return ``bread @ meat @ bread``; called with an
     # identity bread they return the (scaled) meat M.
     eye_k = np.eye(k)
+    n_negative = 0
     if cluster is not None:
-        meat = _cluster_cov(X_hat_jive, None, residuals, eye_k, cluster, psd_correct)
+        meat = _cluster_cov(X_hat_jive, None, residuals, eye_k, cluster, False)
+        meat, n_negative = _finish_multiway_cov(meat, cluster, psd_correct)
     elif robust in ("hc2", "hc3"):
         raise MethodIncompatibility(
             f"robust={robust!r} is not available with method='jive': the "
@@ -894,6 +930,7 @@ def _jive_fit(
         "params": params,
         "std_errors": std_errors,
         "var_cov": var_cov,
+        "n_negative_eigenvalues": n_negative,
         "fitted_values": fitted_values,
         "residuals": residuals,
         "r_squared": 1 - rss / tss,
@@ -1203,6 +1240,21 @@ def _cluster_meat(
     return sums.T @ sums, n_clusters
 
 
+def _multiway_moments(W: np.ndarray, resid: np.ndarray, cluster: Any) -> np.ndarray:
+    """Raw inclusion-exclusion sum of ``W'ee'W`` over the cluster dimensions."""
+    from itertools import combinations
+
+    frame = _as_cluster_frame(cluster)
+    d = frame.shape[1]
+    S = np.zeros((W.shape[1], W.shape[1]))
+    for size in range(1, d + 1):
+        sign = 1.0 if size % 2 == 1 else -1.0
+        for cols in combinations(range(d), size):
+            meat, _ = _cluster_meat(W, resid, _cluster_codes(frame, cols))
+            S += sign * meat
+    return S
+
+
 def _psd_project(V: np.ndarray) -> np.ndarray:
     """Project a symmetric matrix onto the PSD cone (Cameron-Gelbach-Miller).
 
@@ -1210,14 +1262,40 @@ def _psd_project(V: np.ndarray) -> np.ndarray:
     finite samples; ``fixest`` zeroes the negative eigenvalues, as here.
     ``ivreg2`` 4.1.12 reports the raw matrix instead (pinned in
     ``tests/reference_parity/test_vce_menu_parity.py``), which is what
-    ``sp.ivreg`` and ``sp.iv(psd_correct=False)`` return.
+    ``psd_correct=False`` returns.
     """
-    V = 0.5 * (V + V.T)
-    evals, evecs = np.linalg.eigh(V)
-    if np.all(evals >= 0):
-        return V
-    evals = np.maximum(evals, 0.0)
-    return evecs @ np.diag(evals) @ evecs.T
+    from ..inference.jackknife import psd_adjust
+
+    fixed, _ = psd_adjust(0.5 * (V + V.T))
+    return np.asarray(fixed)
+
+
+def _finish_multiway_cov(
+    V: np.ndarray, cluster: Any, psd_correct: bool
+) -> Tuple[np.ndarray, int]:
+    """The reported covariance under ``psd_correct``, with a warning.
+
+    Returns the matrix and the number of eigenvalues that were negative and
+    set to zero: 0 for one-way clustering, for a positive semi-definite
+    matrix and under ``psd_correct=False``.
+    """
+    if not psd_correct or cluster is None or _as_cluster_frame(cluster).shape[1] < 2:
+        return V, 0
+    from ..inference.jackknife import psd_adjust
+
+    fixed, n_negative = psd_adjust(0.5 * (V + V.T))
+    if n_negative:
+        warnings.warn(
+            "iv: the multiway cluster covariance is not positive "
+            f"semi-definite ({n_negative} negative eigenvalue"
+            f"{'s' if n_negative > 1 else ''}); they were set to zero, as "
+            "Cameron, Gelbach and Miller (2011) and R's fixest do. This "
+            "happens when one clustering dimension has few clusters. "
+            "psd_correct=False reports the raw matrix, as Stata's ivreg2.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return np.asarray(fixed), n_negative
 
 
 def _full_rank_moments(S: np.ndarray) -> bool:
@@ -1260,17 +1338,8 @@ def _hansen_j(
 
     def _moment_cov(M: np.ndarray) -> Optional[np.ndarray]:
         if cluster is not None:
-            frame = _as_cluster_frame(cluster)
-            from itertools import combinations
-
-            d = frame.shape[1]
-            S = np.zeros((M.shape[1], M.shape[1]))
-            for size in range(1, d + 1):
-                sign = 1.0 if size % 2 == 1 else -1.0
-                for cols in combinations(range(d), size):
-                    meat, _ = _cluster_meat(M, resid, _cluster_codes(frame, cols))
-                    S += sign * meat
-            return _psd_project(S) if d > 1 else S
+            S = _multiway_moments(M, resid, cluster)
+            return _psd_project(S) if _as_cluster_frame(cluster).shape[1] > 1 else S
         if robust == "hac" and hac is not None:
             return np.asarray(n * hac_meat(M, resid, hac[0], int(hac[1])))
         if robust != "nonrobust":
@@ -2368,6 +2437,7 @@ class IVRegression(BaseModel):
                 iterate=self._iterate_gmm,
                 tol=gmm_tol,
                 max_iter=gmm_max_iter,
+                psd_correct=psd_correct,
             )
 
         elif method == "jive":
@@ -2420,6 +2490,7 @@ class IVRegression(BaseModel):
         }
         if isinstance(cluster, (list, tuple)) and len(cluster) > 1:
             model_info["psd_correct"] = psd_correct
+            model_info["n_negative_eigenvalues"] = results["n_negative_eigenvalues"]
         if method == "gmm":
             # robust= / cluster= choose the weight matrix, gmm_vcov the
             # variance: the default 'nonrobust' still reports a sandwich
@@ -4244,10 +4315,14 @@ def iv(
           (with ``absorb=``): ``psd_correct=False, crit_dist='t'``;
         - ``ivreg2, cluster(a b)``: ``psd_correct=False, small=False``;
         - R ``fixest``, ``cluster = ~a + b``: ``psd_correct=True,
-          crit_dist='t'`` (the ``sp.iv`` default);
-        - the ``sp.ivreg`` default is the first of these
-          (``psd_correct=False``; through 1.61 with normal p-values and
-          limits, which ``crit_dist='normal'`` gives).
+          crit_dist='t'``, the default of both functions (through 1.63
+          ``sp.ivreg`` had ``psd_correct=False``).
+
+        Under ``method='gmm'`` the inclusion-exclusion matrix of the
+        moments is both the weight matrix and the middle of the variance,
+        as in ``ivreg2, gmm2s cluster(a b)``. One that is not positive
+        definite cannot weight the moments and is refused, as there;
+        ``wmatrix='robust'`` keeps the multiway variance.
 
         ``gmm_tol`` (float, default 1e-10) and ``gmm_max_iter`` (int,
         default 300) are the stopping rule of ``method='igmm'``: the
@@ -4556,13 +4631,13 @@ def ivreg(
         factor, z / chi2).
     **kwargs
         Passed to :func:`statspai.iv` (``weights=``, ``absorb=``,
-        ``method=`` ...). With two cluster variables this function reports
-        the raw inclusion-exclusion matrix, as ``ivreg2`` does, and
-        ``t(G_min - 1)`` p-values and limits, as ``ivreg2, small``,
-        ``ivreghdfe`` and ``fixest`` do (normal through 1.61, which
-        ``crit_dist='normal'`` gives);
-        ``psd_correct=True`` projects the matrix as ``fixest`` and
-        ``sp.iv`` do; ``small=False`` is ``ivreg2`` without ``small``.
+        ``method=`` ...). With two cluster variables the defaults are those
+        of ``sp.iv`` and R ``fixest``: negative eigenvalues of the
+        inclusion-exclusion matrix are set to zero, and p-values and limits
+        use ``t(G_min - 1)``. ``psd_correct=False`` reports the raw matrix,
+        as Stata ``ivreg2, cluster(a b) small`` does and as this function
+        did through 1.63; with ``small=False`` it is ``ivreg2`` without
+        ``small``.
 
     Returns
     -------
@@ -4848,14 +4923,10 @@ def ivreg(
         _attach_weak_id(_models, base, augmented_diagnostics)
         return base
 
-    # Two-way clustering: the raw matrix unless psd_correct= says otherwise.
-    # Standard errors, p-values and limits are those of ``ivreg2 ...,
-    # cluster(a b) small``, whose reference is t(min(G1, G2) - 1). The
-    # p-values and limits were normal through 1.61, which neither ivreg2 nor
-    # fixest reports with this standard error; crit_dist="normal" gives them.
+    # Two-way clustering: the defaults are those of sp.iv, i.e. fixest's. The
+    # raw matrix (ivreg2's) was the default through 1.63; psd_correct=False
+    # gives it.
     _two_way = isinstance(cluster, (list, tuple)) and len(cluster) == 2
-    if _two_way:
-        kwargs.setdefault("psd_correct", False)
 
     if isinstance(se_kw, str):
         # Name the variances this function adds (CR2 / CR3 / wild / Conley,

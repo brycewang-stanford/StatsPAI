@@ -25,6 +25,7 @@ LDV2 = _RP + "test_ldv2_options_parity.py"
 POST = _RP + "test_scope_post_parity.py"
 FE_DELTA = "tests/test_margins_fe_delta.py"
 IV_TWOWAY = _RP + "test_iv_twoway_conventions_parity.py"
+IV_GMM_TWOWAY = _RP + "test_iv_gmm_twoway_parity.py"
 DID2 = _RP + "test_scope_did2_options_parity.py"
 
 INT_LDV = _RP + "test_intervals_ldv_parity.py"
@@ -225,6 +226,21 @@ def register(vs: Any) -> None:
                 "R fixest IV, cluster = ~g + yr, with and without fixed "
                 "effects: SEs, p-values and limits, 1e-9",
                 "sp.iv(F, data, cluster=[a, b], absorb=...)",
+            ),
+            (
+                IV_GMM_TWOWAY,
+                {
+                    "estimator": ("gmm",),
+                    "vce": ("cluster_multiway",),
+                    "identification": ("over",),
+                    "absorb": ("none",),
+                    "small": ("true", "false"),
+                    "convention": ("default",),
+                },
+                EST_SE,
+                "Stata ivreg2, gmm2s cluster(g t), with and without small: "
+                "coefficients, SEs, p-values, limits and J, 1e-9",
+                "sp.iv(F, data, method='gmm', cluster=[a, b])",
             ),
         ],
         existing=lambda row: (

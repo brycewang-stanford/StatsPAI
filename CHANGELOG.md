@@ -9,9 +9,25 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.rif_decomposition` and `sp.ffl_decompose` use the quantile rule of Stata
   `rifhdreg` (`quantile_convention="rifhdreg"`; it was `"statspai"`), as
   `sp.rifreg` does since 1.63.0. Only `"quantile"` and `"iqr"` are affected.
+- `sp.qdid` follows R `qte` 2.1.0 (`quantile_type=1`; it was `None`, an
+  interpolation no other program uses). This holds for `method="qdid"` and
+  `method="mdid"`. `quantile_type=7` is `qte` 1.3.1. With `method="qdid"` it
+  warns when more than a fifth of the treated pre-period outcomes share one
+  value, where the ranks it relies on are not unique.
+- `sp.ivreg` with two cluster variables sets negative eigenvalues of the
+  covariance matrix to zero, as `sp.iv` and R `fixest` do (`psd_correct=True`).
+  It reported the raw matrix of Stata `ivreg2` before, which can hold a negative
+  variance. Nothing changes when the matrix is positive semi-definite. Both
+  functions now warn when they adjust it.
 
 ### ⚠️ Correctness fixes
 
+- `sp.iv(method="gmm")` and `"igmm"` with two or more cluster variables
+  clustered on the first one alone. The standard errors were one-way and
+  changed with the order of the list, without a warning. The weight matrix and
+  the variance now use all of them, as Stata `ivreg2, gmm2s cluster(a b)`, and
+  equal it to 1e-9. Like `ivreg2`, it stops when that matrix is not positive
+  definite; `wmatrix="robust"` still gives a multiway variance then.
 - `sp.ffl_decompose` (except `quantile_convention="statspai"`) and
   `sp.dfl_decompose(stat_convention="hmisc")` gave wrong numbers when the
   weights were shares that sum to one: an extrapolated quantile, a negative

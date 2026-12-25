@@ -84,10 +84,13 @@ def test_the_switch_is_a_covered_cell(name):
     assert kinds == {"T2"}
 
 
-def test_ivreg_reports_the_raw_matrix_and_is_graded_so():
+def test_ivreg_is_graded_by_the_matrix_it_reports():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        scope = sp.validation_scope(sp.ivreg(IV, D, cluster=["g", "h"]))
+        default = sp.validation_scope(sp.ivreg(IV, D, cluster=["g", "h"]))
+        fit = sp.ivreg(IV, D, cluster=["g", "h"], psd_correct=False)
+        scope = sp.validation_scope(fit)
+    assert default["configuration"]["convention"] == "default"
     assert scope["configuration"]["convention"] == "raw_twoway"
     assert scope["status"] == "covered"
     assert SCOPES["ivreg"] is SCOPES["iv"]

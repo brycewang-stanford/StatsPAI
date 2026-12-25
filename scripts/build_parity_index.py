@@ -1369,15 +1369,11 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     },
     "qdid": {
         "status": "aligned",
-        "reference": "qte::QDiD 1.3.1",
+        "reference": "qte::qdid / qte::mdid 2.1.0",
         "tolerance": (
-            "max deviation / scale < 0.08, sign agreement on the large "
-            "effects and correlation > 0.999. R's quantiles come from "
-            "BMisc::weighted_quantile (stats::optimize on a piecewise-linear "
-            "check function, which has plateaus where every point is a "
-            "minimiser) while sp.qdid interpolates the empirical inverse "
-            "CDF; on this fixture the gap is at most ~152 currency units "
-            "against effects running to ~8900."
+            "19 quantiles, max deviation / scale < 1e-10 (observed 4.7e-16 "
+            "for qdid, 4.6e-15 for method='mdid') on lalonde earnings and a "
+            "continuous synthetic panel."
         ),
         "sides": ["py", "R"],
         "test": [
@@ -1387,12 +1383,10 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "tests/reference_parity/_fixtures/qte21_R.json",
         ],
         "note": (
-            "Frozen-R fixture on qte::lalonde.psid.panel, post 1978 / pre "
-            "1975. Documented convention gap of the default, not a "
-            "numerical failure. quantile_type=7 reproduces qte::QDiD 1.3.1 "
-            "to machine precision and quantile_type=1 reproduces qte::qdid "
-            "2.1.0 at rel 4.7e-16 (qte21_R.json). method='mdid' with "
-            "quantile_type=1 reproduces qte::mdid 2.1.0 at rel 4.6e-15."
+            "Frozen-R fixtures. quantile_type=7 reproduces qte::QDiD 1.3.1 "
+            "to machine precision (qte_panel_R.json). quantile_type=None, "
+            "the default through 1.63, is no other program's rule and is "
+            "within 8% of the mean effect of 1.3.1."
         ),
     },
     "qte": {

@@ -132,13 +132,12 @@ def test_negative_raw_variances(entry: str) -> None:
         _check(fixed, term, row, 1e-9)
 
 
-def test_the_two_defaults_name_themselves() -> None:
-    """Each entry point's default is the other one with explicit arguments."""
+def test_the_two_functions_have_one_default() -> None:
+    """fixest's matrix. ``sp.ivreg`` reported ivreg2's through 1.63."""
     a = _fit("iv", F, DATA, cluster=TWO)
-    b = _fit("ivreg", F, DATA, cluster=TWO, psd_correct=True, crit_dist="t")
-    c = _fit("ivreg", F, DATA, cluster=TWO)
-    d = _fit("iv", F, DATA, cluster=TWO, psd_correct=False)
-    for one, two in ((a, b), (c, d)):
+    b = _fit("ivreg", F, DATA, cluster=TWO)
+    c = _fit("ivreg", F, DATA, cluster=TWO, psd_correct=True, crit_dist="t")
+    for one, two in ((a, b), (b, c)):
         np.testing.assert_allclose(one.std_errors, two.std_errors, rtol=1e-12)
         np.testing.assert_allclose(one.pvalues, two.pvalues, rtol=1e-12)
         np.testing.assert_allclose(one.conf_int(), two.conf_int(), rtol=1e-12)
@@ -158,6 +157,16 @@ def test_the_stored_covariance_is_the_reported_one(kw: Dict[str, Any]) -> None:
     fit = _fit("ivreg", F, DATA, **kw)
     V = np.asarray(fit.data_info["var_cov"])
     np.testing.assert_allclose(np.sqrt(np.diag(V)), fit.std_errors, rtol=1e-12)
+
+
+def test_an_adjusted_matrix_is_announced() -> None:
+    f = "y ~ (d ~ z) + x"
+    for entry in ENTRY.values():
+        with pytest.warns(RuntimeWarning, match="set to zero"):
+            entry(f, NONPSD, cluster=["a", "b"])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            entry(f, NONPSD, cluster="a")
 
 
 def test_crit_dist_is_checked() -> None:
