@@ -48,7 +48,8 @@ All notable changes to StatsPAI will be documented in this file.
   stopped with an error after such an omission; they work now.
   `sp.margins(fit, data=...)` no longer averages over the rows that the fit left
   out for perfect prediction. `sp.snaft(covariates=)` keeps a score near 0 or 1
-  for such rows.
+  for such rows. The `model` of `sp.ps_select` keeps every row and every chosen
+  term, as its `pscore` does; it could leave some out.
 - `sp.arima` missed the highest maximum of many models with two or more AR and
   MA terms: the one with a pair of MA roots on the unit circle next to a pair of
   AR roots. `boundary="adopt"` returned a lower maximum (up to 18 log-likelihood
