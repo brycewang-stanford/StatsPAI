@@ -24,7 +24,9 @@ import warnings
 from typing import Any, Dict
 
 import numpy as np
+import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 from tests._frame_scan import _call
@@ -230,3 +232,30 @@ def test_exemptions_name_functions_and_a_reason():
     assert exempt | SLOW <= set(_examples())
     for why in (*NO_INTERVAL.values(), *FIXED_TEXT.values(), *FIXED_TIDY.values()):
         assert len(why) > 20
+
+
+@pytest.mark.parametrize("alpha, label", [(0.05, "95% CI"), (0.10, "90% CI")])
+def test_panel_dml_summaries_name_the_level(alpha, label):
+    """The examples of these two cannot be refitted by :func:`_fit`."""
+    rng = np.random.default_rng(0)
+    n, periods = 60, 3
+    unit = np.repeat(np.arange(n), periods)
+    x = rng.normal(size=n * periods)
+    d = 0.5 * x + rng.normal(size=n * periods)
+    y = d + x + rng.normal(size=n)[unit] + rng.normal(size=n * periods)
+    time = np.tile(np.arange(periods), n)
+    df = pd.DataFrame({"y": y, "d": d, "x": x, "id": unit, "t": time})
+    fits = [
+        sp.dml_panel(
+            df, y="y", treat="d", covariates=["x"], unit="id", time="t", alpha=alpha
+        ),
+        sp.dynamic_dml(
+            df, y="y", treat="d", covariates=["x"], id="id", time="t", alpha=alpha
+        ),
+    ]
+    z = stats.norm.ppf(1 - alpha / 2)
+    for fit in fits:
+        text = fit.summary()
+        assert label in text
+        assert ("95% CI" in text) == (alpha == 0.05)
+        assert fit.ci_upper - fit.estimate == pytest.approx(z * fit.se, rel=1e-10)
