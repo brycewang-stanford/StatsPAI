@@ -14712,7 +14712,7 @@
       "test": [
         "tests/reference_parity/test_decomp_R_parity.py"
       ],
-      "tolerance": "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles."
+      "tolerance": "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule)."
     },
     {
       "also_verified_by": [
@@ -34825,6 +34825,12 @@
       "tolerance": "coefficients, GCV, kHKB and kLW 1e-9 rel"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_side_s1_decomp_parity.py"
+      ],
+      "also_verified_by": [
+        "reference_parity"
+      ],
       "evidence_grade": "T2",
       "function": "rif_decomposition",
       "headline": {
@@ -47985,7 +47991,7 @@
       "status": "no_reference"
     },
     "ffl_decompose": {
-      "compares": "composition, specification error, structure, reweighting error and gap, both reference groups; variance and Gini with oaxaca_rif, quantiles 10, 50, 90 with quantile_convention='rifhdreg' from rifhdreg by group (oaxaca_rif reuses the bandwidth of its first group in the other groups, shown in a test)",
+      "compares": "composition, specification error, structure, reweighting error and gap, both reference groups; variance and Gini with oaxaca_rif, quantiles 10, 50, 90 (default quantile_convention) from rifhdreg by group (oaxaca_rif reuses the bandwidth of its first group in the other groups, shown in a test)",
       "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_ffl_matches_oaxaca_rif",
       "reference": "oaxaca_rif, rwlogit() and rifhdreg 2.55 (rif, SSC), Stata 18",
       "side": "Stata",

@@ -5,6 +5,14 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.63.0 → next release: ⚠️ RIF decompositions follow `sp.rifreg` (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.rif_decomposition` with `statistic="quantile"` or `"iqr"` | every term: the quantile, bandwidth and tie rule of Stata `rifhdreg` | `quantile_convention="statspai"` |
+| `sp.ffl_decompose` with `stat="quantile"` or `"iqr"` | the same. `gap` is the difference of the RIF means, which for a quantile is close to but not equal to `stat_a - stat_b` | `quantile_convention="statspai"` |
+| the latter with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning | `quantile_convention="statspai"` |
+
 ## 1.62.0 → 1.63.0: ⚠️ four defaults now follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |
@@ -14,7 +22,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.cohen_kappa` | `z` and `p_value`: the standard error under kappa = 0, as Stata `kap` and R `irr::kappa2`. Kappa, `se` and the interval are unchanged | `test_se="asymptotic"` |
 | `sp.genmatch`, `sp.match(method="genmatch")` | the effect, its standard error, the balance table and the weights found: tied controls are averaged, as R `Matching::Match` and `sp.match` do. Squared distances within 1e-5 count as tied, so continuous covariates can be affected slightly | `ties="first"` |
 
-`sp.rif_decomposition` and `sp.ffl_decompose` keep
+In 1.63.0 `sp.rif_decomposition` and `sp.ffl_decompose` keep
 `quantile_convention="statspai"`. Pass `"rifhdreg"` to them when their results
 stand next to those of `sp.rifreg`.
 

@@ -2,6 +2,16 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Changed defaults
+
+- `sp.rif_decomposition` and `sp.ffl_decompose` use the quantile rule of Stata
+  `rifhdreg` (`quantile_convention="rifhdreg"`; it was `"statspai"`), as
+  `sp.rifreg` does since 1.63.0. Only `"quantile"` and `"iqr"` are affected.
+  `sp.ffl_decompose` rescales weights that sum to one or less in a group to
+  average one, with a warning, because Stata's bandwidth is undefined for them.
+
 ## [1.63.0] — 2026-12-25
 
 `sp.gee` places the rows of a cluster by `time=`, four defaults follow Stata

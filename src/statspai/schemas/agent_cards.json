@@ -225771,7 +225771,7 @@
           },
           "quantile_convention": {
             "default": "rifhdreg",
-            "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth. The default ``\"rifhdreg\"`` is the rule of Stata ``rifhdreg``; ``\"rifreg\"`` is that of R ``rifreg`` and ``\"dineq\"`` that of R ``dineq::rif``. ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule; it is still the default of :func:`rif_values`, :func:`rif_decomposition` and :func:`ffl_decompose`, so name the convention when results are to be compared with theirs. .. versionchanged:: 1.63.0 The default was ``\"statspai\"``.",
+            "description": "How the quantile, the density at the quantile and ties are treated (``statistic=\"quantile\"`` and ``\"iqr\"`` only). The coefficients depend on it through the bandwidth. The default ``\"rifhdreg\"`` is the rule of Stata ``rifhdreg``; ``\"rifreg\"`` is that of R ``rifreg`` and ``\"dineq\"`` that of R ``dineq::rif``. ``\"statspai\"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other program's rule. :func:`rif_values`, :func:`rif_decomposition` and :func:`ffl_decompose` have the same default. .. versionchanged:: 1.63.0 The default was ``\"statspai\"``.",
             "enum": [
               "statspai",
               "dineq",
@@ -225917,8 +225917,8 @@
             "x-statspai-role": "column"
           },
           "quantile_convention": {
-            "default": "statspai",
-            "description": "Quantile RIF convention for ``statistic=\"quantile\"``. Use ``\"dineq\"`` for R ``dineq::rif`` parity and ``\"rifhdreg\"`` for Stata ``rifhdreg`` / ``oaxaca_rif``.",
+            "default": "rifhdreg",
+            "description": "Quantile RIF convention for ``statistic=\"quantile\"`` and ``\"iqr\"``, as in :func:`rifreg`. The default ``\"rifhdreg\"`` is the rule of Stata ``rifhdreg``; use ``\"dineq\"`` for R ``dineq::rif``. .. versionchanged:: 1.64.0 The default was ``\"statspai\"``.",
             "enum": [
               "statspai",
               "dineq",
@@ -225956,7 +225956,8 @@
     "validation_notes": [
       "R parity module 32_rif",
       "Stata parity module 32_rif",
-      "Cross-language parity (bit-exact) vs dineq::rif + manual OLS [R version 4.5.2 (2025-10-31), dineq 0.1.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 32_rif -- tests/r_parity/32_rif.py"
+      "Cross-language parity (bit-exact) vs dineq::rif + manual OLS [R version 4.5.2 (2025-10-31), dineq 0.1.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 32_rif -- tests/r_parity/32_rif.py",
+      "tests/reference_parity/test_side_s1_decomp_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -225995,7 +225996,7 @@
       "tests": [
         "tests/reference_parity/test_decomp_R_parity.py"
       ],
-      "tolerance": "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles."
+      "tolerance": "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule)."
     },
     "example": "r = sp.ffl_decompose(df, y='log_wage', group='female',\n x=['education', 'experience', 'tenure'],\n stat='quantile', tau=0.5)",
     "failure_modes": [
@@ -226090,8 +226091,8 @@
             "type": "integer"
           },
           "quantile_convention": {
-            "default": "statspai",
-            "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). ``'rifreg'`` reproduces ``ddecompose`` / ``rifreg``; ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``.",
+            "default": "rifhdreg",
+            "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` / ``rifreg``. Stata's bandwidth is undefined for weights that sum to one or less, so such weights (shares) are rescaled to average one, with a warning. .. versionchanged:: 1.64.0 The default was ``'statspai'``.",
             "enum": [
               "statspai",
               "dineq",
@@ -226159,7 +226160,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R ddecompose::ob_decompose(reweighting = TRUE) [ddecompose 1.0.0, dineq 0.1.0, rifreg 1.1.0]; tolerance Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles. -- tests/reference_parity/test_decomp_R_parity.py",
+      "Cross-language parity (bit-exact) vs R ddecompose::ob_decompose(reweighting = TRUE) [ddecompose 1.0.0, dineq 0.1.0, rifreg 1.1.0]; tolerance Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule). -- tests/reference_parity/test_decomp_R_parity.py",
       "tests/reference_parity/test_decomposition_family_parity.py",
       "tests/reference_parity/test_side_s1_decomp_parity.py"
     ],
