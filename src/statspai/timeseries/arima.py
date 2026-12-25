@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import warnings as _warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1063,14 +1063,19 @@ def arima(
     The likelihood of a mixed model has several local maxima. A final
     fit starts from statsmodels' values, conditional least squares,
     zero ARMA coefficients and the estimates of the models with one AR
-    term, one MA term, or one of each fewer, and so fits at least as
-    well as the estimates found for those nested models. A fixed order
+    term, one MA term, or one of each fewer. A fixed order
     with both AR and MA terms is also started on the ridge where the two
     polynomials nearly share a factor ``(1 - r B)``, for six values of
     ``r`` between -0.97 and 0.97: a higher maximum with a near-cancelling
     pair of roots often lies there, and the other starts miss it (weekly
     stock-index returns fitted as ARIMA(1,1,1): releases through 1.47.0
-    stopped up to 0.9 log-likelihood points lower). A maximum these
+    stopped up to 0.9 log-likelihood points lower). With two or more AR
+    and MA terms it is started, too, next to a shared pair of complex
+    roots (five frequencies, from the ARMA(p-2, q-2) estimates) and from
+    the maxima of ARMA(p-1, q) and ARMA(p, q-1): a cycle that nearly
+    cancels gives the highest maximum of many such models, and releases
+    through 1.63.0 missed it by up to 18 log-likelihood points. These fits
+    take about three times as long as before. A maximum these
     starts reach with a moving-average root on the unit circle is not
     adopted: R's ``arima`` does not report one, and over-parameterised
     fits of ordinary series have one about a quarter of the time. It is
@@ -1078,7 +1083,9 @@ def arima(
     modulus, ARMA coefficients), with an ``AssumptionWarning`` when it is
     higher by more than 1.92 (a likelihood-ratio difference significant at
     5%); Stata's ``arima`` sometimes stops there, and ``boundary='adopt'``
-    returns it. Where the best maximum
+    returns it. With ``'adopt'`` a model is not below the models it
+    contains; the best invertible maximum can be, because the likelihood of
+    the larger model may rise all the way to the unit circle. Where the best maximum
     puts a root on the unit circle, the root-modulus warning says so. The
     automatic search does not use these starts (it drops such models).
 
@@ -1516,6 +1523,8 @@ def arima(
             self.n_eff = int(n_eff)
             self.det = det
             self.converged = converged
+            # the same for a starting point of a larger model
+            self.probe_edge: Any = None
             # a higher maximum on the invertibility boundary, not adopted
             self.edge: Optional[Dict[str, Any]] = None
             # the invertible maximum, when the boundary one was adopted
@@ -1537,6 +1546,9 @@ def arima(
                 self.n_eff - self.k - 1, 1
             )
 
+    # maxima of the smaller models a fixed order is started from, by (p, q)
+    _smaller: Dict[Tuple[Any, Any], List[Dict[str, float]]] = {}
+
     def _fit(
         order_: Tuple[int, int, int],
         seas_: Optional[Tuple[int, int, int, int]],
@@ -1546,6 +1558,7 @@ def arima(
         level: bool = True,
         ridge: bool = False,
         n_random: int = 0,
+        deep: bool = True,
     ) -> "_Fit":
         """``effort`` 2: every optimiser path (a fit the user asked for, and
         the leading candidates of a search); 1: the simplex check from the
@@ -1555,7 +1568,9 @@ def arima(
         False stops after the search (no level model, no standard
         errors): a starting point for a larger model. ``ridge`` adds the
         common-factor starts of a mixed model (a fixed order the user
-        asked for); ``n_random`` that many random starts (``n_starts=``)."""
+        asked for), with ``deep`` those from the full search of the models
+        with one term fewer; ``n_random`` that many random starts
+        (``n_starts=``)."""
         sm_trend, det = _trend_for(order_, seas_, constant)
         seas_sm = tuple(seas_) if seas_ else (0, 0, 0, 0)
         n_diff_obs = int(order_[1]) + int(seas_sm[1]) * int(seas_sm[3])
@@ -1830,6 +1845,70 @@ def arima(
         n_par = k_ns + int(seas_sm[0]) + int(seas_sm[2])
         ridge_edge: Any = None
         ridge_starts: list = []
+        pair_starts: list = []
+
+        def _maxima(order_c: Tuple[int, int, int]) -> List[Dict[str, float]]:
+            """Estimates of a smaller model by name: its invertible maximum
+            and, where higher, the one on the unit circle."""
+            from ..exceptions import NumericalInstability as _Unstable
+
+            if (order_c[0], order_c[2]) not in _smaller:
+                found: List[Dict[str, float]] = []
+                try:
+                    sub = _fit(
+                        order_c, seas_, constant, level=False, ridge=True, deep=False
+                    )
+                except (
+                    ValueError,
+                    FloatingPointError,
+                    np.linalg.LinAlgError,
+                    _Unstable,
+                ):
+                    # a smaller model without a usable fit gives no start
+                    sub = None
+                for inner in (sub.probe, sub.probe_edge) if sub is not None else ():
+                    if inner is not None:
+                        found.append(dict(zip(inner.names, map(float, inner.params))))
+                _smaller[order_c[0], order_c[2]] = found
+            return _smaller[order_c[0], order_c[2]]
+
+        def _pair_starts(p_: int, q_: int, names: List[str]) -> List[np.ndarray]:
+            """Starts for a model with two or more AR and MA terms.
+
+            The ARMA(p-2, q-2) maxima with a near-cancelling pair of complex
+            roots added: each gets a short search and the best few are
+            returned. For the model asked for (``deep``), also the maxima of
+            ARMA(p-1, q) and ARMA(p, q-1), so that it does not end below them.
+            """
+            from . import _arima_starts as _st
+
+            d_ = order_[1]
+            if p_ + q_ == 4:
+                known = {nm: float(v) for nm, v in zip(names, start0)}
+                bases = [
+                    {
+                        nm: v
+                        for nm, v in known.items()
+                        if not nm.startswith(("ar.L", "ma.L"))
+                    }
+                ]
+            else:
+                bases = _maxima((p_ - 2, d_, q_ - 2))
+            short = []
+            for known in bases:
+                for guess in _st.common_pair_starts(names, known, p_, q_):
+                    try:
+                        short.append(run("lbfgs", _st.PAIR_SCREEN_ITER, guess))
+                    except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+                        continue
+            short.sort(key=lambda f: -f.llf)
+            out = [np.asarray(f.params) for f in short[: _st.PAIR_REFINED]]
+            if deep:
+                for child in ((p_ - 1, d_, q_), (p_, d_, q_ - 1)):
+                    for known in _maxima(child):
+                        out.append(np.array([known.get(nm, 0.0) for nm in names]))
+            return out
+
         if subset and est.k_params and not np.isfinite(evaluate(start0)[0]):
             # statsmodels' starting values outside the region: zeros
             start0 = start0.copy()
@@ -1948,6 +2027,8 @@ def arima(
                     known_mixed.pop("ma.L1", None)
                 if known_mixed is not None:
                     ridge_starts = common_factor_starts(names, known_mixed, p_, q_)
+                if p_ >= 2 and q_ >= 2:
+                    pair_starts = _pair_starts(p_, q_, names)
         # The quasi-Newton search alone stops at an inferior local maximum
         # on a sizeable share of mixed and seasonal models (near-cancelling
         # roots, a moving-average root on the unit circle). A simplex
@@ -1988,6 +2069,7 @@ def arima(
         # maximum, and on over-parameterised fits of ordinary series it is
         # common), but recorded and reported. Without an interior
         # improvement the answer is exactly that of the other starts.
+        ridge_starts = list(ridge_starts) + pair_starts
         n_ridge = len(ridge_starts)
         if n_random and est.k_params and n_par:
             from ._arima_starts import random_starts
@@ -2031,7 +2113,10 @@ def arima(
             # a candidate of a search, or a starting point for a larger
             # model: its criterion and roots are enough
             llf_c = float(best.llf) - n_eff * float(np.log(unit))
-            return _Fit(None, llf_c, k_all + 1, n_eff, det, converged, None, best)
+            out = _Fit(None, llf_c, k_all + 1, n_eff, det, converged, None, best)
+            if ridge_edge is not None and ridge_edge.llf > best.llf + 1e-4:
+                out.probe_edge = ridge_edge
+            return out
         if est.k_params:
             ma_mod = np.abs(np.asarray(best.maroots))
             if not ma_mod.size or float(ma_mod.min()) >= RIDGE_INTERIOR:

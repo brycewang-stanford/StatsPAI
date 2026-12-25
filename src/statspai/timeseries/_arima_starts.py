@@ -100,6 +100,88 @@ def common_factor_starts(
     return out
 
 
+# A pair of complex roots shared by the two polynomials: its modulus and the
+# frequencies tried, and how the starts are screened.
+PAIR_MODULUS = 0.97
+PAIR_FREQUENCIES: Sequence[float] = tuple(np.pi * np.arange(1, 6) / 6)
+#: iterations each pair start gets, and how many of the best are searched on
+PAIR_SCREEN_ITER = 25
+PAIR_REFINED = 3
+
+
+def common_pair_starts(
+    names: Sequence[str],
+    known: Dict[str, float],
+    p: int,
+    q: int,
+    frequencies: Sequence[float] = PAIR_FREQUENCIES,
+    modulus: float = PAIR_MODULUS,
+    ratio: float = FACTOR_RATIO,
+) -> List[np.ndarray]:
+    """Starting vectors for ARMA(p, q) near a shared pair of complex roots.
+
+    :func:`common_factor_starts` with the quadratic factor
+    ``1 - 2 r cos(w) B + r^2 B^2`` in place of ``(1 - r B)``: the AR polynomial
+    of the ARMA(p-2, q-2) estimates is multiplied by it, the MA polynomial by
+    the same factor with ``ratio * r``. A cycle that nearly cancels (a pair of
+    MA roots on the unit circle next to a pair of AR roots) is out of reach of
+    the real factors.
+
+    Parameters
+    ----------
+    names : sequence of str
+        Parameter names of the ARMA(p, q) model.
+    known : dict
+        Estimates of the ARMA(p-2, q-2) model by parameter name; names
+        absent from it start at zero.
+    p, q : int
+        Orders of the model, at least two each.
+    frequencies : sequence of float
+        Values of ``w``, in (0, pi).
+    modulus : float
+        ``r``, inside (0, 1).
+    ratio : float
+        Shrinkage of ``r`` in the MA factor.
+
+    Returns
+    -------
+    list of numpy.ndarray
+        One vector per frequency, ordered as ``names``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from statspai.timeseries._arima_starts import common_pair_starts
+    >>> out = common_pair_starts(["ar.L1", "ar.L2", "ma.L1", "ma.L2", "sigma2"],
+    ...                          {"sigma2": 1.0}, 2, 2, frequencies=[np.pi / 3],
+    ...                          modulus=0.5, ratio=1.0)
+    >>> [round(float(v), 3) for v in out[0]]
+    [0.5, -0.25, -0.5, 0.25, 1.0]
+    """
+    if p < 2 or q < 2:
+        return []
+    ar_c = np.array([known.get(f"ar.L{j}", 0.0) for j in range(1, p - 1)], float)
+    ma_c = np.array([known.get(f"ma.L{j}", 0.0) for j in range(1, q - 1)], float)
+    base = np.array([known.get(nm, 0.0) for nm in names], dtype=float)
+    pos = {nm: i for i, nm in enumerate(names)}
+    out: List[np.ndarray] = []
+    for w in frequencies:
+        r, s = float(modulus), float(modulus) * ratio
+        ar_poly = np.convolve(
+            np.r_[1.0, -ar_c], [1.0, -2.0 * r * np.cos(float(w)), r * r]
+        )
+        ma_poly = np.convolve(
+            np.r_[1.0, ma_c], [1.0, -2.0 * s * np.cos(float(w)), s * s]
+        )
+        v = base.copy()
+        for j in range(1, p + 1):
+            v[pos[f"ar.L{j}"]] = -ar_poly[j]
+        for j in range(1, q + 1):
+            v[pos[f"ma.L{j}"]] = ma_poly[j]
+        out.append(v)
+    return out
+
+
 #: Largest partial autocorrelation drawn for an opt-in random start; the
 #: search itself reaches the boundary, the starts stay off it.
 RANDOM_PACF_BOUND = 0.97
