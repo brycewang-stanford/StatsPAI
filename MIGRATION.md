@@ -5,6 +5,13 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.63.0 → next release: ⚠️ `collin_tol` of `sp.feols` and `sp.fepois` (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.feols(collin_tol=)`, `sp.fepois(collin_tol=)` with a value other than the default | the tolerance is applied, by the rule of R `fixest`, so nearly collinear regressors can be dropped; pyfixest fits the model | leave `collin_tol` out |
+| the same with `backend="native"` | refused | leave `collin_tol` out |
+
 ## 1.63.0 → next release: ⚠️ standard errors and tests that follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |

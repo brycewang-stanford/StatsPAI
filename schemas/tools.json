@@ -21166,7 +21166,7 @@
         },
         "collin_tol": {
           "default": 1e-06,
-          "description": "Collinearity tolerance.",
+          "description": "A regressor is dropped as collinear when less than this is left of its weighted sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value other than the default sends the call there, and ``backend='native'`` refuses it.",
           "type": "number"
         },
         "conley_cutoff": {

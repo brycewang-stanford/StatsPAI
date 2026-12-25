@@ -69,13 +69,12 @@ def test_match_method_is_the_named_function(d, names, direct, options):
     ids=lambda names: names[0],
 )
 def test_match_spellings(d, names):
+    seed = dict(bootstrap_seed=1) if names[0] == "llr" else {}
     fits = [
-        _numbers(sp.match(d, y="y", treat="t", covariates=X, method=name))
+        _numbers(sp.match(d, y="y", treat="t", covariates=X, method=name, **seed))
         for name in names
     ]
-    # (the bootstrap standard error of "llr" takes no seed)
-    k = 1 if names[0] == "llr" else 2
-    assert all(np.array_equal(f[:k], fits[0][:k], equal_nan=True) for f in fits)
+    assert all(np.array_equal(f, fits[0], equal_nan=True) for f in fits)
 
 
 @pytest.mark.parametrize("method", ["nn", "nearest", "psm", "stratify", "cem"])

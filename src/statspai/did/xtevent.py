@@ -22,6 +22,7 @@ regressors are the usual event-time dummies with binned endpoints.
 
 from __future__ import annotations
 
+import re
 import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -127,8 +128,9 @@ def xtevent(
         Small-sample conventions of Stata ``xtevent``'s default (``areg``)
         or of its ``reghdfe`` option.
     absorb : str, optional
-        Further fixed effects, ``sp.hdfe_ols`` syntax (Stata
-        ``addabsorb()``); requires ``engine='reghdfe'``.
+        Further fixed effects, ``sp.hdfe_ols`` syntax: ``"region"``,
+        ``"region + sector"`` or ``"region^year"`` (Stata ``addabsorb()``);
+        requires ``engine='reghdfe'``.
     cluster : str, optional
         Cluster variable (Stata ``vce(cluster ...)``).
     vce : {'robust'}, optional
@@ -231,11 +233,13 @@ def xtevent(
         for v in ([proxy_iv] if isinstance(proxy_iv, str) else list(proxy_iv or []))
         if isinstance(v, str) and v != "select"
     ]
+    effects = [v.strip() for v in re.split(r"[+^]", absorb)] if absorb else []
     need = (
         [y, policy, panel, time]
         + controls
         + proxies
         + extra_iv
+        + effects
         + ([cluster] if cluster else [])
     )
     check_columns(
@@ -249,6 +253,7 @@ def xtevent(
             "proxy": proxies,
             "proxy_iv": extra_iv,
             "cluster": cluster or None,
+            "absorb": effects,
         },
         message="xtevent: columns not found: "
         f"{[c for c in need if c not in data.columns]}",
@@ -325,11 +330,11 @@ def xtevent(
         else []
     )
     use = df.dropna(
-        subset=[y] + regs + proxies + iv_cols + ([cluster] if cluster else [])
+        subset=[y] + regs + proxies + iv_cols + effects + ([cluster] if cluster else [])
     ).copy()
     if len(use) == 0:
         raise DataInsufficient("xtevent: no observations with every lead and lag.")
-    fe = f"{panel} + {time}" + (f" + {absorb}" if absorb else "")
+    fe = " + ".join([panel, time] + ([absorb] if absorb else []))
     fml = f"{y} ~ {' + '.join(regs)} | {fe}"
     if proxies:
         params, ses, V_all = _fit_proxy_iv(

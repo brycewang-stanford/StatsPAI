@@ -22,6 +22,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+- `sp.xtevent(absorb=)` failed with a `KeyError` on every call: the extra
+  effect was not carried into the estimation sample. It now equals Stata
+  `xtevent, reghdfe addabsorb()` to 1e-14, takes `"a + b"` and `"a^b"`, and
+  leaves out the rows where the effect is missing.
+- `sp.feols` and `sp.fepois` accepted `collin_tol=` and did not use it when the
+  native engine fitted the model. A value other than the default now applies
+  the rule of R `fixest` (`collin.tol`), with the same regressors kept in 30
+  designs; `backend="native"` refuses it.
 - `sp.iv(method="gmm")` and `"igmm"` with two or more cluster variables
   clustered on the first one alone. The standard errors were one-way and
   changed with the order of the list, without a warning. The weight matrix and

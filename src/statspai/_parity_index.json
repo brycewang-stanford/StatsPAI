@@ -17375,6 +17375,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_common_options_parity.py",
         "tests/reference_parity/test_scope_did2_options_parity.py",
         "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
       ],
@@ -43998,6 +43999,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_common_options_parity.py",
         "tests/reference_parity/test_side_s1_did2_parity.py",
         "tests/reference_parity/test_side_s2_did_parity.py",
         "tests/reference_parity/test_xtevent_smpath_Stata_screen.py"

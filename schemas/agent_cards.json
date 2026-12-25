@@ -97801,6 +97801,7 @@
     "typical_n_min": 50,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata xtevent (SSC; Freyaldenhoven, Hansen, Perez Perez, Shapiro): event-time coefficients, standard errors, N [Stata 18 MP, xtevent 3.1.0]; tolerance coefficients and standard errors 1e-10 relative or better (1e-12 on the base cases) -- tests/reference_parity/test_xtevent_Stata_parity.py",
+      "tests/reference_parity/test_common_options_parity.py",
       "tests/reference_parity/test_side_s1_did2_parity.py",
       "tests/reference_parity/test_side_s2_did_parity.py",
       "tests/reference_parity/test_xtevent_smpath_Stata_screen.py"
@@ -168222,6 +168223,7 @@
       "R parity module 19_gsynth",
       "Stata parity module 19_gsynth",
       "Cross-language parity (bit-exact) vs gsynth::gsynth [R version 4.5.2 (2025-10-31), gsynth 1.4.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 19_gsynth -- tests/r_parity/19_gsynth.py",
+      "tests/reference_parity/test_common_options_parity.py",
       "tests/reference_parity/test_scope_did2_options_parity.py",
       "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
     ],
@@ -201352,7 +201354,7 @@
           },
           "collin_tol": {
             "default": 1e-06,
-            "description": "Collinearity tolerance.",
+            "description": "A regressor is dropped as collinear when less than this is left of its sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value other than the default sends the call there, and ``backend='native'`` refuses it.",
             "type": "number"
           },
           "conley_cutoff": {
@@ -201599,7 +201601,7 @@
           },
           "collin_tol": {
             "default": 1e-06,
-            "description": "Collinearity tolerance.",
+            "description": "A regressor is dropped as collinear when less than this is left of its weighted sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value other than the default sends the call there, and ``backend='native'`` refuses it.",
             "type": "number"
           },
           "conley_cutoff": {

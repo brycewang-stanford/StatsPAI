@@ -327,6 +327,29 @@ def _translate_varying_slopes(fml: str) -> Tuple[str, bool]:
     return new, not has_intercept_fe
 
 
+#: Default of ``collin_tol``; any other value was chosen by the caller.
+_COLLIN_TOL = 1e-6
+
+
+def _chose_collin_tol(collin_tol: float, native_only: bool, entry: str) -> bool:
+    """Whether the caller chose ``collin_tol``, which only pyfixest applies.
+
+    The native engine has a collinearity rule of its own, free of the units
+    of the regressors, so a chosen tolerance sends the call to pyfixest and
+    is refused where only the native engine can fit.
+    """
+    chosen = collin_tol != _COLLIN_TOL
+    if chosen and native_only:
+        raise MethodIncompatibility(
+            f"{entry}: collin_tol={collin_tol!r} is not used by the native engine, "
+            "whose collinearity rule does not depend on the units of the data.",
+            recovery_hint="Drop collin_tol=, or use backend='pyfixest', which "
+            "applies the rule of fixest's collin.tol.",
+            diagnostics={"collin_tol": collin_tol},
+        )
+    return chosen
+
+
 def _native_eligible(
     fml: str, vcov: Any, ssc: Any, extra: Dict[str, Any], weights: Any = None
 ) -> bool:
@@ -1227,7 +1250,9 @@ def _fit_glm_to_the_end(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> Any:
     coefficients were right to 1e-8 and the standard errors only to 1e-5
     (7e-5 for a two-way clustered Poisson fit of 800 rows). The tolerance is
     therefore tightened by 1e-4, down to 1e-12, which costs one iteration;
-    a fit that cannot meet it is repeated at the tolerance asked for.
+    a fit that cannot meet it is repeated at the tolerance asked for. With
+    nearly collinear regressors the last steps change the deviance by less
+    than its rounding error, which pyfixest reports as a failed step-halving.
     """
     asked = float(pf_kwargs.get("iwls_tol", 1e-8))
     tight = min(asked, max(asked * 1e-4, 1e-12))
@@ -1235,7 +1260,9 @@ def _fit_glm_to_the_end(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> Any:
         try:
             return pf_fn(**{**pf_kwargs, "iwls_tol": tight})
         except Exception as exc:
-            if type(exc).__name__ != "NonConvergenceError":
+            if type(exc).__name__ != "NonConvergenceError" and (
+                "Step-halving failed" not in str(exc)
+            ):
                 raise
     return pf_fn(**pf_kwargs)
 
@@ -2119,7 +2146,7 @@ def feols(
     weights: Optional[str] = None,
     ssc: Optional[Any] = None,
     fixef_rm: Optional[str] = "singleton",
-    collin_tol: float = 1e-6,
+    collin_tol: float = _COLLIN_TOL,
     lean: bool = False,
     cluster: Optional[str] = None,
     wild_reps: int = 999,
@@ -2243,7 +2270,11 @@ def feols(
         .. versionchanged:: 1.40.0
             The default was ``"none"`` (singletons kept) before 1.40.
     collin_tol : float, default 1e-6
-        Collinearity tolerance.
+        A regressor is dropped as collinear when less than this is left of
+        its sum of squares after the regressors before it (``collin.tol`` of
+        R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value
+        other than the default sends the call there, and
+        ``backend='native'`` refuses it.
     lean : bool, default False
         If True, drop large intermediate arrays to save memory.
     cluster : str, optional
@@ -2478,6 +2509,11 @@ def feols(
             for r in res if isinstance(res, list) else [res]:
                 restore_names(r, generated, fml)
             return res
+    own_tol = _chose_collin_tol(
+        collin_tol,
+        coef_only or backend == "native" or _has_varying_slopes(fml),
+        "feols",
+    )
     if coef_only:
         return _native_feols_coef_only(
             fml,
@@ -2492,7 +2528,7 @@ def feols(
             conley=(conley_lat, conley_lon, conley_cutoff),
             extra=kwargs,
         )
-    if backend != "pyfixest" and not _has_varying_slopes(fml):
+    if backend != "pyfixest" and not own_tol and not _has_varying_slopes(fml):
         native = _native_feols(
             fml,
             data,
@@ -2894,7 +2930,7 @@ def fepois(
     weights: Optional[str] = None,
     ssc: Optional[Any] = None,
     fixef_rm: Optional[str] = "singleton",
-    collin_tol: float = 1e-6,
+    collin_tol: float = _COLLIN_TOL,
     iwls_tol: float = 1e-8,
     iwls_maxiter: int = 25,
     cluster: Optional[str] = None,
@@ -2966,7 +3002,11 @@ def fepois(
         .. versionchanged:: 1.40.0
             The default was ``"none"`` (singletons kept) before 1.40.
     collin_tol : float, default 1e-6
-        Collinearity tolerance.
+        A regressor is dropped as collinear when less than this is left of
+        its weighted sum of squares after the regressors before it
+        (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule
+        is pyfixest's: a value other than the default sends the call there,
+        and ``backend='native'`` refuses it.
     iwls_tol : float, default 1e-8
         IWLS convergence tolerance, on the relative change of the deviance.
         The pyfixest engine is asked for a tolerance ``1e-4`` times smaller,
@@ -3052,7 +3092,9 @@ def fepois(
             f"fepois: backend must be 'auto', 'pyfixest' or 'native', got {backend!r}."
         )
     check_fixest_input(fml, data, entry="sp.fepois", weights=weights, cluster=cluster)
-    if backend != "pyfixest":
+    if backend != "pyfixest" and not _chose_collin_tol(
+        collin_tol, backend == "native", "fepois"
+    ):
         native = _native_fepois(
             fml,
             data,
