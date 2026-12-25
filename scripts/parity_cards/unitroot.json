@@ -1,0 +1,130 @@
+{
+  "programs": {
+    "Stata": {
+      "status": "compared",
+      "reference": "dfuller (critical values)",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_convention_options_parity.py::test_fuller_table_is_stata",
+        "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/convention_options_Stata.csv",
+        "tests/reference_parity/_fixtures/convention_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_convention_options_Stata.do"
+    },
+    "R": {
+      "status": "not_comparable",
+      "reference": "urca::ur.df; tseries::adf.test; aTSA::adf.test",
+      "reason": "urca prints a row of the same table chosen by the sample size, without interpolation. tseries and aTSA interpolate the p-value in the table and return no critical values.",
+      "searched": "CRAN (2026-12-25), packages with 'Dickey' in the title or description: urca, tseries and aTSA were run; fUnitRoots, CADFtest, bootUR and the others were not installed and not run. GitHub (2026-12-25), R repositories for 'dickey fuller' (17) and 'unit root critical values' (1): exercises, simulations and mirrors of CRAN packages by their names; the code was not read."
+    }
+  },
+  "quantities": {
+    "estimate": "none: the option does not change the statistic",
+    "std_error": "none: the test has no standard error",
+    "interval": "none: the test has no interval",
+    "p_value": "none: the option changes the critical values only"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_convention_options_parity.py::test_fuller_table_is_stata": {
+        "n": 108,
+        "worst": 2.2128853576118067e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[180-c]": {
+        "n": 3,
+        "worst": 1.274775265094429e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[180-ct]": {
+        "n": 3,
+        "worst": 2.2128853576118067e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[180-n]": {
+        "n": 3,
+        "worst": 1.7149833035762674e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[20-c]": {
+        "n": 3,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[20-ct]": {
+        "n": 3,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[20-n]": {
+        "n": 3,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[51-c]": {
+        "n": 3,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[51-ct]": {
+        "n": 3,
+        "worst": 0.0,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_unitroot_fuller_critical_values[51-n]": {
+        "n": 3,
+        "worst": 0.0,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<Series>",
+        "trend": "'c'",
+        "lags": "0",
+        "critical_values": "'fuller'"
+      },
+      {
+        "data": "<Series>",
+        "trend": "'c'",
+        "lags": "0",
+        "critical_values": "'mackinnon'"
+      },
+      {
+        "data": "<Series>",
+        "trend": "'ct'",
+        "lags": "0",
+        "critical_values": "'fuller'"
+      },
+      {
+        "data": "<Series>",
+        "trend": "'ct'",
+        "lags": "0",
+        "critical_values": "'mackinnon'"
+      },
+      {
+        "data": "<Series>",
+        "trend": "'n'",
+        "lags": "0",
+        "critical_values": "'fuller'"
+      },
+      {
+        "data": "<Series>",
+        "trend": "'n'",
+        "lags": "0",
+        "critical_values": "'mackinnon'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_convention_options_Stata.do": "a977558cefb436fef759d1a6df1f8081487afa95b080338635fd96aade817122",
+      "tests/reference_parity/_fixtures/convention_options_Stata.csv": "e74df97c40c0c14ab09276638fd8ba1c73284cf489260400c37971b11571bcb3",
+      "tests/reference_parity/_fixtures/convention_options_data.csv": "def1a908b9866b9538b068c24228237b523b446b9c159ede3121f08c079fac61",
+      "tests/reference_parity/test_convention_options_parity.py": "5a28d65db1963d6db6d66f46fd75c713ed9794ac85a5f33f12858dfe02862672"
+    }
+  }
+}

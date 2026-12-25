@@ -54,15 +54,18 @@ def _check_robust(robust: Any, fn: str) -> Optional[str]:
     )
 
 
-def _check_method(method: Any, fn: str) -> str:
-    """``"kp"`` or ``"gs2sls"`` (any case); anything else is refused."""
-    if isinstance(method, str) and method.lower() in ("kp", "gs2sls"):
+def _check_method(method: Any, fn: str, sphet: bool = False) -> str:
+    """``"kp"``, ``"gs2sls"`` or, where offered, ``"sphet"`` (any case)."""
+    allowed = ("kp", "gs2sls") + (("sphet",) if sphet else ())
+    if isinstance(method, str) and method.lower() in allowed:
         return method.lower()
+    names = " or ".join([", ".join(map(repr, allowed[:-1])), repr(allowed[-1])])
     raise MethodIncompatibility(
-        f"{fn}: method must be 'kp' or 'gs2sls'; got {method!r}.",
+        f"{fn}: method must be {names}; got {method!r}.",
         recovery_hint="method='kp' is the Kelejian-Prucha estimator of R "
         "spatialreg; method='gs2sls' is the efficient-GMM sequence of Stata "
-        "spregress, gs2sls.",
+        "spregress, gs2sls"
+        + ("; method='sphet' is that of R sphet::spreg." if sphet else "."),
         diagnostics={"method": repr(method)},
     )
 
@@ -185,6 +188,13 @@ def sem_gmm(
     comes from the GLS step, and ``λ`` has a standard error. On a 49-unit
     lattice the two methods give ``λ`` = -0.243 and -0.278.
 
+    ``method="sphet"`` is R ``sphet::spreg(model="error", het=FALSE)``. It
+    differs from ``"gs2sls"`` in three places. The moment in ``W'W`` is
+    ``E[ε'(W'W - tr(W'W)/n I)ε] = 0``, which holds only under i.i.d.
+    innovations; the feasible GLS step is two-stage least squares with the
+    unfiltered ``X`` as instruments; and the covariance is evaluated at the
+    final ``λ``.
+
     Parameters
     ----------
     robust : {None, "het"}
@@ -193,7 +203,8 @@ def sem_gmm(
         is Stata's ``heteroskedastic`` option (the moment weighting and the
         whole covariance allow independent innovations with unequal
         variances); ``None`` is Stata's default i.i.d. form.
-    method : {"kp", "gs2sls"}, default "kp"
+        The sphet method has the i.i.d. form only.
+    method : {"kp", "gs2sls", "sphet"}, default "kp"
         Estimator, see above. Stata's optimiser stops a few 1e-6 short of
         the minimum of the moment objective, which here is found exactly,
         so ``λ`` agrees with ``spregress`` to about 1e-5 at Stata's default
@@ -217,13 +228,21 @@ def sem_gmm(
     ['const', 'x', 'lambda']
     """
     robust = _check_robust(robust, "sem_gmm")
-    method = _check_method(method, "sem_gmm")
+    method = _check_method(method, "sem_gmm", sphet=True)
+    if method == "sphet" and robust == "het":
+        raise MethodIncompatibility(
+            "sem_gmm: method='sphet' assumes i.i.d. innovations and has no "
+            "robust='het' form.",
+            recovery_hint="Use method='gs2sls' with robust='het'.",
+            diagnostics={"method": method, "robust": robust},
+        )
     y, X, dep, indep = _parse_formula(formula, data)
     n = len(y)
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
-    if method == "gs2sls":
+    if method in ("gs2sls", "sphet"):
         het = robust == "het"
-        fit = gs2sls_fit(y, X, M, lag=False, het=het)
+        rule = "sphet" if method == "sphet" else "stata"
+        fit = gs2sls_fit(y, X, M, lag=False, het=het, rule=rule)
         return _gs2sls_results(fit, y=y, M=M, indep=indep, dep=dep, lag=False, het=het)
 
     # Stage 1 — OLS

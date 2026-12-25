@@ -242,6 +242,7 @@ def moran_local(
     conditional: bool = True,
     alternative: str = "two-sided",
     population: Optional[Any] = None,
+    ddof: int = 0,
 ) -> Dict[str, Any]:
     """Local Moran's I (LISA) — per-location spatial association.
 
@@ -279,6 +280,12 @@ def moran_local(
         Given ``r`` the ``u_i`` are independent with mean 0 and variance 1,
         so ``E_Is`` is 0 and ``Var_Is`` is ``sum_j w_ij^2`` (``conditional``
         does not apply).
+    ddof : {0, 1}, default 0
+        ``I_i = z_i sum_j w_ij z_j / m2`` with ``m2 = sum(z^2) / (n - ddof)``.
+        ``0`` is Anselin (1995) and ``spdep::localmoran(mlvar = TRUE)``;
+        ``1`` is ``mlvar = FALSE`` and PySAL's ``esda.Moran_Local``. As in
+        ``spdep``, ``E_Is`` does not change, and ``Var_Is`` only with
+        ``conditional=False``. Not used with ``population=``.
 
     Returns
     -------
@@ -331,12 +338,14 @@ def moran_local(
         return _constant_risk_local(y, population, w, permutations, alt, seed)
     z = _center(y)
     n = z.size
-    m2 = np.sum(z**2) / n
+    if ddof not in (0, 1):
+        raise ValueError(f"ddof must be 0 or 1, got {ddof!r}.")
+    m2 = np.sum(z**2) / (n - ddof)
     if m2 == 0:
         raise ValueError("Variable has zero variance.")
     S = w.sparse
     Ii = z * (S @ z) / m2
-    E_I, V_I = _local_moments(z, S, conditional)
+    E_I, V_I = _local_moments(z, S, conditional, ddof)
     no_var = ~(V_I > 0)
     if np.any(no_var):
         warnings.warn(
@@ -431,13 +440,15 @@ def _normal_p(z: Any, alternative: str) -> Any:
 
 
 def _local_moments(
-    z: np.ndarray, S: Any, conditional: bool
+    z: np.ndarray, S: Any, conditional: bool, ddof: int = 0
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Analytic ``E[I_i]`` and ``Var[I_i]`` of the local Moran statistics.
 
     The formulas of ``spdep::localmoran`` with ``mlvar = TRUE``
     (``m2 = sum z^2 / n``, ``b2 = m4 / m2^2``), with ``W_i = sum_j w_ij``
-    and ``W_i2 = sum_j w_ij^2``::
+    and ``W_i2 = sum_j w_ij^2``. ``mlvar = FALSE`` (``ddof=1``) changes only
+    ``b2`` of the unconditional variance, whose ``m2`` and ``m4`` then divide
+    by ``n - 1``::
 
         conditional:   E = -z_i^2 W_i / ((n - 1) m2)
                        V = (z_i / m2)^2 n / (n - 2)
@@ -460,7 +471,7 @@ def _local_moments(
             * (m2 - z**2 / (n - 1))
         )
     else:
-        b2 = (float(np.sum(z**4)) / n) / m2**2
+        b2 = (float(np.sum(z**4)) / (n - ddof)) / (m2 * n / (n - ddof)) ** 2
         A = (n - b2) / (n - 1)
         B = (2 * b2 - n) / ((n - 1) * (n - 2))
         E = -Wi / (n - 1)

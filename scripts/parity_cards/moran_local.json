@@ -1,0 +1,91 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "spdep::localmoran (mlvar=TRUE is ddof=0, mlvar=FALSE is ddof=1)",
+      "version": "spdep 1.4.2",
+      "evidence": [
+        "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/convention_options_R.json",
+        "tests/reference_parity/_fixtures/convention_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_convention_options_R.R"
+    },
+    "Stata": {
+      "status": "not_comparable",
+      "reference": "xtmoran, morani() (SSC)",
+      "reason": "xtmoran divides the second and the fourth moment by n, which is ddof=0, the default. It has no option for the divisor n - 1.",
+      "searched": "ssc describe x and ssc describe m (2026-12-25): xtmoran, moransi and moranplot; the ado-file of xtmoran was read, the other two give Moran's I of the whole map according to their descriptions. search local moran, all (2026-12-25): xtmoran only."
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar",
+    "std_error": "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar",
+    "interval": "none: the statistic has no interval",
+    "p_value": "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar[False-0]": {
+        "n": 1200,
+        "worst": 4.648687922291406e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar[False-1]": {
+        "n": 1200,
+        "worst": 5.157230671748409e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar[True-0]": {
+        "n": 1200,
+        "worst": 4.624950993446129e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_moran_local_mlvar[True-1]": {
+        "n": 1200,
+        "worst": 4.624950993446129e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "y": "<Series>",
+        "w": "<W>",
+        "permutations": "0",
+        "conditional": "False",
+        "ddof": "0"
+      },
+      {
+        "y": "<Series>",
+        "w": "<W>",
+        "permutations": "0",
+        "conditional": "False",
+        "ddof": "1"
+      },
+      {
+        "y": "<Series>",
+        "w": "<W>",
+        "permutations": "0",
+        "conditional": "True",
+        "ddof": "0"
+      },
+      {
+        "y": "<Series>",
+        "w": "<W>",
+        "permutations": "0",
+        "conditional": "True",
+        "ddof": "1"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_convention_options_R.R": "8e909b2d92874e9e43a5bb10ed38280fe683696f7f057731fff4d9ad937334cb",
+      "tests/reference_parity/_fixtures/convention_options_R.json": "ace36c4af8af95726dfdfb8816b7ce50867c6bc0636be8a2f3df9e95f9e2259e",
+      "tests/reference_parity/_fixtures/convention_options_data.csv": "def1a908b9866b9538b068c24228237b523b446b9c159ede3121f08c079fac61",
+      "tests/reference_parity/test_convention_options_parity.py": "5a28d65db1963d6db6d66f46fd75c713ed9794ac85a5f33f12858dfe02862672"
+    }
+  }
+}

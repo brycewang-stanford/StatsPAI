@@ -14,7 +14,7 @@ References
 [@vuong1989likelihood], [@wilson2015misuse]
 """
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Literal, Optional, Tuple
 
 import numpy as np
 from scipy import stats
@@ -51,7 +51,7 @@ def _pieces(result: Any, label: str) -> Tuple[np.ndarray, int, Optional[np.ndarr
     return np.asarray(ll, dtype=float), k, None if y is None else np.asarray(y)
 
 
-def vuong(model1: Any, model2: Any) -> Dict[str, Any]:
+def vuong(model1: Any, model2: Any, *, ddof: Literal[0, 1] = 1) -> Dict[str, Any]:
     """
     Vuong test between two non-nested models fitted by maximum likelihood.
 
@@ -66,6 +66,11 @@ def vuong(model1: Any, model2: Any) -> Dict[str, Any]:
         :func:`statspai.mlogit`, :func:`statspai.tobit`,
         :func:`statspai.survreg` or :func:`statspai.etpoisson`, without
         weights.
+    ddof : {0, 1}, default 1
+        The variance of the log-likelihood differences is their centred sum
+        of squares over ``n - ddof``. ``1`` is Stata's ``zip, vuong`` and R's
+        ``pscl::vuong``; ``0`` is the formula of Vuong (1989) and of R's
+        ``nonnest2::vuongtest``.
 
     Returns
     -------
@@ -96,8 +101,8 @@ def vuong(model1: Any, model2: Any) -> Dict[str, Any]:
     per-observation log-likelihood differences and ``sd`` taken with the
     ``n - 1`` divisor, as Stata's ``zip, vuong`` (``summarize``, then
     ``sqrt(r(Var))``) and R's ``pscl::vuong`` (``sd()``) compute it.
-    Vuong (1989) and some textbooks divide by ``n``; that version is this
-    one times ``sqrt(n / (n - 1))`` (1.005 at ``n = 100``).
+    Vuong (1989) and some textbooks divide by ``n`` (``ddof=0``); that
+    version is this one times ``sqrt(n / (n - 1))`` (1.005 at ``n = 100``).
 
     R's ``pscl::vuong`` counts parameters with ``length(coef())``, which
     leaves out a negative binomial dispersion. Its corrected statistics
@@ -122,6 +127,12 @@ def vuong(model1: Any, model2: Any) -> Dict[str, Any]:
     ----------
     [@vuong1989likelihood], [@wilson2015misuse]
     """
+    if ddof not in (0, 1):
+        raise MethodIncompatibility(
+            f"vuong: ddof must be 0 or 1, got {ddof!r}.",
+            recovery_hint="ddof=1 is Stata's and pscl's divisor n - 1; ddof=0 "
+            "is Vuong's (1989) divisor n.",
+        )
     l1, k1, y1 = _pieces(model1, "model1")
     l2, k2, y2 = _pieces(model2, "model2")
     if l1.shape != l2.shape:
@@ -138,7 +149,7 @@ def vuong(model1: Any, model2: Any) -> Dict[str, Any]:
         )
     m = l1 - l2
     n = m.size
-    sd = float(np.std(m, ddof=1))
+    sd = float(np.std(m, ddof=ddof))
     if not np.isfinite(sd) or sd < 1e-12 * max(1.0, float(np.max(np.abs(l1)))):
         raise MethodIncompatibility(
             "vuong: the two models give the same likelihood for every "
