@@ -406,6 +406,9 @@ def unified_sensitivity(
         ``RR ~ exp(0.91 * d)`` for a standardised mean difference ``d``
         (``vanderweele2017sensitivity``).
 
+        ``'OLS'`` divides the coefficient by the outcome SD
+        (``outcome_sd=``, or ``data=`` with ``y=``); ``'SMD'`` takes the
+        estimate as standardised already.
         ``'auto'`` reads the result's own ``estimand`` / ``measure`` and
         uses ``'RR'`` when it names a ratio, otherwise treats the estimate
         as a difference on the outcome's scale and standardises it. Pass
@@ -521,7 +524,12 @@ def unified_sensitivity(
         rr, rr_ci = float(estimate), (float(ci[0]), float(ci[1]))
         ev_kwargs = {"estimate": rr, "ci": rr_ci, "measure": resolved_measure}
     else:
-        sd = _outcome_sd(result, data, y, outcome_sd)
+        # a standardised mean difference is already in units of the outcome SD
+        sd = (
+            1.0
+            if resolved_measure == "SMD"
+            else _outcome_sd(result, data, y, outcome_sd)
+        )
         if sd is None:
             rr, rr_ci = float("nan"), (float("nan"), float("nan"))
             notes.append(
