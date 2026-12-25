@@ -135,7 +135,9 @@ def _fit_propensity(data: pd.DataFrame, treat: str, covariates: List[str]) -> An
     from ..regression.logit_probit import logit
 
     rhs = " + ".join(covariates) if covariates else "1"
-    model = logit(f"{treat} ~ {rhs}", data=data)
+    # everybody needs a score: a stratum in which all are treated keeps one
+    # near 1 (R glm), where Stata's rule would leave it without
+    model = logit(f"{treat} ~ {rhs}", data=data, perfect_prediction="keep")
     return np.asarray(model.predict(data), dtype=float)
 
 

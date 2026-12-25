@@ -644,10 +644,15 @@ def omitted_columns(result: Any) -> Dict[str, str]:
     """``{design column: reason}`` of the columns the fit omitted.
 
     Read from ``model_info['omitted']``, a list of names or of
-    ``{'variable': ..., 'reason': ...}`` records.
+    ``{'variable': ..., 'reason': ...}`` records, and from the names in
+    ``model_info['perfect_prediction_omitted']`` (logit, probit, cloglog).
     """
-    raw = (getattr(result, "model_info", None) or {}).get("omitted") or ()
-    out: Dict[str, str] = {}
+    info = getattr(result, "model_info", None) or {}
+    raw = info.get("omitted") or ()
+    out: Dict[str, str] = {
+        str(name): "predicts the outcome perfectly"
+        for name in info.get("perfect_prediction_omitted") or ()
+    }
     if not isinstance(raw, (list, tuple)):
         return out
     for item in raw:

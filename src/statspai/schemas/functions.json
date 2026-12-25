@@ -83090,7 +83090,7 @@
         },
         "perfect_prediction": {
           "default": "drop",
-          "description": "An indicator regressor whose non-zero rows all share one outcome (e.g. an industry dummy with no treated firm) predicts the outcome",
+          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` returns ``NaN`` for such rows. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do.",
           "enum": [
             "drop",
             "keep"
@@ -83228,7 +83228,7 @@
         },
         "perfect_prediction": {
           "default": "drop",
-          "description": "An indicator regressor whose non-zero rows all share one outcome (e.g. an industry dummy with no treated firm) predicts the outcome",
+          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` returns ``NaN`` for such rows. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do.",
           "enum": [
             "drop",
             "keep"
@@ -83328,7 +83328,7 @@
         },
         "perfect_prediction": {
           "default": "drop",
-          "description": "An indicator regressor whose non-zero rows all share one outcome (e.g. an industry dummy with no treated firm) predicts the outcome",
+          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` warns that its value for such rows ignores the regressor. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do.",
           "enum": [
             "drop",
             "keep"

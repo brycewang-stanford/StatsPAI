@@ -1034,6 +1034,14 @@ def _estimation_sample(
         # sample is recorded by row label
         kept = frame.loc[frame.index.isin(state.sample_index)]
         return kept, len(frame) - len(kept)
+    if (getattr(result, "model_info", None) or {}).get("n_perfect_prediction_dropped"):
+        # logit / probit / cloglog left out the rows whose outcome a
+        # regressor predicts perfectly; they are not in e(sample) either
+        labels = (getattr(result, "data_info", None) or {}).get("sample_index")
+        if labels is not None and frame.index.is_unique:
+            used = frame.index.isin(labels)
+            if used.sum() == len(labels):
+                return frame.loc[used], int((~used).sum())
     cols = [v for v in design.variables if v in frame.columns]
     cols.extend(_outcome_columns(_outcome_name(result), frame))
     for key in ("weights", "offset", "exposure", "cluster"):

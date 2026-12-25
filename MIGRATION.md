@@ -24,6 +24,17 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.qdid` with `method="qdid"` | effects, standard errors and limits: the unit-level counterfactual and type-1 quantiles of R `qte` 2.1.0. `ate` is unchanged. On continuous outcomes the change is small; with many equal values it can be large, and there is a warning | `quantile_type=None`, or `7` for `qte` 1.3.1 |
 | `sp.qdid(method="mdid")` | effects, standard errors and limits: type-1 quantiles | the same |
 
+## 1.63.0 → next release: ⚠️ perfect prediction follows Stata in full (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.logit`, `sp.probit`, `sp.cloglog` when the outcome does not vary where an indicator is zero, or in the reference level of a factor or a cell of an interaction | the number of observations, the omitted terms, the intercept and the coefficients of the other levels: those rows leave the sample, as in Stata. The old fit kept them, with coefficients that grow without limit | `perfect_prediction="keep"` keeps every row |
+| the same when a regressor of more than two values separates the outcomes except at one value | only the rows at that value stay | the same |
+| `predict(newdata)` after `sp.logit` and `sp.probit` for a row whose outcome such a regressor makes certain | `NaN` and a warning, as in Stata (`sp.cloglog` keeps its number, also as in Stata, and warns). The old probability ignored the regressor | none. `perfect_prediction="keep"` gives a probability near 0 or 1, as R `glm` |
+| `sp.margins(fit, data=...)` after such a fit | the rows left out of the fit are left out of the average | none |
+| `sp.snaft(covariates=)` with a stratum in which everybody, or nobody, is treated | the propensity score is near 1 or 0 there, as R `glm` gives; it ignored the stratum before | pass the old score as `propensity=` |
+| `sp.positive_correlation_test`, `sp.risk_class_selection`, `sp.private_info_bound` and `sp.efc_welfare` with a probit | they already refused a covariate cell with one outcome (`DataInsufficient`); they now also refuse when the outcome is constant outside the cell | merge or drop the cell, or use the linear model |
+
 ## 1.63.0 → next release: ⚠️ near-collinear regressors and ARMA maxima (2026-12-25)
 
 | Call | What changes | For the old numbers |

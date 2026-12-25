@@ -1,0 +1,132 @@
+id,rhs
+1,x d1
+2,x d1
+3,x d1
+4,x d1
+5,x d1
+6,x d1
+7,x d1
+8,x d2 d1
+9,d1 x
+10,d1
+11,x d1
+12,x d1 d2
+13,x d1 d2
+14,x d1 d2
+15,x d1 d2
+16,x d1 d2
+17,x d1 d2
+18,x d1 d2
+19,x d1 d2
+20,x d1 d2
+21,x d1 d2
+22,x d1 d2
+23,x d1 d2
+24,x d1 d2
+25,x d1 d2
+26,x d1 d2
+27,x d1 d2
+28,x d1 d2
+29,x d1 d2
+30,x d1 d2
+31,x d1 d2
+32,x i.g
+33,x i.g d1
+34,i.g d2 x
+35,x i.g
+36,x i.g d1
+37,i.g d2 x
+38,x i.g
+39,x i.g d1
+40,i.g d2 x
+41,x i.g
+42,x i.g d1
+43,i.g d2 x
+44,x i.g
+45,x i.g d1
+46,i.g d2 x
+47,x i.g
+48,x i.g d1
+49,i.g d2 x
+50,x i.g
+51,x i.g d1
+52,x i.g##i.h
+53,x i.g#i.h
+54,x i.g i.h
+55,x i.g##c.x
+56,x i.h##c.t
+57,x t d1
+58,t i.g x
+59,x ib3.g##i.h d1
+60,x i.g i.g#i.h
+61,x c.t#i.h i.g
+62,x i.g##i.h
+63,x i.g#i.h
+64,x i.g i.h
+65,x i.g##c.x
+66,x i.h##c.t
+67,x t d1
+68,t i.g x
+69,x ib3.g##i.h d1
+70,x i.g i.g#i.h
+71,x c.t#i.h i.g
+72,x i.g##i.h
+73,x i.g#i.h
+74,x i.g i.h
+75,x i.g##c.x
+76,x i.h##c.t
+77,x t d1
+78,t i.g x
+79,x ib3.g##i.h d1
+80,x i.g i.g#i.h
+81,x c.t#i.h i.g
+82,x i.g##i.h
+83,x i.g#i.h
+84,x i.g i.h
+85,x i.g##c.x
+86,x i.h##c.t
+87,x t d1
+88,t i.g x
+89,x ib3.g##i.h d1
+90,x i.g i.g#i.h
+91,x c.t#i.h i.g
+92,x i.g##i.h
+93,x i.g#i.h
+94,x i.g i.h
+95,x i.g##c.x
+96,x i.h##c.t
+97,x t d1
+98,t i.g x
+99,x ib3.g##i.h d1
+100,x i.g i.g#i.h
+101,x c.t#i.h i.g
+102,x i.g##i.h
+103,x i.g#i.h
+104,x i.g i.h
+105,x i.g##c.x
+106,x i.h##c.t
+107,x t d1
+108,t i.g x
+109,x ib3.g##i.h d1
+110,x i.g i.g#i.h
+111,x c.t#i.h i.g
+112,x i.g##i.h
+113,x i.g#i.h
+114,x i.g i.h
+115,x i.g##c.x
+116,x i.h##c.t
+117,x t d1
+118,t i.g x
+119,x ib3.g##i.h d1
+120,x i.g i.g#i.h
+121,x c.t#i.h i.g
+122,x i.g##i.h
+123,x i.g#i.h
+124,x i.g i.h
+125,x i.g##c.x
+126,x i.h##c.t
+127,x t d1
+128,t i.g x
+129,x ib3.g##i.h d1
+130,x i.g i.g#i.h
+131,x c.t#i.h i.g
