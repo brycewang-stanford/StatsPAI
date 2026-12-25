@@ -33,13 +33,9 @@ def _t_log_density(u: np.ndarray, nu: complex) -> Any:
     )
 
 
-def _log_density(z: np.ndarray, dist: str, extra: np.ndarray) -> Any:
-    if dist == "normal":
-        return -0.5 * (np.log(2.0 * np.pi) + z * z)
-    nu = extra[0]
-    if dist == "t":
-        return _t_log_density(z, nu)
-    xi = extra[1]
+def _skew_shift(extra: np.ndarray) -> Any:
+    """Mean and standard deviation of the unscaled skewed t."""
+    nu, xi = extra[0], extra[1]
     m1 = (
         2.0
         * np.sqrt(nu - 2.0)
@@ -47,9 +43,22 @@ def _log_density(z: np.ndarray, dist: str, extra: np.ndarray) -> Any:
         / (np.sqrt(np.pi) * (nu - 1.0))
     )
     mean = m1 * (xi - 1.0 / xi)
-    sd = np.sqrt(xi * xi + 1.0 / (xi * xi) - 1.0 - mean * mean)
+    return mean, np.sqrt(xi * xi + 1.0 / (xi * xi) - 1.0 - mean * mean)
+
+
+def _log_density(
+    z: np.ndarray, dist: str, extra: np.ndarray, right: Optional[np.ndarray] = None
+) -> Any:
+    """``right`` marks the shocks on the right-hand piece of the skewed t."""
+    if dist == "normal":
+        return -0.5 * (np.log(2.0 * np.pi) + z * z)
+    nu = extra[0]
+    if dist == "t":
+        return _t_log_density(z, nu)
+    xi = extra[1]
+    mean, sd = _skew_shift(extra)
     x = sd * z + mean
-    scaled = np.where(x.real >= 0.0, x / xi, x * xi)
+    scaled = np.where(x.real >= 0.0 if right is None else right, x / xi, x * xi)
     return np.log(sd) + np.log(2.0 / (xi + 1.0 / xi)) + _t_log_density(scaled, nu)
 
 
@@ -77,7 +86,9 @@ def supported(lay: Layout, presample: str, free_variance: bool) -> bool:
 
 class _Terms:
     """The log-likelihood terms of :func:`._garch_ext_filter.filter_ext` for a
-    complex ``theta``, with the signs of the shocks held at ``theta0``."""
+    complex ``theta``, with the signs of the shocks held at ``theta0`` and,
+    for the skewed t, the piece of the density each is on held where the first
+    call (at ``theta0``) found it: the second derivative jumps between them."""
 
     def __init__(
         self,
@@ -94,6 +105,7 @@ class _Terms:
         self.y, self.lay, self.presample = y, lay, presample
         self.in_mean, self.m_fixed, self.X, self.Z = in_mean, m_fixed, X, Z
         self.signs = np.where(eps < 0.0, -1.0, 1.0)
+        self.right: Optional[np.ndarray] = None
 
     def __call__(self, theta: np.ndarray) -> Any:
         from scipy.signal import lfilter
@@ -145,7 +157,10 @@ class _Terms:
         if lay.model == "aparch" and np.any(eps.real * self.signs < 0.0):
             return np.full(n, np.nan)  # the step carried a shock across zero
         sd = np.sqrt(s2)
-        out = _log_density(eps / sd, lay.dist, extra) - np.log(sd)
+        if lay.dist == "skewt" and self.right is None:
+            mean, scale = _skew_shift(extra)
+            self.right = np.asarray((scale * eps / sd + mean).real >= 0.0)
+        out = _log_density(eps / sd, lay.dist, extra, self.right) - np.log(sd)
         if self.presample == "conditional":
             out[: max(lay.p, lay.q)] = 0.0
         return out

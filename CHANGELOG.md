@@ -83,6 +83,10 @@ All notable changes to StatsPAI will be documented in this file.
   derivative instead of second differences of the log-likelihood. With 37,674
   durations and two nearly collinear betas the old ones were 6e-4 off; other
   fits move by less than 1e-5. Estimates are unchanged.
+- `sp.garch(dist="skewt")`: the information matrix holds each shock on its side
+  of the point where the two halves of the density meet. A shock close to that
+  point put up to 3e-4 into the standard error of the skewness. Estimates are
+  unchanged.
 
 - `sp.synth(custom_v=)` and `v_method="regression"` could leave out a donor when
   the predictor weights are very uneven (ratios near 1e-8): the inner solver
