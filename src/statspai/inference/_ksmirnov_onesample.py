@@ -11,7 +11,7 @@ from typing import Any, Callable, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy import special, stats
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -75,6 +75,58 @@ def resolve_cdf(
     )
 
 
+def kolmogorov_sf(d: float, n: int) -> float:
+    """``P(D_n >= d)`` of the two-sided statistic for ``n`` observations.
+
+    ``P(D_n < d)`` is ``n! / n^n`` times one entry of the ``n``-th power of a
+    banded matrix of order ``2 [n d] + 1`` (Durbin's formula). SciPy's
+    ``kstwo`` switches to an asymptotic expansion above 140 observations,
+    off by up to 2e-5 relative at n = 152. In the tail the complement would
+    lose digits, and there the two one-sided events do not occur together
+    (probability below ``exp(-8 n d^2)``), so twice the exact one-sided
+    probability is used.
+    """
+    if d <= 0:
+        return 1.0
+    if d >= 1:
+        return 0.0
+    if n * d * d >= 4:
+        return float(min(1.0, 2.0 * special.smirnov(n, d)))
+    k = int(n * d) + 1
+    m = 2 * k - 1
+    if m > 700:  # n above 30,000: the expansion is accurate to 1e-8 there
+        return float(stats.kstwo.sf(d, n))
+    h = k - n * d
+    i = np.arange(m)
+    H = (i[:, None] - i[None, :] + 1 >= 0).astype(float)
+    powers = h ** (i + 1.0)
+    H[:, 0] -= powers
+    H[m - 1, :] -= powers[::-1]
+    if 2 * h > 1:
+        H[m - 1, 0] += (2 * h - 1) ** m
+    lag = np.maximum(i[:, None] - i[None, :] + 1, 0)
+    H *= np.exp(-special.gammaln(lag + 1.0))
+    # repeated squaring; the scale is kept apart in logarithms
+    power, log_scale = None, 0.0
+    base, log_base = H, 0.0
+    e = n
+    while e:
+        if e & 1:
+            power = base if power is None else power @ base
+            log_scale += log_base
+            top = float(power.max())
+            power, log_scale = power / top, log_scale + float(np.log(top))
+        e >>= 1
+        if e:
+            base = base @ base
+            top = float(base.max())
+            base, log_base = base / top, 2 * log_base + float(np.log(top))
+    assert power is not None
+    log_cdf = log_scale + special.gammaln(n + 1.0) - n * np.log(n)
+    cdf = float(power[k - 1, k - 1]) * float(np.exp(log_cdf))
+    return float(min(1.0, max(0.0, 1.0 - cdf)))
+
+
 def one_sample(
     x: np.ndarray,
     name: str,
@@ -127,7 +179,7 @@ def one_sample(
     estimates: dict = {"n": int(n)}
     pvalue = p_asymptotic
     if exact:
-        pvalue = float(stats.kstwo.sf(d, n))
+        pvalue = kolmogorov_sf(d, n)
         table["p_exact"] = [np.nan, np.nan, pvalue]
         estimates.update(p_exact=pvalue, p_asymptotic=p_asymptotic)
     return {"statistic": d, "pvalue": pvalue, "table": table, "estimates": estimates}
