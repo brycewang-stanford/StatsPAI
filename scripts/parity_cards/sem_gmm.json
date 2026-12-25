@@ -1,0 +1,74 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "sphet::spreg(model='error', het=FALSE) (method='sphet')",
+      "version": "sphet 2.1.1",
+      "evidence": [
+        "tests/reference_parity/test_convention_options_parity.py::test_sem_gmm_sphet"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/convention_options_R.json",
+        "tests/reference_parity/_fixtures/convention_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_convention_options_R.R"
+    },
+    "Stata": {
+      "status": "not_comparable",
+      "reference": "spregress, gs2sls errorlag(); spreg gs2sls, elmat() (SPPACK)",
+      "reason": "Both weight other moments or use other instruments. On the data of the test, lambda is 0.57426 in sphet, 0.57640 in method='gs2sls', which is spregress, and 0.57863 in SPPACK's spreg.",
+      "searched": "search spatial error GMM, all (2026-12-25): spregcs and spregxt, not run. search sppack, all and ssc install sppack (2026-12-25): spreg of SPPACK (st0292), run on the data of the test."
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_convention_options_parity.py::test_sem_gmm_sphet",
+    "std_error": "tests/reference_parity/test_convention_options_parity.py::test_sem_gmm_sphet",
+    "interval": "none: the new method changes the estimate and its standard error, of which the interval is a fixed function",
+    "p_value": "none: the new method changes the estimate and its standard error, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_convention_options_parity.py::test_sem_gmm_sphet[B]": {
+        "n": 35,
+        "worst": 4.5804344171196664e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_sem_gmm_sphet[W]": {
+        "n": 35,
+        "worst": 4.408729984332939e-07,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "W": "<ndarray>",
+        "data": "<DataFrame>",
+        "formula": "'z ~ x1 + x2 + d'",
+        "row_normalize": "False",
+        "method": "'gs2sls'"
+      },
+      {
+        "W": "<ndarray>",
+        "data": "<DataFrame>",
+        "formula": "'z ~ x1 + x2 + d'",
+        "row_normalize": "False",
+        "method": "'kp'"
+      },
+      {
+        "W": "<ndarray>",
+        "data": "<DataFrame>",
+        "formula": "'z ~ x1 + x2 + d'",
+        "row_normalize": "False",
+        "method": "'sphet'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_convention_options_R.R": "8e909b2d92874e9e43a5bb10ed38280fe683696f7f057731fff4d9ad937334cb",
+      "tests/reference_parity/_fixtures/convention_options_R.json": "ace36c4af8af95726dfdfb8816b7ce50867c6bc0636be8a2f3df9e95f9e2259e",
+      "tests/reference_parity/_fixtures/convention_options_data.csv": "def1a908b9866b9538b068c24228237b523b446b9c159ede3121f08c079fac61",
+      "tests/reference_parity/test_convention_options_parity.py": "5a28d65db1963d6db6d66f46fd75c713ed9794ac85a5f33f12858dfe02862672"
+    }
+  }
+}

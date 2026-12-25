@@ -55,6 +55,20 @@ All notable changes to StatsPAI will be documented in this file.
   conventional interval, and gives the Anderson-Rubin p-value of no effect, also
   in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals
   could be taken for each other. No number changes.
+- Options for the numbers of another program; no default changes.
+  `sp.unitroot(critical_values="fuller")` gives the critical values that Stata
+  `dfuller` prints, interpolated in Fuller's table. `sp.vuong(ddof=0)` divides
+  the variance by n, as R `nonnest2`. `sp.moran_local(ddof=1)` is
+  `spdep::localmoran(mlvar=FALSE)`. `sp.sem_gmm(method="sphet")` is
+  `sphet::spreg(model="error", het=FALSE)`, with the same standard errors.
+  `sp.nls(differences="forward")` takes the derivatives behind the standard
+  errors as Stata `nl` does. They differ from the default only at a kink, such
+  as a change of slope estimated at an observed value.
+- `sp.estat(fit, "ovtest", rhs=True, version="stata")` enters the powers before
+  the regressors, as Stata `estat ovtest, rhs`. This matters only when the
+  powers are collinear with the regressors: Stata then omits a regressor and
+  keeps the power. The statistic with robust standard errors is also more
+  accurate on nearly collinear powers.
 
 ### Fixed
 

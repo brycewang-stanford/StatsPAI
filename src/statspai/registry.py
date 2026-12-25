@@ -2632,6 +2632,16 @@ def _build_registry() -> None:
                     True,
                     description="Second fit, on the same rows and outcome",
                 ),
+                ParamSpec(
+                    "ddof",
+                    "int",
+                    False,
+                    1,
+                    "Divisor n - ddof of the variance of the log-likelihood "
+                    "differences: 1 as Stata zip/zinb, vuong and R pscl; 0 as "
+                    "Vuong (1989) and R nonnest2",
+                    [0, 1],
+                ),
             ],
             returns="dict",
             example="sp.vuong(sp.nbreg(data=df, y='y', x=xs), "
@@ -9257,6 +9267,15 @@ def _build_registry() -> None:
                     "Level for result.reject (DF-GLS: 0.01, 0.05 or 0.10; "
                     "KPSS also 0.025)",
                 ),
+                ParamSpec(
+                    "critical_values",
+                    "str",
+                    False,
+                    "mackinnon",
+                    "ADF only: MacKinnon response surface, or the table of "
+                    "Fuller interpolated in T as Stata dfuller prints",
+                    ["mackinnon", "fuller"],
+                ),
             ],
             returns="UnitRootResult",
             example='sp.unitroot(df, "log_gdp", trend="ct", lags="aic")',
@@ -9808,6 +9827,16 @@ def _build_registry() -> None:
                 ParamSpec("tol", "float", False, 1e-10, "Convergence tolerance"),
                 ParamSpec("maxiter", "int", False, 1000, "Function evaluation limit"),
                 ParamSpec("alpha", "float", False, 0.05, "1 - confidence level"),
+                ParamSpec(
+                    "differences",
+                    "str",
+                    False,
+                    "central",
+                    "Numerical derivatives behind the standard errors: central, "
+                    "or the forward differences of Stata nl. They differ only "
+                    "where the sum of squares has a kink",
+                    ["central", "forward"],
+                ),
             ],
             returns="EconometricResults",
             example=(

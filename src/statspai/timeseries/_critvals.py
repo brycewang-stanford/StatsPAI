@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+
 MACKINNON_2010 = {
     "nc": {
         (1, 1): (-2.56574, -2.2358, -3.627, 0.0),
@@ -252,3 +254,38 @@ def dfgls_cv(trend: str, level_pct: int, nobs: float, lags: int) -> float:
         + c2 * r * r
         + c3 * r / nobs
     )
+
+
+#: Dickey-Fuller t: the Fuller table that Stata's ``dfuller`` prints, read off
+#: its ``r(cv_1)``, ``r(cv_5)``, ``r(cv_10)``. Columns: 25, 50, 100, 250, 500
+#: observations and the limit.
+FULLER_SIZES = (25.0, 50.0, 100.0, 250.0, 500.0)
+FULLER_TAU = {
+    "nc": {
+        1: (-2.66, -2.62, -2.60, -2.58, -2.58, -2.58),
+        5: (-1.95, -1.95, -1.95, -1.95, -1.95, -1.95),
+        10: (-1.60, -1.61, -1.61, -1.62, -1.62, -1.62),
+    },
+    "c": {
+        1: (-3.75, -3.58, -3.51, -3.46, -3.44, -3.43),
+        5: (-3.00, -2.93, -2.89, -2.88, -2.87, -2.86),
+        10: (-2.63, -2.60, -2.58, -2.57, -2.57, -2.57),
+    },
+    "ct": {
+        1: (-4.38, -4.15, -4.04, -3.99, -3.98, -3.96),
+        5: (-3.60, -3.50, -3.45, -3.43, -3.42, -3.41),
+        10: (-3.24, -3.18, -3.15, -3.13, -3.13, -3.12),
+    },
+}
+
+
+def fuller_cv(case: str, level_pct: int, nobs: float) -> float:
+    """Critical value from the Fuller table as ``dfuller`` interpolates it.
+
+    Linear in the number of observations between the columns, the first
+    column below 25 and the limiting one above 500.
+    """
+    row = FULLER_TAU[case][level_pct]
+    if nobs > FULLER_SIZES[-1]:
+        return float(row[-1])
+    return float(np.interp(nobs, FULLER_SIZES, row[:-1]))

@@ -30,7 +30,7 @@ The panel counterparts are in :mod:`statspai.panel.unit_root`.
 from __future__ import annotations
 
 import warnings
-from typing import Any, ClassVar, Dict, Optional, Tuple, Union
+from typing import Any, ClassVar, Dict, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -39,7 +39,7 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ..panel.unit_root import _adf_unit, mackinnon1994_pvalue
-from ._critvals import DFGLS_MIN_T, dfgls_cv, mackinnon_cv
+from ._critvals import DFGLS_MIN_T, dfgls_cv, fuller_cv, mackinnon_cv
 from ._forecast_common import require_time_order
 from ._unit_root_extras import (
     DFGLS_LAG_RULES,
@@ -406,6 +406,7 @@ def unitroot(
     time: Optional[str] = None,
     alpha: float = 0.05,
     common_sample: bool = False,
+    critical_values: Literal["mackinnon", "fuller"] = "mackinnon",
 ) -> UnitRootResult:
     """Unit-root test for one series: ADF, DF-GLS, Phillips-Perron or KPSS.
 
@@ -503,6 +504,13 @@ def unitroot(
         it needs ``max_lags`` (at least ``lags``). The statistic of every
         order ``0 .. max_lags`` on that sample is in ``result.lag_table``.
         The two choices agree when ``lags == max_lags``.
+    critical_values : {"mackinnon", "fuller"}, default "mackinnon"
+        ADF only: where the critical values, and ``reject`` at 1%, 5% and
+        10%, come from. ``"mackinnon"`` is MacKinnon's (2010) response
+        surface, as in statsmodels; ``"fuller"`` is the table Stata's
+        ``dfuller`` prints, interpolated between its sample sizes as there.
+        The statistic and the p-value do not depend on it, and neither does
+        ``trend="drift"``, whose values come from the t distribution.
 
     Returns
     -------
@@ -527,7 +535,8 @@ def unitroot(
 
     The ADF critical values are MacKinnon's response surface, not the
     interpolated Fuller table Stata prints, so they differ in the second
-    decimal; the statistic is identical.
+    decimal; the statistic is identical. ``critical_values="fuller"`` gives
+    Stata's.
 
     ``lags="hobijn"`` follows the published rule and statsmodels. Stata's
     user-written ``kpss, auto`` (C F Baum, SSC, version 1.2.3) adds the
@@ -617,6 +626,19 @@ def unitroot(
             "differences (test='adf' or 'dfgls'); Phillips-Perron and KPSS "
             "have one regression sample.",
             recovery_hint="Drop common_sample=True.",
+        )
+
+    if critical_values not in ("mackinnon", "fuller"):
+        raise MethodIncompatibility(
+            f"unitroot: unknown critical_values {critical_values!r}.",
+            recovery_hint="Use 'mackinnon' (response surface) or 'fuller' "
+            "(the interpolated table of Stata's dfuller).",
+        )
+    if critical_values == "fuller" and test_key != "adf":
+        raise MethodIncompatibility(
+            "unitroot: critical_values='fuller' is the Dickey-Fuller table of "
+            f"the ADF test; it does not apply to test={test!r}.",
+            recovery_hint="Use test='adf', or drop critical_values=.",
         )
 
     series = _series(data, y, time)
@@ -731,7 +753,10 @@ def unitroot(
         name = "ADF"
     elif test_key == "adf":
         case = {"n": "nc", "c": "c", "ct": "ct"}[trend]
-        cvs = {f"{lv}%": float(mackinnon_cv(case, 1, lv, n)) for lv in _LEVELS}
+        if critical_values == "fuller":
+            cvs = {f"{lv}%": fuller_cv(case, lv, n) for lv in _LEVELS}
+        else:
+            cvs = {f"{lv}%": float(mackinnon_cv(case, 1, lv, n)) for lv in _LEVELS}
         adf_p = float(mackinnon1994_pvalue(stat, trend))
         pvalue = adf_p
         reject = bool(stat < cvs[f"{level}%"]) if tabulated else bool(adf_p < alpha)

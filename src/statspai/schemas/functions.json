@@ -1566,6 +1566,15 @@
     "name": "vuong",
     "parameters": {
       "properties": {
+        "ddof": {
+          "default": 1,
+          "description": "Divisor n - ddof of the variance of the log-likelihood differences: 1 as Stata zip/zinb, vuong and R pscl; 0 as Vuong (1989) and R nonnest2",
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        },
         "model1": {
           "description": "First fit (count, zero-modified, logit or probit)",
           "type": "string"
@@ -7749,6 +7758,15 @@
           "description": "ADF / DF-GLS on the sample of the max_lags regression (Stata dfgls, maxlag()); fills result.lag_table",
           "type": "boolean"
         },
+        "critical_values": {
+          "default": "mackinnon",
+          "description": "ADF only: MacKinnon response surface, or the table of Fuller interpolated in T as Stata dfuller prints",
+          "enum": [
+            "mackinnon",
+            "fuller"
+          ],
+          "type": "string"
+        },
         "data": {
           "description": "The series, in time order",
           "type": "object",
@@ -8272,6 +8290,15 @@
           "description": "The data",
           "type": "object",
           "x-statspai-role": "dataframe"
+        },
+        "differences": {
+          "default": "central",
+          "description": "Numerical derivatives behind the standard errors: central, or the forward differences of Stata nl. They differ only where the sum of squares has a kink",
+          "enum": [
+            "central",
+            "forward"
+          ],
+          "type": "string"
         },
         "formula": {
           "description": "'y ~ {a} + {b}*x^{c}' or f(params, data) -> fitted values",
@@ -85496,7 +85523,7 @@
         },
         "version": {
           "default": "iid",
-          "description": "``'iid'`` is Koenker's N R-squared, valid without normal errors; ``'normal'`` (``'hettest'`` only) is the original score statistic, the default of Stata's ``estat hettest``; ``'fstat'`` is the F statistic of the auxiliary regression, for ``'hettest'``, ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``. ``'stata'`` asks for what Stata 18 computes without options: ``'hettest'`` becomes the ``'normal'`` test on the fitted values (or on ``variables`` when given), ``'reset'`` uses ``powers=4``, and ``'ic'`` after ``sp.glm`` with a gamma or inverse Gaussian family takes the likelihood at dispersion 1. For the four other tests above, and for ``'ic'`` after any other fit, the default is already Stata's. Any other test refuses a ``version`` other than ``'iid'``.",
+          "description": "``'iid'`` is Koenker's N R-squared, valid without normal errors; ``'normal'`` (``'hettest'`` only) is the original score statistic, the default of Stata's ``estat hettest``; ``'fstat'`` is the F statistic of the auxiliary regression, for ``'hettest'``, ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``. ``'stata'`` asks for what Stata 18 computes without options: ``'hettest'`` becomes the ``'normal'`` test on the fitted values (or on ``variables`` when given), ``'reset'`` uses ``powers=4`` (with ``rhs=True`` also Stata's order: the powers enter before the regressors, which matters only when a regressor is itself a power of another one; the powers of dummies never count), and ``'ic'`` after ``sp.glm`` with a gamma or inverse Gaussian family takes the likelihood at dispersion 1. For the four other tests above, and for ``'ic'`` after any other fit, the default is already Stata's. Any other test refuses a ``version`` other than ``'iid'``.",
           "enum": [
             "iid",
             "normal",
@@ -104137,6 +104164,15 @@
           "description": "Moments of the analytic null. ``True`` uses the null conditional on the observed ``z_i`` (``spdep::localmoran``'s default ``conditional = TRUE``, Sokal, Oden and Thomson 1998); ``False`` the unconditional randomisation moments of Anselin (1995).",
           "type": "boolean"
         },
+        "ddof": {
+          "default": 0,
+          "description": "``I_i = z_i sum_j w_ij z_j / m2`` with ``m2 = sum(z^2) / (n - ddof)``. ``0`` is Anselin (1995) and ``spdep::localmoran(mlvar = TRUE)``; ``1`` is ``mlvar = FALSE`` and PySAL's ``esda.Moran_Local``. As in ``spdep``, ``E_Is`` does not change, and ``Var_Is`` only with ``conditional=False``. Not used with ``population=``.",
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        },
         "permutations": {
           "default": 999,
           "description": "Number of conditional permutations for the per-location pseudo p-values. ``0`` skips the permutation test.",
@@ -105310,12 +105346,13 @@
           "description": "Estimator, see above. Stata's optimiser stops a few 1e-6 short of the minimum of the moment objective, which here is found exactly, so ``lambda`` agrees with ``spregress`` to about 1e-5 at Stata's default tolerances and to 1e-8 or better with ``nrtolerance(1e-12)``.",
           "enum": [
             "kp",
-            "gs2sls"
+            "gs2sls",
+            "sphet"
           ],
           "type": "string"
         },
         "robust": {
-          "description": "``method=\"kp\"``: ``\"het\"`` puts the heteroskedasticity-robust sandwich on the final beta covariance. ``method=\"gs2sls\"``: ``\"het\"`` is Stata's ``heteroskedastic`` option (the moment weighting and the whole covariance allow independent innovations with unequal variances); ``None`` is Stata's default i.i.d. form.",
+          "description": "``method=\"kp\"``: ``\"het\"`` puts the heteroskedasticity-robust sandwich on the final beta covariance. ``method=\"gs2sls\"``: ``\"het\"`` is Stata's ``heteroskedastic`` option (the moment weighting and the whole covariance allow independent innovations with unequal variances); ``None`` is Stata's default i.i.d. form. The sphet method has the i.i.d. form only.",
           "type": "string",
           "x-canonical": "vce"
         },

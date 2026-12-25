@@ -19432,7 +19432,7 @@
         },
         "version": {
           "default": "iid",
-          "description": "``'iid'`` is Koenker's N R-squared, valid without normal errors; ``'normal'`` (``'hettest'`` only) is the original score statistic, the default of Stata's ``estat hettest``; ``'fstat'`` is the F statistic of the auxiliary regression, for ``'hettest'``, ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``. ``'stata'`` asks for what Stata 18 computes without options: ``'hettest'`` becomes the ``'normal'`` test on the fitted values (or on ``variables`` when given), ``'reset'`` uses ``powers=4``, and ``'ic'`` after ``sp.glm`` with a gamma or inverse Gaussian family takes the likelihood at dispersion 1. For the four other tests above, and for ``'ic'`` after any other fit, the default is already Stata's. Any other test refuses a ``version`` other than ``'iid'``.",
+          "description": "``'iid'`` is Koenker's N R-squared, valid without normal errors; ``'normal'`` (``'hettest'`` only) is the original score statistic, the default of Stata's ``estat hettest``; ``'fstat'`` is the F statistic of the auxiliary regression, for ``'hettest'``, ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``. ``'stata'`` asks for what Stata 18 computes without options: ``'hettest'`` becomes the ``'normal'`` test on the fitted values (or on ``variables`` when given), ``'reset'`` uses ``powers=4`` (with ``rhs=True`` also Stata's order: the powers enter before the regressors, which matters only when a regressor is itself a power of another one; the powers of dummies never count), and ``'ic'`` after ``sp.glm`` with a gamma or inverse Gaussian family takes the likelihood at dispersion 1. For the four other tests above, and for ``'ic'`` after any other fit, the default is already Stata's. Any other test refuses a ``version`` other than ``'iid'``.",
           "enum": [
             "iid",
             "normal",
@@ -40325,6 +40325,15 @@
           "description": "Column to cluster on",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "differences": {
+          "default": "central",
+          "description": "Numerical derivatives behind the standard errors: central, or the forward differences of Stata nl. They differ only where the sum of squares has a kink",
+          "enum": [
+            "central",
+            "forward"
+          ],
+          "type": "string"
         },
         "formula": {
           "description": "'y ~ {a} + {b}*x^{c}' or f(params, data) -> fitted values",
@@ -65409,6 +65418,15 @@
           "description": "ADF / DF-GLS on the sample of the max_lags regression (Stata dfgls, maxlag()); fills result.lag_table",
           "type": "boolean"
         },
+        "critical_values": {
+          "default": "mackinnon",
+          "description": "ADF only: MacKinnon response surface, or the table of Fuller interpolated in T as Stata dfuller prints",
+          "enum": [
+            "mackinnon",
+            "fuller"
+          ],
+          "type": "string"
+        },
         "lags": {
           "default": "aic",
           "description": "Lagged differences: an integer, or 'aic' / 'bic' to search 0..max_lags. Stata dfuller defaults to 0. For 'pp' / 'kpss': the Newey-West truncation lag (any string selects the default rule)",
@@ -66254,6 +66272,15 @@
     "description": "Vuong test between two non-nested maximum likelihood fits on the same observations, with AIC and BIC corrections. Validation: certified parity evidence. Do NOT use when: One model is a restriction of the other: use sp.lrtest; The question is whether there is zero inflation: the statistic is not standard normal under that null. Assumptions: The two models are non-nested and do not coincide at the truth; Both are fitted by maximum likelihood on the same observations. Pre-conditions: Both fits come from sp.poisson, sp.nbreg, sp.zip_model, sp.zinb, sp.hurdle, sp.logit or sp.probit, without weights. Failure modes: models use different observations or outcomes -> Fit both models on the same rows and the same dependent variable. Alternatives: sp.lrtest, sp.estat. Typical minimum N: 200.",
     "input_schema": {
       "properties": {
+        "ddof": {
+          "default": 1,
+          "description": "Divisor n - ddof of the variance of the log-likelihood differences: 1 as Stata zip/zinb, vuong and R pscl; 0 as Vuong (1989) and R nonnest2",
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        },
         "model1": {
           "description": "First fit (count, zero-modified, logit or probit)",
           "type": "string"
