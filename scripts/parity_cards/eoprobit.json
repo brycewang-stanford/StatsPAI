@@ -1,0 +1,86 @@
+{
+  "programs": {
+    "R": {
+      "status": "no_reference",
+      "searched": "CRAN titles and descriptions searched for an ordered probit with an endogenous treatment: none; GJRM 0.2-6.9 gjrm(margins = c('ord.probit', 'probit'), model = 'B') stops with an error for an ordinal outcome and a binary treatment equation, in either order; GitHub search for 'endogenous ordered probit' in R returns 0 repositories, 2026-12-25"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "eoprobit, entreat(..., [nointeract] [nocutsinteract])",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_gaps_ldv_Stata.csv",
+        "tests/reference_parity/_fixtures/option_gaps_ldv.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_gaps_ldv_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name",
+    "std_error": "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name",
+    "interval": "none: the option changes the coefficients and their standard errors, of which the interval is a fixed function",
+    "p_value": "none: the option changes the coefficients and their standard errors, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name[eoprobit_entreat-more0]": {
+        "n": 24,
+        "worst": 1.544460689066316e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name[eoprobit_neither-more3]": {
+        "n": 18,
+        "worst": 1.710537255585654e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name[eoprobit_nocuts-more2]": {
+        "n": 20,
+        "worst": 1.7351800316393766e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py::test_eoprobit_interactions_by_name[eoprobit_nointeract-more1]": {
+        "n": 22,
+        "worst": 1.4874637021298648e-07,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "formula": "'ord ~ x1'",
+        "data": "<DataFrame>",
+        "entreat": "'wb ~ x1 + z'",
+        "cuts_interact": "False"
+      },
+      {
+        "formula": "'ord ~ x1'",
+        "data": "<DataFrame>",
+        "entreat": "'wb ~ x1 + z'",
+        "interact": "False",
+        "cuts_interact": "False"
+      },
+      {
+        "formula": "'ord ~ x1'",
+        "data": "<DataFrame>",
+        "entreat": "'wb ~ x1 + z'",
+        "interact": "False",
+        "cuts_interact": "True"
+      },
+      {
+        "formula": "'ord ~ x1'",
+        "data": "<DataFrame>",
+        "entreat": "'wb ~ x1 + z'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_option_gaps_ldv_Stata.do": "45cacee1c1cd107c0070f4483f5d1c49f1cdd121e6ae95c5c5576e7294bca9ae",
+      "tests/reference_parity/_fixtures/option_gaps_ldv.csv": "5b3f11b4c8471194b68427e0fd9841368f22f00303f6452e5f6031b698a11faf",
+      "tests/reference_parity/_fixtures/option_gaps_ldv_Stata.csv": "9835e171c3f4e0230aee89ea405beafeb6c627860e7bd6dd0d542f5d95178a94",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py": "f27797a48c269b0ea531044510af1ef8c4df2be0e5546928677fd2193f2bf542"
+    }
+  }
+}

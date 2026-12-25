@@ -122,7 +122,10 @@ with `B = C1 m^(p+1)(x0)/(p+1)!` and `V = C2 sigma^2 / f(x0)`:
 - `f` the uniform-kernel density estimate `#{|x - x0| <= v} / (2 n v)` at the
   pilot `v` of the chosen kernel;
 - no cap, no `bwcheck` floor (black-box: R returns `h > max|x - x0|` and
-  `h < bmin` unchanged). The gaussian kernel is rejected.
+  `h < bmin` unchanged);
+- gaussian kernel (**black-box, 2026-12-25**): the moments run over the half
+  line `[0, inf)` and `f` uses the pilot constant of the Epanechnikov kernel.
+  Needed density against that one: equal to 1e-11 at three points.
 
 ## Integrated selectors
 

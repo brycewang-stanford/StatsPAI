@@ -1,0 +1,81 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "cobalt::bal.tab(s.d.denom = 'weighted')",
+      "version": "cobalt 4.6.2, WeightIt 1.7.0",
+      "evidence": [
+        "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_gaps_effects_R.json",
+        "tests/reference_parity/_fixtures/option_gaps_ldv.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_gaps_effects_R.R"
+    },
+    "Stata": {
+      "status": "no_reference",
+      "searched": "tebalance summarize (18 MP) divides by the average of the two arms' variances and has no option for the denominator; `search covariate balance standardized differences weights, all` (official help, the Stata Journal and SSC) lists no command with another one, 2026-12-25"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table",
+    "std_error": "none: a balance table has no standard errors",
+    "interval": "none: a balance table has no intervals",
+    "p_value": "none: a balance table has no tests"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table[ATC]": {
+        "n": 816,
+        "worst": 3.4860417383665194e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table[ATE]": {
+        "n": 816,
+        "worst": 3.989961722915855e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table[ATM]": {
+        "n": 816,
+        "worst": 6.052226605869533e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table[ATO]": {
+        "n": 816,
+        "worst": 3.4862477367792916e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py::test_weightit_and_balance_table[ATT]": {
+        "n": 816,
+        "worst": 8.846534130067952e-14,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "treat": "'bin'",
+        "covariates": "<list>",
+        "weights": "<WeightItResult>",
+        "binary": "'std'",
+        "s_d_denom": "'weighted'"
+      },
+      {
+        "data": "<DataFrame>",
+        "treat": "'bin'",
+        "covariates": "<list>",
+        "weights": "<WeightItResult>",
+        "binary": "'std'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_option_gaps_effects_R.R": "6082cc7914e29b8ed0fa6cbb066c424ec030d82407256fb0db77d59d5a1f1819",
+      "tests/reference_parity/_fixtures/option_gaps_effects_R.json": "cadc1930a544499e3231eb4db46082f1d2a2d7553708c98456729c4f21fbbe20",
+      "tests/reference_parity/_fixtures/option_gaps_ldv.csv": "5b3f11b4c8471194b68427e0fd9841368f22f00303f6452e5f6031b698a11faf",
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py": "8b7ff8bc55f4c0516b9df351d1a5afb6c5222c7f4cae84bc92b96f8b47b06745"
+    }
+  }
+}

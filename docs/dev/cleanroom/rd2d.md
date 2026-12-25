@@ -179,9 +179,16 @@ selector falls back to the reduced-form bandwidth).
 Result fields, messages and defaults are those of 1.29+; old and new agree
 to 1.2e-10 on 34 configurations.
 
+**BB (2026-12-25)**: no bandwidth is wider than its side. The pilot of the
+bias constants is at most the largest Euclidean distance from the point to an
+observation of the side, and so is the selected bandwidth (the smaller of the
+two sides for a common bandwidth, point by point also for the integrated
+rules), after the floor and before the CER rate. Reached with `msetwo` on
+`rd_open_bd.csv` and with `scaleregul = 0` on a nearly linear outcome; 30
+configurations of either approach to 1e-12. R stops with an error when
+`bwcheck = NULL`, so nothing can be said there; the cap is applied.
+
 ## Open items
 
 - `covs.eff` (efficiency covariates) and simulated uniform bands / LBATE are
   not implemented (as before).
-- The bandwidth cap at the largest distance (`bw.max` in R's
-  `$mseconsts`) is not applied; no design tried reached it.

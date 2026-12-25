@@ -1506,7 +1506,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `share_within_buffer` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `smm` | [`test_smm_known_truth.py`](../tests/reference_parity/test_smm_known_truth.py) |
 | `space_filling` | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) |
-| `ssc` | [`test_intervals_linear_parity.py`](../tests/reference_parity/test_intervals_linear_parity.py) (+2) |
+| `ssc` | [`test_intervals_linear_parity.py`](../tests/reference_parity/test_intervals_linear_parity.py) (+3) |
 | `stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+15) |
 | `stochastic_dominance` | [`test_distributional_te_parity.py`](../tests/reference_parity/test_distributional_te_parity.py) |
 | `support_points` | [`test_dec20_design1_parity.py`](../tests/reference_parity/test_dec20_design1_parity.py) (+1) |

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 提交、推送前（本机 hook） | 格式；注册表、schema、复现清单、parity 台账等漂移检查 | 推送约 3 分钟 |
 | 推送到 main（自动） | `ci-cd.yml` 快检：约 4,500 条契约与核心估计器测试、mypy、漂移检查、打包；改到文档或 bib 时另跑文档站和引用核验 | 约 7 分钟 |
-| 每晚（自动） | `ci-cd.yml` 全量：三个平台组合、两个重测试任务、覆盖率棘轮、全部文档示例；含全部 `reference_parity`，以及 `tests/test_units_contract.py`（结果不随数据单位变）和 `tests/test_frame_contract.py`（结果不随索引、列序、行序变） | 约 70 分钟 |
+| 每晚（自动） | `ci-cd.yml` 全量：三个平台组合、两个重测试任务、覆盖率棘轮、全部文档示例；含全部 `reference_parity`，以及 `tests/test_units_contract.py`（结果不随数据单位变）和 `tests/test_frame_contract.py`（结果不随索引、列序、行序变）、`tests/test_level_contract.py`（区间随置信水平变，标签写对水平）、`tests/test_unknown_choice_contract.py`（写错的选项值要报错） | 约 70 分钟 |
 | 每晚（自动，全量之后一小时） | `slow-tests.yml`（`slow` 标记：蒙特卡洛覆盖率、慢的 parity 与种子研究） | 约 15 分钟 |
 | 每周一（自动） | `r-parity.yml`、`windows.yml`（Windows 3.10 与 3.13 闸门） | |
 | 用户说「跑全套」、发版前 | 手动触发下面两条 | 约 70 分钟 |
