@@ -387,6 +387,8 @@ def mr_leave_one_out(
     """IVW estimate with each SNP dropped in turn.
 
     Identifies SNPs that drive the overall estimate disproportionately.
+    ``model`` is that of :func:`mr_ivw`: ``"default"``, ``"fixed"`` or
+    ``"random"``.
 
     Examples
     --------
@@ -556,6 +558,11 @@ def mr_steiger(
 
     Parameters
     ----------
+    eaf : array-like, optional
+        Effect allele frequencies. The variance a variant explains is then
+        ``2 * beta**2 * eaf * (1 - eaf)``, which needs effects in standard
+        deviations of the trait; without them it comes from the t statistic
+        and the sample size.
     alternative : {"two-sided", "greater"}, default "two-sided"
         ``"two-sided"`` is the reference's p-value; ``"greater"`` tests the
         one-sided hypothesis that the exposure R^2 is the larger.
