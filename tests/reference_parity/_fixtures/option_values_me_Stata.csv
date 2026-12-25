@@ -1,0 +1,112 @@
+key,coef,b,se
+identity_meologit,"yord:x",       .6844130187688267,       .1521682160989584
+identity_meologit,"yord:grp",       .3041240192987801,       .2124834042067865
+identity_meologit,"/cut1",      -1.103040358038415,       .1829909150547824
+identity_meologit,"/cut2",     -.07761877379531285,       .1738649754945856
+identity_meologit,"/cut3",       1.137749819148474,       .1839696286322899
+identity_meologit,"/var(x[cl])",       .3564280035617205,        .128223940676376
+identity_meologit,"/var(_cons[cl])",       .3564280035617205,        .128223940676376
+identity_meologit,ll,      -580.9284860605887,
+independent_meologit,"yord:x",       .6715620279269223,       .1161887868859615
+independent_meologit,"yord:grp",       .3444795494753298,       .2173455179529078
+independent_meologit,"/cut1",      -1.074597317361746,       .2082708013168806
+independent_meologit,"/cut2",     -.04079680144390806,        .200675330069556
+independent_meologit,"/cut3",       1.179411870348454,       .2093282084767408
+independent_meologit,"/var(x[cl])",      .08771954147094398,       .0876398103519352
+independent_meologit,"/var(_cons[cl])",       .6431594667891001,       .2555779552626177
+independent_meologit,ll,      -577.8623398390645,
+unstructured_meologit,"yord:x",       .6712072721001843,       .1179112887977855
+unstructured_meologit,"yord:grp",       .3459579842610934,        .217345879923143
+unstructured_meologit,"/cut1",      -1.078204054812004,       .2087718100934511
+unstructured_meologit,"/cut2",     -.04582400367102797,        .201346455545127
+unstructured_meologit,"/cut3",       1.178459255503359,       .2098039884700879
+unstructured_meologit,"/var(x[cl])",       .1003898642202646,      .09571387173834461
+unstructured_meologit,"/var(_cons[cl])",       .6499436955966783,       .2574972611960875
+unstructured_meologit,"/cov(x[cl],_cons[cl])",      .07676044089678169,       .1294053690205699
+unstructured_meologit,ll,      -577.6759544243265,
+slope_meologit,"yord:x",       .6112411840130104,       .1103537709336139
+slope_meologit,"yord:grp",       .2911265963637544,       .1795385735198941
+slope_meologit,"/cut1",      -1.030938998565905,       .1333667547714923
+slope_meologit,"/cut2",      -.1125419022550838,       .1216648868424141
+slope_meologit,"/cut3",        .987972111619204,       .1303190363538878
+slope_meologit,"/var(x[cl])",       .0933871376259381,      .08722175014288445
+slope_meologit,ll,       -593.437129657023,
+identity_meoprobit,"yord:x",       .4099584515524647,      .08947844094354944
+identity_meoprobit,"yord:grp",       .1814921417523369,        .126713220111342
+identity_meoprobit,"/cut1",      -.6619575817927094,       .1082972427548434
+identity_meoprobit,"/cut2",     -.04874650943453372,       .1046563594580333
+identity_meoprobit,"/cut3",       .6852107093606026,       .1087896847528541
+identity_meoprobit,"/var(x[cl])",       .1264374363125326,      .04460998960587377
+identity_meoprobit,"/var(_cons[cl])",       .1264374363125326,      .04460998960587377
+identity_meoprobit,ll,      -580.2056840262609,
+independent_meoprobit,"yord:x",       .4036610980844844,      .06789397873611037
+independent_meoprobit,"yord:grp",       .2109351463311474,       .1301988017981996
+independent_meoprobit,"/cut1",      -.6416065376080351,       .1238420929319574
+independent_meoprobit,"/cut2",      -.0242914265245233,       .1208206094344998
+independent_meoprobit,"/cut3",       .7114562169305615,       .1243760215298943
+independent_meoprobit,"/var(x[cl])",      .03122113143244452,      .03078991060117928
+independent_meoprobit,"/var(_cons[cl])",        .230922185510026,      .09037537688303358
+independent_meoprobit,ll,      -577.0350660072831,
+unstructured_meoprobit,"yord:x",       .4033903918939536,      .06876561947322971
+unstructured_meoprobit,"yord:grp",        .210500208210178,       .1301934400666906
+unstructured_meoprobit,"/cut1",      -.6436247391536819,       .1240275956174682
+unstructured_meoprobit,"/cut2",     -.02648325845137673,       .1210217725132924
+unstructured_meoprobit,"/cut3",       .7107340303182287,       .1244767521869457
+unstructured_meoprobit,"/var(x[cl])",      .03495782568829181,      .03333229880993561
+unstructured_meoprobit,"/var(_cons[cl])",       .2319628725709483,      .09075750771447275
+unstructured_meoprobit,"/cov(x[cl],_cons[cl])",      .02325046936822336,      .04578722334038977
+unstructured_meoprobit,ll,       -576.900377084571,
+slope_meoprobit,"yord:x",       .3746172048255722,      .06585909266167102
+slope_meoprobit,"yord:grp",        .171176662298501,       .1075619082597713
+slope_meoprobit,"/cut1",      -.6244355173955491,      .07965011840921402
+slope_meoprobit,"/cut2",     -.06862610082944452,      .07512120475547371
+slope_meoprobit,"/cut3",       .6060000853028014,      .07841743125363301
+slope_meoprobit,"/var(x[cl])",      .03470623109362024,      .03157316071013243
+slope_meoprobit,ll,      -592.8649385454919,
+cluster_meprobit,"ybin:x",       .2923751226303627,      .08835374883425039
+cluster_meprobit,"ybin:grp",       .3768353133140124,       .1179185033270458
+cluster_meprobit,"ybin:_cons",        .236905121506155,       .1674855990025739
+cluster_meprobit,"/var(_cons[cl])",       .3114271256257756,       .1230721814013233
+cluster_meprobit,ll,        -269.93426900625,
+cluster_mecloglog,"ybin:x",        .285116826219918,      .08842626098732063
+cluster_mecloglog,"ybin:grp",        .376837850470561,       .1286851265164655
+cluster_mecloglog,"ybin:_cons",      -.1528315386293944,          .1815457679205
+cluster_mecloglog,"/var(_cons[cl])",       .3323721578830988,       .1423144599793663
+cluster_mecloglog,ll,      -270.6536566721377,
+cluster_mepoisson,"ycnt:x",       .3009470101863613,      .05356233629883976
+cluster_mepoisson,"ycnt:grp",       .6247319730141506,       .1271989633478175
+cluster_mepoisson,"ycnt:_cons",      -.1839764382947072,        .165915979844671
+cluster_mepoisson,"/var(_cons[cl])",       .2502687788901156,      .06355382031771621
+cluster_mepoisson,ll,      -659.4831732113254,
+cluster_menbreg,"ycnt:x",       .3000069531604546,      .05377929353906416
+cluster_menbreg,"ycnt:grp",       .6262725351756255,       .1254115964622685
+cluster_menbreg,"ycnt:_cons",      -.1803847518275475,       .1638278812726287
+cluster_menbreg,"/lnalpha",      -2.549315825740464,        .515515242102914
+cluster_menbreg,"/var(_cons[cl])",       .2417058014937431,      .06556785127385752
+cluster_menbreg,ll,      -657.9063921178107,
+cluster_meologit,"yord:x",        .642295653342315,       .1075959731130476
+cluster_meologit,"yord:grp",       .3659754607268339,       .1873942547052613
+cluster_meologit,"/cut1",      -1.047753909126945,       .1274791649462636
+cluster_meologit,"/cut2",     -.02869658080244282,       .1642418228825599
+cluster_meologit,"/cut3",       1.175032231244667,       .1293233899510176
+cluster_meologit,"/var(_cons[cl])",        .628001314780273,       .3274451613958813
+cluster_meologit,ll,      -578.7283214571878,
+cluster_meoprobit,"yop:x",       .3190709716194302,      .05730580418047954
+cluster_meoprobit,"yop:grp",       .2774114811692874,       .1630532481044734
+cluster_meoprobit,"/cut1",      -.8362416095817138,      .05870574734791278
+cluster_meoprobit,"/cut2",       .1274068504583814,      .08523305645886091
+cluster_meoprobit,"/cut3",       1.173809052504095,      .07910316590723926
+cluster_meoprobit,"/var(_cons[cl])",       .1167178916254458,      .05788497342684921
+cluster_meoprobit,ll,      -580.4881409285598,
+cluster_megamma,"ygam:x",       .2099796890824183,      .02138786170874214
+cluster_megamma,"ygam:grp",      -.0439507802131406,       .1002808067781716
+cluster_megamma,"ygam:_cons",       .2999427866558154,      .05949134140117393
+cluster_megamma,"/logs",      -.5120647862265055,      .04274697271327168
+cluster_megamma,"/var(_cons[cl])",      .08389648242599285,      .02926954405984012
+cluster_megamma,ll,      -514.7382531166056,
+gauss_meglm,"ycon:x",       .6555813892293922,      .09585317539515664
+gauss_meglm,"ycon:grp",       1.101653899642731,       .2281564805685105
+gauss_meglm,"ycon:_cons",       .2506381311856109,       .2687763630652018
+gauss_meglm,"/var(_cons[cl])",       1.010864131101564,       .3666286288130391
+gauss_meglm,"/var(e.ycon)",       1.124239172911314,       .1013063035849009
+gauss_meglm,ll,      -707.3361736226875,
