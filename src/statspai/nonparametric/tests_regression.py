@@ -501,10 +501,11 @@ def npsig_test(
     the first category, added over ``variables``. The bootstrap imposes the
     null by holding the tested variables at their median (most frequent
     category) and adds resampled residuals; bandwidths are held fixed
-    (``npsigtest(boot.type = "I")``). Without ``pivot`` the statistic equals
-    ``In`` of ``npsigtest`` at the same bandwidths; with it the standard
-    errors differ (a sandwich of the smoother here, an asymptotic formula
-    in np).
+    (``npsigtest(boot.type = "I")``). Without ``pivot`` the statistic of a
+    continuous variable equals ``In`` of ``npsigtest`` at the same
+    bandwidths; with it the standard errors differ (a sandwich of the
+    smoother here, an asymptotic formula in np). For a categorical variable
+    np averages over the category each observation has, not over all of them.
 
     ``"lavergne-vuong"``: the statistic sums
     ``(y_i - y_k) L_ik (y_j - y_l) L_jl K_ij`` over distinct ``i, j, k, l``,

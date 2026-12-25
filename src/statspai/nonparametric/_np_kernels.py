@@ -164,6 +164,15 @@ class ContinuousKernel:
         self.roughness = self._even_integral(lambda u: self(u) ** 2)
         self.moment = self._even_integral(lambda u: u**order * self(u))
 
+    @property
+    def breaks(self) -> Tuple[float, ...]:
+        """Where the kernel is not smooth (empty for the Gaussian)."""
+        if self.name == "gaussian":
+            return ()
+        inner = self.name in ("triangular", "parzen")
+        ends = [c for c in _PIECES[self.name] if inner or c == self.support]
+        return tuple(sorted({s * c for c in ends for s in (-1.0, 1.0)}))
+
     # -- construction ----------------------------------------------------
     def _cuts(self) -> Tuple[float, ...]:
         if self.name == "gaussian":

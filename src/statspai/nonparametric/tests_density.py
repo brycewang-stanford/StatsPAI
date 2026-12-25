@@ -31,6 +31,8 @@ __all__ = ["npdeneq_test", "npdens_test", "npindep_test", "npsym_test"]
 
 _Values = Union[str, Sequence[str], pd.DataFrame, pd.Series, np.ndarray]
 _ENTROPY_NODES = 400
+#: most kinks of a density integrated piece by piece
+_ENTROPY_PIECES = 4_000
 
 
 # -- input ---------------------------------------------------------------
@@ -103,7 +105,8 @@ def _scalar_bandwidth(value: Any, x: np.ndarray, fn: str) -> float:
     elif value == "sj":
         from .kdensity import kdensity
 
-        h = float(kdensity(x, bw_method="sheather-jones").bandwidth)
+        frame = pd.DataFrame({"x": x})
+        h = float(kdensity(frame, "x", bw_method="sheather-jones").bandwidth)
     elif isinstance(value, str):
         raise MethodIncompatibility(
             f"{fn}: bandwidth must be 'rot', 'sj' or a number, got {value!r}.",
@@ -311,23 +314,46 @@ def _closeness(
         return stat / np.sqrt(var), stat
 
 
-def _entropy_grid(x: np.ndarray, h: float) -> np.ndarray:
-    return np.linspace(x.min() - 8.0 * h, x.max() + 8.0 * h, _ENTROPY_NODES)
+def _entropy_rule(
+    x: np.ndarray, h: float, breaks: Tuple[float, ...]
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Nodes and weights for ``int (sqrt f - sqrt g)^2`` of two kernel
+    densities. A smooth kernel: the trapezoid rule, with a step of at most a
+    quarter of the bandwidth. A kernel with bounded support (``breaks``, the
+    points where its pieces meet): 12 Gauss-Legendre nodes between the kinks
+    of the density, in a variable that removes the square root at the ends of
+    the support."""
+    lo, hi = float(x.min()) - 8.0 * h, float(x.max()) + 8.0 * h
+    if breaks and x.size * len(breaks) <= _ENTROPY_PIECES:
+        cuts = np.unique((x[:, None] + h * np.asarray(breaks)).ravel())
+        s, w = np.polynomial.legendre.leggauss(12)
+        mid, half = 0.5 * (cuts[1:] + cuts[:-1]), 0.5 * (cuts[1:] - cuts[:-1])
+        nodes = mid[:, None] + half[:, None] * (1.5 * s - 0.5 * s**3)
+        return nodes.ravel(), (half[:, None] * (w * 1.5 * (1.0 - s * s))).ravel()
+    m = int(np.clip(np.ceil(4.0 * (hi - lo) / h), _ENTROPY_NODES, 20_000))
+    g = np.linspace(lo, hi, 20_000 if breaks else m)
+    return g, np.full(g.size, g[1] - g[0])
 
 
-def _hellinger(f: np.ndarray, g: np.ndarray, step: float) -> np.ndarray:
-    """``0.5 int (sqrt f - sqrt g)^2`` by the trapezoid rule, per column
-    (the integrand vanishes at both ends of the grid)."""
+def _hellinger(f: np.ndarray, g: np.ndarray, step: Any) -> np.ndarray:
+    """``0.5 int (sqrt f - sqrt g)^2`` per column, ``step`` the weights of
+    the rows."""
     d = np.sqrt(np.maximum(f, 0.0)) - np.sqrt(np.maximum(g, 0.0))
-    return np.asarray(0.5 * step * np.sum(d * d, axis=0))
+    return np.asarray(0.5 * (np.broadcast_to(step, len(d)) @ (d * d)))
 
 
 def _entropy_two(
     regs: Regressors, bw: np.ndarray, w1: np.ndarray, w2: np.ndarray
 ) -> np.ndarray:
-    g = _entropy_grid(regs.x[:, 0], float(bw[0]))
-    K = regs.weights(bw, g[:, None], np.zeros((g.size, 0), int)) / bw[0]
-    return _hellinger(K @ w1, K @ w2, g[1] - g[0])
+    x, ck = regs.x[:, 0], regs.kernel.ck
+    g, step = _entropy_rule(x, float(bw[0]), ck.breaks)
+    out = np.zeros(w1.shape[1])
+    block = max(1, 4_000_000 // x.size)
+    for a in range(0, g.size, block):
+        at = g[a : a + block, None]
+        K = regs.weights(bw, at, np.zeros((len(at), 0), int)) / bw[0]
+        out += _hellinger(K @ w1, K @ w2, step[a : a + block])
+    return out
 
 
 # -- parametric density --------------------------------------------------
@@ -877,7 +903,8 @@ def _symmetry_isd(e: np.ndarray, h: float) -> Tuple[float, float]:
 
 def _symmetry_entropy(e: np.ndarray, h: float) -> Tuple[float, float]:
     top = float(np.abs(e).max()) + 8.0 * h
-    g = np.linspace(-top, top, _ENTROPY_NODES + 1)
+    m = int(np.clip(np.ceil(8.0 * top / h), _ENTROPY_NODES, 20_000))
+    g = np.linspace(-top, top, 2 * (m // 2) + 1)
     f = _phi((g[:, None] - e[None, :]) / h).mean(axis=1) / h
     s = float(_hellinger(f, f[::-1], g[1] - g[0]))
     return s, s

@@ -38,8 +38,9 @@ _SHAPES = {
 }
 
 
-def _least_change(G: np.ndarray, g: np.ndarray, fn: str) -> np.ndarray:
-    """``min |d|^2`` subject to ``G d >= g`` and ``sum(d) = 0``.
+def _least_change(G: np.ndarray, g: np.ndarray, fn: str, zero_sum: bool) -> np.ndarray:
+    """``min |d|^2`` subject to ``G d >= g`` and, with ``zero_sum``,
+    ``sum(d) = 0``.
 
     The least-distance problem is the dual of non-negative least squares
     (Lawson and Hanson); rows of ``G`` in deviation from their mean keep the
@@ -47,7 +48,7 @@ def _least_change(G: np.ndarray, g: np.ndarray, fn: str) -> np.ndarray:
     n = G.shape[1]
     if np.all(g <= 0):
         return np.zeros(n)
-    H = G - G.mean(axis=1, keepdims=True)
+    H = G - G.mean(axis=1, keepdims=True) if zero_sum else G
     norm_ = np.linalg.norm(H, axis=1)
     keep = norm_ > 1e-12 * max(float(norm_.max(initial=0.0)), 1e-300)
     if np.any(g[~keep] > 1e-10 * max(float(np.abs(g).max()), 1e-300)):
@@ -135,10 +136,11 @@ class _Shape:
 
     def weights(self, y: np.ndarray, adjust: str, fn: str) -> np.ndarray:
         """``d`` such that ``C (y + d) >= c`` (``adjust='response'``) or
-        ``C ((1 + d) y) >= c`` with ``sum(d) = 0``."""
+        ``C ((1 + d) y) >= c`` with ``sum(d) = 0`` (``'weights'``)."""
         g = self.c - self.C @ y
         G = self.C * y if adjust == "weights" else self.C
-        return _least_change(G, g, fn)
+        # weights keep their sum; shifts of the outcome are free
+        return _least_change(G, g, fn, zero_sum=adjust == "weights")
 
 
 class NPShapeResult(ResultProtocolMixin):
