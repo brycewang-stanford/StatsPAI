@@ -230,6 +230,29 @@ def _detect_constant_column(X: np.ndarray) -> Optional[int]:
     return None
 
 
+#: A column duplicates another when, after projecting on it (and on the
+#: constant), less than this share of its length is left: R's ``lm`` rule
+#: (``tol = 1e-7``, relative to the column as written, mean included).
+#: Rounding leaves about 1e-16 and single-precision storage about 1e-8. A larger
+#: share is near collinearity, which least squares can fit.
+_PAIR_TOL = 1e-7
+
+
+def _proportional(
+    u: np.ndarray, v: np.ndarray, nu: float, nv: float, length: float
+) -> bool:
+    """Whether ``v`` duplicates ``u``.
+
+    ``u`` and ``v`` are in deviations from their means (raw without a
+    constant), ``nu`` and ``nv`` their lengths, ``length`` that of ``v`` as
+    written. ``1 - |corr|`` is only known to about 1e-15, so the pair is judged
+    by the length of the difference of the unit vectors instead.
+    """
+    a, b = u / nu, v / nv
+    d = a - b if float(a @ b) >= 0 else a + b
+    return nv * float(np.sqrt(d @ d)) <= _PAIR_TOL * length
+
+
 def _detect_perfect_collinearity(X: np.ndarray, var_names: List[str]) -> None:
     """Raise :class:`NumericalInstability` on an exactly rank-deficient design.
 
@@ -244,8 +267,8 @@ def _detect_perfect_collinearity(X: np.ndarray, var_names: List[str]) -> None:
     benchmark has ``s_min/s_max ~ 6e-16`` — numerically *more* singular than an
     exactly duplicated column — yet it is full rank and must fit. Structural
     detection separates the two cleanly: the worst off-diagonal |correlation|
-    across every NIST ill-conditioned design is ~0.999, far under the
-    ``1 - 1e-8`` duplicate threshold here. The trade-off is that a general
+    across every NIST ill-conditioned design is ~0.999, far from a duplicate
+    (:func:`_proportional`). The trade-off is that a general
     exact dependence among 3+ columns (not reducible to a pairwise duplicate or
     a constant column) is intentionally *not* auto-detected, because a detector
     that caught it could not also pass Filippelli.
@@ -316,10 +339,19 @@ def _detect_perfect_collinearity(X: np.ndarray, var_names: List[str]) -> None:
             hit &= np.arange(hi)[:, None] < np.arange(lo, hi)[None, :]
             if hit.any():
                 rows, cols = np.nonzero(hit)
-                pick = np.lexsort((cols, rows))[0]
-                cand = (int(rows[pick]), int(cols[pick]) + lo)
-                if first is None or cand < first[:2]:
-                    first = (*cand, float(corr[rows[pick], cols[pick]]))
+                for pick in np.lexsort((cols, rows)):
+                    a, b = int(rows[pick]), int(cols[pick]) + lo
+                    if first is not None and (a, b) >= first[:2]:
+                        break
+                    if _proportional(
+                        centered[:, a],
+                        centered[:, b],
+                        norms[a],
+                        norms[b],
+                        float(np.linalg.norm(X[:, b])),
+                    ):
+                        first = (a, b, float(corr[rows[pick], cols[pick]]))
+                        break
         if first is not None:
             i, j, c = first
             raise NumericalInstability(
@@ -378,8 +410,8 @@ def _collinear_omissions(X: np.ndarray, var_names: List[str]) -> List[Tuple[int,
     structural cases are covered:
 
     * a zero column, or a constant column after the intercept;
-    * a column proportional to a kept one (``|corr| = 1``; through the origin
-      when the design has no constant);
+    * a column proportional to a kept one (:func:`_proportional`; through the
+      origin when the design has no constant);
     * an exact dependence among discrete columns -- intercept and integer-
       valued regressors such as dummies (the dummy-variable trap,
       ``C(g)`` plus a hand-made level dummy). Integer data carry exact
@@ -469,8 +501,22 @@ def _collinear_omissions(X: np.ndarray, var_names: List[str]) -> List[Tuple[int,
             with np.errstate(invalid="ignore", divide="ignore"):
                 c = cross_c[idx, j - lo] / (norms[idx] * norms[j])
             hit = np.flatnonzero(np.isfinite(c) & (np.abs(c) >= 1.0 - 1e-8))
-            if hit.size:
-                omitted.append((j, f"collinear with '{names[int(idx[hit[0]])]}'"))
+            twin = next(
+                (
+                    int(idx[h])
+                    for h in hit
+                    if _proportional(
+                        centered[:, idx[h]],
+                        centered[:, j],
+                        norms[idx[h]],
+                        norms[j],
+                        float(np.linalg.norm(col)),
+                    )
+                ),
+                None,
+            )
+            if twin is not None:
+                omitted.append((j, f"collinear with '{names[twin]}'"))
                 continue
 
         is_discrete = bool(
@@ -814,7 +860,7 @@ class OLSEstimator(BaseEstimator):
                         slopes,
                         _,
                         residuals,
-                        slope_xtx_inv,
+                        _,
                         Q_slopes,
                         R_inv,
                     ) = _qr_fit_with_bread(X_centered, y_centered)
@@ -829,15 +875,6 @@ class OLSEstimator(BaseEstimator):
                     const_value = float(X[0, const_col])
                     params[const_col] = (y_mean - x_mean @ slopes) / const_value
                     fitted_values = y - residuals
-                    XtX_inv = _centered_intercept_bread(
-                        n=n,
-                        k=k,
-                        const_col=const_col,
-                        other=other,
-                        const_value=const_value,
-                        x_mean=x_mean,
-                        slope_xtx_inv=slope_xtx_inv,
-                    )
                     basis = _orthonormal_basis(
                         Q_slopes,
                         R_inv,
@@ -846,6 +883,9 @@ class OLSEstimator(BaseEstimator):
                         const_value=const_value,
                         x_mean=x_mean,
                     )
+                    # as a sum of squares: ``x_mean' (Z'Z)^-1 x_mean`` cancels
+                    # and cost the intercept's variance up to six digits
+                    XtX_inv = basis[1] @ basis[1].T
             else:
                 params = np.empty(k, dtype=float)
                 for pos, j in enumerate(other):
@@ -2641,15 +2681,17 @@ def regress(
         squares left, again and again, and omits a column once less than
         1e-9 of its own sum of squares is left. So of a full set of dummies
         Stata omits a rare one rather than the last one, and it also omits
-        columns that are only nearly collinear, which ``'omit'`` keeps (it
-        omits exact dependence only). With exact dependence the fitted
-        values and the coefficients outside the collinear set are the same
-        under both rules; with near dependence every coefficient can
-        differ. Two columns with exactly the same amount left (the last two
-        of a full set of dummies) are separated in Stata by rounding; here
-        the earlier one is omitted, so the omitted member of such a pair
-        can still differ. ``'raise'`` raises
-        ``NumericalInstability``. ``'pinv'`` keeps every column and returns
+        columns that are only nearly collinear, which ``'omit'`` keeps: of
+        two continuous columns it omits the later one only when less than
+        1e-7 of its length is left given the other, as R's ``lm`` does
+        (through 1.63.0, already when their correlation passed 1 - 1e-8).
+        With exact dependence the fitted values and the coefficients outside
+        the collinear set are the same under both rules; with near
+        dependence every coefficient can differ. Two columns with exactly
+        the same amount left (the last two of a full set of dummies) are
+        separated in Stata by rounding; here the earlier one is omitted, so
+        the omitted member of such a pair can still differ. ``'raise'``
+        raises ``NumericalInstability``. ``'pinv'`` keeps every column and returns
         the minimum-norm least-squares coefficients, ``pinv(X) @ y`` (the
         statsmodels ``OLS.fit(method='pinv')`` convention; under weights,
         on the ``sqrt(w)``-scaled design). The fitted values, R-squared,
