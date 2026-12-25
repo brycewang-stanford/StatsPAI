@@ -158,7 +158,15 @@ def principal_strat(
     ----------
     data : pd.DataFrame
     y : str
-        Outcome variable.
+        Outcome variable. When it is missing for every unit with
+        ``strata = 0`` (truncation by death: an outcome exists for survivors
+        only), those units still enter the stratum shares, and the effects
+        that need their outcomes are NaN. Other rows with a missing value are
+        dropped with a warning.
+
+        .. versionchanged:: 1.64.0
+           ``method='principal_score'`` used to drop the units without an
+           outcome, which put everybody in the always stratum.
     treat : str
         Binary treatment / actual uptake (0/1). When ``instrument`` is
         supplied, this is the endogenous uptake variable ``D``.
@@ -259,15 +267,19 @@ def principal_strat(
     cols = [y, treat, strata] + covariates
     if instrument is not None:
         cols = [instrument] + cols
-    if method == "monotonicity" and instrument is None:
-        # Truncation by death: Y is undefined (missing) where S = 0, and
-        # those units are exactly what identifies the stratum shares.
-        # Dropping them -- which a blanket dropna() did before 1.29 --
-        # made every retained unit a survivor, so P(S=1|D) = 1 in both
-        # arms, no trimming happened and the "bounds" collapsed to the
-        # naive survivor contrast.
+    # Truncation by death: Y is undefined (missing) where S = 0, and those
+    # units are exactly what identifies the stratum shares. Dropping them
+    # makes every retained unit a survivor, so P(S=1|D) = 1 in both arms: the
+    # monotonicity bounds collapse to the naive survivor contrast (before
+    # 1.29), and the principal score puts everybody in the always stratum
+    # (before 1.64).
+    s_zero = data[strata] == 0
+    truncated = instrument is None and (
+        method == "monotonicity"
+        or bool(s_zero.any() and data.loc[s_zero, y].isna().all())
+    )
+    if truncated:
         df = data[cols].dropna(subset=[treat, strata] + covariates)
-        df = df.reset_index(drop=True)
         miss_sel = df[y].isna() & (df[strata] == 1)
         if miss_sel.any():
             raise MethodIncompatibility(
@@ -276,7 +288,20 @@ def principal_strat(
                 "must be observed wherever the stratum variable is 1."
             )
     else:
-        df = data[cols].dropna().reset_index(drop=True)
+        df = data[cols].dropna()
+    n_dropped = len(data) - len(df)
+    if n_dropped:
+        gaps = [c for c in cols if data[c].isna().any()]
+        if truncated:
+            gaps = [c for c in gaps if c != y]
+        warnings.warn(
+            f"principal_strat: {n_dropped} of {len(data)} rows were dropped "
+            f"because of missing values in {gaps}. The stratum shares and "
+            "effects describe the remaining rows.",
+            UserWarning,
+            stacklevel=2,
+        )
+    df = df.reset_index(drop=True)
     n = len(df)
 
     Y = df[y].values.astype(float)

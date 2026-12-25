@@ -23,6 +23,15 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.arima` with `p >= 2` and `q >= 2`, `boundary="adopt"` | a higher maximum, often | none: the old one was not the maximum |
 | the same with the default `boundary="interior"` | a higher invertible maximum in some models; an `AssumptionWarning` and `model_info["boundary_maximum"]` in more of them | none |
 
+## 1.63.0 → next release: ⚠️ covariates and rows that were silently dropped (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.causal_question(covariates=...)` with `design="did"`, `"event_study"`, `"regression_discontinuity"` or `"synthetic_control"` | the estimate is adjusted for them; before, they were ignored | leave `covariates` out |
+| the same with `cohort=` and a treatment name that is not a column | `ColumnNotFound` | name the column |
+| `sp.principal_strat(method="principal_score")` when the outcome is missing for every unit with `strata = 0` | shares, effects and `n_obs`: these units count. The complier and never-taker effects are NaN | none: the old numbers were wrong |
+| `sp.did(method="staggered_rollout")`, `"staggered_cs"`, `"staggered_sa"` with `covariates=` or `cluster=` | an error; they were not used | leave them out |
+
 ## 1.62.0 → 1.63.0: ⚠️ four defaults now follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |

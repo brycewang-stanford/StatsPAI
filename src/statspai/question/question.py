@@ -139,6 +139,24 @@ def _require_columns_present(
         )
 
 
+def _with_covariates(
+    q: "CausalQuestion",
+    data: pd.DataFrame,
+    kwargs: dict[str, Any],
+    argument: str,
+    context: str,
+) -> dict[str, Any]:
+    """``kwargs`` plus the declared covariates, under the estimator's name.
+
+    An argument the caller gave to ``estimate()`` wins over the declaration.
+    """
+    out = dict(kwargs)
+    if q.covariates and argument not in out:
+        _require_columns_present(data, list(q.covariates), context)
+        out[argument] = list(q.covariates)
+    return out
+
+
 # --------------------------------------------------------------------------- #
 #  Identification plan
 # --------------------------------------------------------------------------- #
@@ -1104,6 +1122,13 @@ def _dispatch_bayes_estimator(
             )
         from ..bayes import bayes_rd
 
+        if q.covariates:
+            warnings.warn(
+                f"sp.bayes_rd has no covariates: {list(q.covariates)} are declared "
+                "in the question and not used in the estimate.",
+                UserWarning,
+                stacklevel=5,
+            )
         res = bayes_rd(
             data,
             y=q.outcome,
@@ -1227,11 +1252,11 @@ def _dispatch_estimator(
         # that column, not the 0/1 (or dose) treatment, is what sp.did
         # reads as the adoption timing
         did_treat = q.cohort or q.treatment
-        did_columns = [q.outcome, did_treat, q.time]
+        did_columns = [q.outcome, q.treatment, did_treat, q.time]
         if q.id is not None:
             did_columns.append(q.id)
-        _require_columns_present(data, did_columns, "did")
-        did_kwargs = dict(kwargs)
+        _require_columns_present(data, list(dict.fromkeys(did_columns)), "did")
+        did_kwargs = _with_covariates(q, data, kwargs, "covariates", "did")
         res = sp.did(
             data=data,
             y=q.outcome,
@@ -1264,13 +1289,21 @@ def _dispatch_estimator(
             )
         _require_columns_present(data, [q.outcome, q.running_variable], "rdrobust")
         fuzzy = q.treatment if q.treatment in data.columns else None
+        if fuzzy is None:
+            warnings.warn(
+                f"The data have no column {q.treatment!r}, so the design is "
+                "estimated as a sharp RD: everybody on the treated side of the "
+                "cutoff is taken to be treated.",
+                UserWarning,
+                stacklevel=4,
+            )
         res = sp.rdrobust(
             data=data,
             y=q.outcome,
             x=q.running_variable,
             c=q.cutoff,
             fuzzy=fuzzy,
-            **kwargs,
+            **_with_covariates(q, data, kwargs, "covs", "rdrobust"),
         )
         est, se, ci = _extract_generic(res)
         return EstimationResult(
@@ -1299,7 +1332,7 @@ def _dispatch_estimator(
             time=q.time,
             treated_unit=q.treatment,
             treatment_time=q.cutoff,
-            **kwargs,
+            **_with_covariates(q, data, kwargs, "covariates", "synth"),
         )
         est, se, ci = _extract_generic(res)
         return EstimationResult(
@@ -1353,10 +1386,9 @@ def _dispatch_estimator(
                 diagnostics={"id": q.id, "time": q.time},
             )
         treat_time = q.cohort or q.treatment
-        _require_columns_present(
-            data, [q.outcome, treat_time, q.time, q.id], "event_study"
-        )
-        es_kwargs = dict(kwargs)
+        es_columns = [q.outcome, q.treatment, treat_time, q.time, q.id]
+        _require_columns_present(data, list(dict.fromkeys(es_columns)), "event_study")
+        es_kwargs = _with_covariates(q, data, kwargs, "covariates", "event_study")
         res = sp.event_study(
             data=data,
             y=q.outcome,

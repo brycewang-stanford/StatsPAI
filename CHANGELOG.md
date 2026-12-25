@@ -37,6 +37,18 @@ All notable changes to StatsPAI will be documented in this file.
   maximum, which can be higher than before. These fits take about three times as
   long.
 
+- `sp.causal_question` ignored `covariates=` in a difference-in-differences,
+  event-study, regression-discontinuity and synthetic-control design, without a
+  word: the reported effect was the unadjusted one. They now reach the
+  estimator (`covs=` of `sp.rdrobust`, `covariates=` of the others). A
+  treatment column that does not exist is refused also when `cohort=` is given,
+  and an RD whose treatment is not a column says that it is estimated as sharp.
+- `sp.principal_strat(method="principal_score")` dropped the units without an
+  outcome. Under truncation by death these are the non-survivors, so everybody
+  left was a survivor and the always stratum held them all. The units now stay
+  in the stratum shares, and the effects that need their outcomes are NaN. Rows
+  dropped for other missing values are counted in a warning, for every method.
+
 ### Added
 
 - The report below the `sp.ivreg` table says that the table keeps the
@@ -46,6 +58,9 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- `sp.did` with a randomised-rollout method (`"staggered_rollout"`,
+  `"staggered_cs"`, `"staggered_sa"`) refuses `covariates=` and `cluster=`,
+  which it accepted and did not use.
 - The standard error of the intercept in `sp.regress` was good to only six
   digits on a nearly collinear design whose regressors have a large mean. It now
   has eleven or more.

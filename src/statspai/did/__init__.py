@@ -1225,6 +1225,17 @@ def did(
         # Design-based: identification is random adoption *timing*, not
         # parallel trends. Routed through did_analysis so the parallel-trends
         # diagnostics it would otherwise run are explicitly skipped.
+        ignored = {"covariates": covariates, "cluster": cluster}
+        ignored = {k: v for k, v in ignored.items() if v}
+        if ignored:
+            raise MethodIncompatibility(
+                f"method={method!r} does not use {sorted(ignored)}: the "
+                "estimators for a randomised rollout take neither covariates "
+                "nor another cluster variable.",
+                recovery_hint="Drop the argument, or use method='cs' for "
+                "parallel trends given covariates.",
+                diagnostics={"method": method, "ignored": sorted(ignored)},
+            )
         from .analysis import did_analysis as _did_analysis
 
         return _did_analysis(
