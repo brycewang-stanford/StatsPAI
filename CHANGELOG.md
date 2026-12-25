@@ -36,6 +36,16 @@ All notable changes to StatsPAI will be documented in this file.
   one exists. Both now find it. The default still returns the best invertible
   maximum, which can be higher than before. These fits take about three times as
   long.
+- `sp.panel_logit` and `sp.panel_probit` with `method="re"` or `"cre"`: the
+  robust and cluster-robust standard errors are now those of Stata `xtlogit` /
+  `xtprobit, vce(robust)`. With the default 12 quadrature points they differed
+  by up to 0.02% for the coefficients of the RAND data, 0.2% for `lnsig2u`, and
+  1% on a small panel with a large `sigma_u`.
+- The same functions now follow Stata's iterations step by step (its search
+  for the starting `sigma_u` and its line search). With 12 points the estimates
+  depend on where the quadrature points stop moving. They could differ from
+  Stata's by 4e-5 of their size, and the largest difference on the recorded fits
+  is now 1e-7.
 
 - `sp.causal_question` ignored `covariates=` in a difference-in-differences,
   event-study, regression-discontinuity and synthetic-control design, without a
@@ -55,12 +65,13 @@ All notable changes to StatsPAI will be documented in this file.
   takes the weights as numbers of uses, as Stata `tebalance summarize` does after
   a matching estimator. `"total"` stays the rule after a weighting estimator.
   The default is unchanged.
-
 - `sp.qte(se="ivqte")` returns the standard errors of Stata `ivqte, variance`,
   with `parity="stata"` and `controls`. They are larger than the sampling error
   (the formula adds a term that Firpo 2007 subtracts), so the option is for
   comparison only. The default is unchanged.
-
+- `sp.regress`, `sp.logit` and `sp.probit` with `design=` record
+  `model_info["survey_design"]["nobs_svy"]`: Stata's `e(N)` after `svy:`, which
+  also counts the rows of zero weight in which a model variable is missing.
 - The report below the `sp.ivreg` table says that the table keeps the
   conventional interval, and gives the Anderson-Rubin p-value of no effect, also
   in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals

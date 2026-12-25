@@ -232,9 +232,17 @@ def design_inference(
     return ci, float(2 * sp_stats.t.sf(abs(estimate / se), df=df))
 
 
-def design_info(design: "SurveyDesign", df: float) -> Dict[str, Any]:
-    """Summary of the design recorded in a result's ``model_info``."""
-    return {
+def design_info(
+    design: "SurveyDesign", df: float, rows: Optional[np.ndarray] = None
+) -> Dict[str, Any]:
+    """Summary of the design recorded in a result's ``model_info``.
+
+    With ``rows`` (the design rows an estimator used) it also holds
+    ``nobs_svy``, Stata's ``e(N)`` after ``svy:``. Stata keeps a row of zero
+    weight in the estimation sample when a model variable is missing there:
+    ``nobs_svy`` is the rows used plus the zero-weight rows left out.
+    """
+    info: Dict[str, Any] = {
         "n": int(design.n),
         "n_strata": int(design._strata_codes.max()) + 1,
         "n_psu": int(design._psu_codes.max()) + 1,
@@ -248,6 +256,11 @@ def design_info(design: "SurveyDesign", df: float) -> Dict[str, Any]:
             None if design._calibration is None else design._calibration["method"]
         ),
     }
+    if rows is not None:
+        kept = np.asarray(design.weights, dtype=float) == 0
+        kept[np.asarray(rows)] = True
+        info["nobs_svy"] = int(kept.sum())
+    return info
 
 
 def unit_design_rows(
