@@ -34580,6 +34580,18 @@ def _build_registry() -> None:
                     "treated and control weights are shifted to have the same sum.",
                     ["stata"],
                 ),
+                ParamSpec(
+                    "se",
+                    "str",
+                    False,
+                    "auto",
+                    "Standard errors of the Firpo estimators. 'auto' is 'bootstrap' "
+                    "with controls and 'analytic' without. 'ivqte' is the formula of "
+                    "Stata ivqte, variance (with parity='stata' and controls), which "
+                    "is larger than the sampling error: for comparison with Stata "
+                    "only.",
+                    ["auto", "analytic", "bootstrap", "ivqte"],
+                ),
             ],
             returns="QTEResult",
             example=(

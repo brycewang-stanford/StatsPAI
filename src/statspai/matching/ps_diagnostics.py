@@ -367,7 +367,7 @@ def trimming(
 # ======================================================================
 
 
-_DIVISORS = ("effective", "count", "total")
+_DIVISORS = ("effective", "count", "total", "frequency")
 
 
 def _check_divisor(variance_divisor: str, function: str) -> None:
@@ -394,7 +394,8 @@ def _group_variance(
     ``halfmoon`` use the same form for weighted variance ratios.
 
     ``divisor="count"`` is ``sum(w) (n - 1) / n`` (Stata ``aweight``) and
-    ``"total"`` is ``sum(w) - 1`` for weights already on the scale wanted.
+    ``"total"`` and ``"frequency"`` are ``sum(w) - 1`` for weights already on
+    the scale wanted (the callers rescale them for ``"total"`` only).
     """
     if w is None:
         return float(np.var(x, ddof=1)) if len(x) > 1 else 0.0
@@ -405,7 +406,7 @@ def _group_variance(
     ss = float(np.sum(w * (x - mean) ** 2))
     if divisor == "count":
         denom = total * (1.0 - 1.0 / len(x))
-    elif divisor == "total":
+    elif divisor in ("total", "frequency"):
         denom = total - 1.0
     else:
         denom = total - float(np.sum(w**2)) / total
@@ -733,7 +734,7 @@ def ps_balance(
     weights: Optional[Union[np.ndarray, pd.Series]] = None,
     method: str = "logit",
     sd_denom: str = "weighted",
-    variance_divisor: Literal["effective", "count", "total"] = "effective",
+    variance_divisor: Literal["effective", "count", "total", "frequency"] = "effective",
 ) -> PSBalanceResult:
     """Compute comprehensive propensity score balance table.
 
@@ -759,13 +760,18 @@ def ps_balance(
         keeps the variances of the unweighted sample, the default of R
         ``cobalt``: the scale is then the same before and after weighting
         and weights cannot improve the statistic by inflating the spread.
-    variance_divisor : {'effective', 'count', 'total'}, default 'effective'
+    variance_divisor : {'effective', 'count', 'total', 'frequency'}
         What a weighted sum of squares is divided by. ``'effective'``:
         ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``:
         ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as
         Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after
         scaling the weights to add up to the sample size, as Stata's
-        ``tebalance summarize``. The three agree for equal weights.
+        ``tebalance summarize`` after a weighting estimator (``teffects
+        ipw``). ``'frequency'``: ``sum(w) - 1`` with the weights as they are,
+        each the number of times a unit is used; Stata's ``tebalance
+        summarize`` after a matching estimator (``teffects nnmatch`` or
+        ``psmatch``). ``'effective'`` is the default. All agree for weights
+        of one.
 
         .. versionadded:: 1.62.0
 
@@ -902,7 +908,7 @@ def balance_diagnostics(
     method: str = "logit",
     threshold: float = 0.1,
     sd_denom: str = "weighted",
-    variance_divisor: Literal["effective", "count", "total"] = "effective",
+    variance_divisor: Literal["effective", "count", "total", "frequency"] = "effective",
 ) -> BalanceDiagnosticsResult:
     """Unified balance diagnostics for matching and weighting estimators.
 
@@ -930,13 +936,18 @@ def balance_diagnostics(
         keeps the variances of the unweighted sample, the default of R
         ``cobalt``: the scale is then the same before and after weighting
         and weights cannot improve the statistic by inflating the spread.
-    variance_divisor : {'effective', 'count', 'total'}, default 'effective'
+    variance_divisor : {'effective', 'count', 'total', 'frequency'}
         What a weighted sum of squares is divided by. ``'effective'``:
         ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``:
         ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as
         Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after
         scaling the weights to add up to the sample size, as Stata's
-        ``tebalance summarize``. The three agree for equal weights.
+        ``tebalance summarize`` after a weighting estimator (``teffects
+        ipw``). ``'frequency'``: ``sum(w) - 1`` with the weights as they are,
+        each the number of times a unit is used; Stata's ``tebalance
+        summarize`` after a matching estimator (``teffects nnmatch`` or
+        ``psmatch``). ``'effective'`` is the default. All agree for weights
+        of one.
 
         .. versionadded:: 1.62.0
 
