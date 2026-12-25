@@ -65,10 +65,18 @@ _PIECES: Dict[str, Tuple[float, ...]] = {
     "biweight": (0.0, 1.0),
     "triweight": (0.0, 1.0),
     "cosine": (0.0, 1.0),
+    "raised_cosine": (0.0, 0.5),
     "parzen": (0.0, 0.5, 1.0),
 }
 
-CONTINUOUS_KERNELS: Tuple[str, ...] = ("gaussian", *_PIECES)
+#: Stata's "cosine", for ``sp.npregress`` alone: the other functions follow
+#: R ``np``, which has no such kernel to compare with
+_STATA_KERNELS = ("raised_cosine",)
+
+CONTINUOUS_KERNELS: Tuple[str, ...] = (
+    "gaussian",
+    *(k for k in _PIECES if k not in _STATA_KERNELS),
+)
 
 #: other spellings (Stata's and R's names)
 _ALIASES = {
@@ -115,6 +123,8 @@ def _base_deriv(u: np.ndarray, name: str) -> np.ndarray:
         d = -(105.0 / 16.0) * u * (1.0 - u * u) ** 2
     elif name == "cosine":
         d = -(np.pi**2 / 8.0) * np.sin(0.5 * np.pi * u)
+    elif name == "raised_cosine":
+        d = -2.0 * np.pi * np.sin(2.0 * np.pi * u)
     else:  # parzen
         d = np.sign(u) * np.where(
             a <= 0.5, -16.0 * a + 24.0 * a * a, -8.0 * (1.0 - a) ** 2
@@ -332,10 +342,13 @@ def continuous_kernel(
     """The kernel called ``name`` (see ``CONTINUOUS_KERNELS``)."""
     pre = f"{function}: " if function else ""
     key = _ALIASES.get(str(name).lower(), str(name).lower())
-    if key not in CONTINUOUS_KERNELS:
+    known = CONTINUOUS_KERNELS
+    if function in ("", "sp.npregress", "npregress"):
+        known = (*CONTINUOUS_KERNELS, *_STATA_KERNELS)
+    if key not in known:
         raise MethodIncompatibility(
             f"{pre}unknown kernel {name!r}.",
-            recovery_hint="Use one of " + ", ".join(CONTINUOUS_KERNELS) + ".",
+            recovery_hint="Use one of " + ", ".join(known) + ".",
         )
     if order not in (2, 4, 6, 8):
         raise MethodIncompatibility(

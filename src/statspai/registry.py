@@ -17895,7 +17895,7 @@ def _build_registry() -> None:
                     False,
                     None,
                     "Override the standardizing standard deviation",
-                    enum=["pooled", "treated", "control", "all"],
+                    enum=["pooled", "treated", "control", "all", "weighted"],
                 ),
                 ParamSpec(
                     "threshold",

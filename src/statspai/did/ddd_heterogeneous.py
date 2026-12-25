@@ -120,7 +120,7 @@ def ddd_heterogeneous(
         Time period column (int-valued).
     cohort : str
         First-treatment period column. ``never_value`` (default 0)
-        marks never-treated units.
+        marks never-treated units; so does a missing or infinite value.
     subgroup : str
         Binary column: 1 = affected subgroup (where effect is expected),
         0 = unaffected / placebo subgroup (where effect should be zero
@@ -288,8 +288,9 @@ def ddd_heterogeneous(
             stacklevel=2,
         )
 
-    # A missing cohort is not a usable row either way (it is neither treated
-    # nor a control), so only the columns every cell reads are listed.
+    # A missing cohort means never treated; the other columns every cell reads
+    # have to be there.
+    df = _dc.never_treated_coded(df, cohort, never_value)
     df = _dc.drop_unusable_rows(
         df,
         columns=[y, unit, time, subgroup, *covars],

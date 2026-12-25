@@ -43,6 +43,12 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from ._gam_criterion import (
+    dispersion,
+    gamma_profile,
+    mean_in_range,
+    observed_weight_ratio,
+)
 from ._gam_terms import (
     make_random_effect,
     make_tensor,
@@ -766,7 +772,9 @@ def gam(
     method : {"reml", "gcv"}, default "reml"
         How the smoothing parameters are chosen. ``"reml"`` maximises the
         restricted marginal likelihood of the model read as a mixed model
-        (a Laplace approximation outside the Gaussian case). ``"gcv"``
+        (a Laplace approximation outside the Gaussian case, with the
+        observed information and, for a free scale, the dispersion
+        estimated jointly, as in ``mgcv``). ``"gcv"``
         minimises generalized cross-validation, or the unbiased risk
         estimator when the scale is known (binomial, Poisson); it is R
         ``mgcv``'s default (``method = "GCV.Cp"``). The prediction-error
@@ -797,6 +805,8 @@ def gam(
         Iterations of penalised IRLS for non-Gaussian families.
     tol : float, default 1e-9
         Convergence tolerance on the relative change of the deviance.
+        The iterations also go on until the linear predictor has settled
+        to eight digits.
     alpha : float, default 0.05
         One minus the level of the bands of ``predict`` and ``partial``.
 
@@ -1058,6 +1068,7 @@ def gam(
     owner = [i for i, sm in enumerate(smooths) for _ in sm.roots]
     J = len(pens)
     known_scale = fam_key in _KNOWN_SCALE
+    bounded_mean = fam_key == "binomial"
     ones = np.ones(n)
     how = str(method).lower().replace("gcv.cp", "gcv").replace("ubre", "gcv")
     if how not in ("reml", "gcv"):
@@ -1126,24 +1137,48 @@ def gam(
         else:
             mu = fam.initialize_mu(y)
             eta = lnk.link(mu)
-            beta = np.zeros(p)
+            # a fit with every mean equal, to step back towards while the
+            # first iterations leave the range of the mean
+            level = float(np.clip(np.mean(y), np.min(mu), np.max(mu)))
+            flat = lnk.link(np.full(n, level))
+            beta = np.linalg.lstsq(M, flat, rcond=None)[0]
+            pen_old = np.inf
             dev_old = np.inf
             ok = False
             for _ in range(maxiter):
                 gp = lnk.deriv(mu)
                 sw = 1.0 / np.sqrt(fam.variance(mu) * gp**2)
                 z = eta + (y - mu) * gp
+                beta_old = beta
                 beta = np.linalg.lstsq(
                     np.vstack([E, M * sw[:, None]]),
                     np.concatenate([pad, sw * z]),
                     rcond=None,
                 )[0]
-                eta = M @ beta
-                mu = lnk.inverse(eta)
-                dev = float(fam.deviance(y, mu, ones))
+                eta_old = eta
+                for _half in range(40):
+                    eta = M @ beta
+                    if mean_in_range(eta, fam_key, lnk):
+                        mu = lnk.inverse(eta)
+                        dev = float(fam.deviance(y, mu, ones))
+                        pen_dev = dev + float(np.sum((E @ beta) ** 2))
+                        if pen_dev <= pen_old + 1e-7 * (abs(pen_old) + 0.1):
+                            break
+                    beta = 0.5 * (beta + beta_old)
+                else:
+                    mu = lnk.inverse(eta)
+                    dev = float(fam.deviance(y, mu, ones))
+                    pen_dev = dev + float(np.sum((E @ beta) ** 2))
+                pen_old = pen_dev
                 if abs(dev - dev_old) <= tol * (abs(dev) + 0.1):
+                    # The deviance is flat at the solution, so it settles
+                    # while the coefficients still move when the link is not
+                    # canonical and the steps shrink only linearly. Go on
+                    # until the linear predictor has settled as well.
                     ok = True
-                    break
+                    moved = float(np.max(np.abs(eta - eta_old)))
+                    if moved <= 1e-8 * (1.0 + float(np.max(np.abs(eta)))):
+                        break
                 dev_old = dev
             gp = lnk.deriv(mu)
             sw = 1.0 / np.sqrt(fam.variance(mu) * gp**2)
@@ -1162,17 +1197,29 @@ def gam(
             phi = 1.0
         else:
             gcv = n * dev / (n - gamma * edf) ** 2
-            pearson = float(np.sum((y - mu) ** 2 / fam.variance(mu)))
-            phi = pearson / (n - edf)
+            phi = dispersion(y, mu, fam, resid_df=float(n - edf), bounded=bounded_mean)
         # minus the restricted log likelihood, up to terms free of lambda:
         #   D_p / (2 phi) + log|X'WX + S| / 2 - log|S|_+ / 2
         # with D_p the deviance plus the penalty b'Sb, and phi profiled out
         # when it is unknown, which turns the first term into
-        # (n - M0) log(D_p) / 2 (M0 = dimension left unpenalised).
+        # (n - M0) log(D_p) / 2 (M0 = dimension left unpenalised). For the
+        # gamma family phi has no closed form. W is the observed information
+        # weight, which differs from the Fisher weight of the iterations
+        # when the link is not canonical.
         d_pen = dev + float(np.sum((E @ beta) ** 2))
+        if how == "reml" and not gaussian_identity:
+            ratio = observed_weight_ratio(y, mu, fam, lnk, bounded=bounded_mean)
+            if float(np.max(np.abs(ratio - 1.0))) > 1e-8:
+                H = (M * sw[:, None]) @ Rinv
+                sign, extra = np.linalg.slogdet(
+                    np.eye(p) + H.T @ ((ratio - 1.0)[:, None] * H)
+                )
+                logdet = logdet + float(extra) if sign > 0 else np.inf
         log_pen = log_penalty_det(lams)
         if known_scale:
             reml = 0.5 * d_pen + 0.5 * logdet - 0.5 * log_pen
+        elif fam_key == "gamma":
+            reml = gamma_profile(d_pen, n, null_dim) + 0.5 * logdet - 0.5 * log_pen
         else:
             reml = 0.5 * (n - null_dim) * np.log(d_pen) + 0.5 * logdet - 0.5 * log_pen
         score = reml if how == "reml" else gcv

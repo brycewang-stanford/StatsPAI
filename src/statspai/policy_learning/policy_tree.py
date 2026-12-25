@@ -29,6 +29,7 @@ from .._export_path import checks_export_path
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._exact_tree import (
@@ -169,7 +170,7 @@ class PolicyTreeResult(dict, ResultProtocolMixin):
                 f"  Shares assigned    : {shares}\n"
                 f"  V(learned policy)  : {self.value_policy:+.4f}"
                 f"  (SE {self.value_policy_se:.4f}, "
-                f"95% CI [{lo:+.4f}, {hi:+.4f}])\n"
+                f"{level_label(self.get('alpha'))} CI [{lo:+.4f}, {hi:+.4f}])\n"
                 f"  Gain vs best uniform ({self['best_uniform_action']!r}) : "
                 f"{self.value_gain:+.4f} (SE {self.value_gain_se:.4f})\n"
                 + self._ties_line()
@@ -187,7 +188,7 @@ class PolicyTreeResult(dict, ResultProtocolMixin):
             f"  V(treat none)      : {self.value_treat_none:+.4f}\n"
             f"  V(learned policy)  : {self.value_policy:+.4f}"
             f"  (SE {self.value_policy_se:.4f}, "
-            f"95% CI [{lo:+.4f}, {hi:+.4f}])\n"
+            f"{level_label(self.get('alpha'))} CI [{lo:+.4f}, {hi:+.4f}])\n"
             f"  Value gain vs best uniform : {self.value_gain:+.4f}\n"
             + self._ties_line()
             + "\nLearned policy:\n"
@@ -353,6 +354,7 @@ class PolicyTreeResult(dict, ResultProtocolMixin):
         """Render a publication-style summary table (LaTeX)."""
         cap = caption or "Policy Learning Results (Athey-Wager 2021)"
         lo, hi = self.value_policy_ci
+        level = level_label(self.get("alpha")).replace("%", "\\%")
         return (
             "\\begin{table}[htbp]\n"
             "\\centering\n"
@@ -366,7 +368,7 @@ class PolicyTreeResult(dict, ResultProtocolMixin):
             f"V(treat none) & {self.value_treat_none:+.4f} \\\\\n"
             f"V(learned policy) & {self.value_policy:+.4f} "
             f"({self.value_policy_se:.4f}) \\\\\n"
-            f"\\hspace{{1em}}95\\% CI & "
+            f"\\hspace{{1em}}{level} CI & "
             f"[{lo:+.4f}, {hi:+.4f}] \\\\\n"
             f"Value gain & {self.value_gain:+.4f} \\\\\n"
             f"Fraction treated & {self.fraction_treated:.3f} \\\\\n"
@@ -1012,6 +1014,7 @@ class PolicyTree:
                 min_leaf_size=self.min_leaf_size,
                 names=self.policy_covariates,
             )
+        res["alpha"] = float(self.alpha)  # level of value_policy_ci
         _set_diagnostics(res, ties)
         return res
 
@@ -1127,6 +1130,7 @@ class PolicyTree:
             value_gain_in_sample=in_sample["value_gain"],
             **extra,
         )
+        res["alpha"] = float(self.alpha)  # level of value_policy_ci
         _set_diagnostics(res, ties)
         return res
 

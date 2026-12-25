@@ -41,7 +41,8 @@ _OPTIONS = """
         Name of an exogenous treatment (Stata ``extreat()``).
     interact : bool, default True
         Give every treatment level its own coefficients, as Stata does;
-        ``False`` adds only an intercept shift (``nointeract``).
+        ``False`` adds only an intercept shift (``nointeract``; for the
+        cutpoints of :func:`statspai.eoprobit` see ``cuts_interact``).
     povariance, pocorrelation : bool, default False
         Let the outcome's error variance, and its correlations with the
         other errors, differ between treatment levels.
@@ -291,6 +292,7 @@ def eoprobit(
     maxiter: int = 100,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    cuts_interact: Optional[bool] = None,
 ) -> ERMResult:
     """
     Ordered probit regression with endogenous covariates, sample selection
@@ -301,11 +303,17 @@ def eoprobit(
     formula : str
         Outcome equation, ``"y ~ x1 + x2"``; the categories of ``y`` are
         ordered by value. There is no intercept: the cutpoints take its
-        place, with a set per treatment level when ``interact=True``.
+        place, with a set per treatment level (see ``cuts_interact``).
     data : pd.DataFrame
         Rows with a missing value in a variable used are dropped, except
         that the outcome may be missing where the selection indicator is 0.
     {OPTIONS}
+    cuts_interact : bool, optional
+        Give every treatment level its own cutpoints. ``None``, the default,
+        does what ``interact`` says, so that ``interact=False`` is Stata's
+        ``nointeract nocutsinteract``. Stata treats the two separately:
+        ``nointeract`` alone is ``interact=False, cuts_interact=True`` and
+        ``nocutsinteract`` alone is ``cuts_interact=False``.
 
     Returns
     -------
@@ -357,6 +365,7 @@ def eoprobit(
         maxiter,
         tol,
         alpha,
+        cuts_interact,
     )
 
 

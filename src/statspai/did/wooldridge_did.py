@@ -61,6 +61,7 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import fe_dof_not_nested as _fe_dof_not_nested
+from ._core import never_treated_coded as _never_treated_coded
 from ._core import scaled_pinv as _scaled_pinv
 from ._core import varying_columns as _varying_columns
 from ._crit import check_crit_dist, conventions, crit_spec, resolve_crit_dist
@@ -523,7 +524,7 @@ def wooldridge_did(
         cohort=first_treat,
         function="wooldridge_did",
     )
-    df = data.copy()
+    df = _never_treated_coded(data, first_treat).copy()
 
     # ── Normalise first_treat ────────────────────────────────────────
     ft = df[first_treat].copy()
@@ -3394,7 +3395,7 @@ def twfe_decomposition(
             message=f"twfe_decomposition: columns not found in data: {missing}",
             extra_diagnostics={"missing": missing},
         )
-    df = data[[y, group, time, first_treat]].copy()
+    df = _never_treated_coded(data, first_treat)[[y, group, time, first_treat]].copy()
     df["_ft"] = df[first_treat].replace(0, np.nan)
     df = df.dropna(subset=[y, group, time]).reset_index(drop=True)
 

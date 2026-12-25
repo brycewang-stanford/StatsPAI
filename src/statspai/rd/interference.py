@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as _stats
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _interference_lp as _lp
@@ -362,6 +363,25 @@ def rd_interference(
     >>> list(fit.estimates.index)
     ['ov_direct', 'ov_indirect', 'direct', 'spillover']
     """
+    if exposure is not None:
+        require_choice(
+            exposure,
+            ("one.treated", "sum.treated", "frac.treated", "majority"),
+            argument="exposure",
+            function="rd_interference",
+        )
+    require_choice(
+        estimator,
+        ("conventional", "robust"),
+        argument="estimator",
+        function="rd_interference",
+    )
+    require_choice(
+        bc_covariance,
+        ("exact", "rddinterf"),
+        argument="bc_covariance",
+        function="rd_interference",
+    )
     if neighbors is not None:
         return _network_fit(
             data,

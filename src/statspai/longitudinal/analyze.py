@@ -25,6 +25,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import normal_crit
 from .regime import Regime
 from .regime import regime as _regime
 
@@ -56,6 +57,8 @@ class LongitudinalResult(ResultProtocolMixin):
         Weight quantiles, positivity flags, etc.
     underlying_result : Any
         Raw result object from the underlying estimator.
+    alpha : float
+        ``ci`` has level ``1 - alpha``.
 
     Examples
     --------
@@ -92,6 +95,7 @@ class LongitudinalResult(ResultProtocolMixin):
     n_periods: int
     diagnostics: dict = field(default_factory=dict)
     underlying_result: Any = None
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
@@ -101,7 +105,7 @@ class LongitudinalResult(ResultProtocolMixin):
             f"  Regime         : {self.regime_name}",
             f"  E[Y(regime)]   = {self.estimate:+.4f}",
             f"  SE             = {self.se:.4f}",
-            f"  95% CI         = [{lo:+.4f}, {hi:+.4f}]",
+            f"  {100 * (1 - self.alpha):g}% CI         = [{lo:+.4f}, {hi:+.4f}]",
             f"  n (subjects)   = {self.n}",
             f"  n_periods      = {self.n_periods}",
         ]
@@ -316,7 +320,7 @@ def _run_msm(
     se = float(getattr(res, "se", np.nan))
     ci = getattr(res, "ci", None)
     if ci is None or any(x is None for x in ci):
-        z = 1.96
+        z = normal_crit(alpha)
         ci = (est - z * se, est + z * se)
     import warnings
 
@@ -356,6 +360,7 @@ def _run_msm(
         n_periods=n_periods,
         diagnostics=diag,
         underlying_result=res,
+        alpha=alpha,
     )
 
 
@@ -423,13 +428,16 @@ def _run_gformula(
         bootstrap=200,
         seed=seed,
     )
+    # Percentile limits of the 200 replicates, at the level asked for.
+    draws = np.asarray(res.bootstrap_draws, dtype=float)
+    lo, hi = np.quantile(draws, [alpha / 2, 1 - alpha / 2])
 
     return LongitudinalResult(
         method="g-formula",
         regime_name=regime.name,
         estimate=float(res.value),
         se=float(res.se),
-        ci=(float(res.ci[0]), float(res.ci[1])),
+        ci=(float(lo), float(hi)),
         n=n,
         n_periods=n_periods,
         diagnostics={
@@ -438,6 +446,7 @@ def _run_gformula(
             "reproducible": seed is not None,
         },
         underlying_result=res,
+        alpha=alpha,
     )
 
 
@@ -606,7 +615,7 @@ def _run_ipw(
     estimate = float(np.sum(wm * y[mask]) / wm.sum())
     se = float(np.sqrt(np.sum(wm**2 * (y[mask] - estimate) ** 2)) / wm.sum())
 
-    z = 1.96
+    z = normal_crit(alpha)
     ci = (estimate - z * se, estimate + z * se)
     diag = {
         "weight_mean": float(np.mean(w)),
@@ -624,6 +633,7 @@ def _run_ipw(
         n_periods=n_periods,
         diagnostics=diag,
         underlying_result=None,
+        alpha=alpha,
     )
 
 
@@ -731,6 +741,7 @@ def contrast(
         **kwargs,
     )
     delta = a.estimate - b.estimate
+    z = normal_crit(a.alpha)
     if "msm" in (a.method, b.method):
         from ..exceptions import MethodIncompatibility
 
@@ -765,7 +776,7 @@ def contrast(
         "regime_b": b.regime_name,
         "contrast": float(delta),
         "se": se,
-        "ci": (delta - 1.96 * se, delta + 1.96 * se),
+        "ci": (delta - z * se, delta + z * se),
         "seed": kwargs["seed"],
         "a_result": a,
         "b_result": b,

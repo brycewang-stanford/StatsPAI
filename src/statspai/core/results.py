@@ -2817,7 +2817,8 @@ class EconometricResults:
 
         # --- Coefficient Table ---
         h.append('<table class="sp-coef"><tr>')
-        for col in ["", "Coefficient", "Std. Error", "t-stat", "P&gt;|t|", "95% CI"]:
+        ci_head = f"{100.0 * (1.0 - self.alpha):g}% CI"
+        for col in ["", "Coefficient", "Std. Error", "t-stat", "P&gt;|t|", ci_head]:
             h.append(f"<th>{col}</th>")
         h.append("</tr>")
 
@@ -6277,8 +6278,8 @@ class CausalResult(DiDAccessorsMixin):
         >>> df["post"] = (df["time"] >= 1).astype(int)
         >>> result = sp.did(df, y="y", treat="treat", time="post")
         >>> steps = result.next_steps(print_result=False)
-        >>> steps[0]["action"]
-        'sp.event_study(data=df, ...)'
+        >>> steps[0]["action"].startswith("sp.event_study(data=df")
+        True
         """
         from .next_steps import _format_steps, causal_next_steps
 

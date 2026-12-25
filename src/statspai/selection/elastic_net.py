@@ -167,10 +167,12 @@ class _Path:
             # glmnet scales a Gaussian outcome to unit variance (divisor n)
             # and states lambda on the original scale. The lasso term is
             # equivariant to that, the ridge term is not: in original units
-            # the ridge part of the penalty is lambda / sd(y).
+            # the ridge part of the penalty is lambda / sd(y). Without an
+            # intercept the outcome is not centred, and the scale is its
+            # root mean square.
             self.ym = float(y.mean()) if intercept else 0.0
-            self.ys = float(np.sqrt(np.mean((y - y.mean()) ** 2)))
-            if self.ys <= 0:
+            self.ys = float(np.sqrt(np.mean((y - self.ym) ** 2)))
+            if float(np.sqrt(np.mean((y - y.mean()) ** 2))) <= 0:
                 raise DataInsufficient(
                     "glmnet: the outcome is constant.",
                     recovery_hint="There is nothing to fit.",
@@ -690,7 +692,9 @@ def glmnet(
     * A Gaussian outcome is scaled to unit variance before the penalty is
       applied and ``lambda`` is reported on the original scale. The lasso
       part does not notice; the ridge part does, so in original units the
-      ridge term is ``lambda / sd(y) * (1 - alpha) / 2 * b^2``. This is why
+      ridge term is ``lambda / sd(y) * (1 - alpha) / 2 * b^2`` (with
+      ``intercept=False`` the outcome is not centred and ``sd(y)`` is its
+      root mean square). This is why
       ``glmnet(alpha = 0)`` is not the textbook ridge at the same
       ``lambda``.
     * scikit-learn's ``ElasticNet(alpha=a, l1_ratio=r)`` minimises

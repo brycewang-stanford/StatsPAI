@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._units import column_sizes, unscale_matrix
 
@@ -231,6 +232,7 @@ def netlm(
     >>> res.method
     'netlm'
     """
+    require_choice(method, ("dsp", "y"), argument="method", function="netlm")
     Y = _to_matrix(y)
     n = Y.shape[0]
     if directed is None:

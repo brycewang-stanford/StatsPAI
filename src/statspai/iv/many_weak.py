@@ -49,6 +49,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label, normal_crit
 
 
 @dataclass
@@ -60,6 +61,8 @@ class ManyWeakIVResult(ResultProtocolMixin):
     n_obs: int
     n_instruments: int
     detail: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:  # pragma: no cover
         lo, hi = self.ci
@@ -70,7 +73,7 @@ class ManyWeakIVResult(ResultProtocolMixin):
             f"  K (instruments) : {self.n_instruments}\n"
             f"  estimate        : {self.estimate:+.4f}\n"
             f"  SE              : {self.se:.4f}\n"
-            f"  95% CI          : [{lo:.4f}, {hi:.4f}]"
+            f"  {level_label(self.alpha)} CI          : [{lo:.4f}, {hi:.4f}]"
         )
 
     def __repr__(self) -> str:  # pragma: no cover
@@ -134,6 +137,7 @@ def jive(
         ci=ci,
         n_obs=n,
         n_instruments=int(len(instruments)),
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -306,11 +310,12 @@ def many_weak_ar(
     _result = ManyWeakIVResult(
         estimator="Anderson-Rubin confidence set",
         estimate=point,
-        se=(hi - lo) / (2 * 1.96) if finite else float("nan"),
+        se=(hi - lo) / (2 * normal_crit(alpha)) if finite else float("nan"),
         ci=(lo, hi),
         n_obs=n,
         n_instruments=K,
         detail=detail,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

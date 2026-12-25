@@ -27,6 +27,8 @@ from typing import Any, Dict, Optional, Sequence
 import numpy as np
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
+from ..core._critical import Z95
 from ..exceptions import MethodIncompatibility, StatsPAIError
 
 __all__ = ["SensitivityDashboard", "unified_sensitivity"]
@@ -244,7 +246,7 @@ def _extract_estimate(
         except Exception:
             pass
     if ci is None and estimate is not None and se is not None:
-        ci = (estimate - 1.96 * se, estimate + 1.96 * se)
+        ci = (estimate - Z95 * se, estimate + Z95 * se)
     return estimate, se, ci
 
 
@@ -454,6 +456,13 @@ def unified_sensitivity(
     >>> math.isnan(sp.unified_sensitivity(diff).e_value_point)
     True
     """
+    measure = "auto" if str(measure).lower() == "auto" else str(measure).upper()
+    require_choice(
+        measure,
+        ("auto", "RR", "OR", "HR", "OLS", "SMD"),
+        argument="measure",
+        function="unified_sensitivity",
+    )
     from ..diagnostics.evalue import evalue as _evalue_fn
 
     # `treat` already names the treatment column for the Sensemakr

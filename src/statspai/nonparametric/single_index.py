@@ -535,6 +535,23 @@ def _search(
         )
         if best is None or r.fun < best.fun:
             best = r
+    if e.kern.support is not None:
+        # The slope of the criterion jumps wherever a pair of observations
+        # enters the support of the kernel, and a gradient search can stop at
+        # such a kink. A simplex search goes on from there.
+        for _ in range(20):
+            r = minimize(
+                lambda p: f(p)[0],
+                best.x,
+                method="Nelder-Mead",
+                options={"xatol": 1e-10, "fatol": 1e-15, "maxiter": 4000},
+            )
+            gain = best.fun - r.fun
+            if gain > 0:
+                r.success = best.success or bool(r.success)
+                best = r
+            if gain <= 1e-13 * max(abs(best.fun), 1e-8):
+                break
     grad = f(best.x)[1]
     ok = bool(best.success) or float(np.abs(grad).max()) < 1e-5 * max(
         abs(best.fun), 1e-8

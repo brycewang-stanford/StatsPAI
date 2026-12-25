@@ -61,6 +61,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._core import never_treated_coded
 
 __all__ = [
     "DistributionalDiDResult",
@@ -539,7 +540,8 @@ def functional_form_test(
     y : str
         Outcome column.
     g : str
-        First-treatment period; ``0`` marks never-treated units.
+        First-treatment period; ``0``, a missing or an infinite value marks
+        never-treated units.
     t : str
         Time period column.
     i : str
@@ -624,7 +626,7 @@ def functional_form_test(
         extra_diagnostics={"context": context},
     )
 
-    df = data.copy()
+    df = never_treated_coded(data, g).copy()
     yv = np.asarray(df[y], dtype=float)
     if not np.all(np.isfinite(yv)):
         raise MethodIncompatibility(
@@ -913,7 +915,8 @@ def distributional_did(
     y : str
         Outcome column.
     g : str
-        First-treatment period; ``0`` marks never-treated units.
+        First-treatment period; ``0``, a missing or an infinite value marks
+        never-treated units.
     t : str
         Time period column.
     i : str
@@ -966,7 +969,7 @@ def distributional_did(
         extra_diagnostics={"context": context},
     )
 
-    df = data.copy()
+    df = never_treated_coded(data, g).copy()
     yv = np.asarray(df[y], dtype=float)
     if not np.all(np.isfinite(yv)):
         raise MethodIncompatibility(

@@ -52,6 +52,7 @@ from scipy import stats as _stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 
@@ -91,12 +92,14 @@ class MCGFormulaResult(ResultProtocolMixin):
     strategies: Optional[dict] = None
     trajectories: Optional[pd.DataFrame] = None
     method: str = "MC-parametric-g-formula"
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         s = (
             "Monte-Carlo parametric g-formula\n"
             f"  E[Y(g)]                      : {self.value:.4f}"
-            f"  (SE {self.se:.4f}, 95% CI "
+            f"  (SE {self.se:.4f}, {level_label(self.alpha)} CI "
             f"[{self.ci[0]:.4f}, {self.ci[1]:.4f}])\n"
             f"  n_simulations per arm        : {self.n_simulations}"
         )
@@ -105,7 +108,7 @@ class MCGFormulaResult(ResultProtocolMixin):
             s += (
                 "\n  Contrast (treat vs. control) : "
                 f"{self.contrast_value:.4f}"
-                f"  (SE {self.contrast_se:.4f}, 95% CI "
+                f"  (SE {self.contrast_se:.4f}, {level_label(self.alpha)} CI "
                 f"[{self.contrast_ci[0]:.4f}, {self.contrast_ci[1]:.4f}])"
             )
         return s
@@ -632,6 +635,7 @@ def gformula_mc(
             ),
         },
         trajectories=traj_t if return_trajectories else None,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

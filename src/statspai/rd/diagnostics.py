@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 
 # ======================================================================
@@ -277,6 +278,18 @@ def rdbalance(
     >>> bool((bal["pvalue"] > 0.01).all())    # no covariate jump at the 1% level
     True
     """
+    require_choice(
+        kernel,
+        ("triangular", "epanechnikov", "uniform"),
+        argument="kernel",
+        function="rdbalance",
+    )
+    require_choice(
+        str(vce).lower(),
+        ("nn", "hc0", "hc1", "hc2", "hc3", "cr1", "cr2", "cr3"),
+        argument="vce",
+        function="rdbalance",
+    )
     from .rdrobust import rdrobust
 
     if covs is None:
@@ -407,6 +420,9 @@ def rdplacebo(
     >>> int((pl[~pl["is_true_cutoff"]]["pvalue"] < 0.05).sum())
     0
     """
+    require_choice(
+        side, ("both", "left", "right"), argument="side", function="rdplacebo"
+    )
     from .rdrobust import rdrobust
 
     X = data[x].values.astype(float)

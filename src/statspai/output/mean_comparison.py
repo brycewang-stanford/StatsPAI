@@ -22,6 +22,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._export_path import checks_export_path
+from .._input_validation import require_choice
 from .._result_serialize import attach_result_protocol
 from ..exceptions import MethodIncompatibility
 from ._format import AUTO
@@ -599,6 +600,9 @@ def mean_comparison(
     >>> bool("p-value" in result.to_dataframe().columns)
     True
     """
+    require_choice(
+        test, ("ttest", "ranksum", "chi2"), argument="test", function="mean_comparison"
+    )
     fmt = resolve_digits(fmt, digits, default=AUTO)
     if group_labels is None:
         group_labels = ("Control", "Treated")

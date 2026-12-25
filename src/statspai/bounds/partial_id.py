@@ -42,7 +42,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
@@ -1531,6 +1531,12 @@ def breakdown_frontier(
 
     [@diegert2022assessing]
     """
+    require_choice(
+        hypothesis,
+        ("sign", "greater", "less"),
+        argument="hypothesis",
+        function="breakdown_frontier",
+    )
     if data is not None:
         return _breakdown_frontier_dmp(
             estimate=estimate,

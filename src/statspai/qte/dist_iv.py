@@ -40,6 +40,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from ._core import (
     complier_cdfs,
@@ -103,6 +104,8 @@ class DistIVResult(ResultProtocolMixin):
     model_info: dict = field(default_factory=dict)
     #: ``method='aai'``: every coefficient, one row per (quantile, term).
     coefficients: Optional[pd.DataFrame] = None
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         rows = [
@@ -112,7 +115,7 @@ class DistIVResult(ResultProtocolMixin):
             f"  Complier share: {self.complier_share:.4f}",
             f"  SE method     : {self.se_method}",
             "",
-            "  Quantile  LATE       SE        95% CI",
+            f"  Quantile  LATE       SE        {level_label(self.alpha)} CI",
             "  " + "-" * 50,
         ]
         for q, l, s, lo, hi in zip(
@@ -535,6 +538,7 @@ def dist_iv(
             "convention": convention,
             "n_trimmed": n_trimmed,
         },
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -662,4 +666,5 @@ def _dist_iv_aai(
             "n_negative_weights": int((out["weights"] < 0).sum()),
         },
         coefficients=table,
+        alpha=float(alpha),
     )

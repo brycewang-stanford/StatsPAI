@@ -20,6 +20,7 @@ from scipy import stats
 from scipy.special import xlogy
 
 from .._dict_result import DictResult
+from .._input_validation import require_choice
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._common import as_returns, check_alpha, portfolio_returns
 from .var import (
@@ -454,6 +455,13 @@ def rolling_var(
     >>> bool(np.isclose(res.var, np.sort(r[-250:])[2]))
     True
     """
+    if isinstance(init, str):  # a number is the starting variance itself
+        require_choice(
+            init, ("window", "full"), argument="init", function="rolling_var"
+        )
+    require_choice(
+        fit_method, ("ml", "lmom"), argument="fit_method", function="rolling_var"
+    )
     a = check_alpha(alpha, "rolling_var", tail=True)
     if not isinstance(method, str) or method not in _ROLLING:
         raise MethodIncompatibility(

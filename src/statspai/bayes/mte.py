@@ -89,6 +89,7 @@ from ._base import (
     _az_hdi_compat,
     _require_pymc,
     _sample_model,
+    _validate_rope,
     _warn_convergence,
 )
 
@@ -764,6 +765,12 @@ def bayes_mte(
     ate_sd = float(ate_samples.std(ddof=1))
     ate_hdi = _az_hdi_compat(ate_samples, hdi_prob=hdi_prob)
     prob_pos_ate = float(np.mean(ate_samples > 0))
+    rope = _validate_rope(rope)
+    prob_rope = (
+        None
+        if rope is None
+        else float(np.mean((ate_samples > rope[0]) & (ate_samples < rope[1])))
+    )
 
     # R-hat / ESS on the average-MTE derived quantity — not perfect
     # but honest: we take the rhat/ess of the driving coefficients
@@ -855,6 +862,7 @@ def bayes_mte(
         hdi_lower=float(ate_hdi[0]),
         hdi_upper=float(ate_hdi[1]),
         prob_positive=prob_pos_ate,
+        prob_rope=prob_rope,
         rhat=rhat,
         ess=ess,
         n_obs=n,

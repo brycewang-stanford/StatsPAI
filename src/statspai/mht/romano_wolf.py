@@ -649,7 +649,8 @@ def romano_wolf(
     seed : int, optional
         Random seed for reproducibility (uses ``np.random.default_rng``).
     alpha : float, default 0.05
-        Nominal significance level (used only for display).
+        Not used: the function returns adjusted p-values, to compare with any
+        level.
     plus_one : bool, default False
         Count the observed statistic as one more draw: the adjusted p-value
         is ``(c + 1) / (B + 1)`` instead of the share ``c / B`` of the draws,

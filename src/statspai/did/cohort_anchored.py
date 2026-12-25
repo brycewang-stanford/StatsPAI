@@ -41,6 +41,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
+from ._core import never_treated_coded
 
 
 @records_call("cohort_anchored_event_study")
@@ -71,7 +72,8 @@ def cohort_anchored_event_study(
         Long-format panel.
     y : str
     treat : str
-        First-treatment-period column (0 = never-treated).
+        First-treatment-period column (0, missing or infinite = never
+        treated).
     time : str
     id : str
     leads, lags : int
@@ -117,7 +119,7 @@ def cohort_anchored_event_study(
     keep_cols = list(
         dict.fromkeys([y, treat, time, id] + ([cluster] if cluster else []))
     )
-    df = data[keep_cols].dropna().reset_index(drop=True)
+    df = never_treated_coded(data, treat)[keep_cols].dropna().reset_index(drop=True)
     cluster_col = cluster or id
     if int(n_boot) != n_boot or n_boot < 2:
         raise MethodIncompatibility(

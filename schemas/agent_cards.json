@@ -1390,8 +1390,8 @@
       "Cross-language parity (bit-exact) vs sampleSelection::heckit [R version 4.5.2 (2025-10-31), sampleSelection 1.2.14]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 43_heckman -- tests/r_parity/43_heckman.py",
       "tests/reference_parity/test_heckman_se_parity.py",
       "tests/reference_parity/test_ldv_design_stata_parity.py",
-      "tests/reference_parity/test_qiu_jiaping_methods_stata.py",
-      "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
+      "tests/reference_parity/test_qiu_jiaping_methods_stata.py"
     ],
     "validation_status": "certified"
   },
@@ -1566,6 +1566,7 @@
     "typical_n_min": 200,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata heckprobit (oim, vce(robust), vce(cluster), [pw=], [pw=] with vce(cluster)); R sampleSelection::selection(method = 'ml') with a binary outcome, Newton-Raphson and BHHH [R version 4.5.2 (2025-10-31), Stata 18, sampleSelection 1.2.14]; tolerance against Stata: coefficients and standard errors 1e-9 relative (observed 4e-11); against sampleSelection's Newton-Raphson fit 1e-8 (observed 2e-9); log likelihood 1e-12 -- tests/reference_parity/test_regcmd_stata_r_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "API/unit contract evidence: tests/test_ldv_margins_stata.py"
     ],
     "validation_status": "certified"
@@ -1924,6 +1925,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata intreg (oim, vce(robust), vce(cluster), [pw=], [pw=] with vce(cluster)); R survival::survreg(Surv(type = 'interval2'), dist = 'gaussian') with its observed-information covariance [R version 4.5.2 (2025-10-31), Stata 18, survival 3.8.3]; tolerance coefficients and standard errors 1e-9 relative (observed 5e-11); log likelihood 1e-12 -- tests/reference_parity/test_regcmd_stata_r_parity.py",
       "tests/reference_parity/test_estimator_options_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_parts_m1_counts_parity.py",
       "API/unit contract evidence: tests/test_intreg_stata.py"
     ],
@@ -2325,6 +2327,7 @@
     "typical_n_min": 200,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP official `ivprobit` (ML and Newey two-step) [Stata 18 MP]; tolerance Every block at 1e-6. Observed: Newey two-step coefficients and standard errors 3e-10 to 2e-8 with one and with two endogenous regressors; maximum likelihood coefficients 9e-9 or better, standard errors 4e-8 or better under vce(oim), vce(robust) and vce(cluster), log-likelihood to 1e-8; the Wald test of exogeneity and the model Wald chi2 at the same level. The do-file tightens Stata's ml stopping rule (nrtolerance 1e-13): at Stata's default the ML blocks differ by up to 3e-6, which is the stopping rule and not the likelihood. -- tests/reference_parity/test_ivprobit_ivtobit_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_ldv_parity.py"
     ],
     "validation_status": "certified"
@@ -2503,6 +2506,7 @@
     "typical_n_min": 200,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP official `ivtobit` (ML and Newey two-step) [Stata 18 MP]; tolerance Every block at 1e-6. Observed: Newey two-step 4e-13 to 1e-11 (left-censored, two-limit, two endogenous regressors); maximum likelihood coefficients 8e-14 or better and standard errors 8e-8 or better under vce(oim), vce(robust) and vce(cluster), log-likelihood to 1e-8; both Wald statistics at the same level. Stata's ml stopping rule is tightened in the do-file (see ivprobit). -- tests/reference_parity/test_ivprobit_ivtobit_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_ldv_parity.py"
     ],
     "validation_status": "certified"
@@ -2874,7 +2878,8 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs Stata 18 MP official `etpoisson` and `margins` [Stata 18 MP]; tolerance Every block at 1e-6; observed 3e-15 on coefficients, 8e-11 on standard errors, with 24 and 64 Gauss-Hermite points, under vce(oim), vce(robust) and vce(cluster). Log-likelihood to 1e-8, the Wald test of independent equations at 1e-6. The ATE on the count scale and the two potential-outcome means agree with `margins r.d` and `margins d` to 1e-9, the delta-method standard error of the ATE to 1e-6. -- tests/reference_parity/test_etpoisson_stata_parity.py"
+      "Cross-language parity (bit-exact) vs Stata 18 MP official `etpoisson` and `margins` [Stata 18 MP]; tolerance Every block at 1e-6; observed 3e-15 on coefficients, 8e-11 on standard errors, with 24 and 64 Gauss-Hermite points, under vce(oim), vce(robust) and vce(cluster). Log-likelihood to 1e-8, the Wald test of independent equations at 1e-6. The ATE on the count scale and the two potential-outcome means agree with `margins r.d` and `margins d` to 1e-9, the delta-method standard error of the ATE to 1e-6. -- tests/reference_parity/test_etpoisson_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -3749,6 +3754,7 @@
     "typical_n_min": 300,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 xtnbreg, fe / re (Hausman-Hall-Griliches); pglm::pglm(family = negbin, model = 'within' / 'random') [R version 4.5.2 (2025-10-31), Stata 18 MP, pglm 0.2.4]; tolerance coefficients / SEs rtol 1e-7 (observed <= 2.7e-8: Stata fe's score at its own estimate is 3e-7, pglm's gradtol), log-likelihood rtol 1e-12 -- tests/reference_parity/test_panel_xtnbreg_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "API/unit contract evidence: tests/test_count_panel_nbreg.py"
     ],
     "validation_status": "certified"
@@ -10061,6 +10067,7 @@
       "class": "DIDForestResult",
       "description": "DIDForestResult with att_gt, event_study, overall, group_effects, pretrend_test, unit_cate, dropped_cells; predict_cate(X, event_time), forest(g, t), plot()",
       "fields": {
+        "alpha": "float",
         "att_gt": "pd.DataFrame",
         "dropped_cells": "pd.DataFrame",
         "event_study": "pd.DataFrame",
@@ -15096,6 +15103,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R forecast::dm.test (h = 1 and 4, power 1 and 2, three alternatives, varestimator acf and bartlett) [R version 4.5.2 (2025-10-31), forecast 9.0.2]; tolerance 1e-10 relative on the statistic and the p-value -- tests/reference_parity/test_probe_ts_parity.py",
       "tests/reference_parity/test_forecast_stability_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s4_ts_Stata_parity.py"
     ],
     "validation_status": "certified"
@@ -18125,6 +18133,7 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP xttobit (random effects): ll() and ul(), ll() only, ul() only, the 12-node default and 40 nodes, a collinear regressor [Stata 18 MP (born 07 Jun 2023)]; tolerance 1e-6 relative on coefficients, standard errors (sigma_u and sigma_e included), rho, the log-likelihood and the LR test against the pooled tobit (observed <= 4.2e-8 on 5 fits) -- tests/test_xttobit_stata.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "tests/reference_parity/test_side_s4_panel_R_parity.py",
       "API/unit contract evidence: tests/test_xttobit_stata.py"
     ],
@@ -19037,7 +19046,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata varsoc (with and without exog()); R MTS::VARXorder [MTS 1.2.1, R version 4.5.2 (2025-10-31), Stata 18 MP]; tolerance LL, FPE, AIC, HQIC, SBIC 1e-9 relative; LR 1e-8, its p-value 1e-7 -- tests/reference_parity/test_textbook_methods_stata_parity.py",
       "tests/external_parity/test_hyndman_fpp_pythonic.py",
-      "tests/external_parity/test_maitra_static_dynamic.py"
+      "tests/external_parity/test_maitra_static_dynamic.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -19254,6 +19264,7 @@
     "validation_notes": [
       "Cross-language parity (aligned) vs R forecast::ets and forecast.ets (likelihood, states, forecasts and prediction variances at R's parameters; model selection) [R version 4.5.2 (2025-10-31), forecast 9.0.2]; tolerance filter, likelihood, point forecasts and analytic prediction intervals at R's parameters 1e-9 relative; forecast's likelihood run to its maximum in R equals StatsPAI's to 1e-9 absolute, estimates 1e-6; not below what ets() itself returns -- tests/reference_parity/test_forecasting_r_parity.py",
       "tests/external_parity/test_hyndman_fpp_pythonic.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s4_tsmodels_Stata_parity.py"
     ],
     "validation_status": "certified"
@@ -21538,7 +21549,8 @@
       "Cross-language parity (bit-exact) vs Stata vec (Johansen ML, the five trend specifications) with veclmar, vecstable, irf and fcast [Stata 18 MP]; tolerance log-likelihood, information criteria and determinant 1e-9 relative; coefficients and standard errors 1e-8 (constants and trend terms 1e-7) -- tests/reference_parity/test_textbook_methods_stata_parity.py",
       "tests/external_parity/test_dogan_python_econometrics.py",
       "tests/external_parity/test_maitra_static_dynamic.py",
-      "tests/reference_parity/test_dynamic_modelling_parity.py"
+      "tests/reference_parity/test_dynamic_modelling_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -26785,6 +26797,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (aligned) vs R ismev::rlarg.fit (r = 1, 2, 4, and with missing order statistics); R lmom::pelgev; R evd::fgev(prob =) with profile interval [R version 4.5.2 (2025-10-31), evd 2.3.7.1, ismev 1.43, lmom 3.3]; tolerance 1e-6 rel on estimates, standard errors, return levels, PWM and profile end points against the package functions run to convergence (3e-5 to 1e-3 as optim, pelgev and the profile grid stop) -- tests/reference_parity/test_evt_laws_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_risk_reference.py",
       "tests/reference_parity/test_side_s4_multi_Stata_parity.py",
       "tests/reference_parity/test_tight_references_parity.py"
@@ -31877,6 +31890,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R plm::pcdtest (cd, lm, sclm, bcsclm, rho, absrho; formula and series interfaces; local tests with w); Stata SSC xtcd2 (CD) [R version 4.5.2 (2025-10-31), plm 2.6-7, stata 18 MP, xtcd2 4.1]; tolerance statistics 1e-9 relative (observed below 1e-15), p-values 1e-6 (tail areas down to 1e-32, observed 5e-14) -- tests/reference_parity/test_panel_het_fixture_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_pcdtest_cips_parity.py"
     ],
     "validation_status": "certified"
@@ -33052,6 +33066,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata ucm (exact diffuse maximum likelihood, OIM standard errors) [Stata 18 MP]; tolerance log-likelihood 1e-9 relative, variances, coefficients and standard errors 1e-6 relative (observed 2e-8 and 9e-8) -- tests/reference_parity/test_ts3_closure_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "tests/reference_parity/test_side_s4_ts_R_parity.py",
       "tests/reference_parity/test_ucm_parity.py"
     ],
@@ -33466,7 +33481,8 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R nprobust::lprobust and Stata nprobust lprobust on a grid of evaluation points, covgrid [R version 4.5.2 (2025-10-31), Stata 18 MP, nprobust 1.0.0, nprobust (Stata) lprobust.ado 1.0.0 2026-05-17]; tolerance eval, h, b, N, tau_us, tau_bc, se_us, se_rb (and Stata's CI limits), cov_us and cov_rb at 1e-8 relative with 1e-10 absolute (observed <= 1e-14 at given bandwidths, <= 3e-11 with selected ones) -- tests/reference_parity/test_nonpar1_smooth_parity.py",
-      "tests/reference_parity/test_lprobust_grid_parity.py"
+      "tests/reference_parity/test_lprobust_grid_parity.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -34155,6 +34171,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata hetregress (ml and twostep; oim, vce(robust), vce(cluster)) [Stata 18.0 MP]; tolerance ML coefficients and standard errors 1e-7 relative (observed 4e-15 and 9e-13); two-step 1e-10 (observed 4e-15); tests 1e-9 -- tests/reference_parity/test_pc_regression_models_parity.py",
       "tests/reference_parity/test_hetregress_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_ldv_parity.py"
     ],
     "validation_status": "certified"
@@ -34317,6 +34334,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata hetprobit (oim, vce(robust), vce(cluster)) [Stata 18.0 MP]; tolerance coefficients and standard errors 1e-7 relative (observed 8e-15 and 1e-12); log-likelihood 1e-12; LR test 1e-8 -- tests/reference_parity/test_pc_regression_models_parity.py",
       "tests/reference_parity/test_hetprobit_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_ldv_parity.py"
     ],
     "validation_status": "certified"
@@ -34459,10 +34477,10 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata tpoisson (ll(), ul(); oim, vce(robust), vce(cluster)) [Stata 18.0 MP]; tolerance coefficients and standard errors 1e-7 relative (observed 9e-15 and 8e-13; 2e-7 for the right-truncated fit, observed 1.2e-7), log-likelihood 1e-12 -- tests/reference_parity/test_pc_regression_models_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_parts_m1_counts_parity.py",
       "tests/reference_parity/test_side_s3_counts_parity.py",
-      "tests/reference_parity/test_spost_parity.py",
-      "tests/reference_parity/test_tpoisson_stata_parity.py"
+      "tests/reference_parity/test_spost_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -34618,10 +34636,10 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (aligned) vs Stata tnbreg (ll(0), ll(1), dispersion(mean | constant); oim, vce(robust), vce(cluster)) [Stata 18.0 MP]; tolerance coefficients 1e-6 relative (observed 2e-7) with 1e-7 absolute for the NB1 intercept; standard errors 2e-7 for ll(0); log-likelihood 1e-12; ll(1) standard errors within Stata's own run-to-run spread (2e-3) -- tests/reference_parity/test_pc_regression_models_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_parts_m1_counts_parity.py",
       "tests/reference_parity/test_side_s3_counts_parity.py",
-      "tests/reference_parity/test_spost_parity.py",
-      "tests/reference_parity/test_stata_translation_p28_parity.py"
+      "tests/reference_parity/test_spost_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -43444,6 +43462,7 @@
     "validation_notes": [
       "Cross-language parity (aligned) vs marginaleffects::comparisons on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms [R version 4.5.2 (2025-10-31), marginaleffects 0.32.0]; tolerance estimates 1e-8 relative; standard errors 1e-6 relative with the reference's Jacobian by Richardson extrapolation (up to 4e-5 by its default forward differences) -- tests/reference_parity/test_marginaleffects_r_parity.py",
       "tests/reference_parity/test_me_toolkit_parity.py",
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py",
       "tests/reference_parity/test_side_s2_postest_parity.py"
     ],
     "validation_status": "certified"
@@ -43647,7 +43666,7 @@
       "tests/reference_parity/test_fixest_postestimation_parity.py",
       "tests/reference_parity/test_inferences_parity.py",
       "tests/reference_parity/test_me_toolkit_parity.py",
-      "tests/reference_parity/test_side_s2_postest_parity.py"
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -44019,7 +44038,7 @@
       "tests/reference_parity/test_fixest_postestimation_parity.py",
       "tests/reference_parity/test_inferences_parity.py",
       "tests/reference_parity/test_me_toolkit_parity.py",
-      "tests/reference_parity/test_side_s2_postest_parity.py"
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -44894,6 +44913,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs WeightIt::weightit (glm, cbps, ebal, energy; binary, multi-category and continuous treatments) [WeightIt 1.7.0, cobalt 4.6.2]; tolerance weights 1e-9 relative, except multinomial glm 2e-7 (WeightIt's optimiser stops at a score of order 1e-6; ours is at 1e-11, asserted) and CBPS ATT 1e-8 (WeightIt's own CBPS ATT is 2.7e-9 from its entropy-balancing ATT, which it equals exactly); energy weights 1e-9 on 14 settings -- tests/reference_parity/test_weightit_cobalt_parity.py",
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py",
       "tests/reference_parity/test_weightit_optweight_parity.py",
       "tests/reference_parity/test_side_s2_design_parity.py"
     ],
@@ -44941,6 +44961,12 @@
     },
     "example": "import numpy as np, pandas as pd\nrng = np.random.default_rng(0)\nn = 1000\nx1, x2 = rng.normal(size=(2, n))\ntreat = rng.choice(['a', 'b', 'c'], n)\ndf = pd.DataFrame({'x1': x1 + (treat == 'b'), 'x2': x2, 'treat': treat})\nW = sp.weightit(df, 'treat', ['x1', 'x2'], method='glm')\nr = sp.bal_tab(df, 'treat', ['x1', 'x2'], weights=W)",
     "failure_modes": [
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Leave treat_type out, or code the treatment as a number.",
+        "symptom": "bal_tab: treat_type='continuous' needs a numeric treatment; <treat> holds <t.dtype> values."
+      },
       {
         "alternative": "",
         "exception": "statspai.MethodIncompatibility",
@@ -45035,7 +45061,8 @@
               "pooled",
               "treated",
               "control",
-              "all"
+              "all",
+              "weighted"
             ],
             "type": "string"
           },
@@ -45076,6 +45103,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs cobalt::bal.tab (mean differences, variance ratios, KS, correlations, effective sample sizes; pairwise and focal multi-category summaries) [R version 4.5.2 (2025-10-31), WeightIt 1.7.0, cobalt 4.6.2]; tolerance every statistic 1e-9 relative (observed about 1e-15) -- tests/reference_parity/test_weightit_cobalt_parity.py",
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py",
       "tests/reference_parity/test_side_s2_design_parity.py"
     ],
     "validation_status": "certified"
@@ -46885,7 +46913,7 @@
           },
           "tol": {
             "default": 1e-09,
-            "description": "Convergence tolerance on the relative change of the deviance.",
+            "description": "Convergence tolerance on the relative change of the deviance. The iterations also go on until the linear predictor has settled to eight digits.",
             "type": "number"
           },
           "vce": {
@@ -46911,7 +46939,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs mgcv::gam with s(x, bs = 'ps' | 'tp' | 're'), te(x, z), methods GCV.Cp and REML; summary.gam for the term tests [R version 4.5.2 (2025-10-31), mgcv 1.9.3]; tolerance at given smoothing parameters, Gaussian, binomial and Poisson: coefficients, SEs, edf, GCV / UBRE, scale, deviance and fitted values 1e-9 rel, predictions and term curves with SEs 1e-8; selected smoothing parameters 1e-6 rel; tensor, thin plate and random-effect terms 1e-9 at given parameters, 1e-6 under REML; term tests: ref.df 1e-9, p-values 5e-6 abs -- tests/reference_parity/test_linear_model_extensions_parity.py",
       "tests/external_parity/test_ding_linear_model.py",
-      "tests/reference_parity/test_nonlinear_icp_r_parity.py"
+      "tests/reference_parity/test_nonlinear_icp_r_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -56905,6 +56934,7 @@
       "class": "OPEResult",
       "description": "OPEResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -57406,6 +57436,7 @@
     "typical_n_min": 20,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base-R closed form (Woolf logit; = epiR::epi.2by2) [R version 4.5.2 (2025-10-31)]; tolerance estimate, se_log, CI 1e-12 abs (observed 0) -- tests/reference_parity/test_epi_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/test_epi_scan_oct2026_measures.py",
       "tests/test_r6_open_items.py",
       "API/unit contract evidence: tests/test_epi.py"
@@ -57539,6 +57570,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base-R closed form (Katz-log; = epiR::epi.2by2 / Stata epitab) [R version 4.5.2 (2025-10-31)]; tolerance estimate, se_log, CI 1e-12 abs (observed 0) -- tests/reference_parity/test_epi_parity.py",
       "tests/reference_parity/test_inference_sens_R_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_tables_parity.py",
       "tests/test_r6_open_items.py",
       "API/unit contract evidence: tests/test_epi.py"
@@ -57676,6 +57708,7 @@
     "typical_n_min": 30,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base-R closed form (Wald; = epiR::epi.2by2 / Stata epitab) [R version 4.5.2 (2025-10-31)]; tolerance estimate, se, CI 1e-12 abs (observed 0) -- tests/reference_parity/test_epi_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_tables_parity.py",
       "API/unit contract evidence: tests/test_epi.py"
     ],
@@ -57974,6 +58007,7 @@
     "typical_n_min": 20,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base-R closed form (rate ratio + conditional-binomial exact CI) [R version 4.5.2 (2025-10-31)]; tolerance estimate 1e-12; exact CI 1e-10 abs (observed ~3e-15) -- tests/reference_parity/test_epi_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_tables_parity.py",
       "API/unit contract evidence: tests/test_epi.py"
     ],
@@ -58054,6 +58088,7 @@
       "class": "MantelHaenszelResult",
       "description": "MantelHaenszelResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "estimate": "float",
         "homogeneity_method": "str",
@@ -58100,6 +58135,7 @@
     "typical_n_min": 40,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs base-R closed form (Robins-Breslow-Greenland MH; = epiR) [R version 4.5.2 (2025-10-31)]; tolerance estimate, se_log, CI 1e-12 abs (observed 0) -- tests/reference_parity/test_epi_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_survival_epi_R_parity.py",
       "API/unit contract evidence: tests/test_epi.py"
     ],
@@ -58292,6 +58328,7 @@
       "class": "StandardizedRateResult",
       "description": "StandardizedRateResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "ci_method": "str",
         "method": "str",
@@ -58447,6 +58484,7 @@
       "class": "SMRResult",
       "description": "SMRResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "expected": "float",
         "observed": "float",
@@ -58783,7 +58821,7 @@
             "type": "string"
           },
           "se_exposure": {
-            "description": "Required for Rucker's Q' (Egger); if omitted we default to first-order weights and raise for ``method='egger'``.",
+            "description": "Not used: Cochran's Q and Rucker's Q' both take first-order weights (``se_outcome`` only), as ``TwoSampleMR::mr_heterogeneity``.",
             "type": "string",
             "x-statspai-source": "signature"
           },
@@ -59668,6 +59706,7 @@
       "class": "LongitudinalResult",
       "description": "LongitudinalResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict",
         "estimate": "float",
@@ -60512,6 +60551,7 @@
       "class": "ModeBasedResult",
       "description": "ModeBasedResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "ci": "tuple[float, float]",
         "estimate": "float",
@@ -60820,6 +60860,7 @@
       "class": "DiagnosticTestResult",
       "description": "DiagnosticTestResult",
       "fields": {
+        "alpha": "float",
         "fn": "int",
         "fp": "int",
         "lr_neg": "float",
@@ -60969,6 +61010,7 @@
       "class": "ROCResult",
       "description": "ROCResult",
       "fields": {
+        "alpha": "float",
         "auc": "float",
         "auc_ci": "tuple[float, float]",
         "auc_se": "float",
@@ -61105,6 +61147,7 @@
       "class": "KappaResult",
       "description": "KappaResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "expected_agreement": "float",
         "kappa": "float",
@@ -62302,6 +62345,7 @@
       "class": "EvidenceSynthesisResult",
       "description": "EvidenceSynthesisResult",
       "fields": {
+        "alpha": "float",
         "pooled_ci": "tuple",
         "pooled_estimate": "float",
         "pooled_se": "float",
@@ -62562,6 +62606,7 @@
       "class": "ConcordanceResult",
       "description": "ConcordanceResult",
       "fields": {
+        "alpha": "float",
         "relative_difference": "float",
         "rwd_inside_rct_ci": "bool",
         "zscore_difference": "float"
@@ -64251,6 +64296,8 @@
       "class": "InwardOutwardResult",
       "description": "InwardOutwardResult",
       "fields": {
+        "alpha": "float",
+        "df_resid": "Optional[int]",
         "inward_effect": "float",
         "inward_se": "float",
         "outward_effect": "float",
@@ -76504,6 +76551,7 @@
       "class": "BayesianDMLResult",
       "description": "BayesianDMLResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "dml_point": "float",
         "dml_se": "float",
@@ -77777,6 +77825,7 @@
       "class": "MRLapResult",
       "description": "MRLapResult",
       "fields": {
+        "alpha": "float",
         "bias_correction": "float",
         "ci_lower": "float",
         "ci_upper": "float",
@@ -78827,6 +78876,7 @@
       "class": "BCFLongResult",
       "description": "BCFLongResult",
       "fields": {
+        "alpha": "float",
         "average_ate": "float",
         "average_ci": "tuple",
         "average_se": "float",
@@ -81264,6 +81314,7 @@
       "class": "KernelIVResult",
       "description": "KernelIVResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
@@ -82404,6 +82455,7 @@
       "class": "ContinuousLATEResult",
       "description": "ContinuousLATEResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "complier_share": "float",
         "estimate": "float",
@@ -84077,6 +84129,7 @@
       "class": "CrossClusterRCTResult",
       "description": "CrossClusterRCTResult",
       "fields": {
+        "alpha": "float",
         "direct_effect": "float",
         "direct_se": "float",
         "method": "str",
@@ -84210,6 +84263,7 @@
       "class": "BeyondAverageResult",
       "description": "BeyondAverageResult",
       "fields": {
+        "alpha": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
         "complier_share": "float",
@@ -84880,6 +84934,7 @@
       "class": "BCFOrdinalResult",
       "description": "BCFOrdinalResult",
       "fields": {
+        "alpha": "float",
         "ate": "pd.Series",
         "ate_ci": "pd.DataFrame",
         "ate_se": "pd.Series",
@@ -85036,6 +85091,7 @@
       "class": "BCFFactorExposureResult",
       "description": "BCFFactorExposureResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "factor_loadings": "pd.DataFrame",
         "factor_scores": "pd.DataFrame",
@@ -86438,6 +86494,7 @@
       "class": "ShiftSharePoliticalResult",
       "description": "ShiftSharePoliticalResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "iv_result": "CausalResult",
         "method": "str",
@@ -86602,6 +86659,7 @@
       "class": "AssimilationResult",
       "description": "AssimilationResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "ess": "np.ndarray",
         "final_ci": "Tuple[float, float]",
@@ -86724,6 +86782,7 @@
       "class": "AssimilationResult",
       "description": "AssimilationResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "ess": "np.ndarray",
         "final_ci": "Tuple[float, float]",
@@ -87074,6 +87133,7 @@
       "class": "AssimilationResult",
       "description": "AssimilationResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "ess": "np.ndarray",
         "final_ci": "Tuple[float, float]",
@@ -93524,8 +93584,8 @@
       "Cross-language parity (bit-exact) vs Stata 18 MP regress [aw=w], robust (aweight HC1) [Stata 18 MP]; tolerance b / se 1e-12 abs (observed <= 3e-16) -- tests/reference_parity/test_did2x2_ddd_weighted_robust_parity.py",
       "tests/reference_parity/test_es_crit_default.py",
       "tests/reference_parity/test_es_crit_parity.py",
+      "tests/reference_parity/test_option_gaps_inference_Stata_parity.py",
       "tests/reference_parity/test_scope_did2_options_parity.py",
-      "tests/reference_parity/test_survey_did_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_did_parity.py",
       "API/unit contract evidence: tests/coverage_monte_carlo/test_coverage.py"
     ],
@@ -96220,7 +96280,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level.",
+            "description": "Accepted for API symmetry; the decomposition reports weights and 2x2 estimates, no interval or test.",
             "type": "number"
           },
           "balance": {
@@ -99547,7 +99607,7 @@
             "x-statspai-role": "column"
           },
           "treat": {
-            "description": "First-treatment-period column (0 = never-treated).",
+            "description": "First-treatment-period column (0, missing or infinite = never treated).",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -99941,7 +100001,7 @@
             "x-statspai-role": "dataframe"
           },
           "id": {
-            "description": "Unit, subject, or panel identifier column.",
+            "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -99951,7 +100011,7 @@
             "type": "number"
           },
           "time": {
-            "description": "Time period column.",
+            "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -99969,7 +100029,7 @@
             ]
           },
           "y": {
-            "description": "Outcome variable column name or outcome array.",
+            "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
             "type": "string",
             "x-statspai-role": "column"
           }
@@ -106234,6 +106294,7 @@
       "class": "EquivalenceResult",
       "description": "EquivalenceResult with f_stat / f_pvalue / f_equivalence_pvalue / tost_pvalue and .verdict()",
       "fields": {
+        "alpha": "ForwardRef('float')",
         "df1": "ForwardRef('int')",
         "df2": "ForwardRef('int')",
         "event_times": "ForwardRef('np.ndarray')",
@@ -107995,7 +108056,7 @@
           },
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for the identified set.",
+            "description": "Accepted for API symmetry: the identified set is computed from the point estimates and has no sampling interval.",
             "type": "number"
           },
           "beta_long": {
@@ -108658,10 +108719,10 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs RDHonest::RDHonest 1.0.1.9000 (Armstrong & Kolesar) [R version 4.5.2 (2025-10-31), RDHonest 1.0.1.9000]; tolerance estimate / std.error / maximum.bias / conf.low / conf.high 1e-9 rel at fixed bandwidth; 1e-6 rel when the bandwidth and M are selected -- tests/reference_parity/test_rdhonest_parity.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
       "tests/reference_parity/test_rdhonest_cluster_R_parity.py",
       "tests/reference_parity/test_rdhonest_extra_R_parity.py",
       "tests/reference_parity/test_side_s1_rd_parity.py",
-      "tests/reference_parity/test_side_s2_rd_parity.py",
       "API/unit contract evidence: tests/test_rd_validation.py"
     ],
     "validation_status": "certified"
@@ -112910,6 +112971,7 @@
     "validation_notes": [
       "Grids equal R marginaleffects 0.32.0 datagrid() for every grid_type, by= and the FUN arguments on committed data (tests/reference_parity/test_me_toolkit_parity.py).",
       "Cross-language parity (aligned) vs R marginaleffects::datagrid [R 4.5.2, marginaleffects 0.32.0]; tolerance 1e-7 rel on numeric columns (means: 1e-12); factor, string and integer columns, row order and column order identical -- tests/reference_parity/test_me_toolkit_parity.py",
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_me_toolkit_parity.py"
     ],
     "validation_status": "certified"
@@ -114074,6 +114136,7 @@
       "One and two dimensions, oim, robust and cluster against Stata slogit, 1e-9: tests/reference_parity/test_discrete_choice_parity.py",
       "Equals the multinomial logit at full dimension: tests/test_ordinal_family.py",
       "Cross-language parity (bit-exact) vs Stata slogit [Stata 18.0 MP]; tolerance coefficients and standard errors 1e-9 rel, log-likelihood 1e-11 rel -- tests/reference_parity/test_discrete_choice_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_choice_parity.py",
       "API/unit contract evidence: tests/test_ordinal_family.py",
       "API/unit contract evidence: tests/reference_parity/test_discrete_choice_parity.py"
@@ -115865,6 +115928,7 @@
     "validation_notes": [
       "Against Stata 18 gnbreg with oim, robust, cluster, frequency and sampling weights and exposure: tests/reference_parity/test_count_models_b7_parity.py.",
       "Cross-language parity (aligned) vs Stata gnbreg [Stata 18.0 MP]; tolerance coefficients 3e-6 of a standard error, standard errors 1e-6 rel (observed 9.0e-07 rel at worst), log-likelihood 1e-7 abs, against fits run with tight criteria -- tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_counts_parity.py",
       "API/unit contract evidence: tests/test_count_reg.py",
       "API/unit contract evidence: tests/reference_parity/test_count_models_b7_parity.py"
@@ -117658,6 +117722,11 @@
             "type": "string",
             "x-statspai-role": "column"
           },
+          "cuts_interact": {
+            "description": "Give every treatment level its own cutpoints. ``None``, the default, does what ``interact`` says, so that ``interact=False`` is Stata's ``nointeract nocutsinteract``. Stata treats the two separately: ``nointeract`` alone is ``interact=False, cuts_interact=True`` and ``nocutsinteract`` alone is ``cuts_interact=False``.",
+            "type": "boolean",
+            "x-statspai-source": "signature"
+          },
           "data": {
             "description": "The outcome may be missing where the selection indicator is 0",
             "type": "object",
@@ -117754,6 +117823,7 @@
     "validation_notes": [
       "Estimates, standard errors, treatment effects and predictions agree with Stata 18 eoprobit on a committed synthetic data set",
       "Cross-language parity (bit-exact) vs Stata eoprobit [Stata 18.0 MP]; tolerance log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically; the tests show the gap is not ours) -- tests/reference_parity/test_erm_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_side_s3_ldv_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_erm_stata_parity.py",
       "API/unit contract evidence: tests/test_erm.py"
@@ -118372,6 +118442,7 @@
     "validation_notes": [
       "Agrees with Stata 18 gsem on factor, MIMIC, endogenous-regressor, shared random-intercept and two-effect models at the same number of points",
       "Cross-language parity (aligned) vs Stata gsem [Stata 18.0 MP]; tolerance estimates 1e-6 of a standard error, standard errors 1e-6 rel (margins included), log likelihood 1e-10 rel, at the same number of adaptive quadrature points -- tests/reference_parity/test_latent_models_stata_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "tests/reference_parity/test_side_s3_choice_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_latent_models_stata_parity.py",
       "API/unit contract evidence: tests/test_gsem.py"
@@ -120177,6 +120248,7 @@
       "tests/reference_parity/test_mestreg_parity.py: 22 Stata 18 mestreg fits (five distributions, both quadratures, robust, cluster, random slopes, three levels) and R parfm with left truncation",
       "tests/test_mestreg.py: likelihood against scipy integration, recovery of a random-slope model",
       "Cross-language parity (bit-exact) vs Stata 18 MP `mestreg` (weibull, exponential, lognormal, loglogistic, gamma; mvaghermite and mcaghermite; random intercept, random slope independent and unstructured, two nested levels; vce(oim), vce(robust), vce(cluster)); R parfm (Weibull, lognormal frailty, with and without left truncation) [R version 4.5.2 (2025-10-31), Stata 18 MP, parfm 2.7.8]; tolerance 1e-7 rel on coefficients, variances, covariances and standard errors (observed 5e-8 or better), 1e-11 on the log likelihood, at equal quadrature points; nested model 5e-5 / 5e-4 at 7 points and 1e-7 at 15. parfm: 2e-5 on the estimates, 2e-5 abs on the log likelihood -- tests/reference_parity/test_mestreg_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_mestreg_parity.py",
       "API/unit contract evidence: tests/test_mestreg.py"
     ],
@@ -120549,6 +120621,7 @@
     "validation_notes": [
       "Unit-effect statistic equals Stata 18 xttest0, the alm rows equal xttest1, and bp / honda / kw / ghm / Baltagi-Li equal plm 2.6.7 (tests/reference_parity/test_panel_lm_parity.py).",
       "Cross-language parity (aligned) vs R plm::plmtest / pbsytest / pbltest; Stata xttest0 and SSC xttest1 (st0143) [plm 2.6.7, stata 18]; tolerance statistics to 1e-10 relative against plm and xttest0 (Baltagi-Li 1e-6, it rests on an ML fit), 1e-7 against xttest1 -- tests/reference_parity/test_panel_lm_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_panel_lm_parity.py"
     ],
     "validation_status": "certified"
@@ -124827,6 +124900,7 @@
     "validation_notes": [
       "tests/reference_parity/test_dea_R_parity.py: scores, slacks, peers, multipliers, super-efficiency, directional, multi-directional and additive models equal Benchmarking to 1e-9 for eight technologies; graph orientation to R's 5e-7 bisection",
       "Cross-language parity (bit-exact) vs R Benchmarking::dea, slack, sdea, dea.direct, mea, dea.add [Benchmarking 0.33, R 4.5.2]; tolerance 5e-12 abs on scores, peer weights and multipliers, 5e-11 on slacks; 1e-6 for orientation graph (bisection in R) -- tests/reference_parity/test_dea_R_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s2_misc_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_dea_R_parity.py",
       "API/unit contract evidence: tests/test_dea_stoned.py"
@@ -135745,7 +135819,7 @@
           },
           "kernel": {
             "default": "gaussian",
-            "description": "Kernel of the continuous variables; 'epan' is the unit-variance Epanechnikov of Stata and R np, 'epanechnikov' the one on [-1, 1]",
+            "description": "Kernel of the continuous variables; 'epan' is the unit-variance Epanechnikov of Stata and R np, 'epanechnikov' the one on [-1, 1]; 'raised_cosine' is Stata's cosine",
             "enum": [
               "gaussian",
               "epan",
@@ -135755,7 +135829,8 @@
               "biweight",
               "triweight",
               "cosine",
-              "parzen"
+              "parzen",
+              "raised_cosine"
             ],
             "type": "string"
           },
@@ -135876,6 +135951,7 @@
       "Estimates, derivatives, margins and cross-validated bandwidths equal Stata 18 npregress kernel; analytic standard errors are within 8% of its bootstrap (tests/reference_parity/test_np_kernel_parity.py).",
       "Standard errors against simulated spread in tests/test_npregress.py.",
       "Cross-language parity (aligned) vs R np npreg / npregbw; Stata npregress kernel [R 4.5.2, Stata 18, np 0.70-5]; tolerance at given bandwidths 1e-11 rel on fits, 1e-9 on derivatives (1e-7 with np's 4th-order Epanechnikov, whose constant is rounded), 1e-12 on R-squared and criteria; Stata fits, averages, derivatives 1e-11; cross-validated bandwidths 1e-6 at the minimum of np's criterion (2e-5 vs Stata, 1e-3 vs np as their searches stop) -- tests/reference_parity/test_np_kernel_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "tests/reference_parity/test_tight_references_parity.py",
       "API/unit contract evidence: tests/test_npregress.py",
       "API/unit contract evidence: tests/reference_parity/test_np_kernel_parity.py"
@@ -136122,6 +136198,7 @@
       "Densities, distribution function and both criteria equal R np 0.70-5 at the same bandwidths (the criteria with the Li-Racine ordered kernel; tests/reference_parity/test_np_kernel_parity.py).",
       "Standard errors against simulated spread in tests/test_npdensity.py.",
       "Cross-language parity (aligned) vs R np npudens / npudensbw / npudist [R 4.5.2, np 0.70-5]; tolerance densities 1e-11 rel; distribution function 1e-9 (np's normal cdf); cv criteria 2e-9 at np's bandwidths, our minimum not worse -- tests/reference_parity/test_np_kernel_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "tests/reference_parity/test_side_s3_smooth_parity.py",
       "API/unit contract evidence: tests/test_npdensity.py",
       "API/unit contract evidence: tests/reference_parity/test_np_kernel_parity.py"
@@ -136384,6 +136461,7 @@
       "Densities, distribution function and the cv_ml / cv_cdf criteria equal R np 0.70-5 at the same bandwidths; np's cv.ls criterion differs from the published one and is reproduced only with its own convention (tests/reference_parity/test_np_kernel_parity.py).",
       "Standard errors of density, distribution function and quantile against simulated spread in tests/test_npdensity.py.",
       "Cross-language parity (aligned) vs R np npcdens / npcdensbw / npcdist / npcdistbw / npqreg [R 4.5.2, np 0.70-5]; tolerance densities 1e-11 rel; distribution function 1e-9; cv.ml criterion 1e-12 at np's bandwidths; cv_cdf bandwidths 1e-6 at the minimum of np's criterion and quantiles 1e-6 with a tight npqreg (1e-3 and 5e-4 at np's default search) -- tests/reference_parity/test_np_kernel_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "tests/reference_parity/test_side_s3_smooth_parity.py",
       "tests/reference_parity/test_tight_references_parity.py",
       "API/unit contract evidence: tests/test_npdensity.py",
@@ -137230,6 +137308,7 @@
       "Statistic and its standardised form equal np 0.70-5 npdeneqtest to 1e-11 at a given bandwidth; equal to the double sum of the definition",
       "Monte Carlo rejection rates 0.068 (5%) and 0.125 (10%), n = 80 and 60, 400 samples",
       "Cross-language parity (bit-exact) vs R np npdeneqtest [R 4.5.2, np 0.70-5]; tolerance statistic and its standardised form 1e-11 rel at a given bandwidth -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "API/unit contract evidence: tests/test_np_hypothesis_tests.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
     ],
@@ -138159,6 +138238,7 @@
     "validation_notes": [
       "Coefficients and conventional, robust and clustered standard errors equal Stata semipar to 1e-10 with bandwidth='stata'; coefficients equal np 0.70-5 npplreg to 1e-11 at given bandwidths",
       "Cross-language parity (bit-exact) vs Stata semipar (SSC); R np npplreg [R 4.5.2, Stata 18, np 0.70-5]; tolerance Stata coefficients and standard errors 1e-10 rel; np coefficients 1e-11 rel -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "API/unit contract evidence: tests/test_semiparametric_models.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
     ],
@@ -138375,6 +138455,7 @@
       "Estimates, bandwidth, criterion and variance equal np 0.70-5 npindex (ichimura) to 1e-6, the tolerance of its simplex search; Klein-Spady estimates and criterion equal np",
       "At a given bandwidth equal Stata sls to 1e-8 (sum of squares 1e-12); its variance uses a Hessian and differs",
       "Cross-language parity (aligned) vs R np npindex; Stata sls (SSC) [R 4.5.2, Stata 18, np 0.70-5]; tolerance np: coefficients, bandwidth, variance and fits 1e-6 rel (its simplex tolerance), criterion 1e-12; Stata: coefficients 1e-8, sum of squares 1e-12 at its bandwidth -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "API/unit contract evidence: tests/test_semiparametric_models.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
     ],
@@ -138835,6 +138916,7 @@
       "Coefficients equal np 0.70-5 npscoef to 1e-11 at a given bandwidth; cross-validated bandwidth to 1e-6 and criterion to 1e-12",
       "Pointwise 95% intervals covered 90 to 96% (n = 200, local linear)",
       "Cross-language parity (aligned) vs R np npscoef / npscoefbw [R 4.5.2, np 0.70-5]; tolerance coefficients and fits 1e-11 rel at a given bandwidth; cross-validated bandwidth 1e-6, criterion 1e-12 -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "tests/reference_parity/test_side_s3_smooth_parity.py",
       "API/unit contract evidence: tests/test_semiparametric_models.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
@@ -140063,6 +140145,7 @@
       "Li-Wang statistic equals np 0.70-5 npcmstest to 1e-10 after the factor (n - 1) / n between n^2 and n (n - 1)",
       "Monte Carlo rejection rates at 5%, n = 80, heteroskedastic errors, 400 samples: 0.070 li-wang, 0.055 ullah, 0.035 horowitz-hardle, 0.045 hardle-mammen; 0.010 with the normal approximation",
       "Cross-language parity (bit-exact) vs R np npcmstest [R 4.5.2, np 0.70-5]; tolerance statistic and standardised statistic 1e-10 rel after the known factor (n - 1) / n -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "API/unit contract evidence: tests/test_np_hypothesis_tests.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
     ],
@@ -140343,6 +140426,7 @@
       "Unstudentised statistic equals np 0.70-5 npsigtest(pivot=FALSE) to 1e-11, local constant and linear; Lavergne-Vuong statistic equals the average over quadruples",
       "Monte Carlo rejection rates at 5%, n = 80: 0.048 racine (pivot), 0.063 lavergne-vuong, 0.043 at n = 200",
       "Cross-language parity (aligned) vs R np npsigtest (pivot = FALSE) [R 4.5.2, np 0.70-5]; tolerance unstudentised statistic 1e-11 rel -- tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/test_option_gaps_np_R_parity.py",
       "API/unit contract evidence: tests/test_np_hypothesis_tests.py",
       "API/unit contract evidence: tests/reference_parity/test_np_semi_parity.py"
     ],
@@ -163080,10 +163164,10 @@
       "R parity module 88_rdbwselect",
       "Stata parity module 88_rdbwselect",
       "Cross-language parity (bit-exact) vs rdrobust::rdbwselect (rdrobust 4.1.3); Stata side uses the authors' rdbwselect ado (11.1.1). All 68 bandwidths, certwo included, on both sides since the 2026-12-16 re-anchor; Stata rdbwselect 10.0.0 used to exit r(3200) on certwo [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance rel_est<=1e-06; parity module 88_rdbwselect -- tests/r_parity/88_rdbwselect.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
       "tests/reference_parity/test_rd_cluster_cer_parity.py",
       "tests/reference_parity/test_rd_fuzzy_covs_level_R_parity.py",
-      "tests/reference_parity/test_rd_masspoints_R_parity.py",
-      "tests/reference_parity/test_rd_nn_score_scale_R_parity.py"
+      "tests/reference_parity/test_rd_masspoints_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -163269,6 +163353,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(h = ...) on a bandwidth grid [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance 1e-10 on a given grid (observed 1e-13); 1e-6 on the automatic grid, which is built from the selected bandwidth -- tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
       "tests/reference_parity/test_closed_form_identities.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_side_s1_rd_parity.py"
     ],
     "validation_status": "certified"
@@ -163428,6 +163513,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rdrobust::rdrobust on each covariate [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance 1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error -- tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
       "tests/reference_parity/test_oct2026_second_pass.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_side_s1_rd_parity.py"
     ],
     "validation_status": "certified"
@@ -163619,6 +163705,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rdrobust::rdrobust at each placebo cutoff, on the side of the true cutoff the placebo lies in [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance 1e-6 relative on estimates, standard errors, bandwidths and p-values (observed at most 5.6e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error -- tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
       "tests/reference_parity/test_closed_form_identities.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_side_s2_rd_parity.py"
     ],
     "validation_status": "certified"
@@ -164040,7 +164127,8 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata rdrobust, deriv(1) 11.1.0 [R version 4.5.2 (2025-10-31), Stata 18 MP, rdrobust 4.0.0, rdrobust (Stata) 11.1.0]; tolerance conventional and robust estimate / SE, bandwidth: rel 1e-9 (observed 5.2e-12 vs R, 6.0e-11 vs Stata) -- tests/reference_parity/test_rd_iv_rd_R_parity.py"
+      "Cross-language parity (bit-exact) vs R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata rdrobust, deriv(1) 11.1.0 [R version 4.5.2 (2025-10-31), Stata 18 MP, rdrobust 4.0.0, rdrobust (Stata) 11.1.0]; tolerance conventional and robust estimate / SE, bandwidth: rel 1e-9 (observed 5.2e-12 vs R, 6.0e-11 vs Stata) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -164506,10 +164594,10 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs rdlocrand::rdrandinf 2.0 (Cattaneo, Titiunik & Vazquez-Bare) [R version 4.5.2 (2025-10-31), rdlocrand 2.0]; tolerance observed statistic & asymptotic p-value 1e-8 rel (observed 2.3e-15) -- tests/reference_parity/test_rdlocrand_parity.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_rdlocrand_extensions_parity.py",
-      "tests/reference_parity/test_rdlocrand_pvalue_parity.py",
-      "tests/reference_parity/test_rdlocrand_v1_parity.py",
-      "tests/test_book_rd_practical.py"
+      "tests/reference_parity/test_rdlocrand_pvalue_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -165357,6 +165445,7 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rdhte::rdhte 0.2.0 (sandwich 3.1.1) [R version 4.5.2 (2025-10-31), rdhte 0.2.0, rdrobust 4.0.0, sandwich 3.1.1]; tolerance coef, coef.bc, se.rb, vcov rel 1e-9 (observed 2.2e-12); bandwidths 1e-8 -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_rdhte_R_parity.py",
       "tests/reference_parity/test_side_s1_rd_parity.py",
       "tests/reference_parity/test_side_s2_rd_parity.py"
@@ -165557,6 +165646,7 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rdhte::rdbwhte 0.2.0 [R version 4.5.2 (2025-10-31), rdhte 0.2.0, rdrobust 4.0.0]; tolerance bandwidths rel 1e-8 (continuous and per-subgroup) -- tests/reference_parity/test_rd_iv_rd_R_parity.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_rdhte_R_parity.py",
       "tests/reference_parity/test_side_s2_rd_parity.py"
     ],
@@ -173059,7 +173149,7 @@
     "reference": "@yadlowsky2025evaluating",
     "returns": {
       "class": "dict",
-      "description": "dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``,: target, toc_curve ((q_grid, 2)), n, method, priority_source, n_clusters.",
+      "description": "dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``,",
       "fields": {}
     },
     "signature": {
@@ -173090,7 +173180,7 @@
           },
           "covariates": {
             "default": "none",
-            "description": "Fixed-effects forests only: time-varying covariates for the untreated model behind the imputation scores. Returns dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``, ``target``, ``toc_curve`` (``(q_grid, 2)``), ``n``, ``method``, ``priority_source``, ``n_clusters``. References [@yadlowsky2025evaluating] Examples >>> import numpy as np >>> import pandas as pd >>> import statspai as sp >>> rng = np.random.default_rng(42) >>> n = 400 >>> X = rng.normal(size=(n, 3)) >>> T = rng.binomial(1, 0.5, size=n) >>> tau = 1.0 + X[:, 0] # heterogeneous effect >>> Y = X[:, 1] + tau * T + rng.normal(scale=0.5, size=n) >>> df = pd.DataFrame({ ... \"y\": Y, \"d\": T, ... \"x0\": X[:, 0], \"x1\": X[:, 1], \"x2\": X[:, 2], ... }) >>> cf = sp.causal_forest( ... data=df, formula=\"y ~ d | x0 + x1 + x2\", ... n_estimators=50, random_state=0, ... ) >>> res = sp.rate(cf, target=\"AUTOC\") >>> sorted(res.keys()) ['ci_high', 'ci_low', 'estimate', 'method', 'n', 'n_clusters', \\ >>> res[\"toc_curve\"].shape (100, 2)",
+            "description": "Fixed-effects forests only: time-varying covariates for the untreated model behind the imputation scores.",
             "enum": [
               "none",
               "auto"
@@ -178509,8 +178599,8 @@
       "Cross-language parity (aligned) vs stats::glm(binomial('cloglog')) [R version 4.5.2 (2025-10-31)]; tolerance coefficients and standard errors 1e-8 rel (observed 8e-11) against glm run with epsilon = 1e-15 -- tests/reference_parity/test_glm_ext_parity.py",
       "tests/reference_parity/test_binary_information_parity.py",
       "tests/reference_parity/test_discrete_hazard_parity.py",
-      "tests/reference_parity/test_profile_ci_parity.py",
-      "tests/reference_parity/test_vce_grammar_stata_parity.py"
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
+      "tests/reference_parity/test_profile_ci_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -181009,10 +181099,10 @@
       "R parity module 09_rddensity",
       "Stata parity module 09_rddensity",
       "Cross-language parity (bit-exact) vs rddensity::rddensity [R version 4.5.2 (2025-10-31), rddensity 2.6]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 09_rddensity -- tests/r_parity/09_rddensity.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
+      "tests/reference_parity/test_option_gaps_rd_R_parity.py",
       "tests/reference_parity/test_rddensity_all_stata.py",
       "tests/reference_parity/test_rddensity_bandwidth_regimes.py",
-      "tests/reference_parity/test_rddensity_not_computable_R.py",
-      "tests/reference_parity/test_rddensity_parity.py",
       "Track A rddensity module 09 is native Python reference parity: StatsPAI implements the rdbwdensity combination bandwidths, mass-point ECDF handling and jackknife CJM local-polynomial density inference clean-room from Cattaneo, Jansson and Ma (2018, 2020), matching rddensity::rddensity (used as a black box) on the same CSV bytes."
     ],
     "validation_status": "certified"
@@ -184441,6 +184531,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R fwildclusterboot::boottest; Stata boottest (WCR, Rademacher, full enumeration) [R version 4.5.2 (2025-10-31), Stata 18, boottest 4.5.3, fwildclusterboot 0.14.3]; tolerance p exact (multiple of 1/4096); t 1e-10 rel (observed 1.9e-14) -- tests/reference_parity/test_inference_sens_R_parity.py",
+      "tests/reference_parity/test_option_gaps_inference_Stata_parity.py",
       "tests/reference_parity/test_wcb_bootcluster_parity.py",
       "tests/reference_parity/test_wild_cluster_boot_dispatch_parity.py"
     ],
@@ -195763,6 +195854,7 @@
       "class": "GelbachResult",
       "description": "GelbachResult: Result object with .summary(), .plot(), .to_latex().",
       "fields": {
+        "alpha": "float",
         "base_coef": "float",
         "base_var": "str",
         "bib_keys": "ClassVar[Tuple[str, ...]]",
@@ -195803,7 +195895,7 @@
           },
           "alpha": {
             "default": 0.05,
-            "description": "Significance level.",
+            "description": "``conf_int()`` of the result has level ``1 - alpha``.",
             "type": "number"
           },
           "base_x": {
@@ -196083,6 +196175,7 @@
       "Cross-language parity (aligned) vs Stata stepwise; R step(glm) [R 4.5.2, Stata 18]; tolerance order of every move identical; final coefficients and standard errors 1e-6 rel (Stata); AIC / BIC after every move and final log likelihood 1e-9 rel (R) -- tests/reference_parity/test_stata_mtest_stepwise_parity.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_linear_model_extensions_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_stepwise_parity.py"
     ],
     "validation_status": "certified"
@@ -196522,6 +196615,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs glmnet::glmnet and glmnet::cv.glmnet (gaussian, binomial; thresh = 1e-26) [R version 4.5.2 (2025-10-31), glmnet 4.1.10]; tolerance with tol=1e-26: penalty path 1e-10 and equal length; coefficients 1e-8 absolute; cross-validated error and its standard error 1e-6; lambda.min and lambda.1se the same grid point -- tests/reference_parity/test_glmnet_r_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_penalised_r_parity.py",
       "tests/reference_parity/test_side_s3_penalised_parity.py"
     ],
@@ -196611,7 +196705,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Nominal significance level (used only for display).",
+            "description": "Not used: the function returns adjusted p-values, to compare with any level.",
             "type": "number"
           },
           "cluster": {
@@ -197853,7 +197947,7 @@
       "tests/external_parity/test_ramirez_hassan_bayes.py",
       "tests/reference_parity/test_ldv2_options_parity.py",
       "tests/reference_parity/test_oprobit_dummies_Stata_parity.py",
-      "tests/reference_parity/test_parts_m1_counts_parity.py"
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -202135,9 +202229,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP `streg ..., time` (four distributions, vce(oim), vce(robust), vce(cluster), frailty(gamma)); survival::survreg (Weibull AFT) [R version 4.5.2 (2025-10-31), Stata 18 MP, survival 3.8.3]; tolerance Stata: every block at 1e-6; observed 3e-10 or better on coefficients, standard errors and the frailty variance, 5e-12 on the log-likelihood, with ml's stopping rule tightened in the do-file. R: coefficients and log-scale 5e-5 abs against a frozen fixture. -- tests/reference_parity/test_survreg_streg_stata_parity.py",
       "tests/reference_parity/test_cmtest_reset_parity.py",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
       "tests/reference_parity/test_parts_m1_counts_parity.py",
-      "tests/reference_parity/test_scope_survival_parity.py",
-      "tests/reference_parity/test_stata_translation_p28_parity.py"
+      "tests/reference_parity/test_scope_survival_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -203099,6 +203193,7 @@
       "class": "LPolyResult",
       "description": "LPolyResult: Results with fitted values, SE, CI, and plot method.",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "ci_lower": "ndarray",
         "ci_upper": "ndarray",
@@ -203128,7 +203223,7 @@
           },
           "ci": {
             "default": true,
-            "description": "Compute confidence intervals.",
+            "description": "Confidence limits of the fit. With ``False`` ``ci_lower`` and ``ci_upper`` are NaN and the plot has no band; ``se`` is kept.",
             "type": "boolean"
           },
           "data": {
@@ -203152,7 +203247,7 @@
           },
           "kernel": {
             "default": "epanechnikov",
-            "description": "Kernel function: 'epanechnikov', 'epan', 'gaussian', 'uniform', 'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on ``|u| <= 1``; not in Stata; added in 1.48). In Stata's names: ``'epanechnikov'`` is ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``), ``'epan'`` is Stata's default ``epanechnikov`` (unit variance, ``|u| < sqrt(5)``), ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points excluded), ``'triangular'`` is ``triangle``. .. versionadded:: 1.48 ``'epan'``.",
+            "description": "Kernel function: 'epanechnikov', 'epan', 'gaussian', 'uniform', 'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on ``|u| <= 1``; not in Stata; added in 1.48). In Stata's names: ``'epanechnikov'`` is ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``), ``'epan'`` is Stata's default ``epanechnikov`` (unit variance, ``|u| < sqrt(5)``), ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points excluded), ``'triangular'`` is ``triangle``, ``'raised_cosine'`` is ``cosine`` (``1 + cos(2 pi u)`` on ``|u| < 1/2``) and ``'parzen'`` is ``parzen``. .. versionadded:: 1.64 ``'raised_cosine'`` and ``'parzen'``. .. versionadded:: 1.48 ``'epan'``.",
             "type": "string"
           },
           "n_grid": {
@@ -203194,8 +203289,8 @@
       "Cross-language parity (bit-exact) vs Stata lpoly (at(), bwidth(), degree(), kernel(), se(), pwidth()) [Stata 18 MP]; tolerance 1e-10 rel (observed 1.6e-12) -- tests/reference_parity/test_survival_epi_R_parity.py",
       "tests/external_parity/test_ding_linear_model.py",
       "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py",
-      "tests/reference_parity/test_reference_stopping_points.py",
-      "tests/reference_parity/test_smoothers_parity.py"
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
+      "tests/reference_parity/test_reference_stopping_points.py"
     ],
     "validation_status": "certified"
   },
@@ -203515,8 +203610,8 @@
       "Cross-language parity (bit-exact) vs Stata kdensity (at(), bwidth(), kernel()); R bw.nrd0 / bw.SJ [R version 4.5.2 (2025-10-31), Stata 18 MP]; tolerance density and default widths 1e-10 rel (observed 9e-16); Sheather-Jones 1e-6 vs bw.SJ(nb=1e7, tol=1e-14) (observed 2e-7, R's pair-count binning) -- tests/reference_parity/test_survival_epi_R_parity.py",
       "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py",
       "tests/reference_parity/test_kdensity_parity.py",
-      "tests/reference_parity/test_parts_c1_ties_parity.py",
-      "tests/reference_parity/test_parts_m1_design_parity.py"
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
+      "tests/reference_parity/test_parts_c1_ties_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -206805,6 +206900,7 @@
       "class": "MRResult",
       "description": "MRResult: Results with .summary(), .plot(), estimates table.",
       "fields": {
+        "alpha": "float",
         "estimates": "DataFrame",
         "exposure": "str",
         "heterogeneity": "Dict[str, Any]",
@@ -207446,6 +207542,7 @@
       "class": "RDMultiResult",
       "description": "RDMultiResult",
       "fields": {
+        "alpha": "float",
         "cutoff_results": "List[Dict[str, Any]]",
         "inference": "str",
         "method": "str",
@@ -207498,7 +207595,7 @@
           },
           "pooling": {
             "default": "ivw",
-            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'.",
+            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For ``cutoffs=`` only.",
             "enum": [
               "ivw",
               "equal"
@@ -207528,6 +207625,7 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs rdmulti::rdmc 2.0.0 (Cattaneo, Titiunik, Vazquez-Bare & Keele) [R version 4.5.2 (2025-10-31), rdmulti 2.0.0]; tolerance per-cutoff coefficients, robust coefficients, robust SEs and the pooled weighted estimate 1e-9 rel; selected bandwidths 1e-5 rel -- tests/reference_parity/test_rdmulti_parity.py",
+      "tests/reference_parity/test_option_gaps_models_parity.py",
       "tests/reference_parity/test_rd_closure_wls_parity.py",
       "tests/reference_parity/test_rd_nn_score_scale_R_parity.py"
     ],
@@ -208060,6 +208158,7 @@
       "class": "RDMultiResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "cutoff_results": "List[Dict[str, Any]]",
         "inference": "str",
         "method": "str",
@@ -208112,7 +208211,7 @@
           },
           "pooling": {
             "default": "ivw",
-            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'.",
+            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For ``cutoffs=`` only.",
             "type": "string"
           },
           "x": {
@@ -208760,6 +208859,7 @@
       "class": "MultiScoreRDResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "boundary_effect": "float",
         "boundary_share": "float",
@@ -208774,7 +208874,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "The interval of the result has level ``1 - alpha``.",
             "type": "number"
           },
           "bandwidth": {
@@ -210221,6 +210321,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs stats::glm(quasibinomial('logit')) [fractional response] [R version 4.5.2 (2025-10-31)]; tolerance coefficients 1e-10 abs (observed ~8e-15) -- tests/reference_parity/test_glm_ext_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py",
       "tests/test_book_dec05_count.py"
     ],
@@ -210402,6 +210503,7 @@
       "Cross-language parity (bit-exact) vs betareg::betareg(link.phi=\"log\") [R version 4.5.2 (2025-10-31), betareg 3.2.4]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 61_betareg -- tests/r_parity/61_betareg.py",
       "tests/reference_parity/test_betareg_information_parity.py",
       "tests/reference_parity/test_ldv2_options_parity.py",
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py"
     ],
     "validation_status": "certified"
@@ -210592,7 +210694,7 @@
       "tests/reference_parity/test_biprobit_parity.py",
       "tests/reference_parity/_fixtures/biprobit_R.json",
       "tests/reference_parity/test_ldv2_options_parity.py",
-      "tests/reference_parity/test_stata_default_options_parity.py"
+      "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -211408,7 +211510,7 @@
             "x-statspai-role": "dataframe"
           },
           "design": {
-            "description": "Override design detection: 'rct', 'did', 'rd', 'iv', 'observational', 'panel', 'cross-section'.",
+            "description": "Override design detection: 'rct', 'did', 'rd', 'iv', 'synth', 'observational', 'panel', 'cross-section', 'ddd', 'rkd', 'bunching', 'bartik', 'decomposition'. Capitals and common long names ('event study') are read; anything else is refused.",
             "type": "string"
           },
           "id": {
@@ -221913,6 +222015,7 @@
     "typical_n_min": 50,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs GWmodel::gwr.basic 2.4.1 [GWmodel 2.4.1, R version 4.5.2 (2025-10-31)]; tolerance local betas and SEs 1e-9 rel (observed 1.3e-11 / 3.5e-14); RSS, AIC, AICc, BIC, enp, edf 1e-10 rel -- tests/reference_parity/test_spatial_survey_R_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_r2_spatial_parity.py",
       "tests/reference_parity/test_side_s1_spatial_parity.py"
     ],
@@ -224393,6 +224496,7 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R rd2d::rdbw2d / rdbw2d.distance 1.0.0 [R 4.5, rd2d 1.0.0]; tolerance per-point bandwidths rel 1e-8 (observed 5.0e-13) -- tests/reference_parity/test_rd_open_R_parity.py",
+      "tests/reference_parity/test_option_gaps_rd2_R_parity.py",
       "tests/reference_parity/test_side_s2_rd_parity.py"
     ],
     "validation_status": "certified"
@@ -225136,6 +225240,7 @@
       "class": "DFLResult",
       "description": "DFLResult",
       "fields": {
+        "alpha": "float",
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
         "composition": "float",
         "gap": "float",
@@ -225393,7 +225498,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "With ``inference=\"bootstrap\"`` the table ``se`` also holds the ``1 - alpha`` percentile limits of the gap and the composition part.",
             "type": "number"
           },
           "data": {
@@ -227119,6 +227224,7 @@
       "class": "GapClosingResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
         "closed_gap": "float",
         "counterfactual_gap": "float",
@@ -228092,6 +228198,7 @@
       "class": "YuElwertResult",
       "description": "YuElwertResult",
       "fields": {
+        "alpha": "float",
         "baseline": "float",
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
         "detailed": "pd.DataFrame",
@@ -229986,6 +230093,7 @@
       "class": "FrailtyResult",
       "description": "FrailtyResult: beta / se (log hazard ratios; SEs conditional on theta, from the inverse of the full penalised information), theta (frailty variance), frailties (exp of the log-frailties log_frailties),",
       "fields": {
+        "alpha": "float",
         "beta": "np.ndarray",
         "cluster_ids": "np.ndarray",
         "concordance": "float",
@@ -230064,7 +230172,8 @@
     "typical_n_min": 50,
     "validation_notes": [
       "Cross-language parity (aligned) vs R survival::coxph(... + frailty(id, theta=, sparse=FALSE)); Stata stcox, shared() [R version 4.5.2 (2025-10-31), Stata 18 MP, survival 3.8.3]; tolerance fixed theta: beta and SE 1e-9, integrated log likelihood 1e-10 (observed 4e-14); theta maximiser 1e-6 vs R optimize (observed 5e-8) and 1e-5 vs Stata e(theta) (observed 7.6e-6; 2e-7 after Newton steps from it) -- tests/reference_parity/test_survival_epi_R_parity.py",
-      "tests/reference_parity/test_competing_risks_parity.py"
+      "tests/reference_parity/test_competing_risks_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -234095,7 +234204,7 @@
             "x-statspai-role": "column"
           },
           "time_col": {
-            "description": "Follow-up time column.",
+            "description": "Follow-up time column. The check does not read it: a subject is flagged when treatment starts before eligibility.",
             "type": "string",
             "x-aliases": [
               "time"
@@ -234322,6 +234431,7 @@
       "class": "MCGFormulaResult",
       "description": "MCGFormulaResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "contrast_ci": "Optional[tuple]",
         "contrast_se": "Optional[float]",
@@ -234733,6 +234843,7 @@
       "class": "DiagnosticTestResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "fn": "int",
         "fp": "int",
         "lr_neg": "float",
@@ -235824,6 +235935,7 @@
       "class": "HDPanelQTEResult",
       "description": "HDPanelQTEResult",
       "fields": {
+        "alpha": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
         "diagnostics": "Dict[str, Any]",
@@ -236501,6 +236613,7 @@
       "class": "MultiScoreRDResult",
       "description": "MultiScoreRDResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "boundary_effect": "float",
         "boundary_share": "float",
@@ -236515,7 +236628,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "The interval of the result has level ``1 - alpha``.",
             "type": "number"
           },
           "bandwidth": {
@@ -236785,6 +236898,7 @@
       "description": "LTMLESurvivalResult: Contains counterfactual survival curves, restricted-mean survival time (RMST) contrasts, and a terminal risk difference.",
       "fields": {
         "K": "int",
+        "alpha": "float",
         "detail": "Dict[str, Any]",
         "n_obs": "int",
         "risk_difference_final": "float",
@@ -237544,6 +237658,7 @@
       "class": "DistIVResult",
       "description": "DistIVResult",
       "fields": {
+        "alpha": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
         "coefficients": "Optional[pd.DataFrame]",
@@ -237733,6 +237848,7 @@
       "class": "BayesRDHTEResult",
       "description": "BayesRDHTEResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "cate": "np.ndarray",
         "cate_sd": "np.ndarray",
@@ -239115,6 +239231,7 @@
       "class": "DNCGNNDiDResult",
       "description": "DNCGNNDiDResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "diagnostics": "Optional[dict]",
         "estimate": "float",
@@ -239305,7 +239422,7 @@
           },
           "seed": {
             "default": 0,
-            "description": "Random seed for reproducible stochastic steps.",
+            "description": "Not used: the average is over given predictions, with no draws.",
             "type": "integer"
           },
           "test_data": {
@@ -239874,6 +239991,7 @@
       "class": "GeneralBunchingResult",
       "description": "GeneralBunchingResult: The quadratic-counterfactual ratio and the higher-order ratio, the latter with a bootstrap SE and confidence interval.",
       "fields": {
+        "alpha": "float",
         "bias_corrected_elasticity": "float",
         "ci": "tuple",
         "n_obs": "int",
@@ -240018,6 +240136,7 @@
       "class": "KinkUnifiedResult",
       "description": "KinkUnifiedResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "bunching_elasticity": "float",
         "bunching_se": "float",
@@ -240863,6 +240982,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Wasserman-Faust closeness from R igraph::distances [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Exact (0.0) on a disconnected graph with three blocks and three isolates -- the case the correction exists for; the connected-graph values also match igraph::closeness(normalized = TRUE) to 1e-10. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_network_parity.py"
     ],
     "validation_status": "certified"
@@ -240963,6 +241083,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R igraph::betweenness [igraph 2.3.3]; tolerance Normalised and raw on karate, raw on the directed graph, all at 1e-10. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_network_parity.py"
     ],
     "validation_status": "certified"
@@ -241078,6 +241199,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R sna::evcent (unit L2 norm, as here) [igraph 2.3.3, sna 2.8]; tolerance 5e-11 undirected, 8e-11 directed -- power-iteration tolerance on both sides. igraph::eigen_centrality max-scales instead (and 2.x ignores scale = FALSE), so it agrees only up to one scalar; the earlier note claiming the igraph convention was wrong. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_network_parity.py"
     ],
     "validation_status": "certified"
@@ -241190,6 +241312,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R igraph::alpha_centrality [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 7.1e-16 with normalized = False (normalized = True L2-scales the same vector). -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_network_parity.py"
     ],
     "validation_status": "certified"
@@ -241300,7 +241423,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R igraph::page_rank (damping 0.85) [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 5e-12 undirected, 1e-12 directed. -- tests/reference_parity/test_network_parity.py"
+      "Cross-language parity (bit-exact) vs R igraph::page_rank (damping 0.85) [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 5e-12 undirected, 1e-12 directed. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -241402,6 +241526,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R igraph::power_centrality and sna::bonpow [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance 3.9e-16 against igraph and 5.8e-16 against sna at beta = 0.1. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py",
       "tests/reference_parity/test_side_s3_network_parity.py"
     ],
     "validation_status": "certified"
@@ -241507,7 +241632,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (aligned) vs R igraph::hits_scores [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Hub and authority vectors are igraph's up to normalisation: L1 here (documented), max = 1 in igraph; the ratio is constant across nodes to 1e-11. -- tests/reference_parity/test_network_parity.py"
+      "Cross-language parity (aligned) vs R igraph::hits_scores [dyadRobust 0.0.1.0001, ergm 4.12.0, igraph 2.3.3, sna 2.8]; tolerance Hub and authority vectors are igraph's up to normalisation: L1 here (documented), max = 1 in igraph; the ratio is constant across nodes to 1e-11. -- tests/reference_parity/test_network_parity.py",
+      "tests/reference_parity/test_option_gaps_misc_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -242787,6 +242913,7 @@
       "class": "GNNCausalResult",
       "description": "GNNCausalResult",
       "fields": {
+        "alpha": "float",
         "ate": "float",
         "ci": "tuple[float, float]",
         "detail": "Dict[str, Any]",
@@ -245476,6 +245603,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -245599,6 +245727,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -245736,6 +245865,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -245859,6 +245989,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -246589,6 +246720,7 @@
       "description": "LTMLEResult",
       "fields": {
         "K": "int",
+        "alpha": "float",
         "ate": "float",
         "ci": "tuple[float, float]",
         "detail": "Dict[str, Any]",
@@ -247897,7 +248029,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R DOS2::senWilcox (Rosenbaum); Stata rbounds [DOS2 0.5.2, R version 4.5.2 (2025-10-31), Stata 18, rbounds (Stata) 1.1.6]; tolerance bounding p-values 1e-12 rel (observed 4.6e-15) -- tests/reference_parity/test_inference_sens_R_parity.py"
+      "Cross-language parity (bit-exact) vs R DOS2::senWilcox (Rosenbaum); Stata rbounds [DOS2 0.5.2, R version 4.5.2 (2025-10-31), Stata 18, rbounds (Stata) 1.1.6]; tolerance bounding p-values 1e-12 rel (observed 4.6e-15) -- tests/reference_parity/test_inference_sens_R_parity.py",
+      "tests/reference_parity/test_option_gaps_effects_R_parity.py"
     ],
     "validation_status": "certified"
   }

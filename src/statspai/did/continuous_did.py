@@ -42,6 +42,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
@@ -159,6 +160,12 @@ def continuous_did(
     ----------
     callaway2024difference, dechaisemartin2018fuzzy
     """
+    require_choice(
+        method,
+        ("att_gt", "twfe", "dose_response", "cgs"),
+        argument="method",
+        function="continuous_did",
+    )
     rng = np.random.default_rng(seed)
     df = data.copy()
 

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
-from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
+from ..exceptions import DataInsufficient, NumericalInstability
 from . import _lprobust_bw as _bw
 
 #: Probabilities of the fixed quantile grid the IMSE rule of thumb averages
@@ -60,19 +60,13 @@ def kernel_moment_constants(p: int, deriv: int, kernel: str) -> Dict[str, float]
 
     The equivalent-kernel constants on the one-sided support ``[0, 1]``
     (see :func:`statspai.nonparametric._lprobust_bw.one_sided_kernel_constants`),
-    in closed form for the compact kernels.
+    in closed form; the half line for the Gaussian kernel.
 
     Returns
     -------
     dict
         ``bias`` (``e_nu' S^-1 c``) and ``variance`` (``e_nu' S^-1 T S^-1 e_nu``).
     """
-    if kernel not in _bw.KERNELS[:3]:
-        raise MethodIncompatibility(
-            "the rule-of-thumb moment constants are implemented for the compact "
-            f"kernels {_bw.KERNELS[:3]}; got {kernel!r}.",
-            recovery_hint="Use a compact kernel, or the direct plug-in selector.",
-        )
     c_bias, c_var = _bw.one_sided_kernel_constants(p, deriv, kernel)
     return {"bias": c_bias, "variance": c_var}
 

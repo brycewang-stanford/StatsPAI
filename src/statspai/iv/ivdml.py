@@ -29,6 +29,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 
 
 @dataclass
@@ -40,6 +41,8 @@ class IVDMLResult(ResultProtocolMixin):
     ci: tuple
     first_stage_F: float
     n_obs: int
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         return (
@@ -48,7 +51,7 @@ class IVDMLResult(ResultProtocolMixin):
             f"  N             : {self.n_obs}\n"
             f"  First-stage F : {self.first_stage_F:.2f}\n"
             f"  LATE          : {self.estimate:+.4f} (SE {self.se:.4f})\n"
-            f"  95% CI        : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
+            f"  {level_label(self.alpha)} CI        : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
         )
 
 
@@ -189,4 +192,5 @@ def ivdml(
         ci=ci,
         first_stage_F=float(first_F) if np.isfinite(first_F) else float("nan"),
         n_obs=n,
+        alpha=float(alpha),
     )

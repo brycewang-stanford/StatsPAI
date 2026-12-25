@@ -74,6 +74,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as sp_stats
 
+from .._input_validation import require_choice
 from ..exceptions import MethodIncompatibility
 from . import _estat_regression as _reg
 from ._estat_count import estat_gof
@@ -237,6 +238,7 @@ def estat(
     >>> out["pvalue"] < 0.05   # homoskedastic: do not reject H0
     False
     """
+    require_choice(fill, ("zero", "drop"), argument="fill", function="estat")
     test = test.strip().lower()
     if test in DID_AGGREGATIONS:
         aggregated = estat_did_aggregate(result, test, window=window, alpha=alpha)

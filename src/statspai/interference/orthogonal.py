@@ -29,6 +29,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label, wald_intervals
 from ..exceptions import DataInsufficient
 
 # sklearn is imported lazily inside ``network_hte`` so that
@@ -102,9 +103,9 @@ class NetworkHTEResult(ResultProtocolMixin):
                 "Orthogonal Network HTE (Wu & Yuan 2025)",
                 "=" * 64,
                 f"  Direct effect   : {self.direct_effect:+.6f}  "
-                f"(SE {self.direct_se:.6f}, 95% CI [{d_ci[0]:+.4f}, {d_ci[1]:+.4f}])",
+                f"(SE {self.direct_se:.6f}, {level_label(self.ci_alpha)} CI [{d_ci[0]:+.4f}, {d_ci[1]:+.4f}])",
                 f"  Spillover       : {self.spillover_effect:+.6f}  "
-                f"(SE {self.spillover_se:.6f}, 95% CI [{s_ci[0]:+.4f}, {s_ci[1]:+.4f}])",
+                f"(SE {self.spillover_se:.6f}, {level_label(self.ci_alpha)} CI [{s_ci[0]:+.4f}, {s_ci[1]:+.4f}])",
                 f"  individual direct (min/med/max) : "
                 f"{self.individual_direct.min():+.4f} / "
                 f"{np.median(self.individual_direct):+.4f} / "
@@ -144,6 +145,22 @@ class InwardOutwardResult(ResultProtocolMixin):
     inward_se: float
     outward_se: float
     ratio_in_out: float
+    alpha: float = 0.05
+    df_resid: Optional[int] = None
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """t intervals of the two spillovers (least squares, ``n - k``).
+
+        The level is ``1 - alpha``; left out, the ``alpha`` of the call.
+        """
+        a = self.alpha if alpha is None else alpha
+        return wald_intervals(
+            ["inward_effect", "outward_effect"],
+            [self.inward_effect, self.outward_effect],
+            [self.inward_se, self.outward_se],
+            a,
+            df=self.df_resid,
+        )
 
     def to_dict(self) -> dict:
         """JSON-safe dict of every field (agent-native serialization)."""
@@ -435,4 +452,6 @@ def inward_outward_spillover(
         inward_se=se_in,
         outward_se=se_out,
         ratio_in_out=float(ratio),
+        alpha=float(alpha),
+        df_resid=int(n - X.shape[1]),
     )

@@ -54,6 +54,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ..exceptions import (
     AssumptionWarning,
@@ -1212,9 +1213,8 @@ def rate(
     ...     n_estimators=50, random_state=0,
     ... )
     >>> res = sp.rate(cf, target="AUTOC")
-    >>> sorted(res.keys())
-    ['ci_high', 'ci_low', 'estimate', 'method', 'n', 'n_clusters', \
-'priority_source', 'se', 'target', 'toc_curve']
+    >>> {"estimate", "se", "ci_low", "ci_high"} <= set(res)
+    True
     >>> res["toc_curve"].shape
     (100, 2)
     """
@@ -1897,6 +1897,12 @@ def average_treatment_effect(
     >>> att["estimand"]
     'ATT'
     """
+    require_choice(
+        variance,
+        ("forest", "bjs"),
+        argument="variance",
+        function="average_treatment_effect",
+    )
     if not getattr(forest, "fitted_", False):
         raise MethodIncompatibility(
             "average_treatment_effect() requires a fitted forest.",

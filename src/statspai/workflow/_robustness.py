@@ -48,6 +48,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._critical import Z95
 from ._degradation import record_degradation
 
 # ---------------------------------------------------------------------- #
@@ -424,7 +425,7 @@ def _add_estimate_summary(
                     RobustnessFinding(
                         name="ci_width",
                         label="95% CI width (≈ 2·1.96·SE)",
-                        value=2 * 1.96 * se,
+                        value=2 * Z95 * se,
                         severity="info",
                     )
                 )

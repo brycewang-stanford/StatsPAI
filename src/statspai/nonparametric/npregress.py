@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns, require_finite
+from .._input_validation import check_columns, require_choice, require_finite
 from ..core._call_record import records_call
 from ..core._units import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -84,7 +84,8 @@ def npregress(
         Kernel of the continuous regressors: 'gaussian', 'epan' (the
         unit-variance Epanechnikov: Stata's default, np's
         'epanechnikov'), 'epanechnikov' (support [-1, 1]), 'uniform',
-        'triangular', 'biweight', 'triweight', 'cosine', 'parzen'.
+        'triangular', 'biweight', 'triweight', 'cosine', 'raised_cosine'
+        (``1 + cos(2 pi u)`` on ``|u| < 1/2``, Stata's ``cosine``), 'parzen'.
     order : {2, 4, 6, 8}, default 2
         Order of the kernel (np ``ckerorder``).
     unordered_kernel : {'li-racine', 'aitchison-aitken'}
@@ -208,6 +209,12 @@ def npregress(
     [@hurvich1998smoothing], [@henderson2015gradient],
     [@cattaneo2018kernel], [@henderson2015applied]
     """
+    require_choice(
+        ordered_kernel,
+        ("li-racine", "wang-van-ryzin", "racine-li-yan"),
+        argument="ordered_kernel",
+        function="npregress",
+    )
     fn = "sp.npregress"
     names = as_name_list(x, "x", fn)
     if not names:

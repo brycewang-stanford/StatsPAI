@@ -506,9 +506,13 @@ def _symmetric_boot_pvalue(
     (``mean(abs(t) < abs(t_boot))``). Ties matter: under full Rademacher
     enumeration the identity draw ``w = 1`` and its negation ``w = -1``
     reproduce ``|t|`` exactly, so counting ties (``>=``) inflates p by
-    ``2 / 2**G``. In floating point the refit of those two draws reproduces
-    ``|t|`` only up to round-off, so they are identified from ``W`` (every
-    weight equal to +1, or every weight equal to -1) and never counted,
+    ``2 / 2**G``. The same holds for any draw that gives every cluster the
+    same weight ``c``: it scales the restricted residuals by ``c``, and ``c``
+    cancels from ``t*`` up to its sign. With Mammen weights and 12 clusters
+    those draws are 2.1% of all draws. In floating point the refit reproduces
+    ``|t|`` only up to round-off, so they are identified from ``W`` (all
+    weights equal) and never counted (``boottest`` leaves them to round-off
+    and counts them in some calls and not in others),
     instead of through a tolerance on ``t`` -- a tolerance would move the
     location of every jump of p as a function of the null value, which is
     what the test-inversion interval of :func:`wild_cluster_ci_inv` solves
@@ -516,7 +520,7 @@ def _symmetric_boot_pvalue(
     """
     exceed = np.abs(t_boot) > abs(float(t_obs))
     if W is not None:
-        tie = np.all(W == 1.0, axis=1) | np.all(W == -1.0, axis=1)
+        tie = np.all(W == W[:, :1], axis=1)
         exceed &= ~tie
     return float(np.mean(exceed))
 

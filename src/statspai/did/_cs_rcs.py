@@ -226,14 +226,16 @@ def cs_repeated_cross_sections(
     from ._core import multiplier_bootstrap
 
     unbalanced = unit_col is not None
-    keep_cols = [y, g, t, *(x or [])]
+    # A missing cohort means never treated, so ``g`` is not among the columns
+    # that a row needs. Dropping those rows removed the comparison group.
+    keep_cols = [y, t, *(x or [])]
     if weights_col is not None:
         keep_cols.append(weights_col)
     df = data.dropna(subset=keep_cols).reset_index(drop=True)
     if df.empty:
         raise DataInsufficient(
             "callaway_santanna: No observations after dropping NaNs in the "
-            "outcome, period, cohort, covariate or weight columns.",
+            "outcome, period, covariate or weight columns.",
             recovery_hint="Check the columns for missing values.",
             diagnostics={"n_rows_in": int(len(data))},
         )

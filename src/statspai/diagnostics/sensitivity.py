@@ -108,7 +108,8 @@ def oster_bounds(
     r2_long : float, optional
         R² from long regression.
     alpha : float, default 0.05
-        Significance level for the identified set.
+        Accepted for API symmetry: the identified set is computed from the
+        point estimates and has no sampling interval.
     absorb : str or list of str, optional
         Fixed effects in both regressions, absorbed, as after
         ``xtreg y d x, fe`` (the panel variable) or ``areg, absorb()``;

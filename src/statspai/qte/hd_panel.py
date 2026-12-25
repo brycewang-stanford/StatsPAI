@@ -52,6 +52,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 
 
 @dataclass
@@ -110,6 +111,8 @@ class HDPanelQTEResult(ResultProtocolMixin):
     method: str = "canay"
     se_method: str = "bootstrap"
     diagnostics: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         rows = [
@@ -121,7 +124,7 @@ class HDPanelQTEResult(ResultProtocolMixin):
             f" {self.selected_controls}",
             f"  SE method    : {self.se_method}",
             "",
-            "  Quantile  QTE        SE        95% CI",
+            f"  Quantile  QTE        SE        {level_label(self.alpha)} CI",
             "  " + "-" * 50,
         ]
         for q, t, s, lo, hi in zip(
@@ -521,6 +524,7 @@ def qte_hd_panel(
             "n_candidate_controls": len(cov),
             "n_selected_controls": len(sel_names),
         },
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

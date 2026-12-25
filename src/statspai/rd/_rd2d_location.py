@@ -37,6 +37,7 @@ from ..exceptions import DataInsufficient
 from ._rd2d_common import (
     RADIAL_MOMENTS,
     WindowFit,
+    cap_at_support,
     cer_rate,
     euclid,
     fit_window,
@@ -332,6 +333,9 @@ def _point_constants(
             g.append(
                 ((p + 2) * vth[t] * A[t] ** (2 * p + 4) / denom) ** (1.0 / (2 * p + 6))
             )
+        # never wider than the side itself (black box: a near-zero bias or
+        # scaleregul = 0 sends the plug-in far beyond the data)
+        g = [min(g[t], float(euclid(*sides[t]).max())) for t in (0, 1)]
     fq = [
         _side_fit(sides[t], ycols[t], g[t], kernel, kernel_type, q, clusters[t], "bias")
         for t in (0, 1)
@@ -394,6 +398,7 @@ def location_bandwidths(
     unique_floor = masspoints == "adjust"
     consts = []
     floors = []
+    caps = []
     for j in range(J):
         sides: List[Tuple[np.ndarray, np.ndarray]] = []
         for t in (0, 1):
@@ -417,6 +422,7 @@ def location_bandwidths(
                 fl[t] = _kth_distance(dist, bwcheck)
                 A[t] = max(a0, fl[t])
         floors.append(fl)
+        caps.append([float(euclid(*sides[t]).max()) for t in (0, 1)])
         ycols = _selector_outcomes(data, sides, A, kernel, kernel_type, p, bwparam)
         consts.append(
             _point_constants(
@@ -476,6 +482,7 @@ def location_bandwidths(
                 H[j] = np.maximum(H[j], floors[j])
             else:
                 H[j] = max(H[j, 0], max(floors[j]))
+    H = cap_at_support(H, caps, two)
     if bwselect.startswith(("cer", "icer")):
         if two:
             H[:, 0] *= cer_rate(data.pos[0].size, p)

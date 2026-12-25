@@ -482,6 +482,12 @@ def blp(
     x_random = list(x_random)
     if not 0.0 < float(alpha) < 1.0:
         raise MethodIncompatibility(f"alpha must be in (0, 1); got {alpha!r}.")
+    if method != "contraction":
+        raise MethodIncompatibility(
+            f"method must be 'contraction', got {method!r}.",
+            recovery_hint="The inner loop is the BLP contraction mapping.",
+            diagnostics={"method": repr(method)},
+        )
     used = [shares, prices, market_id, product_id, *x_linear]
     used += [*(instruments or []), *(c for c in (firm_id, nest) if c is not None)]
     holes = {c: int(n) for c, n in data[list(dict.fromkeys(used))].isna().sum().items()}

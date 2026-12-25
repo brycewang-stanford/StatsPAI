@@ -145,8 +145,8 @@ def mr_heterogeneity(
     se_outcome : array-like
     method : {"ivw", "egger"}
     se_exposure : array-like, optional
-        Required for Rücker's Q' (Egger); if omitted we default to
-        first-order weights and raise for ``method='egger'``.
+        Not used: Cochran's Q and Rücker's Q' both take first-order weights
+        (``se_outcome`` only), as ``TwoSampleMR::mr_heterogeneity``.
 
     Examples
     --------

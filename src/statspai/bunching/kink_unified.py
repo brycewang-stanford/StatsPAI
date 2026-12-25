@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import wald_intervals
 
 
 @dataclass
@@ -52,6 +53,20 @@ class KinkUnifiedResult(ResultProtocolMixin):
     bunching_se: float
     bandwidth: float
     n_obs: int
+    alpha: float = 0.05
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Normal intervals of the three effects.
+
+        The level is ``1 - alpha``; left out, the ``alpha`` of the call.
+        """
+        a = self.alpha if alpha is None else alpha
+        return wald_intervals(
+            ["rdd_effect", "rkd_effect", "bunching_elasticity"],
+            [self.rdd_effect, self.rkd_effect, self.bunching_elasticity],
+            [self.rdd_se, self.rkd_se, self.bunching_se],
+            a,
+        )
 
     def summary(self) -> str:
         return (
@@ -180,6 +195,7 @@ def kink_unified(
         bunching_se=bunch_se,
         bandwidth=float(bandwidth),
         n_obs=n,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

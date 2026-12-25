@@ -18,6 +18,7 @@ from scipy import optimize, stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._critical import level_label
 from ..core._units import column_scales
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -648,7 +649,7 @@ class CoxResult(EconometricResults):
             ax.set_yticks(y)
             ax.set_yticklabels(names)
             ax.set_xlabel("Hazard Ratio")
-            ax.set_title("Hazard Ratios (95% CI)")
+            ax.set_title(f"Hazard Ratios ({level_label(self.alpha)} CI)")
         else:
             raise ValueError(
                 f"Unknown kind={kind!r}. Use 'survival', 'hazard', or 'hr'."

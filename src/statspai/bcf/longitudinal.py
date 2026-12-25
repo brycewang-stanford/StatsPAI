@@ -37,6 +37,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._critical import level_label
 from ..exceptions import AssumptionWarning, IdentificationFailure, MethodIncompatibility
 
 # sklearn is imported lazily inside the helpers that need it so that
@@ -85,6 +86,8 @@ class BCFLongResult(ResultProtocolMixin):
     average_ci: tuple
     individual_cate: pd.DataFrame  # per-(unit, time) CATE
     model_info: Dict = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def to_dict(self) -> dict:
         """JSON-safe dict of every field (agent-native serialization)."""
@@ -101,7 +104,7 @@ class BCFLongResult(ResultProtocolMixin):
             "  prior, no MCMC; intervals are bootstrap percentiles.",
             f"  Average ATE (over time) : {self.average_ate:.6f}",
             f"  SE                      : {self.average_se:.6f}",
-            f"  95% CI                  : [{lo:.6f}, {hi:.6f}]",
+            f"  {level_label(self.alpha)} CI                  : [{lo:.6f}, {hi:.6f}]",
             "",
             "Per-time ATE:",
             self.per_time_ate.to_string(index=False, float_format="%.4f"),
@@ -566,4 +569,5 @@ def bcf_longitudinal(
                 "Prevot, Häring, Nichols, Holmes & Ganjgahi " "(arXiv:2508.08418, 2025)"
             ),
         },
+        alpha=float(alpha),
     )

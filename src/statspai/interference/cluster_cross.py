@@ -11,11 +11,13 @@ a measure of "exposure to treated neighbours" as a regressor.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
 import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import wald_intervals
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -58,6 +60,22 @@ class CrossClusterRCTResult(ResultProtocolMixin):
     spillover_se: float
     n_clusters: int
     method: str = "Cluster RCT with Cross-Cluster Interference"
+    alpha: float = 0.05
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """t intervals of the two effects, with ``n_clusters - 3`` degrees of
+        freedom (the regression has one row per cluster).
+
+        The level is ``1 - alpha``; left out, the ``alpha`` of the call.
+        """
+        a = self.alpha if alpha is None else alpha
+        return wald_intervals(
+            ["direct_effect", "spillover_effect"],
+            [self.direct_effect, self.spillover_effect],
+            [self.direct_se, self.spillover_se],
+            a,
+            df=self.n_clusters - 3,
+        )
 
     def summary(self) -> str:
         return (
@@ -199,4 +217,5 @@ def cluster_cross_interference(
         spillover_effect=spillover,
         spillover_se=se_spillover,
         n_clusters=len(cl),
+        alpha=float(alpha),
     )

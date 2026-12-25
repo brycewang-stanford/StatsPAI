@@ -19,6 +19,7 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = [
@@ -38,12 +39,14 @@ class StandardizedRateResult(ResultProtocolMixin):
     method: str = "direct"
     se: float = float("nan")
     ci_method: str = "gamma"
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
         return (
             f"Direct-standardized rate = {self.rate:.6f}  "
-            f"95% CI [{lo:.6f}, {hi:.6f}]\n"
+            f"{level_label(self.alpha)} CI [{lo:.6f}, {hi:.6f}]\n"
             f"  Strata: {len(self.stratum_rates)}"
         )
 
@@ -55,12 +58,14 @@ class SMRResult(ResultProtocolMixin):
     observed: float
     expected: float
     p_value: float
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
         return (
             f"Standardized Mortality/Morbidity Ratio\n"
-            f"  SMR = {self.smr:.4f}   95% CI [{lo:.4f}, {hi:.4f}]   "
+            f"  SMR = {self.smr:.4f}   {level_label(self.alpha)} CI [{lo:.4f}, {hi:.4f}]   "
             f"p = {self.p_value:.4g}\n"
             f"  Observed = {self.observed:.2f}   Expected = {self.expected:.4f}"
         )
@@ -194,6 +199,7 @@ def direct_standardize(
         method="direct",
         se=se,
         ci_method=ci_method,
+        alpha=float(alpha),
     )
 
 
@@ -285,4 +291,5 @@ def indirect_standardize(
         observed=float(observed),
         expected=expected,
         p_value=p_two,
+        alpha=float(alpha),
     )

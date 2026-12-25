@@ -48,7 +48,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
@@ -986,6 +986,24 @@ def fect(
     ----------
     [@liu2024practical]; [@xu2017generalized]; [@athey2021matrix].
     """
+    require_choice(
+        str(cv_method).lower(),
+        ("rolling", "block", "treated_units"),
+        argument="cv_method",
+        function="fect",
+    )
+    require_choice(
+        str(criterion).lower(),
+        ("mspe", "gmspe", "moment", "pc"),
+        argument="criterion",
+        function="fect",
+    )
+    require_choice(
+        str(cv_rule).lower(),
+        ("1se", "min", "1pct"),
+        argument="cv_rule",
+        function="fect",
+    )
     method = str(method).lower()
     if method not in {"fe", "ife", "mc"}:
         raise ValueError("method must be 'fe', 'ife', or 'mc'")

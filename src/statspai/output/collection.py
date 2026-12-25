@@ -35,6 +35,7 @@ from typing import Any, Dict, Iterator, List, Literal, Optional, Sequence, Union
 import pandas as pd
 
 from .._export_path import checks_export_path
+from .._input_validation import require_choice
 from .regression_table import (
     MeanComparisonResult,
     RegtableResult,
@@ -842,4 +843,10 @@ def collect(title: Optional[str] = None, *, template: str = "aer") -> Collection
     ['regtable', 'summary']
     >>> md = c.to_markdown()  # or c.save("paper.docx")
     """
+    require_choice(
+        str(template).lower(),
+        ("aer", "qje", "econometrica", "restat"),
+        argument="template",
+        function="collect",
+    )
     return Collection(title=title, template=template)

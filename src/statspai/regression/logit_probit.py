@@ -817,7 +817,8 @@ def _predict(
     elif pred_type == "response":
         return _as_float_array(cdf_func(xb))
     elif pred_type == "class":
-        return _as_float_array((cdf_func(xb) >= cutoff).astype(int))
+        label = _as_float_array((cdf_func(xb) >= cutoff).astype(int))
+        return np.where(np.isfinite(xb), label, np.nan)
     else:
         raise ValueError(f"Unknown predict type: {pred_type}")
 
@@ -1295,6 +1296,10 @@ def _fit_binary(
         "auc": auc,
         "perfect_prediction": perfect_prediction,
         "perfect_prediction_omitted": list(pp_dropped),
+        # columns whose non-zero rows were left out: no prediction there
+        "perfect_prediction_rules": [
+            v for v, note in zip(pp_dropped, pp_notes) if " predicts " in note
+        ],
         "omitted": collinear_omitted,
         "n_perfect_prediction_dropped": n_pp,
     }
@@ -1418,6 +1423,10 @@ def _fit_binary(
         _alpha=alpha,
         _levels=factor_levels,
         _fit_state=fit_state,
+        _perfect={
+            key: model_info[key]
+            for key in ("perfect_prediction_omitted", "perfect_prediction_rules")
+        },
     )
     # The partial carries the fit (coefficients, covariance matrix) as bound
     # arguments; ``inspect.signature`` and ``help`` would print them all.
@@ -1476,6 +1485,7 @@ def _bound_result_predict(
     _alpha: float = 0.05,
     _levels: Optional[Dict[str, Any]] = None,
     _fit_state: Optional[Dict[str, Any]] = None,
+    _perfect: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """``result.predict`` for binary-response fits (picklable via partial).
 
@@ -1493,6 +1503,9 @@ def _bound_result_predict(
     and an interval ``lower`` / ``upper`` formed on the index and mapped
     through the link, so it stays inside (0, 1). ``what='mean'`` and
     ``what='link'`` are the probability and the index.
+
+    A row in a category that predicts the outcome perfectly gets NaN, as in
+    Stata: the fit left the category out and has no coefficient for it.
     """
     if what is not None:
         key = str(what).lower()
@@ -1525,13 +1538,17 @@ def _bound_result_predict(
     if isinstance(X_new, pd.DataFrame):
         from types import SimpleNamespace
 
-        from ..postestimation._design import design_for, reject_unseen_levels
+        from ..postestimation._design import (
+            design_for,
+            mask_perfect_rows,
+            reject_unseen_levels,
+        )
 
         # an unseen factor level would be predicted as the reference level
         reject_unseen_levels(_levels, X_new)
         shim = SimpleNamespace(
             params=pd.Series(np.asarray(beta, dtype=float), index=list(_names)),
-            model_info={"formula": _formula},
+            model_info={"formula": _formula, **(_perfect or {})},
             # the levels seen at fit time code a new frame that lacks some
             data_info={"factor_levels": _levels},
             # the state of poly() / ns() ... at fit time
@@ -1546,6 +1563,7 @@ def _bound_result_predict(
                 recovery_hint="Pass a DataFrame with every variable of the "
                 "fitted formula.",
             ) from exc
+        X_pred = mask_perfect_rows(shim, X_new, X_pred)
     else:
         X_pred = X_mat if X_new is None else _as_float_array(X_new)
     if X_pred.ndim != 2 or X_pred.shape[1] != np.asarray(beta).shape[0]:

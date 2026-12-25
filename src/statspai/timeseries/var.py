@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._collinear import independent_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -1446,6 +1447,7 @@ def irf(
     [@kilian1998small],
     [@kilian2017structural]
     """
+    require_choice(boot, ("kilian", "efron", "hall"), argument="boot", function="irf")
     k = var_result._k
     p = var_result._lags
     B = var_result._B

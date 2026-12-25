@@ -30,6 +30,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 
@@ -74,7 +75,9 @@ class MRResult(ResultProtocolMixin):
         n_snps: int,
         exposure: str,
         outcome: str,
+        alpha: float = 0.05,
     ) -> None:
+        self.alpha = alpha  # the intervals have level 1 - alpha
         self.estimates = estimates  # DataFrame with methods and results
         self.heterogeneity = heterogeneity  # Q-statistic
         self.pleiotropy = pleiotropy  # MR-Egger intercept test
@@ -90,7 +93,7 @@ class MRResult(ResultProtocolMixin):
             f"Outcome:  {self.outcome}",
             f"Number of SNPs: {self.n_snps}",
             "",
-            f"{'Method':<25s} {'Estimate':>10s} {'SE':>10s} {'95% CI':>22s} "
+            f"{'Method':<25s} {'Estimate':>10s} {'SE':>10s} {level_label(self.alpha) + ' CI':>22s} "
             f"{'p-value':>10s}",
             "-" * 65,
         ]
@@ -147,6 +150,9 @@ def mr_ivw(
     * ``"default"`` -- random with more than three variants, fixed
       otherwise (the package's own rule; TwoSampleMR's ``mr_ivw`` is the
       same multiplicative random-effects form).
+
+    ``se_exposure`` is not used: the weights are first order, from
+    ``se_outcome`` alone, the default of both R packages.
 
     .. versionchanged:: 1.28.0
        The standard error used to be the fixed-effect one regardless of
@@ -250,6 +256,7 @@ def mr_egger(
     standard errors use multiplicative random effects with the residual
     standard error floored at 1 -- both as in ``MendelianRandomization`` and
     ``TwoSampleMR``, which this matches to machine precision.
+    ``se_exposure`` is not used (first-order weights, as both packages).
 
     .. versionchanged:: 1.28.0
        Variants were not oriented, so the result depended on which allele
@@ -719,6 +726,7 @@ def mendelian_randomization(
         n_snps=n_snps,
         exposure=exposure_name,
         outcome=outcome_name,
+        alpha=float(alpha),
     )
 
 

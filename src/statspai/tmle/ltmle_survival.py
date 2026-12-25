@@ -53,6 +53,7 @@ from scipy import stats
 from scipy.special import expit, logit
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from .ltmle import _fluctuate, _logit_fit
 
 Regime = Union[Sequence[int], Callable[[int, Dict[str, np.ndarray]], np.ndarray]]
@@ -118,6 +119,8 @@ class LTMLESurvivalResult(ResultProtocolMixin):
     K: int
     n_obs: int
     detail: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:  # pragma: no cover
         lo, hi = self.rmst_ci
@@ -134,7 +137,7 @@ class LTMLESurvivalResult(ResultProtocolMixin):
             f"  RMST control                : {self.rmst_control:.4f}\n"
             f"  RMST difference             : {self.rmst_difference:+.4f}"
             f"   (SE={self.rmst_se:.4f})\n"
-            f"  RMST 95% CI                 : [{lo:.4f}, {hi:.4f}]\n"
+            f"  RMST {level_label(self.alpha)} CI                 : [{lo:.4f}, {hi:.4f}]\n"
             f"  RMST p-value                : {self.rmst_pvalue:.4f}"
         )
 
@@ -486,6 +489,7 @@ def ltmle_survival(
             "epsilons_treated": eps_t,
             "epsilons_control": eps_c,
         },
+        alpha=float(alpha),
     )
 
 

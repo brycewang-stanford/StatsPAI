@@ -35,6 +35,8 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
+from ..core._critical import level_label
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._common import (
     add_constant,
@@ -66,6 +68,8 @@ class GapClosingResult(DecompResultMixin):
     ci: Optional[Dict[str, Tuple[float, float]]] = None
     n_a: int = 0
     n_b: int = 0
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lines = [
@@ -84,7 +88,9 @@ class GapClosingResult(DecompResultMixin):
         ]
         if self.ci:
             for k, (lo, hi) in self.ci.items():
-                lines.append(f"    {k:<15s} 95% CI: [{lo: .4f}, {hi: .4f}]")
+                lines.append(
+                    f"    {k:<15s} {level_label(self.alpha)} CI: [{lo: .4f}, {hi: .4f}]"
+                )
         lines.append("━" * 62)
         text = "\n".join(lines)
         print(text)
@@ -276,6 +282,12 @@ def gap_closing(
     ----------
     lundberg2024gap
     """
+    require_choice(
+        inference,
+        ("analytical", "bootstrap", "none"),
+        argument="inference",
+        function="gap_closing",
+    )
     cols = [y, group] + list(x)
     df, _ = prepare_frame(data, cols)
     g = df[group].astype(int).to_numpy()
@@ -335,6 +347,7 @@ def gap_closing(
         ci=ci,
         n_a=n_a,
         n_b=n_b,
+        alpha=float(alpha),
     )
 
 

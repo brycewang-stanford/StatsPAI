@@ -574,6 +574,7 @@ class BartikIV:
             "model_type": "Bartik IV (2SLS)",
             "method": "Shift-Share IV",
             "robust": self.robust,
+            "alpha": self.alpha,
         }
 
         data_info = {

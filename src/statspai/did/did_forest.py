@@ -50,6 +50,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._core import calendar_time_aware as _calendar_time_aware
 
@@ -112,6 +113,8 @@ class DIDForestResult(ResultProtocolMixin):
     n_units: int
     n_clusters: Optional[int]
     settings: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     _citation_keys = (
         "gavrilova2025difference",
@@ -130,7 +133,7 @@ class DIDForestResult(ResultProtocolMixin):
             f"Base period: universal (g - 1 - anticipation)",
             "",
             f"Overall ATT: {o['estimate']:.4f} (SE {o['se']:.4f}, "
-            f"95% CI [{o['ci_low']:.4f}, {o['ci_high']:.4f}])",
+            f"{level_label(self.alpha)} CI [{o['ci_low']:.4f}, {o['ci_high']:.4f}])",
         ]
         pt = self.pretrend_test
         if pt.get("df"):
@@ -803,6 +806,7 @@ def did_forest(
             "clusters": clusters,
             "aggregation_weights": "cohort sizes (treated as known)",
         },
+        alpha=float(alpha),
     )
     result._forests = forests  # type: ignore[attr-defined]
     try:

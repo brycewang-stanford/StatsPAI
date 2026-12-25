@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 
@@ -62,6 +63,8 @@ class DNCGNNDiDResult(ResultProtocolMixin):
     n_obs: int
     method: str = "DNC + GNN-aware DiD"
     diagnostics: Optional[dict] = None
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         diag = self.diagnostics or {}
@@ -70,7 +73,7 @@ class DNCGNNDiDResult(ResultProtocolMixin):
             "=" * 42,
             f"  N         : {self.n_obs}",
             f"  Estimate  : {self.estimate:+.4f} (SE {self.se:.4f})",
-            f"  95% CI    : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]",
+            f"  {level_label(self.alpha)} CI    : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]",
         ]
         for k, v in diag.items():
             rows.append(f"  {k}: {v}")
@@ -325,4 +328,5 @@ def dnc_gnn_did(
             "network_features": emb_cols or None,
             "reference": "Zhang, Fu & Wang (2026), arXiv 2601.00603",
         },
+        alpha=float(alpha),
     )

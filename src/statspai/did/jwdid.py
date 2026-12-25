@@ -7,6 +7,7 @@ from typing import Any, List, Optional, Sequence, Union
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
@@ -128,6 +129,15 @@ def jwdid(
     Wooldridge (2021), "Two-Way Fixed Effects, the Two-Way Mundlak
     Regression, and Difference-in-Differences Estimators" [@wooldridge2021two].
     """
+    require_choice(
+        str(response_se).lower(),
+        ("margins", "profile"),
+        argument="response_se",
+        function="jwdid",
+    )
+    require_choice(
+        str(separated).lower(), ("keep", "drop"), argument="separated", function="jwdid"
+    )
     m_key = None if method is None else str(method).strip().lower()
     if m_key not in _METHODS:
         raise MethodIncompatibility(

@@ -33,6 +33,7 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -84,13 +85,15 @@ class ModeBasedResult(ResultProtocolMixin):
     n_snps: int
     bandwidth: float
     method: str = "weighted-mode"
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
         return (
             f"MR {self.method} (Hartwig et al. 2017)\n"
             f"  Estimate = {self.estimate:.4f}   SE = {self.se:.4f}   "
-            f"95% CI [{lo:.4f}, {hi:.4f}]   p = {self.p_value:.4g}\n"
+            f"{level_label(self.alpha)} CI [{lo:.4f}, {hi:.4f}]   p = {self.p_value:.4g}\n"
             f"  Bandwidth (Silverman) = {self.bandwidth:.4f}   "
             f"n SNPs = {self.n_snps}"
         )
@@ -295,6 +298,7 @@ def mr_mode(
         n_snps=len(bx),
         bandwidth=bandwidth,
         method=f"{method}-mode",
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

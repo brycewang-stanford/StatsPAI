@@ -50,6 +50,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from ..core._critical import level_label
 from ._common import (
     add_constant,
     bootstrap_ci,
@@ -137,6 +138,8 @@ class YuElwertResult(DecompResultMixin):
     detailed: pd.DataFrame = field(default_factory=pd.DataFrame)
     nuisance: Dict[str, Any] = field(default_factory=dict)
     method: str = "plugin"
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     # ── Pretty text summary ──────────────────────────────────────────
 
@@ -154,7 +157,7 @@ class YuElwertResult(DecompResultMixin):
                 line += f"   SE={se:.4f}{sig_stars(pval):<3s}"
                 if self.ci and se_key in self.ci:
                     lo, hi = self.ci[se_key]
-                    line += f"   95% CI [{lo: .4f}, {hi: .4f}]"
+                    line += f"   {level_label(self.alpha)} CI [{lo: .4f}, {hi: .4f}]"
             return line
 
         residual = (
@@ -725,4 +728,5 @@ def yu_elwert_decompose(
         detailed=detailed,
         nuisance=nuisance,
         method=method,
+        alpha=float(alpha),
     )

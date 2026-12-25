@@ -151,7 +151,8 @@ class SparsePath:
                     recovery_hint="There is nothing to fit.",
                 )
             if standardize_response:
-                self.ys = sdy
+                # not centred without an intercept: root mean square
+                self.ys = sdy if intercept else float(np.sqrt(np.mean(y**2)))
         self.s = Solver(X, y, family, intercept=intercept, max_iter=max_iter)
         big = np.where(vp > 0, _BIG, 0.0)
         a, b, _ = self.s.null(vp <= 0)

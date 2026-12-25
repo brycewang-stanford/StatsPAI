@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._erm_build import _covariance, _design, _vce, _words
@@ -143,6 +144,9 @@ def gsem(
     >>> bool(abs(res.params["y:d"] - 0.5) < 0.25)
     True
     """
+    require_choice(
+        dispersion, ("mean", "constant"), argument="dispersion", function="gsem"
+    )
     who = "gsem"
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility(f"{who}: data must be a DataFrame.")

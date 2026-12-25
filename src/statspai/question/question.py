@@ -15,6 +15,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import Z95, level_label
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 if TYPE_CHECKING:
@@ -259,13 +260,15 @@ class EstimationResult(ResultProtocolMixin):
     #: ``estimand`` (declared vs delivered), ``sample`` (rows used vs rows
     #: declared) and ``override`` (estimator keywords passed at estimate()).
     deviations: List[Dict[str, Any]] = field(default_factory=list)
+    #: the interval has level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
         out = (
             f"Causal Question Estimate ({self.estimand} via sp.{self.estimator})\n"
             f"  Estimate = {self.estimate:+.4f}   "
-            f"SE = {self.se:.4f}   95% CI [{lo:+.4f}, {hi:+.4f}]   n = {self.n}"
+            f"SE = {self.se:.4f}   {level_label(self.alpha)} CI [{lo:+.4f}, {hi:+.4f}]   n = {self.n}"
         )
         for d in self.deviations:
             if d.get("kind") == "estimand":
@@ -421,7 +424,10 @@ class CausalQuestion:
                 ),
                 diagnostics={"declared": self.estimand, "delivered": plan.estimand},
             )
+        level = kwargs.get("alpha")
         result = _dispatch_estimator(self, plan, **kwargs)
+        if level is not None:
+            result.alpha = float(level)
         # ``n`` is the estimation sample the estimator reports, not the rows
         # of the declared data (the dispatcher used len(data), which
         # over-reported n whenever rows were dropped).
@@ -1738,7 +1744,7 @@ def _extract_generic(res: Any) -> tuple[float, float, tuple[float, float]]:
     se = float(getattr(res, "se", float("nan")))
     ci = getattr(res, "ci", None)
     if ci is None or (isinstance(ci, tuple) and any(c is None for c in ci)):
-        ci = (est - 1.96 * se, est + 1.96 * se)
+        ci = (est - Z95 * se, est + Z95 * se)
     return est, se, (float(ci[0]), float(ci[1]))
 
 
@@ -1772,7 +1778,7 @@ def _render_report(
             "## Estimation\n\n"
             f"Estimator: `sp.{plan.estimator}`  \n"
             f"Estimate = **{result.estimate:+.4f}**, "
-            f"95% CI [{lo:+.4f}, {hi:+.4f}], "
+            f"{level_label(result.alpha)} CI [{lo:+.4f}, {hi:+.4f}], "
             f"SE = {result.se:.4f}, n = {result.n}.\n"
         )
     if fmt == "text":
@@ -1780,7 +1786,7 @@ def _render_report(
             f"Causal Question: {q.treatment} -> {q.outcome}\n"
             f"Estimand: {plan.estimand} via sp.{plan.estimator}\n"
             f"Estimate = {result.estimate:+.4f} "
-            f"(95% CI [{lo:+.4f}, {hi:+.4f}], SE = {result.se:.4f})\n"
+            f"({level_label(result.alpha)} CI [{lo:+.4f}, {hi:+.4f}], SE = {result.se:.4f})\n"
             f"Identification: {plan.identification_story}\n"
             "Assumptions: " + "; ".join(plan.assumptions)
         )

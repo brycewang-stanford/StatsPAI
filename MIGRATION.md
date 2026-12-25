@@ -5,6 +5,41 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.63.0 → next release: ⚠️ never-treated units with a missing cohort (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.callaway_santanna(panel=False)` or `allow_unbalanced_panel=True` when never-treated units have a missing `g` | they are in the comparison group. They were dropped | none: the old numbers were wrong. To leave these units out, drop them first |
+| `sp.design_robust_event_study` with a missing `treat` | the same | the same |
+| `sp.functional_form_test` with a missing `g` | the bins, and with them the test, use the never-treated units | none |
+| `sp.callaway_santanna` when `g` holds both missing values and 0 | an `AssumptionWarning`: a missing value may be a unit whose date is unknown | drop those units, or write 0 |
+| `sp.ddd_heterogeneous` and `sp.did_timevarying_covariates` with a missing or infinite cohort | these units count as never treated; with `control_group="notyettreated"` they were left out | drop them first |
+
+## 1.63.0 → next release: ⚠️ margins, `gam`, `glmnet`, `bal_tab` (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.margins`, `sp.contrast`, `sp.pwcompare`, `sp.margins_at`, `sp.avg_comparisons` and relatives after `sp.logit` / `sp.probit` dropped a perfectly predicting category | averages are over the estimation sample; the dropped level is no longer shown as an effect of 0 with standard error 0 | none: the old average covered rows the model says nothing about |
+| `predict` of such a fit for rows in the dropped category | NaN instead of the probability of the base level | none |
+| `sp.gam` with a non-canonical link (probit, cloglog, identity, ...) or the gamma family | the smoothing parameter, the scale and what follows from them | none |
+| `sp.glmnet(intercept=False)` with `alpha < 1` | the coefficients | none |
+| `sp.bal_tab` with weights for the ATO or the ATM | the denominator of the standardized differences | `s_d_denom="pooled"` |
+
+## 1.63.0 → next release: ⚠️ interval levels (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.bartik`, `sp.lasso_iv`, `sp.mixlogit`, `sp.cointreg`, `sp.rd_multi_score`, `sp.longitudinal_analyze`, `sp.longitudinal_contrast`, `sp.ssaggregate` with `alpha` other than 0.05 | the interval has the level asked for; it was 95% whatever `alpha` said | leave `alpha` out |
+| functions that used 1.96 (`sp.target_trial_emulate`, `sp.unified_sensitivity`, `sp.gformula.ice`, `sp.iv.npiv` and others) | interval limits, by 0.002% of the half width | none |
+| `sp.wild_cluster_bootstrap` with `weight_type` other than `"rademacher"` | the p-value, when a draw gives every cluster the same weight | none |
+| `sp.lpoly(ci=False)` | the limits are NaN; the argument was ignored | `ci=True` |
+| `sp.blp(method=)`, `sp.bauer_sinning(variant=)` with an unknown value | an error; the value was ignored | use a documented value |
+| about 50 functions with an unknown value of an option, for example `sp.bauer_sinning(model="Logit")` or `sp.rdmc(pooling="mean")` | an error that lists the known values; another option was computed | the value whose branch was taken (`"probit"`, `"equal"`) |
+| `sp.causal`, `sp.recommend`, `sp.paper`, `sp.check_identification` with `design=` in capitals or in words | the design named is used; plain regression was recommended and fitted | `design="cross-section"` |
+| the same functions and `sp.pub_ready` with an unknown `design=` | an error; it was ignored | leave `design` out |
+| `sp.rd2d`, `sp.rd2d_bw`, `sp.boundary_rd` with a selected bandwidth, where the plug-in or its bias pilot exceeds the distance to the farthest observation of a side | the bandwidth and what is estimated with it | none: pass `h=` to fix a bandwidth |
+| result text and HTML tables | "90% CI" and so on where the level is not 95%; the text was always "95% CI" | none |
+
 ## 1.63.0 → next release: ⚠️ RIF decompositions follow `sp.rifreg` (2026-12-25)
 
 | Call | What changes | For the old numbers |

@@ -34,6 +34,7 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from ._common import (
     add_constant,
     bootstrap_ci,
@@ -296,6 +297,12 @@ def ffl_decompose(
     ----------
     [@firpo2018decomposing]
     """
+    require_choice(
+        inference,
+        ("analytical", "bootstrap", "none"),
+        argument="inference",
+        function="ffl_decompose",
+    )
     cols = [y, group] + list(x)
     df, w = prepare_frame(data, cols, weights=weights)
     g = df[group].astype(int).to_numpy()

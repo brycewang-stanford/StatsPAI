@@ -23,6 +23,7 @@ uses :class:`~statspai.exceptions.DataInsufficient`, which is *also* a
 from __future__ import annotations
 
 import re
+import warnings
 from typing import (
     Any,
     Dict,
@@ -43,6 +44,36 @@ from .exceptions import (
     MethodIncompatibility,
     StatsPAIError,
 )
+
+
+def warn_unused(function: str, names: Iterable[str], stacklevel: int = 3) -> None:
+    """Say that arguments were accepted and do nothing (a typo, usually)."""
+    names = sorted(names)
+    if names:
+        warnings.warn(
+            f"{function}: {', '.join(n + '=' for n in names)} is not an argument "
+            "of this function and was ignored.",
+            UserWarning,
+            stacklevel=stacklevel,
+        )
+
+
+def require_choice(
+    value: Any, choices: Iterable[Any], *, argument: str, function: str
+) -> None:
+    """Refuse a value that is not among the choices of an option.
+
+    An unknown string that falls through to an ``else`` branch gives the
+    numbers of another choice without a word.
+    """
+    known = list(choices)
+    if not any(value is c or value == c for c in known):
+        listed = ", ".join(repr(c) for c in known)
+        raise MethodIncompatibility(
+            f"{function}: {argument} must be one of {listed}; got {value!r}.",
+            recovery_hint=f"Pass {argument}={known[0]!r} or another listed value.",
+            diagnostics={"argument": argument, "value": str(value)},
+        )
 
 
 def require_columns(

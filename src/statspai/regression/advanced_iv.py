@@ -37,6 +37,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ..core._projection import TallGram, group_sums
 from ..core._term_names import INTERCEPT, attach_term_aliases
@@ -826,6 +827,9 @@ def lasso_iv(
     >>> bool(abs(result.params['educ'] - 0.7) < 0.2)
     True
     """
+    require_choice(
+        penalty, ("bic", "aic", "cv"), argument="penalty", function="lasso_iv"
+    )
     from ..core._param_aliases import resolve_alias
 
     if isinstance(d, str):
@@ -929,6 +933,12 @@ def lasso_iv(
     formula = f"{y} ~ ({endog_str} ~ {z_str}){exog_str}"
     iv_robust = "hc1" if robust == "robust" else robust
     result = iv(formula=formula, data=df, robust=iv_robust, cluster=cluster)
+    if alpha != 0.05:
+        # sp.iv has no level argument; its intervals are at 95%.
+        limits = result.conf_int(alpha=alpha)
+        result.alpha = result.model_info["alpha"] = float(alpha)
+        result.conf_int_lower = limits.iloc[:, 0].rename(None)
+        result.conf_int_upper = limits.iloc[:, 1].rename(None)
 
     # Add LASSO-specific info
     result.model_info["model_type"] = "LASSO-IV (2SLS with selected instruments)"

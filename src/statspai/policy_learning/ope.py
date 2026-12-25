@@ -60,11 +60,24 @@ OPEResult = _CanonicalOPEResult
 
 
 def _wrap(
-    estimator: str, value: float, se: float, ci: tuple, n_obs: int, **detail: Any
+    estimator: str,
+    value: float,
+    se: float,
+    ci: tuple,
+    n_obs: int,
+    alpha: float,
+    **detail: Any,
 ) -> OPEResult:
     """Pack policy_learning-style returns into the canonical OPEResult."""
     diag: Dict[str, Any] = {"n_obs": int(n_obs), **detail}
-    return OPEResult(method=estimator, value=value, se=se, ci=ci, diagnostics=diag)
+    return OPEResult(
+        method=estimator,
+        value=value,
+        se=se,
+        ci=ci,
+        diagnostics=diag,
+        alpha=float(alpha),
+    )
 
 
 # --------------------------------------------------------------------
@@ -347,6 +360,7 @@ def direct_method(
         se,
         (V - crit * se, V + crit * se),
         n_obs=len(A),
+        alpha=alpha,
         n_actions=int(n_actions),
     )
 
@@ -422,6 +436,7 @@ def ips(
         se,
         (V - crit * se, V + crit * se),
         n_obs=len(A),
+        alpha=alpha,
         ess=float(ratio.sum() ** 2 / max(np.sum(ratio**2), 1e-12)),
         weight_max=float(np.max(ratio)),
         weight_mean=float(np.mean(ratio)),
@@ -507,6 +522,7 @@ def snips(
         se,
         (V - crit * se, V + crit * se),
         n_obs=n,
+        alpha=alpha,
         ess=float(ratio.sum() ** 2 / max(np.sum(ratio**2), 1e-12)),
         weight_max=float(np.max(ratio)),
         weight_mean=float(np.mean(ratio)),
@@ -597,6 +613,7 @@ def doubly_robust(
         se,
         (V - crit * se, V + crit * se),
         n_obs=len(A),
+        alpha=alpha,
         ess=float(ratio.sum() ** 2 / max(np.sum(ratio**2), 1e-12)),
         weight_max=float(np.max(ratio)),
         n_actions=int(n_actions),

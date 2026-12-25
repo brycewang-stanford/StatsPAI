@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..exceptions import MethodIncompatibility
 
 
@@ -243,6 +243,12 @@ def binscatter(
     See Cattaneo et al. (2024, *AER*) for the theory behind optimal
     bin selection and the pitfalls of naive binscatter.
     """
+    require_choice(
+        fit,
+        ("linear", "quadratic", "cubic", "poly4", "none"),
+        argument="fit",
+        function="binscatter",
+    )
     try:
         import matplotlib.pyplot as plt
     except ImportError:

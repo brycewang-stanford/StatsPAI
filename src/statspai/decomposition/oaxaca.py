@@ -20,6 +20,7 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._critical import wald_intervals
 from ..core._vcov_spec import cluster_from_vce
 from ..exceptions import MethodIncompatibility
 from ._common import add_constant as _add_constant
@@ -467,7 +468,9 @@ class GelbachResult(DecompResultMixin):
         base_var: str,
         vcov: Optional[pd.DataFrame] = None,
         total_se: Optional[float] = None,
+        alpha: float = 0.05,
     ):
+        self.alpha = alpha
         self.total_change = total_change
         self.decomposition = decomposition
         self.base_coef = base_coef
@@ -475,6 +478,21 @@ class GelbachResult(DecompResultMixin):
         self.base_var = base_var
         self.vcov = vcov
         self.total_se = total_se
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Normal intervals of the contributions and of their total, as ``b1x2``.
+
+        The level is ``1 - alpha``; left out, the ``alpha`` of the call.
+        """
+        t = self.decomposition
+        names, est, se = list(t["variable"]), list(t["delta"]), list(t["se"])
+        if self.total_se is not None:
+            names, est, se = (
+                names + ["total"],
+                est + [self.total_change],
+                se + [self.total_se],
+            )
+        return wald_intervals(names, est, se, self.alpha if alpha is None else alpha)
 
     def summary(self) -> str:
         """Return formatted Gelbach decomposition summary."""
@@ -1068,7 +1086,7 @@ def gelbach(
         Which base variable's coefficient change to decompose.
         Defaults to the first element of ``base_x``.
     alpha : float, default 0.05
-        Significance level.
+        ``conf_int()`` of the result has level ``1 - alpha``.
     vce : {"robust", "nonrobust"}, default "robust"
         Heteroskedasticity-robust or homoskedastic covariance, as
         ``b1x2 ..., robust`` and plain ``b1x2``.
@@ -1363,4 +1381,5 @@ def gelbach(
         base_var=var_of_interest,
         vcov=pd.DataFrame(V_delta, index=added_x, columns=added_x),
         total_se=total_se,
+        alpha=float(alpha),
     )

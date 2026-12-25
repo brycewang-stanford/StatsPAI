@@ -64,6 +64,115 @@ All notable changes to StatsPAI will be documented in this file.
   left was a survivor and the always stratum held them all. The units now stay
   in the stratum shares, and the effects that need their outcomes are NaN. Rows
   dropped for other missing values are counted in a warning, for every method.
+- Never-treated units with a missing cohort were dropped, although 0, missing
+  and infinite are documented to mean the same. `sp.callaway_santanna` did so
+  with `panel=False` and on an unbalanced panel with
+  `allow_unbalanced_panel=True`: with `control_group="notyettreated"` the effect
+  changed without a word (castle doctrine: -0.036 instead of 0.109), with
+  `"nevertreated"` there was no comparison group.
+  `sp.design_robust_event_study` lost them too. `sp.cohort_anchored_event_study`,
+  `sp.ddd_heterogeneous`, `sp.did_misclassified` and
+  `sp.did_timevarying_covariates` refused such data, `sp.functional_form_test`
+  built its bins without these units, and `sp.wooldridge_did` and
+  `sp.twfe_decomposition` failed on infinite cohorts. Results with the code 0
+  do not change, and those with a missing cohort equal R `did` 2.5.1 with the
+  code 0 to 1e-9. `sp.callaway_santanna` counts these rows in
+  `model_info["n_rows_missing_cohort"]` and warns when the column holds both a
+  missing value and 0 or infinity, because the first may be an unknown date.
+- `alpha=` was accepted and had no effect: `sp.bartik`, `sp.lasso_iv`,
+  `sp.mixlogit`, `sp.cointreg`, `sp.rd_multi_score`, `sp.longitudinal_analyze`
+  and `sp.longitudinal_contrast` returned 95% intervals at every level, and so
+  did the coefficient table of `sp.ssaggregate`. They now return the level asked
+  for. `sp.cox_frailty`, `sp.kink_unified`,
+  `sp.cluster_cross_interference`, `sp.inward_outward_spillover`, `sp.gelbach`,
+  `sp.pretrends_equivalence` and `sp.machado_mata`, which showed no interval at
+  all or ignored the level in the verdict, now have `conf_int()`, a verdict at
+  `alpha`, or percentile limits.
+- About 100 functions printed "95% CI" above an interval of another level. The
+  numbers were right, the label was not. The label now follows `alpha`, also in
+  the HTML table of every regression result.
+- `sp.engle_granger(alpha=)` set `rank` at the level asked for, while the
+  summary and `tidy()` always decided at 5%.
+- `sp.ltmle` took an outcome with the two values 0.2 and 0.7 for binary.
+  `outcome_type="binary"` with an outcome outside [0, 1] ended in a
+  `ZeroDivisionError` and is now refused, as are `sp.bal_tab(treat_type=)` on a
+  text treatment and `sp.kernel_weights(fixed=False)` with a bandwidth that is
+  not a number of neighbours.
+- Eleven modules used 1.96 where the 97.5% normal quantile 1.959964 was meant
+  (`sp.target_trial_emulate`, `sp.unified_sensitivity`, `sp.gformula.ice`,
+  `sp.iv.npiv`, `sp.iv.mte` and others). Interval limits move by 0.002% of the half
+  width. 1.96 stays where the R package being followed uses it. The standard
+  error that the many-weak Anderson-Rubin set reports is now its width over
+  twice the normal quantile of its own level.
+- `sp.wild_cluster_bootstrap` with Mammen, Webb or normal weights counted a draw
+  that gives every cluster the same weight as more extreme than the estimate
+  when rounding fell that way. Such a draw reproduces the estimate, is a tie,
+  and is not counted. The p-value now equals the full enumeration on 12
+  clusters (0.0561). The default Rademacher weights are not affected.
+- An unknown value of an option was computed as another option. In about 50
+  functions the value was compared with one name and everything else took the
+  other branch: `sp.bauer_sinning(model="Logit")` returned the probit
+  decomposition and `sp.rdmc(pooling="mean")` equal weights. Such a value now
+  raises `MethodIncompatibility` with the list of known ones, and so does
+  `sp.rdmc` when `pooling` is combined with `cutoff_var`, which cannot use it.
+  Calls with a documented value do not change, except that
+  `sp.unified_sensitivity(measure="rr")` in lower case is now read as the risk
+  ratio; it was treated as a difference in means.
+- `sp.causal(design="DID")` fitted OLS on a staggered panel, where
+  `design="did"` runs Callaway-Sant'Anna: a design name that was not known, or
+  not in lower case, matched no branch. `sp.recommend`, `sp.causal`, `sp.paper`,
+  `sp.check_identification` and `sp.pub_ready` now read capitals and the common
+  long names ("event study", "regression discontinuity") and refuse anything
+  else. `sp.pub_ready(venue=)` refuses an unknown venue; it used the top-five
+  checklist.
+- `sp.eoprobit(cuts_interact=)` says whether every treatment level has its own
+  cutpoints. `interact=False` was documented as Stata's `nointeract` and is
+  `nointeract nocutsinteract`; `cuts_interact=True` with it is `nointeract`
+  alone. Results of existing calls do not change.
+- `sp.rd2d`, `sp.rd2d_bw` and `sp.boundary_rd` could select a bandwidth wider
+  than the data, and used such a width for the bias pilot. R `rd2d` stops at the
+  farthest observation of each side. It matters when the estimated bias is close
+  to zero: 0.1% on one of three points of the test design with
+  `bwselect="msetwo"`, up to 45% with `scaleregul=0`. Both approaches now agree
+  with R to 1e-8 in 77 configurations.
+- `sp.lprobust` and the rule-of-thumb selectors (`sp.lpbwselect_mse_rot` and its
+  siblings) accept the Gaussian kernel, as R `nprobust` does. It was refused.
+- Margins after a fit that dropped a perfectly predicting category. `sp.logit`
+  and `sp.probit` leave out such a level and its rows, but `sp.margins`,
+  `sp.contrast`, `sp.pwcompare`, `sp.margins_at`, `sp.avg_comparisons` and their
+  relatives averaged over the full data when it was passed, and showed the
+  level as an effect of zero with a standard error of zero. They now use the
+  estimation sample and the levels it holds, as Stata's `margins` does
+  (a contrast of 0.0676 becomes 0.0709). `predict` returned the probability of
+  the base level for these rows. It returns NaN, as Stata does.
+- `sp.gam` with a link that is not canonical, or with the gamma family, chose a
+  smoothing parameter slightly off the REML optimum: it used the expected
+  information where mgcv (Wood 2011) uses the observed one. The scale is now
+  mgcv's default estimate. Iterations go on until the linear predictor settles
+  and shorten a step that leaves the range of the mean; a Poisson fit with the
+  identity link could stop at a wrong point before. Every family and link
+  agrees with R `mgcv` (`bs = "ps"`) to 1e-8; coefficients were off by up to
+  0.4%, and by up to 1.2% in the fit that stopped early.
+- `sp.glmnet(intercept=False)` with `alpha` below 1 scaled the penalty by the
+  standard deviation of the outcome. Without an intercept R `glmnet` uses the
+  root mean square. Coefficients moved by up to 0.016 in the test design.
+- `sp.bal_tab` with weights for the ATO or the ATM divides by the standard
+  deviation of the whole weighted sample, as R `cobalt` does. It used the pooled
+  one, which cobalt's help page names. `s_d_denom="weighted"` asks for this
+  denominator with any estimand, `s_d_denom="pooled"` for the old one.
+- `sp.single_index` with a kernel of bounded support could stop next to the
+  minimum of its criterion (1e-7 of its value, 1e-4 of a coefficient), because
+  the slope of the criterion jumps there. A simplex search now finishes the
+  work, and the estimates agree with R `npindex` to 1e-6.
+- `sp.lpoly` and `sp.npregress` accept `kernel="raised_cosine"`, Stata's
+  `cosine`, and `sp.lpoly` accepts `"parzen"`.
+- Arguments that were never read: `sp.bayes_mte(rope=)` now reports
+  `prob_rope`, `sp.lpoly(ci=False)` leaves the limits out, and
+  `sp.group_time_plot(color=)` colours the plot. `sp.blp(method=)` and
+  `sp.bauer_sinning(variant=)` refuse a value they do not know. Eight DiD plots
+  and `sp.neural_causal_plot` warn about a keyword they do not know, and
+  `sp.partial_identification` about `assumptions=`. Where an argument is kept
+  only so that old calls run, its description says that it is not used.
 
 ### Added
 

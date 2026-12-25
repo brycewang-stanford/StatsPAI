@@ -32,7 +32,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..core.results import CausalResult
 
 # ======================================================================
@@ -109,6 +109,7 @@ def bunching(
     >>> bool(result.estimate > 0 and result.pvalue < 0.05)
     True
     """
+    require_choice(design, ("kink", "notch"), argument="design", function="bunching")
     est = BunchingEstimator(
         data=data,
         running_var=running_var,

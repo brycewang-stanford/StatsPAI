@@ -13,6 +13,7 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._critical import Z95
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from .protocol import TargetTrialProtocol
 
@@ -314,7 +315,7 @@ def emulate(
         )
     scale = n_used / (n_used - 2) if vce == "hc1" else 1.0
     se = float(np.sqrt((v1 + v0) * scale))
-    ci = (estimate - 1.96 * se, estimate + 1.96 * se)
+    ci = (estimate - Z95 * se, estimate + Z95 * se)
 
     _result = TargetTrialResult(
         protocol=protocol,

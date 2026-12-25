@@ -48,6 +48,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import Z95
 from ..core._units import binary_scale
 
 
@@ -406,8 +407,8 @@ def mte(
             boot_extra["se_method"] = "bootstrap"
 
     curve = pd.DataFrame({"u": u_grid, "mte": mte_x, "se": mte_se})
-    curve["ci_lower"] = curve["mte"] - 1.96 * curve["se"]
-    curve["ci_upper"] = curve["mte"] + 1.96 * curve["se"]
+    curve["ci_lower"] = curve["mte"] - Z95 * curve["se"]
+    curve["ci_upper"] = curve["mte"] + Z95 * curve["se"]
 
     _result = MTEResult(
         poly_degree=K,

@@ -68,6 +68,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -1012,6 +1013,12 @@ def feols(
     >>> sorted(res.coef.index.tolist())
     ['educ', 'exper']
     """
+    require_choice(
+        str(wild_weight_type).lower(),
+        ("webb", "rademacher", "mammen"),
+        argument="wild_weight_type",
+        function="hdfe_ols",
+    )
     # --- weights_as=: what the weights are ---------------------------------
     from ..core._agent_summary import resolve_weights_as
 

@@ -30,7 +30,8 @@ class MainDesign:
     treatment: Optional[str]
     levels: List[Any]
     position: Optional[np.ndarray]  # each row's treatment level, 0..L-1
-    interact: bool
+    interact: bool  # coefficients of each level
+    shift: bool  # an indicator of each level but the first
     has_constant: bool
     keep: np.ndarray  # columns of the expanded design that were estimated
 
@@ -43,7 +44,9 @@ class MainDesign:
         if self.interact:
             full = (D[:, :, None] * X[:, None, :]).reshape(X.shape[0], -1)
         else:
-            full = np.column_stack([X, D[:, 1:]])
+            full = X
+        if self.shift:
+            full = np.column_stack([full, D[:, 1:]])
         return np.asarray(full[:, self.keep])
 
     def at(

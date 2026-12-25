@@ -22,6 +22,7 @@ its derivative.  Two backends produce it:
 from __future__ import annotations
 
 import re
+import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -130,7 +131,13 @@ class _TermDesign:
         self.variables = variables
         self._dummy_levels = levels
         self.factors: Dict[str, Tuple[List[Any], Any]] = {}
-        for var, dummies in levels.items():
+        self.read_levels(frame)
+
+    def read_levels(self, frame: pd.DataFrame) -> None:
+        """Pair the dummies with the values in ``frame``; the one value
+        without a dummy is the base level."""
+        self.factors = {}
+        for var, dummies in self._dummy_levels.items():
             if var not in frame.columns:
                 continue  # raw column absent (data=None): not usable as factor
             observed = pd.unique(frame[var].dropna())
@@ -646,8 +653,12 @@ def omitted_columns(result: Any) -> Dict[str, str]:
     Read from ``model_info['omitted']``, a list of names or of
     ``{'variable': ..., 'reason': ...}`` records.
     """
-    raw = (getattr(result, "model_info", None) or {}).get("omitted") or ()
-    out: Dict[str, str] = {}
+    info = getattr(result, "model_info", None) or {}
+    raw = info.get("omitted") or ()
+    out: Dict[str, str] = {
+        str(name): "perfect prediction"
+        for name in info.get("perfect_prediction_omitted") or ()
+    }
     if not isinstance(raw, (list, tuple)):
         return out
     for item in raw:
@@ -777,6 +788,82 @@ def _reproduces(design: _FormulaDesign, rows: pd.DataFrame, X: np.ndarray) -> bo
     return rebuilt.shape == X.shape and _close(rebuilt, X)
 
 
+def recorded_sample(
+    result: Any, frame: pd.DataFrame, design: Any
+) -> Optional[pd.DataFrame]:
+    """The rows of ``frame`` the model was fitted on, by the labels the fit
+    recorded; None when it recorded none, or when the design rebuilt on these
+    rows is not the stored one (other data with the same row labels)."""
+    X = (getattr(result, "data_info", None) or {}).get("X")
+    if X is None:
+        return None
+    X = np.asarray(X, dtype=float)
+    pos = _sample_positions(result, frame, X.shape[0])
+    if pos is None or not _reproduces(design, frame.iloc[pos], X):
+        return None
+    return frame.iloc[np.sort(pos)]
+
+
+def rows_without_prediction(result: Any, frame: pd.DataFrame) -> Optional[np.ndarray]:
+    """Rows of ``frame`` in a category that predicts the outcome perfectly.
+
+    The fit dropped such a category with its rows and has no coefficient for
+    it; the index of these rows would be that of the base category. Stata
+    ``predict`` gives them a missing value. None when there is no such row.
+    """
+    info = getattr(result, "model_info", None) or {}
+    rules = [str(c) for c in info.get("perfect_prediction_rules") or ()]
+    if not rules:
+        return None
+    hit = np.zeros(len(frame), dtype=bool)
+    formula = model_formula(result)
+    for column in rules:
+        try:
+            if all(_simple_part(p) for p in column.split(":")):
+                values = _TermDesign([column], frame).build(frame)[:, 0]
+            elif formula is not None:
+                source = _fitted_frame(result)
+                full = _FormulaDesign(
+                    _structural_formula(formula),
+                    frame if source is None else source,
+                    [column],
+                    omitted=_AnyColumn(),
+                )
+                values = full.build(frame)[:, 0]
+            else:
+                continue
+        except (MethodIncompatibility, *_REBUILD_ERRORS):
+            continue
+        hit |= np.nan_to_num(np.asarray(values, dtype=float)) != 0.0
+    return hit if hit.any() else None
+
+
+class _AnyColumn(Dict[str, str]):
+    """An ``omitted`` record that names every column."""
+
+    def __contains__(self, name: object) -> bool:
+        return True
+
+    def __bool__(self) -> bool:
+        return True
+
+
+def mask_perfect_rows(result: Any, frame: pd.DataFrame, X: np.ndarray) -> np.ndarray:
+    """``X`` with NaN in the rows of :func:`rows_without_prediction`, and a
+    warning that counts them."""
+    gone = rows_without_prediction(result, frame)
+    if gone is None:
+        return X
+    warnings.warn(
+        f"predict(): {int(gone.sum())} row(s) are in a category that predicts "
+        "the outcome perfectly. The fit left the category out and has no "
+        "prediction for it; the values are NaN (Stata predict: missing).",
+        UserWarning,
+        stacklevel=4,
+    )
+    return np.where(gone[:, None], np.nan, X)
+
+
 def _sample_positions(
     result: Any, fitted: pd.DataFrame, n: int
 ) -> Optional[np.ndarray]:
@@ -802,7 +889,10 @@ __all__ = [
     "factor_value",
     "fitted_factor_levels",
     "known_factor_levels",
+    "mask_perfect_rows",
     "model_formula",
     "model_setting",
+    "recorded_sample",
     "reject_unseen_levels",
+    "rows_without_prediction",
 ]

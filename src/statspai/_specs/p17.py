@@ -65,6 +65,14 @@ _KERNEL = _opt(
         "parzen",
     ],
 )
+#: with Stata's cosine, which R np does not have
+_KERNEL_NPREGRESS = _opt(
+    "kernel",
+    "str",
+    "gaussian",
+    _KERNEL.description + "; 'raised_cosine' is Stata's cosine",
+    [*(_KERNEL.enum or []), "raised_cosine"],
+)
 _ORDER = _opt(
     "order",
     "int",
@@ -122,7 +130,7 @@ SPECS = [
                 "cubic fit in the continuous regressors",
                 [0, 1, 2, 3],
             ),
-            _KERNEL,
+            _KERNEL_NPREGRESS,
             _ORDER,
             _opt(
                 "unordered_kernel",

@@ -73,7 +73,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 
@@ -244,6 +244,12 @@ def msm(
       near-violations of positivity (extreme weights) are the main source
       of bias. The returned ``model_info`` reports weight diagnostics.
     """
+    require_choice(
+        treat_type,
+        ("auto", "binary", "continuous"),
+        argument="treat_type",
+        function="msm",
+    )
     if exposure not in ("cumulative", "current", "ever"):
         raise ValueError(
             f"exposure must be 'cumulative', 'current', or 'ever'; " f"got '{exposure}'"
@@ -681,6 +687,12 @@ def stabilized_weights(
     >>> round(float(sw.mean()), 2)
     1.0
     """
+    require_choice(
+        treat_type,
+        ("auto", "binary", "continuous"),
+        argument="treat_type",
+        function="stabilized_weights",
+    )
     if density_sd not in ("unbiased", "ml"):
         raise MethodIncompatibility(
             f"density_sd must be 'unbiased' or 'ml', got {density_sd!r}"

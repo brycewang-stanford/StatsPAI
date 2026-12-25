@@ -54,7 +54,7 @@
     | `sp.match(...).model_info['balance_after']` | 同上：仍是**原始样本**的合并 SD，均值用匹配权重 | 同上 | `cobalt::bal.tab(s.d.denom = "pooled")` 的调整列；`sp.bal_tab(..., s_d_denom='pooled')` 给出同一组数（测试钉住） |
     | `sp.love_plot`、`sp.ps_balance`（默认 `sd_denom='weighted'`）的 `smd_weighted` | **加权样本**两臂加权方差的合并 SD | docstring 的 Notes、`table.attrs['smd_denominator']` | Austin & Stuart (2015) 的加权 SMD；`sd_denom='unweighted'` 才是 cobalt 的尺度 |
     | `sp.love_plot`、`sp.ps_balance` 的 `smd_raw` | 未加权样本的合并 SD | 同上 | 同 `sp.match` 的匹配前表 |
-    | `sp.bal_tab` | 永远取未加权样本；ATE 用合并 SD，ATT 用处理组 SD，ATC 用对照组 SD，可用 `s_d_denom=` 改 | `summary_stats['s_d_denom']`、docstring | `cobalt::bal.tab` 的默认（1e-12） |
+    | `sp.bal_tab` | 取未加权样本（ATO / ATM 例外：2026-12-25 起除以整个加权样本的 SD，这是 cobalt 代码的做法，帮助页写的是 pooled；`s_d_denom='weighted'` 可对任何估计量指定）；ATE 用合并 SD，ATT 用处理组 SD，ATC 用对照组 SD，可用 `s_d_denom=` 改 | `summary_stats['s_d_denom']`、docstring | `cobalt::bal.tab` 的默认（1e-12） |
 
     所以同一份 ATT 匹配权重，`sp.match` 的匹配后表与 `sp.bal_tab(estimand='ATT')` 差一个 `s_pooled / s_treated` 的比例，`sp.love_plot` 再差一个加权与未加权 SD 的比例。`tests/test_owner_decisions_2026_11_13_traced.py::test_each_balance_function_names_its_smd_denominator` 把四个分母逐个手算对上。二值协变量在 `sp.bal_tab` 里默认报原始比例差（`binary='raw'`），不在这张表的比较范围内。
   - **`sp.match` 的 `summary()` 标出两张平衡表。** `CausalResult.summary()` 读 `detail.attrs['stage']`：有阶段标记且含 `smd` 列的表，标题是 "Covariate Balance, before matching"，紧接着打印 `model_info['balance_after']`（"Covariate Balance, after matching"），表下各有一行写分母。没有阶段标记的 `detail` 仍是 "Detailed Estimates"。`detail is model_info['balance_before']` 的契约不变。`core/results.py` 在每个 Track A 模块的路径上，这次改动后两本 ledger 全部重录。

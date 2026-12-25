@@ -32,7 +32,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input
+from .._input_validation import MissingPolicy, checks_input, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -51,6 +51,7 @@ from ._core import covariates_from_formula as _covariates_from_formula
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import independent_covariates as _independent_covariates
 from ._core import influence_se_did
+from ._core import missing_cohort_rows as _missing_cohort_rows
 from ._core import multiplier_bootstrap as _core_multiplier_bootstrap
 from ._core import normalize_se_method as _normalize_se_method
 from ._core import parallel_trends_block as _pt_block
@@ -348,6 +349,9 @@ def callaway_santanna(
     g : str
         Group variable: first period of treatment. Never-treated units
         may be coded 0, NaN or inf; all three are read as never treated.
+        ``model_info["n_rows_missing_cohort"]`` counts the rows with NaN, and
+        a warning is given when the column holds both NaN and 0 or inf: drop
+        the units whose treatment date is unknown.
     t : str
         Time period variable.
     i : str
@@ -798,6 +802,9 @@ def callaway_santanna(
     Callaway, B. and Sant'Anna, P. H. C. (2021). Difference-in-differences
     with multiple time periods. *Journal of Econometrics*. [@callaway2021difference]
     """
+    require_choice(
+        pretest, ("joint", "none"), argument="pretest", function="callaway_santanna"
+    )
     if design is not None and getattr(design, "is_replicate_design", False):
         # Forward only what the caller passed, so that each refit sees the
         # same explicit arguments (parity= checks for conflicts with them).
@@ -1025,6 +1032,7 @@ def callaway_santanna(
         function="callaway_santanna",
     )
     x = _independent_covariates(data, x, function="callaway_santanna")
+    n_missing_cohort = _missing_cohort_rows(data, g, function="callaway_santanna")
     data = _never_treated_beyond_horizon(data, g, t)
     if panel:
         # R `did` stops on a cohort that varies within a unit; the reshape
@@ -1044,6 +1052,7 @@ def callaway_santanna(
         anticipation=anticipation,
         rule=always_treated,
     )
+    always_info["n_missing_cohort"] = n_missing_cohort
     balance_info: Optional[Dict[str, Any]] = None
     if balance == "full":
         data, balance_info = _balance_full(data, i, t)
@@ -1756,6 +1765,7 @@ def _record_conventions(
         parity, base_period=base_period, explicit=base_period_explicit
     )
     model_info["n_always_treated_dropped"] = int(always_info.get("n_units", 0))
+    model_info["n_rows_missing_cohort"] = int(always_info.get("n_missing_cohort", 0))
     model_info["always_treated"] = _conv.always_treated_record(always_info)
     model_info["_always_treated_ids"] = always_info.get("_ids")
 
