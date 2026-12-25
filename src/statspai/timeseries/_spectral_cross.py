@@ -379,7 +379,7 @@ def cross_spectrum(
     yw = _taper_detrend(ya, taper, detrend, who)
     u2 = 1.0 - (5.0 / 8.0) * taper * 2.0
     u4 = 1.0 - (93.0 / 128.0) * taper * 2.0
-    n_pad = n + int(round(n * pad))
+    n_pad = n + int(n * pad)  # truncated, as R does
     if fast:
         n_pad = _next_fast_length(n_pad)
     if kern.size > n_pad:

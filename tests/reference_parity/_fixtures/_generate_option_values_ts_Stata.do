@@ -205,4 +205,14 @@ foreach m in small ml {
     restore
     erase irf_tmp_`m'.irf
 }
+* seasonal unit roots without any deterministic term
+gen q = tq(1980q1) + t - 1
+format q %tq
+tsset q, quarterly
+foreach p in 1 2 {
+    hegy lev, maxlag(`p') det(none) mode(fix)
+    foreach c in t1 t2 F34 F234 F1234 {
+        capture puts hegy_n_`p'_`c' r(`c')
+    }
+}
 file close $H

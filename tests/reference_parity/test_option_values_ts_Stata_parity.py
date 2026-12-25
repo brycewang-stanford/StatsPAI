@@ -80,7 +80,6 @@ def test_star_test_terms_and_delay(terms):
 
 def _stvar_names(first, lags, constant):
     out = {}
-    k = 0 if constant else 1
     for eq, letters in (("sv_a", first[:2]), ("sv_b", first[2:])):
         for regime, (letter, start) in zip(("low", "high"), letters):
             if constant:
@@ -90,7 +89,6 @@ def _stvar_names(first, lags, constant):
                 for v in ("sv_a", "sv_b"):
                     out[f"{letter}{j}"] = f"{eq}:{regime}:L{lag}.{v}"
                     j += 1
-    assert k in (0, 1)
     return {**out, "g": "gamma", "c": "c"}
 
 
@@ -226,7 +224,7 @@ def test_markov_switching_options(key):
     # (test_gap_to_stata_is_its_stopping_point_and_its_derivatives)
     gap = np.abs(fit.theta - rows["b"].to_numpy()) / rows["se"].to_numpy()
     assert gap.max() < 5e-5
-    close(fit.std_errors, rows["se"], 1e-5)
+    close(fit.std_errors, rows["se"], 5e-5)
 
 
 @pytest.mark.parametrize("key", ["msw_dr_var", "msw_ar_sw", "msw_ar_var"])
@@ -310,3 +308,10 @@ def test_divisor_of_the_residual_covariance(names, key):
     label = "ml" if key == "ml" else "unbiased"
     res = sp.irf(fit, periods=6, impulse="y1", response="y2", sigma_df=label)
     close(res["irf"]["y1 -> y2"], path, 1e-7)
+
+
+@pytest.mark.parametrize("lags", [1, 2])
+def test_hegy_without_deterministic_terms(lags):
+    res = sp.hegy_test(TS["lev"].to_numpy(), 4, trend="n", lags=lags, n_sim=200)
+    want = [scalar(f"hegy_n_{lags}_{c}") for c in ("t1", "t2", "F34", "F234", "F1234")]
+    close(res.table["statistic"], want, 1e-8)

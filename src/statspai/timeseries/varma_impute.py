@@ -13,7 +13,7 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from . import _varma_core as core
-from .varma import _prepare
+from .varma import _prepare, _start_rows
 
 __all__ = [
     "varma_impute",
@@ -180,8 +180,10 @@ def varma_impute(
     method : {'auto', 'exact', 'conditional'}, default 'auto'
         ``'exact'`` uses the stationary distribution at the start of the
         sample. ``'conditional'`` takes the first ``max(p, q)`` rows as
-        given, which must be complete; it also covers unit roots. ``'auto'``
-        is exact for a stationary autoregression and conditional otherwise.
+        given, which must be complete, with shocks of zero (or the
+        ``startup`` a fit of :func:`statspai.varma` used); it also covers
+        unit roots. ``'auto'`` is exact for a stationary autoregression and
+        conditional otherwise.
 
     Returns
     -------
@@ -240,13 +242,18 @@ def varma_impute(
             recovery_hint="Start the sample at a complete stretch, or use "
             "method='exact' if the process is stationary.",
         )
+    # the shocks of those rows: what the model was fitted with, zero otherwise
+    a_start = None
+    if method == "conditional":
+        fitted = getattr(model, "_options", None) or {}
+        a_start = _start_rows(fitted.get("startup", "zero"), m, len(names))
     lay = core.Layout(
         np.where(gap, 0.0, values),
         np.nonzero(gap)[0],
         np.nonzero(gap)[1],
         method == "exact",
         m,
-        None,
+        a_start,
     )
     post = core.gaussian(red, sigma, lay)
     n_pre = post.start.size
