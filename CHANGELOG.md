@@ -188,6 +188,28 @@ All notable changes to StatsPAI will be documented in this file.
   summed the exact kernel on the same grid, and where two neighbouring grid
   points were nearly level it could return the other one (a difference of one
   grid step, 1% in the case that showed it).
+- `sp.arima_outliers(kind="io")` listed innovation outliers under the label AO,
+  with the additive effect and statistic.
+- `sp.varma_impute(method="conditional")` with a moving-average term took the
+  first level of the series for a shock. In a series around 100 an early gap was
+  filled with 111.55 where 100.92 is right. The start now has zero shocks, or
+  those of the fitted model. `method="exact"` and pure autoregressions do not
+  change.
+- `sp.robust_cov(method="m")` used a wrong limit when the breakdown point cannot
+  be had together with 5% rejection, which includes the default from six
+  variables on (covariance off by 6% in the case that showed it). The nearest
+  attainable point is used, as in R `rrcov`.
+- Leave-one-out k-nearest-neighbour discriminant analysis counted the row that
+  is left out in the size of its own group. It now classifies as Stata's
+  `looclass`; classification of the sample itself does not change.
+- `sp.npshape(adjust="response")` forced the shifts to sum to zero (fitted
+  values moved by up to 0.3%).
+- `sp.npsym_test` and `sp.npdeneq_test` failed with `bandwidth="sj"`, and the
+  entropy statistic of `sp.npdeneq_test` was off by up to 9e-4 with kernels of
+  bounded support.
+- `sp.periodogram(pad=)` and `sp.cross_spectrum(pad=)` rounded the padded length
+  where R truncates it, and `sp.ksmirnov(cdf=, exact=True)` used an expansion
+  above 140 observations (2e-5 of the p-value); it is exact now.
 - `sp.lpoly` and `sp.npregress` accept `kernel="raised_cosine"`, Stata's
   `cosine`, and `sp.lpoly` accepts `"parzen"`.
 - Arguments that were never read: `sp.bayes_mte(rope=)` now reports
