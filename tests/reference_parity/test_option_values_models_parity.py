@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -350,6 +351,46 @@ def test_small_sample_switches(model, vcov):
         np.testing.assert_allclose(
             fit.std_errors[["x1", "x2"]], ref, rtol=1e-6, err_msg=key
         )
+
+
+@pytest.mark.parametrize(
+    "options,cell",
+    [
+        ({"robust": "hc0"}, "hetero FALSE nonnested FALSE min"),
+        ({"vce": "hc0"}, "hetero FALSE nonnested FALSE min"),
+        ({"ssc": "none"}, "hetero FALSE nonnested FALSE min"),
+        ({"vce": "hc1", "ssc": "fixest"}, "hetero TRUE full TRUE min"),
+        ({"ssc": "fixest"}, "hetero TRUE full TRUE min"),
+        ({"robust": "nonrobust"}, "iid FALSE nonnested FALSE min"),
+        ({"cluster": "h"}, "one FALSE nonnested TRUE min"),
+        ({"cluster": ["h", "week"]}, "two FALSE nonnested TRUE min"),
+    ],
+    ids=str,
+)
+def test_ppmlhdfe_words_are_fixest_cells(options, cell):
+    fit = sp.ppmlhdfe("cnt ~ x1 + x2 | g", D, tol=1e-12, **options)
+    ref = R["ssc"]["fepois"][cell]
+    np.testing.assert_allclose(fit.std_errors[["x1", "x2"]], ref, rtol=1e-6)
+
+
+def test_ppmlhdfe_separation_words():
+    """Dropping the separated rows moves ``N`` but not the slopes."""
+    d = D.assign(cnt=D["cnt"].where(D["g"] > D["g"].min(), 0))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fits = {
+            how: sp.ppmlhdfe("cnt ~ x1 + x2 | g", d, separation=how, tol=1e-12)
+            for how in (True, "drop", "warn", False)
+        }
+    np.testing.assert_array_equal(fits[True].params, fits["drop"].params)
+    np.testing.assert_array_equal(fits[True].std_errors, fits["drop"].std_errors)
+    gone = int((d["g"] == d["g"].min()).sum())
+    assert fits["drop"].model_info["n_separated"] == gone
+    np.testing.assert_array_equal(fits["warn"].params, fits[False].params)
+    names = ["x1", "x2"]
+    np.testing.assert_allclose(
+        fits["warn"].params[names], fits["drop"].params[names], rtol=1e-6
+    )
 
 
 # ------------------------------------------------- reference distribution
