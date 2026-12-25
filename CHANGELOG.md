@@ -49,6 +49,9 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.regress`, `sp.logit` and `sp.probit` with `design=` record
+  `model_info["survey_design"]["nobs_svy"]`: Stata's `e(N)` after `svy:`, which
+  also counts the rows of zero weight in which a model variable is missing.
 - The report below the `sp.ivreg` table says that the table keeps the
   conventional interval, and gives the Anderson-Rubin p-value of no effect, also
   in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals

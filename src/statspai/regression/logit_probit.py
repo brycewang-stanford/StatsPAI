@@ -1384,7 +1384,7 @@ def _fit_binary(
         assert svy_df is not None
         model_info["robust"] = "survey"
         model_info["vcov_type"] = se_type
-        model_info["survey_design"] = design_info(svy, svy_df)
+        model_info["survey_design"] = design_info(svy, svy_df, svy_rows)
         # Stata svy: t with the design degrees of freedom
         data_info.pop("inference", None)
         data_info["df_inference"] = svy_df
@@ -1749,6 +1749,8 @@ def logit(
         ``svyglm``, Stata ``svy: logit``), with t inference on the design
         degrees of freedom (#PSU - #strata). Cannot be combined with
         ``weights=``, ``cluster=`` or ``robust=``.
+        ``model_info["survey_design"]["nobs_svy"]`` is Stata's ``e(N)``,
+        which also counts the zero-weight rows with a missing variable.
         A replicate-weight design (:func:`sp.svrepdesign`) is accepted
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
@@ -1918,6 +1920,8 @@ def probit(
         ``svyglm``, Stata ``svy: probit``), with t inference on the design
         degrees of freedom (#PSU - #strata). Cannot be combined with
         ``weights=``, ``cluster=`` or ``robust=``.
+        ``model_info["survey_design"]["nobs_svy"]`` is Stata's ``e(N)``,
+        which also counts the zero-weight rows with a missing variable.
         A replicate-weight design (:func:`sp.svrepdesign`) is accepted
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R

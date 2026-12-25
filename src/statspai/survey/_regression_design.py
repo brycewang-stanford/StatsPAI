@@ -56,7 +56,12 @@ def positions(
 
 
 def apply_design_vcov(
-    result: Any, V: np.ndarray, df: float, design: "SurveyDesign", label: str
+    result: Any,
+    V: np.ndarray,
+    df: float,
+    design: "SurveyDesign",
+    label: str,
+    rows: Optional[np.ndarray] = None,
 ) -> Any:
     """Install a design covariance and t(df) inference on a fitted result."""
     se = np.sqrt(np.maximum(np.diag(V), 0.0))
@@ -70,7 +75,7 @@ def apply_design_vcov(
     mi = dict(result.model_info)
     mi["vcov_type"] = label
     mi["se_type"] = label
-    mi["survey_design"] = design_info(design, df)
+    mi["survey_design"] = design_info(design, df, rows)
     result.model_info = mi
     return result
 
@@ -127,6 +132,11 @@ def regress_with_design(
     mi["weighted"] = True
     base.model_info = mi
     out: "EconometricResults" = apply_design_vcov(
-        base, V, df, svy, "Survey linearisation (strata / PSU / fpc; R svyglm)"
+        base,
+        V,
+        df,
+        svy,
+        "Survey linearisation (strata / PSU / fpc; R svyglm)",
+        rows,
     )
     return out
