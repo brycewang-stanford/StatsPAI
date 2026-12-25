@@ -57,6 +57,15 @@ ate.se <- sqrt(as.numeric(t(g) %*% V.lin[c("D", "DX"), c("D", "DX")] %*% g))
 stopifnot(abs(as.numeric(lin$Avg.estimate[[1]][1, "ATE"]) - round(ate, 3)) < 1e-9)
 add("linear_ate", ate, ate.se)
 
+# interflex keeps the p-values of its Wald and LR tests rounded to 3 dp in
+# $tests. The tests themselves are calls of lmtest, so their return values are
+# recorded while interflex runs: these rows are the numbers it computed.
+tests <- list()
+keep_test <- function(name, value) tests[[name]] <<- value
+for (f in c("waldtest", "lrtest")) {
+  suppressMessages(trace(f, where = asNamespace("lmtest"), print = FALSE,
+    exit = substitute(.GlobalEnv$keep_test(NAME, returnValue()), list(NAME = f))))
+}
 bin <- interflex(estimator = "binning", Y = "Y", D = "D", X = "X", Z = "Z1",
                  data = df, cutoffs = CUTOFFS, vartype = "delta", vcov.type = "robust",
                  CI = TRUE, figure = FALSE)
@@ -69,32 +78,13 @@ for (j in seq_len(nrow(est.bin))) {
       nobs = counts[j])
 }
 add("lkurtosis", Lmoments::Lmoments(df$X, returnobject = TRUE)$ratios[4])
-# interflex reports the rounded (3 dp) p-values in $tests; recompute the
-# unrounded Wald and LR statistics with the same fitted models so the row
-# is a full-precision comparison. This is interflex's own construction
-# (binning.R: lmtest::waldtest / lrtest of the fully interacted model
-# against the linear model with the HC1 covariance).
-groupX <- cut(df$X, breaks = cuts.X, labels = FALSE)
-groupX[which(df$X == min(df$X))] <- 1
-dw <- df
-dw$DX <- dw$D * dw$X
-f0 <- "Y ~ X + D + DX + Z1"
-f1 <- f0
-for (i in 2:3) {
-  dw[, paste0("G.", i)] <- as.numeric(groupX == i)
-  dw[, paste0("G.", i, ".X")] <- as.numeric(groupX == i) * dw$X
-  dw[, paste0("DG.", i)] <- as.numeric(groupX == i) * dw$D
-  dw[, paste0("DG.", i, ".X")] <- as.numeric(groupX == i) * dw$D * dw$X
-  dw[, paste0("Z.Z1.G.", i)] <- as.numeric(groupX == i) * dw$Z1
-  dw[, paste0("ZX.Z1.G.", i)] <- as.numeric(groupX == i) * dw$Z1 * dw$X
-  f1 <- paste0(f1, " + G.", i, " + G.", i, ".X + DG.", i, " + DG.", i, ".X",
-               " + Z.Z1.G.", i, " + ZX.Z1.G.", i)
+p_of <- function(name) {
+  p <- tests[[name]][["Pr(>Chisq)"]]
+  p[!is.na(p)]
 }
-fit0 <- lm(as.formula(f0), data = dw)
-fit1 <- lm(as.formula(f1), data = dw)
-V1 <- sandwich::vcovHC(fit1, type = "HC1")
-add("p_wald", lmtest::waldtest(fit1, fit0, test = "Chisq", vcov = V1)[[4]][2])
-add("p_lr", lmtest::lrtest(fit1, fit0)[[5]][2])
+stopifnot(length(p_of("waldtest")) == 1L, length(p_of("lrtest")) == 1L)
+add("p_wald", p_of("waldtest"))
+add("p_lr", p_of("lrtest"))
 stopifnot(abs(as.numeric(bin$tests$p.wald) - round(rows[[length(rows) - 1L]]$estimate, 3)) < 1e-9)
 stopifnot(abs(as.numeric(bin$tests$p.lr) - round(rows[[length(rows)]]$estimate, 3)) < 1e-9)
 

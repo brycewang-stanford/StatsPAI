@@ -315,12 +315,6 @@ def test_interflex_test_of_linearity():
         np.testing.assert_allclose(got, [ref[0], ref[1], p, ref[4]], rtol=1e-10)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="wald_full_moderate=True adds the covariate terms to the binned model "
-    "only (18 restrictions); interflex 1.4.0 has them in both (12). The committed "
-    "Track A module 87 records the other test, so the fix waits for a decision.",
-)
 def test_interflex_test_of_linearity_with_moderated_covariates():
     ref = R["interflex"]["wald4"]["moderated"]
     t = _bins(nbins=4, wald_full_moderate=True).model_info["tests"]

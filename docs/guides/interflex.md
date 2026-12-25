@@ -52,9 +52,10 @@ compare the two implementations on identical bytes (all 20 rows agree at
   R package does, using a port of R's `stats::density()` (linear binning
   + FFT, `old.coords = FALSE`); `adaptive=False` gives the fixed Gaussian
   kernel of the Stata command;
-- the Wald test interacts the covariates with the bins and uses the
-  chi-square reference (R); `wald_full_moderate=False, wald_test="F"`
-  reproduces Stata's `r(pwald)`.
+- the Wald test uses the chi-square reference (R); `wald_test="F"` reproduces
+  Stata's `r(pwald)`. `wald_full_moderate=True` is R's `full.moderate = TRUE`
+  for this test: the slopes of the covariates change with the moderator in
+  both models.
 
 Reference: Hainmueller, Mummolo and Xu (2019), *Political Analysis*
 27(2), 163--192, `hainmueller2019much`.

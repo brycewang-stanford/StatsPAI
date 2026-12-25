@@ -153,7 +153,8 @@ def test_fixed_kernel_and_stata_wald_conventions():
         wald_full_moderate=False,
         wald_test="F",
     )
-    assert r_conv.model_info["tests"]["df"] == st_conv.model_info["tests"]["df"] + 4
+    assert r_conv.model_info["tests"]["df"] == st_conv.model_info["tests"]["df"]
+    assert r_conv.model_info["tests"]["wald_test"] == "chisq"
     assert st_conv.model_info["tests"]["wald_test"] == "F"
     with pytest.raises(ValueError):
         sp.interflex(df, y="y", d="d", x="x", estimator="binning", wald_test="t")

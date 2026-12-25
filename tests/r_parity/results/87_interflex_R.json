@@ -149,7 +149,7 @@
       "module": "87_interflex",
       "side": "R",
       "statistic": "p_wald",
-      "estimate": 7.12099425342101e-07,
+      "estimate": 7.6066716149772e-08,
       "se": null,
       "ci_lo": null,
       "ci_hi": null,
@@ -160,7 +160,7 @@
       "module": "87_interflex",
       "side": "R",
       "statistic": "p_lr",
-      "estimate": 5.41678638039532e-06,
+      "estimate": 6.93533405343889e-07,
       "se": null,
       "ci_lo": null,
       "ci_hi": null,
@@ -233,7 +233,7 @@
   "provenance": {
     "r_version": "R version 4.5.2 (2025-10-31)",
     "platform": "aarch64-apple-darwin20",
-    "running": "macOS Tahoe 26.5.2",
+    "running": "macOS Tahoe 26.6.2",
     "captured_via": "tests/r_parity/_common.R::write_results",
     "packages": {
       "interflex": "1.4.0",

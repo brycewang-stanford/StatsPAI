@@ -14,7 +14,7 @@ and one covariate, and emits:
   bins cut at the explicit cutoffs 0.3 and 1.7;
 - ``lkurtosis``, ``p_wald``, ``p_lr`` : the moderator's L-kurtosis and the
   Wald / LR p-values of the linear-interaction restriction against the
-  fully interacted binning model;
+  binning model (R's default, ``full.moderate = FALSE``);
 - ``kernel_me_<k>`` : the kernel (local linear, Gaussian, adaptive
   bandwidth ``bw = 1``) marginal effect at the same evaluation points.
 
@@ -84,11 +84,10 @@ def main() -> None:
                              estimate=float(tests["p_wald"]), n=n))
     rows.append(ParityRecord(module=MODULE, side="py", statistic="p_lr",
                              estimate=float(tests["p_lr"]), n=n))
-    # Stata interflex's r(pwald): the fully interacted model leaves the
-    # covariates uninteracted with the bins and the statistic is referred
-    # to the F distribution (wald_full_moderate=False, wald_test="F").
+    # Stata interflex's r(pwald): the same statistic referred to the F
+    # distribution (wald_test="F").
     binned_stata = sp.interflex(df, y="Y", d="D", x="X", z=["Z1"], estimator="binning",
-                                cutoffs=CUTOFFS, wald_full_moderate=False, wald_test="F")
+                                cutoffs=CUTOFFS, wald_test="F")
     rows.append(ParityRecord(module=MODULE, side="py", statistic="p_wald_stata",
                              estimate=float(binned_stata.model_info["tests"]["p_wald"]), n=n))
 
@@ -120,10 +119,8 @@ def main() -> None:
             ),
             "wald_df": int(tests["df"]),
             "p_wald_rows": (
-                "p_wald: R interflex (covariates interacted with the bins, "
-                "chi-square); p_wald_stata: Stata interflex (covariates not "
-                "interacted, F reference), reproduced by "
-                "wald_full_moderate=False, wald_test='F'"
+                "p_wald: R interflex (chi-square reference); p_wald_stata: "
+                "Stata interflex (F reference), reproduced by wald_test='F'"
             ),
             "kernel_rows": (
                 "kernel_me_<k>: adaptive bandwidth (R interflex); "

@@ -7048,3 +7048,21 @@ The freeze is inactive (not submitted); recorded for the next re-anchor.
   - `tests/stata_parity/results/05_sunab_Stata.json`
   - `tests/stata_parity/results/11_psm_Stata.json`
   - `tests/stata_parity/results/30_oaxaca_Stata.json`
+
+### 2026-12-25 — Track A module 87: the test of linearity in `interflex`
+
+The freeze is inactive. The R file of module 87 rebuilt the Wald and LR
+statistics by hand and added the covariate terms to one of the two models only,
+as `sp.interflex` did; the check against `interflex` compared three decimals,
+and both sides were 0.000. The R file now records the values that `interflex`
+itself computes with `full.moderate = FALSE`, its default, and `sp.interflex`
+follows it.
+
+- **Effect on the paper.** `p_wald` moves from 7.12e-07 to 7.61e-08 and `p_lr`
+  from 5.42e-06 to 6.94e-07, on both sides. They are not headline rows. No
+  verdict, tier, tolerance or row count changes. The other rows of the Python
+  file moved by last-digit rounding.
+- **Paths.**
+  - `tests/r_parity/results/87_interflex_R.json`
+  - `tests/r_parity/results/87_interflex_py.json`
+  - `tests/r_parity/results/_implementation_trace.json`

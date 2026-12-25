@@ -353,7 +353,7 @@ def interflex(
     weights: Optional[str] = None,
     treat_type: Optional[str] = None,
     wald: bool = True,
-    wald_full_moderate: bool = True,
+    wald_full_moderate: bool = False,
     wald_test: str = "chisq",
     adaptive: bool = True,
     vce: str = "robust",
@@ -404,11 +404,20 @@ def interflex(
     wald : bool, default True
         Report the Wald and LR tests of the linear interaction against
         the binning model (``estimator='binning'`` or ``'linear'``).
-    wald_full_moderate : bool, default True
-        Whether the fully interacted model behind the Wald / LR tests also
-        interacts the covariates ``z`` with the bins (R interflex). The
-        Stata command leaves the covariates uninteracted; set ``False`` to
-        reproduce its test.
+    wald_full_moderate : bool, default False
+        Whether the Wald / LR tests let the slopes of the covariates ``z``
+        change with the moderator too (R ``interflex(full.moderate =
+        TRUE)``): ``z`` times ``x``, the bins and both enter the linear and
+        the binned model alike, and the test is still that of the ``4 (nbins
+        - 1)`` terms of ``d`` and ``x``. ``False`` is the default of R and
+        the test of the Stata command. The marginal effects do not depend
+        on it.
+
+        .. versionchanged:: 1.64.0
+           The default was ``True``, and ``True`` added the covariate terms
+           to the binned model only, so that the test mixed the linearity of
+           the interaction with that of the covariates (R's p-value was not
+           reproduced by either).
     wald_test : {'chisq', 'F'}, default 'chisq'
         Reference distribution of the Wald statistic: chi-square (R
         ``lmtest::waldtest(test = "Chisq")``) or the F distribution with
@@ -570,17 +579,22 @@ def interflex(
 
     if wald and estimator in {"linear", "binning"} and nb > 1:
         # Restricted model: Y ~ X + D + DX (+ Z); full model adds, for
-        # bins 2..nb, G_i, G_i*X, D*G_i, D*G_i*X (+ Z*G_i, Z*G_i*X).
-        extra = []
+        # bins 2..nb, G_i, G_i*X, D*G_i, D*G_i*X. With covariates moderated
+        # too, both models hold Z*X and, for the same bins, Z*G_i, Z*G_i*X.
+        moved, extra = [], []
+        if wald_full_moderate:
+            moved += [Z[:, j] * X for j in range(Z.shape[1])]
         for g in bins[1:]:
             Gi = (groups == g).astype(float)
             extra += [Gi, Gi * X, Gi * D, Gi * D * X]
             if wald_full_moderate:
                 for j in range(Z.shape[1]):
-                    extra += [Gi * Z[:, j], Gi * Z[:, j] * X]
-        Xfull = np.column_stack([Xlin, *extra])
+                    moved += [Gi * Z[:, j], Gi * Z[:, j] * X]
+        Xrestricted = np.column_stack([Xlin, *moved])
+        Xfull = np.column_stack([Xrestricted, *extra])
         b_full, V_full, e_full = _ols(Xfull, Y, W, cov_type)
-        k0 = Xlin.shape[1]
+        e_restricted = _ols(Xrestricted, Y, W, cov_type)[2] if moved else e_lin
+        k0 = Xrestricted.shape[1]
         b_x = b_full[k0:]
         V_x = V_full[k0:, k0:]
         try:
@@ -594,7 +608,7 @@ def interflex(
             p_wald = float(stats.chi2.sf(wald_stat, df_w))
         else:
             raise ValueError("wald_test must be 'chisq' or 'F'")
-        ll0 = _gaussian_loglik(e_lin, W)
+        ll0 = _gaussian_loglik(e_restricted, W)
         ll1 = _gaussian_loglik(e_full, W)
         lr_stat = 2.0 * (ll1 - ll0)
         p_lr = float(stats.chi2.sf(lr_stat, df_w))
