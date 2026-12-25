@@ -173,6 +173,8 @@ class FEOLSResult(ResultProtocolMixin):
     df_a_nested: int = 0
     #: Kish effective sizes of a weighted fit (``None`` without weights)
     weight_info: Optional[Dict[str, Any]] = None
+    #: ``conf_int_*`` have level ``1 - alpha``
+    alpha: float = 0.05
 
     @property
     def data_info(self) -> Dict[str, Any]:
@@ -1745,6 +1747,7 @@ def feols(
         df_a=df_a,
         df_a_nested=df_a_nested,
         weight_info=weight_info,
+        alpha=alpha,
     )
     if fe_terms and not slope_specs:
         # the absorbed effects themselves, for out.fixef() (reghdfe savefe)
@@ -1937,6 +1940,7 @@ def _ols_no_fe(
         tss=ss_tot,
         rmse=float(np.sqrt(ss_res / df_resid)),
         df_inference=df_t,
+        alpha=alpha,
     )
 
 

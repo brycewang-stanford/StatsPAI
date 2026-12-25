@@ -184,7 +184,9 @@ def test_machado_mata_bootstrap_inference():
         seed=2,
     )
     assert res.se is not None
-    assert list(res.se.columns) == ["tau", "gap_se", "composition_se"]
+    assert list(res.se.columns)[:3] == ["tau", "gap_se", "composition_se"]
+    for part in ("gap", "composition"):  # percentile limits at 1 - alpha
+        assert (res.se[f"{part}_lower"] < res.se[f"{part}_upper"]).all()
     assert len(res.se) == len(res.quantile_grid)
     # tau column of se table aligns with the quantile grid
     np.testing.assert_allclose(

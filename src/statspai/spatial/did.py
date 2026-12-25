@@ -297,10 +297,11 @@ class SpatialDiDResult(ResultProtocolMixin):
 
     def tidy(
         self,
-        conf_level: float = 0.95,
+        conf_level: Optional[float] = None,
         include_event_study: bool = True,
     ) -> pd.DataFrame:
-        crit = self._crit(1 - conf_level)
+        """Estimates as rows; ``conf_level`` defaults to that of the fit."""
+        crit = self._crit(self.alpha if conf_level is None else 1 - conf_level)
         rows = [
             {
                 "term": "direct",

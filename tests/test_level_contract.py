@@ -23,6 +23,7 @@ import re
 import warnings
 from typing import Any, Dict
 
+import numpy as np
 import pytest
 
 import statspai as sp
@@ -108,6 +109,11 @@ FIXED_TEXT: Dict[str, str] = {
     "dynamic_dml": "the label is fixed; to change after the open work on sp.dml",
 }
 
+#: ``tidy()`` does not follow the level of the fit, and why.
+FIXED_TIDY: Dict[str, str] = {
+    "vec": "alpha= is documented as not used; the result holds 95% intervals",
+}
+
 #: Longer than a minute on the example of the card.
 SLOW: frozenset = frozenset(
     {
@@ -173,10 +179,36 @@ def _fit(name: str, alpha: float) -> Any:
             pytest.skip(f"the example does not run by itself: {exc}"[:120])
 
 
+def _tidy_defaults_to_the_level_of_the_fit(fit: Any) -> None:
+    """``tidy()`` of a 90% fit has the limits of ``tidy(conf_level=0.90)``.
+
+    Rows without stored limits, and rows whose limits are not symmetric about
+    the estimate (draws, another scale), have no such identity and are left
+    out.
+    """
+    try:
+        known = inspect.signature(fit.tidy).parameters
+        plain, asked = fit.tidy(), fit.tidy(conf_level=0.90)
+    except (AttributeError, TypeError, ValueError, NotImplementedError):
+        return
+    if "conf_level" not in known or "conf_low" not in plain:
+        return
+    columns = ["estimate", "std_error", "conf_low", "conf_high"]
+    a, b = (t[columns].astype(float).to_numpy() for t in (plain, asked))
+    off_centre = np.abs((a[:, 2] + a[:, 3]) / 2 - a[:, 0])
+    use = np.isfinite(a).all(1) & np.isfinite(b).all(1) & (off_centre < 1e-6 * a[:, 1])
+    np.testing.assert_allclose(
+        a[use], b[use], rtol=1e-6, err_msg="tidy() is not at the level of the fit"
+    )
+
+
 @pytest.mark.parametrize("name", sorted(set(_examples()) - SLOW))
 def test_the_level_reaches_the_result_and_its_label(name, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # some examples write a table or a figure
-    ninety = _texts(_fit(name, 0.10))
+    fit = _fit(name, 0.10)
+    ninety = _texts(fit)
+    if name not in FIXED_TIDY:
+        _tidy_defaults_to_the_level_of_the_fit(fit)
     if name not in FIXED_TEXT:
         wrong = [
             f"{form}: {line.strip()[:100]}"
@@ -196,6 +228,7 @@ def test_the_level_reaches_the_result_and_its_label(name, tmp_path, monkeypatch)
 
 
 def test_exemptions_name_functions_and_a_reason():
-    assert set(NO_INTERVAL) | set(FIXED_TEXT) | SLOW <= set(_examples())
-    for why in (*NO_INTERVAL.values(), *FIXED_TEXT.values()):
+    exempt = set(NO_INTERVAL) | set(FIXED_TEXT) | set(FIXED_TIDY)
+    assert exempt | SLOW <= set(_examples())
+    for why in (*NO_INTERVAL.values(), *FIXED_TEXT.values(), *FIXED_TIDY.values()):
         assert len(why) > 20
