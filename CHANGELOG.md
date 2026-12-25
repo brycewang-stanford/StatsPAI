@@ -24,6 +24,11 @@ All notable changes to StatsPAI will be documented in this file.
   weights, a term could be off by about 0.001. Both functions are now compared
   with `ddecompose` with weights, at three scales of the weights.
 
+### Fixed
+
+- On Python 3.12 and later the first import could print a `SyntaxWarning` about
+  an invalid escape sequence in a docstring. It no longer does.
+
 ## [1.63.0] — 2026-12-25
 
 `sp.gee` places the rows of a cluster by `time=`, four defaults follow Stata
