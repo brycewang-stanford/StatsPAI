@@ -23,11 +23,12 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from scipy.optimize import minimize
-from scipy.special import gammaln
+from scipy.special import gammaln, loggamma
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from . import _garch_complex as _gx
 from . import _garch_numerics as _gn
 from . import _smooth_derivs as _sd
 
@@ -177,11 +178,12 @@ def _psi_path(
 
     T = x.shape[0]
     r, s = alpha.shape[0], beta.shape[0]
-    psi = np.empty(T)
+    kind = np.result_type(alpha, beta, float)  # complex for the complex step
+    psi = np.empty(T, kind)
     psi[:r0] = start
     if T <= r0:
         return psi
-    c = np.full(T - r0, omega)
+    c = np.full(T - r0, omega, kind)
     for i in range(r):
         c += alpha[i] * x[r0 - 1 - i : T - 1 - i]
     if s == 0:
@@ -196,21 +198,23 @@ def _psi_path(
 
 
 def _log_density(e: np.ndarray, dist: str, extra: np.ndarray) -> np.ndarray:
-    """Log density of the mean-one innovation at ``e > 0``."""
+    """Log density of the mean-one innovation at ``e > 0``; analytic in
+    complex arguments."""
+    lgam: Any = loggamma if np.iscomplexobj(extra) else gammaln
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         if dist == "exponential":
             out: np.ndarray = -e
             return out
         if dist == "weibull":
-            k = float(extra[0])
-            c = float(np.exp(gammaln(1.0 + 1.0 / k)))
+            k = extra[0]
+            c = np.exp(lgam(1.0 + 1.0 / k))
             out = np.log(k) + k * np.log(c) + (k - 1.0) * np.log(e) - (c * e) ** k
             return out
-        power, shape = float(extra[0]), float(extra[1])
-        lam = float(np.exp(gammaln(shape) - gammaln(shape + 1.0 / power)))
+        power, shape = extra[0], extra[1]
+        lam = np.exp(lgam(shape) - lgam(shape + 1.0 / power))
         out = (
             np.log(power)
-            - gammaln(shape)
+            - lgam(shape)
             + (shape * power - 1.0) * np.log(e)
             - shape * power * np.log(lam)
             - (e / lam) ** power
@@ -265,7 +269,7 @@ def acd(
     of the mean-one innovation, and ``vce='robust'`` gives valid standard
     errors then. The search is bounded quasi-Newton from several starts,
     finished by Newton steps on numerical derivatives; standard errors use
-    the numerical Hessian.
+    the exact scores and their derivative.
 
     Examples
     --------
@@ -334,7 +338,7 @@ def acd(
     K = 1 + r + s + n_extra
 
     def terms(theta: np.ndarray) -> np.ndarray:
-        th = np.asarray(theta, float)
+        th = np.asarray(theta)
         psi = _psi_path(dur, th[0], th[1 : 1 + r], th[1 + r : 1 + r + s], r0, start)
         with np.errstate(divide="ignore", invalid="ignore"):
             out: np.ndarray = (
@@ -393,8 +397,17 @@ def acd(
             dist
         ]
     )
-    scores = _sd.scores(raw, terms, theta, scale)
     H = _sd.information(raw, theta, scale)
+    # With 40,000 durations the rounding error of the log-likelihood, small in
+    # each second difference, is magnified by near-collinear betas: 6e-4 of
+    # the standard errors of an ACD(1,2). The complex step has none.
+    rough = np.diag(H)
+    width = np.where(rough > 0, 1.0 / np.sqrt(np.abs(rough) + 1e-300), scale)
+    exact = _gx.complex_step(terms, theta, np.eye(K), width, -raw(theta))
+    if exact is not None:
+        scores, H = exact
+    else:
+        scores = _sd.scores(raw, terms, theta, scale)
     V: Optional[np.ndarray] = None
     se = np.full(K, np.nan)
     try:

@@ -45,6 +45,9 @@
 
 - `sp.garch(constraints='positive_variance')` 在正方差约束留下的各个区域里搜索，取似然最高的点；最高点的 β 多项式有爆炸根时照样采用并发警告（Cryer 12.23 比 Stata 自己的 ll 还高）。默认 `'stationary'` 不受影响。
 - EGARCH `earch(1 2 3)` 的 OPG SE 与 Stata 差 1.6e-3，来源是 Stata 的数值得分，不改。
+- **Stata `arch` / `arima` 的数值导数可以调准（2026-12-25）**：默认步长让似然相对变化 1e-8 到 1e-7（约 0.03 个标准误），会跨过 EGARCH 的 |z| 和 GJR 门限项的折点，标准误可偏 18%。从 Stata 自己的估计值再跑一次，加 `nobracket depsilon(1e-12 1e-10 1e-9 1e-12 1e-10 1e-9) technique(nr) nrtolerance(1e-9)`，结果与 `sp.garch` 一致（`vce(robust)` 另需 `ssc="stata"`）。所以不要为了对齐默认输出去加「Stata 步长」选项。`technique(nr)` 会把 `arch` 的默认 VCE 从 OPG 换成 OIM，要同时写明 `vce()`。
+- **`sp.arima` 的 OIM Hessian（2026-12-25，⚠️）**：`_arima_starts.observed_covariance`，步长按标准误取（0.02 与 0.01，外推到零），在白化坐标里差分。不要改回 statsmodels 的 `cov_type="approx"`：它的复数步长约 1e-6，接近单位根时放大平稳初始化的舍入误差（SAR = 0.988 时偏 2.4e-3）。没有内点极大或 AR 根太靠近单位圆时才退回它。默认 OPG 的得分仍用复数步长，误差不超过 6e-5。
+- **`sp.acd` 的标准误(2026-12-25，⚠️)**：得分用复步长、信息矩阵是得分的差分（`_garch_complex.complex_step`，与 GARCH 共用），所以 `_psi_path` 和 `_log_density` 要对复参数保持解析：不要在里面加 `float()`。对数似然的二阶差分在几万个久期、两个近共线的 beta 下会偏 6e-4 到 1e-3。解析 Hessian 的对照在 `tests/test_acd_exact_information.py`。
 - `VECResult.lm_test()` 在只约束 α 时拒绝（β 不可识别），与 Stata `veclmar` 一致。
 - `sp.svar` 只给 `A=` 时：A 对角线自由处 B=1，固定处 B 对角自由（Stata `aeq()`）。
 - `sample_quantile(type=2)` 对浮点意义上的整数 n·p 按 Stata `_pctile`（1e-12 相对容差），与 R 只在这类乘积上不同。
