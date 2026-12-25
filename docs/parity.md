@@ -34,10 +34,10 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 | | of which seed-replicated equivalence (T3, see below) | 59 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 62 |
-| **No external software reference** | analytical-only (T1) | 148 |
+| **No external software reference** | analytical-only (T1) | 149 |
 | | external-replication (published numbers) | 7 |
-| | **subtotal** | **155** |
-| No numerical evidence yet | unverified | 888 |
+| | **subtotal** | **156** |
+| No numerical evidence yet | unverified | 887 |
 
 **Seed-replicated equivalence.** Two random estimators cannot return the same number, because the generators of R, Stata and NumPy differ. Those rows compare the distribution over seeds on the same data, against the equivalence margin stated in the row or its test. They are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output.
 
@@ -51,8 +51,8 @@ The all-registered denominator understates coverage: it counts result and except
 | --- | ---: | ---: | ---: | ---: |
 | estimator callables | 1224 | 1353 | 1355 | 90.3% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
-| result / exception classes | 0 | 9 | 656 | 0.0% |
-| **all registered** | 1235 | 1390 | 2278 | 54.2% |
+| result / exception classes | 0 | 10 | 656 | 0.0% |
+| **all registered** | 1235 | 1391 | 2278 | 54.2% |
 
 ### Which software the estimators are compared with
 
@@ -453,7 +453,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `interactive_fe` | Stata regife (SSC, Gomez) ..., noconstant; R phtt::Eup(additive.effects = 'none') | Stata 18 MP; regife 2026-03-30 SSC; R 4.5.2; phtt 3.1.2 | slopes rtol 1e-9 vs both (observed <= 2e-11); SEs rtol 1e-9 vs regife with dof='regife' (homoskedastic and cluster), phtt SE reconstructed rtol 1e-9 | — / — | [`test_panel_ife_parity.py`](../tests/reference_parity/test_panel_ife_parity.py) |
 | `interference` | stats::lm, stats::t.test(paired = TRUE), ivreg::ivreg + sandwich::vcovHC(type = 'HC0'); Stata regress, collapse + ttest, ivregress 2sls, vce(robust) | R 4.5.2; ivreg 0.6.7; sandwich 3.1.1; Stata 18 MP | 1e-9 relative on every estimate and SE (observed at most 6e-14 against R, 7e-14 against Stata) | — / — | [`test_interference_r_parity.py`](../tests/reference_parity/test_interference_r_parity.py) (+2) |
 | `interference_test` | R ri2::conduct_ri (exact randomization inference, complete enumeration) | R 4.5.2; ri2 0.5.0; randomizr 2.0.1 | statistic 1e-10 relative, exact p-values 1e-12 (observed at most 6e-16) | — / — | [`test_dec20_graph2_parity.py`](../tests/reference_parity/test_dec20_graph2_parity.py) (+4) |
-| `interflex` | interflex::interflex(vartype="delta", vcov.type="robust", neval=5, nbins=3, bw=1); Stata side uses the SSC interflex command | R 4.5.2; interflex 1.4.0 | rel_est<=1e-06, rel_se<=1e-06 | 4.0e-15 / 1.5e-14 | [`87_interflex.py`](../tests/r_parity/87_interflex.py) (+2) |
+| `interflex` | interflex::interflex(vartype="delta", vcov.type="robust", neval=5, nbins=3, bw=1); Stata side uses the SSC interflex command | R 4.5.2; interflex 1.4.0 | rel_est<=1e-06, rel_se<=1e-06 | 2.9e-15 / 1.7e-14 | [`87_interflex.py`](../tests/r_parity/87_interflex.py) (+2) |
 | `intreg` | Stata intreg (oim, vce(robust), vce(cluster), [pw=], [pw=] with vce(cluster)); R survival::survreg(Surv(type = 'interval2'), dist = 'gaussian') with its observed-information covariance | Stata 18; R 4.5.2; survival 3.8.3 | coefficients and standard errors 1e-9 relative (observed 5e-11); log likelihood 1e-12 | — / — | [`test_regcmd_stata_r_parity.py`](../tests/reference_parity/test_regcmd_stata_r_parity.py) (+2) |
 | `invlogit` | R stats::plogis; Stata invlogit() | R 4.5.2; Stata 18.0 MP | identical doubles against plogis on 166 points; 1e-15 relative against Stata (observed 3e-16) | — / — | [`test_pc_regression_models_parity.py`](../tests/reference_parity/test_pc_regression_models_parity.py) (+2) |
 | `inward_outward_spillover` | stats::lm classical covariance and Stata regress (inward and outward exposure coefficients) | R 4.5.2; ivreg 0.6.7; sandwich 3.1.1; Stata Stata 18 MP (07 Jun 2023) | 1e-9 relative on estimates and SEs (observed 6.7e-15 R, 9.7e-15 Stata) | — / — | [`test_interference_r_parity.py`](../tests/reference_parity/test_interference_r_parity.py) (+2) |
@@ -1381,7 +1381,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `refute` | [`test_ness_causal_ai.py`](../tests/external_parity/test_ness_causal_ai.py) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 148 functions
+## analytical-only — 149 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -1394,8 +1394,9 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `HALClassifier` | [`test_hal_tmle_R_parity.py`](../tests/reference_parity/test_hal_tmle_R_parity.py) |
 | `HALRegressor` | [`test_hal_tmle_R_parity.py`](../tests/reference_parity/test_hal_tmle_R_parity.py) |
 | `RlassoRegressor` | [`test_yuksel_aydede_causal_ml_parity.py`](../tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py) |
+| `SlopeSpec` | [`test_option_values_panel_parity.py`](../tests/reference_parity/test_option_values_panel_parity.py) |
 | `SuperLearner` | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) |
-| `W` | [`test_option_gaps_panel_parity.py`](../tests/reference_parity/test_option_gaps_panel_parity.py) (+4) |
+| `W` | [`test_option_gaps_panel_parity.py`](../tests/reference_parity/test_option_gaps_panel_parity.py) (+5) |
 | `always_treat` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `assign_placebo_dates` | [`test_placebo_dates_known_truth.py`](../tests/reference_parity/test_placebo_dates_known_truth.py) |
 | `auto_cate` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
@@ -2004,6 +2005,6 @@ A function compared with only one of the two programs was looked up in the other
 | --- | --- | --- | --- | --- |
 | `nsdiffs` | Stata | Stata ocsb (SSC) | Stata has no seasonal-strength rule (STL). The only command that chooses a seasonal difference, ocsb, applies a regression test. It was run on the three series: it agrees on the quarterly one and the random walk and picks 0 where the strength rule picks 1 on the monthly one, so equality is not implied by either definition. | — |
 
-## unverified — 888 functions
+## unverified — 887 functions
 
 These are registered public functions with no cross-language or published-reference parity evidence attached **yet**. This is the honest coverage gap, not a claim of incorrectness — many are frontier methods with no Stata/R sibling to align against. Query any of them with `sp.parity_status(name)`; the closing roadmap lives in [`docs/dev/parity_status_roadmap.md`](dev/parity_status_roadmap.md).

@@ -5505,6 +5505,14 @@
           "description": "Number of cluster-bootstrap replications when ``vce='bootstrap'``.",
           "type": "integer"
         },
+        "parity": {
+          "description": "Which package's variance to follow when ``cluster`` holds more than one unit. The variance centres the effects of a cohort x event-time block on a weighted mean. R ``didimputation`` weights observations by their squared weight in the estimate; ``None`` and ``'r'`` do that. Stata ``did_imputation`` adds up the weights within a cluster first; ``'stata'`` does that. Estimates are the same, and so is the variance when units are the clusters or every cluster of a block has the same weight (0.1-0.3% apart otherwise in our checks).",
+          "enum": [
+            "r",
+            "stata"
+          ],
+          "type": "string"
+        },
         "pretrend_method": {
           "default": "bjs",
           "description": "How the **pre-treatment** event-study coefficients are built. The post-treatment coefficients are imputation residuals either way; only the leads differ, and the difference is visible in the plot rather than in the ATT. - ``'bjs'`` -- the convention of Stata ``did_imputation, pretrends(k)``: an auxiliary dynamic TWFE regression on the untreated observations, with all relative times earlier than the requested leads pooled into the omitted category. Reproduces Stata's coefficients and standard errors. Not available with ``fe=``, ``unit_covariates=`` or ``time_covariates=``. - ``'in-sample'`` -- average the imputation residuals at pre-treatment relative times, as ``fect`` and ``did2s`` do. These are in-sample prediction errors: in a non-staggered design they equal the symmetric benchmark times the untreated unit share ``N0/N``, so they understate pre-trends, severely when most units are treated. This was StatsPAI's behaviour before v1.23.0. - ``'symmetric'`` -- Roth's (2026) repair, which uses the average of the pre-treatment periods as the reference for both halves of the path, so the plot matches a dynamic TWFE event study up to a common vertical shift and the usual visual heuristics apply. Non-staggered balanced designs without covariates only; raises otherwise rather than applying an unverified factor. The chosen convention and its caveat are recorded in ``model_info['pretrend_method']`` and ``model_info['event_study_convention']``.",
@@ -6403,7 +6411,7 @@
         },
         "design": {
           "default": "kink",
-          "description": "'kink' or 'notch'.",
+          "description": "``'notch'`` changes only the label: the excess mass is computed in the same way and no elasticity is reported. :func:`notch` estimates the missing mass, the marginal buncher and the elasticity at a notch.",
           "enum": [
             "kink",
             "notch"
@@ -6415,7 +6423,7 @@
           "type": "number"
         },
         "exclude_region": {
-          "description": "Same as bunch_region unless otherwise specified.",
+          "description": "(lower, upper) bounds of the bins left out of the polynomial fit, which must contain ``bunch_region``. The excess mass is still summed over ``bunch_region``. Default: ``bunch_region``.",
           "items": {
             "type": "number"
           },
@@ -19778,10 +19786,11 @@
           "type": "string"
         },
         "fe": {
-          "description": "Heterogeneity control. None / 'cohort' is R etwfe's cohort-dummy design; 'unit' absorbs unit fixed effects like Stata jwdid (reghdfe for the linear model, method(ppmlhdfe) for family='poisson'). Identical on balanced panels; on unbalanced ones the Poisson fe='cohort' warns. What happens to separated all-zero units is set by separated=. Not for family='logit'.",
+          "description": "Heterogeneity control. None / 'cohort' is R etwfe's cohort-dummy design; 'unit' absorbs unit fixed effects like Stata jwdid (reghdfe for the linear model, method(ppmlhdfe) for family='poisson'). Identical on balanced panels; on unbalanced ones the Poisson fe='cohort' warns. What happens to separated all-zero units is set by separated=. 'unit' is not for family='logit'. 'jwdid': cohort dummies with jwdid's covariate terms for xvar=, the design of Stata jwdid method(regress | logit | poisson).",
           "enum": [
             "cohort",
-            "unit"
+            "unit",
+            "jwdid"
           ],
           "type": "string"
         },
@@ -21192,7 +21201,7 @@
         },
         "iwls_tol": {
           "default": 1e-08,
-          "description": "IWLS convergence tolerance.",
+          "description": "IWLS convergence tolerance, on the relative change of the deviance. The pyfixest engine is asked for a tolerance ``1e-4`` times smaller, because its covariance lags one iteration behind.",
           "type": "number"
         },
         "missing": {
@@ -26439,7 +26448,7 @@
           "type": "number"
         },
         "vce": {
-          "description": "Canonical SE-menu keyword (matches ``sp.regress`` / ``sp.feols``): - ``\"robust\"`` / ``\"hc1\"`` -- heteroskedasticity-robust on the FE-absorbed design with reghdfe's small-sample factor ``N/(N-k-df_a)``; matches Stata ``reghdfe ..., vce(robust)``. - ``\"hc0\"`` -- no small-sample factor. - ``\"CR2\"`` / ``\"CR3\"`` / ``\"jackknife\"`` -- Pustejovsky-Tipton (2018) bias-reduced cluster-robust on the within design (requires ``cluster=``, one-way); matches R ``clubSandwich::vcovCR(plm)``. - ``\"conley\"`` -- Conley spatial HAC on the within design (requires ``conley_lat=/conley_lon=/conley_cutoff=``; Stata ``acreg`` planar distance convention). - ``\"wild\"`` -- shorthand for ``wild=True`` (requires ``cluster=``).",
+          "description": "Canonical SE-menu keyword (matches ``sp.regress`` / ``sp.feols``): - ``\"robust\"`` / ``\"hc1\"`` -- heteroskedasticity-robust on the FE-absorbed design with reghdfe's small-sample factor ``N/(N-k-df_a)``; matches Stata ``reghdfe ..., vce(robust)``. - ``\"hc0\"`` -- no small-sample factor. - ``\"CR2\"`` / ``\"CR3\"`` / ``\"jackknife\"`` -- Pustejovsky-Tipton (2018) bias-reduced cluster-robust (requires ``cluster=``, one-way). The adjustment includes the leverage of the absorbed effects, so it equals the regression on their dummies: Stata ``regress y x i.fe, vce(hc2 clustvar)`` and R ``clubSandwich::vcovCR`` for CR2, the delete-one-cluster refits for CR3. (Effects that are not nested in the clusters used to be left out, which made both too small.) - ``\"conley\"`` -- Conley spatial HAC on the within design (requires ``conley_lat=/conley_lon=/conley_cutoff=``; Stata ``acreg`` planar distance convention). - ``\"wild\"`` -- shorthand for ``wild=True`` (requires ``cluster=``).",
           "type": "string"
         },
         "weights": {
@@ -28552,8 +28561,8 @@
           "type": "boolean"
         },
         "wald_full_moderate": {
-          "default": true,
-          "description": "Whether the fully interacted model behind the Wald / LR tests also interacts the covariates ``z`` with the bins (R interflex). The Stata command leaves the covariates uninteracted; set ``False`` to reproduce its test.",
+          "default": false,
+          "description": "Whether the Wald / LR tests let the slopes of the covariates ``z`` change with the moderator too (R ``interflex(full.moderate = TRUE)``): ``z`` times ``x``, the bins and both enter the linear and the binned model alike, and the test is still that of the ``4 (nbins - 1)`` terms of ``d`` and ``x``. ``False`` is the default of R and the test of the Stata command. The marginal effects do not depend on it. .. versionchanged:: 1.64.0 The default was ``True``, and ``True`` added the covariate terms to the binned model only, so that the test mixed the linearity of the interaction with that of the covariates (R's p-value was not reproduced by either).",
           "type": "boolean"
         },
         "wald_test": {
@@ -30638,7 +30647,7 @@
           "x-statspai-role": "column"
         },
         "method": {
-          "description": "``method()``. ``None`` is ``jwdid``'s default linear model (``reghdfe``); ``'ppmlhdfe'`` / ``'poisson'`` the Poisson model.",
+          "description": "``method()``. ``None`` is ``jwdid``'s default linear model (``reghdfe``) and ``'ppmlhdfe'`` the Poisson model, both with unit fixed effects. ``'regress'``, ``'logit'`` and ``'poisson'`` have cohort and period dummies instead, as in Stata, where ``ivar()`` then only names the clusters; on a balanced panel the linear and Poisson estimates are the same either way and the standard errors are not. With a ``hettype`` other than ``'timecohort'``, ``jwdid`` v2.2 loses all but the first cohort and period dummy under these three methods; they are all kept here.",
           "enum": [
             "regress",
             "ppmlhdfe",
@@ -49156,7 +49165,7 @@
           "type": "number"
         },
         "fuzzy": {
-          "description": "Fuzzy treatment column passed through to all methods that accept it.",
+          "description": "Fuzzy treatment column passed through to all methods that accept it. A method without a fuzzy form (honest RD, for example) reports the jump in the outcome, and its ``status`` says that the row is the intention-to-treat effect.",
           "type": "string"
         },
         "method_kwargs": {
@@ -53736,7 +53745,7 @@
     "input_schema": {
       "properties": {
         "I3": {
-          "description": "Amelioration set forced into the control set (double-selection only) -- hdm's ``I3`` argument.",
+          "description": "Amelioration set forced into the control set -- hdm's ``I3`` argument. Double selection only; refused with partialling out.",
           "type": "string"
         },
         "absorb": {
@@ -54067,18 +54076,18 @@
     "input_schema": {
       "properties": {
         "I3": {
-          "description": "I3 parameter (Optional[np.ndarray]).",
+          "description": "One flag per column of ``X``: controls kept in every regression (hdm's ``I3``). A target's own flag is ignored.",
           "type": "string"
         },
         "X": {
-          "description": "Feature matrix or covariate DataFrame.",
+          "description": "All candidate columns and the 0/1 outcome (column names with ``data``).",
           "type": "string",
           "x-aliases": [
             "covariates"
           ]
         },
         "index": {
-          "description": "index parameter (Optional[Sequence[int]]).",
+          "description": "Positions of the target columns (default: all).",
           "items": {
             "type": "integer"
           },
@@ -54086,7 +54095,7 @@
         },
         "post": {
           "default": true,
-          "description": "post parameter (bool).",
+          "description": "Post-Lasso inside the selection steps.",
           "type": "boolean"
         },
         "y": {
@@ -65281,7 +65290,7 @@
         },
         "measure": {
           "default": "auto",
-          "description": "Scale the estimate lives on, for the **E-value** component. The E-value is defined for risk ratios, so a raw regression coefficient must be standardised before it means anything: ``RR ~ exp(0.91 * d)`` for a standardised mean difference ``d`` (``vanderweele2017sensitivity``). ``'auto'`` reads the result's own ``estimand`` / ``measure`` and uses ``'RR'`` when it names a ratio, otherwise treats the estimate as a difference on the outcome's scale and standardises it. Pass ``'RR'`` explicitly if the estimate really is a ratio the result does not advertise.",
+          "description": "Scale the estimate lives on, for the **E-value** component. The E-value is defined for risk ratios, so a raw regression coefficient must be standardised before it means anything: ``RR ~ exp(0.91 * d)`` for a standardised mean difference ``d`` (``vanderweele2017sensitivity``). ``'OLS'`` divides the coefficient by the outcome SD (``outcome_sd=``, or ``data=`` with ``y=``); ``'SMD'`` takes the estimate as standardised already. ``'auto'`` reads the result's own ``estimand`` / ``measure`` and uses ``'RR'`` when it names a ratio, otherwise treats the estimate as a difference on the outcome's scale and standardises it. Pass ``'RR'`` explicitly if the estimate really is a ratio the result does not advertise.",
           "enum": [
             "auto",
             "RR",

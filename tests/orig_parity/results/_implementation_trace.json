@@ -305,7 +305,7 @@
    "result_sha256": "b89cab74aaedc16e8b571d753b9af9747d7cfc6c950dfb9773885d4cd8d1d526"
   },
   "05_lee_original": {
-   "seconds": 1.6,
+   "seconds": 2.26,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -340,7 +340,7 @@
     "src/statspai/rd/_core.py": "82e2ad8d28204e6f754b50a46934424908650f2145b49dcd5f516e31e6ec7f77",
     "src/statspai/rd/_lpdensity.py": "93e6d7f00358450638e428650c5920ee993ccd4dec1661f46e5f999d24df0704",
     "src/statspai/rd/_nn_variance.py": "a5fb034d9375a8156d0f8453fa8f79d54a8d8a612cc2b439bbcb8c0d9e8e57c7",
-    "src/statspai/rd/rdrobust.py": "f91ccb82f37c500ae48d25590dd81ea81637abc3ab8ceaf36b1f469be1464ef6"
+    "src/statspai/rd/rdrobust.py": "15db1102870c88ca87a8cec6ee739bedc1d0b65d1a2e82d2817806ce173ac155"
    },
    "dependency_versions": {
     "numpy": "2.4.6",

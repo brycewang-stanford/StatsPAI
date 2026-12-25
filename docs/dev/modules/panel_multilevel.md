@@ -122,3 +122,4 @@
 - `sp.malmquist(method="dea")`：指数大于 1 总是增长；R 的 `ORIENTATION="out"` 报倒数。
 - `_cnls.py` 内点法：重复的自变量行（crs 下成比例的行）必须先合并，否则可行域没有内点，迭代会失败；正规方程先做对角缩放再分解。`criterion="log"` 用牛顿步解一串二次规划，`"relative"` 是 R 的近似。
 - `sp.stoned` 的单元效率是 E[u|e]（JLMS）。R 的 `eff` 在生产模型里会大于 1，对 u ≥ 0 不可能成立，不要对齐。
+- **前沿模型的稳健方差（⚠️，2026-12-25，`tests/reference_parity/test_option_values_frontier_parity.py`）**：`robust_vcov` 乘 N/(N-1) 或 G/(G-1)，与 Stata `frontier` 相同，`frontier` / `xtfrontier` / `zisf` / `lcsf` 共用。似然很平的截断正态模型里，数值 Hessian 会自动减半步长直到稳定。Stata 18 的 `frontier, distribution(tnormal)` 在 `vce(opg)` 下 `e(V)` 为 0、在 `vce(robust)` 下报 r198，不能当参考。
