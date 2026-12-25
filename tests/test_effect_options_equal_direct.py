@@ -110,3 +110,230 @@ def test_bjs_pretrend_joint_takes_the_cluster_either_way():
     stat = [k for k, v in a.items() if isinstance(v, float)]
     assert stat and all(a[k] == b[k] for k in stat)
     assert any(a[k] != c[k] for k in stat)
+
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def network():
+    rng = np.random.default_rng(0)
+    n = 10
+    A = np.triu((rng.random((n, n)) < 0.35).astype(int), 1)
+    A = A + A.T
+    Z = np.array([0, 1, 1, 0, 1, 0, 1, 0, 1, 0])
+    return rng.normal(size=n) + Z, Z, A
+
+
+@pytest.mark.parametrize("thresholds", [(0.0, 0.5), (0.0, 0.34, 0.67), (0.4,)])
+def test_exposure_thresholds_by_full_enumeration(network, thresholds):
+    """Horvitz-Thompson means with probabilities from all 2^10 assignments."""
+    Y, Z, A = network
+    deg = A.sum(axis=1)
+    share = lambda z: np.where(deg > 0, A @ z / np.maximum(deg, 1), 0.0)
+    bins = lambda z: sum((share(z) >= t).astype(int) for t in thresholds)
+    draws = [np.array([(k >> i) & 1 for i in range(10)]) for k in range(1024)]
+    levels = [(own, b) for own in (0, 1) for b in range(len(thresholds) + 1)]
+    prob = {
+        (own, b): np.mean([(z == own) & (bins(z) == b) for z in draws], axis=0)
+        for own, b in levels
+    }
+    levels = [lev for lev in levels if prob[lev].any()]  # no share is below 0
+    eligible = np.all([prob[lev] > 0 for lev in levels], axis=0)
+    out = sp.network_exposure(
+        Y, Z, A, mapping="fraction", thresholds=thresholds, p_treat=0.5, estimator="ht"
+    )
+    assert out.n_eligible == eligible.sum()
+    table = out.estimates.set_index("exposure")["mean_Y(d)"]
+    compared = 0
+    for own, b in levels:
+        hit = eligible & (Z == own) & (bins(Z) == b)
+        if hit.any():
+            ref = np.sum(Y[hit] / prob[own, b][hit]) / eligible.sum()
+            np.testing.assert_allclose(table[f"z{own}_b{b}"], ref, rtol=1e-12)
+            compared += 1
+    assert compared >= 3
+
+
+def _regression_on_neighbours(kind):
+    def statistic(Y, Z, A, focal):
+        k, deg = A @ Z, A.sum(axis=1)
+        s = (k > 0).astype(float) if kind == "any" else k / np.maximum(deg, 1)
+        X = np.column_stack([np.ones(len(Y)), Z, s])[focal]
+        return np.linalg.lstsq(X, np.asarray(Y)[focal], rcond=None)[0][2]
+
+    return statistic
+
+
+def _mean_gap(Y, Z, A, focal):
+    y, z = np.asarray(Y)[focal], np.asarray(Z)[focal]
+    return y[z == 1].mean() - y[z == 0].mean()
+
+
+@pytest.mark.parametrize(
+    "null,name,fn",
+    [
+        ("no_spillover", "neighbor_share", _regression_on_neighbours("share")),
+        ("no_spillover", "any_neighbor", _regression_on_neighbours("any")),
+        ("no_effect", "difference_in_means", _mean_gap),
+    ],
+)
+def test_interference_statistic_written_out(null, name, fn):
+    rng = np.random.default_rng(5)
+    n = 60
+    A = np.zeros((n, n), dtype=int)
+    for i in range(n):  # ring with two neighbours a side: no isolated unit
+        for j in (1, 2):
+            A[i, (i + j) % n] = A[(i + j) % n, i] = 1
+    Z = rng.permutation(np.repeat([0, 1], n // 2))
+    Y = Z + 0.4 * (A @ Z) + rng.normal(size=n)
+    options = dict(null=null, n_perm=200, seed=2)
+    a = sp.interference_test(Y, Z, A, statistic=name, **options)
+    b = sp.interference_test(Y, Z, A, statistic=fn, **options)
+    np.testing.assert_allclose(a.statistic, b.statistic, rtol=1e-10)
+    assert a.pvalue == b.pvalue
+
+
+# ---------------------------------------------------------------------------
+# Graphs
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def chain():
+    rng = np.random.default_rng(1)
+    n = 400
+    d = pd.DataFrame({"x": rng.normal(size=n)})
+    d["z"] = 2 * d.x + rng.normal(size=n)
+    d["y"] = d.z - 0.5 * d.x + rng.normal(size=n)
+    d["b"] = (rng.random(n) < 1 / (1 + np.exp(-d.x))).astype(int)
+    return d
+
+
+def test_scm_mechanisms_are_the_regressions_they_name(chain):
+    dag = "x -> z; z -> y; x -> y; x -> b"
+    fit = sp.fit_scm(chain, dag, regressor="linear")
+    pd.testing.assert_frame_equal(
+        fit.coefficients(), sp.fit_scm(chain, dag).coefficients()
+    )
+    coef = fit.coefficients().set_index(["child", "parent"])["coefficient"]
+    ols = sp.regress("y ~ x + z", data=chain).params
+    for parent, name in (("(Intercept)", "Intercept"), ("x", "x"), ("z", "z")):
+        np.testing.assert_allclose(coef["y", parent], ols[name], rtol=1e-9)
+
+
+@pytest.mark.parametrize("noise", ["equal", "unequal"])
+def test_golem_standardize_is_golem_on_standardized_columns(chain, noise):
+    d = chain[["x", "y", "z"]] * [1.0, 3.0, 0.2]
+    s = (d - d.mean()) / d.std(ddof=0)
+    a = sp.golem(d, noise=noise, standardize=True)["weights"]
+    b = sp.golem(s, noise=noise, standardize=False)["weights"]
+    np.testing.assert_allclose(a, b, atol=1e-8)
+
+
+def test_notears_mlp_standardize_is_the_fit_on_standardized_columns(chain):
+    d = chain[["x", "y", "z"]] * [1.0, 3.0, 0.2]
+    s = (d - d.mean()) / d.std(ddof=0)
+    a = sp.notears_mlp(d, standardize=True)["weights"]
+    b = sp.notears_mlp(s, standardize=False)["weights"]
+    np.testing.assert_allclose(a, b, atol=1e-6)
+
+
+def test_explicit_data_type_is_what_auto_finds(chain):
+    d = chain[["x", "y", "z"]]
+    labels = d.apply(lambda c: pd.cut(c, 3, labels=["l", "m", "h"]).astype(str))
+    for frame, kind in ((d, "gaussian"), (labels, "discrete")):
+        a = sp.hill_climb(frame)
+        b = sp.hill_climb(frame, data_type=kind)
+        assert a["data_type"] == kind
+        assert (a["score"], str(a["edges"])) == (b["score"], str(b["edges"]))
+        a, b = sp.mmpc(frame), sp.mmpc(frame, data_type=kind)
+        assert a["data_type"] == kind
+        assert (a["n_tests"], a["neighbours"]) == (b["n_tests"], b["neighbours"])
+
+
+# ---------------------------------------------------------------------------
+# Headline and aggregation
+# ---------------------------------------------------------------------------
+
+
+def test_cate_eval_target_changes_only_the_headline(chain):
+    args = [chain[c].to_numpy() for c in ("x", "y", "b")] + [chain[["x"]].to_numpy()]
+    a = sp.cate_eval(*args, target="AUTOC")
+    b = sp.cate_eval(*args, target="QINI")
+    assert (a.target, b.target) == ("AUTOC", "QINI")
+    for name in ("autoc", "autoc_se", "qini", "qini_se"):
+        assert getattr(a, name) == getattr(b, name)
+
+
+def test_sequential_sdid_cohort_weights():
+    rng = np.random.default_rng(1)
+    rows = []
+    for u in range(40):
+        g = 0 if u < 24 else 6 if u < 30 else 8
+        unit = rng.normal()
+        for t in range(1, 11):
+            on = g > 0 and t >= g
+            rows.append((u, t, g, unit + 0.2 * t + on * (1 + 0.03 * g) + rng.normal()))
+    d = pd.DataFrame(rows, columns=["u", "t", "g", "y"])
+    names = dict(outcome="y", unit="u", time="t", cohort="g", n_reps=20, seed=1)
+    for scheme, w in (("size", [0.375, 0.625]), ("equal", [0.5, 0.5])):
+        out = sp.sequential_sdid(d, cohort_weights=scheme, **names)
+        assert list(out.detail["n_treated"]) == [6, 10]
+        np.testing.assert_allclose(out.estimate, out.detail["att"] @ w, rtol=1e-12)
+        # The cohorts are drawn independently.
+        se = np.sqrt((out.detail["se"] ** 2) @ np.square(w))
+        np.testing.assert_allclose(out.se, se, rtol=1e-12)
+
+
+def test_longitudinal_methods_are_the_estimators_they_name(visits):
+    where = dict(id="id", time="t", treatment="a", outcome="y")
+    history = dict(where, time_varying=["l"], baseline=["v"])
+    a = sp.longitudinal_analyze(visits, method="msm", **history)
+    b = sp.msm(
+        visits,
+        y="y",
+        treat="a",
+        id="id",
+        time="t",
+        time_varying=["l"],
+        baseline=["v"],
+        exposure="cumulative",
+        trim=0.01,
+    )
+    assert (a.estimate, a.se) == (b.estimate, b.se)
+    a = sp.longitudinal_analyze(visits, method="g-formula", seed=1, **history)
+    b = sp.longitudinal_analyze(visits, seed=1, **history)
+    assert (a.method, a.estimate, a.se) == (b.method, b.estimate, b.se)
+
+    # A point treatment: the inverse-probability weighted mean of one arm.
+    d = visits.copy()
+    d["a"] = d.groupby("id")["a"].transform("first")
+    last = d.groupby("id").tail(1).reset_index(drop=True)
+    p = sp.logit("a ~ v", data=last).params
+    last["w"] = 1 + np.exp(-(p["Intercept"] + p["v"] * last.v))
+    ref = sp.regress("y ~ 1", data=last[last.a == 1], weights="w", vce="HC0")
+    a = sp.longitudinal_analyze(
+        d, method="ipw", **dict(where, treatment="a"), baseline=["v"]
+    )
+    np.testing.assert_allclose(a.estimate, ref.params["Intercept"], rtol=1e-9)
+    np.testing.assert_allclose(a.se, ref.std_errors["Intercept"], rtol=1e-9)
+
+
+@pytest.mark.parametrize("truncate", [None, (0.01, 0.99), (0.1, 0.9)])
+def test_transport_truncate_clips_the_odds_weights(truncate):
+    rng = np.random.default_rng(6)
+    s = pd.DataFrame({"x": rng.normal(size=300), "a": rng.integers(0, 2, 300)})
+    s["y"] = s.a * (1 + s.x) + rng.normal(size=300)
+    t = pd.DataFrame({"x": rng.normal(0.7, 1, 200)})
+    both = pd.concat([s[["x"]].assign(src=1), t.assign(src=0)], ignore_index=True)
+    p = sp.logit("src ~ x", data=both).params
+    w = np.exp(-(p["Intercept"] + p["x"] * s.x))
+    if truncate:
+        w = w.clip(*np.quantile(w, truncate))
+    ref = sp.regress("y ~ a", data=s.assign(w=w), weights="w", vce="HC0")
+    out = sp.transport_weights_fn(s, t, ["x"], "a", "y", truncate=truncate)
+    np.testing.assert_allclose(out.effect_transported, ref.params["a"], rtol=1e-7)
+    np.testing.assert_allclose(out.se_transported, ref.std_errors["a"], rtol=1e-7)
