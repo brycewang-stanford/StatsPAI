@@ -223,6 +223,22 @@ def test_ps_select_lr_is_twice_loglik_gain():
     assert sel.path["lr"].iloc[0] == pytest.approx(lr, rel=1e-7)
 
 
+def test_ps_select_model_has_the_rows_and_terms_of_the_score():
+    # Nobody with z = 0 is treated. The score covers those rows, so the model
+    # behind it has to as well (sp.logit alone would leave them out).
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=600)
+    z = (rng.uniform(size=600) < 0.93).astype(float)
+    d = (rng.uniform(size=600) < 1 / (1 + np.exp(-0.8 * x))) * z
+    df = pd.DataFrame({"d": d, "x": x, "z": z})
+    with pytest.warns(UserWarning, match="separation"):
+        sel = sp.ps_select(df, "d", candidates=["x", "z"], quadratic=False)
+    assert set(sel.terms) == {"x", "z"}
+    assert set(sel.model.params.index) == {"Intercept", "x", "z"}
+    fitted = np.asarray(sel.model.predict(data=df), dtype=float)
+    np.testing.assert_allclose(fitted, sel.pscore, atol=1e-7)
+
+
 def test_ps_select_errors():
     df = pd.DataFrame({"d": [0, 1] * 10, "x": np.arange(20.0)})
     with pytest.raises(MethodIncompatibility, match="basic= or candidates="):
