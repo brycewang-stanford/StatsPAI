@@ -164,6 +164,17 @@ All notable changes to StatsPAI will be documented in this file.
   minimum of its criterion (1e-7 of its value, 1e-4 of a coefficient), because
   the slope of the criterion jumps there. A simplex search now finishes the
   work, and the estimates agree with R `npindex` to 1e-6.
+- `sp.bart`, `sp.bcf`, `sp.bart_causal`, `sp.bayes_mixture`,
+  `sp.bayes_mvn_mixture` and `sp.bayes_mixlogit` compiled their loops again in
+  every Python session and left another cache file behind each time. After some
+  dozens of sessions reading that cache could end in `ReferenceError: underlying
+  object has vanished`, and then in every later session. The compiled code is
+  now found again (0.8 instead of 7 seconds for a set of small fits from the
+  second session on). The draws are the same bit for bit.
+- `sp.spatial_did(alpha=)`: `tidy()` returned 95% limits at every level, and
+  `tidy(conf_level=)` of an `sp.hdfe_ols` fit at a level other than 95% used the
+  normal instead of the t distribution. A contract test now holds `tidy()` of
+  every estimator to the level of its fit.
 - `sp.rate`, `sp.rate_split` and `sp.average_treatment_effect` refuse
   `variance=`, `covariates=`, `cluster=` and `members=` for a forest without
   fixed effects. They were ignored there, so a `cluster=` left the standard

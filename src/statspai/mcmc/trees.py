@@ -68,12 +68,10 @@ def _bounds(
     return lo, hi
 
 
-def _n_avail(
-    var: np.ndarray, cut: np.ndarray, node: int, ncut: np.ndarray, bounds: Any
-) -> int:
+def _n_splittable(var: np.ndarray, cut: np.ndarray, node: int, ncut: np.ndarray) -> int:
     count = 0
     for v in range(ncut.shape[0]):
-        lo, hi = bounds(var, cut, node, v, ncut[v])
+        lo, hi = _bounds(var, cut, node, v, ncut[v])
         if hi > lo:
             count += 1
     return count
@@ -85,7 +83,7 @@ def _logm(n: float, s: float, sigma2: float, tau2: float) -> float:
     return 0.5 * math.log(sigma2 / denom) + tau2 * s * s / (2.0 * sigma2 * denom)
 
 
-def _sweep(
+def _backfit(
     y: np.ndarray,
     w: np.ndarray,
     xcut: np.ndarray,
@@ -104,10 +102,6 @@ def _sweep(
     power: float,
     maxdepth: int,
     min_leaf: float,
-    depth: Any,
-    bounds: Any,
-    n_avail: Any,
-    logm: Any,
 ) -> None:
     """One backfitting pass over all trees, in place.
 
@@ -134,7 +128,7 @@ def _sweep(
         w2 = 0
         for q in range(nl):
             node = leaves[j, q]
-            if depth(node) < maxdepth and n_avail(vj, cj, node, ncut, bounds) > 0:
+            if _depth(node) < maxdepth and _n_splittable(vj, cj, node, ncut) > 0:
                 grow_list[b] = node
                 b += 1
             if node % 2 == 1 and vj[node + 1] == _LEAF:
@@ -152,14 +146,14 @@ def _sweep(
         elif np.random.random() < p_grow:
             eta = grow_list[int(np.random.random() * b)]
             # a variable with cuts left, then one of its cuts
-            na = n_avail(vj, cj, eta, ncut, bounds)
+            na = _n_splittable(vj, cj, eta, ncut)
             pick = int(np.random.random() * na)
             v = 0
             lo = 0
             hi = 0
             seen = 0
             for vv in range(p):
-                lo, hi = bounds(vj, cj, eta, vv, ncut[vv])
+                lo, hi = _bounds(vj, cj, eta, vv, ncut[vv])
                 if hi > lo:
                     if seen == pick:
                         v = vv
@@ -185,14 +179,14 @@ def _sweep(
                         n_r += w[i]
                         s_r += w[i] * r
                         c_r += 1.0
-            d = depth(eta)
+            d = _depth(eta)
             # the tree as it would be after the split
             vj[eta] = v
             cj[eta] = c
             vj[left] = _LEAF
             vj[right] = _LEAF
-            g_l = d + 1 < maxdepth and n_avail(vj, cj, left, ncut, bounds) > 0
-            g_r = d + 1 < maxdepth and n_avail(vj, cj, right, ncut, bounds) > 0
+            g_l = d + 1 < maxdepth and _n_splittable(vj, cj, left, ncut) > 0
+            g_r = d + 1 < maxdepth and _n_splittable(vj, cj, right, ncut) > 0
             ps = base * (1.0 + d) ** (-power)
             pc = base * (2.0 + d) ** (-power)
             log_prior = math.log(ps) - math.log(1.0 - ps)
@@ -209,9 +203,9 @@ def _sweep(
             b_new = b - 1 + (1 if g_l else 0) + (1 if g_r else 0)
             p_prune_new = 0.5 if b_new > 0 else 1.0
             log_a = (
-                logm(n_l, s_l, sigma2, tau2)
-                + logm(n_r, s_r, sigma2, tau2)
-                - logm(n_l + n_r, s_l + s_r, sigma2, tau2)
+                _logm(n_l, s_l, sigma2, tau2)
+                + _logm(n_r, s_r, sigma2, tau2)
+                - _logm(n_l + n_r, s_l + s_r, sigma2, tau2)
                 + log_prior
                 + math.log(p_prune_new)
                 + math.log(b)
@@ -251,9 +245,9 @@ def _sweep(
                 elif leaf_of[j, i] == right:
                     n_r += w[i]
                     s_r += w[i] * (y[i] - total[i] + tree_fit[j, i])
-            d = depth(eta)
-            g_l = d + 1 < maxdepth and n_avail(vj, cj, left, ncut, bounds) > 0
-            g_r = d + 1 < maxdepth and n_avail(vj, cj, right, ncut, bounds) > 0
+            d = _depth(eta)
+            g_l = d + 1 < maxdepth and _n_splittable(vj, cj, left, ncut) > 0
+            g_r = d + 1 < maxdepth and _n_splittable(vj, cj, right, ncut) > 0
             ps = base * (1.0 + d) ** (-power)
             pc = base * (2.0 + d) ** (-power)
             log_prior = math.log(ps) - math.log(1.0 - ps)
@@ -264,9 +258,9 @@ def _sweep(
             b_new = b - (1 if g_l else 0) - (1 if g_r else 0) + 1
             p_grow_new = 1.0 if eta == 0 else 0.5
             log_a = (
-                logm(n_l + n_r, s_l + s_r, sigma2, tau2)
-                - logm(n_l, s_l, sigma2, tau2)
-                - logm(n_r, s_r, sigma2, tau2)
+                _logm(n_l + n_r, s_l + s_r, sigma2, tau2)
+                - _logm(n_l, s_l, sigma2, tau2)
+                - _logm(n_r, s_r, sigma2, tau2)
                 - log_prior
                 + math.log(p_grow_new)
                 + math.log(w2)
@@ -333,21 +327,12 @@ def _seed(s: int) -> None:
 
 def _kernels() -> Dict[str, Any]:
     if "sweep" not in _KERNEL:
-        from numba import njit  # type: ignore[import-untyped]
+        from ..core._linked_njit import linked_njit
 
-        depth = njit(cache=True)(_depth)
-        bounds = njit(cache=True)(_bounds)
-        n_avail = njit(cache=True)(_n_avail)
-        logm = njit(cache=True)(_logm)
-        _KERNEL.update(
-            depth=depth,
-            bounds=bounds,
-            n_avail=n_avail,
-            logm=logm,
-            sweep=njit(cache=True)(_sweep),
-            predict=njit(cache=True)(_predict),
-            seed=njit(cache=True)(_seed),
+        k = linked_njit(
+            _depth, _bounds, _n_splittable, _logm, _backfit, _predict, _seed
         )
+        _KERNEL.update(sweep=k["_backfit"], predict=k["_predict"], seed=k["_seed"])
     return _KERNEL
 
 
@@ -408,10 +393,6 @@ class _Forest:
             self.power,
             self.maxdepth,
             self.min_leaf,
-            k["depth"],
-            k["bounds"],
-            k["n_avail"],
-            k["logm"],
         )
 
     _STATE = ("var", "cut", "val", "leaves", "nleaf", "leaf_of", "tree_fit", "total")
