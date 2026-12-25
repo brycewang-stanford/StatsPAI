@@ -12,7 +12,7 @@ signs of the shocks held where the estimates put them.
 
 from __future__ import annotations
 
-from typing import Any, Optional, Tuple
+from typing import Any, Callable, Optional, Tuple
 
 import numpy as np
 from scipy.special import loggamma
@@ -172,6 +172,19 @@ def derivatives(
     returned when the complex one does not reproduce it, or when a step
     leaves the region where the likelihood is defined."""
     terms = _Terms(theta, y, lay, presample, in_mean, m_fixed, X, Z, eps)
+    return complex_step(terms, theta, A, unit, ll)
+
+
+def complex_step(
+    terms: Callable[[np.ndarray], Any],
+    theta: np.ndarray,
+    A: np.ndarray,
+    unit: np.ndarray,
+    ll: float,
+) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """Scores and information of ``A``'s columns from ``terms``, the
+    log-likelihood of each date as an analytic function of a complex
+    ``theta``. The other arguments and None are as in :func:`derivatives`."""
 
     def scores(at: np.ndarray) -> np.ndarray:
         return np.column_stack(

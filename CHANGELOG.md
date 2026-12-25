@@ -41,6 +41,10 @@ All notable changes to StatsPAI will be documented in this file.
   was 2.4e-3 off. The Hessian now uses steps scaled by the standard errors and
   agrees with Stata and with the exact likelihood written without a Kalman
   filter to 2e-6. The default (`"opg"`) is unchanged.
+- `sp.acd`: the standard errors come from exact scores (complex step) and their
+  derivative instead of second differences of the log-likelihood. With 37,674
+  durations and two nearly collinear betas the old ones were 6e-4 off; other
+  fits move by less than 1e-5. Estimates are unchanged.
 
 ### Added
 
