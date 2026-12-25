@@ -421,6 +421,77 @@ def sbw(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+def _entropy_dual(
+    X_arm: np.ndarray, target: np.ndarray, tol: np.ndarray
+) -> Optional[np.ndarray]:
+    """Entropy weights from the dual, or ``None`` when it does not solve.
+
+    The weights are ``w_i`` proportional to ``exp(-(x_i - target)' b)`` with
+    ``b`` the minimiser of ``log mean_i exp(-(x_i - target)' b) + tol' |b|``:
+    one parameter per covariate instead of one per unit. The primal solver,
+    stopped at its usual tolerance, was about 1e-6 (relative) away in an
+    estimate, and took minutes with a thousand units.
+    """
+    Z = X_arm - target
+    k = Z.shape[1]
+
+    def weights(b: np.ndarray) -> Tuple[np.ndarray, float]:
+        e = -(Z @ b)
+        top = float(e.max())
+        w = np.exp(e - top)
+        total = float(w.sum())
+        return w / total, top + float(np.log(total))
+
+    def split(u: np.ndarray) -> Tuple[float, np.ndarray]:
+        w, value = weights(u[:k] - u[k:])
+        slope = -(Z.T @ w)
+        return (
+            value + float(np.r_[tol, tol] @ u),
+            np.r_[tol + slope, tol - slope],
+        )
+
+    start = optimize.minimize(
+        split,
+        np.zeros(2 * k),
+        jac=True,
+        method="L-BFGS-B",
+        bounds=[(0.0, 50.0)] * (2 * k),
+        options={"maxiter": 2000, "ftol": 1e-15, "gtol": 1e-10},
+    )
+    b = np.asarray(start.x[:k] - start.x[k:], dtype=float)
+    b[np.abs(b) < 1e-7] = 0.0
+    scale = 1.0 + np.abs(tol)
+    # Newton on the binding constraints, adding or dropping one at a time.
+    for _ in range(100):
+        w, _value = weights(b)
+        gap = Z.T @ w
+        on = b != 0
+        over = np.where(on, 0.0, np.abs(gap) - tol)
+        miss = gap[on] - tol[on] * np.sign(b[on])
+        if np.all(np.abs(miss) <= 1e-13 * scale[on]):
+            if np.all(over <= 1e-12 * scale):
+                return w
+            j = int(np.argmax(over))
+            b[j] = 1e-9 * np.sign(gap[j])
+            continue
+        A = Z[:, on]
+        centred = A - gap[on]
+        hess = centred.T @ (w[:, None] * centred)
+        try:
+            step = np.linalg.solve(hess, miss)
+        except np.linalg.LinAlgError:
+            return None
+        new = b.copy()
+        new[on] += step
+        # a multiplier that would change sign leaves the binding set
+        crossed = on & (new * b < 0) & (np.abs(b) > 1e-8)
+        new[crossed] = 0.0
+        if not np.isfinite(new).all() or np.abs(new).max() > 1e3:
+            return None
+        b = new
+    return None
+
+
 def _solve_sbw(
     X_arm: np.ndarray,
     target: np.ndarray,
@@ -439,6 +510,11 @@ def _solve_sbw(
     varies = spread > 1e-12 * np.abs(X_arm).max(axis=0)
     unit = np.where(varies, 2.0 ** np.rint(np.log2(np.where(varies, spread, 1.0))), 1.0)
     X_arm, target, tol = X_arm / unit, target / unit, tol / unit
+
+    if objective == "entropy" and not solver_options:
+        exact = _entropy_dual(X_arm, target, tol)
+        if exact is not None:
+            return exact, "optimal"
 
     if objective == "variance":
         # Quadratic objective with linear constraints → SLSQP is fine.

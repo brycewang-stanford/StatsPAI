@@ -39,6 +39,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import MethodIncompatibility
 from ._core import rlasso
 from ._logit import rlassologit
 
@@ -244,6 +245,20 @@ def rlassologit_effects(
     ``j`` in ``index``, treat column ``j`` as ``d`` and the remaining
     columns as controls, with a binary outcome ``y``.
 
+    Parameters
+    ----------
+    X : array or DataFrame, y : array
+        All candidate columns and the 0/1 outcome (column names with ``data``).
+    index : sequence of int, optional
+        Positions of the target columns (default: all).
+    post : bool, default True
+        Post-Lasso inside the selection steps.
+    I3 : bool array, optional
+        One flag per column of ``X``: controls kept in every regression
+        (hdm's ``I3``). A target's own flag is ignored.
+    data : DataFrame, optional
+        Holds the columns named by ``X`` and ``y``.
+
     Returns
     -------
     dict
@@ -276,12 +291,22 @@ def rlassologit_effects(
 
     if index is None:
         index = list(range(Xv.shape[1]))
+    keep: Optional[np.ndarray] = None
+    if I3 is not None:
+        keep = np.asarray(I3, dtype=bool).ravel()
+        if keep.size != Xv.shape[1]:
+            raise MethodIncompatibility(
+                f"I3 has {keep.size} entries for {Xv.shape[1]} columns of X.",
+                recovery_hint="Pass one flag per column of X; the target's own "
+                "flag is ignored.",
+            )
 
     out: Dict[str, RLassoLogitEffectResult] = {}
     for j in index:
         d = Xv[:, j]
         Xt = np.delete(Xv, j, axis=1)
-        res = rlassologit_effect(Xt, yv, d, post=post, I3=I3)
+        own = None if keep is None else np.delete(keep, j)
+        res = rlassologit_effect(Xt, yv, d, post=post, I3=own)
         res.target = cols[j]
         out[cols[j]] = res
     return out

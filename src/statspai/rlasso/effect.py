@@ -250,8 +250,8 @@ def rlasso_effect(
     post : bool, default True
         Post-Lasso inside the selection steps.
     I3 : bool array, optional
-        Amelioration set forced into the control set (double-selection
-        only) — hdm's ``I3`` argument.
+        Amelioration set forced into the control set — hdm's ``I3``
+        argument. Double selection only; refused with partialling out.
     data : DataFrame backing string/column-name inputs.
     penalty, control : dict, optional
         Forwarded to :func:`statspai.rlasso.rlasso`.
@@ -358,6 +358,15 @@ def rlasso_effect(
             "cluster= gives a cluster-robust SE; it cannot be combined with "
             "robust=False (vce='iid').",
             recovery_hint="Drop one of cluster= and robust=False.",
+        )
+
+    if I3 is not None and method == "partialling out":
+        # The controls it adds belong to the final regression of the double
+        # selection; partialling out has none, and used to ignore them.
+        raise MethodIncompatibility(
+            "I3= names controls kept in the final regression of the double "
+            "selection; method='partialling out' has no such regression.",
+            recovery_hint="Use method='double selection' with I3=.",
         )
 
     if absorb is not None:
