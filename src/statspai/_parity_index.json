@@ -5124,7 +5124,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_bayes_deterministic_parts_parity.py"
+        "tests/reference_parity/test_bayes_deterministic_parts_parity.py",
+        "tests/reference_parity/test_option_values_bayesdiag_R_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -5176,6 +5177,9 @@
       "tolerance": "1e-9 rel on the log Bayes factor"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_option_values_bayesdiag_R_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -5201,6 +5205,9 @@
       "tolerance": "1e-10 rel on the log Bayes factor (two-sided)"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_option_values_bayesdiag_R_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -5226,6 +5233,9 @@
       "tolerance": "1e-8 abs on the log Bayes factor"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_option_values_bayesdiag_R_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -16087,6 +16097,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_option_values_bayesdiag_R_parity.py",
         "tests/reference_parity/test_side_s2_bayesdiag_parity.py"
       ],
       "also_verified_by": [
@@ -31800,6 +31811,12 @@
       "tolerance": "1e-15 relative (observed 0: identical doubles)"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_option_values_bayesdiag_R_parity.py"
+      ],
+      "also_verified_by": [
+        "reference_parity"
+      ],
       "function": "psis",
       "notes": [
         "Three log-likelihood matrices built from a closed-form recipe (no random numbers, rebuilt on both sides and guarded by a checksum): well behaved, with two outlying observations whose Pareto shape exceeds 0.9, and 2,300 draws with relative efficiencies below one. PSIS was written from Vehtari et al. (2024) and Zhang and Stephens (2009); loo is GPL and was run, not read. The Monte Carlo standard error of elpd uses the delta method and agrees with loo's approximation to 1 percent only."

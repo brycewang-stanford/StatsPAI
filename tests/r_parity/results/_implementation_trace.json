@@ -2971,7 +2971,7 @@
    "result_sha256": "9997083815f5760943ac43fec429e9d1e44fd6b13454e6d0e8d8346cc9d21997"
   },
   "65_spatial": {
-   "seconds": 1.64,
+   "seconds": 1.08,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2990,7 +2990,7 @@
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "34f23039b53587a4d2aa6d916b168d98657b34658bf4856771461c32ff817f6e",
     "src/statspai/spatial/__init__.py": "85b9aa8bec28a22b78cfe9b48fa55bfea2f58fa57a1154aa2235483d26bd73c0",
-    "src/statspai/spatial/did.py": "5dd2e5df899131d562fef9b7b9d0a379a4fe85079140f09d8c97b71e7ea78f51",
+    "src/statspai/spatial/did.py": "0cc190173ca9f77d078b61ee051357c329f81b18d21f10cf627d9af1b47078a2",
     "src/statspai/spatial/esda/__init__.py": "29ddc5dc1ea3586a38fb77149fb59c109e438c3105b744edd5ceff456079af1c",
     "src/statspai/spatial/esda/_base.py": "9e1463c73015dfbef102912c576e8e0fb4db910e93fe91ca2d8ec1ccd4fabcea",
     "src/statspai/spatial/esda/_quadform.py": "28f21a2d0940d78f5b3818ef53b440f11aff3742a4481c538b4cc2eae7aa591d",
@@ -3044,7 +3044,7 @@
    "result_sha256": "139185559c66a520e28e507cde7fa09529834489cbe7e3d8c59e7b94de4bf4ee"
   },
   "66_spatial_gmm": {
-   "seconds": 1.54,
+   "seconds": 1.08,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3063,7 +3063,7 @@
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "34f23039b53587a4d2aa6d916b168d98657b34658bf4856771461c32ff817f6e",
     "src/statspai/spatial/__init__.py": "85b9aa8bec28a22b78cfe9b48fa55bfea2f58fa57a1154aa2235483d26bd73c0",
-    "src/statspai/spatial/did.py": "5dd2e5df899131d562fef9b7b9d0a379a4fe85079140f09d8c97b71e7ea78f51",
+    "src/statspai/spatial/did.py": "0cc190173ca9f77d078b61ee051357c329f81b18d21f10cf627d9af1b47078a2",
     "src/statspai/spatial/esda/__init__.py": "29ddc5dc1ea3586a38fb77149fb59c109e438c3105b744edd5ceff456079af1c",
     "src/statspai/spatial/esda/_base.py": "9e1463c73015dfbef102912c576e8e0fb4db910e93fe91ca2d8ec1ccd4fabcea",
     "src/statspai/spatial/esda/_quadform.py": "28f21a2d0940d78f5b3818ef53b440f11aff3742a4481c538b4cc2eae7aa591d",

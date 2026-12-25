@@ -73822,7 +73822,8 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs loo::psis through loo::loo (smoothed log weights, Pareto k, n_eff) [R version 4.5.2 (2025-10-31), loo 2.9.0]; tolerance 1e-9 abs -- tests/reference_parity/test_regression_stories_r_parity.py"
+      "Cross-language parity (bit-exact) vs loo::psis through loo::loo (smoothed log weights, Pareto k, n_eff) [R version 4.5.2 (2025-10-31), loo 2.9.0]; tolerance 1e-9 abs -- tests/reference_parity/test_regression_stories_r_parity.py",
+      "tests/reference_parity/test_option_values_bayesdiag_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -76486,6 +76487,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs coda::gelman.diag(transform = FALSE) [R version 4.5.2 (2025-10-31), coda 0.19.4.1]; tolerance point estimate and upper limit 1e-9 rel, with and without autoburnin -- tests/reference_parity/test_bayes_mcmc_parity.py",
+      "tests/reference_parity/test_option_values_bayesdiag_R_parity.py",
       "tests/reference_parity/test_side_s2_bayesdiag_parity.py"
     ],
     "validation_status": "certified"
@@ -140836,6 +140838,7 @@
     "validation_notes": [
       "R BayesFactor 0.9.12-4.8 to 1e-8: tests/reference_parity/test_bayes_factor_tests_parity.py.",
       "Cross-language parity (aligned) vs R BayesFactor::ttestBF [BayesFactor 0.9.12-4.8, R 4.5.2]; tolerance 2e-8 abs on the log Bayes factor -- tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/test_option_values_bayesdiag_R_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_bayes_factor_tests_parity.py",
       "API/unit contract evidence: tests/test_bayes_factor_tests.py"
     ],
@@ -140989,6 +140992,7 @@
     "validation_notes": [
       "Two-sided value against R BayesFactor: tests/reference_parity/test_bayes_factor_tests_parity.py.",
       "Cross-language parity (aligned) vs R BayesFactor::correlationBF [BayesFactor 0.9.12-4.8, R 4.5.2]; tolerance 1e-10 rel on the log Bayes factor (two-sided) -- tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/test_option_values_bayesdiag_R_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_bayes_factor_tests_parity.py",
       "API/unit contract evidence: tests/test_bayes_factor_tests.py"
     ],
@@ -141298,6 +141302,7 @@
       "R's default importance sampler was off by 0.6 percent on one design where two-dimensional quadrature agrees with ours; the fixture therefore uses its simple Monte Carlo method.",
       "Cross-language parity (aligned) vs R BayesFactor::anovaBF / lmBF [BayesFactor 0.9.12-4.8, R 4.5.2]; tolerance five combined Monte Carlo standard errors of R's simple sampler (1e6 iterations) -- tests/reference_parity/test_bayes_factor_tests_parity.py",
       "tests/reference_parity/test_bayes_deterministic_parts_parity.py",
+      "tests/reference_parity/test_option_values_bayesdiag_R_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_bayes_factor_tests_parity.py",
       "API/unit contract evidence: tests/test_bayes_factor_tests.py"
     ],
@@ -141434,6 +141439,7 @@
     "validation_notes": [
       "R BayesFactor to 1e-8: tests/reference_parity/test_bayes_factor_tests_parity.py.",
       "Cross-language parity (aligned) vs R BayesFactor::regressionBF [BayesFactor 0.9.12-4.8, R 4.5.2]; tolerance 1e-8 abs on the log Bayes factor -- tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/test_option_values_bayesdiag_R_parity.py",
       "API/unit contract evidence: tests/reference_parity/test_bayes_factor_tests_parity.py",
       "API/unit contract evidence: tests/test_bayes_factor_tests.py"
     ],
@@ -174081,6 +174087,7 @@
       "description": "FEOLSResult",
       "fields": {
         "absorber": "Absorber",
+        "alpha": "float",
         "cluster_info": "Dict[str, Any]",
         "conf_int_lower": "pd.Series",
         "conf_int_upper": "pd.Series",
