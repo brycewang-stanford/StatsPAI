@@ -24,8 +24,31 @@ All notable changes to StatsPAI will be documented in this file.
   weights, a term could be off by about 0.001. Both functions are now compared
   with `ddecompose` with weights, at three scales of the weights.
 
+- `sp.regress` took two regressors with a correlation above 1 - 1e-8 for
+  duplicates. The default omitted one of them and `collinear="stata"` raised
+  `NumericalInstability`, on designs that R and Stata estimate. The default now
+  omits the second one where R `lm` does (less than 1e-7 of its length left),
+  and `"stata"` where Stata `regress` does. Compared with both on 15 designs.
+- `sp.arima` missed the highest maximum of many models with two or more AR and
+  MA terms: the one with a pair of MA roots on the unit circle next to a pair of
+  AR roots. `boundary="adopt"` returned a lower maximum (up to 18 log-likelihood
+  points lower for UK house prices), and the default did not warn that a higher
+  one exists. Both now find it. The default still returns the best invertible
+  maximum, which can be higher than before. These fits take about three times as
+  long.
+
+### Added
+
+- The report below the `sp.ivreg` table says that the table keeps the
+  conventional interval, and gives the Anderson-Rubin p-value of no effect, also
+  in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals
+  could be taken for each other. No number changes.
+
 ### Fixed
 
+- The standard error of the intercept in `sp.regress` was good to only six
+  digits on a nearly collinear design whose regressors have a large mean. It now
+  has eleven or more.
 - On Python 3.12 and later the first import could print a `SyntaxWarning` about
   an invalid escape sequence in a docstring. It no longer does.
 

@@ -138,3 +138,26 @@ def test_summary_prints_the_report_only_when_it_differs_from_the_fit():
     assert "Report:" in weak and "anderson_rubin" in weak
     strong = str(_fit(_draw(0, 0.5, 1), 1).summary())
     assert "Report:" not in strong
+
+
+def test_report_carries_the_anderson_rubin_p_value():
+    df = _draw(1, 0.12, 1)
+    r = _fit(df, 1)
+    ar = r.report()["alternatives"]["anderson_rubin"]
+    ref = sp.anderson_rubin_test(
+        df, y="y", endog="d", instruments=["z0"], exog=["x1"], ar_vcov="HC1"
+    )
+    assert ar["p_value"] == pytest.approx(ref["ar_pvalue"], rel=1e-10)
+    # the p-value and the set are the same test: zero is outside the set
+    # exactly when the p-value is below five percent
+    lo, hi = ar["ci"]
+    assert (ar["p_value"] < 0.05) == (not lo <= 0 <= hi)
+
+
+def test_summary_says_which_interval_the_table_keeps():
+    r = _fit(_draw(1, 0.12, 1), 1)
+    text = str(r.summary())
+    lo, hi = r.conf_int().loc["d"]
+    assert f"conf_int() keep the conventional interval [{lo:.4g}, {hi:.4g}]" in text
+    p = r.report()["alternatives"]["anderson_rubin"]["p_value"]
+    assert f"Anderson-Rubin p-value of no effect: {p:.4f}." in text

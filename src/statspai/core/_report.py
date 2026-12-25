@@ -192,6 +192,8 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
         a, b = out["ar_ci"]
         return {
             "ci": [float(a), float(b)],
+            # of no effect: the test the interval inverts
+            "p_value": float(out["ar_pvalue"]),
             "bounded": bool(np.isfinite(a) and np.isfinite(b)),
             "disjoint": bool(out.get("ar_ci_disjoint", False)),
             "vcov": out.get("ar_vcov"),
@@ -785,6 +787,17 @@ def report_lines(rep: Optional[Dict[str, Any]]) -> List[str]:
             f"[{lo:.4g}, {hi:.4g}] ({tag})"
         ]
     out.extend("  - " + b for b in rep["basis"])
+    if rep["status"] == "adjusted":
+        # the summary shows two intervals: say which is which
+        own = (rep.get("conventional") or {}).get("ci")
+        if own is not None:
+            out.append(
+                "  - the table above and conf_int() keep the conventional "
+                f"interval [{own[0]:.4g}, {own[1]:.4g}] and its p-value."
+            )
+        ar = (rep.get("alternatives") or {}).get("anderson_rubin") or {}
+        if rep["ci_method"] == "anderson_rubin" and ar.get("p_value") is not None:
+            out.append(f"  - Anderson-Rubin p-value of no effect: {ar['p_value']:.4f}.")
     return out
 
 

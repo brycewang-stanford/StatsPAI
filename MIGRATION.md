@@ -14,6 +14,15 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.ffl_decompose`, and `sp.dfl_decompose(stat_convention="hmisc")`, with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning. The old numbers were wrong | none |
 | `sp.ffl_decompose(quantile_convention="rifreg")` or `"dineq"` with weights | the observation at the quantile is counted on the right side; terms can move by about 0.001 | none |
 
+## 1.63.0 → next release: ⚠️ near-collinear regressors and ARMA maxima (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.regress` with two regressors correlated above 1 - 1e-8 but not proportional | both are kept, as R `lm` and (up to its own limit of 1e-9 of the variation) Stata `regress` do. Coefficients and standard errors of the pair are large | leave one of them out of the formula |
+| the same with `collinear="stata"` | an estimate instead of `NumericalInstability` | none |
+| `sp.arima` with `p >= 2` and `q >= 2`, `boundary="adopt"` | a higher maximum, often | none: the old one was not the maximum |
+| the same with the default `boundary="interior"` | a higher invertible maximum in some models; an `AssumptionWarning` and `model_info["boundary_maximum"]` in more of them | none |
+
 ## 1.62.0 → 1.63.0: ⚠️ four defaults now follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |
