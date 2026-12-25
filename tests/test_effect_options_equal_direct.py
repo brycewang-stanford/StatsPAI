@@ -337,3 +337,84 @@ def test_transport_truncate_clips_the_odds_weights(truncate):
     out = sp.transport_weights_fn(s, t, ["x"], "a", "y", truncate=truncate)
     np.testing.assert_allclose(out.effect_transported, ref.params["a"], rtol=1e-7)
     np.testing.assert_allclose(out.se_transported, ref.std_errors["a"], rtol=1e-7)
+
+
+def test_multi_treatment_reference_only_names_the_control_arm():
+    rng = np.random.default_rng(2)
+    x = rng.normal(size=600)
+    level = np.digitize(0.4 * x + rng.normal(size=600), [-0.5, 0.5])
+    d = pd.DataFrame({"x": x, "t": level, "y": level + x + rng.normal(size=600)})
+    other = d.assign(t=d.t.map({2: 0, 1: 1, 0: 2}))
+    for how in ("influence", "sandwich"):
+        kw = dict(outcome_model="linear", se_method=how)
+        a = sp.multi_treatment(d, "y", "t", ["x"], reference=2, **kw).detail
+        b = sp.multi_treatment(other, "y", "t", ["x"], **kw).detail
+        cols = ["estimate", "se"]
+        left = a.set_index("treatment").loc[[1, 0], cols]
+        right = b.set_index("treatment").loc[[1, 2], cols]
+        np.testing.assert_allclose(left, right, rtol=1e-6)
+
+
+@pytest.fixture(scope="module")
+def front():
+    rng = np.random.default_rng(8)
+    n = 600
+    d = pd.DataFrame({"x": rng.normal(size=n)})
+    d["d"] = (rng.random(n) < 1 / (1 + np.exp(-0.8 * d.x))).astype(int)
+    d["m"] = d.d + 0.4 * d.x + rng.normal(size=n)
+    d["mb"] = (d.m > 0).astype(int)
+    d["y"] = d.m * (1 + 0.5 * d.d) + d.x + rng.normal(size=n)
+    return d
+
+
+@pytest.mark.parametrize("med,kind", [("m", "continuous"), ("mb", "binary")])
+def test_front_door_explicit_mediator_type(front, med, kind):
+    kw = dict(covariates=["x"], n_boot=5, seed=1)
+    a = sp.front_door(front, "y", "d", med, **kw)
+    b = sp.front_door(front, "y", "d", med, mediator_type=kind, **kw)
+    assert (a.estimate, a.se) == (b.estimate, b.se)
+
+
+@pytest.mark.parametrize(
+    "how,draws,tol", [("marginal", 400_000, 5e-3), ("conditional", 1500, 2e-3)]
+)
+def test_front_door_integration_reaches_the_closed_form(front, how, draws, tol):
+    """With linear models the integral over the mediator is its mean.
+
+    ``tol`` bounds the simulation error of ``n_mc`` draws, not a disagreement.
+    """
+    arm = [front[front.d == k] for k in (0, 1)]
+    y = [sp.regress("y ~ m + x", data=a).params["m"] for a in arm]
+    m = [sp.regress("m ~ x", data=a).params for a in arm]
+    p = sp.logit("d ~ x", data=front).params
+    share = 1 / (1 + np.exp(-(p["Intercept"] + p["x"] * front.x)))
+    shift = m[1]["Intercept"] - m[0]["Intercept"] + (m[1]["x"] - m[0]["x"]) * front.x
+    exact = np.mean(shift * ((1 - share) * y[0] + share * y[1]))
+    fit = sp.front_door(
+        front,
+        "y",
+        "d",
+        "m",
+        covariates=["x"],
+        integrate_by=how,
+        n_mc=draws,
+        n_boot=2,
+        seed=3,
+    )
+    np.testing.assert_allclose(fit.estimate, exact, atol=tol)
+
+
+def test_gain_curve_ascending_ranks_the_negated_score(front):
+    kw = dict(y="y", treat="d", n_steps=6, n_quantiles=4)
+    a = sp.cate_gain_curve(front, front.x, ascending=True, **kw)
+    b = sp.cate_gain_curve(front, -front.x, **kw)
+    np.testing.assert_allclose(a.auc, b.auc, rtol=1e-12)
+
+
+def test_rct_heavy_counts_the_trial_twice():
+    kw = dict(rct_estimate=0.5, rct_se=0.2, rwd_estimate=0.8, rwd_se=0.1)
+    fit = sp.synthesise_evidence(weight_mode="rct_heavy", **kw)
+    w = np.array([2 / 0.04, 1 / 0.01])
+    w = w / w.sum()
+    np.testing.assert_allclose(fit.pooled_estimate, w @ [0.5, 0.8], rtol=1e-12)
+    np.testing.assert_allclose(fit.pooled_se, np.hypot(*(w * [0.2, 0.1])), rtol=1e-12)

@@ -25,6 +25,7 @@ Chetty, R., Friedman, J. N., Olsen, T., & Pistaferri, L. (2011).
 Elasticities." QJE, 126(2), 749-804. [@chetty2011adjustment]
 """
 
+import warnings
 from typing import Optional, Tuple
 
 import numpy as np
@@ -34,6 +35,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_choice
 from ..core.results import CausalResult
+from ..exceptions import MethodIncompatibility, StatsPAIWarning
 
 # ======================================================================
 # Public API
@@ -77,12 +79,16 @@ def bunching(
         (lower, upper) bounds of the bunching region.
         If None, uses [threshold - 2*bin_width, threshold + 2*bin_width].
     exclude_region : tuple of (float, float), optional
-        Same as bunch_region unless otherwise specified.
+        (lower, upper) bounds of the bins left out of the polynomial fit,
+        which must contain ``bunch_region``. The excess mass is still summed
+        over ``bunch_region``. Default: ``bunch_region``.
     dt : float, optional
         Change in marginal tax rate at the kink (for elasticity).
         E.g., 0.10 for a 10pp increase.
-    design : str, default 'kink'
-        'kink' or 'notch'.
+    design : {'kink', 'notch'}, default 'kink'
+        ``'notch'`` changes only the label: the excess mass is computed in
+        the same way and no elasticity is reported. :func:`notch` estimates
+        the missing mass, the marginal buncher and the elasticity at a notch.
     n_bootstrap : int, default 200
         Bootstrap iterations for standard errors.
     alpha : float, default 0.05
@@ -233,12 +239,19 @@ class BunchingEstimator:
         else:
             bl, bu = self.bunch_region
 
-        if self.exclude_region is None:
-            self.exclude_region = (bl, bu)
-
         # Identify bins in/out of bunching region
         in_bunch = (bin_centers >= bl) & (bin_centers <= bu)
-        out_bunch = ~in_bunch
+        xl, xu = self.exclude_region or (bl, bu)
+        excluded = (bin_centers >= xl) & (bin_centers <= xu)
+        if np.any(in_bunch & ~excluded):
+            raise MethodIncompatibility(
+                f"bunching: exclude_region ({xl}, {xu}) does not contain the "
+                f"bunching region ({bl}, {bu}), so the counterfactual would be "
+                "fitted to bins with bunching.",
+                recovery_hint="Widen exclude_region or narrow bunch_region.",
+                diagnostics={"exclude_region": (xl, xu), "bunch_region": (bl, bu)},
+            )
+        out_bunch = ~excluded
 
         # Fit counterfactual polynomial on non-bunching bins
         x_out = bin_centers[out_bunch]
@@ -270,8 +283,14 @@ class BunchingEstimator:
                 dz_star = self.threshold * self.dt / (1 + self.dt)
                 if dz_star > 0:
                     elasticity = B_normalised * self.bin_width / dz_star
-            elif self.design == "notch":
-                elasticity = B_normalised  # simplified
+            else:
+                warnings.warn(
+                    "bunching(design='notch') reports no elasticity: the kink "
+                    "formula does not apply to a jump of the average tax rate. "
+                    "Use sp.notch(notch_size=...).",
+                    StatsPAIWarning,
+                    stacklevel=3,
+                )
 
         # Bootstrap SE
         rng = np.random.RandomState(self.random_state)
@@ -316,6 +335,7 @@ class BunchingEstimator:
             "threshold": self.threshold,
             "bin_width": self.bin_width,
             "bunch_region": (bl, bu),
+            "exclude_region": (xl, xu),
             "excess_mass_raw": float(excess),
             "excess_mass_normalised": float(B_normalised),
             "counterfactual_at_threshold": float(cf_at_threshold),
