@@ -354,6 +354,22 @@ _DEFAULT_COMPARE_METHODS = (
 )
 
 
+# The methods whose estimator takes ``fuzzy=``. The others estimate the jump
+# in the outcome, a different quantity from the fuzzy ratio beside it.
+_FUZZY_METHODS = frozenset(
+    {
+        "rdrobust",
+        "optimized",
+        "randinf",
+        "flex",
+        "bias_aware_fuzzy",
+        "rd2d",
+        "rdmc",
+        "rdms",
+    }
+)
+
+
 def rd_compare(
     data: pd.DataFrame,
     y: str,
@@ -384,7 +400,9 @@ def rd_compare(
         ``method_kwargs={'randinf': {'wl': -0.1, 'wr': 0.1}}``.
     fuzzy : str, optional
         Fuzzy treatment column passed through to all methods that
-        accept it.
+        accept it. A method without a fuzzy form (``'honest'``, for
+        example) reports the jump in the outcome, and its ``status`` says
+        that the row is the intention-to-treat effect.
     method_kwargs : dict of dict, optional
         Per-method extra kwargs, e.g. ``{'rdrobust': {'kernel': 'uniform'}}``.
     alpha : float, default 0.05
@@ -420,17 +438,16 @@ def rd_compare(
     for m in methods:
         kw = dict(method_kwargs.get(m, {}))
         kw.setdefault("alpha", alpha)
-        if fuzzy is not None and m in (
-            "rdrobust",
-            "forest",
-            "boost",
-            "lasso",
-            "extrapolate",
-        ):
-            kw.setdefault("fuzzy", fuzzy)
-        try:
-            from . import _rd_dispatch  # circular-safe import
+        from . import _RD_METHOD_ALIASES, _rd_dispatch  # circular-safe import
 
+        status = "ok"
+        if fuzzy is not None and "fuzzy" not in kw:
+            canon = _RD_METHOD_ALIASES.get(str(m).lower().strip().replace("-", "_"))
+            if canon in _FUZZY_METHODS:
+                kw["fuzzy"] = fuzzy
+            else:
+                status = f"intention to treat (method={m!r} has no fuzzy option)"
+        try:
             r = _rd_dispatch(data=data, y=y, x=x, c=c, method=m, **kw)
             est = float(getattr(r, "estimate", float("nan")))
             se = (
@@ -459,7 +476,7 @@ def rd_compare(
                     "ci_lower": lo,
                     "ci_upper": hi,
                     "n_obs": n,
-                    "status": "ok",
+                    "status": status,
                 }
             )
         except Exception as exc:

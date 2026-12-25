@@ -15,6 +15,7 @@ Cattaneo, M.D., Idrobo, N. and Titiunik, R. (2020).
 *Cambridge Elements*. [@cattaneo2019practical]
 """
 
+import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -23,6 +24,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import require_choice
 from ..core._call_record import records_call
+from ..exceptions import StatsPAIWarning
 
 # ======================================================================
 # Bandwidth sensitivity
@@ -128,6 +130,7 @@ def rdbwsensitivity(
         lo, hi = bw_range
         bw_grid = list(np.linspace(lo * h_opt, hi * h_opt, n_grid))
 
+    skipped: List[str] = []
     rows = []
     for bw in bw_grid:
         try:
@@ -154,9 +157,16 @@ def rdbwsensitivity(
                     "pvalue": r.pvalue,
                 }
             )
-        except (ValueError, np.linalg.LinAlgError):  # pragma: no cover
-            continue  # pragma: no cover
+        except (ValueError, np.linalg.LinAlgError) as err:
+            skipped.append(f"{bw:g} ({str(err).split(chr(10))[0]})")
+            continue
 
+    if skipped:
+        warnings.warn(
+            f"rdbwsensitivity: no row for bandwidth " + "; ".join(skipped),
+            StatsPAIWarning,
+            stacklevel=2,
+        )
     result = pd.DataFrame(rows)
 
     # Plot if matplotlib available
@@ -433,6 +443,7 @@ def rdplacebo(
     # Always include the true cutoff for comparison
     all_cutoffs = sorted(set(list(placebo_cutoffs) + [c]))
 
+    skipped: List[str] = []
     rows = []
     for cutoff in all_cutoffs:
         is_true = cutoff == c
@@ -471,9 +482,16 @@ def rdplacebo(
                     "is_true_cutoff": is_true,
                 }
             )
-        except (ValueError, np.linalg.LinAlgError):  # pragma: no cover
-            continue  # pragma: no cover
+        except (ValueError, np.linalg.LinAlgError) as err:
+            skipped.append(f"{cutoff:g} ({str(err).split(chr(10))[0]})")
+            continue
 
+    if skipped:
+        warnings.warn(
+            f"rdplacebo: no row for placebo cutoff " + "; ".join(skipped),
+            StatsPAIWarning,
+            stacklevel=2,
+        )
     result = pd.DataFrame(rows)
 
     # Plot

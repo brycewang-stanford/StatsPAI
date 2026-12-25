@@ -39,6 +39,7 @@ from ..exceptions import (
     ColumnNotFound,
     ConvergenceFailure,
     DataInsufficient,
+    IdentificationFailure,
     MethodIncompatibility,
     NumericalInstability,
 )
@@ -1354,6 +1355,26 @@ def rdrobust(
             release=_release,
         )
         fs_F = float((fs_c / fs_s) ** 2) if fs_s > 0 else float("inf")
+
+    if D is not None:
+        # No jump in the treatment: the Wald ratio divides by a rounding
+        # zero (4.5e14 on a treatment that is constant on both sides).
+        _jump = float(fs_c if _tau_bc_cct is not None or W_obs is not None else fs_conv)
+        _hl_z, _hr_z = h if isinstance(h, tuple) else (h, h)
+        _near = (X_c >= -_hl_z) & (X_c <= _hr_z)
+        _scale = float(np.max(np.abs(D[_near]), initial=0.0))
+        if abs(_jump) * max(_hl_z, _hr_z) ** deriv <= 1e-10 * _scale or _scale == 0:
+            raise IdentificationFailure(
+                f"rdrobust: the treatment {fuzzy!r} does not change at the "
+                "cutoff inside the bandwidth, so the fuzzy effect is not "
+                "identified.",
+                recovery_hint=(
+                    "Check that fuzzy= is the treatment received and that some "
+                    "units near the cutoff change status, or widen h=. Without "
+                    "fuzzy= the call estimates the intention-to-treat effect."
+                ),
+                diagnostics={"first_stage": _jump, "bandwidth": h},
+            )
 
     if (
         D is not None
