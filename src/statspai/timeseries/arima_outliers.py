@@ -228,9 +228,9 @@ def arima_outliers(
     )
     ao, io = np.abs(table[:, 1]), np.abs(table[:, 3])
     if kind == "ao":
-        io = np.full(n, np.nan)
+        io = np.full(n, -np.inf)  # never the larger one
     elif kind == "io":
-        ao = np.full(n, np.nan)
+        ao = np.full(n, -np.inf)
     critical = float(stats.norm.isf(alpha / (2.0 * m)))
     rows = []
     for t in seen:
