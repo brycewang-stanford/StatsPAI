@@ -38366,7 +38366,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Forwarded to :func:`sp.bartik`. With national ``shocks`` and no regional shocks there is no leave-one-out instrument: the default ``None`` uses the plain Bartik instrument, ``True`` raises.",
+          "description": "One minus the level of the confidence intervals.",
           "type": "number"
         },
         "covariates": {
@@ -38388,7 +38388,7 @@
           "x-statspai-role": "columns"
         },
         "leave_one_out": {
-          "description": "Forwarded to :func:`sp.bartik`. With national ``shocks`` and no regional shocks there is no leave-one-out instrument: the default ``None`` uses the plain Bartik instrument, ``True`` raises.",
+          "description": "``None`` (default) and ``False`` use the plain Bartik instrument. ``True`` raises: leaving a unit out needs the shock of every unit in every industry, and ``shocks`` holds one national shock per industry. ``sp.bartik(regional_shocks=...)`` has that instrument.",
           "type": "boolean"
         },
         "outcome": {

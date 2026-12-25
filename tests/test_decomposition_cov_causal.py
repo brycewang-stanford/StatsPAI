@@ -91,12 +91,14 @@ def test_fairlie_identity(causal_df):
     assert r.gap == pytest.approx(r.rate_a - r.rate_b, rel=1e-7, abs=1e-9)
 
 
-@pytest.mark.parametrize("variant", ["yun", "fairlie"])
-def test_bauer_sinning_identity(causal_df, variant):
-    r = sp.decompose(
-        "bauer_sinning", data=causal_df, y="ybin", group="g", x=["x1"], variant=variant
-    )
+def test_bauer_sinning_identity(causal_df):
+    kwargs = dict(data=causal_df, y="ybin", group="g", x=["x1"])
+    r = sp.decompose("bauer_sinning", variant="yun", **kwargs)
     assert r.gap == pytest.approx(r.explained + r.unexplained, rel=1e-7, abs=1e-9)
+    # Fairlie's weights are a separate method; the name used to be accepted
+    # here and Yun's weights were returned under it.
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="variant"):
+        sp.decompose("bauer_sinning", variant="fairlie", **kwargs)
 
 
 # ── Kitagawa rate decomposition ──────────────────────────────────────

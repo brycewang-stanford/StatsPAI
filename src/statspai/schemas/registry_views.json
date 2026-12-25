@@ -578,7 +578,7 @@
 "SingleIndexResult":{"stability":"stable","support_tier":"extension"},
 "SkewTFitResult":{"stability":"stable","support_tier":"extension"},
 "SkewTModel":{"stability":"stable","support_tier":"extension"},
-"SlopeSpec":{"stability":"stable","support_tier":"core"},
+"SlopeSpec":{"reference":"correia2017linear","stability":"stable","support_tier":"core"},
 "SmoothCoefResult":{"stability":"stable","support_tier":"extension"},
 "SmoothSplineResult":{"stability":"stable","support_tier":"extension"},
 "SmoothedGPHResult":{"stability":"stable","support_tier":"extension"},

@@ -141,6 +141,7 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "g_estimation": "robins2004optimal",
     "snmm": "robins1994correcting, vansteelandt2014structural",
     "absorb_ols": "correia2017linear",
+    "SlopeSpec": "correia2017linear",
     "demean": "correia2017linear",
     "hdfe_ols": "correia2017linear",
     "aft": "kalbfleisch2002statistical",

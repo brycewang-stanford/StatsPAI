@@ -502,8 +502,14 @@ def _wcr_by_refitting(df, h0, W, boot_col="cl"):
 
 
 def _strict_p(t_star, t_obs, W):
-    """#{|t*| > |t|} / B, never counting the all +1 / all -1 draws."""
-    tie = np.all(W == 1.0, axis=1) | np.all(W == -1.0, axis=1)
+    """#{|t*| > |t|} / B, never counting a draw with one common weight.
+
+    A common weight ``c`` scales the restricted residuals and cancels from
+    ``t*`` up to its sign, so ``|t*| = |t|`` exactly and only round-off
+    decides the comparison. The refits themselves are checked for that.
+    """
+    tie = np.all(W == W[:, :1], axis=1)
+    np.testing.assert_allclose(np.abs(t_star[tie]), abs(t_obs), rtol=1e-10)
     return float(np.mean((np.abs(t_star) > abs(t_obs)) & ~tie))
 
 

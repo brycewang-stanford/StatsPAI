@@ -425,10 +425,13 @@ def shift_share_political(
     covariates : sequence of str, optional
         Pre-treatment covariates (measured at the first period per unit)
         used for the share-balance diagnostic.
-    leave_one_out, alpha
-        Forwarded to :func:`sp.bartik`. With national ``shocks`` and no
-        regional shocks there is no leave-one-out instrument: the default
-        ``None`` uses the plain Bartik instrument, ``True`` raises.
+    leave_one_out : bool, optional
+        ``None`` (default) and ``False`` use the plain Bartik instrument.
+        ``True`` raises: leaving a unit out needs the shock of every unit in
+        every industry, and ``shocks`` holds one national shock per industry.
+        ``sp.bartik(regional_shocks=...)`` has that instrument.
+    alpha : float, default 0.05
+        One minus the level of the confidence intervals.
 
     Returns
     -------
@@ -480,6 +483,17 @@ def shift_share_political(
     alpha = _require_alpha(alpha)
     if leave_one_out is not None:
         leave_one_out = _require_bool(leave_one_out, argument="leave_one_out")
+        if leave_one_out:
+            raise MethodIncompatibility(
+                "shift_share_political(leave_one_out=True) cannot be computed: "
+                "`shocks` holds one national shock per industry, and leaving a "
+                "unit out needs the shock of every unit in every industry.",
+                recovery_hint=(
+                    "Drop leave_one_out, or build the instrument with "
+                    "sp.bartik(..., regional_shocks=<units x industries>)."
+                ),
+                diagnostics={"leave_one_out": True},
+            )
     _require_columns(
         data,
         {

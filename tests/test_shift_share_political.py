@@ -356,3 +356,19 @@ def test_panel_rejects_uncovered_units_with_clear_error():
             shares=shares.iloc[:-1],
             shocks=shocks,
         )
+
+
+def test_leave_one_out_is_refused_with_a_hint_that_can_be_followed():
+    df, shares, shocks = _panel_long_df(seed=5)
+    with pytest.raises(MethodIncompatibility, match="national shock") as err:
+        sp.shift_share_political(
+            df,
+            unit="u",
+            time="t",
+            outcome="y",
+            endog="d",
+            shares=shares,
+            shocks=shocks.iloc[0] if shocks.ndim == 2 else shocks,
+            leave_one_out=True,
+        )
+    assert "sp.bartik" in err.value.recovery_hint

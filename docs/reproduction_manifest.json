@@ -1310,12 +1310,12 @@
           "statistics_shared": "20/20",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "bc6e2b082ba724354e09a88a6fab48d7140eb93c8c1e78e134b2c1f8e1eae200",
+          "golden_sha256": "b13c8d28fd8713a6a5b9151c15f31ccfd450a9fcbb7b57ab46cfe810362b7c60",
           "input_sha256": "5f170c490807736516ac3362d43b6b10b8445e04d6fe4c8618c2f3797bb00f73",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5.2",
+            "running": "macOS Tahoe 26.6.2",
             "n_packages": 85
           },
           "rederived_in_ci": false

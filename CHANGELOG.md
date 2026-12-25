@@ -216,7 +216,9 @@ All notable changes to StatsPAI will be documented in this file.
   with clusters of firms. The standard errors were too small. CR2 now equals
   Stata `vce(hc2 clustvar)` and R `clubSandwich` on the dummies, and CR3 the
   refits that leave one cluster out. Nothing changes when every absorbed effect
-  is nested in the clusters. `sp.feols` refuses CR2, CR3 and Conley standard
+  is nested in the clusters. CR3 of `sp.regress` and `sp.ivreg` with dummies
+  that are nested in the clusters carried an amplified rounding error of about
+  1e-5, now gone. `sp.feols` refuses CR2, CR3 and Conley standard
   errors for a formula with instruments, where it returned those of a
   least-squares fit; `sp.ivreg` has them.
 - Robust and clustered standard errors of `sp.frontier`, `sp.xtfrontier`,
