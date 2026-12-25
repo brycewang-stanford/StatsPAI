@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.62.0 → next release: ⚠️ four defaults now follow Stata and R (2026-12-25)
+## 1.62.0 → 1.63.0: ⚠️ four defaults now follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Internal version-to-version migrations are at the top; the long-form
 `quantile_convention="statspai"`. Pass `"rifhdreg"` to them when their results
 stand next to those of `sp.rifreg`.
 
-## 1.62.0 → next release: ⚠️ `sp.gee` places rows by `time=` (2026-12-25)
+## 1.62.0 → 1.63.0: ⚠️ `sp.gee` places rows by `time=` (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |

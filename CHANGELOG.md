@@ -2,7 +2,12 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
-## [Unreleased]
+## [1.63.0] — 2026-12-25
+
+`sp.gee` places the rows of a cluster by `time=`, four defaults follow Stata
+and R, and choice models name a regressor that perfectly predicts an outcome.
+Some estimates, standard errors and p-values change. Review `MIGRATION.md`
+before reusing earlier results.
 
 ### ⚠️ Changed defaults
 
