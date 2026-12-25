@@ -33,6 +33,7 @@ from ._covariance import AttrArray, inference_df, require_covariance
 from ._design import (
     design_for,
     known_factor_levels,
+    reject_perfect_rows,
     reject_unseen_levels,
     rows_without_prediction,
 )
@@ -269,6 +270,7 @@ class _Model:
     # -- predictions on the response or link scale -----------------------
     def predictor(self, frame: pd.DataFrame, type: str, outcome: Any = None) -> Step:
         """Unit predictions as a function of the coefficients."""
+        reject_perfect_rows(self.result, frame, self.fn)
         X = self.design.build(frame)
         offset = _offset(self.result, frame)
         link = self.link

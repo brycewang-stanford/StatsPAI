@@ -45,6 +45,25 @@ All notable changes to StatsPAI will be documented in this file.
   `NumericalInstability`, on designs that R and Stata estimate. The default now
   omits the second one where R `lm` does (less than 1e-7 of its length left),
   and `"stata"` where Stata `regress` does. Compared with both on 15 designs.
+- `sp.logit`, `sp.probit` and `sp.cloglog` applied only part of Stata's
+  perfect-prediction rule. They now also leave out the rows where an indicator
+  is zero when the outcome does not vary there, the reference level of a factor
+  (and every cell of an interaction) when it does not vary there, and the rows
+  on which a regressor of more than two values separates the outcomes. The rule
+  comes before the omission of collinear regressors, and rows of weight zero
+  have no say. The sample, the omitted terms and the estimates agree with
+  Stata 18 on 361 small designs, drawn so that the rule applies often.
+- `predict(newdata)` after `sp.logit` and `sp.probit` gave an ordinary
+  probability to rows whose outcome a regressor omitted as a perfect predictor
+  had made certain. The prediction is now `NaN`, with a warning, as in Stata.
+  After `sp.cloglog` it stays a probability that ignores the regressor, which is
+  what Stata returns there, and the same warning is given.
+  `perfect_prediction="keep"` gives a probability near 0 or 1, as R `glm`. On a
+  formula with transformed terms (`I(x**2)`) `predict(newdata)` and `sp.margins`
+  stopped with an error after such an omission; they work now.
+  `sp.snaft(covariates=)` keeps a score near 0 or 1
+  for such rows. The `model` of `sp.ps_select` keeps every row and every chosen
+  term, as its `pscore` does; it could leave some out.
 - `sp.arima` missed the highest maximum of many models with two or more AR and
   MA terms: the one with a pair of MA roots on the unit circle next to a pair of
   AR roots. `boundary="adopt"` returned a lower maximum (up to 18 log-likelihood
@@ -52,6 +71,16 @@ All notable changes to StatsPAI will be documented in this file.
   one exists. Both now find it. The default still returns the best invertible
   maximum, which can be higher than before. These fits take about three times as
   long.
+- `sp.panel_logit` and `sp.panel_probit` with `method="re"` or `"cre"`: the
+  robust and cluster-robust standard errors are now those of Stata `xtlogit` /
+  `xtprobit, vce(robust)`. With the default 12 quadrature points they differed
+  by up to 0.02% for the coefficients of the RAND data, 0.2% for `lnsig2u`, and
+  1% on a small panel with a large `sigma_u`.
+- The same functions now follow Stata's iterations step by step (its search
+  for the starting `sigma_u` and its line search). With 12 points the estimates
+  depend on where the quadrature points stop moving. They could differ from
+  Stata's by 4e-5 of their size, and the largest difference on the recorded fits
+  is now 1e-7.
 
 - `sp.causal_question` ignored `covariates=` in a difference-in-differences,
   event-study, regression-discontinuity and synthetic-control design, without a
@@ -64,6 +93,26 @@ All notable changes to StatsPAI will be documented in this file.
   left was a survivor and the always stratum held them all. The units now stay
   in the stratum shares, and the effects that need their outcomes are NaN. Rows
   dropped for other missing values are counted in a warning, for every method.
+- `sp.arima(vce="oim")` and `vce="robust"` lost accuracy close to a unit root:
+  with a seasonal AR coefficient of 0.988 the standard error of the AR(1) term
+  was 2.4e-3 off. The Hessian now uses steps scaled by the standard errors and
+  agrees with Stata and with the exact likelihood written without a Kalman
+  filter to 2e-6. The default (`"opg"`) is unchanged.
+- `sp.acd`: the standard errors come from exact scores (complex step) and their
+  derivative instead of second differences of the log-likelihood. With 37,674
+  durations and two nearly collinear betas the old ones were 6e-4 off; other
+  fits move by less than 1e-5. Estimates are unchanged.
+- `sp.garch(dist="skewt")`: the information matrix holds each shock on its side
+  of the point where the two halves of the density meet. A shock close to that
+  point put up to 3e-4 into the standard error of the skewness. Estimates are
+  unchanged.
+- `sp.synth(custom_v=)` and `v_method="regression"` could leave out a donor when
+  the predictor weights are very uneven (ratios near 1e-8): the inner solver
+  stopped at a tolerance relative to the data, not to its own loss. The duality
+  gap is now checked, and the active-set solution used where it is larger.
+- `sp.synth(perfect_fit="exact_balance")` returned uncertified weights (with a
+  warning) for some units, off in the fourth digit of the loss. They are now
+  solved exactly.
 - Never-treated units with a missing cohort were dropped, although 0, missing
   and infinite are documented to mean the same. `sp.callaway_santanna` did so
   with `panel=False` and on an unbalanced panel with
@@ -137,14 +186,14 @@ All notable changes to StatsPAI will be documented in this file.
   with R to 1e-8 in 77 configurations.
 - `sp.lprobust` and the rule-of-thumb selectors (`sp.lpbwselect_mse_rot` and its
   siblings) accept the Gaussian kernel, as R `nprobust` does. It was refused.
-- Margins after a fit that dropped a perfectly predicting category. `sp.logit`
-  and `sp.probit` leave out such a level and its rows, but `sp.margins`,
+- Margins after a fit that dropped a perfectly predicting category. `sp.margins`,
   `sp.contrast`, `sp.pwcompare`, `sp.margins_at`, `sp.avg_comparisons` and their
   relatives averaged over the full data when it was passed, and showed the
   level as an effect of zero with a standard error of zero. They now use the
   estimation sample and the levels it holds, as Stata's `margins` does
-  (a contrast of 0.0676 becomes 0.0709). `predict` returned the probability of
-  the base level for these rows. It returns NaN, as Stata does.
+  (a contrast of 0.0676 becomes 0.0709).
+  A margin asked for at a level that left the fit (`at={"g": 1}`) was the base
+  level's number; it is now refused (Stata: not estimable).
 - `sp.gam` with a link that is not canonical, or with the gamma family, chose a
   smoothing parameter slightly off the REML optimum: it used the expected
   information where mgcv (Wood 2011) uses the observed one. The scale is now
@@ -280,10 +329,43 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `variance_divisor="frequency"` in `sp.balance_diagnostics` and `sp.ps_balance`
+  takes the weights as numbers of uses, as Stata `tebalance summarize` does after
+  a matching estimator. `"total"` stays the rule after a weighting estimator.
+  The default is unchanged.
+- `sp.qte(se="ivqte")` returns the standard errors of Stata `ivqte, variance`,
+  with `parity="stata"` and `controls`. They are larger than the sampling error
+  (the formula adds a term that Firpo 2007 subtracts), so the option is for
+  comparison only. The default is unchanged.
+- `sp.regress`, `sp.logit` and `sp.probit` with `design=` record
+  `model_info["survey_design"]["nobs_svy"]`: Stata's `e(N)` after `svy:`, which
+  also counts the rows of zero weight in which a model variable is missing.
+
+- `sp.synth(v_search="global")` looks for the global minimum over the predictor
+  weights V of the nested fit, as defined by Becker and Klößner (2018) and R
+  `MSCMT`. The default search, like Stata `synth, nested`, can stop at a local
+  minimum. Weights and fit agree with `MSCMT` to 1e-6. Inside the donors'
+  predictor hull the weights are those of `perfect_fit="exact_balance"`, checked
+  with `quadprog`. The default is unchanged.
+
 - The report below the `sp.ivreg` table says that the table keeps the
   conventional interval, and gives the Anderson-Rubin p-value of no effect, also
   in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals
   could be taken for each other. No number changes.
+- Options for the numbers of another program; no default changes.
+  `sp.unitroot(critical_values="fuller")` gives the critical values that Stata
+  `dfuller` prints, interpolated in Fuller's table. `sp.vuong(ddof=0)` divides
+  the variance by n, as R `nonnest2`. `sp.moran_local(ddof=1)` is
+  `spdep::localmoran(mlvar=FALSE)`. `sp.sem_gmm(method="sphet")` is
+  `sphet::spreg(model="error", het=FALSE)`, with the same standard errors.
+  `sp.nls(differences="forward")` takes the derivatives behind the standard
+  errors as Stata `nl` does. They differ from the default only at a kink, such
+  as a change of slope estimated at an observed value.
+- `sp.estat(fit, "ovtest", rhs=True, version="stata")` enters the powers before
+  the regressors, as Stata `estat ovtest, rhs`. This matters only when the
+  powers are collinear with the regressors: Stata then omits a regressor and
+  keeps the power. The statistic with robust standard errors is also more
+  accurate on nearly collinear powers.
 
 ### Fixed
 

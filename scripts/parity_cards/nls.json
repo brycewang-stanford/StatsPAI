@@ -1,0 +1,83 @@
+{
+  "programs": {
+    "Stata": {
+      "status": "compared",
+      "reference": "nl (delta(4e-7), the default)",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_convention_options_parity.py::test_nls_forward_differences_at_a_kink"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/convention_options_Stata.csv",
+        "tests/reference_parity/_fixtures/convention_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_convention_options_Stata.do"
+    },
+    "R": {
+      "status": "not_comparable",
+      "reference": "nls (stats); numericDeriv",
+      "reason": "nls takes its derivatives from numericDeriv with another step, and stops with an error at a kink, where the step does not lower the sum of squares.",
+      "searched": "CRAN (2026-12-25), packages with 'nonlinear least' or 'nonlinear regression' in the title, among them minpack.lm, nlsr, gslnls and nlstools: none installed, none run. GitHub (2026-12-25), R repositories for 'nonlinear least squares': the first page of names was read, no code. nls was run on the data of the test: it stops with 'step factor reduced below minFactor'."
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_convention_options_parity.py::test_nls_forward_differences_at_a_kink",
+    "std_error": "tests/reference_parity/test_convention_options_parity.py::test_nls_forward_differences_at_a_kink",
+    "interval": "none: the option changes the standard error, of which the interval is a fixed function",
+    "p_value": "none: the option changes the standard error, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_convention_options_parity.py::test_nls_forward_differences_at_a_kink[ols]": {
+        "n": 9,
+        "worst": 1.3097940006535e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_convention_options_parity.py::test_nls_forward_differences_at_a_kink[robust]": {
+        "n": 9,
+        "worst": 1.266986167831251e-09,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "formula": "<function>",
+        "data": "<DataFrame>",
+        "start": "<dict>",
+        "y": "'y'",
+        "vce": "'ols'",
+        "differences": "'forward'"
+      },
+      {
+        "formula": "<function>",
+        "data": "<DataFrame>",
+        "start": "<dict>",
+        "y": "'y'",
+        "vce": "'ols'"
+      },
+      {
+        "formula": "<function>",
+        "data": "<DataFrame>",
+        "start": "<dict>",
+        "y": "'y'",
+        "vce": "'robust'",
+        "differences": "'forward'"
+      },
+      {
+        "formula": "<function>",
+        "data": "<DataFrame>",
+        "start": "<dict>",
+        "y": "'y'",
+        "vce": "'robust'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_convention_options_Stata.do": "a977558cefb436fef759d1a6df1f8081487afa95b080338635fd96aade817122",
+      "tests/reference_parity/_fixtures/convention_options_Stata.csv": "e74df97c40c0c14ab09276638fd8ba1c73284cf489260400c37971b11571bcb3",
+      "tests/reference_parity/_fixtures/convention_options_data.csv": "def1a908b9866b9538b068c24228237b523b446b9c159ede3121f08c079fac61",
+      "tests/reference_parity/test_convention_options_parity.py": "5a28d65db1963d6db6d66f46fd75c713ed9794ac85a5f33f12858dfe02862672"
+    }
+  }
+}

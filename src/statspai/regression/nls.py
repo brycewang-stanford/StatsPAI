@@ -242,6 +242,20 @@ def _jacobian(
     return np.column_stack(columns)
 
 
+def _forward_jacobian(
+    f: Callable[[np.ndarray], np.ndarray], theta: np.ndarray, delta: float = 4e-7
+) -> np.ndarray:
+    """Forward differences with the step of Stata's ``nl``,
+    ``delta * (|theta_j| + delta)``."""
+    value = f(theta)
+    columns = []
+    for j in range(theta.size):
+        up = theta.copy()
+        up[j] += delta * (abs(theta[j]) + delta)
+        columns.append((f(up) - value) / (up[j] - theta[j]))
+    return np.column_stack(columns)
+
+
 def _difference_steps(
     f: Callable[[np.ndarray], np.ndarray], theta: np.ndarray
 ) -> np.ndarray:
@@ -569,6 +583,7 @@ def nls(
     alpha: float = 0.05,
     weights: Optional[Union[str, Sequence[float], np.ndarray, pd.Series]] = None,
     weights_as: Optional[str] = None,
+    differences: str = "central",
 ) -> EconometricResults:
     """Nonlinear least squares.
 
@@ -635,6 +650,16 @@ def nls(
         How to read ``weights``. ``'analytic'`` is what is done anyway;
         ``'sampling'`` (Stata ``[pw=]``) also switches the default
         ``vce='ols'`` to ``'robust'``.
+    differences : {'central', 'forward'}, default 'central'
+        Numerical derivatives behind the standard errors. ``'forward'`` is
+        the rule of Stata's ``nl``: ``(f(b + d) - f(b)) / d`` with
+        ``d = 4e-7 (|b| + 4e-7)``, and the variance is that of the
+        Gauss-Newton regression of the residuals on these derivatives. For a
+        smooth function the two rules agree to about 1e-6, and central
+        differences are the more accurate. At a kink of the sum of squares
+        they differ: ``'forward'`` gives the derivative from the right,
+        ``'central'`` the average of the two one-sided ones. The estimates
+        do not depend on this.
 
     Returns
     -------
@@ -713,6 +738,11 @@ def nls(
         raise MethodIncompatibility(
             f"sp.nls: vce={vce!r} is not 'ols', 'robust', 'hc2', 'hc3' or 'opg'.",
             recovery_hint="Use vce='robust', or cluster='<column>'.",
+        )
+    if differences not in ("central", "forward"):
+        raise MethodIncompatibility(
+            f"sp.nls: differences={differences!r} is not 'central' or 'forward'.",
+            recovery_hint="'forward' is the rule of Stata's nl.",
         )
     check_columns(data, {"cluster": cluster}, function="sp.nls")
 
@@ -900,7 +930,10 @@ def nls(
             diagnostics={"start": dict(zip(names, theta0.tolist()))},
         )
     with np.errstate(all="ignore"):
-        J = J_final if J_final is not None else _jacobian(f, theta, final_steps)
+        if differences == "forward":
+            J = _forward_jacobian(f, theta)
+        else:
+            J = J_final if J_final is not None else _jacobian(f, theta, final_steps)
     converged = bool(fit.status > 0)
     if not converged:
         warnings.warn(
@@ -957,22 +990,26 @@ def nls(
         )
     df_resid = n - k
     clusters = None
+    resid_v = resid
+    if differences == "forward":
+        # Zero projection at a smooth minimum, not at a kink.
+        resid_v = resid - J @ (bread @ (J.T @ resid))
     if vce == "ols":
-        cov = bread * rss / df_resid
+        cov = bread * float(resid_v @ resid_v) / df_resid
     elif vce == "cluster":
         clusters = pd.factorize(frame[cluster])[0]
         cov = sandwich_vcov(
-            bread, J * resid[:, None], clusters=clusters, correction="stata"
+            bread, J * resid_v[:, None], clusters=clusters, correction="stata"
         )
     elif vce == "opg":
-        cov = _opg_vcov(J, resid, names)
+        cov = _opg_vcov(J, resid_v, names)
     else:
         if vce == "hc1":
             weight = np.full(n, n / df_resid)
         else:
             h = np.einsum("ij,jk,ik->i", J, bread, J)
             weight = 1.0 / (1.0 - h) if vce == "hc2" else 1.0 / (1.0 - h) ** 2
-        cov = bread @ ((J * (resid**2 * weight)[:, None]).T @ J) @ bread
+        cov = bread @ ((J * (resid_v**2 * weight)[:, None]).T @ J) @ bread
     se = np.sqrt(np.diag(cov))
 
     # back to the rows as given (identity without weights)
@@ -1005,6 +1042,7 @@ def nls(
         "iterations": int(fit.nfev),
         "polish_steps": int(polish_steps),
         "relative_offset": rel_offset,
+        "differences": differences,
         "has_constant": has_const,
         "robust": label,
         "cluster": cluster,

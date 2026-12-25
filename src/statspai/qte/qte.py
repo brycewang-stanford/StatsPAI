@@ -663,7 +663,7 @@ def qte(
     n_boot: int = 500,
     alpha: float = 0.05,
     seed: int = 42,
-    se: str = "auto",
+    se: Literal["auto", "analytic", "bootstrap", "ivqte"] = "auto",
     trim: float = 0.001,
     trim_method: str = "clip",
     *,
@@ -707,7 +707,7 @@ def qte(
         Significance level.
     seed : int
         Random seed.
-    se : {'auto', 'analytic', 'bootstrap'}
+    se : {'auto', 'analytic', 'bootstrap', 'ivqte'}
         Standard-error method for the Firpo estimators. ``'auto'`` uses the
         analytic influence function without covariates and the bootstrap with
         them. With ``controls`` the analytic influence function stacks the
@@ -724,7 +724,11 @@ def qte(
         correctly specified logit) its mean reported SE was 0.129 / 0.117 /
         0.130 at tau = .25 / .5 / .75 against a sampling SD of its own
         estimates of 0.079 / 0.062 / 0.079; this estimator's SE tracks the
-        sampling SD.
+        sampling SD. ``se='ivqte'`` returns Stata's numbers, for comparison
+        with ``ivqte`` output only; it needs ``parity='stata'`` and
+        ``controls``. A few quantiles can still differ in the third digit:
+        whether ``ivqte`` counts the observation at the quantile as below
+        it depends on its rounding.
 
         .. versionchanged:: 1.50
            With ``controls`` the analytic SE treated the fitted ``p(X)``
@@ -968,13 +972,29 @@ def _qte_firpo(
 
     if se == "auto":
         se = "bootstrap" if controls else "analytic"
-    if se not in ("analytic", "bootstrap"):
-        raise ValueError(f"se must be 'auto', 'analytic' or 'bootstrap', got {se!r}")
+    if se not in ("analytic", "bootstrap", "ivqte"):
+        raise ValueError(
+            f"se must be 'auto', 'analytic', 'bootstrap' or 'ivqte', got {se!r}"
+        )
+    if se == "ivqte" and (X is None or not equalize):
+        raise MethodIncompatibility(
+            "sp.qte: se='ivqte' is the variance formula of Stata ivqte; it "
+            "goes with parity='stata' and controls=.",
+            recovery_hint="Pass parity='stata' and controls=, or se='analytic'.",
+            diagnostics={"controls": controls, "method": method},
+        )
 
     uni_lo = uni_hi = None
     uni_crit = float("nan")
     influence = None
-    if se == "analytic":
+    if se == "ivqte":
+        from ._firpo import firpo_ivqte_se
+
+        assert X is not None
+        se_arr = firpo_ivqte_se(yv, dv, X, pscore, taus, q1, q0)
+        z = stats.norm.ppf(1 - alpha / 2)
+        ci_lo, ci_hi = effects - z * se_arr, effects + z * se_arr
+    elif se == "analytic":
         from ._core import uniform_band
         from ._firpo import firpo_influence_matrix
 

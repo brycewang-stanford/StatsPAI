@@ -35,6 +35,7 @@ from ._design import (
     known_factor_levels,
     model_setting,
     recorded_sample,
+    reject_perfect_rows,
     reject_unseen_levels,
 )
 from ._glmm_scale import GLMM_PREDICTION, glmm_link, glmm_sample, is_glmm
@@ -677,6 +678,7 @@ class _MarginsContext:
             context="margins",
             only=columns,
         )
+        reject_perfect_rows(self.result, frame, "margins")
 
     # -- averaging -------------------------------------------------------
     def mean(self, values: np.ndarray) -> Any:

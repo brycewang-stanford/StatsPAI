@@ -1,0 +1,57 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "nonnest2::vuongtest (ddof=0)",
+      "version": "nonnest2 0.5.9",
+      "evidence": [
+        "tests/reference_parity/test_convention_options_parity.py::test_vuong_divisor_n"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/convention_options_R.json",
+        "tests/reference_parity/_fixtures/convention_options_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_convention_options_R.R"
+    },
+    "Stata": {
+      "status": "not_comparable",
+      "reference": "vctest 1.1 (user-written); zip, vuong and zinb, vuong",
+      "reason": "vctest divides by n, as ddof=0, but runs only after regress and boxcox, which sp.vuong does not take. The vuong option of zip and zinb, and zipcv and zinbcv (st0319), divide by n - 1, the default.",
+      "searched": "ssc describe v (2026-12-25): no Vuong command. search vuong, all (2026-12-25): zip and zinb, st0319 (zipcv, zinbcv), st0625 (ziopvuong, for its own ordered models) and vctest; the variance was read in the ado-file of vctest."
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_convention_options_parity.py::test_vuong_divisor_n",
+    "std_error": "none: the test reports a z statistic, no standard error",
+    "interval": "none: the test has no interval",
+    "p_value": "tests/reference_parity/test_convention_options_parity.py::test_vuong_divisor_n"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_convention_options_parity.py::test_vuong_divisor_n": {
+        "n": 3,
+        "worst": 1.0690543975336745e-12,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "model1": "<EconometricResults>",
+        "model2": "<EconometricResults>",
+        "ddof": "0"
+      },
+      {
+        "model1": "<EconometricResults>",
+        "model2": "<EconometricResults>"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_convention_options_R.R": "8e909b2d92874e9e43a5bb10ed38280fe683696f7f057731fff4d9ad937334cb",
+      "tests/reference_parity/_fixtures/convention_options_R.json": "ace36c4af8af95726dfdfb8816b7ce50867c6bc0636be8a2f3df9e95f9e2259e",
+      "tests/reference_parity/_fixtures/convention_options_data.csv": "def1a908b9866b9538b068c24228237b523b446b9c159ede3121f08c079fac61",
+      "tests/reference_parity/test_convention_options_parity.py": "5a28d65db1963d6db6d66f46fd75c713ed9794ac85a5f33f12858dfe02862672"
+    }
+  }
+}

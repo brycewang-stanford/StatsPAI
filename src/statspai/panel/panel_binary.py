@@ -34,6 +34,7 @@ from ._re_quadrature import (
     _maximise_re,
     _quadrature_check,
     _REData,
+    _robust_pieces,
 )
 
 # --------------- helpers ---------------
@@ -312,7 +313,7 @@ def _fit_re_binary(
     n_units, n_obs = d.n_units, d.n_obs
     link = _link_name(link_cdf)
     # Newton-Raphson with analytic per-panel scores and Hessian.
-    theta, ll, scores, H, converged, _ = _maximise_re(
+    theta, ll, scores, H, converged, rule = _maximise_re(
         d, n_quad, link, intmethod, maxiter, tol
     )
     beta, sigma_u = theta[:-1], np.exp(theta[-1])
@@ -332,7 +333,12 @@ def _fit_re_binary(
             )
         first = per_panel.first()
         clusters = np.asarray([first[g] for g in groups])
-    vcov_full = ml_vcov(inverse_information(H), scores, kind=kind, clusters=clusters)
+    H_vcov = H
+    if clusters is not None:
+        scores, H_vcov = _robust_pieces(theta, d, rule, link)
+    vcov_full = ml_vcov(
+        inverse_information(H_vcov), scores, kind=kind, clusters=clusters
+    )
     se_full = se_from_vcov(vcov_full)
     se_beta = se_full[:-1]
     se_sigma_u = sigma_u * se_full[-1]  # delta method
@@ -552,16 +558,12 @@ def panel_logit(
         ``max(|estimate|, standard error)``.
     robust : str
         'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``,
-        ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built
-        from the analytic panel scores and the Hessian of the same
-        quadrature rule as the model-based SEs. Stata's ``xtlogit, re
-        vce(robust)`` instead re-evaluates the model with ``melogit, from(b)
-        iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the
-        one behind its own model-based SEs. At the default 12 nodes the two
-        robust SEs therefore differ by quadrature error (``xtlogit`` on the
-        RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in
-        ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as
-        ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).
+        ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``), the
+        one Stata's ``xtlogit, re vce(robust)`` reports: it re-evaluates the
+        model at the estimates with ``melogit`` (``_xt_robust.ado``), whose
+        quadrature nodes are frozen in units of the standardised random
+        effect. With few nodes its scores and Hessian are not quite those
+        behind the model-based SEs; the two agree as ``n_quadrature`` grows.
     cluster : str or None
         Column for cluster-robust SEs.
     maxiter : int
@@ -805,16 +807,12 @@ def panel_probit(
         ``max(|estimate|, standard error)``.
     robust : str
         'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``,
-        ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built
-        from the analytic panel scores and the Hessian of the same
-        quadrature rule as the model-based SEs. Stata's ``xtprobit, re
-        vce(robust)`` instead re-evaluates the model with ``meprobit, from(b)
-        iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the
-        one behind its own model-based SEs. At the default 12 nodes the two
-        robust SEs therefore differ by quadrature error (``xtlogit`` on the
-        RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in
-        ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as
-        ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).
+        ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``), the
+        one Stata's ``xtprobit, re vce(robust)`` reports: it re-evaluates the
+        model at the estimates with ``meprobit`` (``_xt_robust.ado``), whose
+        quadrature nodes are frozen in units of the standardised random
+        effect. With few nodes its scores and Hessian are not quite those
+        behind the model-based SEs; the two agree as ``n_quadrature`` grows.
     cluster : str or None
         Column for cluster-robust SEs.
     maxiter : int

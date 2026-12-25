@@ -63,7 +63,8 @@ class PSSelectResult(ResultProtocolMixin):
     loglik : float
         Log-likelihood of the final model.
     model : EconometricResults
-        The final logit, ``sp.logit(y=treat, x=terms, data=design)``.
+        The final logit, ``sp.logit(y=treat, x=terms, data=design,
+        perfect_prediction="keep")``: every row and every term is in it.
 
     Examples
     --------
@@ -317,7 +318,13 @@ def ps_select(
         design[c] = columns[c]
     from ..regression.logit_probit import logit
 
-    model = logit(data=design, y=treat, x=chosen) if chosen else None
+    # "keep": the score covers every row and every chosen term, so the model
+    # behind it must too.
+    model = (
+        logit(data=design, y=treat, x=chosen, perfect_prediction="keep")
+        if chosen
+        else None
+    )
     fit = fit_binary_index(
         (
             np.column_stack([columns[c] for c in chosen])

@@ -33,6 +33,8 @@ from scipy import special, stats
 _INTMETHODS = ("mvaghermite", "ghermite")
 _SQRT2 = float(np.sqrt(2.0))
 _ADAPT_FREEZE_RTOL = 1e-6  # Stata: adapt until the log likelihood moves < 1e-6
+_STEP_GROWTH = 0.125  # Stata: a rising step grows by 1/8, then 1/4, 1/2, ...
+_ADAPT_HALVINGS = 14  # ... and a falling one halved, then taken as it is
 _QUADCHK_WARN = 1e-2  # a 1% move: the fit depends on the quadrature rule
 
 
@@ -54,7 +56,9 @@ class _Rule:
     """A quadrature rule: per-panel nodes and the log of what multiplies them.
 
     ``tau`` is ``None`` for ``ghermite`` (nodes follow ``sigma_u``) and a
-    real ``(G, Q)`` array of frozen nodes for ``mvaghermite``.
+    real ``(G, Q)`` array of frozen nodes for ``mvaghermite``. With
+    ``standardised`` the frozen nodes are those of ``nu / sigma_u``, so the
+    derivatives let ``nu`` move with ``sigma_u``; the likelihood is the same.
     """
 
     def __init__(self, n_quad: int) -> None:
@@ -62,6 +66,7 @@ class _Rule:
         self.log_w = np.log(weights)
         self.tau: Optional[np.ndarray] = None
         self.log_jac: Optional[np.ndarray] = None
+        self.standardised = False
 
     def freeze(self, mu: np.ndarray, sd: np.ndarray) -> None:
         self.tau = mu[:, None] + _SQRT2 * sd[:, None] * self.nodes[None, :]
@@ -138,9 +143,14 @@ def _re_derivatives(
         tau = rule.tau
         t2 = tau**2 * np.exp(-2.0 * log_s)
         log_c = rule.log_jac - 0.5 * t2 - log_s - 0.5 * np.log(2.0 * np.pi)
-        dtau = np.zeros(tau.shape)
-        c1 = t2 - 1.0
-        c2 = -2.0 * t2
+        if rule.standardised:
+            dtau = tau
+            c1 = np.zeros(tau.shape)
+            c2 = c1
+        else:
+            dtau = np.zeros(tau.shape)
+            c1 = t2 - 1.0
+            c2 = -2.0 * t2
     z = d.sign[:, None] * (xb[:, None] + tau[d.pid])
     ll_obs = _log_cdf(z, link)
     if link == "logit":
@@ -178,6 +188,33 @@ def _re_derivatives(
     H[k, :k] += cross
     H[k, k] += float(np.sum(p * (s2 * dtau**2 + s1 * dtau + c2)))
     return ll, scores, 0.5 * (H + H.T)
+
+
+def _robust_pieces(
+    theta: np.ndarray, d: _REData, rule: _Rule, link: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Per-panel scores and Hessian behind the robust standard errors.
+
+    Stata's ``xtlogit`` / ``xtprobit, re vce(robust)`` hands its estimates to
+    ``melogit`` / ``meprobit, from(b) iterate(0)`` (``_xt_robust.ado``) and
+    takes the whole sandwich from there. That engine freezes the adaptive
+    nodes in units of the standardised random effect, and its information is
+    the one for the variance ``sigma_u^2``. With finitely many nodes the
+    scores and the Hessian differ from those of the fit by quadrature error
+    (12 nodes on the RAND HIE panel: up to 2.4e-4 in the standard errors of
+    the coefficients, 2.3e-3 in that of ``ln sigma_u^2``).
+
+    Returned for ``(beta, log sigma_u)``. The information for the variance
+    in these units differs from the Hessian for ``log sigma_u`` by twice the
+    score, which quadrature error keeps from being exactly zero.
+    """
+    rule.standardised = True
+    try:
+        _, scores, H = _re_derivatives(theta, d, rule, link)
+    finally:
+        rule.standardised = False
+    H[-1, -1] -= 2.0 * float(np.sum(scores[:, -1]))
+    return scores, H
 
 
 def _adapt_rule(
@@ -281,6 +318,63 @@ def _newton_step(
     return theta, ll, False
 
 
+def _adaptive_step(
+    theta: np.ndarray,
+    ll: float,
+    grad: np.ndarray,
+    H: np.ndarray,
+    d: _REData,
+    rule: _Rule,
+    link: str,
+    mu: np.ndarray,
+    sd: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, bool]:
+    """One Newton step with the nodes re-adapted at every trial point.
+
+    This is the line search of Stata's ``xtlogit`` / ``xtprobit, re``, read
+    off its iteration log: a step that raises the log likelihood is
+    lengthened by 1/8, 1/4, 1/2, ... of the Newton step for as long as it
+    keeps rising, a step that lowers it is halved ("backed up"). The likelihood under
+    re-adapted nodes is not the function whose gradient is used, so near its
+    top no step may raise it; the last, negligible one is then taken, and the
+    caller freezes the nodes. Where the nodes freeze decides the last digits
+    of the estimates, so the path matters. The rule is left at the returned
+    ``mu`` and ``sd``. Returns ``(theta, mu, sd, moved)``.
+    """
+    step = _ascent_direction(H, grad)
+    if step is None or not np.all(np.isfinite(step)):
+        step = grad / max(1.0, float(np.linalg.norm(grad)))
+    if not np.all(np.isfinite(step)):
+        return theta, mu, sd, False
+
+    def trial(size: float, m: np.ndarray, v: np.ndarray) -> Tuple[float, Any, Any]:
+        m, v = _adapt_rule(theta + size * step, d, rule, link, m, v)
+        return _re_total_ll(theta + size * step, d, rule, link), m, v
+
+    size = 1.0
+    ll_try, m_try, s_try = trial(size, mu, sd)
+    if ll_try > ll:
+        growth = _STEP_GROWTH
+        for _ in range(12):
+            ll_far, m_far, s_far = trial(size + growth, m_try, s_try)
+            if not ll_far > ll_try:
+                break
+            size += growth
+            growth *= 2.0
+            ll_try, m_try, s_try = ll_far, m_far, s_far
+    else:
+        for _ in range(_ADAPT_HALVINGS):
+            size /= 2.0
+            ll_try, m_try, s_try = trial(size, mu, sd)
+            if ll_try > ll:
+                break
+    if not np.isfinite(ll_try):
+        rule.freeze(mu, sd)
+        return theta, mu, sd, False
+    rule.freeze(m_try, s_try)
+    return theta + size * step, m_try, s_try, True
+
+
 def _re_start(d: _REData, link: str) -> np.ndarray:
     """Pooled logit / probit coefficients with ``log sigma_u = 0`` appended."""
     k = d.X.shape[1]
@@ -316,36 +410,33 @@ def _re_start(d: _REData, link: str) -> np.ndarray:
 
 
 def _rho_grid_start(
-    theta: np.ndarray, d: _REData, rule: _Rule, link: str, adaptive: bool
+    theta: np.ndarray, d: _REData, n_quad: int, link: str
 ) -> np.ndarray:
     """Starting ``sigma_u`` by Stata's search over ``rho``.
 
     ``xtlogit`` / ``xtprobit, re`` keep the pooled coefficients and step
-    ``rho = sigma_u^2 / (sigma_u^2 + v)`` (``v`` the link's variance, 1 or
-    ``pi^2 / 3``) through 0.1, 0.2, ... while the log likelihood rises,
-    starting Newton-Raphson from the best value ("rho = 0.1  Log likelihood
-    = ..." in Stata's iteration log). The pooled ``beta`` with
+    ``sigma_u^2 / (sigma_u^2 + 1)`` through 0.1, 0.2, ..., 0.8 while the log
+    likelihood rises (the "rho = 0.1" lines of the ``xtprobit`` log, "tau =
+    0.1" in ``xtlogit``; the logit search does not use ``pi^2 / 3``). They
+    start Newton-Raphson one step before the last value tried: the best one,
+    or 0.7 when the likelihood still rises at 0.8. The search uses the
+    ``ghermite`` rule whatever ``intmethod`` is. The pooled ``beta`` with
     ``sigma_u = 1`` can start Newton far down a ridge of the dynamic probit.
     """
-    v = np.pi**2 / 3.0 if link == "logit" else 1.0
-    pooled = float(np.sum(_log_cdf(d.sign * (d.X @ theta[:-1]), link)))
-    best_theta, best_ll, last = theta.copy(), -np.inf, pooled
-    for rho in np.arange(1, 10) / 10.0:
-        candidate = theta.copy()
-        candidate[-1] = 0.5 * np.log(rho * v / (1.0 - rho))
-        probe = _Rule(rule.nodes.size)
+    last = float(np.sum(_log_cdf(d.sign * (d.X @ theta[:-1]), link)))
+    start = theta.copy()
+    start[-1] = 0.5 * np.log(0.1 / 0.9)
+    previous = start
+    for rho in np.arange(1, 9) / 10.0:
+        start = previous
+        previous = theta.copy()
+        previous[-1] = 0.5 * np.log(rho / (1.0 - rho))
         with np.errstate(all="ignore"):
-            if adaptive:
-                _adapt_rule(
-                    candidate, d, probe, link, np.zeros(d.n_units), np.ones(d.n_units)
-                )
-            ll = _re_total_ll(candidate, d, probe, link)
-        if ll > best_ll:
-            best_theta, best_ll = candidate, ll
+            ll = _re_total_ll(previous, d, _Rule(n_quad), link)
         if not ll > last:
             break
         last = ll
-    return best_theta
+    return start
 
 
 def _maximise_re(
@@ -359,9 +450,10 @@ def _maximise_re(
 ) -> Tuple[np.ndarray, float, np.ndarray, np.ndarray, bool, _Rule]:
     """Newton-Raphson for the RE likelihood under either quadrature rule.
 
-    ``mvaghermite`` follows Stata: the nodes are re-adapted after every
-    Newton step until the log likelihood moves by less than 1e-6 in relative
-    terms, then held fixed while the iteration runs to convergence. The
+    ``mvaghermite`` follows Stata: the nodes are re-adapted at every trial
+    point of the line search (``_adaptive_step``) until the log likelihood
+    moves by less than 1e-6 in relative terms, then held fixed while the
+    iteration runs to convergence. The
     reported likelihood, scores and information are those of the fixed rule.
     ``start`` (``beta`` then ``log sigma_u``) replaces Stata's starting
     values: the pooled fit and the search over ``rho``.
@@ -369,7 +461,7 @@ def _maximise_re(
     rule = _Rule(n_quad)
     adaptive = intmethod == "mvaghermite"
     if start is None:
-        theta = _rho_grid_start(_re_start(d, link), d, rule, link, adaptive)
+        theta = _rho_grid_start(_re_start(d, link), d, n_quad, link)
     else:
         theta = np.array(start, dtype=float)
     mu, sd = np.zeros(d.n_units), np.ones(d.n_units)
@@ -379,13 +471,16 @@ def _maximise_re(
     converged = False
     for _ in range(max(int(maxiter), 1)):
         grad = scores.sum(axis=0)
-        theta_new, ll_step, moved = _newton_step(theta, ll, grad, H, d, rule, link)
+        if adaptive:
+            theta_new, mu, sd, moved = _adaptive_step(
+                theta, ll, grad, H, d, rule, link, mu, sd
+            )
+        else:
+            theta_new, _, moved = _newton_step(theta, ll, grad, H, d, rule, link)
         if not moved:
             break
         step_size = float(np.max(np.abs(theta_new - theta)))
         theta = theta_new
-        if adaptive:
-            mu, sd = _adapt_rule(theta, d, rule, link, mu, sd)
         ll_new, scores, H = _re_derivatives(theta, d, rule, link)
         if adaptive and abs(ll_new - ll) <= _ADAPT_FREEZE_RTOL * abs(ll):
             adaptive = False  # nodes stay where they are from here on

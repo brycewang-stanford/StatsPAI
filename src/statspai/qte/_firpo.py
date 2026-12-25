@@ -58,6 +58,7 @@ __all__ = [
     "firpo_influence_matrix",
     "firpo_influence_se",
     "firpo_influence_logit",
+    "firpo_ivqte_se",
     "weighted_checkfun",
     "trim_pscore",
 ]
@@ -347,6 +348,78 @@ def firpo_influence_logit(
         psi0 = -(w0 * u0 + if_g @ g0 + a0) / (ew0 * f0[j])
         out[:, j] = psi1 - psi0
     return out
+
+
+def _kdens_at(y: np.ndarray, w: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """Density at ``points`` with the defaults of Stata ``kdens``.
+
+    Epanechnikov kernel on [-1, 1] and Silverman's bandwidth
+    ``0.9 min(sd, IQR / 1.349) n^(-1/5)``, carried over from the Gaussian
+    kernel by the ratio of the canonical bandwidths. The weights count as
+    frequencies: ``n`` is their sum and ``sd`` divides by the sum minus one.
+    """
+    total = float(w.sum())
+    mean = float(w @ y) / total
+    sd = float(np.sqrt(w @ (y - mean) ** 2 / (total - 1.0)))
+    # a level that a cumulated weight hits exactly averages two order statistics
+    level = np.array([0.75, 0.25])
+    q75, q25 = (
+        weighted_quantile(y, level, w) + weighted_quantile(y, level + 1e-11, w)
+    ) / 2.0
+    canonical = 15.0**0.2 * (4.0 * np.pi) ** 0.1
+    h = 0.9 * min(sd, float(q75 - q25) / 1.349) * total**-0.2 * canonical
+    if not h > 0:
+        return np.full(len(points), np.nan)
+    u = (np.asarray(points, dtype=float)[:, None] - y) / h
+    kernel = np.where(np.abs(u) < 1.0, 0.75 * (1.0 - u * u), 0.0)
+    return np.asarray(kernel @ w / (total * h))
+
+
+def firpo_ivqte_se(
+    Y: np.ndarray,
+    D: np.ndarray,
+    X: np.ndarray,
+    pscore: np.ndarray,
+    taus: np.ndarray,
+    q1: np.ndarray,
+    q0: np.ndarray,
+) -> np.ndarray:
+    """Standard errors of the Firpo QTE as Stata ``ivqte, variance`` has them.
+
+    With ``F_d = P(Y <= q_d | X, D = d)`` from a logit in arm ``d``, ``f_d``
+    the density of the reweighted arm at ``q_d`` (:func:`_kdens_at`) and
+    ``m_d = (tau - F_d) / f_d``, the variance is ``1/n`` times the mean of
+
+        F_1 (1 - F_1) / (p f_1^2) + F_0 (1 - F_0) / ((1 - p) f_0^2)
+        + m_1^2 / p + m_0^2 / (1 - p)
+        + p (1 - p) (m_1 / p + m_0 / (1 - p))^2.
+
+    The first four terms are the variance with a known score. An estimated
+    score lowers it by the last term (Firpo 2007); ``ivqte`` adds that term.
+    ``Y``, ``D``, ``X`` and ``pscore`` are the rows left after trimming.
+    """
+    from ..decomposition._common import add_constant, logit_fit
+
+    Y = np.asarray(Y, dtype=float)
+    treated = np.asarray(D) == 1
+    p = np.asarray(pscore, dtype=float)
+    Xc = add_constant(np.asarray(X, dtype=float).reshape(len(Y), -1))
+    w1, w0 = firpo_weights(D, p, "qte", equalize=True)
+    total = np.zeros((len(Y), len(taus)))
+    slopes = []
+    for arm, w, q, share in ((treated, w1, q1, p), (~treated, w0, q0, 1.0 - p)):
+        used = arm & (w > 0)
+        f = _kdens_at(Y[used], w[used], q)
+        m = np.empty_like(total)
+        for j, tau in enumerate(taus):
+            below = (Y[arm] <= q[j]).astype(float)
+            beta, _ = logit_fit(below, Xc[arm], max_iter=200, tol=1e-10)
+            F = 1.0 / (1.0 + np.exp(-(Xc @ beta)))
+            m[:, j] = (tau - F) / f[j]
+            total[:, j] += F * (1.0 - F) / (share * f[j] ** 2) + m[:, j] ** 2 / share
+        slopes.append(m / share[:, None])
+    total += (p * (1.0 - p))[:, None] * (slopes[0] + slopes[1]) ** 2
+    return np.asarray(np.sqrt(total.mean(axis=0) / len(Y)))
 
 
 def logit_pscore(

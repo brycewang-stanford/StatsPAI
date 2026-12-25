@@ -278,6 +278,84 @@ class TestLogitDegenerateInputs:
         with pytest.raises(MethodIncompatibility, match="'drop' or 'keep'"):
             sp.logit("b ~ x1 + d", df, perfect_prediction="zz")
 
+    @pytest.mark.parametrize("fn", [sp.logit, sp.probit])
+    def test_a_perfectly_predicted_row_has_no_predicted_probability(self, fn):
+        # Stata 18: ``probit y x h`` with h != 0 predicting success, then
+        # ``predict p, pr`` is missing where h != 0, in the sample and in new
+        # rows alike, and equals the prediction without h elsewhere
+        df = _data()
+        df["d"] = (np.arange(len(df)) < 8).astype(float)
+        df.loc[df.d == 1, "b"] = 1.0
+        fit = _quiet(fn, "b ~ x1 + I(x1**2) + d", df)
+        with pytest.warns(UserWarning, match="8 row.*prediction is NaN"):
+            p = fit.predict(df)
+        rest = _quiet(fn, "b ~ x1 + I(x1**2)", df[df.d == 0])
+        np.testing.assert_array_equal(np.isnan(p), df.d == 1)
+        np.testing.assert_allclose(
+            p[df.d == 0], rest.predict(df[df.d == 0]), rtol=1e-12
+        )
+        band = _quiet(fit.predict, df, what="confidence")
+        np.testing.assert_array_equal(band.isna().all(axis=1), df.d == 1)
+        # a frame without the omitted regressor says nothing about it
+        plain = _quiet(fn, "b ~ x1 + d", df)
+        assert np.isfinite(plain.predict(df.drop(columns="d"))).all()
+
+    def test_after_cloglog_the_omitted_regressor_is_ignored(self):
+        # Stata's cloglog stores no e(rules): predict uses what is left
+        df = _data()
+        df["d"] = (np.arange(len(df)) < 8).astype(float)
+        df.loc[df.d == 1, "b"] = 1.0
+        fit = _quiet(sp.cloglog, "b ~ x1 + d", df)
+        rest = _quiet(sp.cloglog, "b ~ x1", df[df.d == 0])
+        with pytest.warns(UserWarning, match="8 row.*ignores that regressor"):
+            p = fit.predict(df)
+        np.testing.assert_allclose(p, rest.predict(df), rtol=1e-12)
+        band = _quiet(fit.predict, df, what="confidence")
+        np.testing.assert_allclose(band["yhat"], p, rtol=1e-12)
+        assert np.isfinite(band.to_numpy()).all()
+
+    def test_every_row_keeps_a_score_in_g_estimation(self):
+        # sp.snaft needs a propensity for everybody. Where all are treated it
+        # is one, so the result is that of the score of the other rows with
+        # ones filled in.
+        rng = np.random.default_rng(1)
+        n = 600
+        x = rng.normal(size=n)
+        z = (rng.random(n) < 0.1).astype(int)
+        a = np.where(z == 1, 1, rng.random(n) < 1 / (1 + np.exp(-x))).astype(int)
+        t = rng.exponential(50, n)
+        df = pd.DataFrame({"t": np.minimum(t, 120), "e": (t < 120).astype(int)})
+        df = df.assign(a=a, x=x, z=z)
+        score = _quiet(sp.logit, "a ~ x", df[df.z == 0]).predict(df)
+        df["p"] = np.where(df.z == 1, 1 - 1e-9, score)
+        own = _quiet(sp.snaft, df, "t", "e", "a", 120, covariates=["x", "z"])
+        given = _quiet(sp.snaft, df, "t", "e", "a", 120, propensity="p")
+        assert np.isfinite(own.psi)
+        np.testing.assert_allclose(own.psi, given.psi, rtol=1e-6)
+        np.testing.assert_allclose(own.ci, given.ci, rtol=1e-6)
+
+    @pytest.mark.parametrize("rhs", ["x1", "x1 + I(x1**2)"])
+    def test_margins_leave_out_the_perfectly_predicted_rows(self, rhs):
+        # Stata margins averages over e(sample), without those rows
+        df = _data()
+        df["d"] = (np.arange(len(df)) < 8).astype(float)
+        df.loc[df.d == 1, "b"] = 1.0
+        fit = _quiet(sp.logit, f"b ~ {rhs} + d", df)
+        rest = _quiet(sp.logit, f"b ~ {rhs}", df[df.d == 0])
+        a = _quiet(sp.margins, fit, data=df).set_index("variable").loc["x1"]
+        b = _quiet(sp.margins, rest, data=df[df.d == 0]).set_index("variable")
+        cols = ["dy/dx", "se"]
+        np.testing.assert_allclose(
+            a[cols].astype(float), b.loc["x1", cols].astype(float), rtol=1e-10
+        )
+
+    def test_a_kept_perfect_predictor_predicts_near_one(self):
+        df = _data()
+        df["d"] = (np.arange(len(df)) < 8).astype(float)
+        df.loc[df.d == 1, "b"] = 1.0
+        fit = _quiet(sp.logit, "b ~ x1 + d", df, perfect_prediction="keep")
+        assert (fit.predict(df)[df.d == 1] > 0.999).all()
+
     def test_input_validation(self):
         df = _data()
         with pytest.raises(ValueError, match="must be binary"):

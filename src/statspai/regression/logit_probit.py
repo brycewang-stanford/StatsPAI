@@ -24,6 +24,7 @@ Hosmer, D.W. & Lemeshow, S. (2000).
 import functools
 import inspect
 import warnings
+from dataclasses import asdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -828,56 +829,6 @@ def _predict(
 # =========================================================================
 
 
-def _perfect_prediction_mask(
-    y: np.ndarray, X: np.ndarray, var_names: List[str]
-) -> Tuple[np.ndarray, List[str], List[str]]:
-    """Stata's perfect-prediction rule for indicator regressors.
-
-    For a column taking the value 0 and one other value, if the outcome is
-    constant among its non-zero rows, those rows carry no information about
-    the other coefficients and the column's own coefficient is infinite:
-    Stata ``logit`` / ``probit`` report ``"x != 0 predicts failure
-    perfectly"``, drop the rows and omit ``x``.  A category of a
-    ``C(ind)`` factor in which nobody is treated is the common case.
-    Iterated, since dropping rows can create another such column or leave
-    a column identically zero (then omitted as collinear).
-
-    Returns ``(keep_rows, dropped_columns, notes)``.
-    """
-    n, k = X.shape
-    keep = np.ones(n, dtype=bool)
-    dropped: List[str] = []
-    notes: List[str] = []
-    changed = True
-    while changed:
-        changed = False
-        for j in range(k):
-            if var_names[j] in dropped:
-                continue
-            col = X[keep, j]
-            nz = col != 0
-            if nz.all() or not nz.any():
-                if not nz.any() and keep.any():
-                    dropped.append(var_names[j])
-                    notes.append(f"{var_names[j]} omitted (identically zero)")
-                    changed = True
-                continue
-            if np.unique(col[nz]).size != 1:
-                continue
-            yv = y[keep][nz]
-            if yv.min() == yv.max():
-                outcome = "success" if yv[0] == 1 else "failure"
-                idx = np.flatnonzero(keep)[nz]
-                keep[idx] = False
-                dropped.append(var_names[j])
-                notes.append(
-                    f"{var_names[j]} != 0 predicts {outcome} perfectly; "
-                    f"{var_names[j]} omitted and {idx.size} obs not used"
-                )
-                changed = True
-    return keep, dropped, notes
-
-
 def _fit_binary(
     formula: Optional[str],
     data: Optional[pd.DataFrame],
@@ -977,49 +928,62 @@ def _fit_binary(
     else:
         raise ValueError("Provide either (formula, data) or (y, x, data).")
 
-    # A dependent regressor leaves the likelihood flat in one direction;
-    # omit it (Stata's rule) instead of reporting wherever Newton stopped.
+    # Stata drops regressors that predict the outcome perfectly together with
+    # the rows they predict; keeping them leaves an MLE that does not exist
+    # and a sample that differs from Stata's (silently).
     from ..core._collinear import drop_collinear
+    from ._perfect_prediction import perfect_prediction as _perfect_prediction_rule
+    from .ols import _written_column_order
 
-    X_mat, var_names, collinear_omitted, _ = drop_collinear(
-        np.asarray(X_mat, dtype=float),
-        var_names,
-        link,
-        formula=formula if data is not None else None,
-        design_info=(
-            getattr(X_df, "design_info", None)
-            if formula is not None and data is not None
-            else None
-        ),
-        stacklevel=4,
+    X_mat = np.asarray(X_mat, dtype=float)
+    design_info = (
+        getattr(X_df, "design_info", None)
+        if formula is not None and data is not None
+        else None
     )
-
-    # Stata drops indicator regressors that predict the outcome perfectly
-    # together with the rows they predict; keeping them leaves an MLE that
-    # does not exist and a sample that differs from Stata's (silently).
-    pp_notes: List[str] = []
+    scan = _written_column_order(formula, design_info, X_mat.shape[1])
     pp_dropped: List[str] = []
+    pp_rules: Tuple[Any, ...] = ()
     n_pp = 0
     if perfect_prediction not in ("drop", "keep"):
         raise MethodIncompatibility("perfect_prediction must be 'drop' or 'keep'")
     if perfect_prediction == "drop" and X_mat.shape[1] > 1:
-        _keep, pp_dropped, pp_notes = _perfect_prediction_mask(
-            np.asarray(y_vec, float), X_mat, var_names
+        pp = _perfect_prediction_rule(
+            np.asarray(y_vec, float),
+            X_mat,
+            var_names,
+            design_info=design_info,
+            frame=None if design_info is None else _frame.iloc[row_pos],
+            order=scan,
+            # rows of weight zero are not in the sample
+            used=(
+                None
+                if weights is None or data is None
+                else data[weights].to_numpy(dtype=float)[row_pos] > 0
+            ),
         )
-        if pp_dropped:
-            n_pp = int((~_keep).sum())
+        if pp.rules:
+            pp_dropped, pp_rules = pp.omitted, tuple(pp.rules)
+            n_pp = int((~pp.keep).sum())
             live = [j for j, v in enumerate(var_names) if v not in pp_dropped]
-            y_vec = y_vec[_keep]
-            X_mat = X_mat[_keep][:, live]
+            scan = [live.index(j) for j in scan if j in set(live)]
+            y_vec = y_vec[pp.keep]
+            X_mat = X_mat[pp.keep][:, live]
             var_names = [var_names[j] for j in live]
-            row_index = row_index[_keep]
-            row_pos = row_pos[_keep]
+            row_index = row_index[pp.keep]
+            row_pos = row_pos[pp.keep]
             warnings.warn(
-                f"{link}: " + "; ".join(pp_notes) + " (Stata's rule). "
+                f"{link}: " + "; ".join(pp.notes) + " (Stata's rule). "
                 "Pass perfect_prediction='keep' to keep them.",
                 UserWarning,
                 stacklevel=3,
             )
+
+    # A dependent regressor leaves the likelihood flat in one direction;
+    # omit it (Stata's rule) instead of reporting wherever Newton stopped.
+    X_mat, var_names, collinear_omitted, _ = drop_collinear(
+        X_mat, var_names, link, stacklevel=4, order=scan
+    )
 
     # Validate binary outcome
     unique_vals = np.unique(y_vec)
@@ -1296,10 +1260,8 @@ def _fit_binary(
         "auc": auc,
         "perfect_prediction": perfect_prediction,
         "perfect_prediction_omitted": list(pp_dropped),
-        # columns whose non-zero rows were left out: no prediction there
-        "perfect_prediction_rules": [
-            v for v, note in zip(pp_dropped, pp_notes) if " predicts " in note
-        ],
+        # what sends a row out of the sample, for predict and margins
+        "perfect_prediction_rules": [asdict(rule) for rule in pp_rules],
         "omitted": collinear_omitted,
         "n_perfect_prediction_dropped": n_pp,
     }
@@ -1389,7 +1351,7 @@ def _fit_binary(
         assert svy_df is not None
         model_info["robust"] = "survey"
         model_info["vcov_type"] = se_type
-        model_info["survey_design"] = design_info(svy, svy_df)
+        model_info["survey_design"] = design_info(svy, svy_df, svy_rows)
         # Stata svy: t with the design degrees of freedom
         data_info.pop("inference", None)
         data_info["df_inference"] = svy_df
@@ -1423,9 +1385,16 @@ def _fit_binary(
         _alpha=alpha,
         _levels=factor_levels,
         _fit_state=fit_state,
-        _perfect={
+        # Stata cloglog keeps no record of the rule and predicts these rows
+        # with the coefficients that are left
+        _certain_is_missing=link != "cloglog",
+        _omitted={
             key: model_info[key]
-            for key in ("perfect_prediction_omitted", "perfect_prediction_rules")
+            for key in (
+                "omitted",
+                "perfect_prediction_omitted",
+                "perfect_prediction_rules",
+            )
         },
     )
     # The partial carries the fit (coefficients, covariance matrix) as bound
@@ -1485,7 +1454,8 @@ def _bound_result_predict(
     _alpha: float = 0.05,
     _levels: Optional[Dict[str, Any]] = None,
     _fit_state: Optional[Dict[str, Any]] = None,
-    _perfect: Optional[Dict[str, Any]] = None,
+    _certain_is_missing: bool = True,
+    _omitted: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """``result.predict`` for binary-response fits (picklable via partial).
 
@@ -1504,8 +1474,13 @@ def _bound_result_predict(
     through the link, so it stays inside (0, 1). ``what='mean'`` and
     ``what='link'`` are the probability and the index.
 
-    A row in a category that predicts the outcome perfectly gets NaN, as in
-    Stata: the fit left the category out and has no coefficient for it.
+    A row of the new data whose outcome was certain in the sample, by a
+    regressor that the fit omitted for predicting it perfectly, gets
+    ``NaN`` with a warning after ``logit`` and ``probit``: the remaining
+    coefficients say nothing about it. After ``cloglog`` it gets a
+    probability that ignores the regressor, with the warning. Both are what
+    Stata returns. Fit with
+    ``perfect_prediction='keep'`` for a probability near 0 or 1 there.
     """
     if what is not None:
         key = str(what).lower()
@@ -1535,20 +1510,17 @@ def _bound_result_predict(
         X_new = data
     elif newdata is not None:
         X_new = newdata
+    certain = None
     if isinstance(X_new, pd.DataFrame):
         from types import SimpleNamespace
 
-        from ..postestimation._design import (
-            design_for,
-            mask_perfect_rows,
-            reject_unseen_levels,
-        )
+        from ..postestimation._design import design_for, reject_unseen_levels
 
         # an unseen factor level would be predicted as the reference level
         reject_unseen_levels(_levels, X_new)
         shim = SimpleNamespace(
             params=pd.Series(np.asarray(beta, dtype=float), index=list(_names)),
-            model_info={"formula": _formula, **(_perfect or {})},
+            model_info={"formula": _formula, **(_omitted or {})},
             # the levels seen at fit time code a new frame that lacks some
             data_info={"factor_levels": _levels},
             # the state of poly() / ns() ... at fit time
@@ -1563,7 +1535,9 @@ def _bound_result_predict(
                 recovery_hint="Pass a DataFrame with every variable of the "
                 "fitted formula.",
             ) from exc
-        X_pred = mask_perfect_rows(shim, X_new, X_pred)
+        certain = _perfectly_predicted_rows(shim, X_new, _certain_is_missing)
+        if not _certain_is_missing:
+            certain = None
     else:
         X_pred = X_mat if X_new is None else _as_float_array(X_new)
     if X_pred.ndim != 2 or X_pred.shape[1] != np.asarray(beta).shape[0]:
@@ -1589,7 +1563,7 @@ def _bound_result_predict(
         density = (cdf_func(xb + step) - cdf_func(xb - step)) / (2.0 * step)
         z = float(_stats.norm.ppf(1.0 - level / 2.0))
         index = X_new.index if isinstance(X_new, pd.DataFrame) else None
-        return pd.DataFrame(
+        band = pd.DataFrame(
             {
                 "yhat": _as_float_array(cdf_func(xb)),
                 "se": _as_float_array(density * se_link),
@@ -1598,7 +1572,43 @@ def _bound_result_predict(
             },
             index=index,
         )
-    return _predict(beta, X_pred, cdf_func, pred_type, cutoff)
+        if certain is not None:
+            band.loc[certain] = np.nan
+        return band
+    out = _predict(beta, X_pred, cdf_func, pred_type, cutoff)
+    if certain is not None:
+        out = np.where(certain, np.nan, out)
+    return out
+
+
+def _perfectly_predicted_rows(
+    shim: Any, frame: pd.DataFrame, missing: bool
+) -> Optional[np.ndarray]:
+    """Rows whose outcome was certain by the perfect-prediction rules of the
+    fit, with a warning; ``missing`` says whether the caller leaves them
+    without a prediction. ``None`` when there is none.
+    """
+    from ..postestimation._design import rows_without_prediction
+
+    reasons: List[str] = []
+    rows = rows_without_prediction(shim, frame, reasons)
+    if rows is None:
+        return None
+    what = ", ".join(reasons)
+    warnings.warn(
+        f"predict(): {int(rows.sum())} row(s) have {what}, which predicted the "
+        "outcome perfectly and left the fit; "
+        + (
+            "their prediction is NaN (Stata's rule)."
+            if missing
+            else "their prediction ignores that regressor, as after Stata "
+            "cloglog, although the outcome was certain in the sample."
+        )
+        + " Fit with perfect_prediction='keep' for a probability near 0 or 1.",
+        UserWarning,
+        stacklevel=3,
+    )
+    return rows
 
 
 def _bound_classification_table(
@@ -1752,12 +1762,17 @@ def logit(
     at_values : dict, optional
         Variable values for ``marginal_effects='at'``.
     perfect_prediction : {'drop', 'keep'}, default 'drop'
-        An indicator regressor whose non-zero rows all share one outcome
-        (e.g. an industry dummy with no treated firm) predicts the outcome
-        perfectly: its coefficient is infinite. ``'drop'`` removes those
-        rows and omits the regressor, iterated, as Stata does ("x != 0
-        predicts failure perfectly"); the omitted names and row count are
-        in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
+        A regressor predicts the outcome perfectly when all successes lie on
+        one side of some value of it and all failures on the other (an
+        industry dummy with no treated firm, or one whose zero rows are all
+        treated): its coefficient is infinite. ``'drop'`` keeps only the
+        rows at that value and omits the regressor, as Stata does ("x != 0
+        predicts failure perfectly"). Every level of a factor is checked,
+        the reference level included, and the check is repeated until none
+        is left. The omitted names and row count are in ``model_info``, and
+        ``predict`` returns ``NaN`` for such rows.
+        ``'keep'`` leaves the regressor in with a large coefficient, as R's
+        ``glm`` and Stata's ``asis`` do.
 
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
@@ -1767,6 +1782,9 @@ def logit(
         ``svyglm``, Stata ``svy: logit``), with t inference on the design
         degrees of freedom (#PSU - #strata). Cannot be combined with
         ``weights=``, ``cluster=`` or ``robust=``.
+        The entry ``nobs_svy`` of ``survey_design`` in ``model_info`` is
+        Stata's ``e(N)``, which also counts the zero-weight rows with a
+        missing variable.
         A replicate-weight design (:func:`sp.svrepdesign`) is accepted
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
@@ -1921,12 +1939,17 @@ def probit(
     at_values : dict, optional
         Variable values for ``marginal_effects='at'``.
     perfect_prediction : {'drop', 'keep'}, default 'drop'
-        An indicator regressor whose non-zero rows all share one outcome
-        (e.g. an industry dummy with no treated firm) predicts the outcome
-        perfectly: its coefficient is infinite. ``'drop'`` removes those
-        rows and omits the regressor, iterated, as Stata does ("x != 0
-        predicts failure perfectly"); the omitted names and row count are
-        in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
+        A regressor predicts the outcome perfectly when all successes lie on
+        one side of some value of it and all failures on the other (an
+        industry dummy with no treated firm, or one whose zero rows are all
+        treated): its coefficient is infinite. ``'drop'`` keeps only the
+        rows at that value and omits the regressor, as Stata does ("x != 0
+        predicts failure perfectly"). Every level of a factor is checked,
+        the reference level included, and the check is repeated until none
+        is left. The omitted names and row count are in ``model_info``, and
+        ``predict`` returns ``NaN`` for such rows.
+        ``'keep'`` leaves the regressor in with a large coefficient, as R's
+        ``glm`` and Stata's ``asis`` do.
 
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
@@ -1936,6 +1959,9 @@ def probit(
         ``svyglm``, Stata ``svy: probit``), with t inference on the design
         degrees of freedom (#PSU - #strata). Cannot be combined with
         ``weights=``, ``cluster=`` or ``robust=``.
+        The entry ``nobs_svy`` of ``survey_design`` in ``model_info`` is
+        Stata's ``e(N)``, which also counts the zero-weight rows with a
+        missing variable.
         A replicate-weight design (:func:`sp.svrepdesign`) is accepted
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
@@ -2094,12 +2120,17 @@ def cloglog(
     at_values : dict, optional
         Variable values for ``marginal_effects='at'``.
     perfect_prediction : {'drop', 'keep'}, default 'drop'
-        An indicator regressor whose non-zero rows all share one outcome
-        (e.g. an industry dummy with no treated firm) predicts the outcome
-        perfectly: its coefficient is infinite. ``'drop'`` removes those
-        rows and omits the regressor, iterated, as Stata does ("x != 0
-        predicts failure perfectly"); the omitted names and row count are
-        in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
+        A regressor predicts the outcome perfectly when all successes lie on
+        one side of some value of it and all failures on the other (an
+        industry dummy with no treated firm, or one whose zero rows are all
+        treated): its coefficient is infinite. ``'drop'`` keeps only the
+        rows at that value and omits the regressor, as Stata does ("x != 0
+        predicts failure perfectly"). Every level of a factor is checked,
+        the reference level included, and the check is repeated until none
+        is left. The omitted names and row count are in ``model_info``, and
+        ``predict`` warns that its value for such rows ignores the regressor.
+        ``'keep'`` leaves the regressor in with a large coefficient, as R's
+        ``glm`` and Stata's ``asis`` do.
 
     information : {'observed', 'expected'}, default 'observed'
         Information matrix the model-based and sandwich variances invert.

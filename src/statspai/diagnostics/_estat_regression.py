@@ -160,6 +160,37 @@ def _independent(columns: np.ndarray, base: np.ndarray) -> np.ndarray:
     return columns[:, out]
 
 
+def _powers_before_regressors(
+    X: np.ndarray, powers: int
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``(powers, regressors)`` as Stata's ``estat ovtest, rhs`` keeps them.
+
+    Each regressor that is not a 0/1 dummy is rescaled to [0, 1] and gets the
+    powers 2 .. ``powers`` in single precision, all entered before the
+    regressors, so a regressor in the span of the powers is the one left out.
+    """
+    const = _constant_column(X)
+    ones = np.zeros((X.shape[0], 0)) if const is None else X[:, [const]]
+    regressors, added = [], []
+    for j in range(X.shape[1]):
+        col = X[:, j]
+        if j == const:
+            continue
+        if not np.isin(col, (0.0, 1.0)).all():
+            spread = float(np.ptp(col))
+            if spread > 0:
+                col = (col - col.min()) / spread
+            added += [
+                (col**p).astype(np.float32).astype(float) for p in range(2, powers + 1)
+            ]
+        regressors.append(col)
+    if not added:
+        return np.zeros((X.shape[0], 0)), X
+    kept = _independent(np.column_stack(added), ones)
+    rest = _independent(np.column_stack(regressors), np.column_stack([ones, kept]))
+    return kept, np.column_stack([ones, rest])
+
+
 def _fit(
     X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray] = None
 ) -> Tuple[np.ndarray, float]:
@@ -436,7 +467,12 @@ def imtest(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
 
 # ----------------------------------------------------------- functional form
 def reset(
-    result: Any, *, powers: int = 3, rhs: bool = False, alpha: float = 0.05
+    result: Any,
+    *,
+    powers: int = 3,
+    rhs: bool = False,
+    alpha: float = 0.05,
+    powers_first: bool = False,
 ) -> Dict[str, Any]:
     """Ramsey's RESET: an F test of the added powers 2 .. ``powers`` of the
     fitted values, or with ``rhs=True`` of every regressor.
@@ -446,6 +482,11 @@ def reset(
     the Wald test with the heteroskedasticity-robust variance of the
     weighted augmented regression (Stata ``estat ovtest`` after ``regress
     [aw=]`` and ``[pw=]``).
+
+    ``powers_first`` (``rhs=True`` only) is the order of Stata's ``estat
+    ovtest, rhs``: regressors rescaled to [0, 1], and the powers entered
+    before them. When a regressor is itself a power of another one, it is the
+    regressor that is dropped, and the test also covers its coefficient.
     """
     X, y, e, _ = _arrays(result)
     w, sampling = weights_of(result)
@@ -462,7 +503,11 @@ def reset(
             "sp.estat reset: powers must be at least 2.",
             recovery_hint="powers=3 adds the square and the cube.",
         )
-    if rhs:
+    if rhs and powers_first:
+        added, X = _powers_before_regressors(X, powers)
+        k = X.shape[1]
+        rss_r = _fit(X, y, w)[1]
+    elif rhs:
         const = _constant_column(X)
         # a regressor in thousands has a cube in billions: the powers are
         # taken of the regressor on unit scale, which spans the same space
@@ -477,8 +522,10 @@ def reset(
         # scale keeps the fourth power well conditioned
         spread = float(np.ptp(fitted)) or 1.0
         base = [(fitted - fitted.min()) / spread]
-    added = np.column_stack([b**p for p in range(2, powers + 1) for b in base])
-    added = _independent(added, X)
+    if not (rhs and powers_first):
+        rss_r = float(e @ e) if w is None else float(w @ e**2)
+        added = np.column_stack([b**p for p in range(2, powers + 1) for b in base])
+        added = _independent(added, X)
     df1 = added.shape[1]
     df2 = n - k - df1
     if df1 == 0 or df2 <= 0:
@@ -487,7 +534,6 @@ def reset(
             "degrees of freedom are left).",
             recovery_hint="Use fewer powers, or check that the regressors vary.",
         )
-    rss_r = float(e @ e) if w is None else float(w @ e**2)
     wide = np.column_stack([X, added])
     wide = wide / np.where(np.abs(wide).max(axis=0) > 0, np.abs(wide).max(axis=0), 1.0)
     _, rss_u = _fit(wide, y, w)
@@ -522,15 +568,18 @@ def _robust_wald(design: np.ndarray, y: np.ndarray, w: np.ndarray, q: int) -> fl
     """F form of the Wald test that the last ``q`` coefficients of the
     weighted regression of ``y`` on ``design`` are zero, with the HC1
     sandwich variance (Stata's variance after ``regress [pw=]``)."""
+    # The statistic is the same in any basis of the design that keeps the
+    # tested columns last. In an orthonormal one the powers, nearly collinear
+    # with each other, cost no precision.
     n, k = design.shape
     sw = np.sqrt(w)
-    beta = np.linalg.lstsq(design * sw[:, None], y * sw, rcond=None)[0]
-    resid = y - design @ beta
-    bread = np.linalg.pinv((design * w[:, None]).T @ design)
-    score = design * (w * resid)[:, None]
-    V = bread @ (score.T @ score) @ bread * (n / (n - k))
+    Q = np.linalg.qr(design * sw[:, None])[0]
+    beta = Q.T @ (y * sw)
+    resid = y * sw - Q @ beta
+    score = (Q * resid[:, None])[:, k - q :]
+    V = score.T @ score * (n / (n - k))
     rb = beta[k - q :]
-    return float(rb @ np.linalg.solve(V[k - q :, k - q :], rb)) / q
+    return float(rb @ np.linalg.solve(V, rb)) / q
 
 
 # -------------------------------------------------------- serial correlation

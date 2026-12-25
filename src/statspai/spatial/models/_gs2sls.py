@@ -121,6 +121,20 @@ def _zero_diag_moment_matrices(M: Any) -> List[Any]:
     return [sparse.csr_matrix(A1), Ms]
 
 
+def _homoskedastic_moment_matrices(M: Any) -> List[Any]:
+    """``[v (W'W - tr(W'W)/n I), W]`` with ``v = 1 / (1 + (tr(W'W)/n)^2)``.
+
+    The two moments of Drukker, Egger and Prucha (2013) under i.i.d.
+    innovations. ``v`` matters only for the unweighted step.
+    """
+    Ms = sparse.csr_matrix(M)
+    n = Ms.shape[0]
+    MtM = (Ms.T @ Ms).tocsr()
+    mean_diag = float(MtM.diagonal().sum()) / n
+    A1 = (MtM - mean_diag * sparse.identity(n)) / (1.0 + mean_diag**2)
+    return [sparse.csr_matrix(A1), Ms]
+
+
 def moment_system(u: np.ndarray, M: Any, A: List[Any]) -> Tuple[np.ndarray, np.ndarray]:
     """``G`` and ``g`` with ``(1/n) e(lam)' A_r e(lam) = g_r - G_r [lam, lam^2]'``
     for ``e(lam) = u - lam W u`` (so the estimating function is
@@ -238,6 +252,7 @@ def gs2sls_fit(
     lag: bool,
     het: bool,
     order: int = 2,
+    rule: str = "stata",
 ) -> Dict[str, Any]:
     """GS2SLS for ``y = rho W y + X beta + u``, ``u = lambda W u + e``.
 
@@ -257,6 +272,13 @@ def gs2sls_fit(
 
     The joint covariance of ``(delta, lambda)`` is the two-step GMM
     covariance, with the i.i.d. or heteroskedastic ``Psi``.
+
+    ``rule="sphet"`` (``lag=False``, ``het=False``) is the variant of R
+    ``sphet::spreg(model="error", het=FALSE)``. The first moment is that of
+    Drukker, Egger and Prucha (2013), :func:`_homoskedastic_moment_matrices`;
+    the instruments of step 3 are ``X`` alone, so with ``W X`` left out the
+    step is not least squares; and the covariance is evaluated at the final
+    ``lambda``, where ``rule="stata"`` uses the initial one.
 
     Returns a dict with ``delta`` (coefficients of ``Z``), ``lam``, ``V``
     (covariance of ``[delta, lam]``), ``resid`` (``(I - lam W)(y - Z
@@ -284,32 +306,49 @@ def gs2sls_fit(
     u1 = y - Z @ delta1
 
     # Step 2 -- initial lambda, unweighted
-    A = _zero_diag_moment_matrices(Ms)
+    sphet = rule == "sphet"
+    A = _homoskedastic_moment_matrices(Ms) if sphet else _zero_diag_moment_matrices(Ms)
     bounds = error_param_interval(Ms)
     G1, g1 = moment_system(u1, Ms, A)
     lam1, _ = argmin_moments(G1, g1, np.eye(len(A)), bounds)
 
     # Step 3 -- spatial Cochrane-Orcutt 2SLS
-    H2, _ = independent_columns(np.column_stack([H1, np.asarray(Ms @ H1)]))
-    ys = y - lam1 * np.asarray(Ms @ y)
-    Zs = Z - lam1 * np.asarray(Ms @ Z)
+    H2 = H1
+    if not sphet:
+        H2, _ = independent_columns(np.column_stack([H1, np.asarray(Ms @ H1)]))
     QHH = H2.T @ H2 / n
-    QHZ = H2.T @ Zs / n
-    QiQ = np.linalg.solve(QHH, QHZ)
-    P = QiQ @ np.linalg.inv(QHZ.T @ QiQ)  # delta - delta0 = P' H2'e / n
-    delta = P.T @ (H2.T @ ys) / n
+
+    def filtered(lam: float) -> Tuple[np.ndarray, np.ndarray]:
+        """``(I - lam W) Z`` and ``P`` with ``delta - delta0 = P' H2'e / n``."""
+        Zs = Z - lam * np.asarray(Ms @ Z)
+        QHZ = H2.T @ Zs / n
+        QiQ = np.linalg.solve(QHH, QHZ)
+        return Zs, QiQ @ np.linalg.inv(QHZ.T @ QiQ)
+
+    Zs, P = filtered(lam1)
+    delta = P.T @ (H2.T @ (y - lam1 * np.asarray(Ms @ y))) / n
     u = y - Z @ delta
-    eps = u - lam1 * np.asarray(Ms @ u)
+
+    def variance(lam: float, Zs: np.ndarray, P: np.ndarray) -> Tuple[np.ndarray, ...]:
+        """Innovations, linear parts ``a`` and ``Psi`` of the moments at ``lam``."""
+        eps = u - lam * np.asarray(Ms @ u)
+        alpha = np.column_stack(
+            [-(Zs.T @ np.asarray((Ar + Ar.T) @ eps)) / n for Ar in A]
+        )
+        a = H2 @ (P @ alpha)
+        return eps, a, moment_variance(A, a, eps, het)
 
     # Step 4 -- efficient GMM for lambda
-    alpha = np.column_stack([-(Zs.T @ np.asarray((Ar + Ar.T) @ eps)) / n for Ar in A])
-    a = H2 @ (P @ alpha)
-    Psi = moment_variance(A, a, eps, het)
+    eps, a, Psi = variance(lam1, Zs, P)
     Psi_inv = np.linalg.inv(Psi)
     G, g = moment_system(u, Ms, A)
     lam, crit = argmin_moments(G, g, Psi_inv, bounds)
 
     # Joint covariance of (delta, lambda)
+    if sphet:
+        Zs, P = filtered(lam)
+        eps, a, Psi = variance(lam, Zs, P)
+        Psi_inv = np.linalg.inv(Psi)
     e2 = eps**2
     if het:
         Psi_dd = (H2 * e2[:, None]).T @ H2 / n
@@ -317,8 +356,9 @@ def gs2sls_fit(
     else:
         s2 = float(e2.mean())
         Psi_dd = s2 * QHH
-        # diag(A) = 0 for both moments, so the third-moment term is absent
-        Psi_dl = s2 * (H2.T @ a) / n
+        # The third-moment term is zero where diag(A) = 0 (rule="stata").
+        d = np.column_stack([np.asarray(Ar.diagonal()) for Ar in A])
+        Psi_dl = H2.T @ (s2 * a + float((eps**3).mean()) * d) / n
     J = G @ np.array([1.0, 2.0 * lam])
     v_lam = 1.0 / float(J @ Psi_inv @ J)
     k = Z.shape[1]

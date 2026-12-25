@@ -176,7 +176,10 @@ def estat(
         ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``.
         ``'stata'`` asks for what Stata 18 computes without options:
         ``'hettest'`` becomes the ``'normal'`` test on the fitted values
-        (or on ``variables`` when given), ``'reset'`` uses ``powers=4``,
+        (or on ``variables`` when given), ``'reset'`` uses ``powers=4``
+        (with ``rhs=True`` also Stata's order: the powers enter before the
+        regressors, which matters only when a regressor is itself a power of
+        another one; the powers of dummies never count),
         and ``'ic'`` after ``sp.glm`` with a gamma or inverse Gaussian
         family takes the likelihood at dispersion 1. For the four other
         tests above, and for ``'ic'`` after any other fit, the default is
@@ -362,7 +365,9 @@ def estat(
         ),
         "imtest": lambda: _reg.imtest(result, alpha=alpha),
         "gqtest": lambda: _gq_from_estat(result, variables, alpha),
-        "reset": lambda: _reg.reset(result, powers=powers, rhs=rhs, alpha=alpha),
+        "reset": lambda: _reg.reset(
+            result, powers=powers, rhs=rhs, alpha=alpha, powers_first=stata
+        ),
         "bgodfrey": lambda: _reg.bgodfrey(
             result,
             lags=lags,

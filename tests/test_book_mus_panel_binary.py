@@ -52,25 +52,21 @@ tolerances:
   up to 2e-4 short (probit CRE here; 1.7e-6 on the book data). The
   ``TIGHT`` fits remove that: the book example then agrees to 4e-9 in the
   coefficients and 1e-8 in the standard errors.
-* What is left on the synthetic panel is the iteration at which Stata stops
-  re-adapting the nodes (once the log likelihood moves by less than 1e-6 it
-  keeps the nodes it has, from the previous parameter values). StatsPAI
-  adapts the nodes at the final estimates. With twelve nodes on this panel
-  the two differ by 4e-6 (logit) and 3.7e-5 (probit); refitting Stata from
-  its own estimates (``from(b0)``, where the nodes start adapted) closes the
-  probit gap to 4e-7. The evaluations themselves coincide: at Stata's
-  estimates StatsPAI's log likelihood equals the one Stata reports on the
-  refit to 1e-9.
-* Stata's ``vce(robust)`` under ``mvaghermite`` with 12 nodes uses panel
-  scores for ``lnsig2u`` that are 0.2% to 0.4% away from the derivative of
-  that log likelihood (recovered from ``vce(cluster)`` fits that merge two
-  panels); the difference is gone at 60 nodes and absent under
-  ``ghermite``. Robust standard errors at the default therefore agree to
-  2e-4 (slopes) and 2.3e-3 (``lnsig2u``) on the book data, and to 4.3e-3 and
-  1.1e-2 on the synthetic panel. Mechanism: Stata's ``_xt_robust.ado``
-  recomputes the robust variance with ``melogit ..., from(b) iter(0)
-  vce(robust)`` (``meprobit`` for xtprobit), whose quadrature Hessian
-  differs from xtlogit's own; see tests/test_b6_panelbin_re_binary.py.
+* With twelve nodes the estimates depend on the iteration path: both programs
+  stop re-adapting the nodes once the log likelihood moves by less than 1e-6
+  and keep the nodes they have. StatsPAI follows Stata's path: the ``rho``
+  search with the ``ghermite`` rule, and a line search that lengthens a
+  rising step by 1/8, 1/4, 1/2, ... and halves a falling one, on re-adapted
+  nodes (``STATA_PATH`` holds e(ll) after 0, 1, 2, ... iterations of
+  ``xtlogit`` / ``xtprobit, re iterate(k)``). Refitting Stata from its own
+  estimates (``from(b0)``) is another path and moves its estimates by 4e-5
+  (probit); started there, StatsPAI lands on the refit.
+* Stata's ``vce(robust)`` is recomputed at the estimates by ``melogit`` /
+  ``meprobit, from(b) iter(0)`` (``_xt_robust.ado``), whose nodes are frozen
+  in units of the standardised random effect
+  (``_re_quadrature._robust_pieces``). Before StatsPAI did the same its
+  robust standard errors at 12 nodes were 2e-4 (slopes) and 2.3e-3
+  (``lnsig2u``) off on the book data, 1.1e-2 on the synthetic panel.
 """
 
 import importlib
@@ -83,6 +79,8 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+
+_req = importlib.import_module("statspai.panel._re_quadrature")
 
 REF = {
     "logit_re": {
@@ -597,32 +595,73 @@ def _assert_fit(res, tag, rtol, ll_atol):
 
 
 @pytest.mark.parametrize(
-    "link,rtol",
-    # Budgets: where Stata freezes its nodes (module docstring). Observed
-    # 4.1e-6 (logit) and 3.7e-5 (probit) against the tight-tolerance fits.
-    [("logit", 2e-5), ("probit", 1e-4)],
+    # Observed 1.1e-7 (logit) and 8.5e-9 (probit) with tight tolerances in
+    # Stata; its default ones stop up to 9.4e-7 short.
+    "link,rtol,rtol_default",
+    [("logit", 5e-7, 1e-6), ("probit", 1e-7, 5e-6)],
 )
-def test_default_is_mvaghermite_and_matches_stata(panel, link, rtol):
+def test_default_is_mvaghermite_and_matches_stata(panel, link, rtol, rtol_default):
     res = _fit(panel, link)
     assert res.model_info["intmethod"] == "mvaghermite"
     assert res.model_info["n_quadrature"] == 12
     assert res.model_info["converged"]
-    _assert_fit(res, f"{link}_re_tight", rtol, 1e-4)
-    _assert_fit(res, f"{link}_re", rtol, 1e-4)  # Stata's default tolerances
+    _assert_fit(res, f"{link}_re_tight", rtol, 1e-7)
+    _assert_fit(res, f"{link}_re", rtol_default, 1e-7)
+
+
+# e(ll) after k = 0, 1, 2, ... iterations: Stata 18, iterate(k)
+STATA_PATH = {
+    "logit": [
+        -756.447929673070,
+        -740.162025810765,
+        -739.995629544510,
+        -739.995439967390,
+        -739.995438102047,
+    ],
+    "probit": [
+        -673.608662488747,
+        -669.649752578893,
+        -669.604685136553,
+        -669.604675785166,
+        -669.604660674139,
+    ],
+}
+
+
+def _re_data(panel, link):
+    y = panel["y" if link == "logit" else "yp"].to_numpy(float)
+    X = np.column_stack([panel["x1"], panel["x2"], np.ones(len(panel))])
+    return _req._REData(X, y, pd.factorize(panel["id"])[0])
+
+
+@pytest.mark.parametrize("link", ["logit", "probit"])
+@pytest.mark.parametrize("k", [1, 2, 3, 4])
+def test_iterations_follow_stata(panel, link, k):
+    """The log likelihood after each iteration is Stata's (2e-9 relative)."""
+    d = _re_data(panel, link)
+    out = _req._maximise_re(d, 12, link, "mvaghermite", k, 1e-12)
+    assert out[1] == pytest.approx(STATA_PATH[link][k], abs=1e-6)
 
 
 @pytest.mark.parametrize("link,rtol", [("logit", 2e-5), ("probit", 2e-6)])
-def test_default_matches_stata_refit_from_its_own_estimates(panel, link, rtol):
-    """``from(b0)``: Stata's nodes start adapted, as ours end (5e-6, 4e-7)."""
-    _assert_fit(_fit(panel, link), f"{link}_re_tight_refit", rtol, 1e-5)
+def test_refit_from_stata_estimates_matches_stata_refit(panel, link, rtol):
+    """``from(b0)``: the same start gives the same refit."""
+    b = REF[f"{link}_re_tight"]["b"]
+    start = np.array([b["x1"], b["x2"], b["_cons"], 0.5 * b["lnsig2u"]])
+    d = _re_data(panel, link)
+    theta = _req._maximise_re(d, 12, link, "mvaghermite", 100, 1e-12, start=start)[0]
+    ref = REF[f"{link}_re_tight_refit"]["b"]
+    ours = dict(zip(("x1", "x2", "_cons", "lnsig2u"), theta * [1, 1, 1, 2]))
+    for name, value in ref.items():
+        assert ours[name] == pytest.approx(value, rel=rtol), name
 
 
-@pytest.mark.parametrize("link,rtol", [("logit", 5e-5), ("probit", 1e-5)])
+@pytest.mark.parametrize("link,rtol", [("logit", 5e-7), ("probit", 1e-7)])
 def test_cre_matches_stata(panel, link, rtol):
     """``method='cre'`` is the RE model with the unit means added."""
     res = _fit(panel, link, x=("x1",), method="cre")
     assert list(res.params.index) == ["x1", "x1_mean", "_cons"]
-    _assert_fit(res, f"{link}_cre_tight", rtol, 1e-4)
+    _assert_fit(res, f"{link}_cre_tight", rtol, 1e-6)
 
 
 # ── where the two programs compute the same thing exactly ────────────────
@@ -655,14 +694,16 @@ def test_ghermite_robust_se_match_stata(panel):
     assert _worst(res, "logit_re_gh_robust", "se") < 1e-6
 
 
-def test_default_robust_se_against_stata(panel):
-    """Robust SEs at 12 adaptive nodes: Stata's scores differ (docstring)."""
-    for link, slope_tol, aux_tol in (("logit", 5e-4, 5e-3), ("probit", 1e-2, 2e-2)):
-        res = _fit(panel, link, robust="robust")
-        tag = f"{link}_re_robust"
-        assert _worst(res, tag, "b") < 1e-4
-        assert _worst(res, tag, "se", names=("x1", "x2", "_cons")) < slope_tol
-        assert _worst(res, tag, "se", names=("lnsig2u",)) < aux_tol
+@pytest.mark.parametrize(
+    # Stata's default tolerances stop short of the estimates at which the
+    # sandwich is evaluated here: 5.2e-6 (logit) and 4.4e-5 (probit).
+    "link,rtol",
+    [("logit", 2e-5), ("probit", 1e-4)],
+)
+def test_default_robust_se_match_stata(panel, link, rtol):
+    res = _fit(panel, link, robust="robust")
+    assert _worst(res, f"{link}_re_robust", "b") < 2e-6
+    assert _worst(res, f"{link}_re_robust", "se") < rtol
 
 
 # ── accuracy: 12 adaptive nodes against the 60-node answer ───────────────
@@ -813,8 +854,8 @@ def test_book_re_logit_matches_xtlogit(rhie):
     """MUS section 22.4: ``child`` was 0.201134 against Stata's 0.193536."""
     res = sp.panel_logit(rhie, "dmdu", _X, id="id", time="year", method="re")
     ref = REF["rhie_re_tight"]
-    assert _worst(res, "rhie_re_tight", "b") < 1e-7  # 4e-9 observed
-    assert _worst(res, "rhie_re_tight", "se") < 1e-7  # 1e-8 observed
+    assert _worst(res, "rhie_re_tight", "b") < 1e-8  # 6e-11 observed
+    assert _worst(res, "rhie_re_tight", "se") < 1e-8  # 8e-11 observed
     assert res.model_info["log_likelihood"] == pytest.approx(ref["ll"], abs=1e-5)
     assert res.model_info["sigma_u"] == pytest.approx(ref["sigma_u"], rel=1e-7)
     assert res.model_info["rho"] == pytest.approx(ref["rho"], rel=1e-7)
@@ -828,11 +869,9 @@ def test_book_re_logit_robust(rhie):
     res = sp.panel_logit(
         rhie, "dmdu", _X, id="id", time="year", method="re", robust="robust"
     )
-    slopes = tuple(_X) + ("_cons",)
     assert _worst(res, "rhie_re_robust", "b") < 5e-6
-    # Stata's robust scores at 12 nodes (module docstring).
-    assert _worst(res, "rhie_re_robust", "se", names=slopes) < 5e-4
-    assert _worst(res, "rhie_re_robust", "se", names=("lnsig2u",)) < 5e-3
+    # 2.2e-4 (2.3e-3 for lnsig2u) before the sandwich was Stata's.
+    assert _worst(res, "rhie_re_robust", "se") < 5e-6
 
 
 def test_book_mundlak_logit_matches_xtlogit(rhie):
@@ -844,9 +883,10 @@ def test_book_mundlak_logit_matches_xtlogit(rhie):
     res = sp.panel_logit(
         m, "dmdu", xc, id="id", time="year", method="re", robust="robust"
     )
-    assert _worst(res, "rhie_cre_robust_tight", "b") < 1e-7  # 4e-9 observed
+    assert _worst(res, "rhie_cre_robust_tight", "b") < 1e-8  # 6e-11 observed
+    assert _worst(res, "rhie_cre_robust_tight", "se") < 1e-7  # 4e-9 observed
     assert _worst(res, "rhie_cre_robust", "b") < 5e-6
-    assert _worst(res, "rhie_cre_robust", "se", names=tuple(xc) + ("_cons",)) < 5e-4
+    assert _worst(res, "rhie_cre_robust", "se") < 5e-6
     assert float(res.params["avechild"]) == pytest.approx(-0.151068600496961, rel=5e-6)
     assert res.model_info["log_likelihood"] == pytest.approx(
         REF["rhie_cre_robust"]["ll"], abs=1e-5

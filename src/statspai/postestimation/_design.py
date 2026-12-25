@@ -22,7 +22,6 @@ its derivative.  Two backends produce it:
 from __future__ import annotations
 
 import re
-import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -651,12 +650,13 @@ def omitted_columns(result: Any) -> Dict[str, str]:
     """``{design column: reason}`` of the columns the fit omitted.
 
     Read from ``model_info['omitted']``, a list of names or of
-    ``{'variable': ..., 'reason': ...}`` records.
+    ``{'variable': ..., 'reason': ...}`` records, and from the names in
+    ``model_info['perfect_prediction_omitted']`` (logit, probit, cloglog).
     """
     info = getattr(result, "model_info", None) or {}
     raw = info.get("omitted") or ()
     out: Dict[str, str] = {
-        str(name): "perfect prediction"
+        str(name): "predicts the outcome perfectly"
         for name in info.get("perfect_prediction_omitted") or ()
     }
     if not isinstance(raw, (list, tuple)):
@@ -804,64 +804,73 @@ def recorded_sample(
     return frame.iloc[np.sort(pos)]
 
 
-def rows_without_prediction(result: Any, frame: pd.DataFrame) -> Optional[np.ndarray]:
-    """Rows of ``frame`` in a category that predicts the outcome perfectly.
+class _WithColumns:
+    """``result`` seen with the design columns ``names`` instead of its own."""
 
-    The fit dropped such a category with its rows and has no coefficient for
-    it; the index of these rows would be that of the base category. Stata
-    ``predict`` gives them a missing value. None when there is no such row.
+    def __init__(self, result: Any, names: Sequence[str]):
+        self._result = result
+        self.params = pd.Series(0.0, index=list(names))
+
+    def __getattr__(self, name: str) -> Any:
+        if name == "_result":  # not yet set (copy, pickle)
+            raise AttributeError(name)
+        return getattr(self._result, name)
+
+
+def rows_without_prediction(
+    result: Any, frame: pd.DataFrame, reasons: Optional[List[str]] = None
+) -> Optional[np.ndarray]:
+    """Rows of ``frame`` whose outcome a regressor predicts perfectly.
+
+    The fit dropped such rows with the regressor (an indicator, a level of a
+    factor, any other variable) and has no coefficient for it. Stata
+    ``predict`` gives them a missing value. None when there is no such row, or
+    when ``frame`` does not hold the regressor. ``reasons`` is extended by the
+    rules that have such rows (``"d != 0"``).
     """
-    info = getattr(result, "model_info", None) or {}
-    rules = [str(c) for c in info.get("perfect_prediction_rules") or ()]
-    if not rules:
+    from ..regression._perfect_prediction import Rule
+
+    records = (getattr(result, "model_info", None) or {}).get(
+        "perfect_prediction_rules"
+    ) or ()
+    if not records:
+        return None
+    rules = [Rule(**record) for record in records]
+    # the columns of the whole design that the rules read
+    names = [str(c) for c in result.params.index]
+    names += sorted({c for rule in rules for c in rule.columns} - set(names))
+    try:
+        full = design_for(_WithColumns(result, names), frame)
+        X = np.asarray(full.build(frame), dtype=float)
+    except MethodIncompatibility:
         return None
     hit = np.zeros(len(frame), dtype=bool)
-    formula = model_formula(result)
-    for column in rules:
-        try:
-            if all(_simple_part(p) for p in column.split(":")):
-                values = _TermDesign([column], frame).build(frame)[:, 0]
-            elif formula is not None:
-                source = _fitted_frame(result)
-                full = _FormulaDesign(
-                    _structural_formula(formula),
-                    frame if source is None else source,
-                    [column],
-                    omitted=_AnyColumn(),
-                )
-                values = full.build(frame)[:, 0]
-            else:
-                continue
-        except (MethodIncompatibility, *_REBUILD_ERRORS):
-            continue
-        hit |= np.nan_to_num(np.asarray(values, dtype=float)) != 0.0
+    for rule in rules:
+        gone = rule.certain(X, names)
+        if gone.any():
+            hit |= gone
+            if reasons is not None:
+                reasons.append(f"{rule.label} != {rule.keep:g}")
     return hit if hit.any() else None
 
 
-class _AnyColumn(Dict[str, str]):
-    """An ``omitted`` record that names every column."""
+def reject_perfect_rows(result: Any, frame: pd.DataFrame, context: str) -> None:
+    """Raise when ``frame`` was set to a value that has no prediction.
 
-    def __contains__(self, name: object) -> bool:
-        return True
-
-    def __bool__(self) -> bool:
-        return True
-
-
-def mask_perfect_rows(result: Any, frame: pd.DataFrame, X: np.ndarray) -> np.ndarray:
-    """``X`` with NaN in the rows of :func:`rows_without_prediction`, and a
-    warning that counts them."""
-    gone = rows_without_prediction(result, frame)
-    if gone is None:
-        return X
-    warnings.warn(
-        f"predict(): {int(gone.sum())} row(s) are in a category that predicts "
-        "the outcome perfectly. The fit left the category out and has no "
-        "prediction for it; the values are NaN (Stata predict: missing).",
-        UserWarning,
-        stacklevel=4,
+    ``margins_at(at={"g": 1})`` where the fit left level 1 out as a perfect
+    predictor would return the base level's margin (Stata: not estimable).
+    """
+    reasons: List[str] = []
+    if rows_without_prediction(result, frame, reasons) is None:
+        return
+    raise MethodIncompatibility(
+        f"{context}: no prediction where {', '.join(reasons)}. The outcome is "
+        "certain there in the sample, so the fit left these rows and the "
+        "regressor out and has no coefficient for it (Stata: not estimable).",
+        recovery_hint="Leave that value out, or refit with "
+        "perfect_prediction='keep' for a probability near 0 or 1.",
+        diagnostics={"rules": reasons},
     )
-    return np.where(gone[:, None], np.nan, X)
 
 
 def _sample_positions(
@@ -889,10 +898,10 @@ __all__ = [
     "factor_value",
     "fitted_factor_levels",
     "known_factor_levels",
-    "mask_perfect_rows",
     "model_formula",
     "model_setting",
     "recorded_sample",
+    "reject_perfect_rows",
     "reject_unseen_levels",
     "rows_without_prediction",
 ]

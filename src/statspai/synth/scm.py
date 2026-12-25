@@ -532,7 +532,10 @@ def _dispatch_synth_impl(
         periods between them. The in-space placebos use the
         same window, and each placebo's donor pool keeps the treated unit
         (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows
-        its weight).
+        its weight). ``v_search='global'`` looks for the global minimum
+        over the predictor weights ``V`` of a nested fit, as R ``MSCMT``
+        defines it; the default ``'multistart'`` can stop at a local
+        minimum. See :class:`SyntheticControl`.
     alpha : float, default 0.05
         Significance level.
     inference : str, optional
@@ -827,6 +830,7 @@ def _dispatch_synth_impl(
         n_random_starts = kwargs.pop("n_random_starts", 4)
         n_jobs = kwargs.pop("n_jobs", 1)
         perfect_fit = kwargs.pop("perfect_fit", "legacy")
+        v_search = kwargs.pop("v_search", "multistart")
         placebo_cutoff = kwargs.pop("placebo_cutoff", None)
         placebo_time = kwargs.pop("placebo_time", None)
         placebo_units = kwargs.pop("placebo_units", None)
@@ -884,6 +888,7 @@ def _dispatch_synth_impl(
                 alpha=alpha,
                 n_jobs=n_jobs,
                 perfect_fit=perfect_fit,
+                v_search=v_search,
                 mspe_period=mspe_period,
                 custom_v=custom_v,
             )
@@ -1609,6 +1614,22 @@ class SyntheticControl:
         fit and for every placebo. Works with ``v_method='auto'`` or
         ``'regression'`` (the custom V replaces the regression V);
         ``'nested'`` and ``'equal'`` are refused.
+    v_search : {'multistart', 'global'}, default 'multistart'
+        How the nested fit looks for the predictor weights V. The loss has
+        many local minima. ``'multistart'`` runs a simplex search from
+        ``2 + n_random_starts`` points and can stop at a local one, as Stata
+        ``synth, nested`` and R ``Synth`` do. ``'global'`` looks for the
+        global minimum, as defined by Becker and Klößner (2018)
+        [@becker2018fast] and R ``MSCMT``: predictors are divided by their
+        standard deviation across units, no entry of V may be below 1e-8
+        times the largest, and a unit inside the donors' predictor hull gets
+        the weights of ``perfect_fit='exact_balance'``. It uses differential
+        evolution from a fixed seed, so results repeat; a fit takes seconds
+        rather than a fraction of one, and so does each placebo (see
+        ``n_jobs``). ``n_random_starts``, ``standardize_predictors`` and
+        ``perfect_fit`` do not apply. Without the 1e-8 bound the loss can be
+        a little lower still, at weights so uneven that some predictors no
+        longer count; ``'multistart'`` may return such a point.
 
     Examples
     --------
@@ -1644,6 +1665,7 @@ class SyntheticControl:
         perfect_fit: str = "legacy",
         mspe_period: Optional[Union[Sequence[Any], slice]] = None,
         custom_v: Optional[Sequence[float]] = None,
+        v_search: Literal["multistart", "global"] = "multistart",
     ):
         self.data = _require_dataframe(data, "data")
         self._mspe_period_spec = mspe_period
@@ -1701,9 +1723,24 @@ class SyntheticControl:
             )
 
         self._custom_v = _validate_custom_v(custom_v, self.v_method)
+        self.v_search = _require_string_option(v_search, "v_search")
+        from ._core import check_v_search
+
+        check_v_search(self.v_search, self.penalization)
 
         self._validate()
         self._prepare_matrices()
+        if self.v_search == "global":
+            if not self._should_run_nested():
+                raise MethodIncompatibility(
+                    "v_search='global' needs a nested fit: covariates or "
+                    "special_predictors (or v_method='nested'), and no "
+                    "custom_v.",
+                    recovery_hint="Drop v_search= or pass v_method='nested'.",
+                    diagnostics={"v_method": self.v_method},
+                )
+            # part of the definition: see the docstring
+            self.perfect_fit = "exact_balance"
 
     # ------------------------------------------------------------------
     # Validation & data prep
@@ -1978,6 +2015,7 @@ class SyntheticControl:
             _inner_w_given_v,
             custom_v_weights,
             polish_simplex_weights,
+            refine_simplex_weights,
             regression_based_v,
             solve_synth_weights_adh,
             standardize_predictors,
@@ -2000,7 +2038,9 @@ class SyntheticControl:
                 # V is fixed here, so the donor weights are a plain convex
                 # problem: solve it to full precision.
                 sqrt_v = np.sqrt(V)
-                w = polish_simplex_weights(sqrt_v * X1s, sqrt_v[:, None] * X0s, w)
+                y_v, X_v = sqrt_v * X1s, sqrt_v[:, None] * X0s
+                w = polish_simplex_weights(y_v, X_v, w)
+                w = refine_simplex_weights(y_v, X_v, w)
             r_outer = Y_treated_pre - Y_donors_pre @ w
             r_inner = X1s - X0s @ w
             loss = float(r_outer @ r_outer)
@@ -2036,6 +2076,7 @@ class SyntheticControl:
                 n_random_starts=self.n_random_starts,
                 penalization=self.penalization,
                 perfect_fit=self.perfect_fit,
+                v_search=getattr(self, "v_search", "multistart"),
             )
 
         # Equal V path (also used as a fast fallback)
@@ -2360,7 +2401,7 @@ class SyntheticControl:
         # the optimal face). Through 1.42.1 a single start was reported as
         # unique, and sp.validation_scope credited reference rows that hold
         # only for unique weights to fits whose weights were not.
-        if run_nested:
+        if run_nested and not str(solver_out.get("best_start")).startswith("global"):
             weight_uniqueness = "multistart"
             weights_nonunique: Optional[bool] = bool(
                 len(weight_class_reps) > 1 and near_best_weight_l1_max > 1e-3
@@ -2444,6 +2485,7 @@ class SyntheticControl:
                 solver_out["converged"] if np.isfinite(solver_out["loss"]) else False
             ),
             "perfect_fit": self.perfect_fit,
+            "v_search": self.v_search if run_nested else None,
             # None on the equal-V path (no predictor hull) or if the LP
             # check did not finish.
             "in_predictor_hull": solver_out.get("in_predictor_hull"),
@@ -2561,6 +2603,7 @@ class SyntheticControl:
                 n_random_starts=self.n_random_starts,
                 penalization=self.penalization,
                 perfect_fit=self.perfect_fit,
+                v_search=self.v_search,
                 v_method=self.v_method,
                 _custom_v=self._custom_v,
             )
