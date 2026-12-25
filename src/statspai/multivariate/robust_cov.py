@@ -128,7 +128,10 @@ def robust_cov(
         Finite-sample corrections of the MCD [@pison2002small].
     breakdown : float, optional
         Breakdown point: default 0.5 for ``"s"`` and ``"mm"``, 0.45 for
-        ``"m"`` (as in R ``CovMest``).
+        ``"m"`` (as in R ``CovMest``). ``"m"`` gives weight zero to 5% of
+        normal data, which only some breakdown points allow (0.32 to 0.54
+        for two variables, at least 0.47 for six); outside that range the
+        nearest attainable one is used, as there.
     efficiency : float, default 0.95
         Efficiency of ``"mm"`` at the normal distribution.
     efficiency_of : {"shape", "location"}, default "shape"

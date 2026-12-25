@@ -121,6 +121,8 @@ def tbiweight_rho(d: np.ndarray, c: float, M: float) -> np.ndarray:
 
 
 def tbiweight_weight(d: np.ndarray, c: float, M: float) -> np.ndarray:
+    if c <= 0:
+        return np.asarray((np.abs(d) <= M).astype(float))
     u = np.clip((np.abs(d) - M) / c, 0.0, 1.0)
     return np.asarray((1.0 - u**2) ** 2)
 
@@ -128,7 +130,13 @@ def tbiweight_weight(d: np.ndarray, c: float, M: float) -> np.ndarray:
 @lru_cache(maxsize=64)
 def tbiweight_constants(p: int, breakdown: float, reject: float) -> Tuple[float, float]:
     """``(c, M)`` with breakdown point ``breakdown`` and a share ``reject`` of
-    normal observations beyond ``M + c`` (Rocke 1996)."""
+    normal observations beyond ``M + c`` (Rocke 1996).
+
+    The two demands are compatible for a range of breakdown points only: with
+    ``reject = 0.05``, 0.32 to 0.54 for two variables and 0.51 to 0.81 for
+    eight. Outside it the nearest end is used, a pure biweight (``M = 0``) or
+    hard rejection (``c = 0``), as in R ``rrcov::CovMest``.
+    """
     from scipy.optimize import brentq
     from scipy.stats import chi
 
@@ -141,8 +149,14 @@ def tbiweight_constants(p: int, breakdown: float, reject: float) -> Tuple[float,
             normal_mean(lambda d: tbiweight_rho(d, c, M), p, (M, end)) - breakdown * top
         )
 
+    # the breakdown point falls as M grows from 0 to the rejection point
+    # (c = 0 itself is out of reach of tbiweight_rho, which divides by c^4)
     lo, hi = 0.0, 0.98 * end
-    if gap(lo) * gap(hi) > 0:
+    if gap(lo) <= 0:
         return end, 0.0
+    while gap(hi) >= 0:
+        hi = (hi + end) / 2
+        if hi > 0.9995 * end:
+            return 0.0, end
     M = float(brentq(gap, lo, hi, xtol=1e-12))
     return end - M, M

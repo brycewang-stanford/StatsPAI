@@ -187,7 +187,8 @@ class DiscrimResult(ResultProtocolMixin):
         """Leave-one-out classification of the estimation sample (Stata
         ``predict, looclass``; R ``lda(..., CV = TRUE)``): each row is
         classified by the rule fitted without it. Columns: the posterior
-        probability of each group and ``class``."""
+        probability of each group and ``class``. The priors are not
+        estimated again."""
         post, pred = self._classify(self._x, exclude_self=True)
         _warn_ties(pred, "DiscrimResult.loo")
         out = pd.DataFrame(post, index=self._index, columns=self.groups)
@@ -431,14 +432,20 @@ def _knn(
     n_groups = priors.size
     post = np.empty((x.shape[0], n_groups))
     pred = np.empty(x.shape[0], dtype=int)
+    if exclude_self:
+        k = min(k, train.shape[0] - 1)
     for i in range(x.shape[0]):
         d = np.sqrt(((train - x[i]) ** 2).sum(axis=1))
+        size = counts
         if exclude_self:
             d[i] = np.inf
+            # the row's own group has one member fewer (Stata looclass); the
+            # priors stay those of the full sample, as for LDA and QDA
+            size = counts - (np.arange(n_groups) == codes[i])
         kth = np.partition(d, k - 1)[k - 1]
         near = d <= kth  # ties at the k-th distance are all kept (Stata)
         votes = np.bincount(codes[near], minlength=n_groups).astype(float)
-        w = priors * votes / counts
+        w = priors * votes / np.maximum(size, 1.0)
         post[i] = w / w.sum()
         top = np.flatnonzero(post[i] >= post[i].max() * (1 - 1e-12))
         if top.size == 1 or ties == "first":
