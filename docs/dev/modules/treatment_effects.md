@@ -180,3 +180,4 @@
 - 估计值模式（`estimate=`, `se=`）的算术没变。
 - Stata `tesensitivity`（Masten-Poirier-Zhang 的条件 c-dependence）没有接：它的界由 100 个 Chebyshev 节点上的分位数回归加 PCHIP 积分算出，breakdown 点用二分、默认容差 1e-3（`tol(1e-8)` 时 0.0806578，默认 0.0810547）。要到 1e-6 得复刻它没有写进帮助文件的数值积分细节；只读帮助文件和论文、不读源码，做不到。
 - **`Matching::Match(caliper=)` 的标准误不要去对齐（2026-12-24，`test_psm_options_parity.py`）。** 它的方差是 Y 的二次型，喂单位向量就能把整个矩阵读出来：卡尺也用在同组邻居的搜索上，卡尺内没有同组邻居的单位 sigma^2 取 0，被卡尺丢掉的处理单位仍留在求和与分母里。所以改动一个不在估计量里的结果值，估计不变而 SE 会变（11 个单位的例子里从 0.99 到 16.0）。测试用我们的配对重建它到 1e-9；`sp.match` 只数配上的单位。
+- `sp.front_door` 的连续中介用精确解（2026-12-26，Bryce 同意）：结果回归对中介是线性的，积分只用到 `E[M | D, X]`，与中介的分布形状无关。`integrate_by` 的两个取值因此相等，`n_mc` 已弃用。对照是 base R 的 `lm` / `glm` 按公式计算（`test_front_door_continuous_parity.py`，1e-9）。

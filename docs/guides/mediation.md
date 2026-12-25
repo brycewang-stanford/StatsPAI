@@ -409,7 +409,7 @@ naive = sp.regress("y ~ d", data=df4)
 print(round(float(naive.params["d"]), 3))             # 2.751 <- garbage
 
 fd = sp.front_door(df4, y="y", treat="d", mediator="m",
-                   n_boot=200, n_mc=100, seed=42)
+                   n_boot=200, seed=42)
 print(round(fd.estimate, 3), round(fd.se, 3))         # 1.185 0.049
 ```
 
@@ -417,12 +417,12 @@ Implementation notes:
 
 - Binary D only (a `ValueError` tells you what to use instead for a
   continuous dose). M can be binary (closed-form sums) or continuous
-  (Gaussian mediator model + Monte Carlo integration, `n_mc` draws).
-- `integrate_by='marginal'` (default) follows Pearl's aggregate
-  formulation; `'conditional'` follows the Fulcher et al. generalized
-  front-door [@fulcher2020robust] with unit-specific M | D, X draws.
-  The two coincide for binary M or when `covariates` is empty —
-  `fd.model_info['integrate_by_effective']` records what actually ran.
+  (linear mediator model in each arm; the integral over M is exact, so the
+  estimate does not depend on `seed`).
+- `integrate_by='marginal'` (default, Pearl's aggregate formulation) and
+  `'conditional'` (the Fulcher et al. generalized front-door
+  [@fulcher2020robust]) give the same number: the outcome models are
+  linear in M.
 - `covariates` must be **pre-treatment**; post-treatment controls
   re-open the back door. If the covariate-adjusted mediator model fails
   and silently degrades to the unadjusted marginal, a `RuntimeWarning`

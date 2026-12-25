@@ -375,14 +375,9 @@ def test_front_door_explicit_mediator_type(front, med, kind):
     assert (a.estimate, a.se) == (b.estimate, b.se)
 
 
-@pytest.mark.parametrize(
-    "how,draws,tol", [("marginal", 400_000, 5e-3), ("conditional", 1500, 2e-3)]
-)
-def test_front_door_integration_reaches_the_closed_form(front, how, draws, tol):
-    """With linear models the integral over the mediator is its mean.
-
-    ``tol`` bounds the simulation error of ``n_mc`` draws, not a disagreement.
-    """
+@pytest.mark.parametrize("how", ["marginal", "conditional"])
+def test_front_door_integration_is_the_closed_form(front, how):
+    """With linear models the integral over the mediator is its mean."""
     arm = [front[front.d == k] for k in (0, 1)]
     y = [sp.regress("y ~ m + x", data=a).params["m"] for a in arm]
     m = [sp.regress("m ~ x", data=a).params for a in arm]
@@ -397,11 +392,10 @@ def test_front_door_integration_reaches_the_closed_form(front, how, draws, tol):
         "m",
         covariates=["x"],
         integrate_by=how,
-        n_mc=draws,
         n_boot=2,
         seed=3,
     )
-    np.testing.assert_allclose(fit.estimate, exact, atol=tol)
+    np.testing.assert_allclose(fit.estimate, exact, rtol=1e-8)
 
 
 def test_gain_curve_ascending_ranks_the_negated_score(front):

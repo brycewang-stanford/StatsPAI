@@ -31,7 +31,6 @@ def test_marginal_and_conditional_both_recover_true(fd_with_covariates):
         covariates=["x"],
         integrate_by="marginal",
         n_boot=80,
-        n_mc=100,
         seed=0,
     )
     r_c = sp.front_door(
@@ -42,11 +41,10 @@ def test_marginal_and_conditional_both_recover_true(fd_with_covariates):
         covariates=["x"],
         integrate_by="conditional",
         n_boot=80,
-        n_mc=100,
         seed=0,
     )
     assert abs(r_m.estimate - truth) < 0.25
-    assert abs(r_c.estimate - truth) < 0.25
+    assert r_c.estimate == r_m.estimate
 
 
 def test_integrate_by_recorded_in_model_info(fd_with_covariates):
@@ -58,7 +56,6 @@ def test_integrate_by_recorded_in_model_info(fd_with_covariates):
         covariates=["x"],
         integrate_by="conditional",
         n_boot=40,
-        n_mc=50,
         seed=0,
     )
     assert r.model_info["integrate_by"] == "conditional"

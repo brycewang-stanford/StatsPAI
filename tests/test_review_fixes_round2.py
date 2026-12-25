@@ -184,7 +184,6 @@ def test_front_door_effective_equals_user_request_with_covariates():
         covariates=["x"],
         integrate_by="marginal",
         n_boot=30,
-        n_mc=50,
         seed=0,
     )
     assert r.model_info["integrate_by"] == "marginal"
@@ -207,7 +206,6 @@ def test_front_door_effective_annotates_no_covariates():
         mediator="m",
         integrate_by="marginal",
         n_boot=30,
-        n_mc=50,
         seed=0,
     )
     # Without covariates the two integrate_by paths coincide; the

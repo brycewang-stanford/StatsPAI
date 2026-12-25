@@ -221,7 +221,6 @@ def test_assumption_audit_front_door_design_reminders():
         mediator="m",
         mediator_type="continuous",
         n_boot=30,
-        n_mc=50,
         seed=0,
     )
     audit = sp.assumption_audit(r, verbose=False)

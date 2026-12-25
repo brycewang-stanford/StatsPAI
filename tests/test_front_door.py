@@ -43,7 +43,6 @@ def test_front_door_recovers_true_ate(front_door_dgp):
         mediator="m",
         mediator_type="continuous",
         n_boot=150,
-        n_mc=100,
         seed=0,
     )
     assert isinstance(result, CausalResult)
@@ -64,7 +63,6 @@ def test_front_door_beats_naive_when_confounded(front_door_dgp):
         mediator="m",
         mediator_type="continuous",
         n_boot=100,
-        n_mc=100,
         seed=0,
     )
     # Front-door estimate should be closer to 1.2 than naive

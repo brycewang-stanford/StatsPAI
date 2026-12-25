@@ -32,9 +32,10 @@ This implementation supports:
   :math:`E[Y | do(D=d)]` in :math:`d` under linear mediator and outcome
   models, the product of the two regression coefficients.
 * Binary :math:`M` — closed-form sums over {0,1}.
-* Continuous :math:`M` — Monte Carlo integration via parametric
-  conditional-mediator model (Gaussian or sampling from the empirical
-  mediator-residual distribution).
+* Continuous :math:`M` — the integral over :math:`M` in closed form. The
+  outcome models are linear in :math:`M`, so only :math:`E[M | D=d, X]`
+  (a linear regression in each arm) enters, not the shape of the mediator's
+  distribution.
 
 Inference via nonparametric bootstrap.
 
@@ -72,7 +73,7 @@ def front_door(
     mediator_type: str = "auto",
     integrate_by: str = "marginal",
     n_boot: int = 500,
-    n_mc: int = 200,
+    n_mc: Optional[int] = None,
     alpha: float = 0.05,
     seed: Optional[int] = None,
     outcome_model: str = "by_arm",
@@ -108,31 +109,24 @@ def front_door(
         How to model the mediator. ``'auto'`` detects binary if M takes
         only {0,1} values, else continuous.
     integrate_by : {'marginal', 'conditional'}, default 'marginal'
-        How to integrate over the M-distribution when computing the
-        front-door ATE (continuous M only — ignored for binary M).
-
-        - ``'marginal'``: follows Pearl's (1995) aggregate formulation.
-          For each unit's X_base row, Monte Carlo samples of M are drawn
-          from the population marginal M|D=d distribution (covariate
-          rows are re-sampled inside the MC). Appropriate when the
-          causal estimand is population-averaged and you want variance
-          that reflects the full population of baseline-covariate rows.
-        - ``'conditional'``: follows Fulcher et al. (2020) generalized
-          front-door. For each unit i, M-samples are drawn from the
-          unit-specific conditional M|D=d,X_i distribution. Stricter
-          identification (requires the mediator model to be correct
-          conditional on X_i) but gives per-unit ATE contributions.
-
-        For binary M and for problems with no covariates the two
-        formulations coincide.
+        The two readings of the formula for a continuous mediator with
+        covariates: average over the population of covariate rows (Pearl
+        1995) or unit by unit, then over units (Fulcher et al. 2020). They
+        are the same number, and both values are accepted; they used to
+        differ by simulation error only.
     n_boot : int, default 500
         Nonparametric bootstrap replications.
-    n_mc : int, default 200
-        Monte Carlo samples per observation for the continuous-M case.
+    n_mc : int, optional
+        Not used.
+
+        .. deprecated:: 1.64.0
+            Formerly the number of simulated mediator values. The integral
+            is now exact, so there is nothing to simulate; passing a value
+            gives a ``DeprecationWarning``.
     alpha : float, default 0.05
         Significance level.
     seed : int, optional
-        Random seed.
+        Random seed of the bootstrap. The estimate does not depend on it.
     outcome_model : {'by_arm', 'additive'}, default 'by_arm'
         How ``E[Y | D=d', M=m, X]`` is modelled.
 
@@ -202,6 +196,13 @@ def front_door(
             f"integrate_by must be 'marginal' or 'conditional'; "
             f"got '{integrate_by}'"
         )
+    if n_mc is not None:
+        warnings.warn(
+            "front_door: n_mc is not used any more and will be removed. The "
+            "integral over a continuous mediator is computed exactly.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     covariates = list(covariates or [])
     df = data[[y, treat, mediator] + covariates].dropna().reset_index(drop=True)
     Y = df[y].values.astype(float)
@@ -242,9 +243,7 @@ def front_door(
     ) -> Tuple[float, int, int]:
         if continuous_d:
             return _linear_two_stage(Y_, D_, M_, X_), 0, 0
-        return _front_door_ate(
-            Y_, D_, M_, X_, mediator_type, n_mc, rng, integrate_by, outcome_model
-        )
+        return _front_door_ate(Y_, D_, M_, X_, mediator_type, outcome_model)
 
     point, point_logit_fallback, point_ps_fallback = _point(Y, D, M, X)
 
@@ -315,9 +314,8 @@ def front_door(
     z = point / se if se > 0 else 0.0
     pvalue = float(2 * stats.norm.sf(abs(z)))
 
-    # When there are no covariates (or mediator is binary), the
-    # marginal and conditional formulas coincide — record both the
-    # user's request and what actually ran so the audit trail is clear.
+    # The marginal and conditional formulas coincide: record both the
+    # user's request and what ran so the audit trail is clear.
     if continuous_d:
         effective = "n/a (continuous treatment — linear two-stage product)"
     elif mediator_type == "binary":
@@ -347,8 +345,6 @@ def front_door(
     }
     if n_failed > 0:
         model_info["first_bootstrap_error"] = first_err
-    if mediator_type == "continuous" and not continuous_d:
-        model_info["n_mc"] = n_mc
     if continuous_d:
         model_info["estimator"] = "Front-door adjustment, linear two-stage (Pearl 1995)"
         model_info["treatment_type"] = "continuous"
@@ -385,7 +381,6 @@ def front_door(
                 "mediator_type": mediator_type,
                 "integrate_by": integrate_by,
                 "n_boot": n_boot,
-                "n_mc": n_mc,
                 "alpha": alpha,
                 "seed": seed,
                 "outcome_model": outcome_model,
@@ -480,9 +475,6 @@ def _front_door_ate(
     M: np.ndarray,
     X: Optional[np.ndarray],
     mediator_type: str,
-    n_mc: int,
-    rng: np.random.Generator,
-    integrate_by: str = "marginal",
     outcome_model: str = "by_arm",
 ) -> Tuple[float, int, int]:
     """
@@ -583,8 +575,8 @@ def _front_door_ate(
         return _ols_predict(d_prime_beta, feat)
 
     # ------------------------------------------------------------------
-    # Mediator distribution P(M | D=d, X) — either Bernoulli (binary M)
-    # or Gaussian (continuous M).
+    # Mediator distribution P(M | D=d, X): Bernoulli for a binary M; for a
+    # continuous M only its mean enters.
     # ------------------------------------------------------------------
 
     # Count mediator-model fallbacks (covariate-adjusted logit -> marginal
@@ -628,84 +620,19 @@ def _front_door_ate(
         return ate, n_logit_fallback, n_ps_fallback
 
     # ------------------------------------------------------------------
-    # Continuous mediator: Gaussian conditional model
-    #     M | D=d, X ~ Normal(α_d + β_d' X, σ_d^2)
-    # Monte Carlo integrate over M | D=d, X for each observation.
+    # Continuous mediator. E[Y | D=d', M=m, X=x] = c_d'(x) + t_d' m is linear
+    # in m, so
+    #   E[Y | do(D=1)] - E[Y | do(D=0)]
+    #     = E_x[ (E[M | 1, x] - E[M | 0, x]) * sum_d' P(d' | x) t_d' ]
+    # exactly: the intercepts c_d' cancel, and of the distribution of M only
+    # the mean is left. (This used to be simulated with n_mc draws.)
     # ------------------------------------------------------------------
-
-    if X is None:
-        feat_m = np.zeros((n, 0))
-    else:
-        feat_m = X
-
-    beta_m1, resid_m1, _ = _ols_fit(M[mask1], feat_m[mask1])
-    beta_m0, resid_m0, _ = _ols_fit(M[mask0], feat_m[mask0])
-
-    # Gaussian sigmas
-    sigma_m1 = float(np.std(resid_m1, ddof=max(1, feat_m.shape[1] + 1)))
-    sigma_m0 = float(np.std(resid_m0, ddof=max(1, feat_m.shape[1] + 1)))
-    sigma_m1 = max(sigma_m1, 1e-6)
-    sigma_m0 = max(sigma_m0, 1e-6)
-
-    # Means E[M|D=d, X] for every observation
-    mean_m1 = _ols_predict(beta_m1, feat_m)
-    mean_m0 = _ols_predict(beta_m0, feat_m)
-
-    # Monte-Carlo integrate E[Y|do(D=d)] =
-    # E_x E_{m|D=d,(·)} [Σ_{d'} P(d') E[Y|d',m,x]]
-    # Two variants:
-    #   'conditional'  — per-unit: m ~ N(μ_d(x_i), σ_d^2), X held at x_i.
-    #                    Matches Fulcher et al. (2020) generalized front-door.
-    #   'marginal'     — Pearl (1995) aggregate: for each MC draw, both X and
-    #                    M are re-sampled from the population, so the outer
-    #                    expectation integrates over baseline covariates via MC.
-    if integrate_by == "conditional" or X is None:
-        # Per-observation MC: m draw uses unit's own (μ_d, σ_d); X stays at x_i
-        X_rep = None if X is None else np.repeat(X, n_mc, axis=0)
-        mean_m1_rep = np.repeat(mean_m1, n_mc)
-        mean_m0_rep = np.repeat(mean_m0, n_mc)
-        eps = rng.standard_normal(n * n_mc)
-        m_samples_d1 = mean_m1_rep + sigma_m1 * eps
-        m_samples_d0 = mean_m0_rep + sigma_m0 * eps
-
-        mu0_under_d1 = mu_dprime(beta_y0, m_samples_d1, X_rep)
-        mu1_under_d1 = mu_dprime(beta_y1, m_samples_d1, X_rep)
-        mu0_under_d0 = mu_dprime(beta_y0, m_samples_d0, X_rep)
-        mu1_under_d0 = mu_dprime(beta_y1, m_samples_d0, X_rep)
-
-        if X is None:
-            q1: Any = p_d1
-        else:
-            q1 = np.repeat(p_d1, n_mc)
-        q0 = 1.0 - q1
-        inner_d1 = q0 * mu0_under_d1 + q1 * mu1_under_d1
-        inner_d0 = q0 * mu0_under_d0 + q1 * mu1_under_d0
-
-        inner_d1 = inner_d1.reshape(n, n_mc).mean(axis=1)
-        inner_d0 = inner_d0.reshape(n, n_mc).mean(axis=1)
-        return float(np.mean(inner_d1 - inner_d0)), n_logit_fallback, n_ps_fallback
-
-    # 'marginal' — Pearl aggregate formulation. One global pool of
-    # (x, m)-pairs drawn from the population-marginal distributions.
-    sample_idx = rng.integers(0, n, size=n_mc)
-    X_pool = X[sample_idx]
-    mean_m1_pool = mean_m1[sample_idx]
-    mean_m0_pool = mean_m0[sample_idx]
-    eps = rng.standard_normal(n_mc)
-    m_pool_d1 = mean_m1_pool + sigma_m1 * eps
-    m_pool_d0 = mean_m0_pool + sigma_m0 * eps
-
-    # E[Y | D=d', M=m, X=x] evaluated at each pooled (x, m)
-    mu0_d1_pool = mu_dprime(beta_y0, m_pool_d1, X_pool)
-    mu1_d1_pool = mu_dprime(beta_y1, m_pool_d1, X_pool)
-    mu0_d0_pool = mu_dprime(beta_y0, m_pool_d0, X_pool)
-    mu1_d0_pool = mu_dprime(beta_y1, m_pool_d0, X_pool)
-
-    p1_pool = p_d1[sample_idx]
-    p0_pool = 1.0 - p1_pool
-    e_y_d1 = float(np.mean(p0_pool * mu0_d1_pool + p1_pool * mu1_d1_pool))
-    e_y_d0 = float(np.mean(p0_pool * mu0_d0_pool + p1_pool * mu1_d0_pool))
-    return e_y_d1 - e_y_d0, n_logit_fallback, n_ps_fallback
+    feat_m = np.zeros((n, 0)) if X is None else X
+    beta_m1, _, _ = _ols_fit(M[mask1], feat_m[mask1])
+    beta_m0, _, _ = _ols_fit(M[mask0], feat_m[mask0])
+    shift = _ols_predict(beta_m1, feat_m) - _ols_predict(beta_m0, feat_m)
+    slope = p_d0 * beta_y0[1] + p_d1 * beta_y1[1]
+    return float(np.mean(shift * slope)), n_logit_fallback, n_ps_fallback
 
 
 # Citation
