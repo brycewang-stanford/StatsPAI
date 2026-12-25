@@ -72,6 +72,8 @@ ABSORBED_REL = 1e-20
 #: residualised regressors below which they are treated as collinear
 #: (one regressor explains another with R^2 > 1 - COLLINEAR_EIG).
 COLLINEAR_EIG = 1e-12
+#: Below this the dependence is exact: what is left is rounding error.
+EXACT_EIG = 1e-14
 #: An absorbed regressor keeps less than this fraction of its centred sum
 #: of squares; the noise test only applies below it.
 NOISE_KEPT = 1e-6
@@ -165,7 +167,7 @@ def require_identified_regressors(
             f"{context}: regressors {bad} are perfectly collinear after the "
             "fixed-effect residualisation (all constant).",
             recovery_hint="Keep at most one constant regressor (the intercept).",
-            diagnostics={"collinear": bad},
+            diagnostics={"collinear": bad, "dependent": bad},
         )
     cols = np.arange(p)
     Z = X_dem
@@ -183,10 +185,17 @@ def require_identified_regressors(
     if lam[0] <= COLLINEAR_EIG:
         v = np.abs(vec[:, 0])
         bad = [names[cols[j]] for j in np.flatnonzero(v >= 0.3 * v.max())]
+        # Exact dependence (up to rounding): every member of the relation, so
+        # that the caller can leave out the one written last.
+        diag = {"collinear": bad, "min_eigenvalue": float(lam[0])}
+        if lam[0] <= max(EXACT_EIG, 10 * cols.size * np.finfo(float).eps):
+            diag["dependent"] = [
+                names[cols[j]] for j in np.flatnonzero(v >= 1e-6 * v.max())
+            ]
         raise NumericalInstability(
             f"{context}: regressors {bad} are perfectly collinear after the "
             "fixed-effect residualisation (smallest eigenvalue of their "
             f"correlation matrix {lam[0]:.2e}).",
             recovery_hint="Drop one of the collinear regressors.",
-            diagnostics={"collinear": bad, "min_eigenvalue": float(lam[0])},
+            diagnostics=diag,
         )

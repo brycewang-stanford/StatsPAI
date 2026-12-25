@@ -166,13 +166,16 @@ def test_calls_beyond_the_native_grammar_are_delegated(panel, fml, kw, reason):
     assert isinstance(p, str) and reason in p
 
 
-def test_absorbed_regressor_falls_back_to_pyfixest(panel):
-    """fixest drops a regressor the effects absorb; the native fit refuses
-    it, so ``'auto'`` hands the call to pyfixest, which drops it."""
-    pytest.importorskip("pyfixest")
+def test_absorbed_regressor_is_left_out(panel):
+    """fixest drops a regressor the effects absorb. So does ``'auto'``, on
+    StatsPAI's engine; ``backend='native'`` refuses it."""
     df = panel.dropna().assign(fconst=lambda d: d.firm % 3)
     fit = _quiet(sp.feols, "y ~ x1 + fconst | firm", data=df)
-    assert fit.model_info["backend"] == "pyfixest"
+    assert fit.model_info["backend"] == "statspai-native"
+    assert fit.model_info["omitted"] == ["fconst"]
+    ref = _quiet(sp.feols, "y ~ x1 | firm", data=df)
+    np.testing.assert_allclose(fit.params, ref.params, rtol=1e-12)
+    np.testing.assert_allclose(fit.std_errors, ref.std_errors, rtol=1e-12)
     with pytest.raises(sp.NumericalInstability):
         sp.feglm(
             "y ~ x1 + fconst | firm",

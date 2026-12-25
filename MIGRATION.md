@@ -11,6 +11,16 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.feols(collin_tol=)`, `sp.fepois(collin_tol=)` with a value other than the default | the tolerance is applied, by the rule of R `fixest`, so nearly collinear regressors can be dropped; pyfixest fits the model | leave `collin_tol` out |
 | the same with `backend="native"` | refused | leave `collin_tol` out |
+| `sp.feols`, `sp.fepois` with the default, fitted by pyfixest | the tolerance is 1e-10 (it was 1e-6): a regressor in very small units stays in | `collin_tol=1e-6` |
+| `sp.feols`, `sp.fepois`, `sp.feglm` with a regressor that is absorbed, or an exact combination of others | always omitted, with a note; StatsPAI's engine fits the rest (`model_info["backend"]`). With large values it could stay in with meaningless coefficients | none |
+
+## 1.63.0 → next release: ⚠️ `sp.front_door` with a continuous mediator (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.front_door` with a binary treatment and a continuous mediator | the estimate is the exact integral (it was simulated and moved with `seed`); the standard error has no simulation noise and the bootstrap draws differ | none: the old number was the same quantity with simulation error |
+| `n_mc=` | not used; `DeprecationWarning` | leave it out |
+| `model_info["n_mc"]` | gone | none |
 
 ## 1.63.0 → next release: ⚠️ standard errors and tests that follow Stata and R (2026-12-25)
 

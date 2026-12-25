@@ -21579,8 +21579,8 @@ def _build_registry() -> None:
             description=(
                 "Pearl's front-door adjustment: identifies ATE with unmeasured "
                 "confounding when a mediator fully transmits the effect of D on Y. "
-                "Supports binary or continuous mediator; integrate_by controls "
-                "Pearl (marginal) vs Fulcher et al. (conditional) aggregation."
+                "Supports binary or continuous mediator; the integral over the "
+                "mediator is exact, so the estimate does not depend on the seed."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -21605,7 +21605,7 @@ def _build_registry() -> None:
                     "str",
                     False,
                     "marginal",
-                    "MC integration formulation (continuous M only)",
+                    "Pearl or Fulcher et al. form of the formula; the same number",
                     ["marginal", "conditional"],
                 ),
                 ParamSpec(

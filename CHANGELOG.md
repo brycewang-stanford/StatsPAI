@@ -30,6 +30,22 @@ All notable changes to StatsPAI will be documented in this file.
   native engine fitted the model. A value other than the default now applies
   the rule of R `fixest` (`collin.tol`), with the same regressors kept in 30
   designs; `backend="native"` refuses it.
+- `sp.feols` kept a regressor that is an exact linear combination of others when
+  the regressors were large (values around 100 or more), and returned
+  coefficients near zero with standard errors many times too large and no
+  usable warning; `sp.fepois` stopped with an error. The test compared rounding
+  error with an absolute tolerance. `sp.feols`, `sp.fepois` and `sp.feglm` now
+  omit such a regressor (in an IV formula also a redundant instrument) whatever
+  the units, with a note and `model_info["omitted"]`. The regressors kept, the
+  estimates and the standard errors agree with R `fixest` in 1,008 fits. Where
+  only pyfixest can fit the call, the copy is dropped or the call is an error.
+- ⚠️ The default `collin_tol` of `sp.feols` and `sp.fepois` is 1e-10, as in R
+  `fixest` (it was 1e-6). Regressors in very small units are no longer dropped.
+- ⚠️ `sp.front_door` with a binary treatment and a continuous mediator computes
+  the integral over the mediator exactly instead of simulating it, so the
+  estimate does not depend on `seed`. It agrees with the formula evaluated with
+  R `lm` and `glm` to 1e-9. The standard error no longer contains simulation
+  noise. `n_mc=` is not used any more and gives a `DeprecationWarning`.
 - `sp.iv(method="gmm")` and `"igmm"` with two or more cluster variables
   clustered on the first one alone. The standard errors were one-way and
   changed with the order of the list, without a warning. The weight matrix and

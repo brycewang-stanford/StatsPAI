@@ -36,6 +36,8 @@ _PATHS: Dict[str, Tuple[str, ...]] = {
     "_p_value_1st_stage": ("first_stage", "diagnostics", "p_value"),
     "_vcov_type_detail": ("variance_covariance", "spec", "vcov_type_detail"),
     "_weights_name": ("options", "weights"),
+    "_collin_vars": ("collinearity", "dropped_coef_names"),
+    "_collin_vars_z": ("collinearity_instruments", "dropped_coef_names"),
 }
 
 _MISSING = object()

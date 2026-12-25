@@ -188,6 +188,18 @@ def translate_backend_failure(exc: BaseException, entry: str) -> None:
             ),
             diagnostics={"backend": "pyfixest", "backend_error": text.strip()},
         ) from exc
+    if isinstance(exc, ValueError) and "could not broadcast input array" in text:
+        # The cluster jackknife of pyfixest (vcov={"CRV3": ...}) refits without
+        # each cluster, and one of the refits kept another number of columns.
+        raise NumericalInstability(
+            f"{entry}: the refits of the cluster jackknife did not keep the same "
+            "regressors; a regressor is collinear with the others.",
+            recovery_hint=(
+                "Leave the redundant regressor out, or use vce='CR3' with "
+                "cluster=, which omits it."
+            ),
+            diagnostics={"backend": "pyfixest", "backend_error": text.strip()},
+        ) from exc
     if isinstance(exc, np.linalg.LinAlgError):
         raise NumericalInstability(
             f"{entry}: the pyfixest backend could not invert the design "

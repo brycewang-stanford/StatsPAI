@@ -16,9 +16,10 @@ column (``C(factor):x`` / ``x:C(factor)``), and plain fixed-effect columns, ``vc
 ``ssc=`` except a dict one (see :func:`_normalize_ssc`) with iid / hetero /
 one-way CRV1 on ``sp.feols`` (not the IV form) and ``sp.fepois``
 (``plan(ssc_ok=True)``), no extra pyfixest keywords. Rows with a missing value in a used
-column are dropped first, as fixest does. Anything else, and a design
-whose regressors are absorbed or collinear (fixest drops those columns;
-the native fit refuses them), goes to pyfixest; :func:`plan` says why.
+column are dropped first, as fixest does. Anything else goes to pyfixest;
+:func:`plan` says why. The native fit refuses regressors that are absorbed
+or collinear; the wrapper then refits without them when the dependence is
+exact and hands nearly collinear designs to pyfixest.
 """
 
 from __future__ import annotations

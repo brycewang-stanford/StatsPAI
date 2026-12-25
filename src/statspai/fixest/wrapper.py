@@ -54,6 +54,7 @@ from ..exceptions import (
     NumericalInstability,
     StatsPAIWarning,
 )
+from ..fast._validation import EXACT_EIG
 from ..output._lineage import records_provenance
 from ._input_checks import check_fixest_input, translate_backend_failure
 from ._pyfixest_compat import pf_formula
@@ -328,7 +329,7 @@ def _translate_varying_slopes(fml: str) -> Tuple[str, bool]:
 
 
 #: Default of ``collin_tol``; any other value was chosen by the caller.
-_COLLIN_TOL = 1e-6
+_COLLIN_TOL = 1e-10
 
 
 def _chose_collin_tol(collin_tol: float, native_only: bool, entry: str) -> bool:
@@ -383,27 +384,40 @@ def _fit_without_redundant(
 ) -> Tuple[Any, EconometricResults]:
     """Refit after dropping the columns the native engine found redundant.
 
-    What pyfixest does when it is installed: a regressor the fixed effects
-    absorb goes, and of a collinear set the later member goes (Stata's
+    What fixest does: a regressor the fixed effects absorb goes, and of a
+    collinear set the later member goes (Stata's
     ``reghdfe`` notes the omission too). Each refusal names one set, so the
-    fit is repeated until a design is accepted. An IV formula is not
-    reduced: there the role of the redundant column matters.
+    fit is repeated until a design is accepted. In an IV formula an
+    exogenous regressor or an excluded instrument can go (after the
+    exogenous regressors, as in fixest); a relation that involves an
+    endogenous regressor is left to the caller.
     """
     from . import _native
 
     omitted: List[str] = []
     while True:
         diag = getattr(exc, "diagnostics", None) or {}
+        # refusals name the columns of i() and C() terms as the user does
+        cols = list(p.rhs) + list(p.instr)
+        label = {c: p.renames.get(c, c) for c in cols}
         named = set(diag.get("absorbed") or ())
         if not named and diag.get("collinear"):
-            rank = {name: j for j, name in enumerate(p.rhs)}
-            members = [c for c in diag["collinear"] if c in rank]
-            named = {max(members, key=lambda c: rank[c])} if members else set()
-        keep = [c for c in p.rhs if c not in named]
-        if p.endog or not keep or len(keep) == len(p.rhs):
+            rank = {label[c]: j for j, c in enumerate(cols)}
+            members = diag.get("dependent") or diag["collinear"]
+            if not set(members) & set(p.endog):
+                members = [c for c in members if c in rank]
+                named = {max(members, key=lambda c: rank[c])} if members else set()
+        keep = [c for c in p.rhs if label[c] not in named]
+        instr = [c for c in p.instr if label[c] not in named]
+        if (
+            named & set(p.endog)
+            or len(instr) < len(p.endog)
+            or not (keep or p.endog)
+            or len(keep) + len(instr) == len(cols)
+        ):
             raise exc
-        omitted += [p.renames.get(c, c) for c in p.rhs if c in named]
-        p = dataclasses.replace(p, rhs=keep)
+        omitted += [label[c] for c in cols if label[c] in named]
+        p = dataclasses.replace(p, rhs=keep, instr=instr)
         try:
             out = fit(p)
         except NumericalInstability as again:
@@ -423,6 +437,117 @@ def _fit_without_redundant(
         stacklevel=4,
     )
     return p, out
+
+
+def _omit_or_delegate(
+    p: Any,
+    exc: Exception,
+    fit: Callable[[Any], EconometricResults],
+    entry: str,
+    delegate: bool,
+) -> Optional[Tuple[Any, EconometricResults]]:
+    """Answer a refusal of the native engine: refit, or ``None`` to delegate.
+
+    A regressor that the fixed effects absorb, or that is an exact linear
+    combination of others, is left out here. pyfixest compares what is left
+    of its sum of squares with an absolute ``collin_tol``; the rounding error
+    of a regressor measured in hundreds exceeds it, and the regressor stayed
+    in with meaningless coefficients. Regressors that are only nearly
+    collinear go to pyfixest when it is installed (``delegate``), whose rule
+    is that of R ``fixest``; so do the IV designs that cannot be reduced here.
+    """
+    if not delegate:
+        return _fit_without_redundant(p, exc, fit, entry)
+    diag = getattr(exc, "diagnostics", None) or {}
+    if not (diag.get("absorbed") or diag.get("dependent")):
+        return None
+    try:
+        return _fit_without_redundant(p, exc, fit, entry)
+    except NumericalInstability as again:
+        diag = getattr(again, "diagnostics", None) or {}
+        if not p.endog and (diag.get("absorbed") or diag.get("dependent")):
+            raise
+        return None
+
+
+def _redundant(fit: Any) -> Tuple[Tuple[int, int], ...]:
+    """Columns, and exact dependencies among them, of the regressors and of
+    the instruments of a pyfixest fit."""
+    from ._pyfixest_compat import pf_get
+
+    out = []
+    for name in ("_X", "_Z"):
+        X = pf_get(fit, name)
+        if X is None or np.ndim(X) != 2 or np.shape(X)[1] < 1:
+            continue
+        X = np.asarray(X, dtype=float)
+        gram = X.T @ X
+        ss = np.diag(gram)
+        extra = 0
+        if len(ss) > 1 and np.isfinite(gram).all() and (ss > 0).all():
+            scale = 1.0 / np.sqrt(ss)
+            low = np.linalg.eigvalsh(gram * scale[:, None] * scale)
+            floor = max(EXACT_EIG, 10 * len(ss) * np.finfo(float).eps)
+            extra = int((low <= floor).sum())
+        out.append((len(ss), extra))
+    return tuple(out)
+
+
+def _pyfixest_independent(
+    run: Callable[[float], Any], collin_tol: float, entry: str
+) -> Any:
+    """``run(collin_tol)``, with larger tolerances when an exact copy stays in.
+
+    The tolerance of pyfixest is absolute, and the rounding error left of an
+    exact copy grows with the units of the data. A larger tolerance could
+    also drop a valid regressor in small units, so the second fit counts
+    only when it has lost as many columns as there were dependencies. Only
+    the default is raised; a tolerance the caller chose is left alone.
+    """
+    from ._pyfixest_compat import pf_get
+
+    if collin_tol != _COLLIN_TOL:
+        return run(collin_tol)
+    first: Optional[Tuple[Tuple[int, int], ...]] = None
+    cause: Optional[Exception] = None
+    try:
+        fit = run(collin_tol)
+        if hasattr(fit, "all_fitted_models"):
+            return fit
+        first = _redundant(fit)
+        if not any(extra for _, extra in first):
+            return fit
+    except np.linalg.LinAlgError as exc:
+        cause = exc
+    for tol in (1e-8, 1e-6, 1e-4, 1e-2, 0.9):
+        try:
+            fit = run(tol)
+        except (np.linalg.LinAlgError, ValueError):
+            continue
+        now = _redundant(fit)
+        if any(extra for _, extra in now):
+            continue
+        if first is not None:
+            fair = [k for k, _ in now] == [k - extra for k, extra in first]
+        else:
+            # A singular design that one column less makes regular: that
+            # column was in the dependency. With more there is no telling.
+            fair = all(
+                len(pf_get(fit, name) or ()) <= 1
+                for name in ("_collin_vars", "_collin_vars_z")
+            )
+        if fair:
+            return fit
+        break
+    if cause is not None:
+        raise cause
+    raise NumericalInstability(
+        f"{entry}: a regressor or an instrument is an exact linear combination "
+        "of the others, and the rounding error of these large values hides it "
+        "from pyfixest.",
+        recovery_hint="Leave the redundant regressor out, or divide the "
+        "regressors by a constant so that they are of order one.",
+    )
 
 
 def _native_feols(
@@ -479,11 +604,16 @@ def _native_feols(
     except Exception as exc:
         if strict or not _native.refused(exc):
             raise
-        if _pyfixest_installed() and p.hac is None:
-            return None
-        p, out = _fit_without_redundant(
-            p, exc, lambda q: _native.fit_feols(q, fml, lean=lean), "sp.feols"
+        refit = _omit_or_delegate(
+            p,
+            exc,
+            lambda q: _native.fit_feols(q, fml, lean=lean),
+            "sp.feols",
+            delegate=_pyfixest_installed() and p.hac is None,
         )
+        if refit is None:
+            return None
+        p, out = refit
     v = _native_vcov(p)
     _note_cluster_sizes(out, p.data, v)
     _note_weights(out, p.data, v, weights)
@@ -631,7 +761,16 @@ def _native_feols_multi(
         except Exception as exc:
             if strict or not _native.refused(exc) or not _pyfixest_installed():
                 raise
-            return None
+            refit = _omit_or_delegate(
+                p,
+                exc,
+                lambda q, f=f: _native.fit_feols(q, f, lean=lean),
+                "sp.feols",
+                delegate=True,
+            )
+            if refit is None:
+                return None
+            out.append(refit[1])
     return out
 
 
@@ -677,14 +816,16 @@ def _native_fepois(
     except Exception as exc:
         if strict or not _native.refused(exc):
             raise
-        if _pyfixest_installed():
-            return None
-        p, out = _fit_without_redundant(
+        refit = _omit_or_delegate(
             p,
             exc,
             lambda q: _native.fit_fepois(q, fml, tol=iwls_tol, maxiter=iwls_maxiter),
             "sp.fepois",
+            delegate=_pyfixest_installed(),
         )
+        if refit is None:
+            return None
+        p, out = refit
     _note_multiway_adjustment(
         out,
         _native_vcov(p),
@@ -771,11 +912,17 @@ def _native_feglm(
     except Exception as exc:
         if strict or not _native.refused(exc):
             raise
-        if not (negbin or bias_correction) and _pyfixest_installed():
+        refit = _omit_or_delegate(
+            p,
+            exc,
+            fit,
+            "sp.feglm",
+            # pyfixest has neither of the two
+            delegate=not (negbin or bias_correction) and _pyfixest_installed(),
+        )
+        if refit is None:
             return None
-        # Nothing to delegate to: leave the redundant columns out here, as
-        # sp.feols and sp.fepois do without pyfixest.
-        p, out = _fit_without_redundant(p, exc, fit, "sp.feglm")
+        p, out = refit
     _note_multiway_adjustment(
         out,
         _native_vcov(p),
@@ -2269,12 +2416,16 @@ def feols(
 
         .. versionchanged:: 1.40.0
             The default was ``"none"`` (singletons kept) before 1.40.
-    collin_tol : float, default 1e-6
+    collin_tol : float, default 1e-10
         A regressor is dropped as collinear when less than this is left of
         its sum of squares after the regressors before it (``collin.tol`` of
-        R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value
-        other than the default sends the call there, and
-        ``backend='native'`` refuses it.
+        R ``fixest``, with the same default). Exact linear combinations are
+        dropped whatever their units, also where rounding error keeps them
+        above the tolerance. A value other than the default sends the call
+        to pyfixest, and ``backend='native'`` refuses it.
+
+        .. versionchanged:: 1.64.0
+            The default was 1e-6.
     lean : bool, default False
         If True, drop large intermediate arrays to save memory.
     cluster : str, optional
@@ -2299,8 +2450,9 @@ def feols(
         ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` /
         ``{'CRV1': 'a + b'}``; no ``ssc=`` or extra pyfixest keyword.
         Multiple estimation (``y1 + y2 ~``, ``sw()``, ``csw()``, ...) is
-        native when every model is. Other calls go through pyfixest (also
-        when regressors are absorbed or collinear, which fixest drops).
+        native when every model is. Absorbed regressors and exact linear
+        combinations are omitted with a note (``model_info['omitted']``).
+        Other calls go through pyfixest, nearly collinear ones included.
         ``model_info['backend']`` says which ran. The native IV first-stage
         F is fixest's ``ivwald1``. The native fit follows fixest's
         conventions: same coefficients, SEs within the
@@ -2675,7 +2827,11 @@ def feols(
     _prefer_compiled_demeaner(pf.feols, pf_kwargs)
     try:
         with _written_fe_order(), _first_stage_demeaner(fml, pf_kwargs):
-            fit = pf.feols(**pf_kwargs)
+            fit = _pyfixest_independent(
+                lambda tol: pf.feols(**{**pf_kwargs, "collin_tol": tol}),
+                collin_tol,
+                "sp.feols",
+            )
     except AssertionError as exc:
         raise backend_rejection(exc, pf_kwargs.get("vcov"), entry="sp.feols") from exc
     except _formula_syntax_errors() as exc:
@@ -3001,12 +3157,16 @@ def fepois(
 
         .. versionchanged:: 1.40.0
             The default was ``"none"`` (singletons kept) before 1.40.
-    collin_tol : float, default 1e-6
+    collin_tol : float, default 1e-10
         A regressor is dropped as collinear when less than this is left of
         its weighted sum of squares after the regressors before it
-        (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule
-        is pyfixest's: a value other than the default sends the call there,
-        and ``backend='native'`` refuses it.
+        (``collin.tol`` of R ``fixest``, with the same default). Exact linear
+        combinations are dropped whatever their units. A value other than
+        the default sends the call to pyfixest, and ``backend='native'``
+        refuses it.
+
+        .. versionchanged:: 1.64.0
+            The default was 1e-6.
     iwls_tol : float, default 1e-8
         IWLS convergence tolerance, on the relative change of the deviance.
         The pyfixest engine is asked for a tolerance ``1e-4`` times smaller,
@@ -3214,7 +3374,13 @@ def fepois(
     try:
         _prefer_compiled_demeaner(pf.fepois, pf_kwargs)
         with _written_fe_order():
-            fit = _fit_glm_to_the_end(pf.fepois, pf_kwargs)
+            fit = _pyfixest_independent(
+                lambda tol: _fit_glm_to_the_end(
+                    pf.fepois, {**pf_kwargs, "collin_tol": tol}
+                ),
+                collin_tol,
+                "sp.fepois",
+            )
     except AssertionError as exc:
         raise backend_rejection(exc, pf_kwargs.get("vcov"), entry="sp.fepois") from exc
     except _formula_syntax_errors() as exc:
@@ -3432,7 +3598,7 @@ def feglm(
             conley_cutoff=conley_cutoff,
             ssc=None,
             fixef_rm="none",
-            collin_tol=1e-6,
+            collin_tol=_COLLIN_TOL,
             extra=kwargs,
         )
 
@@ -3449,7 +3615,7 @@ def feglm(
             seed=seed,
             ssc=None,
             fixef_rm="none",
-            collin_tol=1e-6,
+            collin_tol=_COLLIN_TOL,
             extra=kwargs,
         )
 
@@ -3465,7 +3631,7 @@ def feglm(
             is_pois=False,
             ssc=None,
             fixef_rm="none",
-            collin_tol=1e-6,
+            collin_tol=_COLLIN_TOL,
             extra=kwargs,
         )
 
