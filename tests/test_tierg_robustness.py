@@ -27,6 +27,7 @@ import pytest
 import statspai as sp
 from statspai.exceptions import (
     ConvergenceWarning,
+    DataInsufficient,
     MethodIncompatibility,
     NumericalInstability,
 )
@@ -114,12 +115,14 @@ def test_ols_default_omits_the_later_collinear_regressor(cols, formula, omitted)
     assert np.all(np.isfinite(r.std_errors))
 
 
-def test_logit_perfect_separation_warns():
-    """Perfectly separable data -> ConvergenceWarning (MLE does not exist)."""
+def test_logit_perfect_separation_is_loud():
+    """Perfectly separable data -> error, or a ConvergenceWarning on request."""
     x = np.array([-3.0, -2.0, -1.0, 1.0, 2.0, 3.0])
     df = pd.DataFrame({"y": (x > 0).astype(int), "x": x})
-    with pytest.warns(ConvergenceWarning, match="separation"):
+    with pytest.raises(DataInsufficient, match="separates"):
         sp.logit("y ~ x", data=df)
+    with pytest.warns(ConvergenceWarning, match="separation"):
+        sp.logit("y ~ x", data=df, perfect_prediction="keep")
 
 
 # ===========================================================================

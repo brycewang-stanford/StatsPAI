@@ -327,7 +327,7 @@ def test_weak_prior_keeps_separated_data_finite():
     x = rng.normal(size=60)
     d = pd.DataFrame({"x": x, "y": (x > 0).astype(int)})
     with pytest.warns(ConvergenceWarning, match="Complete separation"):
-        mle = sp.logit("y ~ x", d)
+        mle = sp.logit("y ~ x", d, perfect_prediction="keep")
     assert mle.params["x"] > 100
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -537,8 +537,8 @@ def test_separation_is_announced_by_every_binary_fitter():
     x = rng.normal(size=60)
     d = pd.DataFrame({"x": x, "y": (x > 0).astype(int)})
     for fitter in (
-        lambda: sp.logit("y ~ x", d),
-        lambda: sp.probit("y ~ x", d),
+        lambda: sp.logit("y ~ x", d, perfect_prediction="keep"),
+        lambda: sp.probit("y ~ x", d, perfect_prediction="keep"),
         lambda: sp.glm("y ~ x", d, family="binomial"),
     ):
         with pytest.warns(ConvergenceWarning, match="Complete separation"):

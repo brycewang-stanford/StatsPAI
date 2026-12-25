@@ -237,14 +237,20 @@ def _probit_fit(
     cols = [f"x{j}" for j in range(1, X.shape[1])]
     frame = pd.DataFrame(X[:, 1:], columns=cols)
     frame["_d"] = d
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = _probit(data=frame, y="_d", x=cols, tol=1e-12)
+    perfect = DataInsufficient(
+        "the probit demand predicts some choices perfectly",
+        recovery_hint="Use demand='linear', or check the price groups.",
+    )
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fit = _probit(data=frame, y="_d", x=cols, tol=1e-12)
+    except DataInsufficient as exc:
+        if exc.diagnostics.get("separation") == "complete":
+            raise perfect from exc
+        raise
     if fit.model_info.get("n_perfect_prediction_dropped"):
-        raise DataInsufficient(
-            "the probit demand predicts some choices perfectly",
-            recovery_hint="Use demand='linear', or check the price groups.",
-        )
+        raise perfect
     b = fit.params.reindex(["Intercept"] + cols).to_numpy(dtype=float)
     if np.isnan(b).any():
         raise NumericalInstability(

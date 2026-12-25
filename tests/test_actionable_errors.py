@@ -421,7 +421,8 @@ class TestGLMDiagnostics:
     def test_logit_separation_is_flagged(self):
         rng = np.random.default_rng(0)
         x = rng.normal(size=300)
-        r = sp.logit("y ~ x", data=pd.DataFrame({"y": (x > 0.3).astype(int), "x": x}))
+        d = pd.DataFrame({"y": (x > 0.3).astype(int), "x": x})
+        r = sp.logit("y ~ x", data=d, perfect_prediction="keep")
         viols = [v for v in r.violations() if v.get("test") == "separation"]
         assert viols and viols[0]["severity"] == "error"
 

@@ -145,15 +145,21 @@ def _fit_sample(
 
     def fit(x: List[str]) -> Any:
         if model == "probit":
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                res = _probit(data=d, y="_L", x=x, cluster=cluster)
+            perfect = DataInsufficient(
+                "the probit predicts some losses perfectly in this sample",
+                recovery_hint="Merge sparse focal or covariate cells, or "
+                "use model='linear' (the paper's linear specification).",
+            )
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    res = _probit(data=d, y="_L", x=x, cluster=cluster)
+            except DataInsufficient as exc:
+                if exc.diagnostics.get("separation") == "complete":
+                    raise perfect from exc
+                raise
             if res.model_info.get("n_perfect_prediction_dropped"):
-                raise DataInsufficient(
-                    "the probit predicts some losses perfectly in this sample",
-                    recovery_hint="Merge sparse focal or covariate cells, or "
-                    "use model='linear' (the paper's linear specification).",
-                )
+                raise perfect
             return res
         rhs = " + ".join(x) if x else "1"
         with warnings.catch_warnings():

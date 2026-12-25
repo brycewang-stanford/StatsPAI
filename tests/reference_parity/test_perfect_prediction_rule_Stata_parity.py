@@ -99,17 +99,12 @@ def test_sample_and_estimates_match_stata(model):
 
 @pytest.mark.parametrize("model", MODELS)
 def test_designs_stata_refuses(model):
-    """r(2000): one regressor separates the outcomes completely. A dummy is
-    refused here too; a continuous regressor is fitted and flagged."""
+    """r(2000): one regressor separates the outcomes completely."""
     refused = REF[(REF["model"] == model) & (REF["rc"] == "2000")]
     assert len(refused) >= 2
     for row in refused.itertuples():
-        try:
-            _, fit, _ = _fit(int(row.id), model)
-        except sp.exceptions.DataInsufficient:
-            continue
-        assert fit.model_info["separation"] == "complete"
-        assert not fit.model_info["converged"]
+        with pytest.raises(sp.exceptions.DataInsufficient):
+            _fit(int(row.id), model)
 
 
 def test_zero_side_of_a_dummy():

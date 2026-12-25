@@ -962,6 +962,23 @@ def _fit_binary(
                 else data[weights].to_numpy(dtype=float)[row_pos] > 0
             ),
         )
+        if pp.separated is not None:
+            # Stata r(2000)
+            culprit, sentence = pp.separated
+            before = f" (after: {'; '.join(pp.notes)})" if pp.notes else ""
+            raise DataInsufficient(
+                f"{link}: {sentence}{before}. The regressor {culprit!r} "
+                f"separates the zeros and the ones of {dep_var!r} completely, "
+                "so the maximum-likelihood estimates do not exist.",
+                recovery_hint=(
+                    f"Leave {culprit!r} out, or check whether it is a "
+                    "consequence of the outcome. perfect_prediction='keep' "
+                    "fits the model anyway and flags it (R's glm, Stata's "
+                    "asis); sp.bayes_regress(model='logit', "
+                    "prior='weakly_informative') gives finite estimates."
+                ),
+                diagnostics={"separation": "complete", "regressor": culprit},
+            )
         if pp.rules:
             pp_dropped, pp_rules = pp.omitted, tuple(pp.rules)
             n_pp = int((~pp.keep).sum())
@@ -1771,8 +1788,12 @@ def logit(
         the reference level included, and the check is repeated until none
         is left. The omitted names and row count are in ``model_info``, and
         ``predict`` returns ``NaN`` for such rows.
+        A regressor that separates the outcomes completely, so that no value
+        of it holds both, raises ``DataInsufficient``, as Stata's r(2000)
+        does.
         ``'keep'`` leaves the regressor in with a large coefficient, as R's
-        ``glm`` and Stata's ``asis`` do.
+        ``glm`` and Stata's ``asis`` do; a complete separation is then
+        flagged in ``model_info['separation']`` with a warning.
 
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
@@ -1948,8 +1969,12 @@ def probit(
         the reference level included, and the check is repeated until none
         is left. The omitted names and row count are in ``model_info``, and
         ``predict`` returns ``NaN`` for such rows.
+        A regressor that separates the outcomes completely, so that no value
+        of it holds both, raises ``DataInsufficient``, as Stata's r(2000)
+        does.
         ``'keep'`` leaves the regressor in with a large coefficient, as R's
-        ``glm`` and Stata's ``asis`` do.
+        ``glm`` and Stata's ``asis`` do; a complete separation is then
+        flagged in ``model_info['separation']`` with a warning.
 
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
@@ -2129,8 +2154,12 @@ def cloglog(
         the reference level included, and the check is repeated until none
         is left. The omitted names and row count are in ``model_info``, and
         ``predict`` warns that its value for such rows ignores the regressor.
+        A regressor that separates the outcomes completely, so that no value
+        of it holds both, raises ``DataInsufficient``, as Stata's r(2000)
+        does.
         ``'keep'`` leaves the regressor in with a large coefficient, as R's
-        ``glm`` and Stata's ``asis`` do.
+        ``glm`` and Stata's ``asis`` do; a complete separation is then
+        flagged in ``model_info['separation']`` with a warning.
 
     information : {'observed', 'expected'}, default 'observed'
         Information matrix the model-based and sandwich variances invert.

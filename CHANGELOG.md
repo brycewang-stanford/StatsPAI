@@ -20,6 +20,19 @@ All notable changes to StatsPAI will be documented in this file.
   variance. Nothing changes when the matrix is positive semi-definite. Both
   functions now warn when they adjust it.
 
+### ⚠️ Complete separation raises in `sp.logit`, `sp.probit`, `sp.cloglog`
+
+- When one regressor separates the zeros and the ones completely, so that the
+  maximum-likelihood estimates do not exist, the three functions raise
+  `DataInsufficient`, as Stata does with r(2000): "outcome = x > 20.1 predicts
+  data perfectly". They returned meaningless coefficients with a warning and
+  `converged=False` before. An indicator was refused already, with a less
+  specific message. `perfect_prediction="keep"` fits the model and flags it, as
+  R `glm` and Stata's `asis`. Regressors that separate the outcomes only
+  together are fitted and flagged as before, which is also where Stata stops
+  short of an error. The same 36 designs are refused and accepted as in
+  Stata 18.
+
 ### ⚠️ Correctness fixes
 
 - `sp.xtevent(absorb=)` failed with a `KeyError` on every call: the extra

@@ -85,7 +85,9 @@ class TestSeparationFlag:
     def test_complete_separation_is_not_convergence(self, fn):
         # hi = 1 exactly when a < ~500.7: a threshold on a splits the
         # outcomes, so the MLE does not exist (Stata probit: r(2000))
-        r = _quiet(fn, "hi ~ a", data=self._separated())
+        with pytest.raises(sp.exceptions.DataInsufficient, match="separates"):
+            fn("hi ~ a", data=self._separated())
+        r = _quiet(fn, "hi ~ a", data=self._separated(), perfect_prediction="keep")
         assert r.model_info["separation"] == "complete"
         assert r.model_info["converged"] is False
 

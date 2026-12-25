@@ -508,7 +508,11 @@ def test_logit_flags_separation():
     y_clean = (rng.uniform(size=n) < 1 / (1 + np.exp(-xn))).astype(int)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        sep = sp.logit("y ~ x", data=pd.DataFrame({"y": y_sep, "x": xs}))
+        sep = sp.logit(
+            "y ~ x",
+            data=pd.DataFrame({"y": y_sep, "x": xs}),
+            perfect_prediction="keep",
+        )
         clean = sp.logit("y ~ x", data=pd.DataFrame({"y": y_clean, "x": xn}))
     assert "separation" in {v["test"] for v in sep.violations()}
     assert "separation" not in {v["test"] for v in clean.violations()}

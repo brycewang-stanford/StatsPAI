@@ -1,0 +1,37 @@
+model;spec;asis;weight;rc;sentence;N;ll
+logit;y x;0;0;2000;outcome = x > 20.148 predicts data perfectly;.;.
+logit;y z x;0;0;2000;outcome = x > 20.148 predicts data perfectly;.;.
+logit;yr x z;0;0;2000;outcome = x <= 20.148 predicts data perfectly;.;.
+logit;y d z;0;0;2000;outcome = d > 0 predicts data perfectly;.;.
+logit;y3 three z;0;0;2000;outcome = three > 2 predicts data perfectly;.;.
+logit;y3 i.three z;0;0;2000;outcome = three <= 0 predicts data perfectly;.;.
+logit;y c.x#c.x z;0;0;2000;outcome = x#x > 405.9419 predicts data perfectly;.;.
+logit;y xq z;0;0;0;;4;-1.98286969987524
+logit;yl u v;0;0;0;;40;0
+logit;yw x z;0;0;0;;40;-9.40099756347989
+logit;yw x z;0;1;2000;outcome = x > 20.148 predicts data perfectly;.;.
+logit;y x z;1;0;0;;40;0
+probit;y x;0;0;2000;outcome = x > 20.148 predicts data perfectly;.;.
+probit;y z x;0;0;2000;outcome = x > 20.148 predicts data perfectly;.;.
+probit;yr x z;0;0;2000;outcome = x <= 20.148 predicts data perfectly;.;.
+probit;y d z;0;0;2000;outcome = d > 0 predicts data perfectly;.;.
+probit;y3 three z;0;0;2000;outcome = three > 2 predicts data perfectly;.;.
+probit;y3 i.three z;0;0;2000;outcome = three <= 0 predicts data perfectly;.;.
+probit;y c.x#c.x z;0;0;2000;outcome = x#x > 405.9419 predicts data perfectly;.;.
+probit;y xq z;0;0;0;;4;-1.97133247159109
+probit;yl u v;0;0;0;;40;0
+probit;yw x z;0;0;0;;40;-9.99181953422275
+probit;yw x z;0;1;2000;outcome = x > 20.148 predicts data perfectly;.;.
+probit;y x z;1;0;0;;40;0
+cloglog;y x;0;0;2000;outcome = x > 20.148 predicts data perfectly;.;.
+cloglog;y z x;0;0;2000;outcome = x > 20.148 predicts data perfectly;.;.
+cloglog;yr x z;0;0;2000;outcome = x <= 20.148 predicts data perfectly;.;.
+cloglog;y d z;0;0;2000;outcome = d > 0 predicts data perfectly;.;.
+cloglog;y3 three z;0;0;2000;outcome = three > 2 predicts data perfectly;.;.
+cloglog;y3 i.three z;0;0;2000;outcome = three <= 0 predicts data perfectly;.;.
+cloglog;y c.x#c.x z;0;0;2000;outcome = x#x > 405.9419 predicts data perfectly;.;.
+cloglog;y xq z;0;0;0;;4;-1.94975780359506
+cloglog;yl u v;0;0;1400;;.;.
+cloglog;yw x z;0;0;0;;40;-11.9497805541215
+cloglog;yw x z;0;1;2000;outcome = x > 20.148 predicts data perfectly;.;.
+cloglog;y x z;1;0;1400;;.;.

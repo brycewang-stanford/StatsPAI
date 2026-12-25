@@ -946,7 +946,11 @@ def test_deterministic_poisson_mean_recovers_coefficients(name: str) -> None:
 @pytest.mark.parametrize("name", ["logit", "probit", "feglm"])
 def test_complete_separation_is_announced(name: str) -> None:
     df = _exact_cross_section()
-    kw = {"family": "logit"} if name == "feglm" else {}
+    kw = {"family": "logit"} if name == "feglm" else {"perfect_prediction": "keep"}
+    if name != "feglm":
+        # one regressor separates the outcomes: refused, as Stata's r(2000)
+        with pytest.raises(sp.exceptions.DataInsufficient, match="separates"):
+            getattr(sp, name)("yb ~ x1 + x2", df)
     with pytest.warns(sp.ConvergenceWarning, match="separation"):
         getattr(sp, name)("yb ~ x1 + x2", df, **kw)
 

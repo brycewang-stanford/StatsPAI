@@ -5,6 +5,12 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.63.0 → next release: ⚠️ complete separation in binary models (2026-12-26)
+
+| Call | What changes | For the old behaviour |
+| --- | --- | --- |
+| `sp.logit`, `sp.probit`, `sp.cloglog` when one regressor separates the zeros and the ones completely | `DataInsufficient` instead of a warning and `converged=False` | `perfect_prediction="keep"` |
+
 ## 1.63.0 → next release: ⚠️ `collin_tol` of `sp.feols` and `sp.fepois` (2026-12-26)
 
 | Call | What changes | For the old numbers |

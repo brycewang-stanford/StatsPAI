@@ -8,6 +8,12 @@ the regressor is omitted and the other rows leave the sample. For an
 indicator this is the familiar ``"d != 0 predicts failure perfectly"`` and
 its mirror image ``"d != 1 predicts success perfectly"``.
 
+When not even one value holds both outcomes, the regressor separates them
+completely, nothing is left to estimate and Stata stops with r(2000)
+("outcome = x > 3 predicts data perfectly"). So does the caller here. Two
+regressors that separate the outcomes only together are not looked at, in
+Stata as here: that is found after the fit (``_warn_if_separated``).
+
 Three details follow Stata 18 (161 + 200 small designs, see
 ``tests/reference_parity/test_perfect_prediction_rule_Stata_parity.py``):
 
@@ -58,12 +64,17 @@ class Rule:
 
 @dataclass
 class PerfectPrediction:
-    """What the rule did: the rows that stay, the columns that go."""
+    """What the rule did: the rows that stay, the columns that go.
+
+    ``separated`` is ``(regressor, sentence)`` when one regressor separates
+    the outcomes completely; the scan stops there.
+    """
 
     keep: np.ndarray
     omitted: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
     rules: List[Rule] = field(default_factory=list)
+    separated: Optional[Tuple[str, str]] = None
 
 
 class _Columns:
@@ -262,6 +273,13 @@ def perfect_prediction(
                     continue
                 keep, how = found
                 rule, columns = group.describe(c, keep)
+                if how.startswith("="):
+                    result.separated = (
+                        rule.label,
+                        f"outcome = {rule.label} {how[1:]} {keep:g} predicts "
+                        "data perfectly",
+                    )
+                    return result
                 gone = active & (value != keep)
                 active &= ~gone
                 result.keep &= value == keep
@@ -291,9 +309,9 @@ def _flagged(group: Any, y: np.ndarray, active: np.ndarray) -> np.ndarray:
 def _split(x: np.ndarray, y: np.ndarray) -> Optional[Tuple[float, str]]:
     """``(k, how)`` when ``x`` separates the outcomes except at ``k``.
 
-    A regressor of two values that separates them everywhere keeps its
-    smaller value, on which the outcome does not vary: the caller refuses,
-    as Stata does. One of more values is left to the separation check.
+    ``how`` is the side of ``k`` on which the outcome is 1. When no value
+    holds both outcomes, ``k`` is the largest value of the lower group and
+    ``how`` starts with ``=``: the separation is complete.
     """
     x0, x1 = x[y == 0], x[y == 1]
     if not len(x0) or not len(x1) or x.min() == x.max():
@@ -302,8 +320,10 @@ def _split(x: np.ndarray, y: np.ndarray) -> Optional[Tuple[float, str]]:
         return float(x0.max()), ">"
     if x1.max() == x0.min():
         return float(x1.max()), "<"
-    if x0.min() == x0.max() and x1.min() == x1.max():
-        return float(x.min()), "="
+    if x0.max() < x1.min():
+        return float(x0.max()), "=>"
+    if x1.max() < x0.min():
+        return float(x1.max()), "=<="
     return None
 
 
