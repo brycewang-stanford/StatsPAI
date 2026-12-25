@@ -28,7 +28,6 @@ Distributions Using Recentered Influence Function Regressions."
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 
@@ -43,6 +42,7 @@ from ._common import (
     logit_fit,
     logit_predict,
     prepare_frame,
+    rescale_share_weights,
 )
 from ._common import statistic_value as _statistic_value
 from ._common import wls
@@ -268,9 +268,10 @@ def ffl_decompose(
         Quantile RIF convention (``stat='quantile'`` / ``'iqr'``).
         The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as
         :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` /
-        ``rifreg``. Stata's bandwidth is undefined for weights that sum to
-        one or less, so such weights (shares) are rescaled to average one,
-        with a warning.
+        ``rifreg``. Except for ``'statspai'`` these rules read the sum of
+        the weights as a number of observations, so weights that sum to one
+        or less in a group (shares) are rescaled to average one, with a
+        warning.
 
         .. versionchanged:: 1.64.0
            The default was ``'statspai'``.
@@ -311,20 +312,8 @@ def ffl_decompose(
     if len(y_a) < 10 or len(y_b) < 10:
         raise ValueError("Need at least 10 obs per group.")
 
-    if (
-        quantile_convention == "rifhdreg"
-        and stat in ("quantile", "iqr")
-        and 0 < min(w_a.sum(), w_b.sum()) <= 1.0
-    ):
-        # Weights given as shares: the bandwidth divides by sum(w) - 1.
-        warnings.warn(
-            "ffl_decompose: the weights of a group sum to one or less, for "
-            "which Stata's bandwidth is undefined; they were rescaled to "
-            "average one.",
-            UserWarning,
-            stacklevel=2,
-        )
-        w = w * (len(w) / w.sum())
+    if quantile_convention != "statspai" and stat in ("quantile", "iqr"):
+        w = rescale_share_weights(w, (mask_a, mask_b), "ffl_decompose")
         w_a, w_b = w[mask_a], w[mask_b]
 
     # Step 1: DFL propensity reweighting

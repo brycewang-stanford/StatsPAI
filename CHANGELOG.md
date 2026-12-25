@@ -9,8 +9,20 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.rif_decomposition` and `sp.ffl_decompose` use the quantile rule of Stata
   `rifhdreg` (`quantile_convention="rifhdreg"`; it was `"statspai"`), as
   `sp.rifreg` does since 1.63.0. Only `"quantile"` and `"iqr"` are affected.
-  `sp.ffl_decompose` rescales weights that sum to one or less in a group to
-  average one, with a warning, because Stata's bandwidth is undefined for them.
+
+### ⚠️ Correctness fixes
+
+- `sp.ffl_decompose` (except `quantile_convention="statspai"`) and
+  `sp.dfl_decompose(stat_convention="hmisc")` gave wrong numbers when the
+  weights were shares that sum to one: an extrapolated quantile, a negative
+  variance, a NaN standard deviation. These rules read the sum of the weights
+  as a number of observations, and R `ddecompose` fails in the same way. Such
+  weights are now rescaled to average one, with a warning.
+- The weighted quantile behind `quantile_convention="rifreg"` and
+  `stat_convention="hmisc"` could miss an observation by a rounding error, and
+  the observation at the quantile was then counted on the wrong side. With
+  weights, a term could be off by about 0.001. Both functions are now compared
+  with `ddecompose` with weights, at three scales of the weights.
 
 ## [1.63.0] — 2026-12-25
 

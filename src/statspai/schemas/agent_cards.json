@@ -225224,7 +225224,7 @@
           },
           "stat_convention": {
             "default": "statspai",
-            "description": "Weighted variance / quantile definition for the reweighted counterfactual (see ``_common.statistic_value``). ``'hmisc'`` reproduces ``ddecompose::dfl_decompose``, which uses ``Hmisc::wtd.var`` and ``Hmisc::wtd.quantile``; the reweighting itself is identical under both. ``stat='gini'`` is the exact plug-in Gini either way; ``ddecompose`` integrates the Lorenz curve numerically and differs from it in the fourth significant digit.",
+            "description": "Weighted variance / quantile definition for the reweighted counterfactual (see ``_common.statistic_value``). ``'hmisc'`` reproduces ``ddecompose::dfl_decompose``, which uses ``Hmisc::wtd.var`` and ``Hmisc::wtd.quantile``; the reweighting itself is identical under both. ``stat='gini'`` is the exact plug-in Gini either way; ``ddecompose`` integrates the Lorenz curve numerically and differs from it in the fourth significant digit. ``Hmisc`` reads the sum of the weights as a number of observations, so weights that sum to one or less in a group (shares) are rescaled to average one, with a warning.",
             "enum": [
               "statspai",
               "hmisc"
@@ -225272,7 +225272,8 @@
     "typical_n_min": 500,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs ddecompose::dfl_decompose [R version 4.5.2 (2025-10-31), ddecompose 1.0.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 31_dfl -- tests/r_parity/31_dfl.py",
-      "tests/reference_parity/test_decomp_R_parity.py"
+      "tests/reference_parity/test_decomp_R_parity.py",
+      "tests/reference_parity/test_decomp_weighted_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -225994,9 +225995,10 @@
       "source": "reference_parity_frozen",
       "status": "bit-exact",
       "tests": [
-        "tests/reference_parity/test_decomp_R_parity.py"
+        "tests/reference_parity/test_decomp_R_parity.py",
+        "tests/reference_parity/test_decomp_weighted_parity.py"
       ],
-      "tolerance": "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule)."
+      "tolerance": "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule). With weights, at three scales of the weights: 1e-9 absolute."
     },
     "example": "r = sp.ffl_decompose(df, y='log_wage', group='female',\n x=['education', 'experience', 'tenure'],\n stat='quantile', tau=0.5)",
     "failure_modes": [
@@ -226092,7 +226094,7 @@
           },
           "quantile_convention": {
             "default": "rifhdreg",
-            "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` / ``rifreg``. Stata's bandwidth is undefined for weights that sum to one or less, so such weights (shares) are rescaled to average one, with a warning. .. versionchanged:: 1.64.0 The default was ``'statspai'``.",
+            "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` / ``rifreg``. Except for ``'statspai'`` these rules read the sum of the weights as a number of observations, so weights that sum to one or less in a group (shares) are rescaled to average one, with a warning. .. versionchanged:: 1.64.0 The default was ``'statspai'``.",
             "enum": [
               "statspai",
               "dineq",
@@ -226160,7 +226162,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs R ddecompose::ob_decompose(reweighting = TRUE) [ddecompose 1.0.0, dineq 0.1.0, rifreg 1.1.0]; tolerance Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule). -- tests/reference_parity/test_decomp_R_parity.py",
+      "Cross-language parity (bit-exact) vs R ddecompose::ob_decompose(reweighting = TRUE) [ddecompose 1.0.0, dineq 0.1.0, rifreg 1.1.0]; tolerance Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule). With weights, at three scales of the weights: 1e-9 absolute. -- tests/reference_parity/test_decomp_R_parity.py",
       "tests/reference_parity/test_decomposition_family_parity.py",
       "tests/reference_parity/test_side_s1_decomp_parity.py"
     ],

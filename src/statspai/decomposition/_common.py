@@ -479,7 +479,10 @@ def weighted_quantile_hmisc(
     idx = np.clip(idx, 0, len(uniq) - 1)
     vals = uniq[idx]
     k = len(q_arr)
-    out = (1.0 - frac) * vals[:k] + frac * vals[k:]
+    # Written so that two equal order statistics give exactly that value: the
+    # RIF indicator compares observations with this quantile, and a rounding
+    # error of 1e-16 would move the observation at the quantile across it.
+    out = vals[:k] + frac * (vals[k:] - vals[:k])
     if np.isscalar(q):
         return float(out[0])
     return cast(np.ndarray, out)
@@ -999,6 +1002,32 @@ def prepare_frame(
                 diagnostics={"n_weights": len(w_out), "n_rows": len(df)},
             )
     return df, w_out
+
+
+def rescale_share_weights(
+    w: np.ndarray, groups: Sequence[np.ndarray], function: str
+) -> np.ndarray:
+    """Weights averaging one when those of a group sum to one or less.
+
+    ``Hmisc::wtd.quantile``, ``Hmisc::wtd.var`` and Stata's ``rifhdreg`` read
+    ``sum(w)`` as a number of observations and use ``sum(w) - 1``. Weights
+    given as shares then mean "at most one observation": the reference
+    programs return a missing value, a negative variance or an extrapolated
+    quantile. Only the scale is at fault, so it is repaired, with a warning.
+    Other weights are returned untouched, because the scale is part of what
+    these programs compute.
+    """
+    smallest = min(float(w[m].sum()) for m in groups)
+    if not 0.0 < smallest <= 1.0 + 1e-9:
+        return w
+    warnings.warn(
+        f"{function}: the weights of a group sum to one or less, but this "
+        "convention reads their sum as a number of observations; they were "
+        "rescaled to average one.",
+        UserWarning,
+        stacklevel=3,
+    )
+    return cast(np.ndarray, w * (len(w) / w.sum()))
 
 
 def averaged_inverse_cdf(sample: np.ndarray, taus: np.ndarray) -> np.ndarray:

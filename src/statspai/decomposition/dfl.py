@@ -32,6 +32,7 @@ from ._common import (
     logit_fit,
     logit_predict,
     prepare_frame,
+    rescale_share_weights,
 )
 from ._common import statistic_value as _statistic_value
 from ._results import DecompResultMixin
@@ -272,6 +273,9 @@ def dfl_decompose(
         itself is identical under both. ``stat='gini'`` is the exact
         plug-in Gini either way; ``ddecompose`` integrates the Lorenz curve
         numerically and differs from it in the fourth significant digit.
+        ``Hmisc`` reads the sum of the weights as a number of observations,
+        so weights that sum to one or less in a group (shares) are rescaled
+        to average one, with a warning.
 
     Returns
     -------
@@ -312,6 +316,13 @@ def dfl_decompose(
 
     if len(y_a) < 5 or len(y_b) < 5:
         raise ValueError("Need at least 5 obs per group.")
+
+    if stat_convention == "hmisc" and (
+        quantile_grid is not None
+        or stat in ("quantile", "iqr", "variance", "std", "log_var")
+    ):
+        w = rescale_share_weights(w, (mask_a, mask_b), "dfl_decompose")
+        w_a, w_b = w[mask_a], w[mask_b]
 
     gap, comp, struct, s_a, s_b, s_cf, w_cf, beta_ps = _dfl_core(
         y_a,

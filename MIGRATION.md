@@ -11,7 +11,8 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.rif_decomposition` with `statistic="quantile"` or `"iqr"` | every term: the quantile, bandwidth and tie rule of Stata `rifhdreg` | `quantile_convention="statspai"` |
 | `sp.ffl_decompose` with `stat="quantile"` or `"iqr"` | the same. `gap` is the difference of the RIF means, which for a quantile is close to but not equal to `stat_a - stat_b` | `quantile_convention="statspai"` |
-| the latter with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning | `quantile_convention="statspai"` |
+| `sp.ffl_decompose`, and `sp.dfl_decompose(stat_convention="hmisc")`, with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning. The old numbers were wrong | none |
+| `sp.ffl_decompose(quantile_convention="rifreg")` or `"dineq"` with weights | the observation at the quantile is counted on the right side; terms can move by about 0.001 | none |
 
 ## 1.62.0 → 1.63.0: ⚠️ four defaults now follow Stata and R (2026-12-25)
 

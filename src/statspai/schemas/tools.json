@@ -13824,7 +13824,7 @@
         },
         "stat_convention": {
           "default": "statspai",
-          "description": "Weighted variance / quantile definition for the reweighted counterfactual (see ``_common.statistic_value``). ``'hmisc'`` reproduces ``ddecompose::dfl_decompose``, which uses ``Hmisc::wtd.var`` and ``Hmisc::wtd.quantile``; the reweighting itself is identical under both. ``stat='gini'`` is the exact plug-in Gini either way; ``ddecompose`` integrates the Lorenz curve numerically and differs from it in the fourth significant digit.",
+          "description": "Weighted variance / quantile definition for the reweighted counterfactual (see ``_common.statistic_value``). ``'hmisc'`` reproduces ``ddecompose::dfl_decompose``, which uses ``Hmisc::wtd.var`` and ``Hmisc::wtd.quantile``; the reweighting itself is identical under both. ``stat='gini'`` is the exact plug-in Gini either way; ``ddecompose`` integrates the Lorenz curve numerically and differs from it in the fourth significant digit. ``Hmisc`` reads the sum of the weights as a number of observations, so weights that sum to one or less in a group (shares) are rescaled to average one, with a warning.",
           "enum": [
             "statspai",
             "hmisc"
@@ -21297,7 +21297,7 @@
         },
         "quantile_convention": {
           "default": "rifhdreg",
-          "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` / ``rifreg``. Stata's bandwidth is undefined for weights that sum to one or less, so such weights (shares) are rescaled to average one, with a warning. .. versionchanged:: 1.64.0 The default was ``'statspai'``.",
+          "description": "Quantile RIF convention (``stat='quantile'`` / ``'iqr'``). The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` / ``rifreg``. Except for ``'statspai'`` these rules read the sum of the weights as a number of observations, so weights that sum to one or less in a group (shares) are rescaled to average one, with a warning. .. versionchanged:: 1.64.0 The default was ``'statspai'``.",
           "enum": [
             "statspai",
             "dineq",
