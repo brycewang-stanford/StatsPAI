@@ -150,6 +150,8 @@
 
 ## 孟德尔随机化：`sp.mr_clust` 与 `sp.mr_lap(method="mrlap")`（2026-12-22）
 
+`sp.mr_mode` 的众数在 R `density()` 的**分箱**密度上找（`core/_binned_kde.py`），不要改回精确核求和：两个相邻网格点几乎一样高时，精确求和会选到另一个点。
+
 ### `sp.mr_clust`（对 R mrclust 0.1.0，GPL-3，黑盒）
 
 - 默认模型是论文和 mrclust 的完整模型：零点的 null 成分、K 个实质聚类、一个 junk 成分（4 自由度 t，中心为 0）。`junk=False` 保留 1.62 之前没有 junk 的混合模型（`_fit_without_junk`，代码未动）。

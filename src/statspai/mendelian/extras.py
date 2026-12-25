@@ -33,6 +33,7 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._binned_kde import binned_gaussian_kde
 from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
@@ -133,9 +134,10 @@ def _mbe_estimate(
 
     The reference takes the abscissa of ``density(ratios, weights, bw = h)``
     with the largest ordinate: a 512-point grid over ``[min - 3h, max +
-    3h]``. Evaluating the exact kernel on that same grid reproduces its
-    estimate to machine precision, because the estimate IS a grid point. The
-    price is quantisation: the grid step is ``(range + 6h) / 511``, which is
+    3h]``. The density there is R's binned one (:mod:`statspai.core._binned_kde`),
+    not the exact kernel sum: near a flat mode two neighbouring grid points can
+    differ by less than the binning error, and the exact sum then picks the
+    other one. The price of a grid is quantisation: the grid step is ``(range + 6h) / 511``, which is
     coarse when some ratios are extreme (0.54 on the LDL-C example).
     ``refine=True`` climbs from the best grid point to the continuous mode.
     """
@@ -150,8 +152,8 @@ def _mbe_estimate(
             w[None, :] * np.exp(-0.5 * ((x[:, None] - ratios[None, :]) / h) ** 2)
         ).sum(1)
 
-    grid = np.linspace(ratios.min() - 3 * h, ratios.max() + 3 * h, 512)
-    i = int(np.argmax(_dens(grid)))
+    grid, dens, _ = binned_gaussian_kde(ratios, weights=w, bw=h, n=512, cut=3.0)
+    i = int(np.argmax(dens))
     mode = float(grid[i])
     if refine:
         from scipy.optimize import minimize_scalar

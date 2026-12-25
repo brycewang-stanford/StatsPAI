@@ -164,6 +164,10 @@ All notable changes to StatsPAI will be documented in this file.
   minimum of its criterion (1e-7 of its value, 1e-4 of a coefficient), because
   the slope of the criterion jumps there. A simplex search now finishes the
   work, and the estimates agree with R `npindex` to 1e-6.
+- `sp.mr_mode` searches the mode on the binned density of R `density()`. It
+  summed the exact kernel on the same grid, and where two neighbouring grid
+  points were nearly level it could return the other one (a difference of one
+  grid step, 1% in the case that showed it).
 - `sp.lpoly` and `sp.npregress` accept `kernel="raised_cosine"`, Stata's
   `cosine`, and `sp.lpoly` accepts `"parzen"`.
 - Arguments that were never read: `sp.bayes_mte(rope=)` now reports
