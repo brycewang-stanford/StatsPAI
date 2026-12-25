@@ -23,6 +23,13 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.arima` with `p >= 2` and `q >= 2`, `boundary="adopt"` | a higher maximum, often | none: the old one was not the maximum |
 | the same with the default `boundary="interior"` | a higher invertible maximum in some models; an `AssumptionWarning` and `model_info["boundary_maximum"]` in more of them | none |
 
+## 1.63.0 → next release: ⚠️ random-effects logit and probit (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.panel_logit` / `sp.panel_probit`, `method="re"` or `"cre"`, with `robust="robust"` or `cluster=` | standard errors, by up to 1% with 12 quadrature points and much less with 24: the sandwich of Stata `vce(robust)` | none |
+| the same functions with any standard errors | estimates, by up to about 4e-5 of their size with 12 quadrature points: the iterations are Stata's | none |
+
 ## 1.62.0 → 1.63.0: ⚠️ four defaults now follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |

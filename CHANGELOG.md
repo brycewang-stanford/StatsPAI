@@ -36,6 +36,16 @@ All notable changes to StatsPAI will be documented in this file.
   one exists. Both now find it. The default still returns the best invertible
   maximum, which can be higher than before. These fits take about three times as
   long.
+- `sp.panel_logit` and `sp.panel_probit` with `method="re"` or `"cre"`: the
+  robust and cluster-robust standard errors are now those of Stata `xtlogit` /
+  `xtprobit, vce(robust)`. With the default 12 quadrature points they differed
+  by up to 0.02% for the coefficients of the RAND data, 0.2% for `lnsig2u`, and
+  1% on a small panel with a large `sigma_u`.
+- The same functions now follow Stata's iterations step by step (its search
+  for the starting `sigma_u` and its line search). With 12 points the estimates
+  depend on where the quadrature points stop moving. They could differ from
+  Stata's by 4e-5 of their size, and the largest difference on the recorded fits
+  is now 1e-7.
 
 ### Added
 

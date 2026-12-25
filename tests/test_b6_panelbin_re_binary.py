@@ -15,15 +15,14 @@ Now the start is Stata's (pooled coefficients, ``rho`` stepped through 0.1,
 eigenvalue-modified Newton step.
 
 **Robust SEs at 12 nodes** (Cameron and Trivedi, *Microeconometrics Using
-Stata*, 2nd ed., sec. 22.4). ``xtlogit, re vce(robust)`` differs from
+Stata*, 2nd ed., sec. 22.4). ``xtlogit, re vce(robust)`` differed from
 ``sp.panel_logit(method="re", robust="robust")`` by up to 2.2e-4 (2.3e-3 for
-``lnsig2u``) while the model-based SEs agree to 4e-7. Not a StatsPAI error:
-Stata's ``_xt_robust.ado`` recomputes the variance with ``melogit ... ,
-from(b) iter(0) vce(robust)`` (``meprobit`` for ``xtprobit``), and that
-command's quadrature Hessian is not the one behind ``xtlogit``'s own
-model-based SEs (``melogit, iter(0) vce(oim)`` differs from ``xtlogit, re``
-by 1.1e-4 in the ``lcoins`` SE on the same estimates). The gap is
-quadrature error and closes with more nodes: 9.6e-6 at 24, 7.7e-7 at 48.
+``lnsig2u``) while the model-based SEs agreed to 4e-7. Stata's
+``_xt_robust.ado`` recomputes the variance with ``melogit ... , from(b)
+iter(0) vce(robust)`` (``meprobit`` for ``xtprobit``), whose nodes are frozen
+in units of the standardised random effect. StatsPAI does the same since
+2026-12-25 (``_re_quadrature._robust_pieces``), and the gap is gone at any
+number of nodes; ``tests/test_book_mus_panel_binary.py`` has the 12-node case.
 
 Reference numbers, Stata 18.0 MP:
 
@@ -177,13 +176,11 @@ def test_start_is_statas_rho_search(syn):
     pooled = rq._re_start(d, "probit")
     ll_pooled = float(np.sum(rq._log_cdf(d.sign * (d.X @ pooled[:-1]), "probit")))
     assert ll_pooled == pytest.approx(-3369.8999, abs=1e-4)
-    rule = rq._Rule(12)
-    start = rq._rho_grid_start(pooled, d, rule, "probit", True)
+    start = rq._rho_grid_start(pooled, d, 12, "probit")
     np.testing.assert_array_equal(start[:-1], pooled[:-1])
     assert start[-1] == pytest.approx(0.5 * np.log(0.1 / 0.9), rel=1e-14)
-    probe = rq._Rule(12)
-    rq._adapt_rule(start, d, probe, "probit", np.zeros(d.n_units), np.ones(d.n_units))
-    assert rq._re_total_ll(start, d, probe, "probit") == pytest.approx(
+    # the search uses the non-adaptive rule
+    assert rq._re_total_ll(start, d, rq._Rule(12), "probit") == pytest.approx(
         -3352.5256, abs=1e-4
     )
 
@@ -410,7 +407,7 @@ def test_book_dynamic_re_probit_matches_xtprobit(bhps, tag):
     assert res.model_info["log_likelihood"] == pytest.approx(case["ll"], abs=1e-4)
 
 
-# ── MUS sec. 22.4: robust SEs converge to Stata's with the node count ────
+# ── MUS sec. 22.4: robust SEs are Stata's at every node count ────────────
 
 _RHIE = (
     Path(os.environ.get("MUS2_CACHE", Path.home() / ".cache" / "mus2-data"))
@@ -449,9 +446,9 @@ def rhie() -> pd.DataFrame:
     return df[["id", "year", "dmdu"] + _RHIE_X].astype(float)
 
 
-@pytest.mark.parametrize("n_quad,se_tol", [(24, 2e-5), (48, 2e-6)])
-def test_book_robust_se_converges_to_xtlogit(rhie, n_quad, se_tol):
-    """12 nodes: 2.2e-4 (2.3e-3 for lnsig2u); 24: 9.6e-6; 48: 7.7e-7."""
+@pytest.mark.parametrize("n_quad,se_tol", [(24, 2e-6), (48, 2e-6)])
+def test_book_robust_se_matches_xtlogit(rhie, n_quad, se_tol):
+    """24 nodes: 9.6e-6 before the sandwich was Stata's."""
     res = sp.panel_logit(
         rhie,
         "dmdu",
