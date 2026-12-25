@@ -82,6 +82,17 @@ def test_clusters_of_several_units(panel):
     _close(line[["coef", "se"]], [ref["tau_cons"], ref["tau_xc"]])
 
 
+def test_clusters_of_several_units_by_the_other_names(panel):
+    for parity, ref in (
+        ("stata", STATA["cl"]["tau"]),
+        ("r", (R["state"]["b"], R["state"]["se"])),
+    ):
+        fit = sp.borusyak_jaravel_spiess(panel, **KEYS, cluster="state", parity=parity)
+        _close([fit.estimate, fit.se], ref)
+        fit = sp.bjs(panel, **KEYS, cluster="state", parity=parity)
+        _close([fit.estimate, fit.se], ref)
+
+
 def test_unit_clusters_have_one_variance(panel):
     r, stata = (sp.did_imputation(panel, **KEYS, parity=p) for p in ("r", "stata"))
     assert r.se == pytest.approx(stata.se, rel=1e-13)
@@ -109,6 +120,18 @@ def test_jwdid_cohort_methods(panel, method, design):
         **DESIGN[design],
     )
     _close([fit.estimate, fit.se], STATA[f"{method}_{design}"]["simple"])
+
+
+@pytest.mark.parametrize("method", OUTCOME)
+def test_etwfe_with_the_jwdid_design(panel, method):
+    where = dict(group="id", time="t", first_treat="g", fe="jwdid")
+    more = {} if method == "regress" else dict(family=method, ssc="stata")
+    for key, kw in (
+        ("timecohort", {}),
+        ("never_xc", dict(xvar=["xc"], cgroup="nevertreated")),
+    ):
+        fit = sp.etwfe(panel, OUTCOME[method], **where, **more, **kw)
+        _close([fit.estimate, fit.se], STATA[f"{method}_{key}"]["simple"])
 
 
 def test_jwdid_regress_pooled_effects(panel):

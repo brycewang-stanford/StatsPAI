@@ -1,0 +1,120 @@
+{
+  "programs": {
+    "R": {
+      "status": "not_comparable",
+      "reference": "etwfe::etwfe; jwdid (YutaroKimata/jwdid.R on GitHub)",
+      "reason": "the option is the design of Stata jwdid method(regress | logit | poisson): cohort and period dummies with jwdid's covariate terms. R etwfe 0.6.2 has other covariate terms (demeaned by cohort, fe='cohort' here), and the R port jwdid 0.1.0 is documented as PPML with the effects of ivar only (fe='unit' here)",
+      "searched": "CRAN titles and descriptions searched for jwdid, extended two-way fixed effects and Wooldridge: etwfe, fetwfe (a penalised version) and panglm, none with this design (help of etwfe 0.6.2: fe, xvar, family); GitHub search for jwdid returns the R port jwdid.R 0.1.0 (README and DESCRIPTION read), 2026-12-25"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "jwdid, method(regress | logit | poisson)",
+      "version": "18 MP, jwdid 2.2",
+      "evidence": [
+        "tests/reference_parity/test_option_values_did_parity.py::test_etwfe_with_the_jwdid_design"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_values_did_Stata.csv",
+        "tests/reference_parity/_fixtures/option_values_did.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_values_did_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_option_values_did_parity.py::test_etwfe_with_the_jwdid_design",
+    "std_error": "tests/reference_parity/test_option_values_did_parity.py::test_etwfe_with_the_jwdid_design",
+    "interval": "none: the option changes the estimate and its standard error, of which the interval is a fixed function",
+    "p_value": "none: the option changes the estimate and its standard error, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_option_values_did_parity.py::test_etwfe_with_the_jwdid_design[logit]": {
+        "n": 4,
+        "worst": 5.45838931317368e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_values_did_parity.py::test_etwfe_with_the_jwdid_design[poisson]": {
+        "n": 4,
+        "worst": 2.3074499943523756e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_values_did_parity.py::test_etwfe_with_the_jwdid_design[regress]": {
+        "n": 4,
+        "worst": 7.32277450102878e-13,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'g'",
+        "fe": "'jwdid'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'g'",
+        "xvar": "<list>",
+        "cgroup": "'nevertreated'",
+        "fe": "'jwdid'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yb'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'g'",
+        "family": "'logit'",
+        "fe": "'jwdid'",
+        "ssc": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yb'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'g'",
+        "xvar": "<list>",
+        "cgroup": "'nevertreated'",
+        "family": "'logit'",
+        "fe": "'jwdid'",
+        "ssc": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'g'",
+        "family": "'poisson'",
+        "fe": "'jwdid'",
+        "ssc": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'g'",
+        "xvar": "<list>",
+        "cgroup": "'nevertreated'",
+        "family": "'poisson'",
+        "fe": "'jwdid'",
+        "ssc": "'stata'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_option_values_did_Stata.do": "959e129cade3f788f5024b262216c3be00fe83214cda48570e577c89129f8f4e",
+      "tests/reference_parity/_fixtures/option_values_did.csv": "52160096666542930a99e3df19ce273de150a868d37fda204f7867f2d24d0eb1",
+      "tests/reference_parity/_fixtures/option_values_did_Stata.csv": "4de0bfa0660ce2d2c74ed6cce6ffb343a53239038636b25e9d1dddcba5180145",
+      "tests/reference_parity/test_option_values_did_parity.py": "04ae4d5b235cc7d60293b0a48c7378f3565ec3e384ae35cc6062f9849b2c6f2c"
+    }
+  }
+}

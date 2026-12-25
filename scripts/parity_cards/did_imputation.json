@@ -1,0 +1,97 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "didimputation::did_imputation(cluster_var = )",
+      "version": "didimputation 0.5.1",
+      "evidence": [
+        "tests/reference_parity/test_option_values_did_parity.py::test_clusters_of_several_units"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_values_did_R.json",
+        "tests/reference_parity/_fixtures/option_values_did.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_values_did_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "did_imputation, cluster()",
+      "version": "18 MP, did_imputation from ssc",
+      "evidence": [
+        "tests/reference_parity/test_option_values_did_parity.py::test_clusters_of_several_units"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_values_did_Stata.csv",
+        "tests/reference_parity/_fixtures/option_values_did.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_values_did_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_option_values_did_parity.py::test_clusters_of_several_units",
+    "std_error": "tests/reference_parity/test_option_values_did_parity.py::test_clusters_of_several_units",
+    "interval": "none: the option changes the standard error alone, of which the interval is a fixed function",
+    "p_value": "none: the option changes the standard error alone, of which the p-value is a fixed function"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_option_values_did_parity.py::test_clusters_of_several_units": {
+        "n": 28,
+        "worst": 5.507686750986204e-07,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'Ei'",
+        "cluster": "'state'",
+        "project": "<list>",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'Ei'",
+        "horizon": "<list>",
+        "cluster": "'state'",
+        "parity": "'r'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'Ei'",
+        "horizon": "<list>",
+        "cluster": "'state'",
+        "parity": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'id'",
+        "time": "'t'",
+        "first_treat": "'Ei'",
+        "horizon": "<list>",
+        "cluster": "'state'",
+        "parity": "None"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_option_values_did_R.R": "367ff5be1493e52951a39a119c12bb2646ef910f8f91c6e07e29f44dd2c48956",
+      "tests/reference_parity/_fixtures/_generate_option_values_did_Stata.do": "959e129cade3f788f5024b262216c3be00fe83214cda48570e577c89129f8f4e",
+      "tests/reference_parity/_fixtures/option_values_did.csv": "52160096666542930a99e3df19ce273de150a868d37fda204f7867f2d24d0eb1",
+      "tests/reference_parity/_fixtures/option_values_did_R.json": "abbff2080ee1ba7cacca837d7f65d9dfd816fa8745927157e0ce810d0ca286a8",
+      "tests/reference_parity/_fixtures/option_values_did_Stata.csv": "4de0bfa0660ce2d2c74ed6cce6ffb343a53239038636b25e9d1dddcba5180145",
+      "tests/reference_parity/test_option_values_did_parity.py": "04ae4d5b235cc7d60293b0a48c7378f3565ec3e384ae35cc6062f9849b2c6f2c"
+    }
+  }
+}
