@@ -1,0 +1,295 @@
+key,coef,b,se
+poisson_opg,"cnt:x1",       .3085021488655092,      .01897015279223072
+poisson_opg,"cnt:x2",      -.3537889484795771,      .03954816214841284
+poisson_opg,"cnt:_cons",       .4173440499340209,      .02315016229757732
+poisson_opg,ll,      -1414.002066180285,
+nb_mean_oim,"cnt:x1",       .3021364295670936,      .03729140488761001
+nb_mean_oim,"cnt:x2",      -.3339011446835449,      .06746105002245013
+nb_mean_oim,"cnt:_cons",       .4196408902841682,      .03831835150858928
+nb_mean_oim,"/lnalpha",      -.7518044918255765,       .1325413640380018
+nb_mean_oim,ll,      -1343.292086934879,
+nb_mean_robust,"cnt:x1",       .3021364295670936,      .03850055296893089
+nb_mean_robust,"cnt:x2",      -.3339011446835449,      .06335882080550749
+nb_mean_robust,"cnt:_cons",       .4196408902841682,      .03801425521687479
+nb_mean_robust,"/lnalpha",      -.7518044918255765,       .1335333244940507
+nb_mean_robust,ll,      -1343.292086934879,
+nb_mean_cluster,"cnt:x1",       .3021364295670936,       .0448378183743465
+nb_mean_cluster,"cnt:x2",      -.3339011446835449,      .07658981575117831
+nb_mean_cluster,"cnt:_cons",       .4196408902841682,      .04337345990401176
+nb_mean_cluster,"/lnalpha",      -.7518044918255765,        .130502831204586
+nb_mean_cluster,ll,      -1343.292086934879,
+nb_constant_oim,"cnt:x1",       .2832541669589549,      .03527820242310284
+nb_constant_oim,"cnt:x2",      -.3217845720310425,      .06457176931355382
+nb_constant_oim,"cnt:_cons",       .4289619142401171,        .039115435484409
+nb_constant_oim,"/lndelta",      -.2405239477001859,       .1379438018669734
+nb_constant_oim,ll,      -1347.423644250757,
+nb_constant_robust,"cnt:x1",       .2832541669589549,      .03858120952332188
+nb_constant_robust,"cnt:x2",      -.3217845720310425,      .06418130759581855
+nb_constant_robust,"cnt:_cons",       .4289619142401171,      .03782694940808343
+nb_constant_robust,"/lndelta",      -.2405239477001859,       .1388679316260265
+nb_constant_robust,ll,      -1347.423644250757,
+nb_constant_cluster,"cnt:x1",       .2832541669589549,      .03869642806512514
+nb_constant_cluster,"cnt:x2",      -.3217845720310425,      .08141551590373398
+nb_constant_cluster,"cnt:_cons",       .4289619142401171,      .04434402610552847
+nb_constant_cluster,"/lndelta",      -.2405239477001859,       .1497706703401958
+nb_constant_cluster,ll,      -1347.423644250757,
+eregress_robust,"yc:x1",      -.3564489622889372,      .04906641600206567
+eregress_robust,"yc:w",        .482945537630926,      .05040441164321704
+eregress_robust,"yc:_cons",       .9275252091202467,      .04019902989776471
+eregress_robust,"w:x1",       .5671915212286512,      .04151093837323577
+eregress_robust,"w:z",       .7817349530869333,      .04592092052841398
+eregress_robust,"w:_cons",      -.1082143559325259,      .04401861053916044
+eregress_robust,"/var(e.yc)",        1.26869263731018,       .1025263313950192
+eregress_robust,"/var(e.w)",       1.547317052073176,      .08091659669576826
+eregress_robust,"/corr(e.w,e.yc)",       .6007984010034433,        .042687422944185
+eregress_robust,ll,      -2360.990942828855,
+eregress_cluster,"yc:x1",      -.3564489622889372,      .04103968559578827
+eregress_cluster,"yc:w",        .482945537630926,      .04019334310334842
+eregress_cluster,"yc:_cons",       .9275252091202467,      .08181595328256971
+eregress_cluster,"w:x1",       .5671915212286512,      .04234127262390931
+eregress_cluster,"w:z",       .7817349530869333,      .04562150580096914
+eregress_cluster,"w:_cons",      -.1082143559325259,      .06992308157837349
+eregress_cluster,"/var(e.yc)",        1.26869263731018,      .08736067043018256
+eregress_cluster,"/var(e.w)",       1.547317052073176,      .09203188599150103
+eregress_cluster,"/corr(e.w,e.yc)",       .6007984010034433,      .03461320820194064
+eregress_cluster,ll,      -2360.990942828855,
+eregress_extreat,"yc:0bn.bin2#c.x1",       -.391182431912013,      .05662964333150685
+eregress_extreat,"yc:1.bin2#c.x1",      -.4224359468071534,      .07536846897423966
+eregress_extreat,"yc:0bn.bin2",      .01863321421071998,      .05849041448569098
+eregress_extreat,"yc:1.bin2",       2.188828106164241,      .07543327455555449
+eregress_extreat,"/var(e.yc)",       1.552368406911152,      .07761841918113985
+eregress_extreat,ll,      -1311.063534235331,
+eprobit_robust,"bin:x1",       .5692230624531334,      .05327818410324921
+eprobit_robust,"bin:w",      .02274787704839127,       .0634152924789493
+eprobit_robust,"bin:_cons",        .265597465444188,      .05150783129826149
+eprobit_robust,"w:x1",       .5671915212278205,      .04151093836987867
+eprobit_robust,"w:z",       .7817349530457982,      .04592092463234173
+eprobit_robust,"w:_cons",       -.108214355932629,      .04401861053913377
+eprobit_robust,"/var(e.w)",        1.54731705213626,      .08091659808626001
+eprobit_robust,"/corr(e.w,e.bin)",       .5625763648093193,      .06422615377320261
+eprobit_robust,ll,      -1694.360324045342,
+eprobit_cluster,"bin:x1",       .5692230624531334,      .05553082783710514
+eprobit_cluster,"bin:w",      .02274787704839127,      .04697030131578021
+eprobit_cluster,"bin:_cons",        .265597465444188,      .08161976052024508
+eprobit_cluster,"w:x1",       .5671915212278205,      .04234127263646476
+eprobit_cluster,"w:z",       .7817349530457982,      .04562150809532575
+eprobit_cluster,"w:_cons",       -.108214355932629,      .06992308157421753
+eprobit_cluster,"/var(e.w)",        1.54731705213626,      .09203188725715652
+eprobit_cluster,"/corr(e.w,e.bin)",       .5625763648093193,      .05229196065998004
+eprobit_cluster,ll,      -1694.360324045342,
+eprobit_extreat,"bin:0bn.bin2#c.x1",       .5057459515826166,      .06622217459711048
+eprobit_extreat,"bin:1.bin2#c.x1",       .4640865523304132,       .1020477441715559
+eprobit_extreat,"bin:0bn.bin2",     -.07965044634524523,       .0611961555051134
+eprobit_extreat,"bin:1.bin2",       .8906278828637861,      .08824083173149422
+eprobit_extreat,ll,      -427.2070760031059,
+eoprobit_robust,"ord:x1",        .598940836715055,      .03933947910945961
+eoprobit_robust,"ord:w",     -.06376806700318138,      .04850027099182586
+eoprobit_robust,"w:x1",       .5671915212278205,      .04151093837038746
+eoprobit_robust,"w:z",       .7817349530457981,      .04592092169580823
+eoprobit_robust,"w:_cons",       -.108214355932629,      .04401861048778622
+eoprobit_robust,"/ord:cut1",      -.8117139300074651,      .06567203114205344
+eoprobit_robust,"/ord:cut2",       .1985986460133911,      .04542822734140615
+eoprobit_robust,"/ord:cut3",       1.013801602845365,      .06505856484027607
+eoprobit_robust,"/var(e.w)",        1.54731705213626,      .08091659700097707
+eoprobit_robust,"/corr(e.w,e.ord)",       .6320999166977901,       .0453257264588882
+eoprobit_robust,ll,        -2157.8993031883,
+eoprobit_cluster,"ord:x1",        .598940836715055,      .03717656476400488
+eoprobit_cluster,"ord:w",     -.06376806700318138,      .03912574053083401
+eoprobit_cluster,"w:x1",       .5671915212278205,      .04234127262279386
+eoprobit_cluster,"w:z",       .7817349530457981,       .0456215068099806
+eoprobit_cluster,"w:_cons",       -.108214355932629,      .06992308140129555
+eoprobit_cluster,"/ord:cut1",      -.8117139300074651,      .08659848426695929
+eoprobit_cluster,"/ord:cut2",       .1985986460133911,      .07335980562189677
+eoprobit_cluster,"/ord:cut3",       1.013801602845365,       .0835842019492278
+eoprobit_cluster,"/var(e.w)",        1.54731705213626,      .09203188612058386
+eoprobit_cluster,"/corr(e.w,e.ord)",       .6320999166977901,      .03407449366334318
+eoprobit_cluster,ll,        -2157.8993031883,
+eoprobit_extreat,"ord:0b.bin2#c.x1",       .5265988332693019,      .05443312940170186
+eoprobit_extreat,"ord:1.bin2#c.x1",       .4837147270073783,       .0705415086880159
+eoprobit_extreat,"/ord:0b.bin2#c.cut1",      -.5925713309644427,      .06454049593992973
+eoprobit_extreat,"/ord:1.bin2#c.cut1",      -1.468135127113514,       .1140360533794571
+eoprobit_extreat,"/ord:0b.bin2#c.cut2",       .5454134762624834,      .06389558339553371
+eoprobit_extreat,"/ord:1.bin2#c.cut2",      -.3175598668321334,      .07796200489722736
+eoprobit_extreat,"/ord:0b.bin2#c.cut3",       1.504903852953489,      .09094850437232639
+eoprobit_extreat,"/ord:1.bin2#c.cut3",       .6075862104292197,      .08120601980289807
+eoprobit_extreat,ll,       -929.541688542624,
+eintreg_robust,"lo:x1",       .8579347505507969,      .06839300871755946
+eintreg_robust,"lo:w",     -.09607524981882233,        .066777141153308
+eintreg_robust,"lo:_cons",      -.1933524867790245,      .05487554621834673
+eintreg_robust,"w:x1",       .5671915212278205,      .04151093837546866
+eintreg_robust,"w:z",       .7817349530457982,      .04592091907946887
+eintreg_robust,"w:_cons",       -.108214355932629,      .04401861053812596
+eintreg_robust,"/var(e.lo)",       2.029195305683991,       .2148946501131776
+eintreg_robust,"/var(e.w)",        1.54731705213626,      .08091659622649412
+eintreg_robust,"/corr(e.w,e.lo)",       .6445817118811508,      .04124886358877072
+eintreg_robust,ll,      -2756.529069799687,
+eintreg_cluster,"lo:x1",       .8579347505507969,      .05990674513487605
+eintreg_cluster,"lo:w",     -.09607524981882233,      .05316647567331163
+eintreg_cluster,"lo:_cons",      -.1933524867790245,       .1064278082599922
+eintreg_cluster,"w:x1",       .5671915212278205,      .04234127263280967
+eintreg_cluster,"w:z",       .7817349530457982,      .04562150524092413
+eintreg_cluster,"w:_cons",       -.108214355932629,       .0699230815773923
+eintreg_cluster,"/var(e.lo)",       2.029195305683991,       .1913078808375998
+eintreg_cluster,"/var(e.w)",        1.54731705213626,      .09203188601469418
+eintreg_cluster,"/corr(e.w,e.lo)",       .6445817118811508,       .0325348285514287
+eintreg_cluster,ll,      -2756.529069799687,
+eintreg_extreat,"lo:0bn.bin2#c.x1",        .736462515495909,       .0623489302930938
+eintreg_extreat,"lo:1.bin2#c.x1",       .5183152431143478,      .07804978675128679
+eintreg_extreat,"lo:0bn.bin2",      -.6059411149545143,      .06211211496978886
+eintreg_extreat,"lo:1.bin2",       .5262506434842965,      .07721820199272079
+eintreg_extreat,"/var(e.lo)",       1.557105152559032,      .09981718114096212
+eintreg_extreat,ll,      -1542.706671121908,
+eintreg_select,"lo2:x1",       .7193388164082999,      .07175709369463602
+eintreg_select,"lo2:_cons",       -.141572179603976,        .118452722634666
+eintreg_select,"sel:x1",       .4617326418286407,      .05137682798802564
+eintreg_select,"sel:z",       .6534250285993601,      .05766856551405568
+eintreg_select,"sel:_cons",       .2660288254395152,      .04946405978684638
+eintreg_select,"/var(e.lo2)",       1.705270454427379,       .1719297009743927
+eintreg_select,"/corr(e.sel,e.lo2)",       .5117288732842067,       .1164960342196678
+eintreg_select,ll,      -1390.744469142146,
+eoprobit_select,"ord2:x1",       .5603894898512943,      .05169328137400673
+eoprobit_select,"sel:x1",       .4681279524470351,      .05131450760478129
+eoprobit_select,"sel:z",       .6470272994615125,      .05855209439590855
+eoprobit_select,"sel:_cons",       .2712016416638665,      .04950866548915764
+eoprobit_select,"/ord2:cut1",      -.7137487115021417,       .1427435866313941
+eoprobit_select,"/ord2:cut2",       .2330160310844044,      .09316132755662282
+eoprobit_select,"/ord2:cut3",       1.062610754192251,      .07583409574580077
+eoprobit_select,"/corr(e.sel,e.ord2)",       .5939881282324082,       .1277423629209569
+eoprobit_select,ll,      -1012.911047753132,
+gee_gamma_log_conventional,"x1",     -.03463470794623367,      .01346256580130822
+gee_gamma_log_conventional,"x2",      .07893433222334129,      .02438785012110987
+gee_gamma_log_conventional,"_cons",        .297993419618439,      .02822044933698363
+gee_gamma_log_conventional,ll,                       .,
+gee_gamma_inverse_conventional,"x1",      .02545877146633672,      .00994843149809492
+gee_gamma_inverse_conventional,"x2",     -.05870473987109698,      .01810786191089221
+gee_gamma_inverse_conventional,"_cons",       .7435922823190515,      .02098983072251622
+gee_gamma_inverse_conventional,ll,                       .,
+gee_gamma_identity_conventional,"x1",     -.04676185639871275,      .01812391382211138
+gee_gamma_identity_conventional,"x2",       .1052794075838392,      .03294620487677574
+gee_gamma_identity_conventional,"_cons",       1.349457134666875,       .0381055809990441
+gee_gamma_identity_conventional,ll,                       .,
+gee_igaussian_log_conventional,"x1",     -.03441489954245407,      .01349589850196512
+gee_igaussian_log_conventional,"x2",      .07830920347581614,      .02446298449110321
+gee_igaussian_log_conventional,"_cons",       .2980353187483183,      .02814591402937437
+gee_igaussian_log_conventional,ll,                       .,
+gee_igaussian_power2_conventional,"x1",      .03713165410699873,      .01471685401092759
+gee_igaussian_power2_conventional,"x2",     -.08660163794850233,      .02694955793910888
+gee_igaussian_power2_conventional,"_cons",       .5547285015732232,      .03114142422956834
+gee_igaussian_power2_conventional,ll,                       .,
+gee_poisson_sqrt_conventional,"x1",        .182928627447877,       .0173271714628133
+gee_poisson_sqrt_conventional,"x2",      -.2063316253942038,      .03142451653321798
+gee_poisson_sqrt_conventional,"_cons",       1.256869888482315,      .02088214810834594
+gee_poisson_sqrt_conventional,ll,                       .,
+gee_gaussian_log_conventional,"x1",     -.03504478934207952,       .0134438692692243
+gee_gaussian_log_conventional,"x2",      .07994901417121095,      .02445776094502029
+gee_gaussian_log_conventional,"_cons",       .2978067378414186,      .02856482395901252
+gee_gaussian_log_conventional,ll,                       .,
+gee_gaussian_inverse_conventional,"x1",       .0256161953184855,      .00989554397853425
+gee_gaussian_inverse_conventional,"x2",      -.0590437971291842,      .01823366459795873
+gee_gaussian_inverse_conventional,"_cons",       .7437263228348178,      .02133328514914313
+gee_gaussian_inverse_conventional,ll,                       .,
+gee_gaussian_power3_conventional,"x1",     -.01153384678799125,     .004416791053328406
+gee_gaussian_power3_conventional,"x2",      .02623078784438669,     .008017809900252294
+gee_gaussian_power3_conventional,"_cons",       1.093629553874298,     .009360879563955343
+gee_gaussian_power3_conventional,ll,                       .,
+gee_binomial_logit_conventional,"x1",       .9122113995493818,      .08806588974706094
+gee_binomial_logit_conventional,"x2",      -.6520778518452932,       .1378000179592178
+gee_binomial_logit_conventional,"_cons",       .4366190498034596,       .1356746733475923
+gee_binomial_logit_conventional,ll,                       .,
+gee_binomial_probit_conventional,"x1",       .5500574810793641,      .05043206160213456
+gee_binomial_probit_conventional,"x2",       -.398572165205888,      .08239550428717282
+gee_binomial_probit_conventional,"_cons",       .2642886798018643,      .08177228819978206
+gee_binomial_probit_conventional,ll,                       .,
+gee_binomial_cloglog_conventional,"x1",       .5631270606768303,      .05389447922007491
+gee_binomial_cloglog_conventional,"x2",      -.4389345579576979,       .0871450155817554
+gee_binomial_cloglog_conventional,"_cons",      -.1157886062206925,      .08581981182504603
+gee_binomial_cloglog_conventional,ll,                       .,
+gee_binomial_loglog_conventional,"x1",      -.6666032694414104,      .06230758218176594
+gee_binomial_loglog_conventional,"x2",       .4502113203381909,      .09947892578118088
+gee_binomial_loglog_conventional,"_cons",      -.7314382063110277,       .1056800415874836
+gee_binomial_loglog_conventional,ll,                       .,
+gee_gamma_log_robust,"x1",     -.03463470794623367,      .01313359974992375
+gee_gamma_log_robust,"x2",      .07893433222334129,      .02888646785958078
+gee_gamma_log_robust,"_cons",        .297993419618439,      .02856157583511621
+gee_gamma_log_robust,ll,                       .,
+gee_gamma_inverse_robust,"x1",      .02545877146633672,     .009124709631494032
+gee_gamma_inverse_robust,"x2",     -.05870473987109698,      .02112483938102385
+gee_gamma_inverse_robust,"_cons",       .7435922823190515,      .02106522026459065
+gee_gamma_inverse_robust,ll,                       .,
+gee_gamma_identity_robust,"x1",     -.04676185639871275,      .01867201134310098
+gee_gamma_identity_robust,"x2",       .1052794075838392,      .03950494341996983
+gee_gamma_identity_robust,"_cons",       1.349457134666875,      .03895031981211446
+gee_gamma_identity_robust,ll,                       .,
+gee_igaussian_log_robust,"x1",     -.03441489954245407,      .01338280341565029
+gee_igaussian_log_robust,"x2",      .07830920347581614,      .02897030910330085
+gee_igaussian_log_robust,"_cons",       .2980353187483183,      .02859559016245914
+gee_igaussian_log_robust,ll,                       .,
+gee_igaussian_power2_robust,"x1",      .03713165410699873,      .01285605294594073
+gee_igaussian_power2_robust,"x2",     -.08660163794850233,      .03097204088679779
+gee_igaussian_power2_robust,"_cons",       .5547285015732232,      .03121904109830408
+gee_igaussian_power2_robust,ll,                       .,
+gee_poisson_sqrt_robust,"x1",        .182928627447877,      .02978251786827208
+gee_poisson_sqrt_robust,"x2",      -.2063316253942038,       .0458550643174793
+gee_poisson_sqrt_robust,"_cons",       1.256869888482315,      .02801695223343793
+gee_poisson_sqrt_robust,ll,                       .,
+gee_gaussian_log_robust,"x1",     -.03504478934207952,      .01278108495587973
+gee_gaussian_log_robust,"x2",      .07994901417121095,        .028998394765272
+gee_gaussian_log_robust,"_cons",       .2978067378414186,      .02857090728476951
+gee_gaussian_log_robust,ll,                       .,
+gee_gaussian_inverse_robust,"x1",       .0256161953184855,     .008842564487850641
+gee_gaussian_inverse_robust,"x2",      -.0590437971291842,       .0212537936601556
+gee_gaussian_inverse_robust,"_cons",       .7437263228348178,       .0211367679320281
+gee_gaussian_inverse_robust,ll,                       .,
+gee_gaussian_power3_robust,"x1",     -.01153384678799125,     .004273891788775461
+gee_gaussian_power3_robust,"x2",      .02623078784438669,      .00955183663127936
+gee_gaussian_power3_robust,"_cons",       1.093629553874298,     .009394461286684155
+gee_gaussian_power3_robust,ll,                       .,
+gee_binomial_logit_robust,"x1",       .9122113995493818,      .09382705906655162
+gee_binomial_logit_robust,"x2",      -.6520778518452932,       .1339198522388458
+gee_binomial_logit_robust,"_cons",       .4366190498034596,       .1417845718022361
+gee_binomial_logit_robust,ll,                       .,
+gee_binomial_probit_robust,"x1",       .5500574810793641,      .05420199457811945
+gee_binomial_probit_robust,"x2",       -.398572165205888,      .07895289285605317
+gee_binomial_probit_robust,"_cons",       .2642886798018643,      .08489442616544209
+gee_binomial_probit_robust,ll,                       .,
+gee_binomial_cloglog_robust,"x1",       .5631270606768303,      .06684287597451909
+gee_binomial_cloglog_robust,"x2",      -.4389345579576979,      .08185019459799711
+gee_binomial_cloglog_robust,"_cons",      -.1157886062206925,      .09137005099493964
+gee_binomial_cloglog_robust,ll,                       .,
+gee_binomial_loglog_robust,"x1",      -.6666032694414104,      .05896323963628535
+gee_binomial_loglog_robust,"x2",       .4502113203381909,      .09575017825527363
+gee_binomial_loglog_robust,"_cons",      -.7314382063110277,       .1080963590906849
+gee_binomial_loglog_robust,ll,                       .,
+gologit_cluster,"0:x1",       1.048269623853612,      .09653044488787062
+gologit_cluster,"0:x2",      -.5284414473008185,       .1768263962665572
+gologit_cluster,"0:_cons",       1.482170627967743,       .1520213211007969
+gologit_cluster,"1:x1",       .9927609667395333,      .08519671576941239
+gologit_cluster,"1:x2",       -.890342632529007,       .1573382661557151
+gologit_cluster,"1:_cons",      -.3551349120270861,       .1293087213585073
+gologit_cluster,"2:x1",       .9479460869889639,        .118029116312637
+gologit_cluster,"2:x2",      -.6432731538726386,       .2071574177213375
+gologit_cluster,"2:_cons",      -1.815215415454765,       .1668734160651508
+gologit_cluster,ll,      -963.3576639406782,
+gologit_pl_cluster,"0:x1",       1.038702080697947,      .09651433737014771
+gologit_pl_cluster,"0:x2",      -.7024154039266499,       .1382550007361704
+gologit_pl_cluster,"0:_cons",       1.501329421336353,       .1567290886368115
+gologit_pl_cluster,"1:x1",       .9786115934400677,      .08324375229778876
+gologit_pl_cluster,"1:x2",      -.7024154039266501,       .1382550007361703
+gologit_pl_cluster,"1:_cons",      -.3417218864062189,       .1249654770579851
+gologit_pl_cluster,"2:x1",       .9584644698259925,       .1118813322891893
+gologit_pl_cluster,"2:x2",      -.7024154039266501,       .1382550007361703
+gologit_pl_cluster,"2:_cons",      -1.833426554940965,       .1581555611696858
+gologit_pl_cluster,ll,      -966.0862281426635,
+robreg_s25,"S:x1",     -.06897650124771873,       .0645221744660841
+robreg_s25,"S:x2",        .339848141364763,        .122409788170024
+robreg_s25,"S:_cons",       .8573291643188854,      .06662023573239588
+robreg_s25,"scale:_cons",       1.612418738056066,      .04177622746971238
+robreg_s25,ll,                       .,
+robreg_mm25,"MM:x1",     -.06900098045406756,      .06020071653901201
+robreg_mm25,"MM:x2",       .3557833949314604,       .1143628591485145
+robreg_mm25,"MM:_cons",       .8641128136291888,      .06247695967964711
+robreg_mm25,"S:x1",     -.06897650124772313,      .06452217446608419
+robreg_mm25,"S:x2",       .3398481413647461,       .1224097881700239
+robreg_mm25,"S:_cons",       .8573291643188973,      .06662023573239585
+robreg_mm25,"scale:_cons",       1.612418738056066,      .04177622746971236
+robreg_mm25,ll,                       .,

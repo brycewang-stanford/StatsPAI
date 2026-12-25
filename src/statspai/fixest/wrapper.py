@@ -1218,6 +1218,28 @@ def _prefer_compiled_demeaner(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> None:
     pf_kwargs["demeaner_backend"] = "rust"
 
 
+def _fit_glm_to_the_end(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> Any:
+    """Fit a pyfixest GLM one step past ``iwls_tol``.
+
+    pyfixest stops on the relative change of the deviance, which is
+    quadratic in the error of the coefficients, and forms the covariance
+    with the weights of the last iterate but one. At ``iwls_tol=1e-8`` the
+    coefficients were right to 1e-8 and the standard errors only to 1e-5
+    (7e-5 for a two-way clustered Poisson fit of 800 rows). The tolerance is
+    therefore tightened by 1e-4, down to 1e-12, which costs one iteration;
+    a fit that cannot meet it is repeated at the tolerance asked for.
+    """
+    asked = float(pf_kwargs.get("iwls_tol", 1e-8))
+    tight = min(asked, max(asked * 1e-4, 1e-12))
+    if tight < asked:
+        try:
+            return pf_fn(**{**pf_kwargs, "iwls_tol": tight})
+        except Exception as exc:
+            if type(exc).__name__ != "NonConvergenceError":
+                raise
+    return pf_fn(**pf_kwargs)
+
+
 _FIRST_STAGE_PATCH_LOCK = threading.RLock()
 
 
@@ -2913,7 +2935,9 @@ def fepois(
     collin_tol : float, default 1e-6
         Collinearity tolerance.
     iwls_tol : float, default 1e-8
-        IWLS convergence tolerance.
+        IWLS convergence tolerance, on the relative change of the deviance.
+        The pyfixest engine is asked for a tolerance ``1e-4`` times smaller,
+        because its covariance lags one iteration behind.
     iwls_maxiter : int, default 25
         Max IWLS iterations.
     cluster : str, optional
@@ -3115,7 +3139,7 @@ def fepois(
     try:
         _prefer_compiled_demeaner(pf.fepois, pf_kwargs)
         with _written_fe_order():
-            fit = pf.fepois(**pf_kwargs)
+            fit = _fit_glm_to_the_end(pf.fepois, pf_kwargs)
     except AssertionError as exc:
         raise backend_rejection(exc, pf_kwargs.get("vcov"), entry="sp.fepois") from exc
     except _formula_syntax_errors() as exc:
@@ -3387,7 +3411,7 @@ def feglm(
     _prefer_compiled_demeaner(pf.feglm, pf_kwargs)
     try:
         with _written_fe_order():
-            fit = pf.feglm(**pf_kwargs)
+            fit = _fit_glm_to_the_end(pf.feglm, pf_kwargs)
     except AssertionError as exc:
         raise backend_rejection(exc, pf_kwargs.get("vcov"), entry="sp.feglm") from exc
     except _formula_syntax_errors() as exc:
