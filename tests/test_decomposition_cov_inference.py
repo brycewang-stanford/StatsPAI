@@ -45,7 +45,8 @@ def test_ffl_bootstrap_se(wage):
     assert {"gap", "composition", "structure"} <= set(r.se)
     assert np.isfinite(r.se["gap"]) and r.se["gap"] >= 0
     # point identity unchanged by inference mode
-    assert r.gap == pytest.approx(r.stat_a - r.stat_b, rel=1e-7, abs=1e-9)
+    recon = r.composition + r.structure + r.spec_error + r.reweight_error
+    assert r.gap == pytest.approx(recon, rel=1e-12, abs=1e-15)
 
 
 # ── DFL bootstrap inference + quantile grid ──────────────────────────

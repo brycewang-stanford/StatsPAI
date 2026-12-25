@@ -1392,7 +1392,7 @@
    "result_sha256": "9767169a8599af2bcb82bd3c0e5c71bbe0ff904cdf4dc7558823936106778b2e"
   },
   "32_rif": {
-   "seconds": 2.21,
+   "seconds": 1.81,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1401,7 +1401,7 @@
    "exercised_sources": {
     "src/statspai/core/_binned_kde.py": "94d6f6e5d8719c907894068cdcf4c2cdabe82f6bc4b75f1e99464db2b1229f18",
     "src/statspai/decomposition/_common.py": "b7c6e5d6fc6476f8156f9e5ce20bc1ff5f6eaf31068716aab93e44863580e8bf",
-    "src/statspai/decomposition/rif.py": "6199129da670018e5de78b4243465172b0439c0143bfa9adc52ad91ffac2d25d",
+    "src/statspai/decomposition/rif.py": "6a5c64cca3ada25ca937771806e59a1214205fbcbce0f62f302fec1391fc673e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {

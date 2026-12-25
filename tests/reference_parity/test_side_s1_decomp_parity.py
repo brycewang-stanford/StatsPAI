@@ -168,8 +168,9 @@ def test_kitagawa_matches_rdecompose():
 # ---- reweighted RIF decomposition ----------------------------------------------
 
 
-def _ffl(stat, tau, g, **kw):
-    d = pd.read_csv(FIX / "decomp_cps.csv")
+def _ffl(stat, tau, g, frame=None, **kw):
+    """With the default quantile convention, which is rifhdreg's."""
+    d = pd.read_csv(FIX / "decomp_cps.csv") if frame is None else frame
     return sp.ffl_decompose(
         d,
         "log_wage",
@@ -180,7 +181,6 @@ def _ffl(stat, tau, g, **kw):
         reference=g,
         trim=0.0,
         inference="none",
-        quantile_convention="rifhdreg",
         **kw,
     )
 
@@ -225,6 +225,48 @@ def test_ffl_quantile_matches_three_rifhdreg_runs(q, g):
         [r.composition, r.spec_error, r.structure, r.reweight_error],
         sign * np.array([comp, spec, struct, rew]),
     )
+
+
+@pytest.mark.parametrize("ref", [0, 1])
+@pytest.mark.parametrize("q", [10, 50, 90])
+def test_rif_decomposition_default_matches_rifhdreg_by_group(q, ref):
+    """Explained, unexplained and total from rifhdreg in each group."""
+
+    def beta(g):
+        return np.array(ST[f"rif_q{q}_g{g}"][0])
+
+    def mean(g):
+        return np.array([ST[f"mean_{v}_g{g}"] for v in CPS_X] + [1.0])
+
+    r = sp.rif_decomposition(
+        "log_wage ~ " + " + ".join(CPS_X),
+        pd.read_csv(FIX / "decomp_cps.csv"),
+        "female",
+        tau=q / 100,
+        reference=ref,
+    )
+    close(
+        [r.explained, r.unexplained, r.total_diff],
+        [
+            (mean(1) - mean(0)) @ beta(ref),
+            mean(1 - ref) @ (beta(1) - beta(0)),
+            mean(1) @ beta(1) - mean(0) @ beta(0),
+        ],
+    )
+
+
+@pytest.mark.parametrize("stat", ["quantile", "iqr"])
+def test_ffl_weights_given_as_shares_equal_mean_one_weights(stat):
+    """Stata's bandwidth needs sum(w) > 1; shares are rescaled, and say so."""
+    d = pd.read_csv(FIX / "decomp_cps.csv")
+    w = 0.5 + (np.arange(len(d)) % 7) / 6
+    d["mean_one"] = w / w.mean()
+    d["share"] = w / w.sum()
+    a = _ffl(stat, 0.5, 0, weights="mean_one", frame=d)
+    with pytest.warns(UserWarning, match="rescaled to average one"):
+        b = _ffl(stat, 0.5, 0, weights="share", frame=d)
+    for k in ("gap", "composition", "structure", "spec_error", "reweight_error"):
+        close(getattr(b, k), getattr(a, k))
 
 
 @pytest.mark.parametrize("q, key", [(0.1, "q10"), (0.5, "q50")])

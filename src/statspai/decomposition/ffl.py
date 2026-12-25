@@ -28,6 +28,7 @@ Distributions Using Recentered Influence Function Regressions."
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 
@@ -219,12 +220,14 @@ def ffl_decompose(
     n_boot: int = 299,
     alpha: float = 0.05,
     seed: Optional[int] = 12345,
-    quantile_convention: str = "statspai",
+    quantile_convention: str = "rifhdreg",
 ) -> FFLResult:
     """
     Firpo-Fortin-Lemieux two-step detailed distributional decomposition.
 
-    The gap ``nu_A - nu_B`` (RIF means, i.e. the plug-in statistics) splits
+    The gap ``nu_A - nu_B`` (RIF means, i.e. the plug-in statistics; for a
+    quantile the RIF mean differs from the quantile itself by a term of order
+    1/n, so ``gap`` is close to but not ``stat_a - stat_b``) splits
     exactly into the pure composition effect, the specification error
     ``X_C (b_C - b_ref)`` (non-zero when the RIF is not linear in X), the
     pure wage-structure effect, and the reweighting error
@@ -263,8 +266,14 @@ def ffl_decompose(
     seed : int or None
     quantile_convention : {'statspai', 'dineq', 'rifreg', 'rifhdreg'}
         Quantile RIF convention (``stat='quantile'`` / ``'iqr'``).
-        ``'rifreg'`` reproduces ``ddecompose`` / ``rifreg``;
-        ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``.
+        The default ``'rifhdreg'`` uses the RIF of Stata ``rifhdreg``, as
+        :func:`rifreg` does; ``'rifreg'`` reproduces R ``ddecompose`` /
+        ``rifreg``. Stata's bandwidth is undefined for weights that sum to
+        one or less, so such weights (shares) are rescaled to average one,
+        with a warning.
+
+        .. versionchanged:: 1.64.0
+           The default was ``'statspai'``.
 
     Examples
     --------
@@ -301,6 +310,22 @@ def ffl_decompose(
 
     if len(y_a) < 10 or len(y_b) < 10:
         raise ValueError("Need at least 10 obs per group.")
+
+    if (
+        quantile_convention == "rifhdreg"
+        and stat in ("quantile", "iqr")
+        and 0 < min(w_a.sum(), w_b.sum()) <= 1.0
+    ):
+        # Weights given as shares: the bandwidth divides by sum(w) - 1.
+        warnings.warn(
+            "ffl_decompose: the weights of a group sum to one or less, for "
+            "which Stata's bandwidth is undefined; they were rescaled to "
+            "average one.",
+            UserWarning,
+            stacklevel=2,
+        )
+        w = w * (len(w) / w.sum())
+        w_a, w_b = w[mask_a], w[mask_b]
 
     # Step 1: DFL propensity reweighting
     X_pool = np.vstack([X_a, X_b])

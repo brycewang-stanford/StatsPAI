@@ -22,6 +22,7 @@ import pytest
 
 import statspai as sp
 from statspai.decomposition import datasets
+from statspai.decomposition.rif import rif_values
 
 X = ["education", "experience", "tenure"]
 
@@ -46,6 +47,16 @@ def test_ffl_aggregate_identity(wage, stat):
         ya = wage.loc[wage.female == 0, "log_wage"]
         yb = wage.loc[wage.female == 1, "log_wage"]
         assert r.gap == pytest.approx(ya.var(ddof=0) - yb.var(ddof=0), rel=1e-12)
+    elif stat == "quantile":
+        # The mean of a quantile's RIF is q + (tau - share below q) / f(q),
+        # which is q only up to order 1/n.
+        ya = wage.loc[wage.female == 0, "log_wage"].to_numpy()
+        yb = wage.loc[wage.female == 1, "log_wage"].to_numpy()
+        assert r.gap == pytest.approx(
+            rif_values(ya, "quantile", 0.5).mean()
+            - rif_values(yb, "quantile", 0.5).mean(),
+            rel=1e-12,
+        )
     else:
         assert r.gap == pytest.approx(r.stat_a - r.stat_b, rel=1e-9, abs=1e-9)
     # gap = composition + structure + specification error + reweighting
@@ -66,7 +77,8 @@ def test_ffl_reference_one(wage):
         tau=0.5,
         reference=1,
     )
-    assert r.gap == pytest.approx(r.stat_a - r.stat_b, rel=1e-7, abs=1e-9)
+    recon = r.composition + r.structure + r.spec_error + r.reweight_error
+    assert r.gap == pytest.approx(recon, rel=1e-12, abs=1e-15)
 
 
 # ── DFL (DiNardo–Fortin–Lemieux reweighting) ─────────────────────────

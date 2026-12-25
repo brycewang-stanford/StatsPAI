@@ -513,7 +513,7 @@
   "status": "compared",
   "reference": "oaxaca_rif, rwlogit() and rifhdreg 2.55 (rif, SSC), Stata 18",
   "worst": 1.8e-09,
-  "compares": "composition, specification error, structure, reweighting error and gap, both reference groups; variance and Gini with oaxaca_rif, quantiles 10, 50, 90 with quantile_convention='rifhdreg' from rifhdreg by group (oaxaca_rif reuses the bandwidth of its first group in the other groups, shown in a test)",
+  "compares": "composition, specification error, structure, reweighting error and gap, both reference groups; variance and Gini with oaxaca_rif, quantiles 10, 50, 90 (default quantile_convention) from rifhdreg by group (oaxaca_rif reuses the bandwidth of its first group in the other groups, shown in a test)",
   "evidence": "tests/reference_parity/test_side_s1_decomp_parity.py::test_ffl_matches_oaxaca_rif"
  },
  "melly_decompose": {

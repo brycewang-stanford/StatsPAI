@@ -3690,7 +3690,7 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "ddecompose": "1.0.0",
         },
         "tolerance": (
-            "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles."
+            "Observed difference, composition, structure, specification and reweighting errors at 1e-9 (1e-12 absolute floor; logit MLE in the path), both reference directions, for the variance, Gini (exact RIF supplied as custom_rif_function) and 10th/50th/90th percentiles (quantile_convention='rifreg'; the default is Stata rifhdreg's rule)."
         ),
         "sides": ["py", "R"],
         "test": ["tests/reference_parity/test_decomp_R_parity.py"],

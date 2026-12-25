@@ -81,7 +81,7 @@ def rif_values(
     tau: float = 0.5,
     quantile_convention: Literal[
         "statspai", "dineq", "rifreg", "rifhdreg"
-    ] = "statspai",
+    ] = "rifhdreg",
 ) -> np.ndarray:
     """Compute the RIF of each observation.
 
@@ -100,14 +100,17 @@ def rif_values(
     tau : float
         Quantile level (only used when ``statistic="quantile"``).
     quantile_convention : {"statspai", "dineq", "rifreg", "rifhdreg"}
-        Quantile RIF convention. ``"statspai"`` preserves the historical
-        empirical-CDF/Silverman path; ``"dineq"`` mirrors the R
+        Quantile RIF convention, the same default as :func:`rifreg`.
+        ``"statspai"`` is the historical empirical-CDF/Silverman path; ``"dineq"`` mirrors the R
         ``dineq::rif`` convention (Hmisc type-7 quantile, R ``bw.nrd0``
         Gaussian density, and ``I(y < q)``); ``"rifreg"`` mirrors R
         ``rifreg::rifreg`` (the same with ``I(y <= q)``); ``"rifhdreg"``
         mirrors Stata ``rifhdreg`` / ``rifvar`` (Stata's percentile, an exact
         Gaussian kernel sum with the plug-in bandwidth
         ``1.3643 (4 pi)^(-1/10) min(sd, IQR/1.349) n^(-1/5)``, ``I(y < q)``).
+
+        .. versionchanged:: 1.64.0
+           The default was ``"statspai"``.
     """
     y = np.asarray(y, dtype=float).ravel()
     return _influence_function(
@@ -223,9 +226,8 @@ def rifreg(
         the rule of Stata ``rifhdreg``; ``"rifreg"`` is that of R
         ``rifreg`` and ``"dineq"`` that of R ``dineq::rif``.
         ``"statspai"`` uses ``h = 1.06 sd n^(-1/5)`` and is no other
-        program's rule; it is still the default of :func:`rif_values`,
-        :func:`rif_decomposition` and :func:`ffl_decompose`, so name the
-        convention when results are to be compared with theirs.
+        program's rule. :func:`rif_values`, :func:`rif_decomposition` and
+        :func:`ffl_decompose` have the same default.
 
         .. versionchanged:: 1.63.0
            The default was ``"statspai"``.
@@ -327,7 +329,7 @@ def rif_decomposition(
     reference: int = 0,
     quantile_convention: Literal[
         "statspai", "dineq", "rifreg", "rifhdreg"
-    ] = "statspai",
+    ] = "rifhdreg",
 ) -> RIFDecompositionResult:
     """RIF Oaxaca-Blinder decomposition (FFL 2009, Section 5).
 
@@ -342,9 +344,12 @@ def rif_decomposition(
     reference : int, default 0
         Which group's coefficients to use as the reference (0 or 1).
     quantile_convention : {"statspai", "dineq", "rifreg", "rifhdreg"}
-        Quantile RIF convention for ``statistic="quantile"``. Use
-        ``"dineq"`` for R ``dineq::rif`` parity and ``"rifhdreg"`` for
-        Stata ``rifhdreg`` / ``oaxaca_rif``.
+        Quantile RIF convention for ``statistic="quantile"`` and ``"iqr"``,
+        as in :func:`rifreg`. The default ``"rifhdreg"`` is the rule of
+        Stata ``rifhdreg``; use ``"dineq"`` for R ``dineq::rif``.
+
+        .. versionchanged:: 1.64.0
+           The default was ``"statspai"``.
 
     Examples
     --------
