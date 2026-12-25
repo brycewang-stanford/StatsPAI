@@ -379,3 +379,185 @@ def test_centrality_kind_is_the_named_function(kind):
     through = sp.centrality(g, kind=kind, **options).scores[kind]
     direct = getattr(sp, name)(g, **options)
     np.testing.assert_array_equal(np.asarray(through), np.asarray(direct))
+
+
+_IVC = dict(y="y", endog="d", instruments=["z"], exog=["x"])
+_IVT = dict(y="y", treat="d", instruments=["z"], exog=["x"])
+IV = {
+    # method: (function, where the dispatcher looks it up, call, expected)
+    "jive1": ("jive1", _IVC, _IVC),
+    "ujive": ("ujive", _IVC, _IVC),
+    "ijive": ("ijive", _IVC, _IVC),
+    "rjive": ("rjive", dict(_IVC, ridge=2.0), dict(_IVC, ridge=2.0)),
+    "jive_mw": ("jive_mw", _IVC, _IVC),
+    "many_weak_ar": ("many_weak_ar", _IVC, _IVC),
+    "lasso": ("lasso_iv", _IVC, dict(y="y", x_endog="d", z=["z"], x_exog=["x"])),
+    "post_lasso": ("bch_post_lasso_iv", _IVC, _IVC),
+    "kernel": (
+        "kernel_iv",
+        _IVC,
+        dict(y="y", treat="d", instrument=["z"], exog=["x"]),
+    ),
+    "npiv": ("npiv", _IVC, _IVC),
+    "ivdml": (
+        "ivdml",
+        _IVC,
+        dict(y="y", treat="d", instruments=["z"], covariates=["x"]),
+    ),
+    "bayes": ("bayesian_iv", _IVC, _IVC),
+    "continuous_late": (
+        "continuous_iv_late",
+        dict(y="y", endog="d", instruments=["z"]),
+        dict(y="y", treat="d", instrument="z"),
+    ),
+    "mte": ("mte", _IVC, _IVT),
+    "ivmte_bounds": ("ivmte_bounds", _IVC, _IVT),
+    "plausibly_exog_uci": ("plausibly_exogenous_uci", _IVC, _IVC),
+    "plausibly_exog_ltz": ("plausibly_exogenous_ltz", _IVC, _IVC),
+}
+
+
+@pytest.mark.parametrize("method", sorted(IV))
+def test_iv_method_is_the_named_function(monkeypatch, method):
+    name, call, expected = IV[method]
+    module = importlib.import_module("statspai.iv")
+    probe = _Recorder(getattr(module, name))
+    monkeypatch.setattr(module, name, probe)
+    marker = object()
+    assert sp.iv(data=marker, method=method, **call) is probe
+    assert probe.calls == [((), dict(expected, data=marker))]
+
+
+@pytest.fixture(scope="module")
+def cross():
+    rng = np.random.default_rng(12)
+    n = 400
+    out = pd.DataFrame(rng.normal(size=(n, 4)), columns=["z1", "z2", "x", "u"])
+    out["d"] = out.z1 + 0.5 * out.z2 + 0.3 * out.x + out.u + rng.normal(size=n)
+    out["y"] = 1 + 0.5 * out.d + out.x + out.u + rng.normal(size=n)
+    out["t"] = (out.d > 0).astype(int)
+    out["pre"] = out.x + rng.normal(size=n)
+    out["g"] = rng.integers(0, 25, n)
+    out["h"] = rng.integers(0, 6, n)
+    out["w"] = rng.uniform(0.5, 2, n)
+    out["yb"] = (out.y > 1).astype(int)
+    return out
+
+
+def _table(fit):
+    return pd.concat([fit.params, fit.std_errors], axis=1)
+
+
+F = "y ~ (d ~ z1 + z2) + x"
+
+
+@pytest.mark.parametrize(
+    "se",
+    [{}, dict(robust="hc0"), dict(robust="hc1"), dict(cluster="g")],
+    ids=str,
+)
+def test_iv_formula_methods_are_the_named_functions(cross, se):
+    tsls = sp.iv(F, cross, method="2sls", **se)
+    pd.testing.assert_frame_equal(_table(tsls), _table(sp.ivreg(F, cross, **se)))
+    direct = dict(y="y", x_endog=["d"], x_exog=["x"], z=["z1", "z2"], data=cross)
+    for method, options in {"liml": {}, "fuller": dict(fuller=1.0)}.items():
+        a = _table(sp.iv(F, cross, method=method, **se))
+        b = _table(sp.liml(**direct, **options, **se))
+        np.testing.assert_allclose(np.sort(a, 0), np.sort(b, 0), rtol=1e-9)
+    for alias, method in {"tsls": "2sls", "iv": "2sls", "LIML": "liml"}.items():
+        a = sp.iv(F, cross, method=alias, **se)
+        b = sp.iv(F, cross, method=method, **se)
+        pd.testing.assert_frame_equal(_table(a), _table(b))
+
+
+def test_iv_lasso_quantile_and_shift_share_routes(cross):
+    pairs = [
+        ("rlasso", dict(select_X=False), sp.rlasso_iv, "d z x"),
+        ("ivqreg", dict(tau=0.3), sp.ivqreg, "endog instruments exog"),
+    ]
+    for method, options, function, names in pairs:
+        d, z, x = names.split()
+        direct = {"y": "y", d: "d", z: ["z1", "z2"], x: ["x"]}
+        _assert_same(
+            sp.iv(F, cross, method=method, **options),
+            function(data=cross, **direct, **options),
+        )
+
+
+ANCOVA_SE = ["nonrobust", "hc0", "hc1", "hc2", "hc3", "cluster"]
+
+
+@pytest.mark.parametrize("kind", ANCOVA_SE)
+def test_ancova_and_negd_are_the_regression(cross, kind):
+    se = dict(cluster="g") if kind == "cluster" else dict(robust=kind)
+
+    def pair(fit, name="t"):
+        return [fit.params[name], fit.std_errors[name]]
+
+    got = sp.ancova(cross, "y", "t", ["pre", "x"], **se)
+    ref = pair(sp.regress("y ~ t + pre + x", cross, **se))
+    np.testing.assert_allclose([got.estimate, got.se], ref, rtol=1e-11)
+    got = sp.negd(cross, "t", pre="pre", post="y", covariates=["x"], **se)
+    np.testing.assert_allclose([got.estimate, got.se], ref, rtol=1e-11)
+    got = sp.negd(cross, "t", pre="pre", post="y", method="change_score", **se)
+    ref = pair(sp.regress("dy ~ t", cross.assign(dy=cross.y - cross.pre), **se))
+    np.testing.assert_allclose([got.estimate, got.se], ref, rtol=1e-11)
+
+
+@pytest.mark.parametrize(
+    "se",
+    [
+        dict(),
+        dict(cluster="g"),
+        dict(cluster=["g", "h"]),
+        dict(vce="hc1"),
+        dict(weights="w"),
+        dict(cluster="g", weights="w"),
+        dict(cluster="g", vce="CR2"),
+        dict(cluster="g", vce="CR3"),
+    ],
+    ids=str,
+)
+def test_hdfe_ols_is_feols(cross, se):
+    a = sp.hdfe_ols("y ~ d + x | h", cross, absorb_dof="reghdfe", **se)
+    options = dict(se)
+    kind = options.pop("vce", None)
+    if kind in ("CR2", "CR3"):
+        b = sp.regress("y ~ d + x + C(h)", cross, vce=kind, **options)
+    else:
+        if isinstance(se.get("cluster"), list):
+            options["vcov"] = {"CRV1": "+".join(options.pop("cluster"))}
+        if kind is not None:
+            options["vcov"] = kind.upper()
+        b = sp.feols("y ~ d + x | h", cross, **options)
+    for name in ("d", "x"):
+        np.testing.assert_allclose(
+            [a.params[name], a.std_errors[name]],
+            [b.params[name], b.std_errors[name]],
+            rtol=1e-8,
+        )
+
+
+@pytest.mark.parametrize("method", ["notears", "pc", "ges", "lingam", "fci"])
+def test_causal_discovery_method_is_the_named_function(monkeypatch, cross, method):
+    name = {"pc": "pc_algorithm"}.get(method, method)
+    module = importlib.import_module("statspai.causal_discovery")
+    probe = _Recorder(getattr(module, name))
+    monkeypatch.setattr(module, name, probe)
+    assert sp.causal_discovery(cross, method=method, variables=["x", "d"]) is probe
+    args, kwargs = probe.calls[0]
+    sent = args[0] if args else kwargs["data"]
+    pd.testing.assert_frame_equal(sent, cross[["x", "d"]])
+
+
+@pytest.mark.parametrize("kernel", ["triangular", "uniform"])
+def test_rdd_forwards_fuzzy(cross, kernel):
+    a = sp.rdd(cross, "y", "x", 0.1, fuzzy="t", kernel=kernel)
+    b = sp.rdrobust(cross, "y", "x", c=0.1, fuzzy="t", kernel=kernel)
+    assert (a.estimate, a.se, a.pvalue) == (b.estimate, b.se, b.pvalue)
+
+
+def test_evalue_rr_common_outcome_uses_the_square_root():
+    rare = sp.evalue_rr(2.0, rr_lower=1.5, rare_outcome=True)
+    ref = sp.evalue(2.0, ci=(1.5, 3.0), measure="RR", rare=True)
+    assert rare["evalue_estimate"] == pytest.approx(ref["evalue_estimate"], rel=1e-14)

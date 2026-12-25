@@ -1128,8 +1128,10 @@ def _dispatch_panel_impl(
         same canonical keyword as ``sp.regress`` / ``sp.feols``):
 
         - ``'CR2'`` / ``'CR3'`` / ``'jackknife'`` — Pustejovsky-Tipton (2018)
-          bias-reduced cluster-robust (requires ``cluster=``; matches R
-          ``clubSandwich::vcovCR(plm, model="within")``).
+          bias-reduced cluster-robust (requires ``cluster=``), equal to the
+          regression on entity dummies (R ``clubSandwich``, Stata
+          ``vce(hc2 clustvar)``) also when entities are not nested in the
+          clusters.
         - ``'conley'`` — Conley spatial HAC (requires
           ``conley_lat=/conley_lon=/conley_cutoff=``; Stata ``acreg``
           planar-distance convention).
@@ -1453,9 +1455,8 @@ def _dispatch_panel_impl(
     # --- Native extended SE menu on the entity-within design ---
     # Bias-reduced (CR2 / CR3 / jackknife), spatial-HAC (Conley) and two-way
     # cluster SEs are computed on the entity-demeaned (FE-absorbed) design via
-    # the validated OLS helpers. The within-transform's leverage adjustment
-    # reproduces R ``clubSandwich::vcovCR(plm_within, ...)`` exactly (the same
-    # anchor used by ``sp.feols``), so the panel FE row gets the full menu
+    # the validated OLS helpers, with the entity effects' leverage in the
+    # adjustment (as ``sp.feols``), so the panel FE row gets the full menu
     # without touching the linearmodels path.
     _vce_l = vce.lower() if isinstance(vce, str) else None
     if _vce_l is not None and _vce_l not in _PANEL_BR_VCE:
@@ -2903,8 +2904,8 @@ def _panel_bias_reduced(
     The entity-demeaned (FE-absorbed) design is handed to the OLS helpers
     :func:`cr_vcov_ols` / :func:`two_way_correction_ols` / :func:`conley_vcov_ols`.
     Because OLS on the entity-demeaned design reproduces the linearmodels FE
-    coefficients, and the within-transform's leverage adjustment reproduces R
-    ``clubSandwich::vcovCR(plm, model="within", ...)`` exactly, the panel FE
+    coefficients, and the adjustment includes the entity effects' leverage
+    (:mod:`statspai.inference._absorbed_hat`), the panel FE
     ``vce="CR2"/"CR3"/"jackknife"/"conley"`` (and two-way ``cluster=[a, b]``)
     are numerically equal to their R references — the same anchors verified for
     ``sp.feols`` (Pustejovsky-Tipton 2018; Conley 1999 via Stata ``acreg``;
@@ -3006,7 +3007,13 @@ def _panel_bias_reduced(
     if mode == "cr":
         codes = pd.factorize(work[ccol])[0]
         power = 1.0 if vce in ("cr3", "jackknife") else 0.5
-        std_errors = cr_vcov_ols(shim, codes, power=power, small_sample=False)
+        std_errors = cr_vcov_ols(
+            shim,
+            codes,
+            power=power,
+            small_sample=False,
+            absorbed=([(pd.factorize(work[entity])[0], None)], None),
+        )
         n_clusters = int(codes.max()) + 1
         se_label = "CR3 (jackknife)" if vce in ("cr3", "jackknife") else "CR2"
         cluster_desc = ccol

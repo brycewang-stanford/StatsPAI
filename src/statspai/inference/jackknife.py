@@ -1047,6 +1047,7 @@ def cr_vcov_ols(
     power: float = 0.5,
     small_sample: bool = True,
     symmetric: bool = False,
+    absorbed: Any = None,
 ) -> "pd.Series":
     """Pustejovsky-Tipton CR2/CR3 cluster-robust SE on the stored OLS design.
 
@@ -1064,6 +1065,9 @@ def cr_vcov_ols(
     ``sp.regress`` result with ``cluster=`` populated does); results
     without stored design fall back to the formula-reparse path
     (the legacy ``sp.cr2_se`` behavior).
+
+    ``absorbed`` is ``(terms, root_w)`` for a stored design that was swept of
+    fixed effects; see :func:`cr_vcov_matrix`.
     """
     iv = getattr(result, "data_info", None) or {}
     if not ({"X", "y", "var_names"} <= set(iv)):
@@ -1084,6 +1088,7 @@ def cr_vcov_ols(
         power=power,
         small_sample=small_sample,
         symmetric_weights=weights if symmetric else None,
+        absorbed=absorbed,
     )
     return pd.Series(np.sqrt(np.maximum(np.diag(vcov), 0)), index=names)
 
@@ -1095,6 +1100,7 @@ def cr_vcov_matrix(
     power: float = 0.5,
     small_sample: bool = True,
     symmetric_weights: Any = None,
+    absorbed: Any = None,
 ) -> np.ndarray:
     """Full Pustejovsky-Tipton CR vcov matrix for an explicit OLS design.
 
@@ -1109,6 +1115,12 @@ def cr_vcov_matrix(
     ``D = W^(-1/2)`` (R ``clubSandwich``, ``inverse_var = TRUE``), instead of
     the adjustment of the ``sqrt(w)``-scaled design. On the scaled design
     that is ``(W^-1 (I - H) W^-1)^(-1/2) W^-1``.
+
+    ``absorbed`` is ``(terms, root_w)``: the fixed effects ``X`` and ``y`` were
+    swept of, as ``(codes, values)`` pairs, and the square roots of the weights
+    the design is scaled by, or ``None`` (:class:`._absorbed_hat.AbsorbedHat`).
+    Their leverage belongs to ``H_gg``: with it the result equals the
+    regression on the fixed-effect dummies.
     """
     n, k = X.shape
     if cluster_codes.shape != (n,):
@@ -1127,6 +1139,12 @@ def cr_vcov_matrix(
         # relative to the design, whatever the units of the weights
         inv_w = float(np.mean(w)) / w
 
+    hat = None
+    if absorbed is not None and power != 0:
+        from ._absorbed_hat import AbsorbedHat
+
+        hat = AbsorbedHat(absorbed[0], cluster_codes, absorbed[1])
+
     meat = np.zeros((k, k))
     g_set = int(cluster_codes.max()) + 1
     for cid in range(g_set):
@@ -1135,14 +1153,20 @@ def cr_vcov_matrix(
         r_g = resid[idx]
         ng = int(idx.sum())
         H_gg = X_g @ bread @ X_g.T
+        if hat is not None and hat.needed:
+            H_gg = H_gg + hat.block(np.flatnonzero(idx))
         i_h = np.eye(ng) - H_gg
         if inv_w is not None:
             d_g = inv_w[idx]
             i_h = i_h * d_g[:, None] * d_g[None, :]
             r_g = d_g * r_g
         evals, evecs = np.linalg.eigh(i_h)
-        evals = np.maximum(evals, 1e-12)
-        a_g = evecs @ np.diag(evals ** (-power)) @ evecs.T
+        # Moore-Penrose: a direction with no residual variance (the dummy of a
+        # nested fixed effect) carries no residual either. Flooring its zero
+        # eigenvalue instead multiplied rounding error by 1e12 under CR3.
+        keep = evals > 1e-12
+        root = evecs[:, keep]
+        a_g = (root * evals[keep] ** (-power)) @ root.T
         score = X_g.T @ (a_g @ r_g)
         meat += np.outer(score, score)
 

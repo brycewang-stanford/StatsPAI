@@ -891,8 +891,12 @@ def feols(
           ``N/(N-k-df_a)``; matches Stata ``reghdfe ..., vce(robust)``.
         - ``"hc0"`` — no small-sample factor.
         - ``"CR2"`` / ``"CR3"`` / ``"jackknife"`` — Pustejovsky-Tipton (2018)
-          bias-reduced cluster-robust on the within design (requires
-          ``cluster=``, one-way); matches R ``clubSandwich::vcovCR(plm)``.
+          bias-reduced cluster-robust (requires ``cluster=``, one-way). The
+          adjustment includes the leverage of the absorbed effects, so it
+          equals the regression on their dummies: Stata ``regress y x i.fe,
+          vce(hc2 clustvar)`` and R ``clubSandwich::vcovCR`` for CR2, the
+          delete-one-cluster refits for CR3. (Effects that are not nested in
+          the clusters used to be left out, which made both too small.)
         - ``"conley"`` — Conley spatial HAC on the within design (requires
           ``conley_lat=/conley_lon=/conley_cutoff=``; Stata ``acreg`` planar
           distance convention).
@@ -1551,9 +1555,17 @@ def feols(
             df_infer = df_resid
         elif _vce in _BR_VCE:
             codes = pd.Categorical(df_sub[cluster]).codes
-            # small_sample=False matches clubSandwich CR2/CR3 for FE exactly.
+            # small_sample=False is clubSandwich's convention. The absorbed
+            # effects' own leverage goes into the adjustment.
+            from ..inference._absorbed_hat import terms_of_absorber
+
             vcov = cr_vcov_matrix(
-                Xw, yw, codes, power=_BR_VCE[_vce], small_sample=False
+                Xw,
+                yw,
+                codes,
+                power=_BR_VCE[_vce],
+                small_sample=False,
+                absorbed=(terms_of_absorber(ab), None),
             )
             n_cl = int(codes.max()) + 1
             se_type = {

@@ -226,6 +226,14 @@ def iv_cr_vcov(
     beta = bread @ (x_hat.T @ y)
     resid = y - X @ beta
 
+    # absorb=: the fixed effects' own leverage, as if they were dummies
+    absorb = (getattr(result, "model_info", None) or {}).get("absorb")
+    hat = None
+    if absorb:
+        from ._absorbed_hat import AbsorbedHat, terms_of_formula
+
+        hat = AbsorbedHat(terms_of_formula(" + ".join(absorb), data), cl_codes)
+
     meat = np.zeros((k, k))
     for cid in range(int(cl_codes.max()) + 1):
         idx = cl_codes == cid
@@ -233,9 +241,12 @@ def iv_cr_vcov(
         e_g = resid[idx]
         n_g = int(idx.sum())
         i_h = np.eye(n_g) - xh_g @ bread @ xh_g.T
+        if hat is not None and hat.needed:
+            i_h = i_h - hat.block(np.flatnonzero(idx))
         evals, evecs = np.linalg.eigh(i_h)
-        evals = np.maximum(evals, 1e-12)
-        a_g = evecs @ np.diag(evals ** (-power)) @ evecs.T
+        keep = evals > 1e-12  # Moore-Penrose, as cr_vcov_matrix
+        root = evecs[:, keep]
+        a_g = (root * evals[keep] ** (-power)) @ root.T
         score = xh_g.T @ (a_g @ e_g)
         meat += np.outer(score, score)
 

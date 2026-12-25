@@ -1462,6 +1462,20 @@ def _feols_wild(
     return base
 
 
+def _absorbed_terms(
+    fml: str, data: pd.DataFrame, weights: Optional[str]
+) -> Optional[Tuple[List[Any], Any]]:
+    """``(terms, root_w)`` of the fixed effects in ``fml`` for the CR2 / CR3
+    adjustment (the design feols stores is scaled by ``root_w``)."""
+    if not _fe_part(fml).strip():
+        return None
+    from ..inference._absorbed_hat import terms_of_formula
+
+    terms = terms_of_formula(_fe_part(fml), data)
+    root_w = None if weights is None else np.sqrt(data[weights].to_numpy(float))
+    return terms, root_w
+
+
 def _feols_bias_reduced(
     fml: str,
     data: pd.DataFrame,
@@ -1482,13 +1496,24 @@ def _feols_bias_reduced(
 
     Fits the FE model once (populating the stored within design), then applies
     the requested bias-reduced / spatial estimator to the partialled-out design.
-    CR2/CR3 match R clubSandwich (plm); Conley matches Stata acreg on the
-    FE-demeaned data.
+    CR2/CR3 equal the regression on the fixed-effect dummies (R clubSandwich,
+    Stata ``vce(hc2 clustvar)``); Conley matches Stata acreg on the FE-demeaned
+    data.
     """
     from scipy import stats as _stats
 
     from ..inference.jackknife import conley_vcov_ols, cr_vcov_ols
 
+    if any("~" in part for part in str(fml).split("|")[1:]):
+        # the stored design is not the least-squares design of a 2SLS fit
+        raise MethodIncompatibility(
+            f"feols(vce={kind!r}) is defined for least squares, not for the "
+            "instrumental-variable part of this formula.",
+            recovery_hint=f"Use sp.ivreg(..., vce={kind!r}), with absorb= for "
+            "the fixed effects.",
+            diagnostics={"formula": str(fml), "vce": kind},
+            alternative_functions=["sp.ivreg"],
+        )
     if kind == "conley":
         if conley_lat is None or conley_lon is None or conley_cutoff is None:
             raise MethodIncompatibility(
@@ -1540,8 +1565,14 @@ def _feols_bias_reduced(
     else:
         power = 0.5 if kind == "cr2" else 1.0
         cl_codes = pd.Categorical(data[cluster]).codes
-        # small_sample=False matches clubSandwich's CR2/CR3 for FE (plm) exactly.
-        se = cr_vcov_ols(base, cl_codes, power=power, small_sample=False)
+        # small_sample=False is clubSandwich's convention
+        se = cr_vcov_ols(
+            base,
+            cl_codes,
+            power=power,
+            small_sample=False,
+            absorbed=_absorbed_terms(fml, data, weights),
+        )
         label = {
             "cr2": "CR2 cluster-robust (clubSandwich, Pustejovsky-Tipton 2018)",
             "cr3": "CR3 cluster-robust (clubSandwich jackknife-type)",
@@ -2144,8 +2175,10 @@ def feols(
           ``"vce(cluster firm)"``, ``"cluster:firm"``, ``"cluster(firm)"``,
           ``"~firm"``. An unknown spelling raises ``MethodIncompatibility``.
         - ``vce="CR2"`` / ``"CR3"`` / ``"jackknife"`` (with ``cluster=``) —
-          Pustejovsky-Tipton bias-reduced cluster-robust on the FE-absorbed
-          within design; matches R ``clubSandwich::vcovCR(plm)``.
+          Pustejovsky-Tipton bias-reduced cluster-robust, equal to the
+          regression on the fixed-effect dummies (R ``clubSandwich``, Stata
+          ``vce(hc2 clustvar)``) also when a fixed effect is not nested in
+          the clusters. Least squares only; for 2SLS use ``sp.ivreg``.
         - ``vce="wild"`` (with ``cluster=``) — WCR wild cluster bootstrap
           (Cameron-Gelbach-Miller 2008); validated against Stata ``boottest``.
         - ``vce="conley"`` (with ``conley_lat=/conley_lon=/conley_cutoff=``)

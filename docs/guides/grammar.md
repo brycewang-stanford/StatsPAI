@@ -224,8 +224,10 @@ What the matrix makes explicit today:
   native, externally-validated option. No ⚠ cells remain in the whole matrix.
 - **`feols` has native bias-reduced / spatial SEs** via `vce="CR2"`, `vce="CR3"`
   (== `vce="jackknife"`) and `vce="conley"` on the FE-absorbed within design.
-  The within-transform's leverage adjustment reproduces R
-  `clubSandwich::vcovCR(plm, model="within", type=...)` to machine precision, so
+  The adjustment includes the leverage of the fixed effects, so CR2 equals the
+  regression on their dummies in R `clubSandwich` and Stata
+  `vce(hc2 clustvar)`, nested in the clusters or not
+  (`tests/reference_parity/test_option_values_cr2_fe_parity.py`), so
   the entire `feols` row is 8/8 native
   (`tests/reference_parity/test_feols_bias_reduced_parity.py`).
 - **`panel(method="fe")` mirrors that menu.** The one-way entity fixed-effects
