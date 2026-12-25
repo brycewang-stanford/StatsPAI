@@ -37,7 +37,7 @@
  },
  "modules": {
   "01_card_original": {
-   "seconds": 8.92,
+   "seconds": 5.84,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -80,7 +80,7 @@
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "34f23039b53587a4d2aa6d916b168d98657b34658bf4856771461c32ff817f6e",
     "src/statspai/regression/_iv_hac.py": "722b754650166c1c02cd00bd3c055191e54ac5925793440c8ebe0be7b620d361",
-    "src/statspai/regression/iv.py": "302b0f3a7843a53a2b3c5ba11cb0c850228bc75ca5458704e71140a457bc989c",
+    "src/statspai/regression/iv.py": "bee5584d454706684736545add1064d220c0e5b79bcc1af14020de60f646ff25",
     "src/statspai/regression/ols.py": "9edd5275db35aaaf5359415a69705c447954c775f36949d28cf4d775100c4eb8"
    },
    "dependency_versions": {
