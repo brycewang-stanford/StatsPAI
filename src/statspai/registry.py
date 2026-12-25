@@ -4233,6 +4233,19 @@ def _build_registry() -> None:
                     "Stata's placebo gaps.",
                     ["ols", "ridge"],
                 ),
+                ParamSpec(
+                    "v_search",
+                    "str",
+                    False,
+                    "multistart",
+                    "Search for the predictor weights V of the nested fit, method "
+                    "'classic' with covariates or special_predictors. 'multistart': "
+                    "simplex search from several points, which can stop at a local "
+                    "minimum. 'global': the global minimum as R MSCMT defines it "
+                    "(ratio of the smallest to the largest weight at least 1e-8); "
+                    "seconds per fit and per placebo.",
+                    ["multistart", "global"],
+                ),
             ],
             returns="CausalResult",
             example=(

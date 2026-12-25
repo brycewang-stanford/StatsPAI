@@ -68,6 +68,14 @@ All notable changes to StatsPAI will be documented in this file.
   durations and two nearly collinear betas the old ones were 6e-4 off; other
   fits move by less than 1e-5. Estimates are unchanged.
 
+- `sp.synth(custom_v=)` and `v_method="regression"` could leave out a donor when
+  the predictor weights are very uneven (ratios near 1e-8): the inner solver
+  stopped at a tolerance relative to the data, not to its own loss. The duality
+  gap is now checked, and the active-set solution used where it is larger.
+- `sp.synth(perfect_fit="exact_balance")` returned uncertified weights (with a
+  warning) for some units, off in the fourth digit of the loss. They are now
+  solved exactly.
+
 ### Added
 
 - `variance_divisor="frequency"` in `sp.balance_diagnostics` and `sp.ps_balance`
@@ -81,6 +89,14 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.regress`, `sp.logit` and `sp.probit` with `design=` record
   `model_info["survey_design"]["nobs_svy"]`: Stata's `e(N)` after `svy:`, which
   also counts the rows of zero weight in which a model variable is missing.
+
+- `sp.synth(v_search="global")` looks for the global minimum over the predictor
+  weights V of the nested fit, as defined by Becker and Klößner (2018) and R
+  `MSCMT`. The default search, like Stata `synth, nested`, can stop at a local
+  minimum. Weights and fit agree with `MSCMT` to 1e-6. Inside the donors'
+  predictor hull the weights are those of `perfect_fit="exact_balance"`, checked
+  with `quadprog`. The default is unchanged.
+
 - The report below the `sp.ivreg` table says that the table keeps the
   conventional interval, and gives the Anderson-Rubin p-value of no effect, also
   in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals
