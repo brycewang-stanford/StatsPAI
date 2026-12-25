@@ -185,6 +185,14 @@ def _naive_z_pvalue(att: float, se: float) -> float:
 
 
 def _warn_dropped(kind: str, failed: List[Dict[str, Any]], n_total: int) -> None:
+    if failed and len(failed) == n_total:
+        # e.g. an unknown v_method=: an empty table would hide the reason
+        raise MethodIncompatibility(
+            f"every {kind} fit failed; the first with {failed[0]['error']}.",
+            recovery_hint="Check that sp.synth runs with these options.",
+            diagnostics={"n_failed": len(failed), "first": failed[0]},
+            alternative_functions=["sp.synth"],
+        )
     if failed:
         warnings.warn(
             f"{len(failed)} of {n_total} {kind} fits failed and were dropped: "
