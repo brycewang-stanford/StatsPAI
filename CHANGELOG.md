@@ -52,8 +52,7 @@ All notable changes to StatsPAI will be documented in this file.
   on which a regressor of more than two values separates the outcomes. The rule
   comes before the omission of collinear regressors, and rows of weight zero
   have no say. The sample, the omitted terms and the estimates agree with
-  Stata 18 on 361 small designs; before, about four fits in ten had another
-  sample.
+  Stata 18 on 361 small designs, drawn so that the rule applies often.
 - `predict(newdata)` after `sp.logit` and `sp.probit` gave an ordinary
   probability to rows whose outcome a regressor omitted as a perfect predictor
   had made certain. The prediction is now `NaN`, with a warning, as in Stata.

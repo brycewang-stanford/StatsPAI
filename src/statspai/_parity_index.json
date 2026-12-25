@@ -1870,6 +1870,7 @@
         "tests/external_parity/test_neusser_time_series.py",
         "tests/reference_parity/test_arima_bootstrap_parity.py",
         "tests/reference_parity/test_arima_default_stata_parity.py",
+        "tests/reference_parity/test_arima_information_stata_parity.py",
         "tests/reference_parity/test_arimax_parity.py",
         "tests/reference_parity/test_bayes_timeseries_exact_posterior.py",
         "tests/reference_parity/test_book_dec05_arma_utils_parity.py",
@@ -2859,7 +2860,8 @@
       "additional_tests": [
         "tests/external_parity/test_barrett_causal_inference_in_r.py",
         "tests/reference_parity/test_oct2026_fourth_pass.py",
-        "tests/reference_parity/test_side_s1_match_parity.py"
+        "tests/reference_parity/test_side_s1_match_parity.py",
+        "tests/reference_parity/test_tebalance_match_parity.py"
       ],
       "also_verified_by": [
         "external_parity",
@@ -13539,6 +13541,7 @@
         "tests/external_parity/test_ding_linear_model.py",
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/external_parity/test_maitra_static_dynamic.py",
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_didregress_mpdta_Stata_parity.py",
         "tests/reference_parity/test_dmexogxt_subset_parity.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
@@ -20793,6 +20796,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_dec20_spatial_R_parity.py",
         "tests/reference_parity/test_esda_local_parity.py",
         "tests/reference_parity/test_geary_parity.py",
@@ -21917,6 +21921,7 @@
         "tests/reference_parity/test_margins_ext_parity.py",
         "tests/reference_parity/test_me_toolkit_parity.py",
         "tests/reference_parity/test_ml_sandwich_r_parity.py",
+        "tests/reference_parity/test_perfect_prediction_rule_Stata_parity.py",
         "tests/reference_parity/test_postestimation_stata_parity.py",
         "tests/reference_parity/test_profile_ci_parity.py",
         "tests/reference_parity/test_r2_postest_parity.py",
@@ -25248,6 +25253,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_esda_local_parity.py",
         "tests/reference_parity/test_side_s1_spatial_parity.py",
         "tests/reference_parity/test_spatial_rates_esda_R_parity.py"
@@ -27068,6 +27074,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_estimator_options_stata_parity.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
         "tests/reference_parity/test_w5_causes_parity.py"
@@ -29604,6 +29611,7 @@
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/reference_parity/test_accounting_research_parity.py",
         "tests/reference_parity/test_check_zeroinflation_parity.py",
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_count_quantile_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
         "tests/reference_parity/test_dispersiontest_aer_parity.py",
@@ -31499,7 +31507,8 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_oct2026_fourth_pass.py",
-        "tests/reference_parity/test_side_s1_match_parity.py"
+        "tests/reference_parity/test_side_s1_match_parity.py",
+        "tests/reference_parity/test_tebalance_match_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -32069,6 +32078,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_ivqte_parity.py",
+        "tests/reference_parity/test_ivqte_variance_parity.py",
         "tests/reference_parity/test_qte_parity.py",
         "tests/reference_parity/test_qte_uniform_inference.py"
       ],
@@ -34346,6 +34356,7 @@
         "tests/reference_parity/test_conley_acreg_spacetime_parity.py",
         "tests/reference_parity/test_conley_parity.py",
         "tests/reference_parity/test_contrast_pwcompare_parity.py",
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_convention_switches_parity.py",
         "tests/reference_parity/test_cross_estimator_parity.py",
         "tests/reference_parity/test_dcdh_textbook_stata_parity.py",
@@ -36014,6 +36025,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_spatial_models_parity.py",
         "tests/test_book_mus_spatial.py"
       ],
@@ -36658,6 +36670,12 @@
       "tolerance": "rel_est<=1e-06, rel_se<=1e-06"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_convention_options_parity.py"
+      ],
+      "also_verified_by": [
+        "reference_parity"
+      ],
       "evidence_grade": "T2",
       "function": "sem_gmm",
       "headline": {
@@ -40040,6 +40058,7 @@
         "tests/reference_parity/test_synth_basque_equal_v_parity.py",
         "tests/reference_parity/test_synth_basque_optimum.py",
         "tests/reference_parity/test_synth_bias_correct_parity.py",
+        "tests/reference_parity/test_synth_global_v_parity.py",
         "tests/reference_parity/test_synth_parity.py",
         "tests/reference_parity/test_synth_regression_v_stata.py",
         "tests/reference_parity/test_synth_unique_options_parity.py",
@@ -42246,6 +42265,7 @@
         "tests/external_parity/test_hyndman_fpp_pythonic.py",
         "tests/external_parity/test_maitra_static_dynamic.py",
         "tests/external_parity/test_stock_watson_4e_ch15.py",
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_dynamic_modelling_parity.py"
       ],
       "also_verified_by": [
@@ -42727,6 +42747,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
+        "tests/reference_parity/test_convention_options_parity.py",
         "tests/reference_parity/test_survreg_streg_stata_parity.py"
       ],
       "also_verified_by": [

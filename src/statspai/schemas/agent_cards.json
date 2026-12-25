@@ -3173,6 +3173,7 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R pscl 1.5.9 `vuong`, on glm, MASS::glm.nb, zeroinfl and hurdle fits; Stata 18 MP `zip` / `zinb`, forcevuong [Stata 18 MP, pscl 1.5.9]; tolerance Raw, AIC-corrected and BIC-corrected statistics at 1e-6 on five model pairs (observed 6e-8 at worst, which is where R's optimisers stopped); the per-observation log-likelihoods under them at 1e-7 against R's own densities. pscl::vuong only prints, so the statistic is rebuilt in the R script and checked against the printed lines. Stata's forcevuong statistic for the two zero-inflated pairs agrees at 1e-6 (observed 2e-10 and 1e-9). -- tests/reference_parity/test_vuong_pscl_parity.py",
       "tests/reference_parity/test_binary_r2_and_scls_parity.py",
+      "tests/reference_parity/test_convention_options_parity.py",
       "tests/reference_parity/test_survreg_streg_stata_parity.py"
     ],
     "validation_status": "certified"
@@ -5920,7 +5921,7 @@
           },
           "placebo": {
             "default": true,
-            "description": "Run placebo inference. For ``method='classic'`` pass ``n_jobs=`` (e.g. ``-1``) to fit the in-space placebos in parallel worker processes; results are bit-identical to the serial loop. See :class:`SyntheticControl`. The classic fit then also returns ``model_info['placebo_table']`` (pre- and post-treatment MSPE and their ratio, per unit) and ``model_info['placebo_effects']`` (two-, right- and left-sided placebo p-values per post-treatment period, the treated unit counted among the units compared). Further keywords of ``method='classic'``: ``placebo_cutoff=c`` leaves out of those p-values the pretend units whose pre-treatment MSPE exceeds ``c`` times the treated unit's; ``placebo_time=t`` refits as if the treatment had started at ``t`` (``model_info['placebo_time']``); ``loo=True`` drops, one at a time, each donor with a weight of at least 0.0005 and reports the range of the synthetic path (``model_info['loo']``); ``placebo_units=[...]`` restricts the pretend-treated units of those tables (and of ``pvalue``); ``pre_periods=[...]`` and ``post_periods=[...]`` restrict the periods the fit and the effect use. These are the reports of Stata's ``synth2``. ``mspe_period=[...]`` is Stata ``synth``'s ``mspeperiod()``: the periods over which the outcome MSPE that chooses the predictor weights ``V`` (and the regression-based ``V``) is computed, the pre-treatment periods by default. A list (or tuple) names the periods; ``slice(1985, 1993)`` is the inclusive range, as in ``special_predictors`` (Stata ``mspeperiod(1985(1)1993)``). A two-element tuple is two periods, and warns when the data hold periods between them. The in-space placebos use the same window, and each placebo's donor pool keeps the treated unit (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows its weight).",
+            "description": "Run placebo inference. For ``method='classic'`` pass ``n_jobs=`` (e.g. ``-1``) to fit the in-space placebos in parallel worker processes; results are bit-identical to the serial loop. See :class:`SyntheticControl`. The classic fit then also returns ``model_info['placebo_table']`` (pre- and post-treatment MSPE and their ratio, per unit) and ``model_info['placebo_effects']`` (two-, right- and left-sided placebo p-values per post-treatment period, the treated unit counted among the units compared). Further keywords of ``method='classic'``: ``placebo_cutoff=c`` leaves out of those p-values the pretend units whose pre-treatment MSPE exceeds ``c`` times the treated unit's; ``placebo_time=t`` refits as if the treatment had started at ``t`` (``model_info['placebo_time']``); ``loo=True`` drops, one at a time, each donor with a weight of at least 0.0005 and reports the range of the synthetic path (``model_info['loo']``); ``placebo_units=[...]`` restricts the pretend-treated units of those tables (and of ``pvalue``); ``pre_periods=[...]`` and ``post_periods=[...]`` restrict the periods the fit and the effect use. These are the reports of Stata's ``synth2``. ``mspe_period=[...]`` is Stata ``synth``'s ``mspeperiod()``: the periods over which the outcome MSPE that chooses the predictor weights ``V`` (and the regression-based ``V``) is computed, the pre-treatment periods by default. A list (or tuple) names the periods; ``slice(1985, 1993)`` is the inclusive range, as in ``special_predictors`` (Stata ``mspeperiod(1985(1)1993)``). A two-element tuple is two periods, and warns when the data hold periods between them. The in-space placebos use the same window, and each placebo's donor pool keeps the treated unit (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows its weight). ``v_search='global'`` looks for the global minimum over the predictor weights ``V`` of a nested fit, as R ``MSCMT`` defines it; the default ``'multistart'`` can stop at a local minimum. See :class:`SyntheticControl`.",
             "type": "boolean",
             "x-statspai-source": "signature"
           },
@@ -5954,6 +5955,15 @@
             ],
             "x-canonical": "id",
             "x-statspai-role": "column"
+          },
+          "v_search": {
+            "default": "multistart",
+            "description": "Search for the predictor weights V of the nested fit, method 'classic' with covariates or special_predictors. 'multistart': simplex search from several points, which can stop at a local minimum. 'global': the global minimum as R MSCMT defines it (ratio of the smallest to the largest weight at least 1e-8); seconds per fit and per placebo.",
+            "enum": [
+              "multistart",
+              "global"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -14639,7 +14649,7 @@
       "tests/external_parity/test_hyndman_fpp_pythonic.py",
       "tests/external_parity/test_maitra_static_dynamic.py",
       "tests/external_parity/test_stock_watson_4e_ch15.py",
-      "tests/reference_parity/test_dynamic_modelling_parity.py"
+      "tests/reference_parity/test_convention_options_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -15950,6 +15960,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R stats::nls with the analytic gradient from deriv() and sandwich::sandwich / vcovCL (gnr, HC1, cluster); Stata nl (gnr, robust, cluster, hc2, hc3) [R version 4.5.2 (2025-10-31), Stata 18, sandwich 3.1.1]; tolerance against R: estimates and standard errors 1e-8 relative at tol=1e-12 (observed 3e-9), 1e-6 at the default tol=1e-10 (estimates 2e-7); against Stata nl: estimates 1e-7, standard errors 1e-6 (observed 4.2e-7) -- tests/reference_parity/test_regcmd_stata_r_parity.py",
+      "tests/reference_parity/test_convention_options_parity.py",
       "tests/reference_parity/test_estimator_options_stata_parity.py",
       "tests/reference_parity/test_hansen_methods_stata_parity.py",
       "tests/reference_parity/test_w5_causes_parity.py"
@@ -88214,14 +88225,14 @@
           },
           "se": {
             "default": "auto",
-            "description": "Standard-error method for the Firpo estimators. ``'auto'`` uses the analytic influence function without covariates and the bootstrap with them. With ``controls`` the analytic influence function stacks the propensity logit's score with the quantile equations, so the first-stage estimation of ``p(X)`` is accounted for (it lowers the variance). Ignored by the other methods, which are bootstrap-only. Stata ``ivqte, variance`` reports larger standard errors: its plug-in formula (``as_var1`` in ``ivqte.ado`` 2.1.15) *adds* the term ``E[p(1-p)(fi1/p + fi0/(1-p))^2]``, with ``fi_d = (tau - P(Y <= q_d | X, D = d)) / f_d(q_d)``, to the known-score variance where the efficient variance subtracts it. In a Monte Carlo of 200 ``ivqte`` runs in Stata 18 (n = 3,000, correctly specified logit) its mean reported SE was 0.129 / 0.117 / 0.130 at tau = .25 / .5 / .75 against a sampling SD of its own estimates of 0.079 / 0.062 / 0.079; this estimator's SE tracks the sampling SD. .. versionchanged:: 1.50 With ``controls`` the analytic SE treated the fitted ``p(X)`` as known, which overstated it (0.0699 against 0.0655 at the first quartile of the Cameron-Trivedi MEPS example).",
+            "description": "Standard errors of the Firpo estimators. 'auto' is 'bootstrap' with controls and 'analytic' without. 'ivqte' is the formula of Stata ivqte, variance (with parity='stata' and controls), which is larger than the sampling error: for comparison with Stata only.",
             "enum": [
               "auto",
               "analytic",
-              "bootstrap"
+              "bootstrap",
+              "ivqte"
             ],
-            "type": "string",
-            "x-statspai-source": "signature"
+            "type": "string"
           },
           "seed": {
             "default": 42,
@@ -88273,6 +88284,7 @@
     "validation_notes": [
       "Cross-language parity (aligned) vs qte::ci.qte / qte::ci.qtet 1.3.1 (Firpo 2007); tolerance max relative deviation < 0.01 on lalonde.exp / lalonde.psid. Both sides minimise the same weighted check function; R's BMisc::weighted_quantile uses a golden-section search whose answer on a plateau is an optimiser artifact, so point-value equality is not asserted. -- tests/reference_parity/test_firpo_qte_parity.py",
       "tests/reference_parity/test_ivqte_parity.py",
+      "tests/reference_parity/test_ivqte_variance_parity.py",
       "tests/reference_parity/test_qte_parity.py",
       "tests/reference_parity/test_qte_uniform_inference.py",
       "API/unit contract evidence: tests/test_qte.py"
@@ -167080,7 +167092,8 @@
         "treated_unit": "Any",
         "treatment_time": "Any",
         "unit": "str",
-        "v_method": "str"
+        "v_method": "str",
+        "v_search": "Literal['multistart', 'global']"
       }
     },
     "signature": {
@@ -167186,6 +167199,15 @@
               "nested",
               "equal",
               "regression"
+            ],
+            "type": "string"
+          },
+          "v_search": {
+            "default": "multistart",
+            "description": "How the nested fit looks for the predictor weights V. The loss has many local minima. ``'multistart'`` runs a simplex search from ``2 + n_random_starts`` points and can stop at a local one, as Stata ``synth, nested`` and R ``Synth`` do. ``'global'`` looks for the global minimum, as defined by Becker and Kloner (2018) [@becker2018fast] and R ``MSCMT``: predictors are divided by their standard deviation across units, no entry of V may be below 1e-8 times the largest, and a unit inside the donors' predictor hull gets the weights of ``perfect_fit='exact_balance'``. It uses differential evolution from a fixed seed, so results repeat; a fit takes seconds rather than a fraction of one, and so does each placebo (see ``n_jobs``). ``n_random_starts``, ``standardize_predictors`` and ``perfect_fit`` do not apply. Without the 1e-8 bound the loss can be a little lower still, at weights so uneven that some predictors no longer count; ``'multistart'`` may return such a point.",
+            "enum": [
+              "multistart",
+              "global"
             ],
             "type": "string"
           }
@@ -170192,11 +170214,12 @@
           },
           "variance_divisor": {
             "default": "effective",
-            "description": "What a weighted sum of squares is divided by. ``'effective'``: ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``: ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after scaling the weights to add up to the sample size, as Stata's ``tebalance summarize``. The three agree for equal weights. .. versionadded:: 1.62.0",
+            "description": "What a weighted sum of squares is divided by. ``'effective'``: ``sum(w) - sum(w^2) / sum(w)``, as R ``cobalt``. ``'count'``: ``sum(w) (n_g - 1) / n_g`` with ``n_g`` the rows of the group, as Stata's ``[aweight]`` and ``covbal``. ``'total'``: ``sum(w) - 1`` after scaling the weights to add up to the sample size, as Stata's ``tebalance summarize`` after a weighting estimator (``teffects ipw``). ``'frequency'``: ``sum(w) - 1`` with the weights as they are, each the number of times a unit is used; Stata's ``tebalance summarize`` after a matching estimator (``teffects nnmatch`` or ``psmatch``). ``'effective'`` is the default. All agree for weights of one. .. versionadded:: 1.62.0",
             "enum": [
               "effective",
               "count",
-              "total"
+              "total",
+              "frequency"
             ],
             "type": "string"
           },
@@ -170218,7 +170241,8 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs cobalt::col_w_smd / col_w_vr / col_w_ks with propensity::wt_* weights [R version 4.5.2 (2025-10-31), cobalt 4.6.2, propensity 0.1.0]; tolerance 1e-9 relative, 1e-12 absolute where a statistic is zero -- tests/reference_parity/test_matching_balance_r_parity.py",
       "tests/reference_parity/test_oct2026_fourth_pass.py",
-      "tests/reference_parity/test_side_s1_match_parity.py"
+      "tests/reference_parity/test_side_s1_match_parity.py",
+      "tests/reference_parity/test_tebalance_match_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -177969,7 +177993,7 @@
             "x-statspai-role": "dataframe"
           },
           "design": {
-            "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: logit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
+            "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: logit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. ``model_info[\"survey_design\"][\"nobs_svy\"]`` is Stata's ``e(N)``, which also counts the zero-weight rows with a missing variable. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
             "type": "string"
           },
           "formula": {
@@ -178211,7 +178235,7 @@
             "x-statspai-role": "dataframe"
           },
           "design": {
-            "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: probit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
+            "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: probit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. ``model_info[\"survey_design\"][\"nobs_svy\"]`` is Stata's ``e(N)``, which also counts the zero-weight rows with a missing variable. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
             "type": "string"
           },
           "formula": {
@@ -182765,7 +182789,7 @@
       "tests/external_parity/test_ding_linear_model.py",
       "tests/external_parity/test_gow_ding_accounting.py",
       "tests/external_parity/test_maitra_static_dynamic.py",
-      "tests/reference_parity/test_didregress_mpdta_Stata_parity.py"
+      "tests/reference_parity/test_convention_options_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -212343,7 +212367,7 @@
           },
           "robust": {
             "default": "nonrobust",
-            "description": "'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``, ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built from the analytic panel scores and the Hessian of the same quadrature rule as the model-based SEs. Stata's ``xtlogit, re vce(robust)`` instead re-evaluates the model with ``melogit, from(b) iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the one behind its own model-based SEs. At the default 12 nodes the two robust SEs therefore differ by quadrature error (``xtlogit`` on the RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).",
+            "description": "'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``, ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``), the one Stata's ``xtlogit, re vce(robust)`` reports: it re-evaluates the model at the estimates with ``melogit`` (``_xt_robust.ado``), whose quadrature nodes are frozen in units of the standardised random effect. With few nodes its scores and Hessian are not quite those behind the model-based SEs; the two agree as ``n_quadrature`` grows.",
             "type": "string",
             "x-aliases": [
               "vce"
@@ -212551,7 +212575,7 @@
           },
           "robust": {
             "default": "nonrobust",
-            "description": "'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``, ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built from the analytic panel scores and the Hessian of the same quadrature rule as the model-based SEs. Stata's ``xtprobit, re vce(robust)`` instead re-evaluates the model with ``meprobit, from(b) iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the one behind its own model-based SEs. At the default 12 nodes the two robust SEs therefore differ by quadrature error (``xtlogit`` on the RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).",
+            "description": "'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``, ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``), the one Stata's ``xtprobit, re vce(robust)`` reports: it re-evaluates the model at the estimates with ``meprobit`` (``_xt_robust.ado``), whose quadrature nodes are frozen in units of the standardised random effect. With few nodes its scores and Hessian are not quite those behind the model-based SEs; the two agree as ``n_quadrature`` grows.",
             "type": "string",
             "x-aliases": [
               "vce"
@@ -220328,6 +220352,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R spdep::localmoran [spatialreg 1.4.3, spdep 1.4.2]; tolerance Every Ii at 8.1e-15. -- tests/reference_parity/test_spdep_parity.py",
+      "tests/reference_parity/test_convention_options_parity.py",
       "tests/reference_parity/test_esda_local_parity.py",
       "tests/reference_parity/test_side_s1_spatial_parity.py",
       "tests/reference_parity/test_spatial_rates_esda_R_parity.py"
@@ -221459,10 +221484,10 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R spdep::knearneigh + knn2nb [spatialreg 1.4.3, spdep 1.4.2]; tolerance Neighbour sets identical for all 120 points, k=4, on a random point set chosen so no distance ties make the answer non-unique. -- tests/reference_parity/test_spdep_parity.py",
+      "tests/reference_parity/test_convention_options_parity.py",
       "tests/reference_parity/test_dec20_spatial_R_parity.py",
       "tests/reference_parity/test_esda_local_parity.py",
-      "tests/reference_parity/test_geary_parity.py",
-      "tests/reference_parity/test_moran_parity.py"
+      "tests/reference_parity/test_geary_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -223324,6 +223349,7 @@
     "typical_n_min": 50,
     "validation_notes": [
       "Cross-language parity (aligned) vs spatialreg::gstsls 1.4.3 (Kelejian-Prucha GS2SLS) [R version 4.5.2 (2025-10-31), spatialreg 1.4.3, spdep 1.4.2]; tolerance beta, rho and SEs 1e-9 rel (observed 3.8e-11 / 3.0e-11); lambda 1e-7 rel (observed 6.5e-9) -- tests/reference_parity/test_spatial_survey_R_parity.py",
+      "tests/reference_parity/test_convention_options_parity.py",
       "tests/reference_parity/test_spatial_models_parity.py",
       "tests/test_book_mus_spatial.py"
     ],
@@ -223498,7 +223524,8 @@
     "validation_notes": [
       "R parity module 66_spatial_gmm",
       "Stata parity module 66_spatial_gmm",
-      "Cross-language parity (bit-exact) vs spatialreg::stsls(W2X=FALSE) / spatialreg::GMerrorsar [R version 4.5.2 (2025-10-31), spatialreg 1.4.3]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 66_spatial_gmm -- tests/r_parity/66_spatial_gmm.py"
+      "Cross-language parity (bit-exact) vs spatialreg::stsls(W2X=FALSE) / spatialreg::GMerrorsar [R version 4.5.2 (2025-10-31), spatialreg 1.4.3]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 66_spatial_gmm -- tests/r_parity/66_spatial_gmm.py",
+      "tests/reference_parity/test_convention_options_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -230707,7 +230734,7 @@
           },
           "vce": {
             "default": "opg",
-            "description": "Covariance of the estimates. ``'opg'``: outer product of the scores, the default of Stata's ``arima``. ``'oim'``: inverse of the observed information (the numerical Hessian of the log-likelihood), what R's ``stats::arima`` / ``forecast::Arima`` report and Stata's ``arima, vce(oim)``. ``'robust'``: the sandwich of the two times ``N / (N - 1)``, ``N`` the observations after differencing (Stata's ``vce(robust)``; the factor was missing through 1.61.0). The two estimates of the information agree in large samples under a correct model; in a short series they can differ by a third (a moving-average coefficient near the invertibility boundary is the usual case), so name the one you report. ``result.model_info['vce']`` records the choice.",
+            "description": "Covariance of the estimates. ``'opg'``: outer product of the scores, the default of Stata's ``arima``. ``'oim'``: inverse of the observed information (the numerical Hessian of the log-likelihood, with difference steps of a hundredth of a standard error since 1.64.0), what R's ``stats::arima`` / ``forecast::Arima`` report and Stata's ``arima, vce(oim)``. ``'robust'``: the sandwich of the two times ``N / (N - 1)``, ``N`` the observations after differencing (Stata's ``vce(robust)``; the factor was missing through 1.61.0). The two estimates of the information agree in large samples under a correct model; in a short series they can differ by a third (a moving-average coefficient near the invertibility boundary is the usual case), so name the one you report. ``result.model_info['vce']`` records the choice.",
             "enum": [
               "opg",
               "oim",
