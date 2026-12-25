@@ -951,7 +951,7 @@ def etwfe(
     ``model_info['aggregations']``; ``sp.etwfe_emfx(res, type=...,
     scale=...)`` serves either.
 
-    ``fe`` (linear model and ``family='poisson'``) picks the heterogeneity
+    ``fe`` picks the heterogeneity
     control: ``'cohort'`` (default) is R ``etwfe``'s cohort-dummy (Mundlak)
     design; ``'unit'`` absorbs unit fixed effects like Stata ``jwdid``
     (``reghdfe`` / ``ppmlhdfe``).  On a balanced panel the two give identical
@@ -960,6 +960,11 @@ def etwfe(
     separated (their fitted mean is exactly zero) and are left out of
     IRLS, but stay in ``N`` and in the cluster count as ``jwdid`` reports
     them; ``model_info['n_separated']`` records how many rows that was.
+    ``'jwdid'`` is the design of Stata ``jwdid ..., method(regress | logit |
+    poisson)``: cohort and period dummies, as ``'cohort'``, with ``jwdid``'s
+    covariate terms for ``xvar`` (the covariate, by cohort and by period).
+    Without ``xvar`` and with the default ``hettype`` its estimates are those
+    of ``'cohort'``.
 
     ``controls`` and ``xvar`` also take Stata factor-variable terms:
     ``controls=["i.year#i.nodecity"]`` adds the year-by-node-city dummies
@@ -1190,9 +1195,18 @@ def etwfe(
                 diagnostics={"separated": separated, "family": family},
             )
         fe_key = None if fe is None else str(fe).strip().lower()
-        if fe_key not in (None, "cohort", "unit", "ivar", "id", "individual"):
+        if fe_key not in (
+            None,
+            "cohort",
+            "unit",
+            "ivar",
+            "id",
+            "individual",
+            "jwdid",
+        ):
             raise MethodIncompatibility(
-                f"etwfe(fe={fe!r}) is not recognised; use 'cohort' or 'unit'.",
+                f"etwfe(fe={fe!r}) is not recognised; use 'cohort', 'unit' "
+                "or 'jwdid'.",
                 recovery_hint="Drop fe= for R etwfe's linear design.",
                 diagnostics={"fe": fe, "family": family},
             )
@@ -1201,6 +1215,7 @@ def etwfe(
             "ivar",
             "id",
             "individual",
+            "jwdid",
         )
         if jwdid_linear:
             # Stata jwdid without method(): reghdfe with unit and period
@@ -1237,7 +1252,7 @@ def etwfe(
                 cluster=cluster,
                 alpha=alpha,
                 cgroup=cgroup,
-                fe="unit",
+                fe="jwdid" if fe_key == "jwdid" else "unit",
                 scale="link",
                 hettype=hettype,
                 xvar=xvar,

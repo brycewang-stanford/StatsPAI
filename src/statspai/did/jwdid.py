@@ -24,6 +24,8 @@ _METHODS = {
     "ppmlhdfe": "poisson",
     "logit": "logit",
 }
+#: jwdid puts ivar() in absorb() for reghdfe and ppmlhdfe only
+_COHORT_METHODS = ("regress", "logit", "poisson")
 _PREDICT = {None: "response", "mu": "response", "n": "response", "xb": "link"}
 
 
@@ -60,8 +62,10 @@ def jwdid(
     ``sp.jwdid(df, "y", ivar="id", tvar="year", gvar="gvar",
     method="ppmlhdfe", never=True)`` is ``jwdid y, ivar(id) tvar(year)
     gvar(gvar) method(ppmlhdfe) never`` followed by ``estat simple``.  It
-    calls :func:`sp.etwfe` with unit fixed effects (``fe='unit'``), the
-    design ``jwdid`` fits when ``ivar()`` is given, and returns its result:
+    calls :func:`sp.etwfe` with the effects ``jwdid`` fits -- unit fixed
+    effects for the default method and ``ppmlhdfe``, cohort and period
+    dummies for ``regress``, ``logit`` and ``poisson`` -- and returns its
+    result:
     ``sp.etwfe_emfx(result, type='event' | 'group' | 'calendar')`` are the
     other ``estat`` aggregations and ``result.pretrend_test(window=...)``
     is ``estat event, pretrend``.
@@ -83,7 +87,14 @@ def jwdid(
         ``sp.etwfe_emfx(result, type='simple', by_xvar=True)``.
     method : {None, 'regress', 'ppmlhdfe', 'poisson', 'logit'}
         ``method()``.  ``None`` is ``jwdid``'s default linear model
-        (``reghdfe``); ``'ppmlhdfe'`` / ``'poisson'`` the Poisson model.
+        (``reghdfe``) and ``'ppmlhdfe'`` the Poisson model, both with unit
+        fixed effects.  ``'regress'``, ``'logit'`` and ``'poisson'`` have
+        cohort and period dummies instead, as in Stata, where ``ivar()``
+        then only names the clusters; on a balanced panel the linear and
+        Poisson estimates are the same either way and the standard errors
+        are not.  With a ``hettype`` other than ``'timecohort'``, ``jwdid``
+        v2.2 loses all but the first cohort and period dummy under these
+        three methods; they are all kept here.
     never : bool, default False
         ``never``: compare with never-treated units only, which also
         estimates the pre-treatment (lead) effects.
@@ -177,9 +188,11 @@ def jwdid(
         xvar=x_list,
         cgroup="nevertreated" if never else "notyet",
         family=family,
-        fe="unit",
+        fe="jwdid" if m_key in _COHORT_METHODS else "unit",
         hettype=hettype,
     )
+    if m_key in ("logit", "poisson"):
+        kwargs["ssc"] = "stata"  # G/(G - 1), as after Stata's logit / poisson
     if family is not None:
         kwargs.update(
             scale=_PREDICT[p_key], separated=separated, response_se=response_se
@@ -187,7 +200,7 @@ def jwdid(
     result = etwfe(**kwargs)
 
     opts = [f"ivar({ivar})", f"tvar({tvar})", f"gvar({gvar})"]
-    if m_key not in (None, "regress", "reghdfe", "ols"):
+    if m_key not in (None, "reghdfe", "ols"):
         opts.append(f"method({m_key})")
     if never:
         opts.append("never")

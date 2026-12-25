@@ -30,9 +30,13 @@ references do).  The remaining covariate terms follow the reference each
   covariate for every period but the first, and -- when ``x`` varies within
   units -- ``x`` itself plus ``1{G = g} * x`` for every treated cohort;
 * ``fe='cohort'`` (R ``etwfe(xvar = x)``): ``1{T = t} * (x - mean_group(x))``
-  for every period but the first, nothing else.  A categorical covariate (pandas ``category``
-/ ``object`` / ``bool`` dtype) becomes dummies for every level but the
-first, as Stata's ``i.var``.
+  for every period but the first, nothing else;
+* ``fe='jwdid'`` (Stata ``jwdid y x, method(regress | logit | poisson)``):
+  cohort and period dummies as under ``'cohort'``, with jwdid's covariate
+  terms -- ``x``, ``1{G = g} * x`` and ``1{T = t} * x``.
+
+A categorical covariate (pandas ``category`` / ``object`` / ``bool`` dtype)
+becomes dummies for every level but the first, as Stata's ``i.var``.
 """
 
 from __future__ import annotations
@@ -262,7 +266,7 @@ def build_glm_design(
     # ── assemble columns ───────────────────────────────────────────────
     cols: List[np.ndarray] = []
     names: List[str] = []
-    if fe_mode == "cohort":
+    if fe_mode != "unit":
         cols.append(np.ones(n))
         names.append("const")
         for g_val in cohorts:
@@ -296,7 +300,8 @@ def build_glm_design(
     jwdid_alt: Optional[np.ndarray] = None
     if Xx.shape[1] and fe_mode != "cohort":
         # jwdid: i.tvar#c.(x) with the raw covariate, plus x and i.gvar#c.x
-        # when x varies within units (a time-invariant x is absorbed).
+        # when x varies within units (a time-invariant x is absorbed by the
+        # unit effects; with cohort dummies it stays).
         codes_u = pd.factorize(df[group])[0]
         U = int(codes_u.max()) + 1
 
@@ -307,7 +312,7 @@ def build_glm_design(
                 np.minimum.at(lo, codes_u, col)
                 np.maximum.at(hi, codes_u, col)
                 span = 1e-12 * np.abs(col).max()
-                if bool(np.any(hi - lo > span)):
+                if fe_mode == "jwdid" or bool(np.any(hi - lo > span)):
                     out_cols.append(col)
                     out_names.append(f"x[{xn}]")
                     for g_val in cohorts:
@@ -386,18 +391,19 @@ def normalise_scale(scale: Optional[str]) -> str:
 
 
 def normalise_glm_fe(fe: Optional[str], fam_key: str) -> str:
-    """Validate ``fe=`` for the nonlinear branch ('cohort' | 'unit')."""
+    """Validate ``fe=`` for the nonlinear branch ('cohort' | 'unit' | 'jwdid')."""
     key = "cohort" if fe is None else str(fe).strip().lower()
     if key in {"ivar", "id", "individual"}:
         key = "unit"
     if key in {"gvar", "group", "mundlak"}:
         key = "cohort"
-    if key not in {"cohort", "unit"}:
+    if key not in {"cohort", "unit", "jwdid"}:
         raise MethodIncompatibility(
-            f"fe={fe!r} is not recognised; use 'cohort' or 'unit'.",
+            f"fe={fe!r} is not recognised; use 'cohort', 'unit' or 'jwdid'.",
             recovery_hint="fe='cohort' is R etwfe's design; fe='unit' "
             "absorbs unit fixed effects like Stata jwdid ..., "
-            "method(ppmlhdfe).",
+            "method(ppmlhdfe); fe='jwdid' has cohort dummies like Stata "
+            "jwdid ..., method(regress | logit | poisson).",
             diagnostics={"fe": fe},
         )
     if key == "unit" and fam_key not in {"poisson", "gaussian"}:

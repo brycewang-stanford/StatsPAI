@@ -15,7 +15,7 @@ Borusyak, K., Jaravel, X. and Spiess, J. (2024).
 """
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -28,6 +28,7 @@ from .._input_validation import (
     check_columns,
     checks_input,
     missing_named_columns,
+    require_choice,
 )
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
@@ -171,6 +172,7 @@ def did_imputation(
     shift: int = 0,
     *,
     missing: MissingPolicy = "drop",
+    parity: Optional[Literal["r", "stata"]] = None,
 ) -> CausalResult:
     """
     Borusyak, Jaravel & Spiess (2024) imputation DID estimator.
@@ -409,6 +411,15 @@ def did_imputation(
         'predictors': 'drop'}``: ``'response'`` is the outcome,
         ``'predictors'`` every other column the call uses (weights and
         cluster included), and a role left out is ``'drop'``.
+    parity : {'r', 'stata'}, optional
+        Which package's variance to follow when ``cluster`` holds more than
+        one unit. The variance centres the effects of a cohort x event-time
+        block on a weighted mean. R ``didimputation`` weights observations
+        by their squared weight in the estimate; ``None`` and ``'r'`` do
+        that. Stata ``did_imputation`` adds up the weights within a cluster
+        first; ``'stata'`` does that. Estimates are the same, and so is the
+        variance when units are the clusters or every cluster of a block has
+        the same weight (0.1-0.3% apart otherwise in our checks).
 
     Returns
     -------
@@ -464,6 +475,11 @@ def did_imputation(
         vce, cluster, function="did_imputation", native="analytic"
     )
     # ── Input validation ─────────────────────────────────────────── #
+    if parity is not None:
+        require_choice(
+            parity, ("r", "stata"), argument="parity", function="did_imputation"
+        )
+    by_cluster = parity == "stata"
     df = data.copy()
     control_names = list(controls or [])
     check_columns(
@@ -922,6 +938,7 @@ def did_imputation(
         cohort=_cohort_vals,
         relative_time=_rel_vals,
         weights=_wei_arg,
+        average_by_cluster=by_cluster,
     )
 
     # Standard-error mode for the overall ATT. The analytic route is now
@@ -1004,6 +1021,7 @@ def did_imputation(
                 cohort=_cohort_vals,
                 relative_time=_rel_vals,
                 weights=_wei_arg,
+                average_by_cluster=by_cluster,
                 return_scores=True,
             )
 
@@ -1199,6 +1217,7 @@ def did_imputation(
             design_all=X_all,
             design_untreated=X_u_design,
             alpha=alpha,
+            by_cluster=by_cluster,
         )
 
     hetby_df = None
@@ -1227,6 +1246,7 @@ def did_imputation(
                 cohort=_cohort_vals,
                 relative_time=_rel_vals,
                 weights=_wei_arg,
+                average_by_cluster=by_cluster,
             )
             pval_h = float(2 * stats.norm.sf(abs(att_h / se_h))) if se_h > 0 else 1.0
             het_rows.append(
@@ -1709,6 +1729,7 @@ def _project_treatment_effects(
     design_all: "sparse.csr_matrix",
     design_untreated: "sparse.csr_matrix",
     alpha: float,
+    by_cluster: bool = False,
 ) -> pd.DataFrame:
     """Regress the imputed treatment effects on covariates.
 
@@ -1768,6 +1789,7 @@ def _project_treatment_effects(
             cluster=cluster_vals,
             cohort=cohort_vals,
             relative_time=rel_vals,
+            average_by_cluster=by_cluster,
         )
 
     with np.errstate(divide="ignore", invalid="ignore"):

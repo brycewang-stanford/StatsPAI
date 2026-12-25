@@ -38135,6 +38135,18 @@ def _build_registry() -> None:
                     "actual treatment.",
                 ),
                 _MISSING_PARAM,
+                ParamSpec(
+                    "parity",
+                    "str",
+                    False,
+                    None,
+                    "Whose variance to follow when a cluster holds several "
+                    "units: 'r' (default; didimputation weights the block "
+                    "means by observation) or 'stata' (did_imputation adds "
+                    "the weights up within a cluster first). Estimates are "
+                    "the same.",
+                    ["r", "stata"],
+                ),
             ],
             returns="CausalResult",
             example=(
@@ -38666,8 +38678,11 @@ def _build_registry() -> None:
                     "method(ppmlhdfe) for family='poisson'). Identical on "
                     "balanced panels; on unbalanced ones the Poisson "
                     "fe='cohort' warns. What happens to separated all-zero "
-                    "units is set by separated=. Not for family='logit'.",
-                    ["cohort", "unit"],
+                    "units is set by separated=. 'unit' is not for "
+                    "family='logit'. 'jwdid': cohort dummies with jwdid's "
+                    "covariate terms for xvar=, the design of Stata jwdid "
+                    "method(regress | logit | poisson).",
+                    ["cohort", "unit", "jwdid"],
                 ),
                 ParamSpec(
                     "hettype",

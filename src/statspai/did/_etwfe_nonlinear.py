@@ -273,7 +273,7 @@ def etwfe_glm(
             "them, as jwdid does whenever ppmlhdfe flags the separation.",
             diagnostics={"separated": separated},
         )
-    if fam_key == "gaussian" and fe_mode != "unit":
+    if fam_key == "gaussian" and fe_mode == "cohort":
         raise MethodIncompatibility(
             "The linear branch of etwfe_glm absorbs unit effects (Stata "
             "jwdid / reghdfe); pass fe='unit'.",
@@ -423,7 +423,11 @@ def etwfe_glm(
         # Stata jwdid without method(): reghdfe absorbing ivar and tvar
         # (the period effects are explicit columns here).  OLS on the
         # within-unit transform; the link and response scales coincide.
-        unit_codes = pd.factorize(df[group])[0].astype(np.intp)
+        # method(regress) has no unit effect: one group, i.e. a constant.
+        if fe_mode == "unit":
+            unit_codes = pd.factorize(df[group])[0].astype(np.intp)
+        else:
+            unit_codes = np.zeros(n_obs, dtype=np.intp)
         live = _independent_columns(X, groups=unit_codes)
         omitted = [names[j] for j in range(len(names)) if j not in set(live.tolist())]
         Xl = X[:, live]
@@ -464,7 +468,7 @@ def etwfe_glm(
         coef_names = [names[j] for j in live]
         ssc = {"n": int(n_obs), "k": k_reg, "G": int(G), "factor": float(factor)}
         param_live = np.array([int(c) in pos_in_live for c in des["param_col"]])
-    elif fe_mode == "cohort":
+    elif fe_mode != "unit":
         sm_family = getattr(sm.families, _ETWFE_GLM_FAMILIES[fam_key])()
         live = _independent_columns(X)
         omitted = [names[j] for j in range(len(names)) if j not in set(live.tolist())]
@@ -893,7 +897,8 @@ def etwfe_glm(
 
     return CausalResult(
         method=(
-            f"Wooldridge (2021) ETWFE — linear, unit FE, hettype={het}"
+            f"Wooldridge (2021) ETWFE — linear, "
+            f"{'unit' if fe_mode == 'unit' else 'cohort'} FE, hettype={het}"
             if fam_key == "gaussian"
             else f"Wooldridge (2023) nonlinear ETWFE — family={fam_key}"
         ),

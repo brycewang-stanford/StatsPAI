@@ -115,6 +115,7 @@ def bjs_cluster_scores(
     cluster: np.ndarray,
     cohort: np.ndarray,
     relative_time: np.ndarray,
+    average_by_cluster: bool = False,
 ) -> pd.Series:
     """Per-cluster scores of ``v' y`` under the BJS convention.
 
@@ -125,6 +126,11 @@ def bjs_cluster_scores(
     scores; the covariance of two targets estimated on the same fit is the
     sum of the products of their scores (the joint ``e(V)`` Stata
     ``did_imputation`` reports). Indexed by cluster label.
+
+    With ``average_by_cluster`` the block means weight the effect of an
+    observation by ``v`` times the sum of ``v`` over its cluster within the
+    block, as Stata ``did_imputation`` does. ``didimputation`` weights by
+    ``v^2``. The two agree when a cluster has one unit.
     """
     treated = np.asarray(treated_mask, dtype=bool)
     v = np.asarray(v, dtype=float)
@@ -142,6 +148,12 @@ def bjs_cluster_scores(
                 "adj": adj[treated],
             }
         )
+        if average_by_cluster:
+            block["c"] = np.asarray(cluster)[treated]
+            block["v2"] = v[treated]
+            block["v2"] = v[treated] * block.groupby(["g", "e", "c"], sort=False)[
+                "v2"
+            ].transform("sum")
         block["num"] = block["v2"] * block["adj"]
         grouped = block.groupby(["g", "e"], sort=False)[["num", "v2"]].transform("sum")
         denom = grouped["v2"].to_numpy()
@@ -193,6 +205,7 @@ def bjs_se_for_target(  # noqa: E704
     cohort: np.ndarray,
     relative_time: np.ndarray,
     weights: Optional[np.ndarray] = ...,
+    average_by_cluster: bool = ...,
     return_scores: Literal[False] = ...,
 ) -> float: ...
 
@@ -209,6 +222,7 @@ def bjs_se_for_target(  # noqa: E704
     cohort: np.ndarray,
     relative_time: np.ndarray,
     weights: Optional[np.ndarray] = ...,
+    average_by_cluster: bool = ...,
     return_scores: Literal[True],
 ) -> Tuple[float, pd.Series]: ...
 
@@ -224,6 +238,7 @@ def bjs_se_for_target(
     cohort: np.ndarray,
     relative_time: np.ndarray,
     weights: Optional[np.ndarray] = None,
+    average_by_cluster: bool = False,
     return_scores: bool = False,
 ) -> Union[float, Tuple[float, pd.Series]]:
     """Convenience wrapper: build ``v`` then evaluate the variance.
@@ -246,6 +261,7 @@ def bjs_se_for_target(
         cluster=cluster,
         cohort=cohort,
         relative_time=relative_time,
+        average_by_cluster=average_by_cluster,
     )
     se = float(np.sqrt(np.sum(scores.to_numpy() ** 2)))
     return (se, scores) if return_scores else se
