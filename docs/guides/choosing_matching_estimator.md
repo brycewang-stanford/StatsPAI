@@ -4,6 +4,9 @@ When your design relies on selection-on-observables (CIA / unconfoundedness)
 and you have a binary treatment, you have 7+ estimators in StatsPAI.
 Here's how to choose.
 
+**Learn the method.** [Chapter 15](https://brycewang-stanford.github.io/statspai-book/chapters/15-propensity-score.html) and [Chapter 16](https://brycewang-stanford.github.io/statspai-book/chapters/16-doubly-robust.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 0. TL;DR flowchart
 
 ```

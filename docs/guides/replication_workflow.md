@@ -22,6 +22,9 @@ Plus the surrounding glue:
 - `sp.paper(..., llm='auto')` — auto-propose a Causal DAG via LLM
   (see [LLM-DAG setup guide](llm_dag_setup.md)).
 
+**Learn the method.** [Chapter 32](https://brycewang-stanford.github.io/statspai-book/chapters/32-tables-replication.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## When to use
 
 - You're submitting to AER / AEJ / Econometrica / QJE / RestStat /

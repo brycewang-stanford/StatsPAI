@@ -14,6 +14,9 @@ has one tool for each:
 All three share one engine, an implementation of generalized random forests
 [athey2019generalized; wager2018estimation].
 
+**Learn the method.** [Chapter 18](https://brycewang-stanford.github.io/statspai-book/chapters/18-heterogeneous-effects.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 1. Why a pooled or globally demeaned forest fails
 
 Take `Y_it = alpha_i + gamma_t + tau(X_i) D_it + e_it`.

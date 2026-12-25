@@ -19,6 +19,9 @@ sp.rdrobust(df, y="y", x="score", vce="cluster school")
 `cluster="state"` are the same call. The older spellings (`robust="hc1"`,
 pyfixest's `vcov={"CRV1": "state"}`) are accepted too.
 
+**Learn the method.** [Chapter 7](https://brycewang-stanford.github.io/statspai-book/chapters/07-cluster-block-power.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## What each estimator accepts
 
 Estimators implement different variances, and a request an estimator does not

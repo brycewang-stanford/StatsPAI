@@ -8,6 +8,9 @@ takes a `seed`, returns a `DataFrame`, and stores the truth in `df.attrs`.
 Every number printed below comes from running the code. The test
 `tests/test_simulated_data_guide.py` runs the same calls and checks them.
 
+**Learn the method.** [Chapter 34](https://brycewang-stanford.github.io/statspai-book/chapters/34-crews-evaluation.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## The generators
 
 | Function | Design | Truth stored in `df.attrs` |

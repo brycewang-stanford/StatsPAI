@@ -25,6 +25,9 @@ you could make yourself, and the numbers are the same.
     to be read (`pip install pyyaml`), on the reader's machine too. Without it
     StatsPAI writes `protocol.json`, which needs nothing more.
 
+**Learn the method.** [Chapter 31](https://brycewang-stanford.github.io/statspai-book/chapters/31-forking-paths.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## A first study
 
 The template for a design is a draft. Save it into a folder and read it.

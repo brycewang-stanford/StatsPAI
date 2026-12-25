@@ -14,6 +14,9 @@ they exist.
 [doubleml]: https://github.com/DoubleML/doubleml-for-r
 [doubleml-py]: https://github.com/DoubleML/doubleml-for-py
 
+**Learn the method.** [Chapter 17](https://brycewang-stanford.github.io/statspai-book/chapters/17-double-ml.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## API mapping
 
 `sp.dml` is a single dispatcher; the `model=` argument selects the

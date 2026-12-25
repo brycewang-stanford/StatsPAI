@@ -13,6 +13,9 @@ Roth, Sant'Anna, Bilinski and Poe (2023, *Journal of Econometrics* 235(2),
 2218–2244) [@roth2023whats] give the practitioner checklist that the later
 steps implement.
 
+**Learn the method.** [Chapter 24](https://brycewang-stanford.github.io/statspai-book/chapters/24-staggered-did.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## One call
 
 ```python

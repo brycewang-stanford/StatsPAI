@@ -8,6 +8,9 @@ evidence ledger.
 Validation status remains method-specific; broad API coverage is not a
 blanket parity claim.
 
+**Learn the method.** [Chapter 25](https://brycewang-stanford.github.io/statspai-book/chapters/25-synthetic-control.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## Quick start
 
 ```python

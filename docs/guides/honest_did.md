@@ -5,6 +5,9 @@ Parallel trends is an assumption, not a fact.  Rambachan & Roth
 trends be before my post-treatment conclusion flips?*  StatsPAI wires
 their tooling directly into every event-study object in the library.
 
+**Learn the method.** [Chapter 24](https://brycewang-stanford.github.io/statspai-book/chapters/24-staggered-did.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## Functions
 
 | Function | Purpose |

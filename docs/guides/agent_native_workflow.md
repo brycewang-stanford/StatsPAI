@@ -9,6 +9,9 @@ metadata, no source reading required.
 For the lower-level tool/JSON-RPC reference see
 [`agent_api.md`](agent_api.md); this page is the workflow on top of it.
 
+**Learn the method.** [Chapter 33](https://brycewang-stanford.github.io/statspai-book/chapters/33-directing-agents.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## The recommended loop
 
 ```text

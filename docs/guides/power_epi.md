@@ -16,6 +16,9 @@ These calculators are validated by Monte-Carlo agreement with the test
 they approximate and against the closed-form Schoenfeld events
 requirement (see `tests/test_power_study_designs.py`).
 
+**Learn the method.** [Chapter 7](https://brycewang-stanford.github.io/statspai-book/chapters/07-cluster-block-power.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 ## 1. Two proportions (cohort / RCT with a binary outcome)

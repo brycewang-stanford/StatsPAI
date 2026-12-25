@@ -16,6 +16,9 @@ causal-survival surface (`sp.ipcw`, `sp.causal_survival_forest`,
 — validate before publication and read
 `sp.describe_function(name)["limitations"]`.
 
+**Learn the method.** [Chapter 27](https://brycewang-stanford.github.io/statspai-book/chapters/27-survival.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 ## 1. Kaplan–Meier survival curves

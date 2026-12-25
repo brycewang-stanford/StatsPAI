@@ -1,5 +1,8 @@
 # Choosing an IV estimator
 
+**Learn the method.** [Chapter 20](https://brycewang-stanford.github.io/statspai-book/chapters/20-instrumental-variables.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 0. TL;DR flowchart
 
 ```

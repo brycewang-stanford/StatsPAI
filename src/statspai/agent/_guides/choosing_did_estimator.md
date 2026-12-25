@@ -13,6 +13,9 @@ To run the whole sequence on your panel and have each step graded, use
 `sp.did_workflow` ([The DiD protocol in nine steps](did_workflow.md)).
 This page explains the choices that protocol asks you to declare.
 
+**Learn the method.** [Chapter 23](https://brycewang-stanford.github.io/statspai-book/chapters/23-difference-in-differences.html) and [Chapter 24](https://brycewang-stanford.github.io/statspai-book/chapters/24-staggered-did.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 0. Four questions before you pick anything
 
 ### Q1 — What is the target parameter?

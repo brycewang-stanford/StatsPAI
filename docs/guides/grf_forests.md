@@ -27,6 +27,9 @@ Option names follow `sp.causal_forest` (`n_estimators`, `min_samples_leaf`,
 knowing: grf's `alpha` (the minimum share of a parent each child keeps) is
 `split_alpha`, because in StatsPAI `alpha` is always a significance level.
 
+**Learn the method.** [Chapter 18](https://brycewang-stanford.github.io/statspai-book/chapters/18-heterogeneous-effects.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## Instrumental forest
 
 ```python

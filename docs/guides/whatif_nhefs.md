@@ -14,6 +14,9 @@ If you are an epidemiologist arriving from SAS, Stata, or R's `ipw` /
 `gfoRmula` / `survival`, this is the page that shows the same analyses,
 function for function, in Python — and proves the answers match the book.
 
+**Learn the method.** [Chapter 14](https://brycewang-stanford.github.io/statspai-book/chapters/14-outcome-regression.html) and [Chapter 26](https://brycewang-stanford.github.io/statspai-book/chapters/26-g-methods.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 ## The data

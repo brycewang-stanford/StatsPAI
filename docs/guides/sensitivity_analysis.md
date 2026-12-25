@@ -17,6 +17,9 @@ broken parallel trends, and `sp.honest_did` says nothing about omitted
 variables in a cross-sectional regression. This guide is the decision
 tree.
 
+**Learn the method.** [Chapter 19](https://brycewang-stanford.github.io/statspai-book/chapters/19-sensitivity.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## Robustness checks vs. sensitivity analysis
 
 The two are routinely conflated. They are different layers of the same

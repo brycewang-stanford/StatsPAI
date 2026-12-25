@@ -3,6 +3,9 @@
 > Causal estimation when the treatment is text — or when the treatment
 > indicator was produced by an LLM.
 
+**Learn the method.** [Chapter 35](https://brycewang-stanford.github.io/statspai-book/chapters/35-machine-made-data.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## When to use
 
 - Your treatment, confounder, or outcome lives in **unstructured text**

@@ -10,6 +10,9 @@ Stata's `reghdfe` and R's `fixest`. This guide walks the full surface:
 when to use what, how to read the output, and the pitfalls that bite
 in practice.
 
+**Learn the method.** [Chapter 22](https://brycewang-stanford.github.io/statspai-book/chapters/22-panel-data.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 0. TL;DR flowchart
 
 ```text

@@ -1,5 +1,8 @@
 # Choosing an RD estimator
 
+**Learn the method.** [Chapter 21](https://brycewang-stanford.github.io/statspai-book/chapters/21-regression-discontinuity.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 0. TL;DR flowchart
 
 ```

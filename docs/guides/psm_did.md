@@ -20,6 +20,9 @@ the matched sample equals `psmatch2`'s row for row
 (`test_psmatch2_ties_ate_Stata_parity.py`). See also
 [Reproducing Stata defaults](stata_defaults.md).
 
+**Learn the method.** [Chapter 15](https://brycewang-stanford.github.io/statspai-book/chapters/15-propensity-score.html) and [Chapter 23](https://brycewang-stanford.github.io/statspai-book/chapters/23-difference-in-differences.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ---
 
 ## 1. Why a dedicated front door?

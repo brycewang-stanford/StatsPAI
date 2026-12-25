@@ -2,6 +2,9 @@
 
 > Abadie, Angrist, Frandsen & Pischke (NBER WP 34550, 2025).
 
+**Learn the method.** [Chapter 24](https://brycewang-stanford.github.io/statspai-book/chapters/24-staggered-did.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 1. What "harvesting" means
 
 A staggered-adoption panel implicitly defines *many* valid

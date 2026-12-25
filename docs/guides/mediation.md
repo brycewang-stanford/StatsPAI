@@ -9,6 +9,9 @@ adjustment, and the Gelbach regression decomposition — all behind
 question, what each one assumes, and how badly things go wrong when the
 assumptions fail.
 
+**Learn the method.** [Chapter 28](https://brycewang-stanford.github.io/statspai-book/chapters/28-mediation.html) of the free book
+*Causal Inference with AI Agents*, with code in Python, Stata and R.
+
 ## 0. TL;DR flowchart
 
 ```
