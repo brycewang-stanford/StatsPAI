@@ -540,9 +540,10 @@ def richardson_hessian(
     :func:`curvature_scaled_steps`.  If that pilot ``H1 = C C'`` is
     positive definite, the second differences ``g(z) = f(x + C^{-T} z)``,
     whose Hessian is close to the identity, with steps of 0.0125, 0.025
-    and 0.05 in every direction, halved while they still matter (the third level removes the O(h^4) term,
-    which was 1.3e-5 of the SE of ``mu`` in a truncated-normal panel model
-    and 2e-4 in a flat inefficiency-effects model), and maps back with
+    and 0.05 in every direction, halved while they still matter (the third
+    level removes the O(h^4) term, which was 1.3e-5 of the SE of ``mu`` in a
+    truncated-normal panel model and 2e-4 in a flat inefficiency-effects
+    model), and maps back with
     ``H = C H_z C'``.  The whitening matters when regressors are collinear
     with the constant (log inputs near 11): the inverse Hessian then
     amplifies coordinate-wise errors by the condition number, and SEs from

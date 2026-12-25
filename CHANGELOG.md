@@ -210,6 +210,62 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.periodogram(pad=)` and `sp.cross_spectrum(pad=)` rounded the padded length
   where R truncates it, and `sp.ksmirnov(cdf=, exact=True)` used an expansion
   above 140 observations (2e-5 of the p-value); it is exact now.
+- `vce="CR2"`, `"CR3"` and `"jackknife"` in `sp.feols`, `sp.hdfe_ols`,
+  `sp.panel(method="fe")` and `sp.ivreg(absorb=)` left out the leverage of an
+  absorbed effect that is not nested in the clusters, for example year effects
+  with clusters of firms. The standard errors were too small. CR2 now equals
+  Stata `vce(hc2 clustvar)` and R `clubSandwich` on the dummies, and CR3 the
+  refits that leave one cluster out. Nothing changes when every absorbed effect
+  is nested in the clusters. `sp.feols` refuses CR2, CR3 and Conley standard
+  errors for a formula with instruments, where it returned those of a
+  least-squares fit; `sp.ivreg` has them.
+- Robust and clustered standard errors of `sp.frontier`, `sp.xtfrontier`,
+  `sp.zisf` and `sp.lcsf` carry the factors N/(N - 1) and G/(G - 1), as Stata's
+  `frontier`. They were too small, by 1% with 50 clusters and 5% with 10. All
+  standard errors of a truncated-normal frontier with a flat likelihood come
+  from a more accurate Hessian (the error was up to 4e-4).
+- `sp.fepois` and `sp.feglm`, where pyfixest does the fit (with `ssc=`, for
+  example), iterate to convergence before the variance is taken. Standard errors
+  were off by up to 7e-5.
+- `sp.interflex` tests the linear interaction as R `interflex` and the Stata
+  command do. With covariates, the default `wald_full_moderate=True` added their
+  interactions with the bins to one of the two models only, so that `p_wald` and
+  `p_lr` also tested the linearity of the covariates. In one example the p-value
+  was 0.852 where R has 0.647. The default is now `False`, as in R, and `True`
+  has the covariate terms in both models, as `full.moderate = TRUE`. The marginal
+  effects do not change. The committed comparison with R had the same mistake in
+  its R file; that file now records the numbers `interflex` itself computes.
+- `sp.jwdid(method="regress")`, `"logit"` and `"poisson"` fit cohort and period
+  dummies, as Stata `jwdid` does. `"logit"` always raised an error, and the other
+  two absorbed unit effects. On a balanced panel the estimates are the same and
+  the standard errors are not. The design is also available as
+  `sp.etwfe(fe="jwdid")`.
+- `sp.did_imputation(parity="stata")` gives the standard errors of Stata
+  `did_imputation` when a cluster holds several units. The default stays with R
+  `didimputation`, which weights the block means of the variance differently
+  (0.1 to 0.3% in the cases compared). With units as clusters the two agree.
+- `sp.rdrobust(fuzzy=)` with a treatment that does not change at the cutoff
+  inside the bandwidth returned a ratio of 1e15. It raises
+  `IdentificationFailure`; R `rdrobust` stops as well.
+- `sp.rd_compare(fuzzy=)` passed the treatment to `rdrobust` alone and showed the
+  jump in the outcome for the other methods beside it. Every method with a fuzzy
+  form now gets it, and the `status` of the others says that they report the
+  intention-to-treat effect. `sp.rdplacebo` and `sp.rdbwsensitivity` name the
+  rows they skip.
+- `sp.bunching(exclude_region=)` was ignored. It now sets the bins left out of
+  the counterfactual fit and has to contain `bunch_region`. `design="notch"` with
+  `dt=` reported the excess mass as an elasticity; it reports none and points to
+  `sp.notch`.
+- `sp.mediate_ipw` with an interventional effect and a Poisson confounder summed
+  over the observed counts only and lost the upper tail.
+- `sp.unified_sensitivity(measure="SMD")` divided a standardised mean difference
+  by the outcome's standard deviation once more before its E-value.
+- `sp.sbw(objective="entropy")` solves the dual problem: 1e-13 from R
+  `optweight` instead of 6e-7, in milliseconds instead of minutes.
+- `sp.rlassologit_effects(I3=)` takes one flag per column of `X`, as R `hdm`; it
+  raised an error. `sp.rlasso_effect(I3=)` with partialling out is refused; it
+  was ignored. The refit tables of `sp.synth_sensitivity` raise an error when
+  every refit fails, instead of being empty.
 - `sp.lpoly` and `sp.npregress` accept `kernel="raised_cosine"`, Stata's
   `cosine`, and `sp.lpoly` accepts `"parzen"`.
 - Arguments that were never read: `sp.bayes_mte(rope=)` now reports

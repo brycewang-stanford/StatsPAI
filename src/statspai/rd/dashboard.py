@@ -400,7 +400,7 @@ def rd_compare(
         ``method_kwargs={'randinf': {'wl': -0.1, 'wr': 0.1}}``.
     fuzzy : str, optional
         Fuzzy treatment column passed through to all methods that
-        accept it. A method without a fuzzy form (``'honest'``, for
+        accept it. A method without a fuzzy form (honest RD, for
         example) reports the jump in the outcome, and its ``status`` says
         that the row is the intention-to-treat effect.
     method_kwargs : dict of dict, optional

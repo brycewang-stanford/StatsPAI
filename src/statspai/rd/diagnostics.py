@@ -163,7 +163,7 @@ def rdbwsensitivity(
 
     if skipped:
         warnings.warn(
-            f"rdbwsensitivity: no row for bandwidth " + "; ".join(skipped),
+            "rdbwsensitivity: no row for bandwidth " + "; ".join(skipped),
             StatsPAIWarning,
             stacklevel=2,
         )
@@ -488,7 +488,7 @@ def rdplacebo(
 
     if skipped:
         warnings.warn(
-            f"rdplacebo: no row for placebo cutoff " + "; ".join(skipped),
+            "rdplacebo: no row for placebo cutoff " + "; ".join(skipped),
             StatsPAIWarning,
             stacklevel=2,
         )

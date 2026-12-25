@@ -5,6 +5,34 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.63.0 → next release: ⚠️ standard errors and tests that follow Stata and R (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.feols`, `sp.hdfe_ols`, `sp.panel(method="fe")`, `sp.ivreg(absorb=)` with `vce="CR2"`, `"CR3"` or `"jackknife"` and an absorbed effect that is not nested in the clusters | standard errors, larger than before | none: the old ones left out part of the leverage |
+| `sp.feols` with instruments and `vce="CR2"`, `"CR3"` or `"conley"` | refused | `sp.ivreg` with the same `vce` |
+| `sp.frontier`, `sp.xtfrontier`, `sp.zisf`, `sp.lcsf` with `vce="robust"` or `cluster=` | standard errors times the square root of N/(N - 1) or G/(G - 1) | divide by that factor |
+| `sp.fepois`, `sp.feglm` fitted by pyfixest | standard errors in the fifth digit | none |
+| `sp.interflex(z=)` with the linear or the binning estimator | `p_wald`, `p_lr` and their degrees of freedom | none: the old test mixed two hypotheses |
+| `sp.jwdid(method="regress")`, `"poisson"` | standard errors, and estimates on an unbalanced panel or with covariates: cohort dummies instead of unit effects | leave `method` out, or `method="ppmlhdfe"` |
+| `sp.rdrobust(fuzzy=)` without a jump in the treatment | `IdentificationFailure` | none |
+| `sp.rd_compare(fuzzy=)` | the rows of the other methods with a fuzzy form | leave `fuzzy` out for the intention-to-treat effects |
+| `sp.bunching(exclude_region=)` | the counterfactual, and with it the excess mass | leave it out |
+| `sp.bunching(design="notch", dt=)` | no elasticity | `sp.notch` |
+| `sp.mediate_ipw` with an interventional effect and `confounder_model="poisson"` | the effects | none |
+| `sp.unified_sensitivity(measure="SMD")` | the E-value | none |
+
+## 1.63.0 → next release: ⚠️ time series, robust covariance and nearest neighbours (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.varma_impute(method="conditional")` with a moving-average term | the values filled in near the start | none |
+| `sp.arima_outliers` with innovation outliers | their label, effect and statistic | none |
+| `sp.robust_cov(method="m")`, from six variables on with the default breakdown point | the covariance | none |
+| leave-one-out k-nearest-neighbour discriminant analysis | the class of some rows | none |
+| `sp.npshape(adjust="response")` | the fitted values | none |
+| `sp.periodogram(pad=)`, `sp.cross_spectrum(pad=)` | the padded length, when it is not a whole number | none |
+
 ## 1.63.0 → next release: ⚠️ never-treated units with a missing cohort (2026-12-25)
 
 | Call | What changes | For the old numbers |

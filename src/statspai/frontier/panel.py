@@ -101,9 +101,10 @@ def xtfrontier(
         observed information.  ``'opg'`` is the outer product of
         gradients (BHHH).  ``'robust'`` is the sandwich
         ``H^-1 (S'S) H^-1`` over the ``G`` clusters times ``G / (G - 1)``.
-        Passing ``cluster=`` implies cluster-robust SEs (Liang-Zeger 1986).  Note: ``vce='bootstrap'`` is only
-        available on the cross-sectional :func:`frontier`; for panel
-        models use ``'robust'`` with ``cluster=id`` instead.
+        Passing ``cluster=`` implies cluster-robust SEs (Liang-Zeger 1986).
+        Note: ``vce='bootstrap'`` is only available on the cross-sectional
+        :func:`frontier`; for panel models use ``'robust'`` with
+        ``cluster=id`` instead.
     cluster : str, optional
         Column name for cluster-robust SEs.  Defaults to ``id`` whenever
         ``vce != 'oim'`` (the natural grouping for panels).
