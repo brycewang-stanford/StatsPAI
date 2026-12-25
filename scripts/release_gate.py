@@ -10,11 +10,12 @@ checked here, where a release is made.
     ``docs/guides/stability.md`` and ``docs/jss_source_audit_dossier.md``
     quote the registry census (functions, certified / validated / api_stable
     / experimental, evidence files). The JSS claim linter holds those
-    documents to the registry of the tagged release. ``--fix-census``
-    rewrites the figures from the live registry; the check compares them.
-    Other lines add functions all day, so the check is enforced only inside
-    the release window (see :func:`in_release_window`), never on an ordinary
-    push.
+    documents to the registry of the tagged release. ``docs/index.md`` and
+    ``docs/claims-and-evidence.md`` quote the estimators by evidence.
+    ``--fix-census`` rewrites the figures from the live registry; the check
+    compares them. Other lines add functions all day, so the check is
+    enforced only inside the release window (see :func:`in_release_window`),
+    never on an ordinary push.
 
 ``ascii``
     The JSS archive transliterates non-ASCII source to ASCII
@@ -56,8 +57,9 @@ import ast
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Mapping, Tuple, Union
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC = REPO_ROOT / "src" / "statspai"
@@ -69,6 +71,8 @@ from ascii_source import ascii_source_text  # noqa: E402
 
 STABILITY = "docs/guides/stability.md"
 DOSSIER = "docs/jss_source_audit_dossier.md"
+DOCS_INDEX = "docs/index.md"
+CLAIMS = "docs/claims-and-evidence.md"
 
 _STATUS = (
     r"(?P<certified>\d+) `certified`, (?P<validated>\d+) `validated`, "
@@ -111,11 +115,68 @@ CENSUS_SENTENCES: Tuple[Tuple[str, str], ...] = (
         "README_CN.md",
         r"(?P<functions>[\d,]+) 个注册函数中有 (?P<certified_validated>[\d,]+) 个带有数值证据",
     ),
+    # The two site pages that quote how many estimators are compared with
+    # other software. Nothing checked them, so 1.64.0 was released with 1,210
+    # on these pages and 1,212 on the generated scorecard.
+    (
+        DOCS_INDEX,
+        r"Of the (?P<est_total>[\d,]+) estimators, (?P<est_r_or_stata>[\d,]+) "
+        r"have been compared with R or Stata and (?P<est_other_only>[\d,]+) only "
+        r"with a Python package or Matlab code; (?P<est_known_only>[\d,]+) are "
+        r"checked against known truths or published results only, and "
+        r"(?P<est_unverified>[\d,]+) have no numerical evidence "
+        r"\(`sp\.parity_summary\(\)`, StatsPAI (?P<version>\d+\.\d+\.\d+)\)",
+    ),
+    (
+        CLAIMS,
+        r"\| (?P<functions>[\d,]+) registered functions, (?P<submodules>\d+) "
+        r"submodules \((?P<version>\d+\.\d+\.\d+)\) \|",
+    ),
+    (
+        CLAIMS,
+        r"R or Stata for (?P<est_r_or_stata>[\d,]+) estimators, only a Python "
+        r"package or Matlab code for (?P<est_other_only>[\d,]+)\.",
+    ),
+    (CLAIMS, r"Estimators \(StatsPAI (?P<version>\d+\.\d+\.\d+)\)"),
+    *(
+        (CLAIMS, rf"\| `{grade}`[^|\n]*\|[^|\n]+\| (?P<{key}>[\d,]+) \|")
+        for grade, key in (
+            ("bit-exact", "est_bit_exact"),
+            ("aligned", "est_aligned"),
+            ("analytical-only", "est_analytical_only"),
+            ("external-replication", "est_external_replication"),
+            ("unverified", "est_unverified"),
+        )
+    ),
 )
 
 
-def census() -> Dict[str, int]:
+def _estimator_census() -> Dict[str, int]:
+    """Estimators by evidence, from what the scorecard is built from."""
+    import build_scorecard
+
+    import statspai as sp
+
+    summary = sp.parity_summary()
+    stratum = summary["denominators"]["estimator"]
+    languages = summary["estimators_by_reference_language"]
+    grades = Counter(row["status"] for row in build_scorecard._estimator_rows())
+    return {
+        "est_total": stratum["total"],
+        "est_r_or_stata": languages["R_or_Stata"],
+        "est_other_only": languages["other_only"],
+        "est_known_only": stratum["verified"] - stratum["cross_language"],
+        "est_bit_exact": grades["bit-exact"],
+        "est_aligned": grades["aligned"],
+        "est_analytical_only": grades["analytical-only"],
+        "est_external_replication": grades["external-replication"],
+        "est_unverified": grades["unverified"],
+    }
+
+
+def census() -> Dict[str, Union[int, str]]:
     """The registry census, from the same audit the JSS manuscript reads."""
+    import registry_stats
     import stability_audit
 
     audit = stability_audit.collect()
@@ -134,6 +195,9 @@ def census() -> Dict[str, int]:
         "certified_validated": status.get("certified", 0) + status.get("validated", 0),
         "unbacked_auto": audit["parity_coverage"]["unbacked_auto"],
         "evidence_files": audit["evidence_paths"]["unique"],
+        "submodules": registry_stats.collect()["total_submodules"],
+        "version": _package_version(),
+        **_estimator_census(),
     }
 
 
@@ -141,11 +205,15 @@ def _flex(pattern: str) -> "re.Pattern[str]":
     return re.compile(pattern.replace(" ", r"\s+"))
 
 
-def _render(key: str, value: int, written: str) -> str:
+def _render(key: str, value: Union[int, str], written: str) -> str:
+    if isinstance(value, str):
+        return value
     return f"{value:,}" if "," in written or key == "functions" else str(value)
 
 
-def census_drift(live: Dict[str, int], *, fix: bool = False) -> List[str]:
+def census_drift(
+    live: Mapping[str, Union[int, str]], *, fix: bool = False
+) -> List[str]:
     issues: List[str] = []
     texts: Dict[str, str] = {}
     for rel, pattern in CENSUS_SENTENCES:

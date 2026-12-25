@@ -10,7 +10,7 @@ PyPI 凭据在 `~/.pypirc`——**不要**提交仓库、不要写进 memory。�
 
 1. Bump `pyproject.toml` + `__version__`。
 2. 更新 [`CHANGELOG.md`](CHANGELOG.md)（`Added / Changed / Fixed / ⚠️ Correctness`）。
-   版本号一改、tag 还没打，就进入**发版窗口**：`python scripts/release_gate.py --fix-census` 把 `docs/guides/stability.md` 与 `docs/jss_source_audit_dossier.md` 里的 registry 统计改成当前值（同时把根目录 `server.json` 的两处版本号改成新版本），再 `python scripts/release_gate.py --check` 确认（pre-push hook `release-gate` 与 `tests/test_release_gate.py` 在窗口内强制统计一致，窗口外只查另外两项）。这三项是 1.33.0 / 1.34.0 漏掉、靠构建论文复制包才发现、各赔了一个补丁版本的问题：统计过时、正则被 ASCII 转写改了语义（模式里的非 ASCII 字符一律写 `\uXXXX`）、包内文本出现宣传措辞。
+   版本号一改、tag 还没打，就进入**发版窗口**：`python scripts/release_gate.py --fix-census` 把 `docs/guides/stability.md` 与 `docs/jss_source_audit_dossier.md` 里的 registry 统计、`docs/index.md` 与 `docs/claims-and-evidence.md` 里按证据划分的估计函数个数改成当前值（后两页 2026-12-26 起纳入：1.64.0 发出去时它们还写着 1,210，计分卡已是 1,212）（同时把根目录 `server.json` 的两处版本号改成新版本），再 `python scripts/release_gate.py --check` 确认（pre-push hook `release-gate` 与 `tests/test_release_gate.py` 在窗口内强制统计一致，窗口外只查另外两项）。这三项是 1.33.0 / 1.34.0 漏掉、靠构建论文复制包才发现、各赔了一个补丁版本的问题：统计过时、正则被 ASCII 转写改了语义（模式里的非 ASCII 字符一律写 `\uXXXX`）、包内文本出现宣传措辞。
 3. `pytest -q` 全绿 + `pytest tests/reference_parity/ -q` 必过。
 4. `rm -rf dist/ && python -m build && twine check dist/*`。**再把 sdist 的文件清单对照 `git ls-files`**：`MANIFEST.in` 的 `recursive-include tests *` 会把工作树里被 gitignore 的本地产物一起打包——1.32.0 发版时先后抓到复现检查的临时目录、Track C 的 38 MB 共享输入、以及可由包内 `sp.datasets.nhefs()` 逐字节重生、因而不入库的 NHEFS 副本，sdist 一度从 25 MB 涨到 63 MB。新出现的 gitignore 产物目录要在 `MANIFEST.in` 里 `prune`。
 5. 干净 venv 装 wheel 冒烟测试。

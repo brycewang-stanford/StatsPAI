@@ -23,7 +23,7 @@ release; the commands give the live values.
 | Open source, MIT licence | [`LICENSE`](https://github.com/brycewang-stanford/StatsPAI/blob/main/LICENSE); no GPL / AGPL runtime dependencies (project rule) | `pip show statspai` → `License-Expression: MIT` |
 | Python 3.10–3.13 | `requires-python = ">=3.10"`; CI matrix | `python -c "import statspai"` on each version |
 | One import covers the API | every public function is `sp.<name>` | `sp.list_functions(kind="function")` |
-| 1,680 registered functions, 92 submodules (1.43.1) | the function registry | `python scripts/registry_stats.py` |
+| 2,278 registered functions, 99 submodules (1.64.0) | the function registry | `python scripts/registry_stats.py` |
 | Agent-native: every public function has a machine-readable schema | `schemas/functions.json`, `sp.function_schema(name)` | `sp.function_schema("feols")` |
 | Agent-native: an MCP server ships with the package | `statspai-mcp` console script, `server.json` | `statspai-mcp --version`; `statspai mcp doctor` |
 | Structured results | every result class has `to_dict`, `violations`, `next_steps`, `result_card`, `cite` | `scripts/result_protocol_audit.py --check` |
@@ -35,16 +35,16 @@ release; the commands give the live values.
 
 "Validation-tiered" means each function carries a grade saying what its
 numbers have been checked against. The first two rows are comparisons with
-other software: R or Stata for 1,210 estimators, only a Python package or
+other software: R or Stata for 1,212 estimators, only a Python package or
 Matlab code for 14. The [parity matrix](parity.md) explains every comparison
 looser than 1e-6, and says for each estimator compared with one of R and Stata
 what the other one gives.
 
-| Grade | Meaning | Estimators (2026-12-24) |
+| Grade | Meaning | Estimators (StatsPAI 1.64.0) |
 | --- | --- | ---: |
-| `bit-exact` (T2) | matches a named reference on identical data, estimate and SE relative error ≤ 1e-6 | 842 |
+| `bit-exact` (T2) | matches a named reference on identical data, estimate and SE relative error ≤ 1e-6 | 844 |
 | `aligned` | matches within a documented, looser tolerance, or in distribution over seeds for a random estimator | 382 |
-| `analytical-only` | recovers a known true value on a deterministic design | 125 |
+| `analytical-only` | recovers a known true value on a deterministic design | 123 |
 | `external-replication` | reproduces numbers from a published paper | 4 |
 | `unverified` | registered API with no numerical evidence attached yet | 2 |
 

@@ -108,6 +108,17 @@ def test_census_fix_rewrites_every_quoted_figure(tmp_path, monkeypatch):
         "certified_validated": 33,
         "unbacked_auto": 55,
         "evidence_files": 66,
+        "submodules": 77,
+        "version": "9.8.7",
+        "est_total": 2001,
+        "est_r_or_stata": 1902,
+        "est_other_only": 13,
+        "est_known_only": 85,
+        "est_bit_exact": 1503,
+        "est_aligned": 412,
+        "est_analytical_only": 81,
+        "est_external_replication": 5,
+        "est_unverified": 1,
     }
     assert gate.census_drift(live)  # the committed figures are not these
     gate.census_drift(live, fix=True)
@@ -123,6 +134,24 @@ def test_census_fix_rewrites_every_quoted_figure(tmp_path, monkeypatch):
     assert "In other words, 33 of the 4,321 registered functions" in readme
     readme_cn = (tmp_path / "README_CN.md").read_text(encoding="utf-8")
     assert "4,321 个注册函数中有 33 个带有数值证据" in readme_cn
+    index = (tmp_path / gate.DOCS_INDEX).read_text(encoding="utf-8")
+    assert "Of the 2,001 estimators, 1,902 have been compared" in index
+    assert "StatsPAI 9.8.7)" in index
+    claims = (tmp_path / gate.CLAIMS).read_text(encoding="utf-8")
+    assert "R or Stata for 1,902 estimators" in claims
+    assert "over seeds for a random estimator | 412 |" in claims
+
+
+def test_the_estimator_figures_add_up():
+    """Every estimator has one grade, and the site pages split them the same way."""
+    live = gate._estimator_census()
+    grades = ("bit_exact", "aligned", "analytical_only", "external_replication")
+    verified = sum(live[f"est_{g}"] for g in grades)
+    assert verified + live["est_unverified"] == live["est_total"]
+    assert (
+        live["est_r_or_stata"] + live["est_other_only"] + live["est_known_only"]
+        == verified
+    )
 
 
 def test_census_is_current_inside_the_release_window():
