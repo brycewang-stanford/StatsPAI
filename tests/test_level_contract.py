@@ -105,8 +105,6 @@ NO_INTERVAL: Dict[str, str] = {
 FIXED_TEXT: Dict[str, str] = {
     "bayes_mixture": "alpha= is the Dirichlet parameter; the interval has level=",
     "bayes_mvn_mixture": "alpha= is the Dirichlet parameter; the interval has level=",
-    "dml_panel": "the label is fixed; to change after the open work on sp.dml",
-    "dynamic_dml": "the label is fixed; to change after the open work on sp.dml",
 }
 
 #: ``tidy()`` does not follow the level of the fit, and why.

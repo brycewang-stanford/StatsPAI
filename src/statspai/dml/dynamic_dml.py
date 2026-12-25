@@ -218,6 +218,9 @@ class DynamicDMLResult(ResultProtocolMixin):
         return pd.DataFrame(rows).set_index("from_period")
 
     def summary(self) -> str:
+        from ..core._critical import level_label
+
+        label = f"{level_label(self.alpha)} CI"
         lines = [
             "Dynamic Double/Debiased ML (Lewis & Syrgkanis 2021)",
             "=" * 62,
@@ -234,7 +237,7 @@ class DynamicDMLResult(ResultProtocolMixin):
         tab = self.periods
         lines.append(
             f"    {'period':>10}  {'lag':>3}  {'estimate':>10}  {'se':>8}"
-            f"  {'95% CI':>22}"
+            f"  {label:>22}"
         )
         for label, row in tab.iterrows():
             ci = f"[{row['ci_low']:+.4f}, {row['ci_high']:+.4f}]"
@@ -246,7 +249,7 @@ class DynamicDMLResult(ResultProtocolMixin):
             "",
             f"  Total (treat every period) : {self.estimate:+.4f}"
             f"   SE = {self.se:.4f}",
-            f"    95% CI                   : [{self.ci_lower:+.4f}, "
+            f"    {label:<25}: [{self.ci_lower:+.4f}, "
             f"{self.ci_upper:+.4f}]   p = {self.p_value:.4g}",
             "    (from the joint covariance, not a sum of variances)",
         ]

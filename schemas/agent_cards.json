@@ -81185,6 +81185,7 @@
       "class": "DMLPanelResult",
       "description": "DMLPanelResult",
       "fields": {
+        "alpha": "float",
         "ci_lower": "float",
         "ci_upper": "float",
         "diagnostics": "dict",

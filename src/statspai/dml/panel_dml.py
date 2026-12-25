@@ -187,8 +187,12 @@ class DMLPanelResult(ResultProtocolMixin):
     ml_m_name: str
     method: str = "dml_panel"
     diagnostics: dict = field(default_factory=dict)
+    alpha: float = 0.05
 
     def summary(self) -> str:
+        from ..core._critical import level_label
+
+        label = f"{level_label(self.alpha)} CI"
         ci = f"[{self.ci_lower:+.4f}, {self.ci_upper:+.4f}]"
         tfe = "Y" if self.include_time_fe else "N"
         return (
@@ -203,7 +207,7 @@ class DMLPanelResult(ResultProtocolMixin):
             f"  β (causal)   : {self.estimate:+.4f}   "
             f"cluster-SE = {self.se:.4f}\n"
             f"  t-stat       : {self.t_stat:+.3f}\n"
-            f"  95% CI       : {ci}\n"
+            f"  {label:<13}: {ci}\n"
             f"  p-value      : {self.p_value:.4g}"
         )
 
@@ -865,4 +869,5 @@ def dml_panel(
         ml_g_name=learner_class_name(ml_g),
         ml_m_name=learner_class_name(ml_m),
         diagnostics=diagnostics,
+        alpha=alpha,
     )
