@@ -1724,11 +1724,9 @@ class SyntheticControl:
 
         self._custom_v = _validate_custom_v(custom_v, self.v_method)
         self.v_search = _require_string_option(v_search, "v_search")
-        if self.v_search not in {"multistart", "global"}:
-            raise MethodIncompatibility(
-                "v_search must be 'multistart' or 'global'.",
-                diagnostics={"v_search": v_search},
-            )
+        from ._core import check_v_search
+
+        check_v_search(self.v_search, self.penalization)
 
         self._validate()
         self._prepare_matrices()
@@ -1740,12 +1738,6 @@ class SyntheticControl:
                     "custom_v.",
                     recovery_hint="Drop v_search= or pass v_method='nested'.",
                     diagnostics={"v_method": self.v_method},
-                )
-            if self.penalization != 0:
-                raise MethodIncompatibility(
-                    "v_search='global' solves the problem without a ridge " "penalty.",
-                    recovery_hint="Use penalization=0 or v_search='multistart'.",
-                    diagnostics={"penalization": self.penalization},
                 )
             # part of the definition: see the docstring
             self.perfect_fit = "exact_balance"

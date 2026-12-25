@@ -43,17 +43,17 @@
       },
       "tests/reference_parity/test_synth_global_v_parity.py::test_every_placebo_is_mscmt[six]": {
         "n": 143,
-        "worst": 3.377837080905964e-08,
+        "worst": 4.97616079517512e-08,
         "outcome": "passed"
       },
       "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights[hull]": {
         "n": 13,
-        "worst": 6.433231172793995e-12,
+        "worst": 9.643054178593015e-12,
         "outcome": "passed"
       },
       "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights[six]": {
         "n": 13,
-        "worst": 8.15379618530791e-08,
+        "worst": 8.167114092412308e-08,
         "outcome": "passed"
       },
       "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt[hull]": {
@@ -97,7 +97,7 @@
       "tests/reference_parity/_fixtures/synth_global_v.csv": "7862213e4b7dd98fff771ffe537d81296c1ca4f6358ba7ef35a9c00caf5fc182",
       "tests/reference_parity/_fixtures/synth_global_v_R.json": "e49662958a599e04873ab6814d1fd4ffc93e3086ace7da5cebc7a8bcda581018",
       "tests/reference_parity/_generate_synth_global_v_R.R": "db5b15e3897f79c91814eb32efa5cc13c072d4ba4281fffd2969bec6ebc0301e",
-      "tests/reference_parity/test_synth_global_v_parity.py": "03c1918bdebeb7ca7e086f429ac129d07a40ebebec98ef187efa216b9e8e94dc"
+      "tests/reference_parity/test_synth_global_v_parity.py": "87afc2c5b7dcfe4dc1d94bf2b9f40840198b94ea788015c3040efd72fb9986dd"
     }
   }
 }

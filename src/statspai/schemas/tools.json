@@ -32947,7 +32947,7 @@
           "x-statspai-role": "column"
         },
         "design": {
-          "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: logit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. ``model_info[\"survey_design\"][\"nobs_svy\"]`` is Stata's ``e(N)``, which also counts the zero-weight rows with a missing variable. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
+          "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: logit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. The entry ``nobs_svy`` of ``survey_design`` in ``model_info`` is Stata's ``e(N)``, which also counts the zero-weight rows with a missing variable. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
           "type": "string"
         },
         "formula": {
@@ -46067,7 +46067,7 @@
           "x-statspai-role": "column"
         },
         "design": {
-          "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: probit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. ``model_info[\"survey_design\"][\"nobs_svy\"]`` is Stata's ``e(N)``, which also counts the zero-weight rows with a missing variable. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
+          "description": "A complex survey design from :func:`sp.svydesign` declared on ``data`` (same rows): the likelihood is weighted by the design weights and the covariance is the survey linearisation sandwich over strata, PSUs and the finite population correction (R ``svyglm``, Stata ``svy: probit``), with t inference on the design degrees of freedom (#PSU - #strata). Cannot be combined with ``weights=``, ``cluster=`` or ``robust=``. The entry ``nobs_svy`` of ``survey_design`` in ``model_info`` is Stata's ``e(N)``, which also counts the zero-weight rows with a missing variable. A replicate-weight design (:func:`sp.svrepdesign`) is accepted",
           "type": "string"
         },
         "formula": {

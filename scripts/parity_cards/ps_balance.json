@@ -67,7 +67,7 @@
       "tests/reference_parity/_fixtures/_generate_tebalance_match_Stata.do": "f07dda8958e87c957e5df246715ba8cd31448885c53f9c13656c0bc1cdc5e5f0",
       "tests/reference_parity/_fixtures/matching_balance_data.csv": "2ccb3615c6ff0354afe7393babc8a2edd2f71ed799af2256bb0d02738c15fe05",
       "tests/reference_parity/_fixtures/tebalance_match_Stata.csv": "24a7966cfe137d53054ddd0f97ab9d6ac598d0ba1aa20650e612768a5ac59423",
-      "tests/reference_parity/test_tebalance_match_parity.py": "7b188c835ef46ca09e8b6ee05d7124ae92116d1846c99b49a63c50402504a066"
+      "tests/reference_parity/test_tebalance_match_parity.py": "9d54c6ad389ec413ccd5a8f0aaaf92bc4d834d602fb2bf1022c890080364f299"
     }
   }
 }

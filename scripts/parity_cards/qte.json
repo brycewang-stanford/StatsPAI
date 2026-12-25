@@ -108,7 +108,7 @@
       "tests/reference_parity/_fixtures/_generate_ivqte_variance_Stata.do": "9eda826986001cbd03675480f6fd0c4839ffd984e837a5b08fc02c070c514978",
       "tests/reference_parity/_fixtures/ivqte_variance_Stata.csv": "68e49455cdd94921d8d0d04e7b786bb8b41bfa646518bd73397dc5efa2a5ab71",
       "tests/reference_parity/_fixtures/ivqte_weights.csv": "f3bb2118f341cf5f44ff2422c6f5527c55c7156b5f6d630057a1849511effcfb",
-      "tests/reference_parity/test_ivqte_variance_parity.py": "cc316e960dfcb2831d1d40eaff5c46b2483c2d5aa02d9dad177f82948eba509f"
+      "tests/reference_parity/test_ivqte_variance_parity.py": "1820ac72aedeaf4eea47bfd0683e1cbb49f870e018c162c6bd39866a420ebf68"
     }
   }
 }

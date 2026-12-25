@@ -1279,6 +1279,21 @@ def _exact_balance_weights(
     }
 
 
+def check_v_search(v_search: str, penalization: float) -> None:
+    """Refuse an unknown ``v_search`` and a ridge penalty with ``'global'``."""
+    if v_search not in ("multistart", "global"):
+        raise MethodIncompatibility(
+            "v_search must be 'multistart' or 'global'.",
+            diagnostics={"v_search": repr(v_search)},
+        )
+    if v_search == "global" and penalization != 0:
+        raise MethodIncompatibility(
+            "v_search='global' solves the problem without a ridge penalty.",
+            recovery_hint="Use penalization=0 or v_search='multistart'.",
+            diagnostics={"penalization": penalization},
+        )
+
+
 def solve_synth_weights_adh(
     X1: np.ndarray,
     X0: np.ndarray,
@@ -1376,18 +1391,8 @@ def solve_synth_weights_adh(
             "perfect_fit must be 'legacy' or 'exact_balance'.",
             diagnostics={"perfect_fit": repr(perfect_fit)},
         )
-    if v_search not in ("multistart", "global"):
-        raise MethodIncompatibility(
-            "v_search must be 'multistart' or 'global'.",
-            diagnostics={"v_search": repr(v_search)},
-        )
+    check_v_search(v_search, penalization)
     if v_search == "global":
-        if penalization != 0.0:
-            raise MethodIncompatibility(
-                "v_search='global' solves the problem without a ridge penalty.",
-                recovery_hint="Use penalization=0 or v_search='multistart'.",
-                diagnostics={"penalization": penalization},
-            )
         perfect_fit = "exact_balance"
     X1 = np.asarray(X1, dtype=np.float64).ravel()
     X0 = np.asarray(X0, dtype=np.float64)

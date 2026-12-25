@@ -1782,8 +1782,9 @@ def logit(
         ``svyglm``, Stata ``svy: logit``), with t inference on the design
         degrees of freedom (#PSU - #strata). Cannot be combined with
         ``weights=``, ``cluster=`` or ``robust=``.
-        ``model_info["survey_design"]["nobs_svy"]`` is Stata's ``e(N)``,
-        which also counts the zero-weight rows with a missing variable.
+        The entry ``nobs_svy`` of ``survey_design`` in ``model_info`` is
+        Stata's ``e(N)``, which also counts the zero-weight rows with a
+        missing variable.
         A replicate-weight design (:func:`sp.svrepdesign`) is accepted
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
@@ -1958,8 +1959,9 @@ def probit(
         ``svyglm``, Stata ``svy: probit``), with t inference on the design
         degrees of freedom (#PSU - #strata). Cannot be combined with
         ``weights=``, ``cluster=`` or ``robust=``.
-        ``model_info["survey_design"]["nobs_svy"]`` is Stata's ``e(N)``,
-        which also counts the zero-weight rows with a missing variable.
+        The entry ``nobs_svy`` of ``survey_design`` in ``model_info`` is
+        Stata's ``e(N)``, which also counts the zero-weight rows with a
+        missing variable.
         A replicate-weight design (:func:`sp.svrepdesign`) is accepted
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
