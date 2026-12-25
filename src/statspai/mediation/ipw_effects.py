@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
@@ -144,6 +145,12 @@ def _interventional(md: mc.MedData, s: _Spec, keep: Dict[str, Any]) -> Any:
     fl = dens.fit_density(_l_design(md, s, md.d), L, md.w, s.l_family)
     fm = dens.fit_density(_m_design(md, s, md.d), M, md.w, s.m_family)
     levels = np.unique(L)
+    if s.l_family == "poisson":
+        # Every count the model gives weight to, not only the observed ones:
+        # stopping at the largest observed count dropped its upper tail.
+        rate = max(float(fl.mean(_l_design(md, s, a)).max()) for a in (0.0, 1.0))
+        top = max(float(stats.poisson.isf(1e-16, rate)), float(L.max()))
+        levels = np.arange(0.0, top + 1.0)
     marg = {}
     for a in (0.0, 1.0):
         total = np.zeros(md.n)

@@ -191,7 +191,8 @@ def mediate_paths(
         covariates (the imputation-based weighting estimator) instead of
         the pure imputation estimator.
     decomposition : {'type1', 'type2'}, default 'type1'
-        Which decomposition is the headline (both are in ``detail``).
+        Recorded in ``model_info['decomposition']``. It changes no number:
+        ``detail`` always holds both, and the headline is the total effect.
         Type I switches the mediators from the treated to the control
         value one at a time starting from ``M_1``; for one mediator it is
         pure direct + total indirect effect.

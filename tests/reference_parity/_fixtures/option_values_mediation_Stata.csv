@@ -1,0 +1,10 @@
+case,effect,estimate
+cde_poisson,CDE,  1.5102072214423383e+00
+cde_linear,CDE,  9.6618791057931486e-01
+cde_logit,CDE,  1.5102236946327436e+00
+int_poisson_ologit,OE,  1.7011735370136329e+00
+int_poisson_ologit,IDE,  1.4961468941235894e+00
+int_poisson_ologit,IIE,  2.0502664289004358e-01
+int_linear_logit,OE,  1.6760912404278776e+00
+int_linear_logit,IDE,  9.6391983047005203e-01
+int_linear_logit,IIE,  7.1217140995782557e-01
