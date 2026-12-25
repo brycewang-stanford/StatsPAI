@@ -1,0 +1,73 @@
+{
+  "programs": {
+    "Stata": {
+      "status": "compared",
+      "reference": "tebalance summarize after teffects nnmatch / psmatch",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_tebalance_match_parity.py::test_ps_balance"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/tebalance_match_Stata.csv",
+        "tests/reference_parity/_fixtures/matching_balance_data.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_tebalance_match_Stata.do"
+    },
+    "R": {
+      "status": "not_comparable",
+      "reference": "cobalt::bal.tab",
+      "reason": "cobalt divides by sum(w) - sum(w^2)/sum(w), the default 'effective' here, which its own tests compare; it has no option for frequency weights",
+      "searched": [
+        "cran: cobalt and MatchIt help pages (2026-12-25)",
+        "github: ngreifer/cobalt (2026-12-25)"
+      ]
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_tebalance_match_parity.py::test_ps_balance",
+    "std_error": "none: balance statistics have no standard error here",
+    "interval": "none: no interval is reported",
+    "p_value": "none: no test is reported"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_tebalance_match_parity.py::test_ps_balance[nn_ate4]": {
+        "n": 16,
+        "worst": 6.659057064621014e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_tebalance_match_parity.py::test_ps_balance[nn_atet1]": {
+        "n": 16,
+        "worst": 7.566701546949165e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_tebalance_match_parity.py::test_ps_balance[psm_ate2]": {
+        "n": 16,
+        "worst": 4.287785516308345e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_tebalance_match_parity.py::test_ps_balance[psm_atet3]": {
+        "n": 16,
+        "worst": 2.4337792186531948e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "treatment": "'t'",
+        "covariates": "<list>",
+        "weights": "<ndarray>",
+        "variance_divisor": "'frequency'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_tebalance_match_Stata.do": "f07dda8958e87c957e5df246715ba8cd31448885c53f9c13656c0bc1cdc5e5f0",
+      "tests/reference_parity/_fixtures/matching_balance_data.csv": "2ccb3615c6ff0354afe7393babc8a2edd2f71ed799af2256bb0d02738c15fe05",
+      "tests/reference_parity/_fixtures/tebalance_match_Stata.csv": "24a7966cfe137d53054ddd0f97ab9d6ac598d0ba1aa20650e612768a5ac59423",
+      "tests/reference_parity/test_tebalance_match_parity.py": "7b188c835ef46ca09e8b6ee05d7124ae92116d1846c99b49a63c50402504a066"
+    }
+  }
+}

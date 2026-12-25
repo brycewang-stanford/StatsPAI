@@ -88,7 +88,7 @@
 
 - `llr_stata_compat=True` 的退化窗口按 Stata `lpoly`：正权重行少于两行给缺失；否则局部阶数降到窗口内不同 x 的个数减一。
 - nnmatch 偏差校正回归共线时，删哪个协变量按 Stata `teffects` 的主元扫描（剩余平方和最大的先扫，剩下的删掉），不是 `_rmcoll` 的保留靠前者。
-- Firpo QTE/QTT 带协变量的解析 SE 计入 logit 倾向得分的估计（叠加 M 估计）。Stata `ivqte, variance` 的公式把第一阶段项加上而不是减去，Monte Carlo 下其 SE 约为抽样 SD 的 1.65 倍，**不要**拿它当 SE 参照；点估计仍与 ivqte 逐位一致。
+- Firpo QTE/QTT 带协变量的解析 SE 计入 logit 倾向得分的估计（叠加 M 估计）。Stata `ivqte, variance` 的公式把第一阶段项加上而不是减去，Monte Carlo 下其 SE 约为抽样 SD 的 1.65 倍，**不要**拿它当 SE 参照；点估计仍与 ivqte 逐位一致。`se="ivqte"`（2026-12-25）给出它的数字，只供对照：密度用 Jann `kdens` 的默认规则（epan2 核，Silverman 带宽，权重当频数，黑箱反推到 1e-9），条件分布用各组内的 logit。ivqte 把得分存成单精度，分位点上的观测算不算在内由舍入决定，测试 `test_ivqte_variance_parity.py` 把两条都钉住。
 
 ## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
 

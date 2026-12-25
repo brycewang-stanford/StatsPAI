@@ -39,6 +39,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `variance_divisor="frequency"` in `sp.balance_diagnostics` and `sp.ps_balance`
+  takes the weights as numbers of uses, as Stata `tebalance summarize` does after
+  a matching estimator. `"total"` stays the rule after a weighting estimator.
+  The default is unchanged.
+
+- `sp.qte(se="ivqte")` returns the standard errors of Stata `ivqte, variance`,
+  with `parity="stata"` and `controls`. They are larger than the sampling error
+  (the formula adds a term that Firpo 2007 subtracts), so the option is for
+  comparison only. The default is unchanged.
+
 - The report below the `sp.ivreg` table says that the table keeps the
   conventional interval, and gives the Anderson-Rubin p-value of no effect, also
   in `report()["alternatives"]["anderson_rubin"]["p_value"]`. The two intervals
