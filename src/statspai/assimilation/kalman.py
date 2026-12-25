@@ -37,6 +37,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 
 __all__ = [
     "assimilative_causal",
@@ -91,6 +92,8 @@ class AssimilationResult(ResultProtocolMixin):
     final_ci: Tuple[float, float]
     method: str = "causal_kalman"
     diagnostics: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         T = len(self.posterior_mean)
@@ -100,7 +103,7 @@ class AssimilationResult(ResultProtocolMixin):
             f"  T (batches)        : {T}",
             f"  Final posterior    : {self.final_mean:+.6f}",
             f"  Final SD           : {self.final_sd:.6f}",
-            f"  Final 95% CI       : "
+            f"  Final {level_label(self.alpha)} CI       : "
             f"[{self.final_ci[0]:+.6f}, {self.final_ci[1]:+.6f}]",
             f"  Final ESS          : {self.ess[-1]:.2f}",
             "",
@@ -203,6 +206,7 @@ def _kalman_filter(
             "alpha": float(alpha),
             "average_obs_var": float(np.nanmean(obs_var)) if T > 0 else np.nan,
         },
+        alpha=float(alpha),
     )
 
 

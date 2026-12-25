@@ -34,7 +34,8 @@ def immortal_time_check(
     data : pd.DataFrame
     id_col : str
     time_col : str
-        Follow-up time column.
+        Follow-up time column. The check does not read it: a subject is
+        flagged when treatment starts before eligibility.
     treatment_start_col : str
         Time of treatment initiation (NaN / ``-inf`` if never treated).
     eligibility_time_col : str

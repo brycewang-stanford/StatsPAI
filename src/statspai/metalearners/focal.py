@@ -117,6 +117,7 @@ def focal_cate(
     test_data : pd.DataFrame, optional
         Defaults to ``data``.
     seed : int
+        Not used: the average is over given predictions, with no draws.
 
     Returns
     -------

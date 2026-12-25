@@ -56,6 +56,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Union
 
+from .._input_validation import require_choice
 from ._bibliography import citations_to_bib_entries
 from ._lineage import compute_data_hash, lineage_summary
 
@@ -584,6 +585,12 @@ def replication_pack(
     >>> bool(os.path.exists(rp.output_path))
     True
     """
+    require_choice(
+        paper_format,
+        ("auto", "md", "qmd", "tex", "docx"),
+        argument="paper_format",
+        function="replication_pack",
+    )
     out_path = Path(output_path).expanduser().resolve()
     if out_path.exists() and not overwrite:
         raise FileExistsError(

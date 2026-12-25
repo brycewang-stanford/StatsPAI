@@ -39,6 +39,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._critical import level_label
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound
@@ -561,7 +562,7 @@ def did_summary(
     >>> out.detail["method"].tolist()
     ['cs', 'sa', 'bjs', 'etwfe', 'stacked']
     >>> list(out.detail.columns[:5])
-    ['method', 'estimator', 'estimate', 'se', 'pvalue']
+    ['method', 'estimator', 'estimand', 'estimate', 'se']
     """
     if methods in ("auto", "all"):
         methods_list = list(_DEFAULT_METHODS)
@@ -845,7 +846,8 @@ def did_summary_to_markdown(
     lines = []
     header_cells = ["Method", "Estimate", "SE"]
     if include_ci:
-        header_cells.append("95% CI")
+        level = level_label(getattr(result, "alpha", None))
+        header_cells.append(f"{level} CI")
     header_cells += ["p"]
     if has_bd:
         header_cells.append("Breakdown M*")
@@ -950,7 +952,8 @@ def did_summary_to_latex(
     header = ["Method", "Estimate", "SE"]
     if include_ci:
         cols.append("c")
-        header.append("95\\% CI")
+        level = level_label(getattr(result, "alpha", None))
+        header.append(level.replace("%", "\\%") + " CI")
     cols.append("c")
     header.append("$p$")
     if has_bd:

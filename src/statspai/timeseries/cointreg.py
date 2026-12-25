@@ -454,12 +454,11 @@ def cointreg(
     return CointRegResult(
         params=pd.Series(theta, index=labels),
         std_errors=pd.Series(np.sqrt(np.diag(V)), index=labels),
-        model_info=info,
+        model_info={**info, "alpha": float(alpha)},
         data_info={
             "n_obs": rows,
             "nobs": rows,
             "inference": "z",
-            "alpha": float(alpha),
             "df_resid": rows - n_coef,
             "var_cov": V,
             "var_names": labels,

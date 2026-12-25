@@ -7,6 +7,7 @@ from typing import Literal
 import numpy as np
 from scipy.spatial import cKDTree
 
+from ...exceptions import MethodIncompatibility
 from .core import W
 
 
@@ -180,6 +181,17 @@ def kernel_weights(
     """
     coords = np.asarray(coords, dtype=float)
     n = coords.shape[0]
+    if fixed and not bandwidth > 0:
+        raise MethodIncompatibility(
+            f"kernel_weights: bandwidth must be positive; got {bandwidth!r}."
+        )
+    if not fixed and (bandwidth != int(bandwidth) or not 1 <= bandwidth < n):
+        raise MethodIncompatibility(
+            "kernel_weights: with fixed=False the bandwidth is the number of "
+            f"nearest neighbours, a whole number from 1 to {n - 1}; got "
+            f"{bandwidth!r}.",
+            recovery_hint="Use fixed=True for a bandwidth that is a distance.",
+        )
     tree = cKDTree(coords)
     neighbors, weights = {}, {}
     for i in range(n):

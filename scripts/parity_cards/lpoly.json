@@ -1,0 +1,225 @@
+{
+  "programs": {
+    "R": {
+      "status": "no_reference",
+      "searched": "CRAN titles and descriptions searched for 'raised cosine', 'Parzen' and local polynomial / linear regression: KernSmooth, locpol, nprobust, lpridge, loclm, fastlpr and np do not offer either kernel as a choice; GitHub search for 'raised cosine kernel regression' in R returns 0 repositories, 2026-12-25"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "lpoly, kernel(cosine | parzen)",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_gaps_st_Stata.csv",
+        "tests/reference_parity/_fixtures/option_gaps_ldv.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_gaps_st_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels",
+    "std_error": "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels",
+    "interval": "none: the new kernels change the fit and its standard error, of which the interval is a fixed function",
+    "p_value": "none: lpoly reports no test"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[biweight]": {
+        "n": 31,
+        "worst": 2.653526361908774e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[cosine]": {
+        "n": 29,
+        "worst": 1.665982342223455e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[epan2]": {
+        "n": 31,
+        "worst": 1.1426977363445968e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[epanechnikov]": {
+        "n": 31,
+        "worst": 1.116862120980699e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[gaussian]": {
+        "n": 31,
+        "worst": 3.188203039549388e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[parzen]": {
+        "n": 31,
+        "worst": 9.682178070527056e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[rectangle]": {
+        "n": 31,
+        "worst": 1.8193519646313972e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_lpoly_kernels[triangle]": {
+        "n": 31,
+        "worst": 3.866594639627645e-14,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'biweight'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'epan'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'epanechnikov'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'gaussian'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'parzen'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'raised_cosine'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'triangular'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "'rot'",
+        "degree": "1",
+        "kernel": "'uniform'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'biweight'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'epan'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'epanechnikov'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'gaussian'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'parzen'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'raised_cosine'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'triangular'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "bandwidth": "0.5",
+        "degree": "1",
+        "kernel": "'uniform'",
+        "grid": "<ndarray>",
+        "se_method": "'stata'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_option_gaps_st_Stata.do": "5a3a06ab380ea727041828d5dc815797f88e684a27fc8dbf4d6a858681445485",
+      "tests/reference_parity/_fixtures/option_gaps_ldv.csv": "5b3f11b4c8471194b68427e0fd9841368f22f00303f6452e5f6031b698a11faf",
+      "tests/reference_parity/_fixtures/option_gaps_st_Stata.csv": "4fc9cff489a7a9d6f47c9823cc21ca4b4f9ad0ccfae5058f128983482439f7af",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py": "b843af3d47ae616e1ef6432705cf8cce49f429398f50a84d8f9c618171597dc3"
+    }
+  }
+}

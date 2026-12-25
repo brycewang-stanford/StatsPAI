@@ -17937,7 +17937,7 @@ def _build_registry() -> None:
                     False,
                     None,
                     "Override the standardizing standard deviation",
-                    enum=["pooled", "treated", "control", "all"],
+                    enum=["pooled", "treated", "control", "all", "weighted"],
                 ),
                 ParamSpec(
                     "threshold",
@@ -23261,6 +23261,13 @@ def _build_registry() -> None:
                     "dict",
                     True,
                     description="Importance-ratio diagnostics",
+                ),
+                ParamSpec(
+                    "alpha",
+                    "float",
+                    False,
+                    0.05,
+                    description="ci is the 1 - alpha confidence interval",
                 ),
             ],
             returns="OPEResult",

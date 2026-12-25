@@ -326,6 +326,7 @@ def ssaggregate(
         ),
         "robust": "AKM (shock-level clustering)",
         "akm0_ci_type": akm["akm0_ci_type"],
+        "alpha": alpha,
     }
     data_info = {
         "nobs": n,

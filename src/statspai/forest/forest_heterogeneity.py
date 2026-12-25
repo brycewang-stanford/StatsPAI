@@ -1125,9 +1125,17 @@ def _rate_split_once(
 ) -> Dict[str, Any]:
     r"""One split's RATE. :func:`rate_split` aggregates many of these."""
 
+    from .forest_inference import _refuse_fe_only_options
     from .forest_inference import rate as _rate
 
     context = "rate_split()"
+    if not gi.is_fe_forest(forest):
+        _refuse_fe_only_options(
+            context,
+            variance=(variance, "bjs"),
+            covariates=covariates,
+            cluster=cluster,
+        )
     halves = _refit_halves(forest, members, train_frac, random_state, context)
     train, evaluate = halves.train, halves.evaluate
     in_train, in_eval = halves.in_train, halves.in_eval

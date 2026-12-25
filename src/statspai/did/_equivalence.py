@@ -81,15 +81,18 @@ class EquivalenceResult(NamedTuple):
     f_threshold: float
     tost_threshold: Optional[float]
     event_times: np.ndarray
+    alpha: float = 0.05
 
-    def verdict(self, alpha: float = 0.05) -> str:
+    def verdict(self, alpha: Optional[float] = None) -> str:
         """One-line reading of the detection and equivalence tests together.
 
         Equivalence is judged on the TOST when a threshold was supplied,
         because that bound is in interpretable outcome units. The
         non-central-F test uses a dimensionless bound (0.6 by default) that
-        rejects easily, so it is only used as the fallback.
+        rejects easily, so it is only used as the fallback. ``alpha``
+        defaults to the level given to :func:`pretrends_equivalence`.
         """
+        alpha = self.alpha if alpha is None else alpha
         detected = self.f_pvalue < alpha
         equivalent = (
             self.tost_pvalue < alpha
@@ -326,4 +329,4 @@ def pretrends_equivalence(
         f_threshold=f_threshold,
         tost_threshold=tost_threshold,
         event_times=times[idx],
-    )
+    )._replace(alpha=float(alpha))

@@ -45,6 +45,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -85,13 +86,15 @@ class KernelIVResult(ResultProtocolMixin):
     n_obs: int
     #: coefficients and standard errors of the exogenous regressors
     exog_coefficients: Optional[pd.DataFrame] = None
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         rows = [
             "Kernel IV Regression (uniform CI)",
             "=" * 42,
             f"  N = {self.n_obs}, bandwidth = {self.bandwidth:.4f}",
-            "  d        h(d)     95% UCB",
+            f"  d        h(d)     {level_label(self.alpha)} UCB",
         ]
         if self.exog_coefficients is not None:
             rows[3:3] = [
@@ -544,6 +547,7 @@ def kernel_iv(
         bandwidth=float(bandwidth),
         n_obs=n,
         exog_coefficients=table,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

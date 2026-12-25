@@ -1,0 +1,145 @@
+{
+  "programs": {
+    "R": {
+      "status": "no_reference",
+      "searched": "CRAN titles and descriptions searched for 'raised cosine', 'Parzen' and local polynomial / linear regression: KernSmooth, locpol, nprobust, lpridge, loclm, fastlpr and np do not offer the kernel 1 + cos(2 pi u) on |u| < 1/2; GitHub search for 'raised cosine kernel regression' in R returns 0 repositories, 2026-12-25"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "npregress kernel, kernel(cosine)",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/option_gaps_st_Stata.csv",
+        "tests/reference_parity/_fixtures/option_gaps_ldv.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_option_gaps_st_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels",
+    "std_error": "none: Stata's npregress kernel has bootstrap standard errors only; the new kernel enters ours through the same weights as the fit",
+    "interval": "none: as the standard error",
+    "p_value": "none: as the standard error"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[biweight]": {
+        "n": 40,
+        "worst": 5.808926361785652e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[cosine]": {
+        "n": 40,
+        "worst": 6.021526748232266e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[epan2]": {
+        "n": 40,
+        "worst": 6.705979944919759e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[epanechnikov]": {
+        "n": 40,
+        "worst": 2.6656277047795525e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[gaussian]": {
+        "n": 40,
+        "worst": 7.786768843554245e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[parzen]": {
+        "n": 40,
+        "worst": 2.9081777403219104e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[rectangle]": {
+        "n": 40,
+        "worst": 2.4690761193603605e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_npregress_kernels[triangle]": {
+        "n": 40,
+        "worst": 1.2594704010990805e-13,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'biweight'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'epan'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'epanechnikov'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'gaussian'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'parzen'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'raised_cosine'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'triangular'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'yc'",
+        "x": "'x1'",
+        "kernel": "'uniform'",
+        "bandwidth": "0.5",
+        "gradient_bandwidth": "0.7"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_option_gaps_st_Stata.do": "5a3a06ab380ea727041828d5dc815797f88e684a27fc8dbf4d6a858681445485",
+      "tests/reference_parity/_fixtures/option_gaps_ldv.csv": "5b3f11b4c8471194b68427e0fd9841368f22f00303f6452e5f6031b698a11faf",
+      "tests/reference_parity/_fixtures/option_gaps_st_Stata.csv": "4fc9cff489a7a9d6f47c9823cc21ca4b4f9ad0ccfae5058f128983482439f7af",
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py": "b843af3d47ae616e1ef6432705cf8cce49f429398f50a84d8f9c618171597dc3"
+    }
+  }
+}

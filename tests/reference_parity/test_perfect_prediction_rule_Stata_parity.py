@@ -149,3 +149,56 @@ def test_reference_level_of_a_factor():
         warnings.simplefilter("ignore")
         kept = sp.logit("y ~ x + i.g", data=frame, perfect_prediction="keep")
     assert kept.data_info["nobs"] == 60
+
+
+# -- margins when the base level itself is left out -------------------------
+BASE = pd.read_csv(FIX / "perfect_prediction_base_level.csv")
+BASE_REF = pd.read_csv(
+    FIX / "perfect_prediction_base_level_Stata.csv", index_col="id", dtype=str
+).map(float)
+
+
+@pytest.fixture(scope="module")
+def base_fit():
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return sp.logit("y ~ C(g) + x", data=BASE, tol=1e-14)
+
+
+def _agree(table, estimate, rows, se="se"):
+    want = BASE_REF.loc[rows]
+    np.testing.assert_allclose(table[estimate], want["b"], rtol=1e-6)
+    np.testing.assert_allclose(table[se], want["se"], rtol=1e-6)
+
+
+def test_margins_after_the_base_level_left_the_fit(base_fit):
+    """Level 1, the base, is certain: Stata's margins has levels 2, 3 and 4."""
+    assert base_fit.data_info["nobs"] == BASE_REF.loc["N", "b"]
+    levels = ["margin:2bn.g", "margin:3.g", "margin:4.g"]
+    at = sp.margins_at(base_fit, data=BASE, at={"g": [2, 3, 4]})
+    _agree(at, "margin", levels)
+    predicted = sp.avg_predictions(base_fit, variables={"g": [2, 3, 4]})
+    _agree(predicted, "estimate", levels, se="std_error")
+    _agree(
+        sp.contrast(base_fit, data=BASE, variable="g"),
+        "contrast",
+        ["versus2:r3vs2.g", "versus2:r4vs2.g"],
+    )
+    # averages run over the 363 rows of the fit, not over the 500 given
+    _agree(
+        sp.margins_at(base_fit, data=BASE, at={"x": [0, 1]}),
+        "margin",
+        ["atx:1bn._at", "atx:2._at"],
+    )
+    slope = sp.margins(base_fit, data=BASE).set_index("variable").loc[["x"]]
+    _agree(slope, "dy/dx", ["dydx:x"])
+
+
+def test_no_margin_at_the_level_that_left_the_fit(base_fit):
+    """Stata prints "not estimable"; level 4's number came back instead."""
+    with pytest.raises(sp.MethodIncompatibility, match=r"C\(g\)\[1\] != 0"):
+        sp.margins_at(base_fit, data=BASE, at={"g": [1, 2]})
+    with pytest.raises(sp.MethodIncompatibility, match="not estimable"):
+        sp.margins(base_fit, data=BASE, at={"g": 1})
+    with pytest.raises(sp.MethodIncompatibility, match="not estimable"):
+        sp.avg_predictions(base_fit, variables={"g": [1, 2]})

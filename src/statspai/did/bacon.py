@@ -121,7 +121,8 @@ def bacon_decomposition(
     id : str
         Unit identifier.
     alpha : float, default 0.05
-        Significance level.
+        Accepted for API symmetry; the decomposition reports weights and
+        2x2 estimates, no interval or test.
     balance : {'error', 'drop_units', 'observed_rows'}, default 'error'
         What to do with an unbalanced panel. The decomposition theorem holds
         for a balanced panel only, so by default an unbalanced one is an

@@ -28,6 +28,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import require_complete
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import Z95
 
 
 @dataclass
@@ -209,7 +210,7 @@ def ice(
         )
     else:
         se = _ice_sandwich_se(data, treatment_cols, conf, outcome_col, strategy)
-        ci = (val - 1.96 * se, val + 1.96 * se)
+        ci = (val - Z95 * se, val + Z95 * se)
 
     _result = ICEResult(
         strategy=list(strategy),

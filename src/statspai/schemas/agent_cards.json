@@ -10080,6 +10080,7 @@
       "class": "DIDForestResult",
       "description": "DIDForestResult with att_gt, event_study, overall, group_effects, pretrend_test, unit_cate, dropped_cells; predict_cate(X, event_time), forest(g, t), plot()",
       "fields": {
+        "alpha": "float",
         "att_gt": "pd.DataFrame",
         "dropped_cells": "pd.DataFrame",
         "event_study": "pd.DataFrame",
@@ -44982,6 +44983,12 @@
       {
         "alternative": "",
         "exception": "statspai.MethodIncompatibility",
+        "remedy": "Leave treat_type out, or code the treatment as a number.",
+        "symptom": "bal_tab: treat_type='continuous' needs a numeric treatment; <treat> holds <t.dtype> values."
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
         "remedy": "Check the weights (a matched sample needs at least one matched unit in every group; missing weights should be 0 for unmatched rows, not for all rows).",
         "symptom": "bal_tab: the weights of treatment group(s) <empty> sum to zero, so the group has no weighted mean."
       }
@@ -45073,7 +45080,8 @@
               "pooled",
               "treated",
               "control",
-              "all"
+              "all",
+              "weighted"
             ],
             "type": "string"
           },
@@ -46923,7 +46931,7 @@
           },
           "tol": {
             "default": 1e-09,
-            "description": "Convergence tolerance on the relative change of the deviance.",
+            "description": "Convergence tolerance on the relative change of the deviance. The iterations also go on until the linear predictor has settled to eight digits.",
             "type": "number"
           },
           "vce": {
@@ -56943,6 +56951,7 @@
       "class": "OPEResult",
       "description": "OPEResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -56955,6 +56964,11 @@
       "name": "OPEResult",
       "parameters": {
         "properties": {
+          "alpha": {
+            "default": 0.05,
+            "description": "ci is the 1 - alpha confidence interval",
+            "type": "number"
+          },
           "ci": {
             "description": "Confidence interval (lo, hi)",
             "items": {
@@ -58092,6 +58106,7 @@
       "class": "MantelHaenszelResult",
       "description": "MantelHaenszelResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "estimate": "float",
         "homogeneity_method": "str",
@@ -58330,6 +58345,7 @@
       "class": "StandardizedRateResult",
       "description": "StandardizedRateResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "ci_method": "str",
         "method": "str",
@@ -58485,6 +58501,7 @@
       "class": "SMRResult",
       "description": "SMRResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "expected": "float",
         "observed": "float",
@@ -58821,7 +58838,7 @@
             "type": "string"
           },
           "se_exposure": {
-            "description": "Required for Rucker's Q' (Egger); if omitted we default to first-order weights and raise for ``method='egger'``.",
+            "description": "Not used: Cochran's Q and Rucker's Q' both take first-order weights (``se_outcome`` only), as ``TwoSampleMR::mr_heterogeneity``.",
             "type": "string",
             "x-statspai-source": "signature"
           },
@@ -59706,6 +59723,7 @@
       "class": "LongitudinalResult",
       "description": "LongitudinalResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict",
         "estimate": "float",
@@ -60550,6 +60568,7 @@
       "class": "ModeBasedResult",
       "description": "ModeBasedResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "ci": "tuple[float, float]",
         "estimate": "float",
@@ -60858,6 +60877,7 @@
       "class": "DiagnosticTestResult",
       "description": "DiagnosticTestResult",
       "fields": {
+        "alpha": "float",
         "fn": "int",
         "fp": "int",
         "lr_neg": "float",
@@ -61007,6 +61027,7 @@
       "class": "ROCResult",
       "description": "ROCResult",
       "fields": {
+        "alpha": "float",
         "auc": "float",
         "auc_ci": "tuple[float, float]",
         "auc_se": "float",
@@ -61143,6 +61164,7 @@
       "class": "KappaResult",
       "description": "KappaResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "expected_agreement": "float",
         "kappa": "float",
@@ -62340,6 +62362,7 @@
       "class": "EvidenceSynthesisResult",
       "description": "EvidenceSynthesisResult",
       "fields": {
+        "alpha": "float",
         "pooled_ci": "tuple",
         "pooled_estimate": "float",
         "pooled_se": "float",
@@ -62600,6 +62623,7 @@
       "class": "ConcordanceResult",
       "description": "ConcordanceResult",
       "fields": {
+        "alpha": "float",
         "relative_difference": "float",
         "rwd_inside_rct_ci": "bool",
         "zscore_difference": "float"
@@ -64289,6 +64313,8 @@
       "class": "InwardOutwardResult",
       "description": "InwardOutwardResult",
       "fields": {
+        "alpha": "float",
+        "df_resid": "Optional[int]",
         "inward_effect": "float",
         "inward_se": "float",
         "outward_effect": "float",
@@ -76542,6 +76568,7 @@
       "class": "BayesianDMLResult",
       "description": "BayesianDMLResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "dml_point": "float",
         "dml_se": "float",
@@ -77815,6 +77842,7 @@
       "class": "MRLapResult",
       "description": "MRLapResult",
       "fields": {
+        "alpha": "float",
         "bias_correction": "float",
         "ci_lower": "float",
         "ci_upper": "float",
@@ -78865,6 +78893,7 @@
       "class": "BCFLongResult",
       "description": "BCFLongResult",
       "fields": {
+        "alpha": "float",
         "average_ate": "float",
         "average_ci": "tuple",
         "average_se": "float",
@@ -81302,6 +81331,7 @@
       "class": "KernelIVResult",
       "description": "KernelIVResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
@@ -82442,6 +82472,7 @@
       "class": "ContinuousLATEResult",
       "description": "ContinuousLATEResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "complier_share": "float",
         "estimate": "float",
@@ -84115,6 +84146,7 @@
       "class": "CrossClusterRCTResult",
       "description": "CrossClusterRCTResult",
       "fields": {
+        "alpha": "float",
         "direct_effect": "float",
         "direct_se": "float",
         "method": "str",
@@ -84248,6 +84280,7 @@
       "class": "BeyondAverageResult",
       "description": "BeyondAverageResult",
       "fields": {
+        "alpha": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
         "complier_share": "float",
@@ -84918,6 +84951,7 @@
       "class": "BCFOrdinalResult",
       "description": "BCFOrdinalResult",
       "fields": {
+        "alpha": "float",
         "ate": "pd.Series",
         "ate_ci": "pd.DataFrame",
         "ate_se": "pd.Series",
@@ -85074,6 +85108,7 @@
       "class": "BCFFactorExposureResult",
       "description": "BCFFactorExposureResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "factor_loadings": "pd.DataFrame",
         "factor_scores": "pd.DataFrame",
@@ -86476,6 +86511,7 @@
       "class": "ShiftSharePoliticalResult",
       "description": "ShiftSharePoliticalResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "iv_result": "CausalResult",
         "method": "str",
@@ -86640,6 +86676,7 @@
       "class": "AssimilationResult",
       "description": "AssimilationResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "ess": "np.ndarray",
         "final_ci": "Tuple[float, float]",
@@ -86762,6 +86799,7 @@
       "class": "AssimilationResult",
       "description": "AssimilationResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "ess": "np.ndarray",
         "final_ci": "Tuple[float, float]",
@@ -87112,6 +87150,7 @@
       "class": "AssimilationResult",
       "description": "AssimilationResult",
       "fields": {
+        "alpha": "float",
         "diagnostics": "Dict[str, Any]",
         "ess": "np.ndarray",
         "final_ci": "Tuple[float, float]",
@@ -96259,7 +96298,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level.",
+            "description": "Accepted for API symmetry; the decomposition reports weights and 2x2 estimates, no interval or test.",
             "type": "number"
           },
           "balance": {
@@ -99586,7 +99625,7 @@
             "x-statspai-role": "column"
           },
           "treat": {
-            "description": "First-treatment-period column (0 = never-treated).",
+            "description": "First-treatment-period column (0, missing or infinite = never treated).",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -99980,7 +100019,7 @@
             "x-statspai-role": "dataframe"
           },
           "id": {
-            "description": "Unit, subject, or panel identifier column.",
+            "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -99990,7 +100029,7 @@
             "type": "number"
           },
           "time": {
-            "description": "Time period column.",
+            "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -100008,7 +100047,7 @@
             ]
           },
           "y": {
-            "description": "Outcome variable column name or outcome array.",
+            "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
             "type": "string",
             "x-statspai-role": "column"
           }
@@ -106273,6 +106312,7 @@
       "class": "EquivalenceResult",
       "description": "EquivalenceResult with f_stat / f_pvalue / f_equivalence_pvalue / tost_pvalue and .verdict()",
       "fields": {
+        "alpha": "ForwardRef('float')",
         "df1": "ForwardRef('int')",
         "df2": "ForwardRef('int')",
         "event_times": "ForwardRef('np.ndarray')",
@@ -108034,7 +108074,7 @@
           },
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for the identified set.",
+            "description": "Accepted for API symmetry: the identified set is computed from the point estimates and has no sampling interval.",
             "type": "number"
           },
           "beta_long": {
@@ -117696,6 +117736,11 @@
             "description": "Cluster column; implies clustering",
             "type": "string",
             "x-statspai-role": "column"
+          },
+          "cuts_interact": {
+            "description": "Give every treatment level its own cutpoints. ``None``, the default, does what ``interact`` says, so that ``interact=False`` is Stata's ``nointeract nocutsinteract``. Stata treats the two separately: ``nointeract`` alone is ``interact=False, cuts_interact=True`` and ``nocutsinteract`` alone is ``cuts_interact=False``.",
+            "type": "boolean",
+            "x-statspai-source": "signature"
           },
           "data": {
             "description": "The outcome may be missing where the selection indicator is 0",
@@ -135784,7 +135829,7 @@
           },
           "kernel": {
             "default": "gaussian",
-            "description": "Kernel of the continuous variables; 'epan' is the unit-variance Epanechnikov of Stata and R np, 'epanechnikov' the one on [-1, 1]",
+            "description": "Kernel of the continuous variables; 'epan' is the unit-variance Epanechnikov of Stata and R np, 'epanechnikov' the one on [-1, 1]; 'raised_cosine' is Stata's cosine",
             "enum": [
               "gaussian",
               "epan",
@@ -135794,7 +135839,8 @@
               "biweight",
               "triweight",
               "cosine",
-              "parzen"
+              "parzen",
+              "raised_cosine"
             ],
             "type": "string"
           },
@@ -173110,7 +173156,7 @@
     "reference": "@yadlowsky2025evaluating",
     "returns": {
       "class": "dict",
-      "description": "dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``,: target, toc_curve ((q_grid, 2)), n, method, priority_source, n_clusters.",
+      "description": "dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``,",
       "fields": {}
     },
     "signature": {
@@ -173141,7 +173187,7 @@
           },
           "covariates": {
             "default": "none",
-            "description": "Fixed-effects forests only: time-varying covariates for the untreated model behind the imputation scores. Returns dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``, ``target``, ``toc_curve`` (``(q_grid, 2)``), ``n``, ``method``, ``priority_source``, ``n_clusters``. References [@yadlowsky2025evaluating] Examples >>> import numpy as np >>> import pandas as pd >>> import statspai as sp >>> rng = np.random.default_rng(42) >>> n = 400 >>> X = rng.normal(size=(n, 3)) >>> T = rng.binomial(1, 0.5, size=n) >>> tau = 1.0 + X[:, 0] # heterogeneous effect >>> Y = X[:, 1] + tau * T + rng.normal(scale=0.5, size=n) >>> df = pd.DataFrame({ ... \"y\": Y, \"d\": T, ... \"x0\": X[:, 0], \"x1\": X[:, 1], \"x2\": X[:, 2], ... }) >>> cf = sp.causal_forest( ... data=df, formula=\"y ~ d | x0 + x1 + x2\", ... n_estimators=50, random_state=0, ... ) >>> res = sp.rate(cf, target=\"AUTOC\") >>> sorted(res.keys()) ['ci_high', 'ci_low', 'estimate', 'method', 'n', 'n_clusters', \\ >>> res[\"toc_curve\"].shape (100, 2)",
+            "description": "Fixed-effects forests only: time-varying covariates for the untreated model behind the imputation scores.",
             "enum": [
               "none",
               "auto"
@@ -174017,6 +174063,7 @@
       "description": "FEOLSResult",
       "fields": {
         "absorber": "Absorber",
+        "alpha": "float",
         "cluster_info": "Dict[str, Any]",
         "conf_int_lower": "pd.Series",
         "conf_int_upper": "pd.Series",
@@ -195814,6 +195861,7 @@
       "class": "GelbachResult",
       "description": "GelbachResult: Result object with .summary(), .plot(), .to_latex().",
       "fields": {
+        "alpha": "float",
         "base_coef": "float",
         "base_var": "str",
         "bib_keys": "ClassVar[Tuple[str, ...]]",
@@ -195854,7 +195902,7 @@
           },
           "alpha": {
             "default": 0.05,
-            "description": "Significance level.",
+            "description": "``conf_int()`` of the result has level ``1 - alpha``.",
             "type": "number"
           },
           "base_x": {
@@ -196662,7 +196710,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Nominal significance level (used only for display).",
+            "description": "Not used: the function returns adjusted p-values, to compare with any level.",
             "type": "number"
           },
           "cluster": {
@@ -203150,6 +203198,7 @@
       "class": "LPolyResult",
       "description": "LPolyResult: Results with fitted values, SE, CI, and plot method.",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "ci_lower": "ndarray",
         "ci_upper": "ndarray",
@@ -203179,7 +203228,7 @@
           },
           "ci": {
             "default": true,
-            "description": "Compute confidence intervals.",
+            "description": "Confidence limits of the fit. With ``False`` ``ci_lower`` and ``ci_upper`` are NaN and the plot has no band; ``se`` is kept.",
             "type": "boolean"
           },
           "data": {
@@ -203203,7 +203252,7 @@
           },
           "kernel": {
             "default": "epanechnikov",
-            "description": "Kernel function: 'epanechnikov', 'epan', 'gaussian', 'uniform', 'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on ``|u| <= 1``; not in Stata; added in 1.48). In Stata's names: ``'epanechnikov'`` is ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``), ``'epan'`` is Stata's default ``epanechnikov`` (unit variance, ``|u| < sqrt(5)``), ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points excluded), ``'triangular'`` is ``triangle``. .. versionadded:: 1.48 ``'epan'``.",
+            "description": "Kernel function: 'epanechnikov', 'epan', 'gaussian', 'uniform', 'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on ``|u| <= 1``; not in Stata; added in 1.48). In Stata's names: ``'epanechnikov'`` is ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``), ``'epan'`` is Stata's default ``epanechnikov`` (unit variance, ``|u| < sqrt(5)``), ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points excluded), ``'triangular'`` is ``triangle``, ``'raised_cosine'`` is ``cosine`` (``1 + cos(2 pi u)`` on ``|u| < 1/2``) and ``'parzen'`` is ``parzen``. .. versionadded:: 1.64 ``'raised_cosine'`` and ``'parzen'``. .. versionadded:: 1.48 ``'epan'``.",
             "type": "string"
           },
           "n_grid": {
@@ -206856,6 +206905,7 @@
       "class": "MRResult",
       "description": "MRResult: Results with .summary(), .plot(), estimates table.",
       "fields": {
+        "alpha": "float",
         "estimates": "DataFrame",
         "exposure": "str",
         "heterogeneity": "Dict[str, Any]",
@@ -207497,6 +207547,7 @@
       "class": "RDMultiResult",
       "description": "RDMultiResult",
       "fields": {
+        "alpha": "float",
         "cutoff_results": "List[Dict[str, Any]]",
         "inference": "str",
         "method": "str",
@@ -207549,7 +207600,7 @@
           },
           "pooling": {
             "default": "ivw",
-            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'.",
+            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For ``cutoffs=`` only.",
             "enum": [
               "ivw",
               "equal"
@@ -208111,6 +208162,7 @@
       "class": "RDMultiResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "cutoff_results": "List[Dict[str, Any]]",
         "inference": "str",
         "method": "str",
@@ -208163,7 +208215,7 @@
           },
           "pooling": {
             "default": "ivw",
-            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'.",
+            "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For ``cutoffs=`` only.",
             "type": "string"
           },
           "x": {
@@ -208811,6 +208863,7 @@
       "class": "MultiScoreRDResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "boundary_effect": "float",
         "boundary_share": "float",
@@ -208825,7 +208878,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "The interval of the result has level ``1 - alpha``.",
             "type": "number"
           },
           "bandwidth": {
@@ -211459,7 +211512,7 @@
             "x-statspai-role": "dataframe"
           },
           "design": {
-            "description": "Override design detection: 'rct', 'did', 'rd', 'iv', 'observational', 'panel', 'cross-section'.",
+            "description": "Override design detection: 'rct', 'did', 'rd', 'iv', 'synth', 'observational', 'panel', 'cross-section', 'ddd', 'rkd', 'bunching', 'bartik', 'decomposition'. Capitals and common long names ('event study') are read; anything else is refused.",
             "type": "string"
           },
           "id": {
@@ -225200,6 +225253,7 @@
       "class": "DFLResult",
       "description": "DFLResult",
       "fields": {
+        "alpha": "float",
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
         "composition": "float",
         "gap": "float",
@@ -225457,7 +225511,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "With ``inference=\"bootstrap\"`` the table ``se`` also holds the ``1 - alpha`` percentile limits of the gap and the composition part.",
             "type": "number"
           },
           "data": {
@@ -227183,6 +227237,7 @@
       "class": "GapClosingResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
         "closed_gap": "float",
         "counterfactual_gap": "float",
@@ -228156,6 +228211,7 @@
       "class": "YuElwertResult",
       "description": "YuElwertResult",
       "fields": {
+        "alpha": "float",
         "baseline": "float",
         "ci": "Optional[Dict[str, Tuple[float, float]]]",
         "detailed": "pd.DataFrame",
@@ -230050,6 +230106,7 @@
       "class": "FrailtyResult",
       "description": "FrailtyResult: beta / se (log hazard ratios; SEs conditional on theta, from the inverse of the full penalised information), theta (frailty variance), frailties (exp of the log-frailties log_frailties),",
       "fields": {
+        "alpha": "float",
         "beta": "np.ndarray",
         "cluster_ids": "np.ndarray",
         "concordance": "float",
@@ -234159,7 +234216,7 @@
             "x-statspai-role": "column"
           },
           "time_col": {
-            "description": "Follow-up time column.",
+            "description": "Follow-up time column. The check does not read it: a subject is flagged when treatment starts before eligibility.",
             "type": "string",
             "x-aliases": [
               "time"
@@ -234386,6 +234443,7 @@
       "class": "MCGFormulaResult",
       "description": "MCGFormulaResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "contrast_ci": "Optional[tuple]",
         "contrast_se": "Optional[float]",
@@ -234797,6 +234855,7 @@
       "class": "DiagnosticTestResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "fn": "int",
         "fp": "int",
         "lr_neg": "float",
@@ -235888,6 +235947,7 @@
       "class": "HDPanelQTEResult",
       "description": "HDPanelQTEResult",
       "fields": {
+        "alpha": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
         "diagnostics": "Dict[str, Any]",
@@ -236565,6 +236625,7 @@
       "class": "MultiScoreRDResult",
       "description": "MultiScoreRDResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "boundary_effect": "float",
         "boundary_share": "float",
@@ -236579,7 +236640,7 @@
         "properties": {
           "alpha": {
             "default": 0.05,
-            "description": "Significance level for confidence intervals and tests.",
+            "description": "The interval of the result has level ``1 - alpha``.",
             "type": "number"
           },
           "bandwidth": {
@@ -236849,6 +236910,7 @@
       "description": "LTMLESurvivalResult: Contains counterfactual survival curves, restricted-mean survival time (RMST) contrasts, and a terminal risk difference.",
       "fields": {
         "K": "int",
+        "alpha": "float",
         "detail": "Dict[str, Any]",
         "n_obs": "int",
         "risk_difference_final": "float",
@@ -237608,6 +237670,7 @@
       "class": "DistIVResult",
       "description": "DistIVResult",
       "fields": {
+        "alpha": "float",
         "ci_high": "np.ndarray",
         "ci_low": "np.ndarray",
         "coefficients": "Optional[pd.DataFrame]",
@@ -237797,6 +237860,7 @@
       "class": "BayesRDHTEResult",
       "description": "BayesRDHTEResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "cate": "np.ndarray",
         "cate_sd": "np.ndarray",
@@ -239179,6 +239243,7 @@
       "class": "DNCGNNDiDResult",
       "description": "DNCGNNDiDResult",
       "fields": {
+        "alpha": "float",
         "ci": "tuple",
         "diagnostics": "Optional[dict]",
         "estimate": "float",
@@ -239369,7 +239434,7 @@
           },
           "seed": {
             "default": 0,
-            "description": "Random seed for reproducible stochastic steps.",
+            "description": "Not used: the average is over given predictions, with no draws.",
             "type": "integer"
           },
           "test_data": {
@@ -239938,6 +240003,7 @@
       "class": "GeneralBunchingResult",
       "description": "GeneralBunchingResult: The quadratic-counterfactual ratio and the higher-order ratio, the latter with a bootstrap SE and confidence interval.",
       "fields": {
+        "alpha": "float",
         "bias_corrected_elasticity": "float",
         "ci": "tuple",
         "n_obs": "int",
@@ -240082,6 +240148,7 @@
       "class": "KinkUnifiedResult",
       "description": "KinkUnifiedResult",
       "fields": {
+        "alpha": "float",
         "bandwidth": "float",
         "bunching_elasticity": "float",
         "bunching_se": "float",
@@ -242851,6 +242918,7 @@
       "class": "GNNCausalResult",
       "description": "GNNCausalResult",
       "fields": {
+        "alpha": "float",
         "ate": "float",
         "ci": "tuple[float, float]",
         "detail": "Dict[str, Any]",
@@ -245540,6 +245608,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -245663,6 +245732,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -245800,6 +245870,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -245923,6 +245994,7 @@
       "class": "OPEResult",
       "description": "",
       "fields": {
+        "alpha": "float",
         "ci": "tuple[float, float]",
         "diagnostics": "dict[str, Any]",
         "method": "str",
@@ -246653,6 +246725,7 @@
       "description": "LTMLEResult",
       "fields": {
         "K": "int",
+        "alpha": "float",
         "ate": "float",
         "ci": "tuple[float, float]",
         "detail": "Dict[str, Any]",

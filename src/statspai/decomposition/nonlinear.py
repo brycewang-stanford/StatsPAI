@@ -37,6 +37,7 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from ..exceptions import MethodIncompatibility
 from ._common import add_constant, logit_fit, logit_predict, prepare_frame
 from ._results import DecompResultMixin
@@ -452,6 +453,11 @@ def bauer_sinning(
     >>> bool(abs((res.explained + res.unexplained) - res.gap) < 1e-8)
     True
     """
+    require_choice(
+        model, ("logit", "probit"), argument="model", function="bauer_sinning"
+    )
+    if variant != "yun":
+        raise MethodIncompatibility(f"variant must be 'yun', got {variant!r}")
     cols = [y, group] + list(x)
     df, _ = prepare_frame(data, cols)
     g = df[group].astype(int).to_numpy()

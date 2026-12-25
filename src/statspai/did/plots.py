@@ -29,7 +29,8 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, warn_unused
+from ..core._critical import level_label
 
 
 def _ensure_mpl() -> Tuple[Any, Any]:
@@ -90,7 +91,7 @@ def parallel_trends_plot(
         Treatment group indicator. Binary (0/1) for 2×2, or
         first-treatment-period for staggered (0 = never treated).
     id : str, optional
-        Unit identifier (for panel data).
+        Not used: the plot shows group means by period.
     treat_time : int or float, optional
         Treatment onset time. Draws a vertical line if provided.
     agg : str, default 'mean'
@@ -121,6 +122,7 @@ def parallel_trends_plot(
     >>> type(fig).__name__
     'Figure'
     """
+    warn_unused("sp.parallel_trends_plot", kwargs)
     plt, _ = _ensure_mpl()
     colors = colors or ("#E74C3C", "#2C3E50")
     labels = labels or {}
@@ -256,6 +258,7 @@ def bacon_plot(
     ----------
     goodmanbacon2021difference
     """
+    warn_unused("sp.bacon_plot", kwargs)
     plt, _ = _ensure_mpl()
 
     decomp = bacon_result.get("decomposition")
@@ -352,7 +355,8 @@ def group_time_plot(
     figsize : tuple
     title : str, optional
     color : str
-        Default color for dot plot.
+        One color for every dot of the dot plot. Left at its default, the
+        dots take ``sig_color`` or ``insig_color``.
     sig_color : str
         Color for significant estimates.
     insig_color : str
@@ -379,7 +383,10 @@ def group_time_plot(
     ----------
     callaway2021difference
     """
+    warn_unused("sp.group_time_plot", kwargs)
     plt, mpl = _ensure_mpl()
+    if color != "#2C3E50":
+        sig_color = insig_color = color
 
     detail = result.detail
     if detail is None or "group" not in detail.columns:
@@ -576,6 +583,7 @@ def did_plot(
     >>> type(fig).__name__
     'Figure'
     """
+    warn_unused("sp.did_plot", kwargs)
     plt, _ = _ensure_mpl()
     colors = colors or ("#E74C3C", "#2C3E50", "#E74C3C")
     labels = labels or {}
@@ -804,6 +812,7 @@ def event_study_plot(
     >>> type(fig).__name__
     'Figure'
     """
+    warn_unused("sp.enhanced_event_study_plot", kwargs)
     plt, _ = _ensure_mpl()
 
     mi = result.model_info or {}
@@ -1045,6 +1054,7 @@ def treatment_rollout_plot(
     >>> type(fig).__name__
     'Figure'
     """
+    warn_unused("sp.treatment_rollout_plot", kwargs)
     plt, mpl = _ensure_mpl()
     from matplotlib.colors import ListedColormap
 
@@ -1237,6 +1247,7 @@ def sensitivity_plot(
     ----------
     rambachan2023more
     """
+    warn_unused("sp.sensitivity_plot", kwargs)
     plt, _ = _ensure_mpl()
 
     if sensitivity is None or len(sensitivity) == 0:
@@ -1392,6 +1403,7 @@ def cohort_event_study_plot(
     ----------
     callaway2021difference
     """
+    warn_unused("sp.cohort_event_study_plot", kwargs)
     plt, _ = _ensure_mpl()
 
     detail = result.detail
@@ -1856,7 +1868,8 @@ def did_summary_plot(
     ax.set_yticks(y_pos)
     ax.set_yticklabels(labels)
     ax.invert_yaxis()  # first method at top
-    ax.set_xlabel("Overall ATT estimate (95% CI)")
+    level = level_label(getattr(result, "alpha", None))
+    ax.set_xlabel(f"Overall ATT estimate ({level} CI)")
     ax.set_title(title or "DID Method-Robustness Summary")
 
     _style_ax(ax)
@@ -1926,7 +1939,8 @@ def _did_summary_paths_plot(
     ax.axhline(0.0 if reference is None else reference, color="grey", ls=":", lw=1)
     ax.axvline(-0.5, color="grey", ls="--", lw=0.8)
     ax.set_xlabel("Relative time k (k = -1 is the reference period)")
-    ax.set_ylabel("Effect (95% CI)")
+    level = level_label(getattr(result, "alpha", None))
+    ax.set_ylabel(f"Effect ({level} CI)")
     ax.set_title(title or "DID Method-Robustness Summary: event studies")
     ax.legend(loc="best", frameon=False, fontsize=9)
     _style_ax(ax)

@@ -82,7 +82,7 @@ def _unit_ll_py(
     return total
 
 
-def _all_ll_py(
+def _all_ll(
     beta: np.ndarray,
     dist: np.ndarray,
     X: np.ndarray,
@@ -91,18 +91,16 @@ def _all_ll_py(
     unit_ptr: np.ndarray,
     chosen: np.ndarray,
     out: np.ndarray,
-    coef: Any,
-    unit_ll: Any,
 ) -> None:
     N, K = beta.shape
     c = np.empty(K)
     for i in range(N):
         for k in range(K):
-            c[k] = coef(beta[i, k], dist[k])
-        out[i] = unit_ll(i, c, X, offset, case_ptr, unit_ptr, chosen)
+            c[k] = _coef_py(beta[i, k], dist[k])
+        out[i] = _unit_ll_py(i, c, X, offset, case_ptr, unit_ptr, chosen)
 
 
-def _info_py(
+def _info(
     beta: np.ndarray,
     dist: np.ndarray,
     X: np.ndarray,
@@ -110,7 +108,6 @@ def _info_py(
     case_ptr: np.ndarray,
     unit_ptr: np.ndarray,
     H: np.ndarray,
-    coef: Any,
 ) -> None:
     """Information of every unit at ``beta`` (into ``H``)."""
     N, K = beta.shape
@@ -119,7 +116,7 @@ def _info_py(
     mean = np.empty(K)
     for i in range(N):
         for k in range(K):
-            c[k] = coef(beta[i, k], dist[k])
+            c[k] = _coef_py(beta[i, k], dist[k])
             if dist[k] == 0:
                 d[k] = 1.0
             elif dist[k] == 1:
@@ -158,7 +155,7 @@ def _info_py(
                         H[i, a, b] += p * xa * (X[r, b] - mean[b] / s) * d[b]
 
 
-def _unit_step_py(
+def _unit_step(
     beta: np.ndarray,
     ll: np.ndarray,
     m: np.ndarray,
@@ -175,8 +172,6 @@ def _unit_step_py(
     case_ptr: np.ndarray,
     unit_ptr: np.ndarray,
     chosen: np.ndarray,
-    coef: Any,
-    unit_ll: Any,
 ) -> None:
     """One Metropolis step for every unit, in place."""
     N, K = beta.shape
@@ -209,8 +204,8 @@ def _unit_step_py(
                     - (beta[i, a] - m[i, a]) * (beta[i, b] - m[i, b])
                 )
         for a in range(K):
-            c[a] = coef(new[a], dist[a])
-        cand = unit_ll(i, c, X, offset, case_ptr, unit_ptr, chosen)
+            c[a] = _coef_py(new[a], dist[a])
+        cand = _unit_ll_py(i, c, X, offset, case_ptr, unit_ptr, chosen)
         lr = cand - ll[i] - 0.5 * quad
         if not np.isfinite(lr):
             prob[i] = 0.0
@@ -224,16 +219,10 @@ def _unit_step_py(
 
 def _kernels() -> Dict[str, Any]:
     if not _KERNEL:
-        from numba import njit
+        from ..core._linked_njit import linked_njit
 
-        for name, fn in (
-            ("coef", _coef_py),
-            ("unit_ll", _unit_ll_py),
-            ("all_ll", _all_ll_py),
-            ("info", _info_py),
-            ("unit_step", _unit_step_py),
-        ):
-            _KERNEL[name] = njit(cache=True)(fn)
+        k = linked_njit(_coef_py, _unit_ll_py, _all_ll, _info, _unit_step)
+        _KERNEL.update(all_ll=k["_all_ll"], info=k["_info"], unit_step=k["_unit_step"])
     return _KERNEL
 
 
@@ -261,8 +250,6 @@ class ChoicePanel:
             self.unit_ptr,
             self.chosen,
             out,
-            kern["coef"],
-            kern["unit_ll"],
         )
         return out
 
@@ -278,7 +265,6 @@ class ChoicePanel:
             self.case_ptr,
             self.unit_ptr,
             H,
-            kern["coef"],
         )
         return H
 
@@ -392,8 +378,6 @@ class HBSampler:
             d.case_ptr,
             d.unit_ptr,
             d.chosen,
-            kern["coef"],
-            kern["unit_ll"],
         )
         self.accept = float(prob.mean())
         if adapt is not None:

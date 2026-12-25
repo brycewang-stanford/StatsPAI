@@ -831,6 +831,13 @@ def sdm(
         ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
         compare the standard errors of two models.
 
+    Notes
+    -----
+    The constant has no spatial lag, as in Stata ``spregress, ivarlag()``.
+    It matters only for a ``W`` whose rows do not sum to one
+    (``row_normalize=False``): R ``spatialreg::lagsarlm(Durbin = TRUE)``
+    then adds the row sums of ``W`` as a regressor, and its estimates differ.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd

@@ -214,7 +214,15 @@ def _rdatasets(name: str) -> Tuple[pd.DataFrame, str]:
                 "Rdatasets needs network on first use; later calls read the "
                 f"cache in {cache}. Retry online."
             ),
-            diagnostics={"provider": "rdatasets", "name": name, "cache": str(cache)},
+            diagnostics={
+                "provider": "rdatasets",
+                "name": name,
+                "cache": str(cache),
+                "reason": "download_failed",
+                "dataset_file": f"rdatasets:{name}",
+                "url": origin,
+                "error": f"{type(exc).__name__}: {exc}",
+            },
         ) from exc
     return ds.data, origin
 

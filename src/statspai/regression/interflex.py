@@ -45,7 +45,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..core._binned_kde import binned_gaussian_kde
 from ..core._call_record import records_call
 from ..core.results import CausalResult
@@ -473,6 +473,13 @@ def interflex(
     ----------
     [@hainmueller2019much]
     """
+    if treat_type is not None:
+        require_choice(
+            treat_type,
+            ("discrete", "continuous"),
+            argument="treat_type",
+            function="interflex",
+        )
     estimator = str(estimator).lower()
     if estimator not in {"linear", "binning", "kernel"}:
         raise ValueError("estimator must be 'linear', 'binning', or 'kernel'")

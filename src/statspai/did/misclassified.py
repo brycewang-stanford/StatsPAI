@@ -33,6 +33,7 @@ from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
+from ._core import never_treated_coded
 
 
 @records_call("did_misclassified")
@@ -57,6 +58,8 @@ def did_misclassified(
     ----------
     data : pd.DataFrame
     y, treat, time, id : str
+        ``treat`` is the first treated period; 0, a missing or an infinite
+        value means never treated.
     pi_misclass : float in [0, 0.5]
         Probability that the recorded first-treatment period ``g`` is
         off by ±1 (symmetric). Pass 0 to skip this correction.
@@ -98,7 +101,11 @@ def did_misclassified(
         )
 
     # Naive CS ATT via simple within-cohort 2×2 averaging
-    df = data[[y, treat, time, id]].dropna().reset_index(drop=True)
+    df = (
+        never_treated_coded(data, treat)[[y, treat, time, id]]
+        .dropna()
+        .reset_index(drop=True)
+    )
     treat_arr = df[treat].to_numpy()
     cohorts = sorted(df.loc[treat_arr > 0, treat].unique())
     if not cohorts:

@@ -34,6 +34,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..core.results import CausalResult
 from ..did._core import drop_unusable_rows
 from ..exceptions import MethodIncompatibility
@@ -157,7 +158,9 @@ class RDMultiResult(ResultProtocolMixin):
         normalized: Optional[Dict[str, Any]] = None,
         inference: str = "conventional",
         pooled_se_conventional: Optional[float] = None,
+        alpha: float = 0.05,
     ) -> None:
+        self.alpha = alpha  # the intervals have level 1 - alpha
         self.cutoff_results = cutoff_results  # list of dicts
         self.pooled_estimate = pooled_estimate
         self.pooled_se = pooled_se
@@ -196,7 +199,7 @@ class RDMultiResult(ResultProtocolMixin):
             f"Total observations: {self.n_total}",
             "",
             f"{'Point' if points else 'Cutoff':<{w}s} {'N':>6s} {'Estimate':>10s} "
-            f"{se_head:>10s} {'95% CI':>22s} {'p-value':>10s}",
+            f"{se_head:>10s} {level_label(self.alpha) + ' CI':>22s} {'p-value':>10s}",
             "-" * rule,
         ]
         for cr in self.cutoff_results:
@@ -384,7 +387,8 @@ def rdmc(
         Bandwidth for local polynomial. If None, uses Silverman rule.
     kernel : str, default 'triangular'
     pooling : str, default 'ivw'
-        Pooling method: 'ivw' (inverse-variance weighted) or 'equal'.
+        Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For
+        ``cutoffs=`` only.
     alpha : float, default 0.05
 
     Returns
@@ -411,6 +415,17 @@ def rdmc(
     >>> summary_text = result.summary()
     >>> ax = result.plot()  # doctest: +SKIP
     """
+    if pooling not in ("ivw", "equal"):
+        raise MethodIncompatibility(
+            f"rdmc: pooling must be 'ivw' or 'equal'; got {pooling!r}."
+        )
+    if cutoff_var is not None and pooling != "ivw":
+        raise MethodIncompatibility(
+            "rdmc: pooling= applies to cutoffs= only. With cutoff_var= the "
+            "pooled row is that of R rdmulti::rdmc.",
+            recovery_hint="Leave pooling out; the estimate of every cutoff is "
+            "in cutoff_results.",
+        )
     if cutoff_var is not None:
         return _rdmc_unit_cutoffs(
             data,
@@ -487,6 +502,7 @@ def rdmc(
         n_cutoffs=len(cutoffs),
         n_total=len(y_data),
         method="Multi-Cutoff RD (rdmc)",
+        alpha=float(alpha),
     )
 
 
@@ -604,6 +620,7 @@ def _rdmc_unit_cutoffs(
         normalized=normalized,
         inference="robust",
         pooled_se_conventional=pooled_se_conv,
+        alpha=float(alpha),
     )
 
 
@@ -970,6 +987,7 @@ def _rdms_points(
         pooled_estimate_robust=pooled_bc if xnorm is not None else None,
         inference="robust",
         pooled_se_conventional=pooled_se_conv,
+        alpha=float(alpha),
     )
 
 
@@ -1067,4 +1085,5 @@ def _rdms_cumulative(
         pooled_estimate_robust=pooled_bc if xnorm is not None else None,
         inference="robust",
         pooled_se_conventional=pooled_se_conv,
+        alpha=float(alpha),
     )

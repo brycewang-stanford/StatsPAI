@@ -35,6 +35,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label, normal_crit
 from .bcf import _bcf_fit as _bcf_binary
 
 __all__ = ["bcf_factor_exposure", "BCFFactorExposureResult"]
@@ -79,6 +80,8 @@ class BCFFactorExposureResult(ResultProtocolMixin):
     total_mixture_ci: tuple
     method: str = "bcf_factor_exposure"
     diagnostics: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def to_dict(self) -> dict:
         """JSON-safe dict of every field (agent-native serialization)."""
@@ -96,7 +99,7 @@ class BCFFactorExposureResult(ResultProtocolMixin):
             f"  Units           : {len(self.factor_scores)}",
             f"  Total mixture ATE : {self.total_mixture_ate:+.4f} "
             f"(SE {self.total_mixture_se:.4f})",
-            f"  95% CI           : "
+            f"  {level_label(self.alpha)} CI           : "
             f"({self.total_mixture_ci[0]:+.4f}, {self.total_mixture_ci[1]:+.4f})",
             "",
             "  Per-factor ATEs:",
@@ -316,8 +319,8 @@ def bcf_factor_exposure(
                 "explained_var_ratio": float(evr[k]),
                 "ate": est_k,
                 "se": se_k,
-                "ci_lower": est_k - 1.96 * se_k,
-                "ci_upper": est_k + 1.96 * se_k,
+                "ci_lower": est_k - normal_crit(alpha) * se_k,
+                "ci_upper": est_k + normal_crit(alpha) * se_k,
             }
         )
         total_ate += est_k
@@ -345,4 +348,5 @@ def bcf_factor_exposure(
             "random_state": int(random_state),
             "loadings_supplied": loadings is not None,
         },
+        alpha=float(alpha),
     )

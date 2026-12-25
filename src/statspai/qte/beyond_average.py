@@ -26,6 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 
@@ -65,6 +66,8 @@ class BeyondAverageResult(ResultProtocolMixin):
     ci_high: np.ndarray
     complier_share: float
     n_obs: int
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def plot(self, ax: Any = None) -> Any:
         """Plot the complier LATE curve with its CI band. Returns (fig, ax)."""
@@ -110,7 +113,7 @@ class BeyondAverageResult(ResultProtocolMixin):
             "=" * 42,
             f"  N           : {self.n_obs}",
             f"  Complier sh.: {self.complier_share:.3f}",
-            "  Quantile  LATE      SE       95% CI",
+            f"  Quantile  LATE      SE       {level_label(self.alpha)} CI",
         ]
         for q, l, s, lo, hi in zip(
             self.quantiles, self.late_q, self.se_q, self.ci_low, self.ci_high
@@ -260,6 +263,7 @@ def beyond_average_late(
         ci_high=ci_high,
         complier_share=complier_share,
         n_obs=n,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

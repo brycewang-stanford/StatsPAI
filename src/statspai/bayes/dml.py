@@ -24,6 +24,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["bayes_dml", "BayesianDMLResult"]
@@ -57,6 +58,8 @@ class BayesianDMLResult(ResultProtocolMixin):
     posterior_prob_negative: float
     mode: str
     draws: Optional[np.ndarray] = None
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
@@ -69,7 +72,7 @@ class BayesianDMLResult(ResultProtocolMixin):
             f"{self.prior_sd:.3f}^2)\n"
             f"  Posterior mean      : {self.posterior_mean:+.6f}\n"
             f"  Posterior SD        : {self.posterior_sd:.6f}\n"
-            f"  95% credible interval: [{lo:+.6f}, {hi:+.6f}]\n"
+            f"  {level_label(self.alpha)} credible interval: [{lo:+.6f}, {hi:+.6f}]\n"
             f"  P(theta > 0 | data) : {self.posterior_prob_positive:.4f}\n"
             f"  P(theta < 0 | data) : {self.posterior_prob_negative:.4f}"
         )
@@ -242,4 +245,5 @@ def bayes_dml(
         posterior_prob_negative=p_neg,
         mode="conjugate",
         draws=draws,
+        alpha=float(alpha),
     )

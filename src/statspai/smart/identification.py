@@ -977,6 +977,9 @@ def check_identification(
         covariates = []
 
     # Auto-detect design
+    from ._design_names import resolve_design
+
+    design = resolve_design(design, "check_identification")
     if design is None:
         if running_var is not None:
             design = "rd"

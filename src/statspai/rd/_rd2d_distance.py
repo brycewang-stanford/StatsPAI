@@ -30,6 +30,7 @@ from ..exceptions import DataInsufficient
 from ._rd2d_common import (
     RADIAL_MOMENTS,
     canonical_kernel,
+    cap_at_support,
     cer_rate,
     euclid,
     fit_window,
@@ -213,7 +214,7 @@ def distance_bandwidths(
     joint = fitmethod == "joint"
     two = bwselect.endswith("two")
     integrated = bwselect.startswith("i")
-    consts, floors = [], []
+    consts, floors, caps = [], [], []
     for j in range(J):
         Dj = D[:, j]
         fl = [0.0, 0.0]
@@ -223,6 +224,7 @@ def distance_bandwidths(
                 # (black box: R's bw.min is the k-th smallest |D|)
                 fl[t] = _bwcheck_limits(np.abs(Dj[mask]), bwcheck)[0]
         floors.append(fl)
+        caps.append([float(np.abs(Dj[m]).max()) for m in (Dj < 0, Dj >= 0)])
         yy = y
         if fuzzy is not None and bwparam == "main":
             c = _pilot(Dj, kernel, n)
@@ -278,6 +280,7 @@ def distance_bandwidths(
     if bwcheck is not None:
         for j in range(J):
             H[j] = np.maximum(H[j], floors[j]) if two else max(H[j, 0], max(floors[j]))
+    H = cap_at_support(H, caps, two)
     n_side = [int((D[:, 0] < 0).sum()), int((D[:, 0] >= 0).sum())]
     if bwselect.startswith(("cer", "icer")):
         if two:

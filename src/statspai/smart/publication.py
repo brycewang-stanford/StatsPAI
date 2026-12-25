@@ -18,7 +18,8 @@ Usage
 True
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from .._result_serialize import ResultProtocolMixin
 
 
@@ -302,9 +303,11 @@ def pub_ready(
     >>> bool(isinstance(check.missing, list))
     True
     """
-    if venue not in _CHECKLISTS:
-        venue = "top5_econ"
+    from .._input_validation import require_choice
+    from ._design_names import resolve_design
 
+    require_choice(venue, _CHECKLISTS, argument="venue", function="pub_ready")
+    design = resolve_design(design, "pub_ready")
     checklist = _CHECKLISTS[venue]
     items = checklist["items"]
 

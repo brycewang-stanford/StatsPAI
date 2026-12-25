@@ -41,6 +41,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import Z95
 from ..did.event_study import _build_bins, _resolve_ref_set
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._result_protocol import jsonable as _jsonable
@@ -78,8 +79,8 @@ class EventStudyResult(ResultProtocolMixin):
                 "event_time": self.event_times,
                 "Estimate": self.coefs,
                 "Std. Error": self.ses,
-                "ci_lower": self.coefs - 1.96 * self.ses,
-                "ci_upper": self.coefs + 1.96 * self.ses,
+                "ci_lower": self.coefs - Z95 * self.ses,
+                "ci_upper": self.coefs + Z95 * self.ses,
             }
         )
         if self.bins and any(b[0] != b[1] for b in self.bins):
@@ -99,7 +100,7 @@ class EventStudyResult(ResultProtocolMixin):
         ax.errorbar(
             td["event_time"],
             td["Estimate"],
-            yerr=1.96 * td["Std. Error"],
+            yerr=Z95 * td["Std. Error"],
             fmt="o-",
             capsize=3,
         )

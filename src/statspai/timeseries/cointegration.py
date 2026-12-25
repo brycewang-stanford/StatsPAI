@@ -118,6 +118,11 @@ class CointegrationResult(ResultProtocolMixin):
             return float(self.test_stats)
         return np.asarray(self.test_stats, dtype=float)
 
+    def _engle_granger_critical_value(self) -> float:
+        """The tabulated value at the level of the call."""
+        column = {0.01: 0, 0.05: 1, 0.10: 2}[round(self.alpha, 2)]
+        return float(self.critical_values[column])
+
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
         """The test as a table, one row per null hypothesis.
 
@@ -125,8 +130,7 @@ class CointegrationResult(ResultProtocolMixin):
         r"`` for the trace and ``"rank = r"`` for the maximum-eigenvalue
         test), ``statistic``, ``p_value`` (MacKinnon's for Engle-Granger,
         NaN for Johansen, whose distribution is tabulated),
-        ``critical_value`` (5% for Engle-Granger, the ``alpha`` of the call
-        for Johansen) and ``reject``. ``conf_level`` is accepted for the
+        ``critical_value`` (at the ``alpha`` of the call) and ``reject``. ``conf_level`` is accepted for the
         common interface and must be left out: there is no interval.
         """
         if conf_level is not None:
@@ -136,7 +140,7 @@ class CointegrationResult(ResultProtocolMixin):
             )
         if self.test_type == "Engle-Granger":
             stats_ = np.array([float(self.test_stats)])
-            crit = np.array([float(self.critical_values[1])])
+            crit = np.array([self._engle_granger_critical_value()])
             terms = ["no cointegration"]
             p = [np.nan if self.pvalue is None else float(self.pvalue)]
             reject = stats_ < crit
@@ -198,9 +202,9 @@ class CointegrationResult(ResultProtocolMixin):
                 f"{self.critical_values[1]:.3f}, "
                 f"{self.critical_values[2]:.3f}"
             )
-            reject = self.test_stats < self.critical_values[1]
+            reject = self.test_stats < self._engle_granger_critical_value()
             conclusion = "Cointegrated" if reject else "Not cointegrated"
-            lines.append(f"Conclusion: {conclusion} at 5%")
+            lines.append(f"Conclusion: {conclusion} at {100 * self.alpha:g}%")
         else:
             # the trace test's null is rank <= r, the maximum-eigenvalue
             # test's is rank = r
@@ -409,6 +413,7 @@ def engle_granger(
         lags=max_lag,
         pvalue=pvalue,
     )
+    _result.alpha = round(float(alpha), 2)
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 

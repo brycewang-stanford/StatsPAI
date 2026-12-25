@@ -138,7 +138,8 @@ def did_timevarying_covariates(
     time : str
         Integer-valued period column.
     cohort : str
-        First-treatment period column; ``never_value`` marks never-treated.
+        First-treatment period column; ``never_value``, a missing or an
+        infinite value marks never-treated.
     covariates : list of str
         Time-varying covariates. Values at ``g + baseline_offset``
         (default: ``g - 1``, i.e. one period before first treatment) are
@@ -229,7 +230,7 @@ def did_timevarying_covariates(
     caetano2022difference, whose fourth author is Rodrigues rather than
     Sant'Anna)
     """
-    df = data.copy()
+    df = _dc.never_treated_coded(data, cohort, never_value).copy()
     missing = missing_named_columns(
         {
             "y": y,

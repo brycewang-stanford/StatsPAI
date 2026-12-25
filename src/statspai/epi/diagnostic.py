@@ -39,6 +39,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 __all__ = [
@@ -92,14 +93,16 @@ class DiagnosticTestResult(ResultProtocolMixin):
     fp: int
     fn: int
     tn: int
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         sl, su = self.sensitivity_ci
         pl, pu = self.specificity_ci
         return (
             "Diagnostic Test Performance\n"
-            f"  Sensitivity  = {self.sensitivity:.4f}   95% CI [{sl:.4f}, {su:.4f}]\n"
-            f"  Specificity  = {self.specificity:.4f}   95% CI [{pl:.4f}, {pu:.4f}]\n"
+            f"  Sensitivity  = {self.sensitivity:.4f}   {level_label(self.alpha)} CI [{sl:.4f}, {su:.4f}]\n"
+            f"  Specificity  = {self.specificity:.4f}   {level_label(self.alpha)} CI [{pl:.4f}, {pu:.4f}]\n"
             f"  PPV          = {self.ppv:.4f}\n"
             f"  NPV          = {self.npv:.4f}\n"
             f"  LR+          = {self.lr_pos:.3f}\n"
@@ -213,6 +216,7 @@ def sensitivity_specificity(
         fp=fp_i,
         fn=fn_i,
         tn=tn_i,
+        alpha=float(alpha),
     )
 
 
@@ -272,12 +276,14 @@ class ROCResult(ResultProtocolMixin):
     auc_se: float
     auc_ci: tuple[float, float]
     se_method: str = "delong"
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.auc_ci
         return (
             "ROC Curve\n"
-            f"  AUC = {self.auc:.4f}   95% CI [{lo:.4f}, {hi:.4f}]   "
+            f"  AUC = {self.auc:.4f}   {level_label(self.alpha)} CI [{lo:.4f}, {hi:.4f}]   "
             f"SE = {self.auc_se:.4f}"
         )
 
@@ -442,6 +448,7 @@ def roc_curve(
         auc_se=se,
         auc_ci=ci,
         se_method=se_method,
+        alpha=float(alpha),
     )
 
 
@@ -643,6 +650,8 @@ class KappaResult(ResultProtocolMixin):
     weights: str
     z: float
     p_value: float
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def interpretation(self) -> str:
         k = self.kappa
@@ -663,7 +672,7 @@ class KappaResult(ResultProtocolMixin):
         return (
             f"Cohen's Kappa ({self.weights})\n"
             f"  kappa   = {self.kappa:.4f}   SE = {self.se:.4f}   "
-            f"95% CI [{lo:.4f}, {hi:.4f}]\n"
+            f"{level_label(self.alpha)} CI [{lo:.4f}, {hi:.4f}]\n"
             f"  P_observed = {self.observed_agreement:.4f}   "
             f"P_expected = {self.expected_agreement:.4f}\n"
             f"  Categories = {self.n_categories}   "
@@ -811,4 +820,5 @@ def cohen_kappa(
         weights=weights,
         z=float(z),
         p_value=p,
+        alpha=float(alpha),
     )

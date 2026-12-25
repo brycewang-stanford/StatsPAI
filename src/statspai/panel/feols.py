@@ -68,6 +68,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -172,6 +173,8 @@ class FEOLSResult(ResultProtocolMixin):
     df_a_nested: int = 0
     #: Kish effective sizes of a weighted fit (``None`` without weights)
     weight_info: Optional[Dict[str, Any]] = None
+    #: ``conf_int_*`` have level ``1 - alpha``
+    alpha: float = 0.05
 
     @property
     def data_info(self) -> Dict[str, Any]:
@@ -1012,6 +1015,12 @@ def feols(
     >>> sorted(res.coef.index.tolist())
     ['educ', 'exper']
     """
+    require_choice(
+        str(wild_weight_type).lower(),
+        ("webb", "rademacher", "mammen"),
+        argument="wild_weight_type",
+        function="hdfe_ols",
+    )
     # --- weights_as=: what the weights are ---------------------------------
     from ..core._agent_summary import resolve_weights_as
 
@@ -1738,6 +1747,7 @@ def feols(
         df_a=df_a,
         df_a_nested=df_a_nested,
         weight_info=weight_info,
+        alpha=alpha,
     )
     if fe_terms and not slope_specs:
         # the absorbed effects themselves, for out.fixef() (reghdfe savefe)
@@ -1930,6 +1940,7 @@ def _ols_no_fe(
         tss=ss_tot,
         rmse=float(np.sqrt(ss_res / df_resid)),
         df_inference=df_t,
+        alpha=alpha,
     )
 
 

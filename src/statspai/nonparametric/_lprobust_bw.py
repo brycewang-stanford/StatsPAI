@@ -25,6 +25,7 @@ References
 
 from __future__ import annotations
 
+import math
 from math import factorial
 from typing import Any, Dict, Optional, Tuple
 
@@ -410,7 +411,12 @@ def plug_in_point(
 
 
 def _one_sided_moment(k: int, kernel: str, squared: bool) -> float:
-    """``int_0^1 u^k K(u) du`` (or with ``K^2``) in closed form."""
+    """``int_0^1 u^k K(u) du`` (or with ``K^2``) in closed form; over the
+    half line for the Gaussian kernel."""
+    if kernel == "gaussian":
+        w = 2.0 if squared else 1.0
+        half = math.gamma(0.5 * (k + 1)) * 0.5 * (0.5 * w) ** (-0.5 * (k + 1))
+        return float((2.0 * math.pi) ** (-0.5 * w) * half)
     if kernel == "uniform":
         return (0.25 if squared else 0.5) / (k + 1)
     if kernel == "triangular":
@@ -421,10 +427,7 @@ def _one_sided_moment(k: int, kernel: str, squared: bool) -> float:
         if squared:
             return 0.5625 * (1.0 / (k + 1) - 2.0 / (k + 3) + 1.0 / (k + 5))
         return 0.75 * (1.0 / (k + 1) - 1.0 / (k + 3))
-    raise ValueError(
-        "the rule-of-thumb kernel constants exist in closed form for the "
-        f"compact kernels {KERNELS[:3]}; got {kernel!r}"
-    )
+    raise ValueError(f"unknown kernel {kernel!r}")
 
 
 def one_sided_kernel_constants(p: int, deriv: int, kernel: str) -> Tuple[float, float]:
@@ -482,7 +485,8 @@ def rot_point_terms(
     span = float(np.ptp(x))
     mask, _, op = local_fit(x, y, x0, span, p + 3, kernel)
     m_coef = float(op[p + 1] @ y[mask]) / span ** (p + 1)
-    pilot = pilot_bandwidth(x, kernel)
+    # black box: with the Gaussian kernel the density uses the Epanechnikov pilot
+    pilot = pilot_bandwidth(x, "epanechnikov" if kernel == "gaussian" else kernel)
     density = 0.5 * float(np.sum(np.abs(x - x0) <= pilot)) / (n * pilot)
     c_bias, c_var = constants
     if density <= 0:

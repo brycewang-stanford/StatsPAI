@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ._agreement import (
     VERDICT_AGREE,
     VERDICT_DISAGREE,
@@ -152,7 +153,7 @@ class CrossValidationResult(ResultProtocolMixin):
             f"focal term '{self.term}'",
             "=" * 72,
             f"{'Engine':<16s}{'Estimate':>12s}{'Std.Err':>12s}"
-            f"{'95% CI':>22s}{'  status':>10s}",
+            f"{level_label(self.spec.get('alpha')) + ' CI':>22s}{'  status':>10s}",
             "-" * 72,
         ]
         for e in self.estimates:

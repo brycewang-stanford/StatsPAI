@@ -39,6 +39,8 @@ from typing import Any, Callable, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from ..core._critical import Z95
+
 # ---------------------------------------------------------------------------
 # Workflow object
 # ---------------------------------------------------------------------------
@@ -111,6 +113,11 @@ class CausalWorkflow:
     # are recorded here (and emitted as WorkflowDegradedWarning) per
     # CLAUDE.md §3.7 "fail loud".
     degradations: List[Dict[str, Any]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        from ..smart._design_names import resolve_design
+
+        self.design = resolve_design(self.design, "causal")
 
     # ------------------------------------------------------------------
     # Stage 1: diagnose
@@ -808,7 +815,7 @@ class CausalWorkflow:
             ci: Any = None,
             extra: str = "",
         ) -> None:
-            z = 1.96
+            z = Z95
             if ci is None and se == se and not np.isnan(se):
                 ci = (estimate - z * se, estimate + z * se)
             elif ci is None:

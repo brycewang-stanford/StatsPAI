@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple, Un
 import numpy as np
 import pandas as pd
 
+from ..core._critical import level_label
 from ..core.results import CausalResult
 
 if TYPE_CHECKING:  # pragma: no cover - for static analysis only
@@ -320,6 +321,12 @@ def _result_summary_row(
     }
 
 
+def _ci_label(results: Sequence[Any]) -> str:
+    """Row label of the intervals: the common level, or no level at all."""
+    labels = {level_label(getattr(r, "alpha", 0.05)) for r in results}
+    return f"{labels.pop()} CI" if len(labels) == 1 else "CI (levels differ)"
+
+
 # ====================================================================== #
 #  LaTeX export
 # ====================================================================== #
@@ -465,7 +472,8 @@ def synth_to_latex(
                 ci_cells.append("—")
             else:
                 ci_cells.append(f"[{_num(lo, digits)}, {_num(hi, digits)}]")
-        lines.append("95\\% CI & " + " & ".join(ci_cells) + " \\\\")
+        label = _latex_escape(_ci_label(results))
+        lines.append(f"{label} & " + " & ".join(ci_cells) + " \\\\")
 
     lines.append(rule_mid)
 
@@ -660,7 +668,7 @@ def synth_to_markdown(
     lines.append("| " + " | ".join(cells) + " |")
 
     if show_ci:
-        cells = ["95% CI"]
+        cells = [_ci_label(results)]
         for s in summaries:
             lo, hi = s["ci_lower"], s["ci_upper"]
             cells.append(

@@ -624,6 +624,7 @@ class _MixedLogitFitter:
             "cholesky_names": [self.x_random[k] for k in self.rc.group],
             "random_dist": dict(zip(self.x_random, self.rc.dists)),
             "robust_se": self.robust,
+            "alpha": self.alpha,
             "log_likelihood": float(ll_hat),
             "converged": converged,
             "gradient_norm": grad_norm,

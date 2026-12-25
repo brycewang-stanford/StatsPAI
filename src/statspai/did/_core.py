@@ -41,7 +41,7 @@ from scipy import stats
 from ..core._validate import (  # noqa: F401  (re-exported for the DiD family)
     require_bool_flag as require_bool,
 )
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 # ----------------------------------------------------------------------
 # Cluster-bootstrap draw
@@ -1458,3 +1458,50 @@ def calendar_time_aware(
         return cast(_F, wrapper)
 
     return decorate
+
+
+def never_treated_coded(
+    data: pd.DataFrame, cohort: str, never_value: Any = 0
+) -> pd.DataFrame:
+    """``data`` with a missing or infinite cohort written as ``never_value``.
+
+    Never-treated units are coded 0, missing or infinite in practice (Stata
+    ``csdid`` 0, R ``fixest::sunab`` any large number, ``did`` 0 or ``Inf``).
+    An estimator that drops incomplete rows before it reads the cohort loses
+    its whole comparison group with the second coding. The caller's frame is
+    not changed.
+    """
+    if cohort not in data.columns:
+        return data
+    values = data[cohort]
+    odd = values.isna()
+    if pd.api.types.is_float_dtype(values):
+        odd = odd | np.isinf(values)
+    if not odd.any():
+        return data
+    return data.assign(**{cohort: values.where(~odd, never_value)})
+
+
+def missing_cohort_rows(data: pd.DataFrame, cohort: str, *, function: str) -> int:
+    """Rows whose missing cohort is read as never treated.
+
+    Warns when the column also holds the code 0 or infinity: then a missing
+    value may be a unit whose treatment date is unknown.
+    """
+    if cohort not in data.columns:
+        return 0
+    absent = data[cohort].isna()
+    n_absent = int(absent.sum())
+    if n_absent == 0:
+        return 0
+    known = pd.to_numeric(data.loc[~absent, cohort], errors="coerce")
+    if bool(((known == 0) | np.isinf(known)).any()):
+        warnings.warn(
+            f"{function}: {n_absent} rows have a missing {cohort!r} and others "
+            "are coded 0 (or infinite). Both are read as never treated and serve "
+            "as comparisons. If the treatment date of the first is unknown, drop "
+            "them before the call.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+    return n_absent

@@ -39,6 +39,7 @@ from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._critical import level_label
 from ..core.results import CausalResult
 from ._common import embed_texts, ols_hc1
 
@@ -137,7 +138,7 @@ class TextTreatmentResult(CausalResult):
             f"  Estimand          : {self.estimand}",
             f"  Estimate          : {self.estimate:.4f}",
             f"  SE                : {self.se:.4f}",
-            f"  95% CI            : [{self.ci[0]:.4f}, {self.ci[1]:.4f}]",
+            f"  {level_label(self.alpha)} CI            : [{self.ci[0]:.4f}, {self.ci[1]:.4f}]",
             f"  p-value           : {self.pvalue:.4f}",
             f"  N obs             : {self.n_obs}",
             f"  Embedding dim     : {self.embedding_dim}",

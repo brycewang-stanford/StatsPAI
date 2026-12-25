@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from ._np_density_core import ConditionalCriterion, DensityKernel, density_size
@@ -428,6 +428,18 @@ def npcdensity(
     ----------
     [@hall2004cross], [@li2013optimal], [@li2007nonparametric]
     """
+    require_choice(
+        unordered_kernel,
+        ("aitchison-aitken", "li-racine"),
+        argument="unordered_kernel",
+        function="npcdensity",
+    )
+    require_choice(
+        ordered_kernel,
+        ("racine-li-yan", "li-racine", "wang-van-ryzin"),
+        argument="ordered_kernel",
+        function="npcdensity",
+    )
     fn = "sp.npcdensity"
     ys, xs = as_name_list(y, "y", fn), as_name_list(x, "x", fn)
     both = [v for v in ys if v in xs]

@@ -35,6 +35,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .shift_share import bartik as _bartik_cs
@@ -87,6 +88,8 @@ class ShiftSharePoliticalResult(ResultProtocolMixin):
     n_industries: int
     method: str = "shift_share_political"
     diagnostics: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     @property
     def estimate(self) -> float:
@@ -113,7 +116,7 @@ class ShiftSharePoliticalResult(ResultProtocolMixin):
             f"  SE (HC1)                : {se:.6f}",
             "  SE (AKM shock-level)    : "
             f"{self.diagnostics.get('akm_se', float('nan')):.6f}",
-            f"  95% CI                  : [{lo:+.6f}, {hi:+.6f}]",
+            f"  {level_label(self.alpha)} CI                  : [{lo:+.6f}, {hi:+.6f}]",
             "",
             "  Rotemberg top-5 industries (by weight):",
             self.rotemberg_top.head(5).to_string(index=False, float_format="%.4f"),
@@ -656,6 +659,7 @@ def shift_share_political(
                 float(rot_df.head(5)["abs_weight"].sum()) if len(rot_df) >= 5 else 0.0
             ),
         },
+        alpha=float(alpha),
     )
 
 

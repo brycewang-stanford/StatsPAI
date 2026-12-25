@@ -28,6 +28,7 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 
 __all__ = [
     "MantelHaenszelResult",
@@ -48,12 +49,14 @@ class MantelHaenszelResult(ResultProtocolMixin):
     homogeneity_statistic: float
     homogeneity_p: float
     homogeneity_method: str
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.ci
         lines = [
             f"Mantel-Haenszel pooled {self.measure}",
-            f"  Estimate = {self.estimate:.4f}   95% CI [{lo:.4f}, {hi:.4f}]   "
+            f"  Estimate = {self.estimate:.4f}   {level_label(self.alpha)} CI [{lo:.4f}, {hi:.4f}]   "
             f"p = {self.p_value:.4g}",
             f"  Strata: {self.n_strata}",
             f"  Per-stratum {self.measure}: "
@@ -243,6 +246,7 @@ def mantel_haenszel(
         homogeneity_statistic=q_chi2,
         homogeneity_p=q_p,
         homogeneity_method="inverse-variance Cochran Q (log-scale)",
+        alpha=float(alpha),
     )
 
 

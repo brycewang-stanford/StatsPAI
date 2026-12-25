@@ -43,6 +43,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._frame_output import BoundaryFrame
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult, SummaryText
@@ -1348,6 +1349,12 @@ def psmatch2(
     >>> {'smd_raw', 'smd_weighted'} <= set(bal.table.columns)
     True
     """
+    require_choice(
+        str(kernel).lower(),
+        ("epan", "normal", "biweight", "uniform", "tricube"),
+        argument="kernel",
+        function="psmatch2",
+    )
     from .match import _SUPPORT_RULE
     from .match import match as _match
 

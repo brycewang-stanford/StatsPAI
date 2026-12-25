@@ -30,7 +30,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from . import _crit
-from ._core import fe_dof_not_nested, scaled_pinv
+from ._core import fe_dof_not_nested, never_treated_coded, scaled_pinv
 
 
 def _implicit_weights(
@@ -196,7 +196,7 @@ def design_robust_event_study(
     keep_cols = list(
         dict.fromkeys([y, treat, time, id] + ([cluster] if cluster else []))
     )
-    df = data[keep_cols].dropna().reset_index(drop=True)
+    df = never_treated_coded(data, treat)[keep_cols].dropna().reset_index(drop=True)
     cluster_col = cluster or id
 
     # Build event time

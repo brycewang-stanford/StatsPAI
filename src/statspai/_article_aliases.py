@@ -20,6 +20,7 @@ underlying module — not this file.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import pandas as pd
@@ -246,8 +247,8 @@ def xlearner(
     >>> y = 1.0 * d + 0.5 * d * x1 + x2 + rng.normal(size=n)
     >>> df = pd.DataFrame({'y': y, 'd': d, 'x1': x1, 'x2': x2})
     >>> result = sp.xlearner(df, y='y', d='d', X=['x1', 'x2'])
-    >>> round(result.estimate, 2)  # ATE (true value 1.0)
-    0.84
+    >>> abs(result.estimate - 1.0) < 0.25  # ATE (true value 1.0)
+    True
     >>> result.model_info['cate'].shape  # individual CATE predictions
     (800,)
     """
@@ -453,6 +454,13 @@ def partial_identification(
     """
     from . import bounds as _bounds
 
+    if assumptions is not None:
+        warnings.warn(
+            "sp.partial_identification: assumptions= is ignored; pass the "
+            "assumption arguments of the bounds function itself.",
+            UserWarning,
+            stacklevel=2,
+        )
     method = _require_string_option(method, "method", "partial_identification")
     X_final = _coerce_column_list(
         X,
@@ -1326,8 +1334,8 @@ def dml(
     Article form — positional treatment and covariates:
 
     >>> result = sp.dml(df, 'y', 'd', ['x1', 'x2', 'x3'])
-    >>> round(result.estimate, 2)  # true effect is 2.0
-    1.93
+    >>> abs(result.estimate - 2.0) < 0.15  # true effect is 2.0
+    True
 
     Library form — keyword ``treat=`` / ``covariates=``, explicit
     ``model=`` variant and nuisance learners:

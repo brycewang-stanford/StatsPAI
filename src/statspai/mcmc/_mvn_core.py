@@ -52,7 +52,7 @@ def _refresh_py(
     return const, 0.5 * (df + p), factor
 
 
-def _sweep_py(
+def _reallocate(
     z: np.ndarray,
     x: np.ndarray,
     cnt: np.ndarray,
@@ -67,7 +67,6 @@ def _sweep_py(
     weight: float,
     dp: bool,
     u: np.ndarray,
-    refresh: Any,
 ) -> None:
     """Reallocate every observation once, in place."""
     n, p = x.shape
@@ -112,7 +111,7 @@ def _sweep_py(
                             for b in range(p):
                                 S[c, a, b] += kap / (kap + 1.0) * r[a] * r[b]
                         kap += 1.0
-        con[c, 0], con[c, 1], con[c, 2] = refresh(S[c], cnt[c], kappa0, nu0, L[c])
+        con[c, 0], con[c, 1], con[c, 2] = _refresh_py(S[c], cnt[c], kappa0, nu0, L[c])
         empty_seen = False
         top = -np.inf
         for k in range(cap):
@@ -159,17 +158,17 @@ def _sweep_py(
             for b in range(p):
                 S[new, a, b] += f * r[a] * r[b]
         cnt[new] += 1.0
-        con[new, 0], con[new, 1], con[new, 2] = refresh(
+        con[new, 0], con[new, 1], con[new, 2] = _refresh_py(
             S[new], cnt[new], kappa0, nu0, L[new]
         )
 
 
 def _kernels() -> Tuple[Any, Any]:
     if "sweep" not in _KERNEL:
-        from numba import njit
+        from ..core._linked_njit import linked_njit
 
-        _KERNEL["refresh"] = njit(cache=True)(_refresh_py)
-        _KERNEL["sweep"] = njit(cache=True)(_sweep_py)
+        k = linked_njit(_refresh_py, _reallocate)
+        _KERNEL.update(refresh=k["_refresh_py"], sweep=k["_reallocate"])
     return _KERNEL["sweep"], _KERNEL["refresh"]
 
 
@@ -277,7 +276,6 @@ class NormalMixture:
             float(self.alpha),
             self.dp,
             rng.random(len(x)),
-            refresh,
         )
         if self.dp and self.occupied >= self.cap - 1:
             self.capped = True

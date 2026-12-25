@@ -37,6 +37,14 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - 和 R 对不上时，先把两边的目标函数值算出来。目标值更低的一边才是对的，差距才有资格叫「约定差异」。
 - `sp.honest_did` 的 C-LF 临界值用 10,000 次抽样。函数形式检验（`did/functional_form.py`）仍是原来的抽样，因为它的 p 值在 JSS 冻结产物里。
 
+## 参数要么起作用，要么报错（2026-12-25，未发布）
+
+三类静默失效一次查完，各有一条契约测试：
+
+- **置信水平。** `alpha=` / `level=` 必须传到区间，标签必须写实际水平。临界值用 `core/_critical.py` 的 `normal_crit(alpha)`，不要写 1.96；标签用 `level_label(alpha)`，不要写死 "95% CI"。只有参考实现自己用 1.96 时才保留 1.96，就地注明。每晚由 `tests/test_level_contract.py` 检查，单个函数用 `python -m tests._level_scan <名字>` 查。
+- **选项取值。** 只有两个分支的字符串选项最容易出事：`if x == "logit": ... else: ...` 会把 `"Logit"` 算成 probit。入口用 `_input_validation.py::require_choice(value, choices, argument=, function=)`。原来接受大写的，先 `.lower()` 再查，别把旧写法挡住。`tests/test_unknown_choice_contract.py` 检查。
+- **没读的参数。** 函数体里从未用到的参数由 `tests/test_unread_arguments.py` 用语法树找出来。为兼容保留的，说明里写明「不使用」，并登记在那个文件里。
+
 ## 结果不能随数据框的摆法变（2026-12-23，随 1.62.0）
 
 索引标签、重复的标签、没用到的列、列序、行序都不含信息，也不能改动用户传进来的表。`tests/test_frame_contract.py` 每晚把每个函数卡片上的例子换一种摆法重跑，再挖三个空值重跑。单个函数用 `python -m tests._frame_scan <名字>` 查。写估计器时：

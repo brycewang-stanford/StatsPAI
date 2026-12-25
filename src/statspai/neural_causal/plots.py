@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 import numpy as np
 
+from .._input_validation import warn_unused
 from .exports import neural_effects_frame, neural_training_frame
 
 
@@ -58,6 +59,7 @@ def neural_causal_plot(
             "matplotlib required for neural causal plots. "
             "Install: pip install statspai[plotting]"
         ) from exc
+    warn_unused("sp.neural_causal_plot", kwargs)
 
     typ = type.lower()
     if typ in {"ite", "cates", "distribution"}:

@@ -33,6 +33,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, require_complete_panel
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..core.results import CausalResult
 from .sdid import sdid as _sdid_base
 
@@ -69,6 +70,8 @@ class SequentialSDIDResult(ResultProtocolMixin):
     aggregate_ci: tuple
     per_cohort: pd.DataFrame
     model_info: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.aggregate_ci
@@ -77,7 +80,7 @@ class SequentialSDIDResult(ResultProtocolMixin):
             "=" * 60,
             f"  Aggregate ATT    : {self.aggregate_att:.6f}",
             f"  Aggregate SE     : {self.aggregate_se:.6f}",
-            f"  95% CI           : [{lo:.6f}, {hi:.6f}]",
+            f"  {level_label(self.alpha)} CI           : [{lo:.6f}, {hi:.6f}]",
             f"  # cohorts        : {len(self.per_cohort)}",
             "",
             "Per-cohort ATT(g):",

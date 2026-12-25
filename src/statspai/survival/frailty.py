@@ -36,6 +36,7 @@ from scipy.optimize import minimize_scalar
 from scipy.special import gammaln
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import wald_intervals
 from ..exceptions import MethodIncompatibility
 from .models import _parse_formula
 
@@ -57,6 +58,7 @@ class FrailtyResult(ResultProtocolMixin):
     loglik_cox: float = float("nan")
     ties: str = "efron"
     theta_fixed: bool = False
+    alpha: float = 0.05
 
     @property
     def lr_theta0(self) -> Tuple[float, float]:
@@ -93,6 +95,19 @@ class FrailtyResult(ResultProtocolMixin):
         return pd.Series(
             2.0 * stats.norm.sf(np.abs(z)),
             index=self.params.index,
+        )
+
+    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+        """Normal intervals of the log hazard ratios, as R ``confint(coxph)``.
+
+        The level is ``1 - alpha``; left out, the ``alpha`` of the call.
+        """
+        a = self.alpha if alpha is None else alpha
+        return wald_intervals(
+            self.var_names,
+            list(self.beta),
+            list(self.se),
+            a,
         )
 
     def summary(self) -> str:
@@ -530,6 +545,7 @@ def cox_frailty(
         loglik_cox=float(ll_cox),
         ties=ties,
         theta_fixed=theta_fixed,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

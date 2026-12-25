@@ -216,7 +216,9 @@ def machado_mata(
         99 regressions on ``linspace(0.01, 0.99, 99)``.
     inference : {'none', 'bootstrap'}
     n_boot : int
-    alpha : float
+    alpha : float, default 0.05
+        With ``inference="bootstrap"`` the table ``se`` also holds the
+        ``1 - alpha`` percentile limits of the gap and the composition part.
     seed : int or None
     quantile_convention : {'statspai', 'counterfactual'}, default 'statspai'
         How a quantile is read off the pooled fitted values. ``'statspai'``
@@ -438,6 +440,10 @@ def machado_mata(
                     "composition_se": comps_arr.std(axis=0, ddof=1),
                 }
             )
+            q = [alpha / 2, 1 - alpha / 2]
+            for part, draws in (("gap", gaps_arr), ("composition", comps_arr)):
+                lo, hi = np.quantile(draws, q, axis=0)
+                se_df[f"{part}_lower"], se_df[f"{part}_upper"] = lo, hi
 
     return MachadoMataResult(
         quantile_grid=grid_df,

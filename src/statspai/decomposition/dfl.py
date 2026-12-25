@@ -25,6 +25,8 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
+from ..core._critical import level_label
 from ._common import (
     add_constant,
     bootstrap_ci,
@@ -68,6 +70,8 @@ class DFLResult(DecompResultMixin):
     propensity_coef: Optional[pd.Series] = field(default=None)
     n_a: int = 0
     n_b: int = 0
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         name = self.stat + (f" (τ={self.tau})" if self.stat == "quantile" else "")
@@ -95,7 +99,9 @@ class DFLResult(DecompResultMixin):
             lines.append(f"  Structure effect:    {self.structure: .4f}")
         if self.ci:
             for k, (lo, hi) in self.ci.items():
-                lines.append(f"    {k:<14s} 95% CI: [{lo: .4f}, {hi: .4f}]")
+                lines.append(
+                    f"    {k:<14s} {level_label(self.alpha)} CI: [{lo: .4f}, {hi: .4f}]"
+                )
         lines.append("━" * 62)
         text = "\n".join(lines)
         print(text)
@@ -301,6 +307,12 @@ def dfl_decompose(
     See also :func:`sp.decompose` — the unified dispatcher — via
     ``sp.decompose('dfl', data=df, ...)``.
     """
+    require_choice(
+        inference,
+        ("analytical", "none", "bootstrap"),
+        argument="inference",
+        function="dfl_decompose",
+    )
     cols = [y, group] + list(x)
     df, w = prepare_frame(data, cols, weights=weights)
     g = df[group].astype(int).to_numpy()
@@ -435,4 +447,5 @@ def dfl_decompose(
         propensity_coef=pd.Series(beta_ps, index=var_names),
         n_a=int(len(y_a)),
         n_b=int(len(y_b)),
+        alpha=float(alpha),
     )

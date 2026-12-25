@@ -65,6 +65,7 @@ from scipy.special import expit, logit
 
 from .._input_validation import missing_named_columns, require_complete
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..core._learners import clone_learner, positive_class_proba
 from ..exceptions import (
     ColumnNotFound,
@@ -145,6 +146,8 @@ class LTMLEResult(ResultProtocolMixin):
     regime_treated: Sequence[int]
     regime_control: Sequence[int]
     detail: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     @staticmethod
     def _regime_label(regime: Any) -> str:
@@ -166,7 +169,7 @@ class LTMLEResult(ResultProtocolMixin):
             f"  E[Y({self._regime_label(self.regime_control)})] : "
             f"{self.psi_control:.4f}\n"
             f"  Difference      : {self.ate:.4f}  (SE={self.se:.4f})\n"
-            f"  95% CI          : [{lo:.4f}, {hi:.4f}]\n"
+            f"  {level_label(self.alpha)} CI          : [{lo:.4f}, {hi:.4f}]\n"
             f"  p-value         : {self.pvalue:.4f}"
         )
 
@@ -573,11 +576,9 @@ def ltmle(
 
     # Detect outcome type
     if outcome_type == "auto":
-        yvals = df[y].dropna().unique()
-        if set(yvals.astype(int)) <= {0, 1} and len(yvals) <= 2:
-            outcome_type = "binary"
-        else:
-            outcome_type = "continuous"
+        # compared as numbers: 0.2 and 0.7 are not 0 and 1
+        yvals = df[y].dropna().astype(float).unique()
+        outcome_type = "binary" if set(yvals) <= {0.0, 1.0} else "continuous"
 
     # Outcome scale: continuous Y is mapped to [0, 1] (R ltmle, Yrange=NULL).
     Y_raw = df[y].to_numpy(dtype=float)
@@ -592,6 +593,15 @@ def ltmle(
             )
     else:
         y_min, y_range = 0.0, 1.0
+        lowest, highest = float(np.nanmin(Y_raw)), float(np.nanmax(Y_raw))
+        if lowest < 0 or highest > 1:
+            raise _ltmle_error(
+                f"ltmle: outcome_type='binary' needs an outcome in [0, 1]; "
+                f"'{y}' runs from {lowest:g} to {highest:g}.",
+                diagnostics={"min": lowest, "max": highest},
+                recovery_hint="Use outcome_type='continuous' or 'auto', or "
+                "code the outcome 0/1.",
+            )
     Y_scaled = (Y_raw - y_min) / y_range
 
     if weights is not None:
@@ -821,6 +831,7 @@ def ltmle(
             "targeting_failures": {"treated": fail1, "control": fail0},
             **svy_detail,
         },
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

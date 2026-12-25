@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .._frame_input import accepts_frames
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_density_core import DensityKernel, density_size, joint_criterion
@@ -311,7 +312,8 @@ def npdensity(
     bandwidth : {'cv_ml', 'cv_ls', 'rot'}, number, list or dict
         ``'cv_ml'`` (default): likelihood cross-validation. ``'cv_ls'``:
         least-squares cross-validation of the integrated squared error.
-        ``'rot'``: ``1.06 min(sd, IQR/1.349) n^(-1/(2 order + q))``, and
+        ``'rot'``: ``1.06 min(sd, IQR/1.349) n^(-1/(2 order + q))`` (R np
+        also takes the median absolute deviation into the minimum), and
         ``n^(-2/(2 order + q))`` for categorical variables. Numbers are
         used as given, one per variable in the order of ``x`` or by name.
     alpha : float, default 0.05
@@ -368,6 +370,12 @@ def npdensity(
     [@li2007nonparametric], [@aitchison1976multivariate], [@wang1981class],
     [@racine2020kernel]
     """
+    require_choice(
+        ordered_kernel,
+        ("racine-li-yan", "li-racine", "wang-van-ryzin"),
+        argument="ordered_kernel",
+        function="npdensity",
+    )
     fn = "sp.npdensity"
     names = as_name_list(x, "x", fn)
     if not names:

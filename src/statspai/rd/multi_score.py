@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import normal_crit
 from ._core import _kernel_fn, _kernel_wls_hc1
 
 
@@ -36,6 +37,8 @@ class MultiScoreRDResult(ResultProtocolMixin):
         Fraction of observations inside the kernel window.
     bandwidth : float
         Bandwidth applied to the (max-) distance to the boundary.
+    alpha : float
+        ``ci`` has level ``1 - alpha``.
 
     Examples
     --------
@@ -63,9 +66,16 @@ class MultiScoreRDResult(ResultProtocolMixin):
     n_obs: int
     boundary_share: float
     bandwidth: float
+    alpha: float = 0.05
+
+    @property
+    def ci(self) -> tuple[float, float]:
+        """Normal interval of ``boundary_effect`` at level ``1 - alpha``."""
+        half = normal_crit(self.alpha) * self.se
+        return self.boundary_effect - half, self.boundary_effect + half
 
     def summary(self) -> str:
-        z_crit = 1.96
+        lo, hi = self.ci
         return (
             "Multi-Score RDD\n"
             "=" * 42 + "\n"
@@ -73,8 +83,7 @@ class MultiScoreRDResult(ResultProtocolMixin):
             f"  Boundary sh : {self.boundary_share:.3f}\n"
             f"  h           : {self.bandwidth:.4f}\n"
             f"  Effect      : {self.boundary_effect:+.4f} (SE {self.se:.4f})\n"
-            f"  95% CI      : [{self.boundary_effect - z_crit * self.se:+.4f},"
-            f" {self.boundary_effect + z_crit * self.se:+.4f}]\n"
+            f"  {100 * (1 - self.alpha):g}% CI      : [{lo:+.4f}, {hi:+.4f}]\n"
         )
 
 
@@ -111,7 +120,8 @@ def rd_multi_score(
     bandwidth : float, optional
         Defaults to median IQR across running vars.
     kernel : str
-    alpha : float
+    alpha : float, default 0.05
+        The interval of the result has level ``1 - alpha``.
 
     Returns
     -------
@@ -199,4 +209,5 @@ def rd_multi_score(
         n_obs=n,
         boundary_share=float(mask.mean()),
         bandwidth=float(bandwidth),
+        alpha=float(alpha),
     )

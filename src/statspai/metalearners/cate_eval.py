@@ -47,6 +47,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 
 
 @dataclass
@@ -111,9 +112,9 @@ class CATEEvalResult(ResultProtocolMixin):
             "----------------------------------------\n"
             f"  N           : {self.n_obs:,}\n"
             f"  AUTOC       : {self.autoc:+.4f} (SE {self.autoc_se:.4f}, "
-            f"95% CI [{self.autoc_ci[0]:+.4f}, {self.autoc_ci[1]:+.4f}])\n"
+            f"{level_label(self.alpha)} CI [{self.autoc_ci[0]:+.4f}, {self.autoc_ci[1]:+.4f}])\n"
             f"  Qini        : {self.qini:+.4f} (SE {self.qini_se:.4f}, "
-            f"95% CI [{self.qini_ci[0]:+.4f}, {self.qini_ci[1]:+.4f}])\n"
+            f"{level_label(self.alpha)} CI [{self.qini_ci[0]:+.4f}, {self.qini_ci[1]:+.4f}])\n"
             f"  Method      : {self.method}\n"
             "  Reference   : Yadlowsky S., Fleming S., Shah N.,\n"
             "                Brunskill E., Wager S. (2025). RATE. JASA.\n"

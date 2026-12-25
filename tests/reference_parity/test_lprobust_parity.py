@@ -405,11 +405,20 @@ class TestRuleOfThumbSelection:
         with pytest.raises(ValueError, match="global polynomial"):
             sp.lpbwselect_mse_rot(np.arange(4.0), np.arange(4.0), 0.0)
 
-    def test_gaussian_kernel_rejected(self, xy):
-        """Closed-form moments cover the compact kernels only."""
-        x, y = xy
-        with pytest.raises(ValueError):
-            sp.lpbwselect_mse_rot(x, y, 0.0, kernel="gaussian")
+    def test_gaussian_constants_use_the_half_line(self):
+        """Closed form against quadrature; the bandwidths are compared with R
+        in ``test_option_gaps_rd2_R_parity.py``."""
+        from scipy.integrate import quad
+        from scipy.stats import norm
+
+        from statspai.nonparametric._lprobust_bw import _one_sided_moment
+
+        for k in range(5):
+            for squared in (False, True):
+                power = 2 if squared else 1
+                want = quad(lambda u: u**k * norm.pdf(u) ** power, 0, np.inf)[0]
+                got = _one_sided_moment(k, "gaussian", squared)
+                assert got == pytest.approx(want, rel=1e-9)
 
     @pytest.mark.parametrize("kernel", ["epanechnikov", "triangular", "uniform"])
     def test_every_kernel_selects_a_usable_bandwidth(self, xy, kernel):

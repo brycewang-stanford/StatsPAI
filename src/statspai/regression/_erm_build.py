@@ -110,6 +110,7 @@ def fit_erm(
     maxiter: int,
     tol: float,
     alpha: float,
+    cuts_interact: Optional[bool] = None,
 ) -> ERMResult:
     from ..core._agent_summary import resolve_weights_as
 
@@ -235,6 +236,18 @@ def fit_erm(
     def build(f: pd.DataFrame) -> np.ndarray:
         return columns_of(rebuild(main_rhs, info, f, who), terms0, who)
 
+    # the cutpoints of an ordered outcome are its intercepts: one set for
+    # every treatment level, or one set and a shift per level
+    by_cut = kind == "oprobit" and tvar is not None
+    if cuts_interact is None:
+        cuts_interact = interact
+    elif not by_cut:
+        raise MethodIncompatibility(
+            f"{who}: cuts_interact= needs a treatment.",
+            recovery_hint="Pass entreat= or extreat=.",
+        )
+    by_cut = by_cut and bool(cuts_interact)
+    shift = not by_cut and (kind == "oprobit" or not interact)
     if tvar is None:
         terms = terms0
     elif interact:
@@ -244,7 +257,9 @@ def fit_erm(
             for x in terms0
         ]
     else:
-        terms = terms0 + [f"{lv}.{tvar}" for lv in levels_t[1:]]
+        terms = list(terms0)
+    if tvar is not None and shift:
+        terms = terms + [f"{lv}.{tvar}" for lv in levels_t[1:]]
     main = MainDesign(
         build=build,
         frame=frame,
@@ -257,6 +272,7 @@ def fit_erm(
         levels=levels_t,
         position=position,
         interact=bool(interact),
+        shift=shift,
         has_constant="_cons" in terms0,
         keep=np.arange(len(terms)),
     )
@@ -267,9 +283,7 @@ def fit_erm(
     X_main = X_main[:, main.keep]
 
     y0, levels_y, hi = _outcome(who, kind, frame, depvar, upper, selected)
-    cut_group = (
-        position if (kind == "oprobit" and tvar is not None and interact) else None
-    )
+    cut_group = position if by_cut else None
     eqs = [
         Equation(
             depvar, kind, X_main, list(kept), y0, selected, levels_y, hi, cut_group

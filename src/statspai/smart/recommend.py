@@ -586,7 +586,7 @@ def _detect_design(
 #: Designs for which shape-detected panel columns are used as ``id`` /
 #: ``time``. A caller who declares a cross-sectional design keeps it; the
 #: detected columns are then only kept out of the default covariates.
-_PANEL_DESIGNS = {"did", "panel", "synth", "sdid", "ddd", "event_study", "staggered"}
+_PANEL_DESIGNS = {"did", "panel", "synth", "ddd"}
 #: Detection confidence at which a panel layout is taken as given.
 _PANEL_CONFIDENCE = 0.9
 
@@ -781,8 +781,10 @@ def recommend(
     cutoff : float, optional
         RD cutoff value.
     design : str, optional
-        Override design detection: 'rct', 'did', 'rd', 'iv',
-        'observational', 'panel', 'cross-section'.
+        Override design detection: 'rct', 'did', 'rd', 'iv', 'synth',
+        'observational', 'panel', 'cross-section', 'ddd', 'rkd',
+        'bunching', 'bartik', 'decomposition'. Capitals and common long
+        names ('event study') are read; anything else is refused.
     dag : DAG, optional
         Causal DAG for identification analysis.
     mediator : str, optional
@@ -859,6 +861,9 @@ def recommend(
     >>> bool("method" in rec.recommendations[0])
     True
     """
+    from ._design_names import resolve_design
+
+    design = resolve_design(design, "recommend")
     early_notes: List[str] = []
     # A panel passed without id= / time= used to be profiled as a cross-
     # section, with the unit, period and cohort columns offered as

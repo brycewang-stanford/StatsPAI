@@ -34,6 +34,8 @@ from ._design import (
     design_for,
     known_factor_levels,
     model_setting,
+    recorded_sample,
+    reject_perfect_rows,
     reject_unseen_levels,
 )
 from ._glmm_scale import GLMM_PREDICTION, glmm_link, glmm_sample, is_glmm
@@ -676,6 +678,7 @@ class _MarginsContext:
             context="margins",
             only=columns,
         )
+        reject_perfect_rows(self.result, frame, "margins")
 
     # -- averaging -------------------------------------------------------
     def mean(self, values: np.ndarray) -> Any:
@@ -1034,14 +1037,6 @@ def _estimation_sample(
         # sample is recorded by row label
         kept = frame.loc[frame.index.isin(state.sample_index)]
         return kept, len(frame) - len(kept)
-    if (getattr(result, "model_info", None) or {}).get("n_perfect_prediction_dropped"):
-        # logit / probit / cloglog left out the rows whose outcome a
-        # regressor predicts perfectly; they are not in e(sample) either
-        labels = (getattr(result, "data_info", None) or {}).get("sample_index")
-        if labels is not None and frame.index.is_unique:
-            used = frame.index.isin(labels)
-            if used.sum() == len(labels):
-                return frame.loc[used], int((~used).sum())
     cols = [v for v in design.variables if v in frame.columns]
     cols.extend(_outcome_columns(_outcome_name(result), frame))
     for key in ("weights", "offset", "exposure", "cluster"):
@@ -1054,6 +1049,15 @@ def _estimation_sample(
     n_drop = int((~keep).sum())
     kept = frame.loc[keep] if n_drop else frame
     nobs = (getattr(result, "data_info", None) or {}).get("nobs")
+    if (getattr(result, "model_info", None) or {}).get("perfect_prediction_rules"):
+        _keep_observed_levels(design, kept)
+    if isinstance(nobs, (int, np.integer)) and len(kept) > int(nobs):
+        # the fit left out more rows than the incomplete ones, such as those
+        # that a dummy predicts perfectly
+        used = recorded_sample(result, frame, design)
+        if used is not None:
+            _keep_observed_levels(design, used)
+            return used, len(frame) - len(used)
     if n_drop and isinstance(nobs, (int, np.integer)) and len(kept) != int(nobs):
         warnings.warn(
             StatsPAIWarning(
@@ -1067,6 +1071,27 @@ def _estimation_sample(
             stacklevel=4,
         )
     return kept, n_drop
+
+
+def _keep_observed_levels(design: Any, used: pd.DataFrame) -> None:
+    """Forget the factor levels that have no row in the fit's sample.
+
+    A level that predicts the outcome perfectly has no coefficient: its margin
+    would be that of the base level (Stata leaves it out of ``margins``).
+    """
+    if hasattr(design, "read_levels"):
+        design.read_levels(used)
+        return
+    factors = getattr(design, "factors", None)
+    if not isinstance(factors, dict):
+        return
+    for var, (levels, base) in list(factors.items()):
+        if var not in used.columns:
+            continue
+        seen = list(pd.unique(used[var].dropna()))
+        left = [lv for lv in levels if any(_same_level(lv, v) for v in seen)]
+        if len(left) < len(levels) and any(_same_level(lv, base) for lv in left):
+            factors[var] = (left, base)
 
 
 def _averaging_weights(

@@ -35,6 +35,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._critical import level_label
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .bcf import _bcf_fit as _bcf_binary
 
@@ -145,6 +146,8 @@ class BCFOrdinalResult(ResultProtocolMixin):
     levels: List[Any]
     method: str = "bcf_ordinal"
     diagnostics: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def to_dict(self) -> dict:
         """JSON-safe dict of every field (agent-native serialization)."""
@@ -165,7 +168,7 @@ class BCFOrdinalResult(ResultProtocolMixin):
             hi = self.ate_ci.loc[k, "upper"]
             lines.append(
                 f"    k = {k}: {self.ate[k]:+.4f}  (SE {self.ate_se[k]:.4f}, "
-                f"95% CI [{lo:+.4f}, {hi:+.4f}])"
+                f"{level_label(self.alpha)} CI [{lo:+.4f}, {hi:+.4f}])"
             )
         return "\n".join(lines)
 
@@ -396,4 +399,5 @@ def bcf_ordinal(
             "n_obs": int(len(data)),
             "covariates": covariate_list,
         },
+        alpha=float(alpha),
     )

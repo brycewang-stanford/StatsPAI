@@ -416,4 +416,5 @@ def hdfe_iv(
         rmse=float(np.sqrt(rss / dfr)),
         df_inference=float(df_t),
         iv_diagnostics=iv_diag,
+        alpha=alpha,
     )

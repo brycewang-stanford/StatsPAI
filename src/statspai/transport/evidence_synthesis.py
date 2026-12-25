@@ -28,6 +28,7 @@ import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 
 __all__ = [
     "synthesise_evidence",
@@ -61,6 +62,8 @@ class EvidenceSynthesisResult(ResultProtocolMixin):
     rwd_se: float
     transport_shift: float
     weights: Dict[str, float]
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.pooled_ci
@@ -75,7 +78,7 @@ class EvidenceSynthesisResult(ResultProtocolMixin):
                 f"  Transport shift      : {self.transport_shift:+.6f}",
                 f"  Pooled estimate      : {self.pooled_estimate:+.6f}  (SE "
                 f"{self.pooled_se:.6f})",
-                f"  95% pooled CI        : [{lo:+.6f}, {hi:+.6f}]",
+                f"  {level_label(self.alpha)} pooled CI        : [{lo:+.6f}, {hi:+.6f}]",
                 f"  Weights (RCT / RWD)  : "
                 f"{self.weights['rct']:.3f} / {self.weights['rwd']:.3f}",
             ]
@@ -120,13 +123,15 @@ class ConcordanceResult(ResultProtocolMixin):
     rwd_inside_rct_ci: bool
     relative_difference: float
     zscore_difference: float
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         return "\n".join(
             [
                 "RCT ↔ RWD Concordance Report",
                 "=" * 60,
-                f"  RWD inside RCT 95% CI : {self.rwd_inside_rct_ci}",
+                f"  RWD inside RCT {level_label(self.alpha)} CI : {self.rwd_inside_rct_ci}",
                 f"  Relative difference   : {self.relative_difference:+.4f}",
                 f"  z-statistic           : {self.zscore_difference:+.4f}",
             ]
@@ -211,6 +216,7 @@ def synthesise_evidence(
         rwd_se=rwd_se,
         transport_shift=transport_shift,
         weights={"rct": float(w_rct_n), "rwd": float(w_rwd_n)},
+        alpha=float(alpha),
     )
 
 
@@ -306,4 +312,5 @@ def rwd_rct_concordance(
         rwd_inside_rct_ci=inside,
         relative_difference=float(rel),
         zscore_difference=float(zscore),
+        alpha=float(alpha),
     )

@@ -130,7 +130,13 @@ class _TermDesign:
         self.variables = variables
         self._dummy_levels = levels
         self.factors: Dict[str, Tuple[List[Any], Any]] = {}
-        for var, dummies in levels.items():
+        self.read_levels(frame)
+
+    def read_levels(self, frame: pd.DataFrame) -> None:
+        """Pair the dummies with the values in ``frame``; the one value
+        without a dummy is the base level."""
+        self.factors = {}
+        for var, dummies in self._dummy_levels.items():
             if var not in frame.columns:
                 continue  # raw column absent (data=None): not usable as factor
             observed = pd.unique(frame[var].dropna())
@@ -782,6 +788,91 @@ def _reproduces(design: _FormulaDesign, rows: pd.DataFrame, X: np.ndarray) -> bo
     return rebuilt.shape == X.shape and _close(rebuilt, X)
 
 
+def recorded_sample(
+    result: Any, frame: pd.DataFrame, design: Any
+) -> Optional[pd.DataFrame]:
+    """The rows of ``frame`` the model was fitted on, by the labels the fit
+    recorded; None when it recorded none, or when the design rebuilt on these
+    rows is not the stored one (other data with the same row labels)."""
+    X = (getattr(result, "data_info", None) or {}).get("X")
+    if X is None:
+        return None
+    X = np.asarray(X, dtype=float)
+    pos = _sample_positions(result, frame, X.shape[0])
+    if pos is None or not _reproduces(design, frame.iloc[pos], X):
+        return None
+    return frame.iloc[np.sort(pos)]
+
+
+class _WithColumns:
+    """``result`` seen with the design columns ``names`` instead of its own."""
+
+    def __init__(self, result: Any, names: Sequence[str]):
+        self._result = result
+        self.params = pd.Series(0.0, index=list(names))
+
+    def __getattr__(self, name: str) -> Any:
+        if name == "_result":  # not yet set (copy, pickle)
+            raise AttributeError(name)
+        return getattr(self._result, name)
+
+
+def rows_without_prediction(
+    result: Any, frame: pd.DataFrame, reasons: Optional[List[str]] = None
+) -> Optional[np.ndarray]:
+    """Rows of ``frame`` whose outcome a regressor predicts perfectly.
+
+    The fit dropped such rows with the regressor (an indicator, a level of a
+    factor, any other variable) and has no coefficient for it. Stata
+    ``predict`` gives them a missing value. None when there is no such row, or
+    when ``frame`` does not hold the regressor. ``reasons`` is extended by the
+    rules that have such rows (``"d != 0"``).
+    """
+    from ..regression._perfect_prediction import Rule
+
+    records = (getattr(result, "model_info", None) or {}).get(
+        "perfect_prediction_rules"
+    ) or ()
+    if not records:
+        return None
+    rules = [Rule(**record) for record in records]
+    # the columns of the whole design that the rules read
+    names = [str(c) for c in result.params.index]
+    names += sorted({c for rule in rules for c in rule.columns} - set(names))
+    try:
+        full = design_for(_WithColumns(result, names), frame)
+        X = np.asarray(full.build(frame), dtype=float)
+    except MethodIncompatibility:
+        return None
+    hit = np.zeros(len(frame), dtype=bool)
+    for rule in rules:
+        gone = rule.certain(X, names)
+        if gone.any():
+            hit |= gone
+            if reasons is not None:
+                reasons.append(f"{rule.label} != {rule.keep:g}")
+    return hit if hit.any() else None
+
+
+def reject_perfect_rows(result: Any, frame: pd.DataFrame, context: str) -> None:
+    """Raise when ``frame`` was set to a value that has no prediction.
+
+    ``margins_at(at={"g": 1})`` where the fit left level 1 out as a perfect
+    predictor would return the base level's margin (Stata: not estimable).
+    """
+    reasons: List[str] = []
+    if rows_without_prediction(result, frame, reasons) is None:
+        return
+    raise MethodIncompatibility(
+        f"{context}: no prediction where {', '.join(reasons)}. The outcome is "
+        "certain there in the sample, so the fit left these rows and the "
+        "regressor out and has no coefficient for it (Stata: not estimable).",
+        recovery_hint="Leave that value out, or refit with "
+        "perfect_prediction='keep' for a probability near 0 or 1.",
+        diagnostics={"rules": reasons},
+    )
+
+
 def _sample_positions(
     result: Any, fitted: pd.DataFrame, n: int
 ) -> Optional[np.ndarray]:
@@ -809,5 +900,8 @@ __all__ = [
     "known_factor_levels",
     "model_formula",
     "model_setting",
+    "recorded_sample",
+    "reject_perfect_rows",
     "reject_unseen_levels",
+    "rows_without_prediction",
 ]

@@ -1395,7 +1395,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `HALRegressor` | [`test_hal_tmle_R_parity.py`](../tests/reference_parity/test_hal_tmle_R_parity.py) |
 | `RlassoRegressor` | [`test_yuksel_aydede_causal_ml_parity.py`](../tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py) |
 | `SuperLearner` | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) |
-| `W` | [`test_side_s1_spatial_parity.py`](../tests/reference_parity/test_side_s1_spatial_parity.py) (+3) |
+| `W` | [`test_option_gaps_panel_parity.py`](../tests/reference_parity/test_option_gaps_panel_parity.py) (+4) |
 | `always_treat` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `assign_placebo_dates` | [`test_placebo_dates_known_truth.py`](../tests/reference_parity/test_placebo_dates_known_truth.py) |
 | `auto_cate` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
@@ -1506,7 +1506,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `share_within_buffer` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `smm` | [`test_smm_known_truth.py`](../tests/reference_parity/test_smm_known_truth.py) |
 | `space_filling` | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) |
-| `ssc` | [`test_intervals_linear_parity.py`](../tests/reference_parity/test_intervals_linear_parity.py) (+2) |
+| `ssc` | [`test_intervals_linear_parity.py`](../tests/reference_parity/test_intervals_linear_parity.py) (+3) |
 | `stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+15) |
 | `stochastic_dominance` | [`test_distributional_te_parity.py`](../tests/reference_parity/test_distributional_te_parity.py) |
 | `support_points` | [`test_dec20_design1_parity.py`](../tests/reference_parity/test_dec20_design1_parity.py) (+1) |

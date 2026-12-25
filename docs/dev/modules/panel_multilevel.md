@@ -112,6 +112,7 @@
 - `moran_residuals` / `moran_local_residuals` 的精确与鞍点法与 R 差 3e-7，来自 R 的 `uniroot` / `integrate` 默认容差，不是我们的误差。
 - `sp.spatial_panel(serial=)`：`splm::spreml` 的误差参数标准误用有限差分，与我们的解析 Hessian 最多差 1.1%（pooled、sem、带滞后）；我们的数用稠密 NT×NT 似然核过。splm 在 Produc 数据的 `semsrre` 上会提前停（LL 2022.85，我们 2023.01）。`vce="gls"` 把 ρ 当已知，带空间滞后时偏小，默认不用它。
 - `sp.rwtest`：splm 的随机化抽的是「同样数目的单元对」（`links`），同一单元的两对并不独立；`units` 重排单元位置，是精确检验。`order=` 是累计的（不超过 order 步）。
+- `W` 不做行标准化时（`row_normalize=False`），`spatialreg` 的 `Durbin = TRUE` 会把常数项也做空间滞后（多出一列邻居数），Stata `spregress, ivarlag()` 不会，`sp.sdm` / `slx` / `sdem` 跟 Stata。R 的公式写法 `Durbin = ~ x1 + x2 - 1` 可以去掉它（`lagsarlm` 不接受）。`spml(model = "random")` 印的是斜率的 GLS 标准误，我们用全部参数的信息阵，只比系数。证据：`test_option_gaps_panel_parity.py`。
 
 前沿（`frontier/`）：
 - `sp.dea` 的产出方向报 F ≥ 1（Farrell），与 Benchmarking 一致；Stata `dea` 等程序报 1/F。图方向用 1e-12 精度求解，R 是二分法（5e-7），所以测试容差是 1e-6。

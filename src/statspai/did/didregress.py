@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -219,6 +219,9 @@ def didregress(
     ----------
     wooldridge2010econometric, goodmanbacon2021difference
     """
+    require_choice(
+        dlang_df, ("residual", "stata"), argument="dlang_df", function="didregress"
+    )
     context = "didregress" if id is None else "xtdidregress"
     covariates = list(covariates or [])
     cluster_col = cluster or group

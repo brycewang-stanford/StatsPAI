@@ -45,6 +45,7 @@ from sklearn.ensemble import RandomForestRegressor
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..core._unit_learners import logit_learner, tree_units
 from ..core._validate import require_binary_treatment
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -119,6 +120,8 @@ class GNNCausalResult(ResultProtocolMixin):
     n_obs: int
     n_layers: int
     detail: Dict[str, Any] = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:  # pragma: no cover
         lo, hi = self.ci
@@ -128,7 +131,7 @@ class GNNCausalResult(ResultProtocolMixin):
             f"  N            : {self.n_obs}\n"
             f"  GCN layers   : {self.n_layers}\n"
             f"  ATE          : {self.ate:+.4f}  (SE={self.se:.4f})\n"
-            f"  95% CI       : [{lo:.4f}, {hi:.4f}]\n"
+            f"  {level_label(self.alpha)} CI       : [{lo:.4f}, {hi:.4f}]\n"
             f"  p-value      : {self.pvalue:.4f}"
         )
 
@@ -375,6 +378,7 @@ def gnn_causal(
             "mu1": mu1,
             "aipw_scores": aipw,
         },
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

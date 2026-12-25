@@ -7,6 +7,7 @@ provider tests need the optional ``wooldridge`` / ``causaldata`` packages
 """
 
 import os
+import urllib.error
 
 import pandas as pd
 import pytest
@@ -14,6 +15,7 @@ import pytest
 import statspai as sp
 from statspai.datasets import _external
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
+from tests._remote_data import host_unreachable, load_or_skip
 
 # ---------------------------------------------------------------------------
 # offline
@@ -135,13 +137,29 @@ def test_causaldata_castle():
 )
 def test_rdatasets_cps1985_is_fetched_and_cached(tmp_path, monkeypatch):
     monkeypatch.setenv("STATSPAI_DATA_DIR", str(tmp_path))
-    df = sp.load_dataset("rdatasets:AER/CPS1985")
+    df = load_or_skip(lambda: sp.load_dataset("rdatasets:AER/CPS1985"))
     assert df.shape == (534, 11)  # "534 observations on 11 variables" (AER docs)
     assert (tmp_path / "rdatasets").is_dir()
     again = sp.load_dataset("rdatasets:AER/CPS1985", sha256=df.attrs["sha256"][:12])
     pd.testing.assert_frame_equal(df, again)
     with pytest.raises(MethodIncompatibility):
-        sp.load_dataset("rdatasets:AER/NoSuchItem")
+        load_or_skip(lambda: sp.load_dataset("rdatasets:AER/NoSuchItem"))
+
+
+def test_a_busy_rdatasets_server_is_reported_as_a_failed_download(
+    tmp_path, monkeypatch
+):
+    import statsmodels.datasets as smd
+
+    def busy(*args, **kwargs):
+        raise urllib.error.HTTPError("http://x", 503, "max_conn reached", {}, None)
+
+    monkeypatch.setenv("STATSPAI_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(smd, "get_rdataset", busy)
+    with pytest.raises(DataInsufficient) as err:
+        sp.load_dataset("rdatasets:AER/CPS1985")
+    assert host_unreachable(err.value)
+    assert "503" in err.value.diagnostics["error"]
 
 
 def test_numbers_printed_in_the_textbook_data_guide():

@@ -27,7 +27,9 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from ..core._call_record import records_call
+from ..core._critical import level_label
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ._core import require_bool
@@ -88,7 +90,9 @@ class DIDAnalysis:
         lines.append(f"  ATT      = {r.estimate:.6f}")
         lines.append(f"  SE       = {r.se:.6f}")
         lines.append(f"  p-value  = {r.pvalue:.4f}")
-        lines.append(f"  95% CI   = [{r.ci[0]:.6f}, {r.ci[1]:.6f}]")
+        lines.append(
+            f"  {level_label(getattr(r, 'alpha', None))} CI   = [{r.ci[0]:.6f}, {r.ci[1]:.6f}]"
+        )
         lines.append(f"  N        = {r.n_obs}")
         lines.append("")
 
@@ -308,6 +312,18 @@ def did_analysis(
     ...                          time='year', id='worker',
     ...                          run_bacon=False, run_sensitivity=False)
     """
+    require_choice(
+        control_group,
+        ("nevertreated", "notyettreated"),
+        argument="control_group",
+        function="did_analysis",
+    )
+    require_choice(
+        estimator,
+        ("dr", "drimp", "ipw", "stdipw", "ipw_abadie", "reg"),
+        argument="estimator",
+        function="did_analysis",
+    )
     robust = require_bool(robust, argument="robust")
     from ..workflow._degradation import record_degradation
     from .aggte import aggte

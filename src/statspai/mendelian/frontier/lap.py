@@ -28,6 +28,7 @@ import numpy as np
 from scipy import stats
 
 from ..._result_serialize import ResultProtocolMixin
+from ...core._critical import level_label
 from ...exceptions import MethodIncompatibility
 from . import _mrlap
 from ._common import (
@@ -119,6 +120,8 @@ class MRLapResult(ResultProtocolMixin):
     n_sim: int = 0
     n_sim_dropped: int = 0
     diagnostics: dict = field(default_factory=dict)
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         ci = f"[{self.ci_lower:+.4f}, {self.ci_upper:+.4f}]"
@@ -135,7 +138,7 @@ class MRLapResult(ResultProtocolMixin):
                     f"  IVW (observed)  : {self.estimate_ivw:+.4f}   SE = {self.se_ivw:.4f}",
                     f"  MRlap estimate  : {self.estimate:+.4f}   SE = {self.se:.4f}"
                     f"  ({self.n_sim} draws)",
-                    f"  95% CI          : {ci}",
+                    f"  {level_label(self.alpha)} CI          : {ci}",
                     f"  p-value         : {self.p_value:.4g}",
                     f"  difference test : z = {self.test_difference:+.3f}, "
                     f"p = {self.p_difference:.4g}",
@@ -153,7 +156,7 @@ class MRLapResult(ResultProtocolMixin):
             f"  IVW (naive)     : {self.estimate_ivw:+.4f}",
             f"  bias correction : {self.bias_correction:+.4f}",
             f"  MR-Lap estimate : {self.estimate:+.4f}   SE = {self.se:.4f}",
-            f"  95% CI          : {ci}",
+            f"  {level_label(self.alpha)} CI          : {ci}",
             f"  p-value         : {self.p_value:.4g}",
         ]
         return "\n".join(lines)
@@ -389,6 +392,7 @@ def mr_lap(
         f_mean=F_mean,
         n_snps=len(bx),
         se_ivw=se_ivw,
+        alpha=float(alpha),
     )
 
 
@@ -566,4 +570,5 @@ def _mr_lap_mrlap(
         n_sim=int(n_kept),
         n_sim_dropped=int(n_dropped),
         diagnostics=diagnostics,
+        alpha=float(alpha),
     )

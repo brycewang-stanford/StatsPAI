@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
 
 
@@ -58,7 +59,9 @@ class LPolyResult(ResultProtocolMixin):
         data_x: np.ndarray,
         data_y: np.ndarray,
         deriv: int = 0,
+        alpha: float = 0.05,
     ) -> None:
+        self.alpha = alpha  # the intervals have level 1 - alpha
         self.grid = grid
         self.fitted = fitted
         self.se = se
@@ -124,7 +127,7 @@ class LPolyResult(ResultProtocolMixin):
                 self.ci_upper,
                 alpha=0.2,
                 color="steelblue",
-                label="95% CI",
+                label=f"{level_label(self.alpha)} CI",
             )
 
         ax.set_xlabel(kwargs.get("xlabel", "X"))
@@ -154,6 +157,11 @@ def _kernel_fn(u: np.ndarray, kernel: str = "epanechnikov") -> np.ndarray:
         return np.where(np.abs(u) <= 1, (15 / 16) * (1 - u**2) ** 2, 0.0)
     elif kernel == "triweight":
         return np.where(np.abs(u) <= 1, (35 / 32) * (1 - u**2) ** 3, 0.0)
+    elif kernel in ("raised_cosine", "parzen"):
+        # Stata's "cosine" (support |u| < 1/2) and "parzen"
+        from .kdensity import _kernel_fn as density_kernel
+
+        return density_kernel(u, kernel)
     else:
         raise ValueError(f"Unknown kernel: {kernel}")
 
@@ -434,7 +442,12 @@ def lpoly(
         ``'epanechnikov'`` is ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``),
         ``'epan'`` is Stata's default ``epanechnikov`` (unit variance,
         ``|u| < sqrt(5)``), ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points
-        excluded), ``'triangular'`` is ``triangle``.
+        excluded), ``'triangular'`` is ``triangle``, ``'raised_cosine'`` is
+        ``cosine`` (``1 + cos(2 pi u)`` on ``|u| < 1/2``) and ``'parzen'``
+        is ``parzen``.
+
+        .. versionadded:: 1.64
+           ``'raised_cosine'`` and ``'parzen'``.
 
         .. versionadded:: 1.48
            ``'epan'``.
@@ -443,7 +456,8 @@ def lpoly(
     grid : np.ndarray, optional
         Custom evaluation grid. Overrides n_grid.
     ci : bool, default True
-        Compute confidence intervals.
+        Confidence limits of the fit. With ``False`` ``ci_lower`` and
+        ``ci_upper`` are NaN and the plot has no band; ``se`` is kept.
     alpha : float, default 0.05
         Significance level for CI.
     se_method : {"robust", "stata"}, default "robust"
@@ -469,8 +483,8 @@ def lpoly(
 
     Notes
     -----
-    The kernels other than ``'gaussian'`` and ``'epan'`` have support
-    (-1, 1) (``'epanechnikov'`` is Stata's ``epan2``); with the same
+    The kernels other than ``'gaussian'``, ``'epan'`` and
+    ``'raised_cosine'`` have support (-1, 1) (``'epanechnikov'`` is Stata's ``epan2``); with the same
     ``bandwidth``, ``degree``, kernel and grid the fitted values are Stata
     ``lpoly``'s. Stata's defaults differ: degree 0, the unit-variance
     ``epanechnikov`` kernel (``kernel='epan'`` here) and its rule-of-thumb
@@ -615,6 +629,8 @@ def lpoly(
     z_crit = stats.norm.ppf(1 - alpha / 2)
     ci_lower = fitted - z_crit * se
     ci_upper = fitted + z_crit * se
+    if not ci:
+        ci_lower = ci_upper = np.full_like(fitted, np.nan)
 
     result = LPolyResult(
         grid=grid,
@@ -629,6 +645,7 @@ def lpoly(
         data_x=x_data,
         data_y=y_data,
         deriv=int(deriv),
+        alpha=float(alpha),
     )
     # pilot bandwidth of the Stata standard errors (Stata's r(pwidth))
     result.pwidth = pwidth if se_method == "stata" else None

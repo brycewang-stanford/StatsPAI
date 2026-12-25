@@ -35,6 +35,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -227,7 +228,7 @@ def test_emulate_estimate_equals_diff_in_means_exactly(emulated, rct_df):
 
 def test_emulate_se_and_ci_follow_frozen_formula(emulated, rct_df):
     # SE^2 = sum(w a (y-m1)^2)/sum(w a)^2 + sum(w (1-a) (y-m0)^2)/sum(w (1-a))^2
-    # with w = 1; CI = est +/- 1.96 SE.
+    # with w = 1; CI = est +/- z SE, z the 97.5% normal quantile.
     elig = rct_df.query("age >= 40")
     a = elig["statin"].to_numpy(dtype=float)
     y = elig["mi"].to_numpy(dtype=float)
@@ -237,12 +238,9 @@ def test_emulate_se_and_ci_follow_frozen_formula(emulated, rct_df):
     v0 = ((y[a == 0] - m0) ** 2).sum() / (a == 0).sum() ** 2
     se_hand = float(np.sqrt(v1 + v0))
     assert emulated.se == pytest.approx(se_hand, rel=1e-12)
-    assert emulated.ci[0] == pytest.approx(
-        emulated.estimate - 1.96 * se_hand, rel=1e-12
-    )
-    assert emulated.ci[1] == pytest.approx(
-        emulated.estimate + 1.96 * se_hand, rel=1e-12
-    )
+    z = stats.norm.ppf(0.975)
+    assert emulated.ci[0] == pytest.approx(emulated.estimate - z * se_hand, rel=1e-12)
+    assert emulated.ci[1] == pytest.approx(emulated.estimate + z * se_hand, rel=1e-12)
 
 
 def test_emulate_recovers_known_itt_effect(emulated):

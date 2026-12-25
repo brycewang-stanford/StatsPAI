@@ -27,6 +27,7 @@ from typing import Any, ClassVar, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from ._results import DecompResultMixin
 
 # ════════════════════════════════════════════════════════════════════════
@@ -164,6 +165,12 @@ def kitagawa_decompose(
     ----------
     kitagawa1955components
     """
+    require_choice(
+        normalize,
+        ("symmetric", "a", "b"),
+        argument="normalize",
+        function="kitagawa_decompose",
+    )
     by_cols = [by] if isinstance(by, str) else list(by)
     use_cols = [rate, group] + by_cols + ([weights] if weights else [])
     df = data[use_cols].dropna().copy()

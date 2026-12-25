@@ -24,6 +24,7 @@ Hosmer, D.W. & Lemeshow, S. (2000).
 import functools
 import inspect
 import warnings
+from dataclasses import asdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -817,7 +818,8 @@ def _predict(
     elif pred_type == "response":
         return _as_float_array(cdf_func(xb))
     elif pred_type == "class":
-        return _as_float_array((cdf_func(xb) >= cutoff).astype(int))
+        label = _as_float_array((cdf_func(xb) >= cutoff).astype(int))
+        return np.where(np.isfinite(xb), label, np.nan)
     else:
         raise ValueError(f"Unknown predict type: {pred_type}")
 
@@ -940,7 +942,6 @@ def _fit_binary(
         else None
     )
     scan = _written_column_order(formula, design_info, X_mat.shape[1])
-    all_names = tuple(str(v) for v in var_names)
     pp_dropped: List[str] = []
     pp_rules: Tuple[Any, ...] = ()
     n_pp = 0
@@ -1259,6 +1260,8 @@ def _fit_binary(
         "auc": auc,
         "perfect_prediction": perfect_prediction,
         "perfect_prediction_omitted": list(pp_dropped),
+        # what sends a row out of the sample, for predict and margins
+        "perfect_prediction_rules": [asdict(rule) for rule in pp_rules],
         "omitted": collinear_omitted,
         "n_perfect_prediction_dropped": n_pp,
     }
@@ -1382,14 +1385,16 @@ def _fit_binary(
         _alpha=alpha,
         _levels=factor_levels,
         _fit_state=fit_state,
-        _rules=pp_rules,
         # Stata cloglog keeps no record of the rule and predicts these rows
         # with the coefficients that are left
         _certain_is_missing=link != "cloglog",
-        _all_names=all_names,
         _omitted={
-            "omitted": list(collinear_omitted),
-            "perfect_prediction_omitted": list(pp_dropped),
+            key: model_info[key]
+            for key in (
+                "omitted",
+                "perfect_prediction_omitted",
+                "perfect_prediction_rules",
+            )
         },
     )
     # The partial carries the fit (coefficients, covariance matrix) as bound
@@ -1449,9 +1454,7 @@ def _bound_result_predict(
     _alpha: float = 0.05,
     _levels: Optional[Dict[str, Any]] = None,
     _fit_state: Optional[Dict[str, Any]] = None,
-    _rules: Tuple[Any, ...] = (),
     _certain_is_missing: bool = True,
-    _all_names: Tuple[str, ...] = (),
     _omitted: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """``result.predict`` for binary-response fits (picklable via partial).
@@ -1532,12 +1535,9 @@ def _bound_result_predict(
                 recovery_hint="Pass a DataFrame with every variable of the "
                 "fitted formula.",
             ) from exc
-        if _rules:
-            certain = _perfectly_predicted_rows(
-                shim, X_new, _rules, _all_names, _certain_is_missing
-            )
-            if not _certain_is_missing:
-                certain = None
+        certain = _perfectly_predicted_rows(shim, X_new, _certain_is_missing)
+        if not _certain_is_missing:
+            certain = None
     else:
         X_pred = X_mat if X_new is None else _as_float_array(X_new)
     if X_pred.ndim != 2 or X_pred.shape[1] != np.asarray(beta).shape[0]:
@@ -1582,34 +1582,19 @@ def _bound_result_predict(
 
 
 def _perfectly_predicted_rows(
-    shim: Any,
-    frame: pd.DataFrame,
-    rules: Tuple[Any, ...],
-    names: Tuple[str, ...],
-    missing: bool,
+    shim: Any, frame: pd.DataFrame, missing: bool
 ) -> Optional[np.ndarray]:
-    """Rows whose outcome was certain by one of the perfect-prediction
-    ``rules`` of the fit; ``names`` are the columns of its whole design and
-    ``missing`` says whether the caller leaves them without a prediction.
-
-    ``None`` when there is none, or when ``frame`` does not hold the omitted
-    regressors (then nothing is known about them).
+    """Rows whose outcome was certain by the perfect-prediction rules of the
+    fit, with a warning; ``missing`` says whether the caller leaves them
+    without a prediction. ``None`` when there is none.
     """
-    from types import SimpleNamespace
+    from ..postestimation._design import rows_without_prediction
 
-    from ..postestimation._design import design_for
-
-    full = SimpleNamespace(**vars(shim))
-    full.params = pd.Series(0.0, index=list(names))
-    try:
-        X = np.asarray(design_for(full, frame).build(frame), dtype=float)
-    except MethodIncompatibility:
+    reasons: List[str] = []
+    rows = rows_without_prediction(shim, frame, reasons)
+    if rows is None:
         return None
-    hits = [rule.certain(X, names) for rule in rules]
-    rows: np.ndarray = np.logical_or.reduce(hits)
-    if not rows.any():
-        return None
-    what = ", ".join(f"{r.label} != {r.keep:g}" for r, h in zip(rules, hits) if h.any())
+    what = ", ".join(reasons)
     warnings.warn(
         f"predict(): {int(rows.sum())} row(s) have {what}, which predicted the "
         "outcome perfectly and left the fit; "

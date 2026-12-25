@@ -255,12 +255,18 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
     "bal_tab": [
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "Leave treat_type out, or code the treatment as a " "number.",
+            "symptom": "bal_tab: treat_type='continuous' needs a numeric "
+            "treatment; <treat> holds <t.dtype> values.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "Check the weights (a matched sample needs at least "
             "one matched unit in every group; missing weights "
             "should be 0 for unmatched rows, not for all rows).",
             "symptom": "bal_tab: the weights of treatment group(s) <empty> "
             "sum to zero, so the group has no weighted mean.",
-        }
+        },
     ],
     "balance_table": [
         {

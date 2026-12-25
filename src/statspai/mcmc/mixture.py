@@ -67,7 +67,7 @@ def _log_marginal_py(
     return val
 
 
-def _sweep_py(
+def _reallocate(
     z: np.ndarray,
     X: np.ndarray,
     y: np.ndarray,
@@ -86,7 +86,6 @@ def _sweep_py(
     dp: bool,
     lml_empty: float,
     u: np.ndarray,
-    lm: Any,
 ) -> None:
     """Reallocate every observation once, in place.
 
@@ -112,7 +111,7 @@ def _sweep_py(
             syy[c] = 0.0
             lml[c] = lml_empty
         else:
-            lml[c] = lm(
+            lml[c] = _log_marginal_py(
                 cnt[c],
                 sxx[c],
                 sxy[c],
@@ -124,7 +123,7 @@ def _sweep_py(
                 a0,
                 d0,
             )
-        single = lm(
+        single = _log_marginal_py(
             1.0,
             xx,
             xi * y[i],
@@ -140,7 +139,7 @@ def _sweep_py(
         top = -np.inf
         for k in range(cap):
             if cnt[k] > 0.5:
-                cand[k] = lm(
+                cand[k] = _log_marginal_py(
                     cnt[k] + 1.0,
                     sxx[k] + xx,
                     sxy[k] + xi * y[i],
@@ -184,11 +183,10 @@ def _sweep_py(
 
 def _kernels() -> Tuple[Any, Any]:
     if "sweep" not in _KERNEL:
-        from numba import njit  # type: ignore[import-untyped]
+        from ..core._linked_njit import linked_njit
 
-        lm = njit(cache=True)(_log_marginal_py)
-        _KERNEL["lm"] = lm
-        _KERNEL["sweep"] = njit(cache=True)(_sweep_py)
+        k = linked_njit(_log_marginal_py, _reallocate)
+        _KERNEL.update(lm=k["_log_marginal_py"], sweep=k["_reallocate"])
     return _KERNEL["sweep"], _KERNEL["lm"]
 
 
@@ -532,7 +530,6 @@ def bayes_mixture(
                 dp,
                 lml_empty,
                 rng.random(n),
-                lm,
             )
             occ = int((cnt > 0.5).sum())
             if dp and occ >= cap - 1:

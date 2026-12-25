@@ -29,6 +29,7 @@ from scipy import special as sp_special
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
@@ -1580,6 +1581,12 @@ def rdsensitivity(
     >>> bool(sens["significant"].all())
     True
     """
+    require_choice(
+        str(vce).lower(),
+        ("hc3", "hc2", "hc1"),
+        argument="vce",
+        function="rdsensitivity",
+    )
     # Cleaned once here rather than inside each per-window rdrandinf call:
     # the default window grid is derived from the running variable's own
     # spacing, so it has to be built on the sample that will actually be

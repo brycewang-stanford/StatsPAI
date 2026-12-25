@@ -3202,7 +3202,7 @@
     "name": "bagged_forecast"
   },
   {
-    "description": "Covariate balance before and after weighting for binary, multi-category and continuous treatments (R cobalt bal.tab): standardized mean differences on unweighted standard deviations (pooled over all groups for the ATE, the focal group's for the ATT), raw differences for binary covariates, variance ratios and KS statistics; pairwise comparisons with the largest absolute statistic as the summary for multi-category treatments; treatment-covariate Pearson and Spearman correlations for continuous treatments; effective sample sizes. Equals cobalt 4.6.2 to 1e-9. Validation: certified parity evidence. Assumptions: Balance on the reported moments is necessary, not sufficient, for removing confounding by these covariates. Failure modes: bal_tab: the weights of treatment group(s) <empty> sum to zero, so the group has no weighted mean -> Check the weights (a matched sample needs at least one matched unit in every group; missing weights should be 0 for unmatched rows, not for all rows). Alternatives: sp.balance_diagnostics, sp.weightit, sp.energy_distance, sp.ess.",
+    "description": "Covariate balance before and after weighting for binary, multi-category and continuous treatments (R cobalt bal.tab): standardized mean differences on unweighted standard deviations (pooled over all groups for the ATE, the focal group's for the ATT), raw differences for binary covariates, variance ratios and KS statistics; pairwise comparisons with the largest absolute statistic as the summary for multi-category treatments; treatment-covariate Pearson and Spearman correlations for continuous treatments; effective sample sizes. Equals cobalt 4.6.2 to 1e-9. Validation: certified parity evidence. Assumptions: Balance on the reported moments is necessary, not sufficient, for removing confounding by these covariates. Failure modes: bal_tab: treat_type='continuous' needs a numeric treatment; <treat> holds <t.dtype> values -> Leave treat_type out, or code the treatment as a number; bal_tab: the weights of treatment group(s) <empty> sum to zero, so the group has no weighted mean -> Check the weights (a matched sample needs at least one matched unit in every group; missing weights should be 0 for unmatched rows, not for all rows). Alternatives: sp.balance_diagnostics, sp.weightit, sp.energ...",
     "input_schema": {
       "properties": {
         "binary": {
@@ -3257,7 +3257,8 @@
             "pooled",
             "treated",
             "control",
-            "all"
+            "all",
+            "weighted"
           ],
           "type": "string"
         },
@@ -9531,7 +9532,7 @@
           "x-statspai-role": "column"
         },
         "treat": {
-          "description": "First-treatment-period column (0 = never-treated).",
+          "description": "First-treatment-period column (0, missing or infinite = never treated).",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -14899,7 +14900,7 @@
           "x-statspai-role": "column"
         },
         "id": {
-          "description": "Unit, subject, or panel identifier column.",
+          "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -14909,7 +14910,7 @@
           "type": "number"
         },
         "time": {
-          "description": "Time period column.",
+          "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -14927,7 +14928,7 @@
           ]
         },
         "y": {
-          "description": "Outcome variable column name or outcome array.",
+          "description": "``treat`` is the first treated period; 0, a missing or an infinite value means never treated.",
           "type": "string",
           "x-statspai-role": "column"
         }
@@ -19020,6 +19021,11 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "cuts_interact": {
+          "description": "Give every treatment level its own cutpoints. ``None``, the default, does what ``interact`` says, so that ``interact=False`` is Stata's ``nointeract nocutsinteract``. Stata treats the two separately: ``nointeract`` alone is ``interact=False, cuts_interact=True`` and ``nocutsinteract`` alone is ``cuts_interact=False``.",
+          "type": "boolean",
+          "x-statspai-source": "signature"
+        },
         "endogenous": {
           "description": "One equation per endogenous covariate, 'w ~ x1 + z' (a list for several); w enters the outcome equation by itself",
           "type": "string"
@@ -21912,7 +21918,7 @@
         },
         "seed": {
           "default": 0,
-          "description": "Random seed for reproducible stochastic steps.",
+          "description": "Not used: the average is over given predictions, with no draws.",
           "type": "integer"
         },
         "test_data": {
@@ -23244,7 +23250,7 @@
         },
         "tol": {
           "default": 1e-09,
-          "description": "Convergence tolerance on the relative change of the deviance.",
+          "description": "Convergence tolerance on the relative change of the deviance. The iterations also go on until the linear predictor has settled to eight digits.",
           "type": "number"
         },
         "vce": {
@@ -24012,7 +24018,7 @@
         },
         "alpha": {
           "default": 0.05,
-          "description": "Significance level.",
+          "description": "``conf_int()`` of the result has level ``1 - alpha``.",
           "type": "number"
         },
         "base_x": {
@@ -25729,7 +25735,7 @@
         },
         "color": {
           "default": "#2C3E50",
-          "description": "Default color for dot plot.",
+          "description": "One color for every dot of the dot plot. Left at its default, the dots take ``sig_color`` or ``insig_color``.",
           "type": "string"
         },
         "figsize": {
@@ -33867,7 +33873,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "With ``inference=\"bootstrap\"`` the table ``se`` also holds the ``1 - alpha`` percentile limits of the gap and the composition part.",
           "type": "number"
         },
         "group": {
@@ -41607,7 +41613,7 @@
         },
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for the identified set.",
+          "description": "Accepted for API symmetry: the identified set is computed from the point estimates and has no sampling interval.",
           "type": "number"
         },
         "beta_long": {
@@ -43175,7 +43181,7 @@
           "type": "array"
         },
         "id": {
-          "description": "Unit identifier (for panel data).",
+          "description": "Not used: the plot shows group means by period.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -47969,7 +47975,7 @@
         },
         "covariates": {
           "default": "none",
-          "description": "Fixed-effects forests only: time-varying covariates for the untreated model behind the imputation scores. Returns dict with keys ``estimate``, ``se``, ``ci_low``, ``ci_high``, ``target``, ``toc_curve`` (``(q_grid, 2)``), ``n``, ``method``, ``priority_source``, ``n_clusters``. References [@yadlowsky2025evaluating] Examples >>> import numpy as np >>> import pandas as pd >>> import statspai as sp >>> rng = np.random.default_rng(42) >>> n = 400 >>> X = rng.normal(size=(n, 3)) >>> T = rng.binomial(1, 0.5, size=n) >>> tau = 1.0 + X[:, 0] # heterogeneous effect >>> Y = X[:, 1] + tau * T + rng.normal(scale=0.5, size=n) >>> df = pd.DataFrame({ ... \"y\": Y, \"d\": T, ... \"x0\": X[:, 0], \"x1\": X[:, 1], \"x2\": X[:, 2], ... }) >>> cf = sp.causal_forest( ... data=df, formula=\"y ~ d | x0 + x1 + x2\", ... n_estimators=50, random_state=0, ... ) >>> res = sp.rate(cf, target=\"AUTOC\") >>> sorted(res.keys()) ['ci_high', 'ci_low', 'estimate', 'method', 'n', 'n_clusters', \\ >>> res[\"toc_curve\"].shape (100, 2)",
+          "description": "Fixed-effects forests only: time-varying covariates for the untreated model behind the imputation scores.",
           "enum": [
             "none",
             "auto"
@@ -50238,7 +50244,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "The interval of the result has level ``1 - alpha``.",
           "type": "number"
         },
         "bandwidth": {
@@ -51260,7 +51266,7 @@
         },
         "pooling": {
           "default": "ivw",
-          "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'.",
+          "description": "Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For ``cutoffs=`` only.",
           "enum": [
             "ivw",
             "equal"
@@ -54744,7 +54750,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Nominal significance level (used only for display).",
+          "description": "Not used: the function returns adjusted p-values, to compare with any level.",
           "type": "number"
         },
         "cluster": {

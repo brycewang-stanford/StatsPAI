@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from ..core._call_record import records_call
 from ._count_fit import build_sample, count_vcov, fit_count
 from ._count_observe import INFLATE_LINKS, Observation
@@ -451,6 +452,18 @@ default 'rescaled'
     [@cameron2013regression; @hardin2014regression; @harris2012modeling;
     @harris2014modeling; @cummings2015modeling]
     """
+    require_choice(
+        inflate_link,
+        ("logit", "probit", "cloglog", "loglog"),
+        argument="inflate_link",
+        function="count_reg",
+    )
+    require_choice(
+        heap_method,
+        ("rescaled", "interval", "interval_uniform"),
+        argument="heap_method",
+        function="count_reg",
+    )
     return _fit(
         "count_reg",
         formula,
@@ -623,6 +636,12 @@ def gpoisson(
     ----------
     [@harris2012modeling]
     """
+    require_choice(
+        inflate_link,
+        ("logit", "probit", "cloglog", "loglog"),
+        argument="inflate_link",
+        function="gpoisson",
+    )
     return _fit(
         "gpoisson",
         formula,

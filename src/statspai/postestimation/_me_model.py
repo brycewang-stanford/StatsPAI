@@ -13,6 +13,7 @@ drawn coefficients without it.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
@@ -29,7 +30,13 @@ from ._contrast_specs import (
     sample_unavailable,
 )
 from ._covariance import AttrArray, inference_df, require_covariance
-from ._design import design_for, known_factor_levels, reject_unseen_levels
+from ._design import (
+    design_for,
+    known_factor_levels,
+    reject_perfect_rows,
+    reject_unseen_levels,
+    rows_without_prediction,
+)
 from ._glmm_scale import GLMM_PREDICTION, glmm_sample, is_glmm
 from .margins import (
     _estimation_sample,
@@ -140,6 +147,17 @@ class _Model:
             self.design = design_for(result, frame)
             needed = [v for v in self.design.variables if v in frame.columns]
             frame = frame.loc[frame[needed].notna().all(axis=1)] if needed else frame
+            gone = rows_without_prediction(result, frame)
+            if gone is not None:
+                warnings.warn(
+                    f"{fn}: {int(gone.sum())} row(s) of newdata are in a category "
+                    "that predicts the outcome perfectly. The fit left the "
+                    "category out and has no prediction for it; the rows are "
+                    "left out.",
+                    UserWarning,
+                    stacklevel=4,
+                )
+                frame = frame.loc[~gone]
         if len(frame) == 0:
             raise MethodIncompatibility(f"{fn}: no complete rows to evaluate.")
         self.frame = frame.reset_index(drop=True)
@@ -252,6 +270,7 @@ class _Model:
     # -- predictions on the response or link scale -----------------------
     def predictor(self, frame: pd.DataFrame, type: str, outcome: Any = None) -> Step:
         """Unit predictions as a function of the coefficients."""
+        reject_perfect_rows(self.result, frame, self.fn)
         X = self.design.build(frame)
         offset = _offset(self.result, frame)
         link = self.link

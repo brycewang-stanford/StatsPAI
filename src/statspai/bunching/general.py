@@ -27,6 +27,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
+from ..core._critical import level_label
 
 
 @dataclass
@@ -61,6 +62,8 @@ class GeneralBunchingResult(ResultProtocolMixin):
     ci: tuple
     polynomial_order: int
     n_obs: int
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         return (
@@ -71,7 +74,7 @@ class GeneralBunchingResult(ResultProtocolMixin):
             f"  Order 2      : {self.naive_elasticity:+.4f}\n"
             f"  Order {self.polynomial_order:<7}: "
             f"{self.bias_corrected_elasticity:+.4f} (SE {self.se:.4f})\n"
-            f"  95% CI       : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
+            f"  {level_label(self.alpha)} CI       : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
         )
 
 
@@ -189,6 +192,7 @@ def general_bunching(
         ci=ci,
         polynomial_order=polynomial_order,
         n_obs=n,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

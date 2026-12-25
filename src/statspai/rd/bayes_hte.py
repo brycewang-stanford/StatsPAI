@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import level_label
 from ._core import _kernel_fn
 
 
@@ -56,6 +57,8 @@ class BayesRDHTEResult(ResultProtocolMixin):
     cate_sd: np.ndarray
     bandwidth: float
     n_obs: int
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         lo, hi = self.posterior_ci
@@ -65,7 +68,7 @@ class BayesRDHTEResult(ResultProtocolMixin):
             f"  N         : {self.n_obs}\n"
             f"  h         : {self.bandwidth:.4f}\n"
             f"  Mean ATT  : {self.posterior_mean:+.4f} (SD {self.posterior_sd:.4f})\n"
-            f"  95% HDI   : [{lo:+.4f}, {hi:+.4f}]\n"
+            f"  {level_label(self.alpha)} HDI   : [{lo:+.4f}, {hi:+.4f}]\n"
             f"  CATE range: [{self.cate.min():+.4f}, {self.cate.max():+.4f}]\n"
         )
 
@@ -222,4 +225,5 @@ def rd_bayes_hte(
         cate_sd=cate_sd,
         bandwidth=float(bandwidth),
         n_obs=n,
+        alpha=float(alpha),
     )

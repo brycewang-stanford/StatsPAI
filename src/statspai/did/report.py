@@ -32,6 +32,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._export_path import checks_export_path
+from ..core._critical import level_label
 from ..core.results import CausalResult
 from . import _cs_conventions as _conv
 from .aggte import aggte
@@ -755,7 +756,9 @@ class CSReport:
             lines.append(
                 "COVARIATE STRATEGY (paper Table 7: RA / IPW / DR side by side)"
             )
-            lines.append(f"  {'strategy':<26}{'ATT':>12}{'SE':>12}{'95% CI':>24}")
+            lines.append(
+                f"  {'strategy':<26}{'ATT':>12}{'SE':>12}{level_label(self.meta.get('alpha')) + ' CI':>24}"
+            )
             for _, r in cmp_df.iterrows():
                 ci = f"[{r['ci_lower']:.4f}, {r['ci_upper']:.4f}]"
                 lines.append(

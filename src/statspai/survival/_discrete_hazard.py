@@ -143,7 +143,8 @@ def discrete_hazard(
         without an event are left out, as their hazard is estimated at
         zero). ``None`` leaves it to the covariates.
     constant : bool, default True
-        Include an intercept.
+        Include an intercept. Without one, ``baseline='dummies'`` has an
+        indicator for every period instead of all but the first.
     vce : str, default 'nonrobust'
         ``'nonrobust'`` (observed information), ``'robust'`` or ``'cluster
         g'``, over subjects. ``robust=`` is an alias.
@@ -334,6 +335,7 @@ def discrete_hazard(
     # ---- baseline ------------------------------------------------------------
     base_names: List[str] = []
     periods: List[float] = []
+    shown: List[float] = []
     if baseline == "log":
         if np.any(period <= 0):
             raise MethodIncompatibility(
@@ -349,12 +351,12 @@ def discrete_hazard(
             period, d = period[informative], d[informative]
             starts = np.flatnonzero(np.append(True, code[1:] != code[:-1]))
             last = np.append(starts[1:], len(df)) - 1
-        base_names = [f"{time}={p:g}" for p in periods[1:]]
+        # with an intercept the first period is the reference; without one every
+        # period has its own indicator, or its hazard would be fixed at 1 - 1/e
+        shown = periods[1:] if constant else periods
+        base_names = [f"{time}={p:g}" for p in shown]
         df = df.assign(
-            **{
-                col: (period == p).astype(float)
-                for col, p in zip(base_names, periods[1:])
-            }
+            **{col: (period == p).astype(float) for col, p in zip(base_names, shown)}
         )
     x = x + base_names
     full = pc.design(df, x)
@@ -591,9 +593,7 @@ def discrete_hazard(
         "levels": pc.factor_levels(x, df),
         "constant": constant and pc.INTERCEPT in labels,
         "baseline": baseline,
-        "baseline_names": {
-            c: v for c, v in zip(base_names, periods[1:] or [0.0]) if c in x
-        },
+        "baseline_names": {c: v for c, v in zip(base_names, shown or [0.0]) if c in x},
         "periods": periods,
         "id_name": id,
         "time_name": time,

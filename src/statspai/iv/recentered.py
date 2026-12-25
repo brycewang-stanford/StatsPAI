@@ -58,7 +58,7 @@ from typing import (
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, require_choice
 from ..core._call_record import records_call
 from ..core.results import CausalResult
 from ..exceptions import (
@@ -428,6 +428,18 @@ def recentered_iv(
     ----------
     [@borusyak2023nonrandom], [@borusyak2020nonrandom], [@conley1999estimation]
     """
+    require_choice(
+        conley_kernel,
+        ("uniform", "bartlett"),
+        argument="conley_kernel",
+        function="recentered_iv",
+    )
+    require_choice(
+        conley_distance,
+        ("haversine", "planar"),
+        argument="conley_distance",
+        function="recentered_iv",
+    )
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility(
             "data must be a pandas DataFrame",

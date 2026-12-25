@@ -318,3 +318,14 @@ def cer_rate(n: float, p: int) -> float:
     ``n^(1/(2p+4) - 1/(p+4))`` (two-dimensional rates; black box).
     """
     return float(float(n) ** (1.0 / (2 * p + 4) - 1.0 / (p + 4)))
+
+
+def cap_at_support(H: np.ndarray, caps: Any, two: bool) -> np.ndarray:
+    """No bandwidth wider than the data: at most the distance from the point
+    to the farthest observation of the side, the nearer of the two sides for a
+    common bandwidth (black box: ``scaleregul = 0`` with a near-linear
+    outcome; before the CER rate)."""
+    top = np.asarray(caps, dtype=float)
+    if not two:
+        top = np.repeat(top.min(axis=1)[:, None], 2, axis=1)
+    return np.asarray(np.minimum(H, top))

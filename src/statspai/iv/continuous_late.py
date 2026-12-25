@@ -17,6 +17,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
+from ..core._critical import level_label
 
 
 @dataclass
@@ -51,6 +52,8 @@ class ContinuousLATEResult(ResultProtocolMixin):
     ci: tuple
     complier_share: float
     n_obs: int
+    #: the intervals have level ``1 - alpha``
+    alpha: float = 0.05
 
     def summary(self) -> str:
         header = "Continuous-Instrument LATE (Maximal Complier Class)"
@@ -61,7 +64,7 @@ class ContinuousLATEResult(ResultProtocolMixin):
             f"  N            : {self.n_obs}\n"
             f"  Complier sh. : {self.complier_share:.3f}\n"
             f"  LATE         : {self.estimate:+.4f} (SE {self.se:.4f})\n"
-            f"  95% CI       : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
+            f"  {level_label(self.alpha)} CI       : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
         )
 
 
@@ -171,6 +174,7 @@ def continuous_iv_late(
         ci=ci,
         complier_share=complier,
         n_obs=n,
+        alpha=float(alpha),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

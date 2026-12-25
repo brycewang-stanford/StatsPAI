@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from .ps_diagnostics import _ks_stat
@@ -273,8 +274,8 @@ def bal_tab(
         sample only. Rows with a missing weight are left out.
     estimand : {'ATE', 'ATT', 'ATC', 'ATO', 'ATM'}, optional
         Sets the default standardization: ATT uses the focal group's
-        standard deviation, ATC the control group's, the others the
-        pooled one. Default 'ATE'.
+        standard deviation, ATC the control group's, ATO and ATM that of
+        the whole weighted sample, the ATE the pooled one. Default 'ATE'.
     focal : optional
         Focal (treated) level for ``estimand='ATT'``; binary 0/1
         treatments default to 1.
@@ -295,8 +296,10 @@ def bal_tab(
         group variance.
     continuous : {'std', 'raw'}, default 'std'
         Standardize differences of continuous covariates or not.
-    s_d_denom : {'pooled', 'treated', 'control', 'all'}, optional
-        Override the standardization. ``'treated'`` is the focal group.
+    s_d_denom : {'pooled', 'treated', 'control', 'all', 'weighted'}, optional
+        Override the standardization. ``'treated'`` is the focal group,
+        ``'all'`` the whole unweighted sample, ``'weighted'`` the whole
+        sample with the weights.
     threshold : float, default 0.1
         Balance threshold for the absolute adjusted difference (or
         correlation); terms above it get ``balanced=False``.
@@ -311,13 +314,14 @@ def bal_tab(
     ``cobalt`` 4.6.2 and are checked against it on shared fixtures
     (``tests/reference_parity/test_weightit_cobalt_parity.py``). Unlike
     :func:`sp.balance_diagnostics` (binary treatments, weighted standard
-    deviations by default), the denominators here are always the
-    unweighted ones.
+    deviations by default), the denominators here are the unweighted ones,
+    except for overlap and matching weights.
 
     Denominator of the standardized differences. It is recorded in the
     result (``s_d_denom``: ``'pooled'`` for the ATE, ``'treated'`` for the
-    ATT, ``'control'`` for the ATC, unless overridden) and always computed
-    in the unweighted sample. ``sp.match`` reports its own balance tables
+    ATT, ``'control'`` for the ATC, ``'weighted'`` for the ATO and the ATM,
+    as in ``cobalt``, unless overridden) and it is the same number before
+    and after weighting. ``sp.match`` reports its own balance tables
     with the pooled standard deviation of the raw sample for every
     estimand (``s_d_denom='pooled'`` here reproduces them), and
     ``sp.love_plot`` uses the pooled standard deviation of the *weighted*
@@ -343,6 +347,13 @@ def bal_tab(
     ----------
     [@greifer2026weightit]
     """
+    if estimand is not None:
+        require_choice(
+            str(estimand).upper(),
+            ("ATE", "ATT", "ATC", "ATO", "ATM"),
+            argument="estimand",
+            function="bal_tab",
+        )
     if binary not in ("raw", "std", "std_sample") or continuous not in (
         "raw",
         "std",
@@ -358,10 +369,11 @@ def bal_tab(
         "treated",
         "control",
         "all",
+        "weighted",
     ):
         raise MethodIncompatibility(
-            f"bal_tab: s_d_denom must be 'pooled', 'treated', 'control' or "
-            f"'all'; got {s_d_denom!r}."
+            f"bal_tab: s_d_denom must be 'pooled', 'treated', 'control', "
+            f"'all' or 'weighted'; got {s_d_denom!r}."
         )
     covariates = list(covariates)
     missing = [c for c in [treat] + covariates if c not in data.columns]
@@ -389,7 +401,19 @@ def bal_tab(
         from .weightit import _infer_treat_type
 
         treat_type = _infer_treat_type(t, treat)
+    if treat_type not in ("binary", "multinomial", "continuous"):
+        raise MethodIncompatibility(
+            "bal_tab: treat_type must be 'binary', 'multinomial' or "
+            f"'continuous'; got {treat_type!r}."
+        )
     if treat_type == "continuous":
+        if not pd.api.types.is_numeric_dtype(t):
+            raise MethodIncompatibility(
+                f"bal_tab: treat_type='continuous' needs a numeric treatment; "
+                f"{treat!r} holds {t.dtype} values.",
+                recovery_hint="Leave treat_type out, or code the treatment as "
+                "a number.",
+            )
         return _continuous(t.to_numpy(dtype=float), X, names, is_bin, w, threshold)
 
     from .weightit import _levels_of
@@ -406,7 +430,12 @@ def bal_tab(
             recovery_hint=f"Use one of {levels}.",
         )
     if s_d_denom is None:
-        s_d_denom = {"ATT": "treated", "ATC": "control"}.get(estimand, "pooled")
+        by_estimand = {"ATT": "treated", "ATC": "control"}
+        if w is not None:  # the overlap population exists only through w
+            by_estimand.update(ATO="weighted", ATM="weighted")
+        s_d_denom = by_estimand.get(estimand, "pooled")
+    if s_d_denom == "weighted" and w is None:
+        raise MethodIncompatibility("bal_tab: s_d_denom='weighted' needs weights=.")
     if s_d_denom == "treated" and focal is None:
         if len(levels) == 2:
             focal = levels[1]
@@ -420,7 +449,7 @@ def bal_tab(
             "bal_tab: s_d_denom='control' is defined for binary treatments."
         )
 
-    # unweighted standard deviation per term
+    # standard deviation per term, unweighted except for 'weighted'
     sds = np.empty(X.shape[1])
     for j in range(X.shape[1]):
         x = X[:, j]
@@ -431,6 +460,13 @@ def bal_tab(
             )
         elif s_d_denom == "all":
             sds[j] = _sd(x, pop)
+        elif s_d_denom == "weighted":
+            assert w is not None
+            mean = float(np.average(x, weights=w))
+            ss = float(np.average((x - mean) ** 2, weights=w))
+            # reliability-weights version of the n - 1 divisor
+            free = 1.0 if pop else 1.0 - float(np.sum(w**2) / np.sum(w) ** 2)
+            sds[j] = np.sqrt(ss / free)
         elif s_d_denom == "treated":
             sds[j] = _sd(x[G == levels.index(focal)], pop)
         else:

@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import Z95
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -115,8 +116,8 @@ class NPIVResult(ResultProtocolMixin):
                 "D": self.d_grid,
                 "h": self.h_values,
                 "se": self.h_se,
-                "ci_lower": self.h_values - 1.96 * self.h_se,
-                "ci_upper": self.h_values + 1.96 * self.h_se,
+                "ci_lower": self.h_values - Z95 * self.h_se,
+                "ci_upper": self.h_values + Z95 * self.h_se,
             }
         )
 

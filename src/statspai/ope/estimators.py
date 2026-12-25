@@ -30,6 +30,7 @@ from typing import Any, Callable, TypeVar
 import numpy as np
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._critical import Z95, level_label
 from ..exceptions import MethodIncompatibility
 
 RewardModel = Callable[[np.ndarray, Any], Any]
@@ -105,6 +106,8 @@ class OPEResult(ResultProtocolMixin):
     se: float
     ci: tuple[float, float]
     diagnostics: dict[str, Any]
+    #: ``ci`` has level ``1 - alpha``
+    alpha: float = 0.05
 
     @property
     def estimator(self) -> str:
@@ -120,7 +123,7 @@ class OPEResult(ResultProtocolMixin):
         lo, hi = self.ci
         return (
             f"OPE({self.method}): V(pi_e) = {self.value:.4f} "
-            f"(SE {self.se:.4f}, 95% CI [{lo:.4f}, {hi:.4f}])"
+            f"(SE {self.se:.4f}, {level_label(self.alpha)} CI [{lo:.4f}, {hi:.4f}])"
         )
 
 
@@ -218,7 +221,7 @@ def direct_method(
         method="DM",
         value=val,
         se=se,
-        ci=(val - 1.96 * se, val + 1.96 * se),
+        ci=(val - Z95 * se, val + Z95 * se),
         diagnostics={"n": int(n)},
     )
     try:
@@ -305,7 +308,7 @@ def ips(
         method="IPS",
         value=val,
         se=se,
-        ci=(val - 1.96 * se, val + 1.96 * se),
+        ci=(val - Z95 * se, val + Z95 * se),
         diagnostics={
             "ess_rho": float(rho.sum() ** 2 / (rho**2).sum()),
             "max_rho": float(rho.max()),
@@ -363,7 +366,7 @@ def snips(
         method="SNIPS",
         value=val,
         se=se,
-        ci=(val - 1.96 * se, val + 1.96 * se),
+        ci=(val - Z95 * se, val + Z95 * se),
         diagnostics={"ess_rho": float(rho.sum() ** 2 / (rho**2).sum())},
     )
 
@@ -437,7 +440,7 @@ def doubly_robust(
         method="DR",
         value=val,
         se=se,
-        ci=(val - 1.96 * se, val + 1.96 * se),
+        ci=(val - Z95 * se, val + Z95 * se),
         diagnostics={
             "max_rho": float(rho.max()),
             "ess_rho": float(rho.sum() ** 2 / (rho**2).sum()),
@@ -509,7 +512,7 @@ def switch_dr(
         method="Switch-DR",
         value=val,
         se=se,
-        ci=(val - 1.96 * se, val + 1.96 * se),
+        ci=(val - Z95 * se, val + Z95 * se),
         diagnostics={"tau": float(tau), "switched_frac": float((~mask).mean())},
     )
 

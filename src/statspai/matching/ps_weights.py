@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_choice
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ..exceptions import warn as _sp_warn
@@ -187,6 +188,12 @@ def ps_weights(
     ----------
     [@li2018balancing], [@li2013weighting], [@robins2000marginal]
     """
+    require_choice(
+        truncate_scale,
+        ("ps", "quantile"),
+        argument="truncate_scale",
+        function="ps_weights",
+    )
     if isinstance(ps, pd.Series) and isinstance(treat, pd.Series):
         treat = _aligned(treat, ps.index, "treat", "ps_weights")
     index = None
