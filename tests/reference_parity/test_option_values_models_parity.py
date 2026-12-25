@@ -393,6 +393,31 @@ def test_ppmlhdfe_separation_words():
     )
 
 
+@pytest.mark.parametrize("weights_as", ["analytic", "sampling"])
+@pytest.mark.parametrize("vce", ["ols", "robust"])
+def test_nls_weight_words_on_a_linear_function(weights_as, vce):
+    """A linear mean is weighted least squares, which ``sp.regress`` runs
+    (checked against Stata ``regress [aw=]`` and ``[pw=]``)."""
+    fit = sp.nls("yc ~ {a} + {b=1}*x1", D, weights="pw", weights_as=weights_as, vce=vce)
+    ols = "robust" if weights_as == "sampling" else "nonrobust"
+    ref = sp.regress(
+        "yc ~ x1",
+        D,
+        weights="pw",
+        weights_as=weights_as,
+        vce="robust" if vce == "robust" else ols,
+    )
+    _check(fit.params, fit.std_errors, ref.params, ref.std_errors)
+
+
+@pytest.mark.parametrize("vcov", ["iid", "hetero", {"CRV1": "g"}])
+def test_feols_lean_drops_no_number(vcov):
+    lean, full = (
+        sp.feols("yc ~ x1 + x2 | h", D, vcov=vcov, lean=v) for v in (True, False)
+    )
+    _check(lean.params, lean.std_errors, full.params, full.std_errors, 1e-14)
+
+
 # ------------------------------------------------- reference distribution
 SELECT = {"select": "sel", "z": ["x1", "x2", "z"], "method": "mle"}
 LIMITED = {
