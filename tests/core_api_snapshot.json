@@ -95,6 +95,16 @@
      "default": "None",
      "name": "outcome_learner",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "ps_covariates",
+     "positional": false
     }
    ]
   },
@@ -270,6 +280,21 @@
      "default": "None",
      "name": "parity",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "'constant'",
+     "name": "weights_period",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "method",
+     "positional": false
     }
    ]
   },
@@ -571,6 +596,11 @@
      "default": "None",
      "name": "crit_dist",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
     }
    ]
   },
@@ -643,6 +673,11 @@
     {
      "default": "None",
      "name": "design",
+     "positional": false
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
      "positional": false
     }
    ]
@@ -851,6 +886,11 @@
      "default": "None",
      "name": "crit_dist",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
     }
    ]
   },
@@ -890,7 +930,7 @@
      "positional": false
     },
     {
-     "default": "1e-06",
+     "default": "1e-10",
      "name": "collin_tol",
      "positional": false
     },
@@ -942,6 +982,16 @@
     {
      "default": "None",
      "name": "weights_as",
+     "positional": false
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "False",
+     "name": "coef_only",
      "positional": false
     }
    ]
@@ -1035,11 +1085,51 @@
      "default": "None",
      "name": "weights_as",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "lags",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "nb_alpha",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "hac_kernel",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "tweedie_power",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "constraints",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "crit_dist",
+     "positional": false
     }
    ]
   },
   "honest_did": {
-   "aliases": {},
+   "aliases": {
+    "M": "m_grid",
+    "Mbar": "m_grid",
+    "Mvec": "m_grid",
+    "m_bar": "m_grid"
+   },
    "params": [
     {
      "default": "<required>",
@@ -1131,6 +1221,7 @@
   "ipw": {
    "aliases": {
     "controls": "covariates",
+    "random_state": "seed",
     "vce": "cluster"
    },
    "params": [
@@ -1228,6 +1319,26 @@
      "default": "5",
      "name": "n_folds",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "truncate",
+     "positional": false
+    },
+    {
+     "default": "'pooled'",
+     "name": "truncate_by",
+     "positional": false
+    },
+    {
+     "default": "'order_statistic'",
+     "name": "truncate_quantile",
+     "positional": false
     }
    ]
   },
@@ -1293,6 +1404,21 @@
      "default": "None",
      "name": "conley_cutoff",
      "positional": false
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "True",
+     "name": "augmented_diagnostics",
+     "positional": false
+    },
+    {
+     "default": "True",
+     "name": "small",
+     "positional": false
     }
    ]
   },
@@ -1313,6 +1439,11 @@
      "default": "0.05",
      "name": "alpha",
      "positional": true
+    },
+    {
+     "default": "None",
+     "name": "crit_dist",
+     "positional": false
     }
    ]
   },
@@ -1400,6 +1531,11 @@
      "default": "None",
      "name": "design",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
     }
    ]
   },
@@ -1460,6 +1596,36 @@
      "default": "True",
      "name": "vcov",
      "positional": true
+    },
+    {
+     "default": "'dydx'",
+     "name": "slope",
+     "positional": true
+    },
+    {
+     "default": "None",
+     "name": "expression",
+     "positional": true
+    },
+    {
+     "default": "'delta'",
+     "name": "vce",
+     "positional": true
+    },
+    {
+     "default": "None",
+     "name": "alternative",
+     "positional": true
+    },
+    {
+     "default": "False",
+     "name": "tidy",
+     "positional": true
+    },
+    {
+     "default": "None",
+     "name": "crit_dist",
+     "positional": true
     }
    ]
   },
@@ -1491,6 +1657,11 @@
     {
      "default": "'nearest'",
      "name": "method",
+     "positional": false
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
      "positional": false
     }
    ]
@@ -1662,6 +1833,11 @@
      "default": "None",
      "name": "weights_as",
      "positional": true
+    },
+    {
+     "default": "'observed'",
+     "name": "information",
+     "positional": true
     }
    ]
   },
@@ -1693,6 +1869,11 @@
     {
      "default": "'fe'",
      "name": "method",
+     "positional": false
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
      "positional": false
     }
    ]
@@ -1771,6 +1952,11 @@
      "default": "None",
      "name": "weights_as",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
     }
    ]
   },
@@ -1853,6 +2039,16 @@
      "default": "None",
      "name": "design",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "'observed'",
+     "name": "information",
+     "positional": false
     }
    ]
   },
@@ -1908,6 +2104,11 @@
      "default": "None",
      "name": "weights",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
     }
    ]
   },
@@ -2101,6 +2302,21 @@
      "default": "None",
      "name": "y_label",
      "positional": true
+    },
+    {
+     "default": "'adjust'",
+     "name": "masspoints",
+     "positional": true
+    },
+    {
+     "default": "None",
+     "name": "support",
+     "positional": true
+    },
+    {
+     "default": "None",
+     "name": "parity",
+     "positional": true
     }
    ]
   },
@@ -2252,6 +2468,41 @@
      "default": "1.0",
      "name": "scalepar",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "3",
+     "name": "nnmatch",
+     "positional": false
+    },
+    {
+     "default": "1.0",
+     "name": "scaleregul",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "bwcheck",
+     "positional": false
+    },
+    {
+     "default": "True",
+     "name": "bwrestrict",
+     "positional": false
+    },
+    {
+     "default": "False",
+     "name": "stdvars",
+     "positional": false
+    },
+    {
+     "default": "'4.0.0'",
+     "name": "rdrobust_version",
+     "positional": false
     }
    ]
   },
@@ -2348,6 +2599,41 @@
     {
      "default": "None",
      "name": "design",
+     "positional": false
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "False",
+     "name": "coef_only",
+     "positional": false
+    },
+    {
+     "default": "'bartlett'",
+     "name": "hac_kernel",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "hac_bandwidth",
+     "positional": false
+    },
+    {
+     "default": "0",
+     "name": "hac_prewhite",
+     "positional": false
+    },
+    {
+     "default": "'min'",
+     "name": "cluster_df",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "convention",
      "positional": false
     }
    ]
@@ -2797,6 +3083,16 @@
      "default": "None",
      "name": "y",
      "positional": true
+    },
+    {
+     "default": "'drop'",
+     "name": "missing",
+     "positional": false
+    },
+    {
+     "default": "None",
+     "name": "bias_correct",
+     "positional": false
     }
    ]
   },
@@ -2811,6 +3107,16 @@
     {
      "default": "<required>",
      "name": "hypothesis",
+     "positional": true
+    },
+    {
+     "default": "'error'",
+     "name": "omitted",
+     "positional": true
+    },
+    {
+     "default": "None",
+     "name": "mtest",
      "positional": true
     }
    ]
@@ -2858,6 +3164,13 @@
    "function": "evalue",
    "migration": "In `sp.evalue`, `alpha` moves up one place, so a call that passed `alpha` positionally after `rare_outcome` must name it.",
    "param": "*"
+  },
+  {
+   "change": "default changed from 1e-06 to 1e-10",
+   "date": "2026-12-26",
+   "function": "feols",
+   "migration": "the tolerance is 1e-10 (it was 1e-6)",
+   "param": "collin_tol"
   }
  ]
 }

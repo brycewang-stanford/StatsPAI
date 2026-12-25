@@ -5,13 +5,13 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.63.0 → next release: ⚠️ complete separation in binary models (2026-12-26)
+## 1.63.0 → 1.64.0: ⚠️ complete separation in binary models (2026-12-26)
 
 | Call | What changes | For the old behaviour |
 | --- | --- | --- |
 | `sp.logit`, `sp.probit`, `sp.cloglog` when one regressor separates the zeros and the ones completely | `DataInsufficient` instead of a warning and `converged=False` | `perfect_prediction="keep"` |
 
-## 1.63.0 → next release: ⚠️ `collin_tol` of `sp.feols` and `sp.fepois` (2026-12-26)
+## 1.63.0 → 1.64.0: ⚠️ `collin_tol` of `sp.feols` and `sp.fepois` (2026-12-26)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.feols`, `sp.fepois` with the default, fitted by pyfixest | the tolerance is 1e-10 (it was 1e-6): a regressor in very small units stays in | `collin_tol=1e-6` |
 | `sp.feols`, `sp.fepois`, `sp.feglm` with a regressor that is absorbed, or an exact combination of others | always omitted, with a note; StatsPAI's engine fits the rest (`model_info["backend"]`). With large values it could stay in with meaningless coefficients | none |
 
-## 1.63.0 → next release: ⚠️ `sp.front_door` with a continuous mediator (2026-12-26)
+## 1.63.0 → 1.64.0: ⚠️ `sp.front_door` with a continuous mediator (2026-12-26)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `n_mc=` | not used; `DeprecationWarning` | leave it out |
 | `model_info["n_mc"]` | gone | none |
 
-## 1.63.0 → next release: ⚠️ standard errors and tests that follow Stata and R (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ standard errors and tests that follow Stata and R (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.mediate_ipw` with an interventional effect and `confounder_model="poisson"` | the effects | none |
 | `sp.unified_sensitivity(measure="SMD")` | the E-value | none |
 
-## 1.63.0 → next release: ⚠️ time series, robust covariance and nearest neighbours (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ time series, robust covariance and nearest neighbours (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.npshape(adjust="response")` | the fitted values | none |
 | `sp.periodogram(pad=)`, `sp.cross_spectrum(pad=)` | the padded length, when it is not a whole number | none |
 
-## 1.63.0 → next release: ⚠️ never-treated units with a missing cohort (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ never-treated units with a missing cohort (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.callaway_santanna` when `g` holds both missing values and 0 | an `AssumptionWarning`: a missing value may be a unit whose date is unknown | drop those units, or write 0 |
 | `sp.ddd_heterogeneous` and `sp.did_timevarying_covariates` with a missing or infinite cohort | these units count as never treated; with `control_group="notyettreated"` they were left out | drop them first |
 
-## 1.63.0 → next release: ⚠️ margins, `gam`, `glmnet`, `bal_tab`, `discrete_hazard` (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ margins, `gam`, `glmnet`, `bal_tab`, `discrete_hazard` (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.mr_mode` where two neighbouring points of the density grid are nearly level | the mode can move by one grid step | none |
 | `sp.bal_tab` with weights for the ATO or the ATM | the denominator of the standardized differences | `s_d_denom="pooled"` |
 
-## 1.63.0 → next release: ⚠️ interval levels (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ interval levels (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.rd2d`, `sp.rd2d_bw`, `sp.boundary_rd` with a selected bandwidth, where the plug-in or its bias pilot exceeds the distance to the farthest observation of a side | the bandwidth and what is estimated with it | none: pass `h=` to fix a bandwidth |
 | result text and HTML tables | "90% CI" and so on where the level is not 95%; the text was always "95% CI" | none |
 
-## 1.63.0 → next release: ⚠️ RIF decompositions follow `sp.rifreg` (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ RIF decompositions follow `sp.rifreg` (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.ffl_decompose`, and `sp.dfl_decompose(stat_convention="hmisc")`, with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning. The old numbers were wrong | none |
 | `sp.ffl_decompose(quantile_convention="rifreg")` or `"dineq"` with weights | the observation at the quantile is counted on the right side; terms can move by about 0.001 | none |
 
-## 1.63.0 → next release: ⚠️ two-way clustered IV and `sp.qdid` (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ two-way clustered IV and `sp.qdid` (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.qdid` with `method="qdid"` | effects, standard errors and limits: the unit-level counterfactual and type-1 quantiles of R `qte` 2.1.0. `ate` is unchanged. On continuous outcomes the change is small; with many equal values it can be large, and there is a warning | `quantile_type=None`, or `7` for `qte` 1.3.1 |
 | `sp.qdid(method="mdid")` | effects, standard errors and limits: type-1 quantiles | the same |
 
-## 1.63.0 → next release: ⚠️ perfect prediction follows Stata in full (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ perfect prediction follows Stata in full (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.snaft(covariates=)` with a stratum in which everybody, or nobody, is treated | the propensity score is near 1 or 0 there, as R `glm` gives; it ignored the stratum before | pass the old score as `propensity=` |
 | `sp.positive_correlation_test`, `sp.risk_class_selection`, `sp.private_info_bound` and `sp.efc_welfare` with a probit | they already refused a covariate cell with one outcome (`DataInsufficient`); they now also refuse when the outcome is constant outside the cell | merge or drop the cell, or use the linear model |
 
-## 1.63.0 → next release: ⚠️ near-collinear regressors and ARMA maxima (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ near-collinear regressors and ARMA maxima (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.arima` with `p >= 2` and `q >= 2`, `boundary="adopt"` | a higher maximum, often | none: the old one was not the maximum |
 | the same with the default `boundary="interior"` | a higher invertible maximum in some models; an `AssumptionWarning` and `model_info["boundary_maximum"]` in more of them | none |
 
-## 1.63.0 → next release: ⚠️ covariates and rows that were silently dropped (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ covariates and rows that were silently dropped (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.principal_strat(method="principal_score")` when the outcome is missing for every unit with `strata = 0` | shares, effects and `n_obs`: these units count. The complier and never-taker effects are NaN | none: the old numbers were wrong |
 | `sp.did(method="staggered_rollout")`, `"staggered_cs"`, `"staggered_sa"` with `covariates=` or `cluster=` | an error; they were not used | leave them out |
 
-## 1.63.0 → next release: ⚠️ random-effects logit and probit (2026-12-25)
+## 1.63.0 → 1.64.0: ⚠️ random-effects logit and probit (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |

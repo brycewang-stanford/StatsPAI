@@ -2,7 +2,13 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
-## [Unreleased]
+## [1.64.0] — 2026-12-26
+
+The commonly used options of the main estimators are compared with Stata and R,
+one value at a time, and what differed is fixed. Some estimates, standard errors
+and p-values change, and `sp.logit` and `sp.probit` now refuse an outcome that
+one regressor separates completely. Review `MIGRATION.md` before reusing earlier
+results.
 
 ### ⚠️ Changed defaults
 
