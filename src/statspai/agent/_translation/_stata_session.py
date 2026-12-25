@@ -1011,7 +1011,11 @@ def teffects_before(
     if name in session._steps.data.columns:
         raise StataExprError(f"osample({name}): variable {name!r} already exists")
     treat, covariates = str(arguments["treat"]), list(arguments["covariates"])
-    fit = sp.logit(f"{treat} ~ " + " + ".join(covariates), data=data)
+    fit = sp.logit(
+        f"{treat} ~ " + " + ".join(covariates),
+        data=data,
+        perfect_prediction="keep",  # a score for every row, as sp.match has
+    )
     used = data[[treat] + covariates].notna().all(axis=1).to_numpy()
     rows = data.loc[used]
     ps = np.asarray(fit.data_info["fitted_values"], dtype=float)
