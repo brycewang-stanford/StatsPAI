@@ -540,7 +540,7 @@ def richardson_hessian(
     :func:`curvature_scaled_steps`.  If that pilot ``H1 = C C'`` is
     positive definite, the second differences ``g(z) = f(x + C^{-T} z)``,
     whose Hessian is close to the identity, with steps of 0.0125, 0.025
-    and 0.05 in every direction (the third level removes the O(h^4) term,
+    and 0.05 in every direction, halved while they still matter (the third level removes the O(h^4) term,
     which was 1.3e-5 of the SE of ``mu`` in a truncated-normal panel model
     and 2e-4 in a flat inefficiency-effects model), and maps back with
     ``H = C H_z C'``.  The whitening matters when regressors are collinear
@@ -575,6 +575,17 @@ def richardson_hessian(
     h = 1.25e-2
     fine, coarse = _richardson(g, zero, h), _richardson(g, zero, 2.0 * h)
     Hz = (16.0 * fine - coarse) / 15.0
+    # In a flat direction (the mean of a truncated normal with a standard
+    # error of several units) even 0.0125 standard errors is a long way, so
+    # halve the steps until the extrapolation settles or rounding takes over.
+    floor = np.finfo(float).eps * max(abs(f(x)), 1.0)
+    for _ in range(4):
+        change = np.max(np.abs(Hz - fine))
+        h /= 2.0
+        if not change > max(1e-7, 4.0 * floor / h**2):
+            break
+        coarse, fine = fine, _richardson(g, zero, h)
+        Hz = (16.0 * fine - coarse) / 15.0
     # The pilot already makes Hz close to the identity.  A large departure
     # means the pilot was not a usable local quadratic (a parameter on the
     # boundary, e.g. sigma_u -> 0, where the whitened steps reach the
@@ -841,7 +852,10 @@ def robust_vcov(
     cluster_idx: Optional[np.ndarray] = None,
     fixed: Collection[int] = (),
 ) -> np.ndarray:
-    """Sandwich variance ``H^{-1} (S' S) H^{-1}``.
+    """Sandwich variance ``H^{-1} (S' S) H^{-1}`` times ``m / (m - 1)``.
+
+    ``m`` is the number of rows of ``scores``, or of clusters, as in Stata's
+    ``vce(robust)`` and ``vce(cluster)`` after maximum likelihood.
 
     Parameters
     ----------
@@ -855,6 +869,7 @@ def robust_vcov(
     fixed : collection of int, optional
         Parameters held fixed (see :func:`safe_invert_hessian`).
     """
+    m = len(scores)
     if cluster_idx is None:
         B = scores.T @ scores
     else:
@@ -871,8 +886,9 @@ def robust_vcov(
         cluster_scores = np.zeros((n_clusters, scores.shape[1]))
         np.add.at(cluster_scores, cluster_idx, scores)
         B = cluster_scores.T @ cluster_scores
+        m = n_clusters
     H_inv = safe_invert_hessian(H, fixed)
-    return np.asarray(H_inv @ B @ H_inv, dtype=float)
+    return np.asarray(H_inv @ B @ H_inv * (m / max(m - 1, 1)), dtype=float)
 
 
 def safe_invert_hessian(H: np.ndarray, fixed: Collection[int] = ()) -> np.ndarray:

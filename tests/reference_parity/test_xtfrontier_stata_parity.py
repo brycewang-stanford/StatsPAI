@@ -96,7 +96,11 @@ def test_true_fixed_effects_is_the_frontier_with_unit_dummies(panel):
         panel, "y2", X, id="firm", time="t", model="tfe", vce="robust", cluster="firm"
     )
     _close(clustered.std_errors, robust.std_errors, rtol=1e-12)
-    assert clustered.std_errors["lnk"] < 0.6 * fit.std_errors["lnk"]
+    # frontier y2 lnk lnl i.firm, vce(cluster firm)
+    by_firm = pd.read_csv(HERE / "_fixtures" / "option_values_frontier_Stata.csv")
+    by_firm = by_firm[by_firm["key"] == "tfe_cluster"].set_index("coef")["se"]
+    _close(clustered.std_errors["lnk"], by_firm["y2:lnk"])
+    _close(clustered.std_errors["lnl"], by_firm["y2:lnl"])
 
 
 def _bc95(panel):

@@ -1135,10 +1135,12 @@ def frontier(
         Variance-covariance estimator:
         ``'oim'``    — observed information matrix (inverse numerical Hessian).
         ``'opg'``    — outer product of gradients (Berndt-Hall-Hall-Hausman).
-        ``'robust'`` — sandwich ``H^{-1} (S' S) H^{-1}`` (White 1982).
+        ``'robust'`` — sandwich ``H^{-1} (S' S) H^{-1}`` (White 1982) times
+        ``N / (N - 1)``, as in Stata's ``frontier, vce(robust)``.
     cluster : str, optional
         Cluster variable for cluster-robust SE (Liang-Zeger 1986).  When
-        specified, implies ``vce='robust'`` aggregated over clusters.
+        specified, implies ``vce='robust'`` aggregated over clusters, with
+        the factor ``G / (G - 1)``.
     maxiter : int, default 2000
     tol : float, default 1e-10
     alpha : float, default 0.05
@@ -1151,6 +1153,11 @@ def frontier(
 
     Notes
     -----
+    .. versionchanged:: 1.64.0
+        ``vce='robust'`` and ``cluster=`` carry Stata's ``N / (N - 1)`` and
+        ``G / (G - 1)``; these standard errors were too small by the square
+        root of that factor.
+
     .. versionchanged:: 1.62.0
         The fit runs on data rescaled to unit size and is mapped back exactly.
         The optimiser's fixed steps used to depend on the units: with ``usigma`` or

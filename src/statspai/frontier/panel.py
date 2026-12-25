@@ -100,8 +100,8 @@ def xtfrontier(
         Variance-covariance estimator.  ``'oim'`` uses the inverse
         observed information.  ``'opg'`` is the outer product of
         gradients (BHHH).  ``'robust'`` is the sandwich
-        ``H^-1 (S'S) H^-1``.  Passing ``cluster=`` implies cluster-robust
-        SEs (Liang-Zeger 1986).  Note: ``vce='bootstrap'`` is only
+        ``H^-1 (S'S) H^-1`` over the ``G`` clusters times ``G / (G - 1)``.
+        Passing ``cluster=`` implies cluster-robust SEs (Liang-Zeger 1986).  Note: ``vce='bootstrap'`` is only
         available on the cross-sectional :func:`frontier`; for panel
         models use ``'robust'`` with ``cluster=id`` instead.
     cluster : str, optional
@@ -165,6 +165,9 @@ def xtfrontier(
     slope coefficients align closely on the parity DGP. For
     cross-language checks, compare the frontier slopes and treat the
     intercept / variance-component rows as backend-scale diagnostics.
+
+    .. versionchanged:: 1.64.0
+        Robust and clustered standard errors carry ``G / (G - 1)``.
 
     .. versionchanged:: 1.62.0
         Estimates and standard errors no longer depend on the units of the
