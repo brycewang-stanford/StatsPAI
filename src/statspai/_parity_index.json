@@ -117,13 +117,6 @@
       "nearest_reference": "R bcf 2.0.2 (binary treatment only).",
       "reason": "The function chains binary causal-forest fits between adjacent dose levels, a construction of StatsPAI's own. No R or Stata implementation of a causal forest for ordered treatment levels could be found."
     },
-    "blp_instruments": {
-      "checked": "R BLPestimatoR 0.3.4 (CRAN): NAMESPACE read from the source tarball today; it exports BLP_data, estimateBLP, get_elasticities, simulate_BLP_dataset and wrappers, no instrument builder. Stata: `ssc describe blp` rc 0 and `ssc describe rcl` rc 0 are estimation commands whose descriptions list no instrument construction; `ssc describe blpinst` r(601); `search BLP instruments, all` lists only st0408 (the blp estimator). GitHub search 'BLP instruments language:Stata': no result.",
-      "evidence": "tests/reference_parity/test_berry_logit_pyblp_parity.py: every instrument column equals pyblp's at 1e-11 on the frozen fixture berry_logit_pyblp.json.",
-      "kind": "python_reference_only",
-      "nearest_reference": "pyblp 1.2.0 build_blp_instruments (Python)",
-      "reason": "The only implementation of these characteristics-based instruments (sums over the firm's other products and over rival products) outside StatsPAI is pyblp.build_blp_instruments, a Python library. The R and Stata BLP packages take instruments from the user."
-    },
     "bradford_hill": {
       "checked": "Read src/statspai/epi/bradford_hill.py. CRAN available.packages() has no package matching 'bradford' or a Bradford Hill rubric; `ssc describe bradfordhill` r(601).",
       "evidence": "tests/reference_parity/test_bradford_hill_parity.py (arithmetic and verdict boundaries)",
@@ -867,13 +860,6 @@
       "kind": "different_estimand",
       "nearest_reference": "Stata prodest, method(wrdg); R prodest::prodestWRDG (both unit-slope)",
       "reason": "Both reference implementations (Stata prodest, method(wrdg) and R prodestWRDG) impose a unit-slope Markov process for productivity. The default of sp.wooldridge_prod estimates that slope by GMM, which is a different estimator; on the parity panel (true rho = 0.7) the references put the capital coefficient at -0.64 and -0.79 against a true 0.30. The function is graded on its default."
-    },
-    "xlearner": {
-      "checked": "CRAN available.packages(): causalToolbox and rlearner are not on CRAN (both are GitHub-only; not built here). By their documentation causalToolbox fixes random-forest or BART base learners and rlearner's xlasso / xboost / xkern choose tuning parameters by cross-validation on internal random folds, so neither has a deterministic configuration in common with sklearn learners. `ssc describe xlearner` r(601), `ssc describe metalearner` r(601).",
-      "evidence": "tests/reference_parity/test_ml_causal_recovery_parity.py (known-truth recovery through sp.xlearner)",
-      "kind": "python_reference_only",
-      "nearest_reference": "econml.metalearners.XLearner: sp.metalearner(learner='x') matches its CATE vector elementwise (tests/external_parity/test_metalearner_econml_parity.py, skipped when econml is absent).",
-      "reason": "An alias of sp.metalearner(learner='x'). The X-learner takes arbitrary base learners; the only implementation that accepts the same learners, so that the CATE function can be compared number for number, is Python's econml."
     }
   },
   "records": [
@@ -5774,22 +5760,33 @@
       "tolerance": "beta, sigma, SEs, objective/N, own elasticities 1e-6 rel (observed <= 1.6e-8)"
     },
     {
-      "function": "blp_instruments",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_berry_logit_pyblp_parity.py",
         "tests/reference_parity/test_side_s3_blp_parity.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "blp_instruments",
+      "notes": [
+        "Own-firm, rival, nest and market sums of three characteristics and the counts, 15 markets of 1 to 14 products. constructIV is an internal function of hdm; called with the nest, or with one common firm, in place of the firm it gives the nest and the market sums. Every column also equals pyblp 1.2.0 (test_berry_logit_pyblp_parity.py)."
+      ],
+      "reference": "R hdm:::constructIV (sums over the firm's other products and over rival products of the market)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "hdm": "0.3.2"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
+      "test": [
+        "tests/reference_parity/test_blp_instruments_R_parity.py",
+        "tests/reference_parity/_fixtures/blp_instruments_R.json"
+      ],
+      "tolerance": "1e-12 relative to the largest value of the column"
     },
     {
       "additional_tests": [
@@ -15638,6 +15635,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_ness_causal_ai.py",
+        "tests/reference_parity/test_front_door_continuous_parity.py",
         "tests/reference_parity/test_front_door_parity.py"
       ],
       "also_verified_by": [
@@ -22246,6 +22244,7 @@
         "tests/reference_parity/test_binary_hc_parity.py",
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
+        "tests/reference_parity/test_complete_separation_Stata_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
         "tests/reference_parity/test_design2_postest_parity.py",
         "tests/reference_parity/test_fitstat_spost_parity.py",
@@ -31715,6 +31714,7 @@
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
         "tests/reference_parity/test_cmtest_reset_parity.py",
+        "tests/reference_parity/test_complete_separation_Stata_parity.py",
         "tests/reference_parity/test_convention_switches_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
         "tests/reference_parity/test_inference_conventions_stata_parity.py",
@@ -43897,21 +43897,31 @@
       "tolerance": "cross-correlations 1e-10; AR coefficients 1e-9; Haugh statistic 1e-9"
     },
     {
-      "function": "xlearner",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_ml_causal_recovery_parity.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "function": "xlearner",
+      "notes": [
+        "Linear outcome and effect models and an unpenalized logit on the given folds. The reference is composed from lm and glm: no packaged R X-learner takes these nuisance models. Other base learners have no R counterpart with the same fit."
+      ],
+      "reference": "R lm / glm, the X-learner composed on fixed folds (alias of sp.metalearner(learner='x'))",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "bit-exact",
+      "test": [
+        "tests/reference_parity/test_scope_did2_options_parity.py",
+        "tests/reference_parity/_fixtures/scope_did2_learner.csv"
+      ],
+      "tolerance": "estimate and standard error 1e-6 relative; effect function 1e-7 absolute"
     },
     {
       "additional_tests": [
@@ -47418,6 +47428,12 @@
       "side": "R and Stata",
       "status": "compared",
       "worst": 1e-10
+    },
+    "blp_instruments": {
+      "reason": "The Stata commands for the BLP model take instruments from the user; none builds these sums.",
+      "searched": "ssc describe blp and rcl (estimation commands, no instrument construction); ssc describe blpinst r(601); search \"BLP instruments\", all lists only st0408 (blp)",
+      "side": "Stata",
+      "status": "no_reference"
     },
     "blp_test": {
       "reason": "Causal forests and grf post-processing: no Stata implementation of the same estimand found.",
@@ -53294,6 +53310,12 @@
       "side": "Stata",
       "status": "compared",
       "worst": null
+    },
+    "xlearner": {
+      "reason": "Same function object or thin alias/dispatcher of sp.metalearner; follow its entry.",
+      "reference": "metalearner",
+      "side": "Stata",
+      "status": "alias"
     },
     "xtdpdsys": {
       "compares": "coefficients and robust or Windmeijer SEs, one-step and two-step",

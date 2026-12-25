@@ -23301,7 +23301,7 @@
     }
   },
   {
-    "description": "Pearl's front-door adjustment: identifies ATE with unmeasured confounding when a mediator fully transmits the effect of D on Y. Supports binary or continuous mediator; integrate_by controls Pearl (marginal) vs Fulcher et al. (conditional) aggregation. Validation: certified parity evidence.",
+    "description": "Pearl's front-door adjustment: identifies ATE with unmeasured confounding when a mediator fully transmits the effect of D on Y. Supports binary or continuous mediator; the integral over the mediator is exact, so the estimate does not depend on the seed. Validation: certified parity evidence.",
     "name": "front_door",
     "parameters": {
       "properties": {
@@ -23326,7 +23326,7 @@
         },
         "integrate_by": {
           "default": "marginal",
-          "description": "MC integration formulation (continuous M only)",
+          "description": "Pearl or Fulcher et al. form of the formula; the same number",
           "enum": [
             "marginal",
             "conditional"
@@ -23355,8 +23355,7 @@
           "x-statspai-source": "signature"
         },
         "n_mc": {
-          "default": 200,
-          "description": "Monte Carlo samples per observation for the continuous-M case.",
+          "description": "Not used. .. deprecated:: 1.64.0 Formerly the number of simulated mediator values. The integral is now exact, so there is nothing to simulate; passing a value gives a ``DeprecationWarning``.",
           "type": "integer",
           "x-statspai-source": "signature"
         },
@@ -23370,7 +23369,7 @@
           "type": "string"
         },
         "seed": {
-          "description": "Random seed.",
+          "description": "Random seed of the bootstrap. The estimate does not depend on it.",
           "type": "integer",
           "x-statspai-source": "signature"
         },
@@ -83138,7 +83137,7 @@
         },
         "perfect_prediction": {
           "default": "drop",
-          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` returns ``NaN`` for such rows. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do.",
+          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` returns ``NaN`` for such rows. A regressor that separates the outcomes completely, so that no value of it holds both, raises ``DataInsufficient``, as Stata's r(2000) does. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do; a complete separation is then flagged in ``model_info['separation']`` with a warning.",
           "enum": [
             "drop",
             "keep"
@@ -83276,7 +83275,7 @@
         },
         "perfect_prediction": {
           "default": "drop",
-          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` returns ``NaN`` for such rows. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do.",
+          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` returns ``NaN`` for such rows. A regressor that separates the outcomes completely, so that no value of it holds both, raises ``DataInsufficient``, as Stata's r(2000) does. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do; a complete separation is then flagged in ``model_info['separation']`` with a warning.",
           "enum": [
             "drop",
             "keep"
@@ -83376,7 +83375,7 @@
         },
         "perfect_prediction": {
           "default": "drop",
-          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` warns that its value for such rows ignores the regressor. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do.",
+          "description": "A regressor predicts the outcome perfectly when all successes lie on one side of some value of it and all failures on the other (an industry dummy with no treated firm, or one whose zero rows are all treated): its coefficient is infinite. ``'drop'`` keeps only the rows at that value and omits the regressor, as Stata does (\"x != 0 predicts failure perfectly\"). Every level of a factor is checked, the reference level included, and the check is repeated until none is left. The omitted names and row count are in ``model_info``, and ``predict`` warns that its value for such rows ignores the regressor. A regressor that separates the outcomes completely, so that no value of it holds both, raises ``DataInsufficient``, as Stata's r(2000) does. ``'keep'`` leaves the regressor in with a large coefficient, as R's ``glm`` and Stata's ``asis`` do; a complete separation is then flagged in ``model_info['separation']`` with a warning.",
           "enum": [
             "drop",
             "keep"
@@ -94319,7 +94318,7 @@
       "properties": {
         "backend": {
           "default": "auto",
-          "description": "``'auto'`` fits on StatsPAI's own engine (``sp.fast.feols``, on the Rust kernels when ``statspai-hdfe`` is installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with numeric regressors and ``i(factor[, var], ref=value)`` terms, or the IV form ``y ~ x | fe | d1 + ... ~ z1 + ...`` with absorbed effects; ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}``; no ``ssc=`` or extra pyfixest keyword. Multiple estimation (``y1 + y2 ~``, ``sw()``, ``csw()``, ...) is native when every model is. Other calls go through pyfixest (also when regressors are absorbed or collinear, which fixest drops). ``model_info['backend']`` says which ran. The native IV first-stage F is fixest's ``ivwald1``. The native fit follows fixest's",
+          "description": "``'auto'`` fits on StatsPAI's own engine (``sp.fast.feols``, on the Rust kernels when ``statspai-hdfe`` is installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with numeric regressors and ``i(factor[, var], ref=value)`` terms, or the IV form ``y ~ x | fe | d1 + ... ~ z1 + ...`` with absorbed effects; ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}``; no ``ssc=`` or extra pyfixest keyword. Multiple estimation (``y1 + y2 ~``, ``sw()``, ``csw()``, ...) is native when every model is. Absorbed regressors and exact linear combinations are omitted with a note (``model_info['omitted']``). Other calls go through pyfixest, nearly collinear ones included. ``model_info['backend']`` says which ran. The native IV first-stage F is fixest's ``ivwald1``. The native fit follows fixest's",
           "enum": [
             "auto",
             "pyfixest",
@@ -94338,8 +94337,8 @@
           "type": "boolean"
         },
         "collin_tol": {
-          "default": 1e-06,
-          "description": "A regressor is dropped as collinear when less than this is left of its sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value other than the default sends the call there, and ``backend='native'`` refuses it.",
+          "default": 1e-10,
+          "description": "A regressor is dropped as collinear when less than this is left of its sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, with the same default). Exact linear combinations are dropped whatever their units, also where rounding error keeps them above the tolerance. A value other than the default sends the call to pyfixest, and ``backend='native'`` refuses it. .. versionchanged:: 1.64.0 The default was 1e-6.",
           "type": "number"
         },
         "conley_cutoff": {
@@ -94480,8 +94479,8 @@
           "x-statspai-role": "column"
         },
         "collin_tol": {
-          "default": 1e-06,
-          "description": "A regressor is dropped as collinear when less than this is left of its weighted sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, whose default is 1e-10). The rule is pyfixest's: a value other than the default sends the call there, and ``backend='native'`` refuses it.",
+          "default": 1e-10,
+          "description": "A regressor is dropped as collinear when less than this is left of its weighted sum of squares after the regressors before it (``collin.tol`` of R ``fixest``, with the same default). Exact linear combinations are dropped whatever their units. A value other than the default sends the call to pyfixest, and ``backend='native'`` refuses it. .. versionchanged:: 1.64.0 The default was 1e-6.",
           "type": "number"
         },
         "conley_cutoff": {
@@ -99002,7 +99001,7 @@
     }
   },
   {
-    "description": "Characteristics-based instruments for differentiated-products demand. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Characteristics-based instruments for differentiated-products demand. Validation: certified parity evidence.",
     "name": "blp_instruments",
     "parameters": {
       "properties": {
@@ -109463,7 +109462,7 @@
     }
   },
   {
-    "description": "X-Learner CATE -- article alias for :func:`metalearner(learner='x')`. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "X-Learner CATE -- article alias for :func:`metalearner(learner='x')`. Validation: certified parity evidence.",
     "name": "xlearner",
     "parameters": {
       "properties": {

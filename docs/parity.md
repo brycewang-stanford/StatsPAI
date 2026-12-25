@@ -27,16 +27,16 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against an external implementation** | bit-exact | 842 |
+| **Compared against an external implementation** | bit-exact | 844 |
 | | aligned | 393 |
-| | **subtotal** | **1235** |
-| | of which the same numbers (T2) | 1175 |
+| | **subtotal** | **1237** |
+| | of which the same numbers (T2) | 1177 |
 | | of which seed-replicated equivalence (T3, see below) | 59 |
 | | of which a documented disagreement with the reference (T4) | 1 |
 | | of which the reference is composed (see below) | 62 |
-| **No external software reference** | analytical-only (T1) | 149 |
+| **No external software reference** | analytical-only (T1) | 147 |
 | | external-replication (published numbers) | 7 |
-| | **subtotal** | **156** |
+| | **subtotal** | **154** |
 | No numerical evidence yet | unverified | 887 |
 
 **Seed-replicated equivalence.** Two random estimators cannot return the same number, because the generators of R, Stata and NumPy differ. Those rows compare the distribution over seeds on the same data, against the equivalence margin stated in the row or its test. They are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output.
@@ -49,10 +49,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 1224 | 1353 | 1355 | 90.3% |
+| estimator callables | 1226 | 1353 | 1355 | 90.5% |
 | infrastructure (parity N/A) | 11 | 28 | 267 | 4.1% |
 | result / exception classes | 0 | 10 | 656 | 0.0% |
-| **all registered** | 1235 | 1391 | 2278 | 54.2% |
+| **all registered** | 1237 | 1391 | 2278 | 54.3% |
 
 ### Which software the estimators are compared with
 
@@ -60,10 +60,10 @@ An estimator with both an R and a Stata reference is in both of the first two ro
 
 | reference | estimators | share |
 | --- | ---: | ---: |
-| R | 1182 | 87.2% |
+| R | 1184 | 87.4% |
 | Stata | 830 | 61.3% |
 | both R and Stata | 802 | 59.2% |
-| **R or Stata** | 1210 | 89.3% |
+| **R or Stata** | 1212 | 89.4% |
 | only another reference (Python, Octave) | 14 | 1.0% |
 
 ### Coverage by estimator family
@@ -72,7 +72,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 
 | family | cross-language | any evidence | estimator callables |
 | --- | ---: | ---: | ---: |
-| causal | 342 | 391 | 393 |
+| causal | 343 | 391 | 393 |
 | timeseries | 126 | 127 | 127 |
 | regression | 109 | 110 | 110 |
 | bayes | 78 | 88 | 88 |
@@ -85,7 +85,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | postestimation | 25 | 25 | 25 |
 | decomposition | 25 | 25 | 25 |
 | network | 23 | 24 | 24 |
-| structural | 13 | 20 | 20 |
+| structural | 14 | 20 | 20 |
 | mendelian | 20 | 20 | 20 |
 | epi | 17 | 18 | 18 |
 | multivariate | 15 | 15 | 15 |
@@ -118,7 +118,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | synth | 0 | 1 | 1 |
 | iv | 0 | 1 | 1 |
 
-## bit-exact — 842 functions
+## bit-exact — 844 functions
 
 Machine-tolerance agreement with a named R/Stata reference.
 
@@ -185,6 +185,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `bjs_pretrend_joint` | R didimputation::did_imputation (pretrends=) refitted on every recorded resample; covariance, Wald form and chi-squared p-value in base R (composed reference: no package ships this test) | R 4.5.2; didimputation 0.5.1; fixest 0.14.0 | 1e-8 relative for covariance, statistic and p-value (observed 4e-15, 2e-10, 2e-11); leads 1e-10 (observed 2e-14) | — / — | [`test_bjs_pretrend_joint_replay_parity.py`](../tests/reference_parity/test_bjs_pretrend_joint_replay_parity.py) (+5) |
 | `black_litterman` | R BLCOP::posteriorEst (kappa = 0 and kappa > 0) and PortfolioAnalytics::black.litterman | R 4.5.2; BLCOP 0.3.3; PortfolioAnalytics 2.1.2 | posterior mean and covariance 1e-11 relative (observed 8e-15) | — / — | [`test_portfolio_views_parity.py`](../tests/reference_parity/test_portfolio_views_parity.py) (+4) |
 | `block_weights` | spdep::nb2blocknb(NULL, ID) + nb2listw(style = 'W') | R 4.5.2; spdep 1.4.2 | neighbour sets exact; weights 1e-12 rel (observed 0) | — / — | [`test_spatial_survey_R_parity.py`](../tests/reference_parity/test_spatial_survey_R_parity.py) (+1) |
+| `blp_instruments` | R hdm:::constructIV (sums over the firm's other products and over rival products of the market) | R 4.5.2; hdm 0.3.2 | 1e-12 relative to the largest value of the column | — / — | [`test_blp_instruments_R_parity.py`](../tests/reference_parity/test_blp_instruments_R_parity.py) (+1) |
 | `blp_test` | GenericML::BLP 0.2.3 (vcovHC const and HC1; with and without the baseline proxy) | R 4.5.2; GenericML 0.2.3; sandwich 3.1.1 | beta and SE 1e-10 rel (observed 2.3e-15); one-sided p 1e-8 rel | — / — | [`test_ml_causal_R_parity.py`](../tests/reference_parity/test_ml_causal_R_parity.py) (+1) |
 | `bma` | BMS::bms (g-prior, enumeration); BMA::bic.glm; BMA::bicreg | R 4.5.2; BMS 0.3.5; BMA 3.18.21 | vs BMS: inclusion probabilities, posterior means and sds 1e-9 abs for g = UIP, BRIC, RIC; vs bic.glm: model probabilities 1e-9 (logit, Poisson), means and sds 1e-6 with R's IRLS run to convergence (1e-5 at its default); vs bicreg: same models, BIC 1e-9 after rounding R-squared to bicreg's five decimals | — / — | [`test_bayes_mcmc_parity.py`](../tests/reference_parity/test_bayes_mcmc_parity.py) (+1) |
 | `bonacich_power` | R igraph::power_centrality and sna::bonpow | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | 3.9e-16 against igraph and 5.8e-16 against sna at beta = 0.1. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
@@ -941,6 +942,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `wild_cluster_ci_inv` | R fwildclusterboot::boottest confidence interval (uniroot tol 1e-13) | R 4.5.2; fwildclusterboot 0.14.3 | CI endpoints 1e-9 rel (observed 4.8e-12) | — / — | [`test_inference_sens_R_parity.py`](../tests/reference_parity/test_inference_sens_R_parity.py) (+2) |
 | `wooldridge_did` | etwfe::etwfe + emfx | R 4.5.2; etwfe 0.6.2 | rel_est<=1e-06, rel_se<=1e-06 | 1.8e-13 / 3.9e-14 | [`17_etwfe.py`](../tests/r_parity/17_etwfe.py) (+2) |
 | `xcorr` | stats::ccf, stats::ar; Stata 18 xcorr | R 4.5.2; Stata 18 | cross-correlations 1e-10; AR coefficients 1e-9; Haugh statistic 1e-9 | — / — | [`test_xcorr_parity.py`](../tests/reference_parity/test_xcorr_parity.py) (+2) |
+| `xlearner` | R lm / glm, the X-learner composed on fixed folds (alias of sp.metalearner(learner='x')) | R 4.5.2 | estimate and standard error 1e-6 relative; effect function 1e-7 absolute | — / — | [`test_scope_did2_options_parity.py`](../tests/reference_parity/test_scope_did2_options_parity.py) (+1) |
 | `xtabond` | plm::pgmm | R 4.5.2; plm 2.6.7 | rel_est<=1e-06, rel_se<=1e-06 | 9.0e-16 / 1.4e-15 | [`50_xtabond.py`](../tests/r_parity/50_xtabond.py) (+2) |
 | `xtdpdsys` | Stata 18 xtdpdsys (built-in); xtabond2 iv(x, eq(diff)) h(2) | Stata 18 MP; xtabond2 SSC 03.07.00 | abdata, n on L.n (and w k): coefficients and SEs at 1e-9 (observed <= 6e-12) for one-step robust, two-step Windmeijer and classical one-step, instrument count equal; xtabond2 with iv(w k, eq(diff)) h(2) reproduces the same numbers. | — / — | [`test_dynpanel_abdata_parity.py`](../tests/reference_parity/test_dynpanel_abdata_parity.py) |
 | `xtevent` | Stata xtevent (SSC; Freyaldenhoven, Hansen, Perez Perez, Shapiro): event-time coefficients, standard errors, N | Stata 18 MP; xtevent 3.1.0 | coefficients and standard errors 1e-10 relative or better (1e-12 on the base cases) | — / — | [`test_xtevent_Stata_parity.py`](../tests/reference_parity/test_xtevent_Stata_parity.py) (+8) |
@@ -1381,7 +1383,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `refute` | [`test_ness_causal_ai.py`](../tests/external_parity/test_ness_causal_ai.py) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 149 functions
+## analytical-only — 147 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -1414,7 +1416,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `bcf_factor_exposure` | [`test_bcf_factor_exposure_parity.py`](../tests/reference_parity/test_bcf_factor_exposure_parity.py) |
 | `bcf_longitudinal` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `bcf_ordinal` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
-| `blp_instruments` | [`test_berry_logit_pyblp_parity.py`](../tests/reference_parity/test_berry_logit_pyblp_parity.py) (+1) |
 | `bradford_hill` | [`test_bradford_hill_parity.py`](../tests/reference_parity/test_bradford_hill_parity.py) |
 | `bridge` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `causal_bandit` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
@@ -1535,9 +1536,8 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `vcov` | [`test_fixest_postestimation_parity.py`](../tests/reference_parity/test_fixest_postestimation_parity.py) (+2) |
 | `vcov_compare` | [`test_vcov_refit_identity.py`](../tests/reference_parity/test_vcov_refit_identity.py) |
 | `wooldridge_prod` | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
-| `xlearner` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
 
-## Why 131 functions carry no R / Stata grade
+## Why 129 functions carry no R / Stata grade
 
 A known-truth grade says a number is right. It does not say why nobody compared it with R or Stata. This ledger does, one function at a time, with what was checked. Source: `scripts/parity_ceiling/*.json`; `sp.parity_status(name)` returns the same entry under `no_cross_language`.
 
@@ -1546,7 +1546,7 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `no_reference`: no R or Stata implementation of the method was found | 45 |
 | `stochastic`: random by construction, with no deterministic core left to pin | 22 |
 | `different_estimand`: the nearest reference computes a documented different quantity | 4 |
-| `python_reference_only`: the only reference is another Python library | 13 |
+| `python_reference_only`: the only reference is another Python library | 11 |
 | `not_numeric`: orchestration, protocol or simulation with no estimate of its own | 47 |
 
 ### `no_reference` — 45 functions
@@ -1635,11 +1635,10 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `npdens_test` | analytical-only | The only R implementation of Fan's test, GoFKernel::fan.test, returns a statistic that is not centred under the null hypothesis, so it is not the statistic this function reports (the integrated squared difference between the kernel density and the smoothed parametric density, standardised to mean zero). Nearest reference: GoFKernel::fan.test 2.1.3 (Fan's test in Li and Racine's form, simple null, normal p-value). | CRAN package database searched for Fan / goodness-of-fit kernel tests: GoFKernel 2.1.3 only; np has no such test. fan.test run on N(0,1) samples against dnorm with the rule-of-thumb bandwidth, 40 samples each: mean statistic -2.05 (n=100), -3.89 (n=400), -8.09 (n=1600), 0% rejections; frozen in np_density_tests_R.json (n=100, 400). On np_semi_data.csv column a with h=0.4 it gives -2.966, sp gives -0.427. StatsPAI's statistic before this round had the same drift (-2.07, -4.05, -8.04) and was fixed. Evidence: tests/reference_parity/test_np_density_tests_parity.py: the statistic's integral equals stats::integrate of (fhat - K_h * f)^2 for the normal family (1e-9, frozen R numbers); the quadrature path reproduces the closed form; the statistic does not drift with n under the null (known truth). |
 | `wooldridge_prod` | analytical-only | Both reference implementations (Stata prodest, method(wrdg) and R prodestWRDG) impose a unit-slope Markov process for productivity. The default of sp.wooldridge_prod estimates that slope by GMM, which is a different estimator; on the parity panel (true rho = 0.7) the references put the capital coefficient at -0.64 and -0.79 against a true 0.30. The function is graded on its default. Nearest reference: Stata prodest, method(wrdg); R prodest::prodestWRDG (both unit-slope) | Re-ran tests/reference_parity/test_prodest_parity.py and the new test_prodest_dispatcher_parity.py today on the frozen fixtures prodest_Stata.json / prodest_R.json: convention='prodest', vce='unadjusted' reproduces Stata's stacked 2SLS coefficients and variances at 1e-8 (degree 2 and 3) and R's variant is rebuilt at 1e-12; the default GMM recovers 0.60 / 0.30 / 0.70 within 0.05 / 0.10 / 0.05. The function already has an explicit analytical-only entry in scripts/build_parity_index.py, so it is not repeated in the promotions. Evidence: tests/reference_parity/test_prodest_parity.py (known truth on the default; exact match under convention='prodest'). |
 
-### `python_reference_only` — 13 functions
+### `python_reference_only` — 11 functions
 
 | function | grade | why | what was checked |
 | --- | --- | --- | --- |
-| `blp_instruments` | analytical-only | The only implementation of these characteristics-based instruments (sums over the firm's other products and over rival products) outside StatsPAI is pyblp.build_blp_instruments, a Python library. The R and Stata BLP packages take instruments from the user. Nearest reference: pyblp 1.2.0 build_blp_instruments (Python) | R BLPestimatoR 0.3.4 (CRAN): NAMESPACE read from the source tarball today; it exports BLP_data, estimateBLP, get_elasticities, simulate_BLP_dataset and wrappers, no instrument builder. Stata: `ssc describe blp` rc 0 and `ssc describe rcl` rc 0 are estimation commands whose descriptions list no instrument construction; `ssc describe blpinst` r(601); `search BLP instruments, all` lists only st0408 (the blp estimator). GitHub search 'BLP instruments language:Stata': no result. Evidence: tests/reference_parity/test_berry_logit_pyblp_parity.py: every instrument column equals pyblp's at 1e-11 on the frozen fixture berry_logit_pyblp.json. |
 | `cevae` | analytical-only | The causal-effect variational autoencoder exists only as Python code (the authors' TensorFlow repository, archived, and a Pyro contribution); it is trained by stochastic variational inference, so a second implementation gives a different random estimate, and nothing deterministic follows the training (the effect is the mean of decoded outcome contrasts). Nearest reference: AMLab-Amsterdam/CEVAE (Python / TensorFlow, archived); not run. | CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): 5 packages match 'cevae\|variational auto.?encoder' (autotab, ML2Pvae, rCISSVAE, soilVAE, vmsae), none of them a causal-effect model. r-universe search 'cevae': no result. gh search repos cevae --language R: none. gh repo view AMLab-Amsterdam/CEVAE: Python, archived. Stata: ssc describe cevae r(601); search 'variational autoencoder', all returns nothing. Evidence: tests/reference_parity/test_oct2026_fifth_pass.py::test_cevae_average_effect (three seeds recover a known effect of 1.0 where the raw contrast is 1.65). |
 | `cfrnet` | analytical-only | Counterfactual regression networks exist only as Python code; the trained network is random and library-specific, and the reported effect is the mean of its fitted contrasts, so no deterministic step of the estimate can be held against R or Stata. Nearest reference: clinicalml/cfrnet (Python / TensorFlow); not run. The representation-balance penalty (unbiased RBF MMD^2, a private helper) could be compared with kernlab::kmmd; that was not reached and would not grade the estimate. | CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): the pattern 'dragonnet\|tarnet\|cfrnet\|counterfactual regression net' matches only starnet (stacked elastic net, unrelated); DeepLearningCausal 0.0.107 fits S/T/X/R meta-learners, not a shared-representation network. r-universe search 'cfrnet': no result. gh repo view clinicalml/cfrnet: the authors' implementation, Python. Stata: ssc describe cfrnet r(601). Evidence: tests/reference_parity/test_oct2026_fifth_pass.py and test_oct2026_third_pass.py (known ATE recovered under confounding), test_oct2026_fourth_pass.py (refit-bootstrap interval), tests/reference_parity/test_neural_origin_invariance.py (origin invariance). |
 | `ddc` | external-replication | No R package or Stata command estimates a single-agent dynamic discrete choice model by nested fixed point. The available references are Rust's (1987) published tables and ruspy, a Python library. Nearest reference: ruspy (OpenSourceEconomics, Python, MIT) | tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): no match for 'dynamic discrete choice', 'Rust (1987)' or 'nested fixed point'. r-universe search 'dynamic discrete choice': no estimator among the hits. Stata: `ssc describe ddc`, `nfxp`, `rust` all r(601); `search dynamic discrete choice, all` and `search nested fixed point, all` list no package. GitHub search (language R / Stata): one paper replication archive in Stata, no package. Evidence: tests/external_parity/test_rust1987_bus.py: Rust (1987) published estimates and ruspy's replication (transition counts, likelihood, parameters); tests/test_ddc.py and tests/test_ddc_full_beta.py for known-truth recovery. |
@@ -1651,7 +1650,6 @@ A known-truth grade says a number is right. It does not say why nobody compared 
 | `lpcmci` | analytical-only | LPCMCI (Gerhardus and Runge 2020) is implemented only in the Python library tigramite, by its authors. No R or Stata implementation exists. Nearest reference: tigramite.lpcmci.LPCMCI (Python). sp.pcmci already has a frozen tigramite fixture (tests/reference_parity/_fixtures/pcmci_tigramite.json); the same could be done for lpcmci as a Python-side screen. | CRAN tools::CRAN_package_db() (26,069 packages, 2026-12-20) title and description search for 'PCMCI', 'tigramite': one package, Rcausality 0.0.13, whose description says it offers 'an optional wrapper, through the Python package tigramite' for PCMCI (Runge et al. 2019); it does not implement LPCMCI and delegates to Python. r-universe search 'LPCMCI': no result; 'PCMCI': Rcausality only. `ssc describe pcmci` and `ssc describe lpcmci`: r(601). tigramite is not installed in the project environment and was not run in this round. Evidence: tests/reference_parity/test_frontier_known_truth_recovery.py::test_lpcmci_orients_the_lagged_chain (the lagged edges of a planted chain are found and oriented, the absent ones are absent); tests/test_causal_discovery_ts.py. |
 | `refute` | external-replication | The four refuters (placebo treatment, dummy outcome, random common cause, data subset) follow the Python library DoWhy. Each reruns a user-supplied estimator on randomly altered data, so the output depends on the random alteration and on that estimator. Nearest reference: DoWhy CausalModel.refute_estimate (Python). | CRAN available.packages() has no package matching dowhy\|refut; r-universe search 'refutation placebo treatment dowhy' returns no implementation of these refuters; `ssc describe dowhy` r(601), `ssc describe refute` r(601). Evidence: tests/external_parity/test_ness_causal_ai.py (the book's example: the adjusted estimator passes all four refuters, the unadjusted one fails a confounded dummy outcome); tests/test_ness_causal_ai_pass.py. |
 | `tarnet` | analytical-only | TARNet exists only as Python code; the trained network is random and library-specific, and the reported effect is the mean of its fitted contrasts, so no deterministic step of the estimate can be held against R or Stata. Nearest reference: clinicalml/cfrnet with the imbalance penalty set to zero (Python / TensorFlow); not run. | CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): the pattern 'dragonnet\|tarnet\|cfrnet\|counterfactual regression net' matches only starnet (unrelated); DeepLearningCausal 0.0.107 fits S/T/X/R meta-learners, not a shared-representation network. r-universe search 'tarnet': no result. gh search repos tarnet --language R: none. gh repo view clinicalml/cfrnet (TARNet is its zero-penalty case): Python. Stata: ssc describe tarnet r(601). Evidence: tests/reference_parity/test_oct2026_third_pass.py (known ATE recovered under confounding), test_oct2026_fourth_pass.py (refit-bootstrap interval), tests/reference_parity/test_neural_origin_invariance.py (origin invariance). |
-| `xlearner` | analytical-only | An alias of sp.metalearner(learner='x'). The X-learner takes arbitrary base learners; the only implementation that accepts the same learners, so that the CATE function can be compared number for number, is Python's econml. Nearest reference: econml.metalearners.XLearner: sp.metalearner(learner='x') matches its CATE vector elementwise (tests/external_parity/test_metalearner_econml_parity.py, skipped when econml is absent). | CRAN available.packages(): causalToolbox and rlearner are not on CRAN (both are GitHub-only; not built here). By their documentation causalToolbox fixes random-forest or BART base learners and rlearner's xlasso / xboost / xkern choose tuning parameters by cross-validation on internal random folds, so neither has a deterministic configuration in common with sklearn learners. `ssc describe xlearner` r(601), `ssc describe metalearner` r(601). Evidence: tests/reference_parity/test_ml_causal_recovery_parity.py (known-truth recovery through sp.xlearner) |
 
 ### `not_numeric` — 47 functions
 
@@ -1875,7 +1873,7 @@ The bar is a relative difference of 1e-6. Every comparison whose stated toleranc
 | `rdrbounds` | — | The bounds are randomisation p-values drawn on both sides, compared within four binomial standard errors at 4,000 draws. The observed statistic behind them is compared through sp.rdsensitivity at 1e-9. | — |
 | `rwtest` | — | A randomisation test: p-values within Monte Carlo error of splm. The observed statistic, which splm does not return, equals plm's local CD tests to 1e-14. | — |
 
-## The other of R and Stata — 939 functions
+## The other of R and Stata — 941 functions
 
 A function compared with only one of the two programs was looked up in the other. Where a command for the same quantity exists it was run. Source: `scripts/parity_second_side/*.json`; `sp.parity_status()` returns the entry under `second_side`.
 
@@ -1885,9 +1883,9 @@ A function compared with only one of the two programs was looked up in the other
 | `convention`: the second program defines the quantity differently, and an argument of ours gives its number | 54 |
 | `reference_numerics`: the gap is the second program's own numerics, shown by a test | 18 |
 | `stochastic`: a sampling method: seed distributions agree, the draws cannot | 23 |
-| `alias`: a thin alias, covered by the entry of the function it calls | 12 |
+| `alias`: a thin alias, covered by the entry of the function it calls | 13 |
 | `not_comparable`: a command exists, but reports no comparable number | 1 |
-| `no_reference`: the second program has no implementation we could find | 407 |
+| `no_reference`: the second program has no implementation we could find | 408 |
 
 ### Second program: `convention` — 54 functions
 
