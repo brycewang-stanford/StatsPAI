@@ -1,0 +1,37 @@
+{
+ "blp_instruments": {
+  "status": "bit-exact",
+  "reference": "R hdm:::constructIV (sums over the firm's other products and over rival products of the market)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "hdm": "0.3.2"
+  },
+  "tolerance": "1e-12 relative to the largest value of the column",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_blp_instruments_R_parity.py",
+   "tests/reference_parity/_fixtures/blp_instruments_R.json"
+  ],
+  "note": "Own-firm, rival, nest and market sums of three characteristics and the counts, 15 markets of 1 to 14 products. constructIV is an internal function of hdm; called with the nest, or with one common firm, in place of the firm it gives the nest and the market sums. Every column also equals pyblp 1.2.0 (test_berry_logit_pyblp_parity.py)."
+ },
+ "xlearner": {
+  "status": "bit-exact",
+  "reference": "R lm / glm, the X-learner composed on fixed folds (alias of sp.metalearner(learner='x'))",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "estimate and standard error 1e-6 relative; effect function 1e-7 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_scope_did2_options_parity.py",
+   "tests/reference_parity/_fixtures/scope_did2_learner.csv"
+  ],
+  "note": "Linear outcome and effect models and an unpenalized logit on the given folds. The reference is composed from lm and glm: no packaged R X-learner takes these nuisance models. Other base learners have no R counterpart with the same fit."
+ }
+}

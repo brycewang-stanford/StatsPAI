@@ -653,6 +653,23 @@ def test_metalearner_linear_nuisances_vs_composed_r(
         )
 
 
+def test_xlearner_vs_composed_r(learner_data):
+    """``sp.xlearner`` is the X-learner of ``sp.metalearner``."""
+    ref = R["meta_learner"]
+    models = _models(True)
+    fit = sp.xlearner(
+        learner_data,
+        "y",
+        "d",
+        models.pop("covariates"),
+        fold_indices=learner_data.fold.to_numpy(),
+        **models,
+    )
+    assert fit.estimate == close(ref["ate"]["b"])
+    assert fit.se == close(ref["ate"]["se"])
+    np.testing.assert_allclose(fit.model_info["cate"], ref["cate"]["x"], atol=1e-7)
+
+
 def test_metalearner_records_its_nuisance_learners(learner_data):
     from sklearn.linear_model import LogisticRegression
 

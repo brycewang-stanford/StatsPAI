@@ -58,13 +58,6 @@
   "checked": "Read src/statspai/panel/panel_reg.py::panel_compare: a loop over panel(method=...) and a concatenation; tests/reference_parity/test_oct2026_fourth_pass.py::test_panel_compare_within_column_is_the_fe_fit asserts the column equals the direct fit.",
   "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (identity with the direct sp.panel fit)."
  },
- "blp_instruments": {
-  "kind": "python_reference_only",
-  "reason": "The only implementation of these characteristics-based instruments (sums over the firm's other products and over rival products) outside StatsPAI is pyblp.build_blp_instruments, a Python library. The R and Stata BLP packages take instruments from the user.",
-  "checked": "R BLPestimatoR 0.3.4 (CRAN): NAMESPACE read from the source tarball today; it exports BLP_data, estimateBLP, get_elasticities, simulate_BLP_dataset and wrappers, no instrument builder. Stata: `ssc describe blp` rc 0 and `ssc describe rcl` rc 0 are estimation commands whose descriptions list no instrument construction; `ssc describe blpinst` r(601); `search BLP instruments, all` lists only st0408 (the blp estimator). GitHub search 'BLP instruments language:Stata': no result.",
-  "nearest_reference": "pyblp 1.2.0 build_blp_instruments (Python)",
-  "evidence": "tests/reference_parity/test_berry_logit_pyblp_parity.py: every instrument column equals pyblp's at 1e-11 on the frozen fixture berry_logit_pyblp.json."
- },
  "ddc": {
   "kind": "python_reference_only",
   "reason": "No R package or Stata command estimates a single-agent dynamic discrete choice model by nested fixed point. The available references are Rust's (1987) published tables and ruspy, a Python library.",

@@ -52,12 +52,5 @@
   "reason": "Documentation tooling: it renders a target-trial result as a Methods and Results text block. It computes no estimate; the numbers it prints come from sp.target_trial_emulate, which is graded against R lm + sandwich + ipw.",
   "checked": "Read src/statspai/target_trial/protocol.py and report.py. The estimator behind them is compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
   "evidence": "tests/reference_parity/test_target_trial_parity.py"
- },
- "xlearner": {
-  "kind": "python_reference_only",
-  "reason": "An alias of sp.metalearner(learner='x'). The X-learner takes arbitrary base learners; the only implementation that accepts the same learners, so that the CATE function can be compared number for number, is Python's econml.",
-  "checked": "CRAN available.packages(): causalToolbox and rlearner are not on CRAN (both are GitHub-only; not built here). By their documentation causalToolbox fixes random-forest or BART base learners and rlearner's xlasso / xboost / xkern choose tuning parameters by cross-validation on internal random folds, so neither has a deterministic configuration in common with sklearn learners. `ssc describe xlearner` r(601), `ssc describe metalearner` r(601).",
-  "nearest_reference": "econml.metalearners.XLearner: sp.metalearner(learner='x') matches its CATE vector elementwise (tests/external_parity/test_metalearner_econml_parity.py, skipped when econml is absent).",
-  "evidence": "tests/reference_parity/test_ml_causal_recovery_parity.py (known-truth recovery through sp.xlearner)"
  }
 }

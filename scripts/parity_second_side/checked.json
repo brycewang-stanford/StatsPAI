@@ -433,6 +433,12 @@
   "reason": "Spatial tools without a Stata version: no Stata implementation of the same estimand found.",
   "searched": "search \"spatial autocorrelation\", \"geographically weighted\"; ripley, geary, spreg r(601)"
  },
+ "blp_instruments": {
+  "side": "Stata",
+  "status": "no_reference",
+  "reason": "The Stata commands for the BLP model take instruments from the user; none builds these sums.",
+  "searched": "ssc describe blp and rcl (estimation commands, no instrument construction); ssc describe blpinst r(601); search \"BLP instruments\", all lists only st0408 (blp)"
+ },
  "blp_test": {
   "side": "Stata",
   "status": "no_reference",
@@ -3104,6 +3110,12 @@
   "worst": null,
   "compares": "Endpoints bracketed against boottest's interval.",
   "evidence": "tests/reference_parity/test_inference_sens_stata_parity.py::test_boottest_ci_endpoints_are_rejected_values_outside_the_jumps"
+ },
+ "xlearner": {
+  "side": "Stata",
+  "status": "alias",
+  "reference": "metalearner",
+  "reason": "Same function object or thin alias/dispatcher of sp.metalearner; follow its entry."
  },
  "xtintreg": {
   "side": "R",
