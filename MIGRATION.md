@@ -14,6 +14,13 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.ffl_decompose`, and `sp.dfl_decompose(stat_convention="hmisc")`, with weights that sum to one or less in a group | the weights are rescaled to average one, with a warning. The old numbers were wrong | none |
 | `sp.ffl_decompose(quantile_convention="rifreg")` or `"dineq"` with weights | the observation at the quantile is counted on the right side; terms can move by about 0.001 | none |
 
+## 1.63.0 → next release: ⚠️ predictions for perfectly predicted rows (2026-12-25)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `predict(newdata)` after `sp.logit`, `sp.probit`, `sp.cloglog`, when a regressor was omitted as a perfect predictor | rows where that regressor is not zero get `NaN` and a warning, as in Stata. The old probability ignored the regressor | none. `perfect_prediction="keep"` in the fit gives a probability near 0 or 1, as R `glm` |
+| `sp.margins(fit, data=...)` after such a fit | the rows left out of the fit are left out of the average | none |
+
 ## 1.63.0 → next release: ⚠️ near-collinear regressors and ARMA maxima (2026-12-25)
 
 | Call | What changes | For the old numbers |

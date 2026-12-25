@@ -29,6 +29,14 @@ All notable changes to StatsPAI will be documented in this file.
   `NumericalInstability`, on designs that R and Stata estimate. The default now
   omits the second one where R `lm` does (less than 1e-7 of its length left),
   and `"stata"` where Stata `regress` does. Compared with both on 15 designs.
+- `predict(newdata)` after `sp.logit`, `sp.probit` and `sp.cloglog` gave an
+  ordinary probability to rows where a regressor omitted as a perfect predictor
+  is not zero, although their outcome was certain in the sample. The prediction
+  is now `NaN`, with a warning, as in Stata. `perfect_prediction="keep"` gives a
+  probability near 0 or 1, as R `glm`. On a formula with transformed terms
+  (`I(x**2)`) `predict(newdata)` and `sp.margins` stopped with an error after
+  such an omission; they work now. `sp.margins(fit, data=...)` no longer
+  averages over the rows that the fit left out for perfect prediction.
 - `sp.arima` missed the highest maximum of many models with two or more AR and
   MA terms: the one with a pair of MA roots on the unit circle next to a pair of
   AR roots. `boundary="adopt"` returned a lower maximum (up to 18 log-likelihood

@@ -998,6 +998,7 @@ def _fit_binary(
     # does not exist and a sample that differs from Stata's (silently).
     pp_notes: List[str] = []
     pp_dropped: List[str] = []
+    pp_certain: List[str] = []
     n_pp = 0
     if perfect_prediction not in ("drop", "keep"):
         raise MethodIncompatibility("perfect_prediction must be 'drop' or 'keep'")
@@ -1007,6 +1008,9 @@ def _fit_binary(
         )
         if pp_dropped:
             n_pp = int((~_keep).sum())
+            pp_certain = [
+                v for v, note in zip(pp_dropped, pp_notes) if "!= 0 predicts" in note
+            ]
             live = [j for j, v in enumerate(var_names) if v not in pp_dropped]
             y_vec = y_vec[_keep]
             X_mat = X_mat[_keep][:, live]
@@ -1418,6 +1422,11 @@ def _fit_binary(
         _alpha=alpha,
         _levels=factor_levels,
         _fit_state=fit_state,
+        _certain=tuple(pp_certain),
+        _omitted={
+            "omitted": list(collinear_omitted),
+            "perfect_prediction_omitted": list(pp_dropped),
+        },
     )
     # The partial carries the fit (coefficients, covariance matrix) as bound
     # arguments; ``inspect.signature`` and ``help`` would print them all.
@@ -1476,6 +1485,8 @@ def _bound_result_predict(
     _alpha: float = 0.05,
     _levels: Optional[Dict[str, Any]] = None,
     _fit_state: Optional[Dict[str, Any]] = None,
+    _certain: Tuple[str, ...] = (),
+    _omitted: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """``result.predict`` for binary-response fits (picklable via partial).
 
@@ -1493,6 +1504,12 @@ def _bound_result_predict(
     and an interval ``lower`` / ``upper`` formed on the index and mapped
     through the link, so it stays inside (0, 1). ``what='mean'`` and
     ``what='link'`` are the probability and the index.
+
+    A row of the new data in which a regressor that the fit omitted for
+    predicting the outcome perfectly is not zero gets ``NaN``, with a
+    warning, as in Stata: its outcome was certain in the sample and the
+    remaining coefficients say nothing about it. Fit with
+    ``perfect_prediction='keep'`` for a probability near 0 or 1 there.
     """
     if what is not None:
         key = str(what).lower()
@@ -1522,6 +1539,7 @@ def _bound_result_predict(
         X_new = data
     elif newdata is not None:
         X_new = newdata
+    certain = None
     if isinstance(X_new, pd.DataFrame):
         from types import SimpleNamespace
 
@@ -1531,7 +1549,7 @@ def _bound_result_predict(
         reject_unseen_levels(_levels, X_new)
         shim = SimpleNamespace(
             params=pd.Series(np.asarray(beta, dtype=float), index=list(_names)),
-            model_info={"formula": _formula},
+            model_info={"formula": _formula, **(_omitted or {})},
             # the levels seen at fit time code a new frame that lacks some
             data_info={"factor_levels": _levels},
             # the state of poly() / ns() ... at fit time
@@ -1546,6 +1564,8 @@ def _bound_result_predict(
                 recovery_hint="Pass a DataFrame with every variable of the "
                 "fitted formula.",
             ) from exc
+        if _certain:
+            certain = _perfectly_predicted_rows(shim, X_new, _certain)
     else:
         X_pred = X_mat if X_new is None else _as_float_array(X_new)
     if X_pred.ndim != 2 or X_pred.shape[1] != np.asarray(beta).shape[0]:
@@ -1571,7 +1591,7 @@ def _bound_result_predict(
         density = (cdf_func(xb + step) - cdf_func(xb - step)) / (2.0 * step)
         z = float(_stats.norm.ppf(1.0 - level / 2.0))
         index = X_new.index if isinstance(X_new, pd.DataFrame) else None
-        return pd.DataFrame(
+        band = pd.DataFrame(
             {
                 "yhat": _as_float_array(cdf_func(xb)),
                 "se": _as_float_array(density * se_link),
@@ -1580,7 +1600,46 @@ def _bound_result_predict(
             },
             index=index,
         )
-    return _predict(beta, X_pred, cdf_func, pred_type, cutoff)
+        if certain is not None:
+            band.loc[certain] = np.nan
+        return band
+    out = _predict(beta, X_pred, cdf_func, pred_type, cutoff)
+    if certain is not None:
+        out = np.where(certain, np.nan, out)
+    return out
+
+
+def _perfectly_predicted_rows(
+    shim: Any, frame: pd.DataFrame, names: Tuple[str, ...]
+) -> Optional[np.ndarray]:
+    """Rows where a regressor omitted as a perfect predictor is not zero.
+
+    ``None`` when there is none, or when ``frame`` does not hold the omitted
+    regressors (then nothing is known about them).
+    """
+    from types import SimpleNamespace
+
+    from ..postestimation._design import design_for
+
+    live = list(shim.params.index)
+    full = SimpleNamespace(**vars(shim))
+    full.params = pd.Series(0.0, index=live + list(names))
+    try:
+        X = np.asarray(design_for(full, frame).build(frame), dtype=float)
+    except MethodIncompatibility:
+        return None
+    rows: np.ndarray = (X[:, len(live) :] != 0).any(axis=1)
+    if not rows.any():
+        return None
+    warnings.warn(
+        f"predict(): {int(rows.sum())} row(s) have a non-zero value of "
+        f"{', '.join(names)}, omitted from the fit because it predicts the "
+        "outcome perfectly; their prediction is NaN (Stata's rule). Fit with "
+        "perfect_prediction='keep' for a probability near 0 or 1.",
+        UserWarning,
+        stacklevel=3,
+    )
+    return rows
 
 
 def _bound_classification_table(
@@ -1739,7 +1798,9 @@ def logit(
         perfectly: its coefficient is infinite. ``'drop'`` removes those
         rows and omits the regressor, iterated, as Stata does ("x != 0
         predicts failure perfectly"); the omitted names and row count are
-        in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
+        in ``model_info``, and ``predict`` returns ``NaN`` for such rows.
+        ``'keep'`` leaves the regressor in with a large coefficient, as R's
+        ``glm`` and Stata's ``asis`` do.
 
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
@@ -1908,7 +1969,9 @@ def probit(
         perfectly: its coefficient is infinite. ``'drop'`` removes those
         rows and omits the regressor, iterated, as Stata does ("x != 0
         predicts failure perfectly"); the omitted names and row count are
-        in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
+        in ``model_info``, and ``predict`` returns ``NaN`` for such rows.
+        ``'keep'`` leaves the regressor in with a large coefficient, as R's
+        ``glm`` and Stata's ``asis`` do.
 
     design : SurveyDesign, optional
         A complex survey design from :func:`sp.svydesign` declared on
@@ -2081,7 +2144,9 @@ def cloglog(
         perfectly: its coefficient is infinite. ``'drop'`` removes those
         rows and omits the regressor, iterated, as Stata does ("x != 0
         predicts failure perfectly"); the omitted names and row count are
-        in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
+        in ``model_info``, and ``predict`` returns ``NaN`` for such rows.
+        ``'keep'`` leaves the regressor in with a large coefficient, as R's
+        ``glm`` and Stata's ``asis`` do.
 
     information : {'observed', 'expected'}, default 'observed'
         Information matrix the model-based and sandwich variances invert.
