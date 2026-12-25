@@ -498,7 +498,7 @@ def _solve_sbw(
     tol: np.ndarray,
     objective: str,
     solver_options: Optional[dict],
-) -> np.ndarray:
+) -> Tuple[np.ndarray, str]:
     """
     Minimise dispersion s.t. |X_arm' w - target| ≤ tol, 1'w = 1, w ≥ 0.
     """

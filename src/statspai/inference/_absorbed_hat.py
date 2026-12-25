@@ -95,7 +95,7 @@ class AbsorbedHat:
             self._big = blocks[big]
             d = np.asarray(self._big.multiply(self._big).sum(axis=0)).ravel()
             self._inv = np.divide(1.0, d, out=np.zeros_like(d), where=d > 0)
-            self._rest = sparse.hstack(rest, format="csr") if rest else None
+            self._rest: Any = sparse.hstack(rest, format="csr") if rest else None
             if self._rest is not None:
                 self._mean = sparse.diags(self._inv) @ (self._big.T @ self._rest)
         else:
@@ -121,12 +121,13 @@ class AbsorbedHat:
         """The remaining columns, net of the terms swept out, for ``rows``."""
         part = np.asarray(self._rest[rows].todense())
         if self._big is not None:
-            return part - np.asarray((self._big[rows] @ self._mean).todense())
+            means = np.asarray((self._big[rows] @ self._mean).todense())
+            return np.asarray(part - means, dtype=float)
         inside = self._inside[rows]
         inside = np.asarray(inside[:, np.unique(inside.indices)].todense())
         u, s, _ = np.linalg.svd(inside, full_matrices=False)
         u = u[:, s > 1e-10 * s[0]]
-        return part - u @ (u.T @ part)
+        return np.asarray(part - u @ (u.T @ part), dtype=float)
 
     def block(self, rows: np.ndarray) -> np.ndarray:
         """``P_gg``, up to nested columns when those were swept out.
