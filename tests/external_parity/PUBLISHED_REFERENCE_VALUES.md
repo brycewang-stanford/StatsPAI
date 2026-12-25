@@ -272,3 +272,21 @@ through (0, $800), quadratic through both).
 Citation: `paper.bib` key `einav2010estimating`.
 
 Test: `test_efc2010_appendix_table_a2.py`.
+
+## Six textbook examples: survival, pooled studies, stratified tables, FDR
+
+Data short enough to type in, and the defaults of each function. A value
+agrees when it rounds to the printed one.
+
+| Statistic | Published | StatsPAI | Source |
+| --- | --- | --- | --- |
+| Kaplan-Meier at week 23, 6-MP arm | 0.4482 (0.1346) | 0.44818 (0.13459) | [Rodríguez](https://grodri.github.io/demography/kaplanmeier) (Stata), and the other six times |
+| Log-rank, 6-MP against placebo | 16.7929, p = 0.0000417 | 16.79294, 0.00004169 | [O'Brien](https://webpages.math.luc.edu/~tobrien/courses/newab/SurviveHO1.pdf) (SAS), [Reid](https://www.utstat.toronto.edu/reid/sta410/survivalR.pdf) (R) |
+| Cox regression, ties as Efron | -1.572125 (0.4124) | -1.572125 (0.412397) | [Rodríguez](https://grodri.github.io/survival/cox) (Stata and R) |
+| DerSimonian-Laird mean, tau2, Q, I2 | 0.3582 (0.1052), 0.0373, 12.0033, 58.34% | 0.358229 (0.105244), 0.037311, 12.00325, 58.3446% | [Viechtbauer](https://wviechtb.github.io/meta_analysis_books/borenstein2009.html) (R), on Borenstein et al. (2009), chapter 14 |
+| Mantel-Haenszel odds ratio, Berkeley | 0.9046968 (0.7719074, 1.0603298) | 0.9046968 (0.7719074, 1.0603298) | [`mantelhaen.test`](https://www.datanovia.com/learn/biostatistics/categorical/cochran-mantel-haenszel-test-in-r) (R) |
+| Benjamini-Hochberg, rejected at q = 0.05 | 4 of 15 | 4 of 15 | Benjamini and Hochberg (1995), section 3.2 |
+
+The trial of 6-MP is that of Freireich et al. (1963), which Cox (1972) used.
+
+Test: `test_published_textbook_examples.py`.
