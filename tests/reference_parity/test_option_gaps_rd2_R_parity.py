@@ -21,6 +21,7 @@ import statspai as sp
 
 FIX = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((FIX / "option_gaps_rd2_R.json").read_text(encoding="utf-8"))
+TWO = json.loads((FIX / "rdhonest_two_optima_R.json").read_text(encoding="utf-8"))
 DATA = pd.read_csv(FIX / "rd_iv_hte.csv")
 KINK = pd.read_csv(FIX / "rd_iv_kink.csv")
 PLANE = pd.read_csv(FIX / "rd_open_bd.csv")
@@ -131,11 +132,29 @@ def test_rd_honest_kernel_criterion_class(cell):
         sclass=sclass,
         alpha=0.1,
     )
+    # In one cell two bandwidths are equally good to 1.5e-6, and R gives either
+    # when the data change in the last digit, about half the time each.
+    answers = TWO[cell] if cell in TWO else [ref]
+    ref = min(answers, key=lambda r: abs(r["estimate"] - res.estimate))
     close(
         [res.estimate, res.se, *res.ci],
         [ref["estimate"], ref["std.error"], ref["conf.low"], ref["conf.high"]],
         rtol=1e-6,
     )
+
+
+def test_rd_honest_two_equal_bandwidths():
+    """R's own two answers, each reproduced at its bandwidth."""
+    assert list(TWO) == ["triangular_MSE_T"] and len(TWO["triangular_MSE_T"]) == 2
+    for ref in TWO["triangular_MSE_T"]:
+        res = sp.rd_honest(
+            DATA, y="y", x="x", M=2.0, h=ref["bandwidth"], sclass="T", alpha=0.1
+        )
+        close(
+            [res.estimate, res.se, *res.ci],
+            [ref["estimate"], ref["std.error"], ref["conf.low"], ref["conf.high"]],
+            rtol=1e-8,
+        )
 
 
 @pytest.mark.parametrize("cell", sorted(R["randinf"]))

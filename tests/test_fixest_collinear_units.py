@@ -77,13 +77,18 @@ def test_every_model_of_a_multiple_estimation(scale):
 @pytest.mark.parametrize("scale", SCALES)
 @pytest.mark.parametrize("name,y", [("feols", "y"), ("fepois", "k")])
 def test_pyfixest_backend_leaves_the_copy_out(name, y, scale):
+    """In large units it may refuse instead, depending on the BLAS."""
     pytest.importorskip("pyfixest")
     if name == "fepois" and scale == 1e6:
         pytest.skip("pyfixest cannot absorb h at this scale, copy or not")
     for seed in range(4):
         d = _data(scale, seed)
         fit = getattr(sp, name)
-        out = fit(f"{y} ~ a + b + c | h", d, vcov="iid", backend="pyfixest")
+        try:
+            out = fit(f"{y} ~ a + b + c | h", d, vcov="iid", backend="pyfixest")
+        except sp.NumericalInstability:
+            assert scale == 1e6
+            continue
         ref = fit(f"{y} ~ a + b | h", d, vcov="iid")
         assert list(out.params.dropna().index) == ["a", "b"]
         np.testing.assert_allclose(out.params, ref.params, rtol=1e-6)

@@ -177,7 +177,11 @@ def scan(name: str, example: str) -> Optional[List[Limit]]:
     for k, v in b.items():
         if k in fixed or CLOCK.search(k) or k not in a or k not in c:
             continue
-        if again.get(k) != v or not np.isfinite([a[k], v, c[k]]).all():
+        if not np.isfinite([a[k], v, c[k], again.get(k, np.nan)]).all():
+            continue
+        # a draw without a seed moves as much between two equal calls as with
+        # the level; the quadrature of SciPy < 1.16 only in the eighth digit
+        if abs(again[k] - v) > 1e-4 * max(abs(a[k] - v), abs(c[k] - v)):
             continue
         if any(w in k.lower() for w in ("alpha", "level")) and a[k] in (
             _value(default, ALPHAS[0]),

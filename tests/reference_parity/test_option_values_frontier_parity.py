@@ -173,6 +173,27 @@ def test_panel_frontier_variances(model, dist, vce):
     _written_out(fit, R[f"{model}_{dist}"], "robust" if vce == "cluster" else vce)
 
 
+def test_the_search_ends_at_the_maximum_whatever_the_rounding():
+    """The last Newton step gains less than the rounding error of the
+    likelihood; it used to be refused for some of these data sets."""
+    rng = np.random.default_rng(1)
+    for _ in range(14):
+        d = _panel()
+        for v in ("lny", "lnk", "lnl"):
+            d[v] *= 1 + rng.integers(-2, 3, len(d)) * 1.1e-16
+        fit = sp.xtfrontier(
+            d,
+            "lny",
+            ["lnk", "lnl"],
+            id="unit",
+            time="year",
+            model="tvd",
+            dist="truncated-normal",
+        )
+        se = np.array(R["tvd_tn"]["oim"])
+        np.testing.assert_allclose(fit.std_errors, se, rtol=1.5e-7)
+
+
 # ------------------------------------------- distributions and predictors
 
 

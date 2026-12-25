@@ -313,6 +313,10 @@ results.
   1e-5, now gone. `sp.feols` refuses CR2, CR3 and Conley standard
   errors for a formula with instruments, where it returned those of a
   least-squares fit; `sp.ivreg` has them.
+- `sp.frontier`, `sp.xtfrontier`, `sp.zisf` and `sp.lcsf` always take the last
+  Newton step of the search. On some machines rounding error made them refuse
+  it, and standard errors of a truncated-normal panel frontier were off by up to
+  1.5e-6 of their size.
 - Robust and clustered standard errors of `sp.frontier`, `sp.xtfrontier`,
   `sp.zisf` and `sp.lcsf` carry the factors N/(N - 1) and G/(G - 1), as Stata's
   `frontier`. They were too small, by 1% with 50 clusters and 5% with 10. All

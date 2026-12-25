@@ -284,6 +284,7 @@ def test_copula_from_tau_and_survival(family, survival):
 def test_t_copula_with_fixed_dof(returns):
     fit = copula_fit(returns[["A", "B"]], "t", dof=6)
     rho, ll = R["tfixed"]
-    assert fit.loglik == pytest.approx(ll, rel=1e-12)
+    # the t quantiles of SciPy 1.15 are right to 4e-12, those of 1.17 to 1e-15
+    assert fit.loglik == pytest.approx(ll, rel=1e-11)
     # R differentiates numerically: the likelihood is flat to 1e-12 here
     assert fit.coef["estimate"].iloc[0] == pytest.approx(rho, rel=1e-6)

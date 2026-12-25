@@ -50,3 +50,10 @@ python tests/r_parity/compare.py              # Track A：R / Stata 同字节 pa
 python tests/r_parity/verify_reproduce.py     # R 侧 golden 重推导（需 R）
 python tests/stata_parity/verify_reproduce_stata.py   # Stata 侧 golden 重推导（需 Stata 许可）
 ```
+
+## 新的对照测试先过两关再推送（2026-12-26 起）
+
+推送只跑快检，新写的 `reference_parity` 测试第一次在 Linux 和旧 SciPy 上运行是在夜间或发版前的全量里。1.64.0 发版前的全量因此红了 7 项，全部是前一天新加的测试。推送前在本地做两件事，几分钟：
+
+- **旧版本依赖**：`uv venv --python 3.10`，装 CI 日志里 3.10 那条腿的版本（numpy 2.2、scipy 1.15、pandas 2.3），只跑新测试。SciPy 1.15 的 t 分位数只准到 4e-12，多元正态概率每次调用在第八位有变化。
+- **舍入级扰动**：把数据乘以 `1 + k·1.1e-16`（k 取 -2 到 2 的随机整数）跑十几次。结果变动超过容差，说明算法停在不确定的位置，换一台机器就会红。先查是我们没收敛，还是参考软件自己也这样（对它做同样的扰动）。

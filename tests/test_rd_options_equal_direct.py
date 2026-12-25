@@ -41,6 +41,8 @@ FLEX += [dict(cluster="g", vce="hc1"), dict(fuzzy="takeup"), dict(alpha=0.1)]
 
 @pytest.mark.parametrize("options", FLEX, ids=str)
 def test_rd_flex_without_covariates(d, options):
+    if options.get("bwselect") == "cct":
+        pytest.importorskip("rdrobust")
     a = sp.rd_flex(d, "y", "x", **options)
     b = sp.rdrobust(d, "y", "x", **options)
     assert (a.estimate, a.se, a.pvalue) == (b.estimate, b.se, b.pvalue)

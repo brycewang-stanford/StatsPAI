@@ -673,6 +673,17 @@ def newton_polish(
         except np.linalg.LinAlgError:
             break
         step = np.linalg.solve(H, g)
+        # The step gains 0.5 g'H^-1 g. Below the rounding error of f, comparing
+        # two values of f says nothing, and the step used to be refused at
+        # random, up to 2e-7 standard errors short of the maximiser. The
+        # gradient still resolves it: take the step and stop.
+        noise = 8.0 * np.finfo(float).eps * max(abs(fx), 1.0)
+        if 0.5 * float(g @ step) <= noise:
+            cand = x - step
+            inside = lo is None or bool(np.all(cand >= lo) and np.all(cand <= hi))
+            if inside and f(cand) <= fx + noise:
+                x = cand
+            break
         t = 1.0
         improved = False
         while t > 1e-4:
