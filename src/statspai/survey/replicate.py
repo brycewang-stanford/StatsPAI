@@ -15,7 +15,8 @@ with ``c`` the mean of the replicates, or the full-sample estimate when
 ``survey`` is GPL and was used as a black box, documentation and outputs
 only). The defaults of ``scale`` / ``rscales`` / ``mse`` per ``type`` and
 the design degrees of freedom (rank of the replicate weights minus one)
-are those R reports for the same input.
+are those R reports for the same input, except ``mse`` for successive
+differences (see :func:`svrepdesign`).
 
 Estimators that accept ``design=`` take a :class:`ReplicateDesign` as
 well when they have a ``weights=`` argument to refit with (see
@@ -406,7 +407,7 @@ def svrepdesign(
         ``svrepdesign`` does: BRR ``1/R``; Fay ``1/(R (1 - rho)^2)``; JK1
         ``(R - 1)/R`` unless given; JKn ``1`` with ``rscales`` required;
         JK2 ``1``; bootstrap ``1/(R - 1)``; ACS / successive-difference
-        ``4/R`` with ``mse=True``; other ``1``.
+        ``4/R``; other ``1``.
     rho : float, optional
         Fay coefficient (``type='Fay'``).
     scale, rscales : optional
@@ -415,7 +416,10 @@ def svrepdesign(
     mse : bool, optional
         True: deviations from the full-sample estimate (Stata ``mse``);
         False: from the mean of the replicates. Default False, True for
-        ACS / successive difference.
+        ACS / successive difference, the formula of the Census Bureau for
+        its replicate weights. R has it only for ``type="ACS"``, and
+        Stata's ``vce(sdr)`` needs ``mse``: pass ``mse=False`` for their
+        defaults with ``"successive-difference"``.
     combined_weights : bool, default True
         The replicate columns already include the sampling weights (the
         usual case). False: they are multipliers of ``weights``.

@@ -164,6 +164,15 @@ All notable changes to StatsPAI will be documented in this file.
   minimum of its criterion (1e-7 of its value, 1e-4 of a coefficient), because
   the slope of the criterion jumps there. A simplex search now finishes the
   work, and the estimates agree with R `npindex` to 1e-6.
+- `sp.rate`, `sp.rate_split` and `sp.average_treatment_effect` refuse
+  `variance=`, `covariates=`, `cluster=` and `members=` for a forest without
+  fixed effects. They were ignored there, so a `cluster=` left the standard
+  error unclustered without a word. Fit the forest with `clusters=` instead.
+- `sp.discrete_hazard(baseline="dummies", constant=False)` left out the first
+  period's indicator although there was no intercept to stand for it, which
+  fixed the hazard of that period at 63% for a subject with zero covariates and
+  moved every coefficient. All periods now have an indicator, and the
+  coefficients are those of the model with an intercept.
 - `sp.mr_mode` searches the mode on the binned density of R `density()`. It
   summed the exact kernel on the same grid, and where two neighbouring grid
   points were nearly level it could return the other one (a difference of one

@@ -693,8 +693,8 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
 
     Raises
     ------
-    ValueError
-        If ``alpha`` is not 0.05.
+    MethodIncompatibility
+        If ``alpha`` is not 0.05 (a ``ValueError``).
 
     Examples
     --------
@@ -709,8 +709,11 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
     lee2022valid, lal2024much
     """
     if not np.isclose(alpha, 0.05):
-        raise ValueError(
-            "Only alpha=0.05 is supported (LMMP 2022 tabulate the 5 % " "level only)."
+        raise MethodIncompatibility(
+            "Only alpha=0.05 is supported (LMMP 2022 tabulate the 5 % level only).",
+            recovery_hint="At another level report the Anderson-Rubin set: "
+            "sp.anderson_rubin_ci(..., level=...).",
+            diagnostics={"alpha": alpha},
         )
     F = float(first_stage_F)
     if not np.isfinite(F) or F < 4.0:

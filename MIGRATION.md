@@ -15,7 +15,7 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.callaway_santanna` when `g` holds both missing values and 0 | an `AssumptionWarning`: a missing value may be a unit whose date is unknown | drop those units, or write 0 |
 | `sp.ddd_heterogeneous` and `sp.did_timevarying_covariates` with a missing or infinite cohort | these units count as never treated; with `control_group="notyettreated"` they were left out | drop them first |
 
-## 1.63.0 → next release: ⚠️ margins, `gam`, `glmnet`, `bal_tab` (2026-12-25)
+## 1.63.0 → next release: ⚠️ margins, `gam`, `glmnet`, `bal_tab`, `discrete_hazard` (2026-12-25)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -23,6 +23,8 @@ Internal version-to-version migrations are at the top; the long-form
 | `predict` of such a fit for rows in the dropped category | NaN instead of the probability of the base level | none |
 | `sp.gam` with a non-canonical link (probit, cloglog, identity, ...) or the gamma family | the smoothing parameter, the scale and what follows from them | none |
 | `sp.glmnet(intercept=False)` with `alpha < 1` | the coefficients | none |
+| `sp.discrete_hazard(baseline="dummies", constant=False)` | all estimates: the first period now has its own indicator | none |
+| `sp.mr_mode` where two neighbouring points of the density grid are nearly level | the mode can move by one grid step | none |
 | `sp.bal_tab` with weights for the ATO or the ATM | the denominator of the standardized differences | `s_d_denom="pooled"` |
 
 ## 1.63.0 → next release: ⚠️ interval levels (2026-12-25)

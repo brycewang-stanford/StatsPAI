@@ -25175,6 +25175,11 @@
     "name": "OPEResult",
     "parameters": {
       "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "ci is the 1 - alpha confidence interval",
+          "type": "number"
+        },
         "ci": {
           "description": "Confidence interval (lo, hi)",
           "items": {
@@ -89824,7 +89829,7 @@
         },
         "type": {
           "default": "JK1",
-          "description": "Replicate method; sets ``scale`` / ``rscales`` / ``mse`` as R ``svrepdesign`` does: BRR ``1/R``; Fay ``1/(R (1 - rho)^2)``; JK1 ``(R - 1)/R`` unless given; JKn ``1`` with ``rscales`` required; JK2 ``1``; bootstrap ``1/(R - 1)``; ACS / successive-difference ``4/R`` with ``mse=True``; other ``1``.",
+          "description": "Replicate method; sets ``scale`` / ``rscales`` / ``mse`` as R ``svrepdesign`` does: BRR ``1/R``; Fay ``1/(R (1 - rho)^2)``; JK1 ``(R - 1)/R`` unless given; JKn ``1`` with ``rscales`` required; JK2 ``1``; bootstrap ``1/(R - 1)``; ACS / successive-difference ``4/R``; other ``1``.",
           "enum": [
             "BRR",
             "Fay",

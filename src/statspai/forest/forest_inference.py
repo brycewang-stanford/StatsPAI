@@ -158,6 +158,31 @@ def _prepare_forest_vector(
 # ======================================================================
 
 
+def _refuse_fe_only_options(
+    context: str, *, variance: Tuple[str, str], covariates: Any, **unset: Any
+) -> None:
+    """Raise when an option that only fixed-effects forests read was set.
+
+    ``variance`` is ``(given, default)``; ``unset`` options default to None.
+    A forest without fixed effects takes its clusters from the fit, so a
+    ``cluster=`` that went unread would leave the standard error unclustered.
+    """
+    given = [name for name, value in unset.items() if value is not None]
+    if variance[0] != variance[1]:
+        given.append("variance")
+    if not (isinstance(covariates, str) and covariates == "none"):
+        given.append("covariates")
+    if given:
+        names = ", ".join(f"{name}=" for name in given)
+        raise MethodIncompatibility(
+            f"{context}: {names} is read only for a forest with fixed effects "
+            "(sp.causal_forest(..., fe=...)); this forest has none.",
+            recovery_hint="Drop the option. For clustered standard errors fit "
+            "the forest with clusters=.",
+            diagnostics={"options": given},
+        )
+
+
 def _require_training_rows(
     forest: "CausalForest",
     X: Optional[np.ndarray],
@@ -1291,6 +1316,13 @@ def rate(
             covariates=covariates,
             se_method=("imputation" if se_method == "auto" else se_method),
         )
+    _refuse_fe_only_options(
+        "rate()",
+        variance=(variance, "bjs"),
+        covariates=covariates,
+        cluster=cluster,
+        members=members,
+    )
     if se_method == "imputation":
         raise MethodIncompatibility(
             "rate(): se_method='imputation' is only defined for a forest with "
@@ -1993,6 +2025,11 @@ def average_treatment_effect(
             covariates=covariates,
         )
 
+    _refuse_fe_only_options(
+        "average_treatment_effect()",
+        variance=(variance, "forest"),
+        covariates=covariates,
+    )
     grf_forest = _gi.is_grf_forest(forest)
     use_insample = X is None and T is None
     if X is None:

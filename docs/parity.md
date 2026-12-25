@@ -1395,7 +1395,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `HALRegressor` | [`test_hal_tmle_R_parity.py`](../tests/reference_parity/test_hal_tmle_R_parity.py) |
 | `RlassoRegressor` | [`test_yuksel_aydede_causal_ml_parity.py`](../tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py) |
 | `SuperLearner` | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) |
-| `W` | [`test_side_s1_spatial_parity.py`](../tests/reference_parity/test_side_s1_spatial_parity.py) (+3) |
+| `W` | [`test_option_gaps_panel_parity.py`](../tests/reference_parity/test_option_gaps_panel_parity.py) (+4) |
 | `always_treat` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `assign_placebo_dates` | [`test_placebo_dates_known_truth.py`](../tests/reference_parity/test_placebo_dates_known_truth.py) |
 | `auto_cate` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
