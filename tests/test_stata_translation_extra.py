@@ -164,11 +164,12 @@ def test_stcox_exactp_reproduces_stata(case, setup, options):
 
 @pytest.mark.parametrize(
     "options",
-    ["exactp efron", "exactp vce(robust)", "exactp vce(cluster g)", "exactp tvc(x2)"],
+    ["exactp efron", "exactp vce(robust)", "exactp vce(cluster g)", "exactp tvc(x2)"]
+    + ["exactm exactp", "exactm vce(robust)", "exactm tvc(x2)"],
 )
 def test_stcox_exactp_is_refused_where_stata_refuses_it(options):
     out = sp.from_stata(f"stcox x1, {options}")
-    assert out["ok"] is False and "exactp" in out["error"]
+    assert out["ok"] is False and "does not allow exact" in out["error"]
 
 
 def test_stcox_exactp_is_refused_with_pweights(surv):
@@ -179,9 +180,17 @@ def test_stcox_exactp_is_refused_with_pweights(surv):
         )
 
 
-def test_stcox_exactm_is_not_translated():
-    out = sp.from_stata("stcox x1 x2, exactm")
-    assert out["ok"] is False and "exactm" in out["error"]
+def test_stcox_exactm_reproduces_stata():
+    """Stata 18 numbers of ``_generate_cox_exactm_Stata.do``."""
+    ref = pd.read_csv(FIX / "cox_exactm_Stata.csv")
+    want = ref[ref["case"] == "strata"].set_index("name")["value"]
+    fit = _quiet(
+        "stset time, failure(event)\n" "stcox age ecog arm, exactm nohr strata(site)",
+        pd.read_csv(FIX / "gaps_surv.csv"),
+    )
+    for name in ("age", "ecog", "arm"):
+        assert np.isclose(fit.params[name], want[f"b_{name}"], rtol=RTOL, atol=0)
+        assert np.isclose(fit.std_errors[name], want[f"se_{name}"], rtol=RTOL, atol=0)
 
 
 def test_stcox_robust_maps_to_the_stata_small_sample_factor():

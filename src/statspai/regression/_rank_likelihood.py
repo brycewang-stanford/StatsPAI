@@ -21,20 +21,53 @@ import numpy as np
 
 #: Trapezoid nodes in ``v = log t``. The integrand is entire in ``v`` and
 #: decays at both ends, so the rule converges geometrically: the spacing
-#: 0.25 gives rounding error (checked against the sum over permutations).
+#: 0.25 gives rounding error for small ties (checked against the sum over
+#: permutations). The integrand narrows like ``1 / sqrt(d)`` and moves up to
+#: ``t = d`` with the number ``d`` of tied members, so above
+#: ``_FIXED_GRID_TIES`` the nodes are placed by :func:`_nodes_for`.
+_FIXED_GRID_TIES = 5
 _V = np.arange(-44.0, 4.2, 0.25)
 _LOGW = np.log(0.25) + _V - np.exp(_V)
 
 
-def tie_rule(n_points: Optional[int]) -> Tuple[np.ndarray, np.ndarray]:
+Rule = Tuple[np.ndarray, np.ndarray]
+
+
+def _nodes_for(log_rho: np.ndarray) -> Rule:
+    """Trapezoid nodes in ``log t`` for one tie, by its size and scores.
+
+    The log integrand is concave in ``v = log t``, its peak lies below
+    ``t = d`` and its curvature there is at most about ``1.4 d + 1``. A scan
+    of the fixed spacing finds the interval outside which the integrand is
+    below ``e^-45`` of its peak; the nodes then cover it at half a standard
+    deviation of the narrowest possible peak.
+    """
+    d = len(log_rho)
+    if d <= _FIXED_GRID_TIES:
+        return _V, _LOGW
+    scan = np.arange(_V[0], np.log(d + 12.0 * np.sqrt(d) + 60.0) + 0.5, 0.25)
+    height = scan - np.exp(scan)
+    for block in np.array_split(log_rho, d // 2000 + 1):
+        u = np.exp(np.minimum(scan[:, None] + block[None, :], 700.0))
+        height += np.sum(np.log(np.maximum(-np.expm1(-u), 1e-300)), axis=1)
+    inside = np.flatnonzero(height > height.max() - 45.0)
+    lo = scan[max(inside[0] - 1, 0)]
+    hi = scan[min(inside[-1] + 1, len(scan) - 1)]
+    step = min(0.25, 0.5 / np.sqrt(d + 1.0))
+    v = np.arange(lo, hi + step, step)
+    return v, np.log(step) + v - np.exp(v)
+
+
+def tie_rule(n_points: Optional[int]) -> Optional[Rule]:
     """``(log t, log weight)`` of the rule for ``int_0^inf e^{-t} f(t) dt``.
 
-    ``None`` is the trapezoid rule above. A number of points gives the
-    Gauss-Laguerre rule; Stata's ``rologit`` uses 15 points, which is not
-    exact when the utilities of a tied set differ much from the rest.
+    ``None`` is the trapezoid rule, with nodes chosen for each tie. A
+    number of points gives the Gauss-Laguerre rule; Stata's ``rologit`` uses
+    15 points, which is not exact when the utilities of a tied set differ
+    much from the rest or the tie is large.
     """
     if n_points is None:
-        return _V, _LOGW
+        return None
     t, w = np.polynomial.laguerre.laggauss(int(n_points))
     keep = w > 0
     return np.log(t[keep]), np.log(w[keep])
@@ -54,7 +87,7 @@ class RankData(NamedTuple):
     exact: List[Tuple[np.ndarray, np.ndarray, int]]
     group: np.ndarray
     n_groups: int
-    rule: Tuple[np.ndarray, np.ndarray] = (_V, _LOGW)
+    rule: Optional[Rule] = None
 
 
 def build_rank_data(
@@ -112,7 +145,7 @@ def _exact_stage(
     X: np.ndarray,
     tied: np.ndarray,
     below: np.ndarray,
-    rule: Tuple[np.ndarray, np.ndarray] = (_V, _LOGW),
+    rule: Optional[Rule] = None,
 ) -> Tuple[float, np.ndarray, np.ndarray]:
     """log P, gradient and Hessian of one exactly treated tie."""
     top = eta[below].max()
@@ -125,7 +158,7 @@ def _exact_stage(
     # rho_i = r_i / S
     log_rho = eta[tied] - top - np.log(S)
     Z = X[tied] - mean
-    log_t, log_w = rule
+    log_t, log_w = _nodes_for(log_rho) if rule is None else rule
     u = np.exp(np.minimum(log_t[:, None] + log_rho[None, :], 700.0))
     em = -np.expm1(-u)
     logG = log_w + np.sum(np.log(np.maximum(em, 1e-300)), axis=1)

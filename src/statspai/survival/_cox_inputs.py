@@ -8,7 +8,7 @@ small-sample convention of the sandwich) live in one place.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -129,6 +129,42 @@ def cox_robust_vcov(
         factor = n / (n - 1.0) if (ssc == "stata" and n > 1) else 1.0
     meat = S.T @ S
     return np.asarray(factor * info_inv @ meat @ info_inv)
+
+
+def convention_notes(
+    T: np.ndarray,
+    E: np.ndarray,
+    strata: Optional[np.ndarray],
+    ties: str,
+    robust: Any,
+    cluster: Optional[str],
+    ssc: Optional[str],
+) -> List[str]:
+    """Where R ``coxph`` or Stata ``stcox`` would print another number.
+
+    Only what applies to this fit: the rule for ties when failure times are
+    tied, the variance factor when a sandwich was asked for without ``ssc=``.
+    """
+    notes: List[str] = []
+    dead = pd.DataFrame({"t": np.asarray(T)[np.asarray(E) == 1]})
+    if strata is not None:
+        dead["s"] = np.asarray(strata)[np.asarray(E) == 1]
+    if ties == "efron" and bool(dead.duplicated().any()):
+        notes.append(
+            "failure times are tied: Efron's rule, the default of R coxph. "
+            "Stata's stcox defaults to Breslow's: ties='breslow'."
+        )
+    if ssc is None and cluster is not None:
+        notes.append(
+            "the clustered variance carries G/(G-1), as in Stata's stcox. "
+            "R coxph has no such factor: ssc='r'."
+        )
+    elif ssc is None and str(robust).lower() != "nonrobust":
+        notes.append(
+            "the robust variance has no small-sample factor, as in R coxph. "
+            "Stata's stcox multiplies it by N/(N-1): ssc='stata'."
+        )
+    return notes
 
 
 class _Fenwick:

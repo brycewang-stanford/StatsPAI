@@ -11,6 +11,12 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.panel(method="mle")` | estimates move by less than 1e-5 standard errors, to the exact maximum; they no longer differ across platforms | none |
 
+## 1.64.0 → next release: ⚠️ `sp.rologit` with large ties (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.rologit` with `ties="exact"` (the default) and more than about 15 alternatives tied at one rank | the likelihood is exact; it was cut off, by 1e-4 with 30 tied and more beyond | none |
+
 ## 1.64.0 → next release: ⚠️ `sp.zip_model` and `sp.zinb` under separation (2026-12-26)
 
 | Call | What changes | For the old numbers |

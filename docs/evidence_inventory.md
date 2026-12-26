@@ -22,7 +22,7 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | `cic` | 3 | 3 / 3 | 0 / 3 | -- | -- | -- | -- | 0 / 3 |
 | `clogit` | 40 | 25 / 40 | 23 / 40 | -- | -- | -- | 23 / 40 | 23 / 40 |
 | `contrast` | 1088640 | 858 / 1088640 | 858 / 1088640 | -- | -- | -- | 189 / 1088640 | 189 / 1088640 |
-| `cox` | 1728 | 792 / 1728 | 190 / 1728 | -- | 50 / 1728 | -- | 95 / 1728 | 190 / 1728 |
+| `cox` | 2304 | 888 / 2304 | 198 / 2304 | -- | 50 / 2304 | -- | 99 / 2304 | 198 / 2304 |
 | `ddd` | 720 | 75 / 720 | 22 / 720 | -- | -- | -- | 18 / 720 | 22 / 720 |
 | `did_2x2` | 80 | 20 / 80 | 20 / 80 | -- | -- | -- | 5 / 80 | 20 / 80 |
 | `did_imputation` | 240 | 36 / 240 | 13 / 240 | 1 / 240 | -- | -- | 13 / 240 | 12 / 240 |
@@ -132,10 +132,10 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `contrast` | estimate | 0 | 0 | 0 | 0 | 1087782 |
 | `contrast` | se | 0 | 0 | 0 | 0 | 1087782 |
 | `contrast` | interval | 0 | 0 | 0 | 0 | 1088451 |
-| `cox` | estimate | 0 | 0 | 0 | 0 | 936 |
-| `cox` | se | 0 | 0 | 0 | 0 | 1538 |
-| `cox` | joint_test | 0 | 0 | 0 | 0 | 1678 |
-| `cox` | interval | 0 | 0 | 0 | 0 | 1633 |
+| `cox` | estimate | 0 | 0 | 0 | 0 | 1416 |
+| `cox` | se | 0 | 0 | 0 | 0 | 2106 |
+| `cox` | joint_test | 0 | 0 | 0 | 0 | 2254 |
+| `cox` | interval | 0 | 0 | 0 | 0 | 2205 |
 | `ddd` | estimate | 0 | 0 | 0 | 0 | 645 |
 | `ddd` | se | 0 | 0 | 0 | 3 | 695 |
 | `ddd` | interval | 0 | 0 | 0 | 0 | 702 |
@@ -603,7 +603,7 @@ Dimensions: `fit` in {ols, iv, iv_large, logit, probit, poisson, nbreg, glm_logi
 
 ### `cox`
 
-Dimensions: `ties` in {efron, breslow, exact}; `strata` in {none, set}; `entry` in {none, set}; `vce` in {model, robust, cluster, survey}; `ssc` in {none, r, stata}; `weights` in {none, frequency, sampling}; `tvc` in {none, set}; `convention` in {default, normal}.
+Dimensions: `ties` in {efron, breslow, exact, exactm}; `strata` in {none, set}; `entry` in {none, set}; `vce` in {model, robust, cluster, survey}; `ssc` in {none, r, stata}; `weights` in {none, frequency, sampling}; `tvc` in {none, set}; `convention` in {default, normal}.
 
 | Kind | Outputs | Configuration run | Artifact | Entry point |
 | --- | --- | --- | --- | --- |
@@ -612,6 +612,7 @@ Dimensions: `ties` in {efron, breslow, exact}; `strata` in {none, set}; `entry` 
 | T2 | estimate, se, interval, joint_test | ties=breslow/efron; strata=none/set; entry=none/set; vce=cluster/robust; ssc=r; weights=none/sampling; tvc=none; convention=default | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
 | T2 | estimate, se, interval, joint_test | ties=exact; strata=none/set; entry=none; vce=model; ssc=none; weights=none; tvc=none; convention=default | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
 | T2 | estimate, se, interval | ties=exact; strata=none/set; entry=none/set; vce=model; ssc=none; weights=none; tvc=none; convention=default | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
+| T2 | estimate, se, interval | ties=exactm; strata=none/set; entry=none/set; vce=model; ssc=none; weights=none; tvc=none; convention=default | `tests/reference_parity/test_cox_exactm_parity.py` | `sp.cox(...)` |
 | T2 | estimate, se, interval | ties=breslow/efron; strata=none/set; entry=none/set; vce=model; ssc=none; weights=none; tvc=none; convention=default | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
 | T2 | estimate, se, interval | ties=breslow/efron; strata=none/set; entry=none/set; vce=cluster/robust; ssc=stata; weights=none; tvc=none; convention=default | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |
 | T2 | estimate, se, interval | ties=breslow; strata=none/set; entry=none/set; vce=model; ssc=none; weights=frequency; tvc=none; convention=default | `tests/reference_parity/test_scope_survival_parity.py` | `sp.cox(...)` |

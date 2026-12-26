@@ -1,4 +1,6 @@
-"""Exact partial likelihood for tied failure times.
+"""Exact partial and exact marginal likelihood for tied failure times.
+
+``ties='exact'``, the partial likelihood
 
 When ``d`` subjects fail at the same recorded time and the ties come from
 grouping (time is continuous, the clock is coarse), the probability that
@@ -28,6 +30,19 @@ range for up to several hundred tied failures.
 Event times with a single failure are handled by the ordinary kernel
 (:class:`statspai.survival._cox_core.CoxKernel`), where the three rules
 coincide.
+
+``ties='exactm'``, the marginal likelihood
+    Time is taken as continuous and the ties as unrecorded order: the ``d``
+    failures precede the rest of the risk set in one of ``d!`` orders, and the
+    likelihood adds their probabilities. With ``S`` the sum of the risk scores
+    of those at risk who do not fail, that sum is
+
+        int_0^inf e^{-t} prod_{i in D} (1 - exp(-t r_i / S)) dt,
+
+    one-dimensional whatever ``d`` is. Stata ``stcox, exactm`` and SAS
+    ``TIES=EXACT`` maximise it; R ``coxph`` does not implement it. The integral
+    is the one of ``sp.rologit`` and is evaluated to rounding error. When
+    everybody at risk fails the order is certain to hold and the term is zero.
 """
 
 from __future__ import annotations
@@ -46,13 +61,20 @@ MAX_EXACT_WORK = 4e9
 
 
 def check_exact_options(
-    *, weights: Any, robust: Any, cluster: Any, design: Any, tvc: Any = None
+    *,
+    weights: Any,
+    robust: Any,
+    cluster: Any,
+    design: Any,
+    tvc: Any = None,
+    ties: str = "exact",
 ) -> None:
-    """Refuse the options the exact partial likelihood does not define."""
+    """Refuse the options the exact likelihoods do not define."""
+    stata = "exactm" if ties == "exactm" else "exactp"
     if tvc is not None:
         raise MethodIncompatibility(
-            "sp.cox: ties='exact' is not combined with tvc= (Stata stcox "
-            "refuses exactp with time-varying covariates as well).",
+            f"sp.cox: ties={ties!r} is not combined with tvc= (Stata stcox "
+            f"refuses {stata} with time-varying covariates as well).",
             recovery_hint="Use ties='efron' with tvc=.",
         )
     asked = []
@@ -66,13 +88,13 @@ def check_exact_options(
         asked.append("design=")
     if asked:
         raise MethodIncompatibility(
-            "sp.cox: ties='exact' is the conditional likelihood of each event "
+            f"sp.cox: ties={ties!r} is a joint likelihood of the failures at each "
             f"time and does not take {', '.join(asked)}. Case weights and "
             "per-subject score residuals (which the robust and clustered "
-            "variances are built from) are not defined for it; R coxph and "
-            "Stata stcox, exactp refuse them too.",
+            "variances are built from) are not defined for it; Stata stcox, "
+            f"{stata} refuses them too.",
             recovery_hint=(
-                "Use ties='efron' with these options, or ties='exact' with the "
+                f"Use ties='efron' with these options, or ties={ties!r} with the "
                 "model-based variance and no weights."
             ),
             diagnostics={"options": asked},
@@ -85,6 +107,9 @@ class ExactCoxKernel:
     Parameters mirror :class:`CoxKernel`; case weights are not defined for
     the exact likelihood.
     """
+
+    #: The cost of the partial likelihood grows with ``|R| * d``.
+    _limit_work = True
 
     def __init__(
         self,
@@ -125,7 +150,7 @@ class ExactCoxKernel:
             tied.append((risk_idx, dead_idx))
             single[dead_idx] = False
             work += float(len(risk_idx)) * len(dead_idx) * max(p, 1) ** 2
-        if work > MAX_EXACT_WORK:
+        if self._limit_work and work > MAX_EXACT_WORK:
             raise MethodIncompatibility(
                 "sp.cox: ties='exact' is too expensive on these data (the tied "
                 f"event times need about {work:.1e} operations per likelihood "
@@ -218,3 +243,30 @@ class ExactCoxKernel:
             score += s_g
             hess += h_g
         return score, hess
+
+
+class MarginalCoxKernel(ExactCoxKernel):
+    """Exact marginal likelihood (Stata ``stcox, exactm``).
+
+    Stata integrates with 15 Gauss-Laguerre points, which is not enough when
+    dozens of failures share a time (``tie_rule(15)`` reproduces its numbers).
+    """
+
+    _limit_work = False
+    #: Points of ``tie_rule``; ``None`` is exact to rounding error.
+    n_points: Optional[int] = None
+
+    def _tied_group(
+        self, beta: np.ndarray, risk_idx: np.ndarray, dead_idx: np.ndarray, deriv: bool
+    ) -> Tuple[float, Optional[np.ndarray], Optional[np.ndarray]]:
+        """Log-likelihood, score and Hessian contribution of one tied time."""
+        from ..regression._rank_likelihood import _exact_stage, tie_rule
+
+        rest = risk_idx[~np.isin(risk_idx, dead_idx)]
+        if not len(rest):
+            return 0.0, np.zeros(self.p), np.zeros((self.p, self.p))
+        X = self.Xc[np.r_[dead_idx, rest]]
+        d = len(dead_idx)
+        return _exact_stage(
+            X @ beta, X, np.arange(d), np.arange(d, len(X)), tie_rule(self.n_points)
+        )

@@ -1,0 +1,115 @@
+{
+  "programs": {
+    "R": {
+      "status": "no_reference",
+      "searched": "?coxph of survival 3.8-3: the 'exact marginal likelihood' due to Prentice 'is not implemented here', and its ties = 'exact' is the partial likelihood of sp.cox(ties='exact'). Titles and descriptions of all 26,210 CRAN packages searched for Cox models with 'marginal likelihood' or ties: none offers it. GitHub code search for 'exact marginal likelihood' with cox and ties in R returns copies of that help page and an unrelated pharmacometrics package, 2026-12-26"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "stcox, exactm",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/cox_exactm_Stata.csv",
+        "tests/reference_parity/_fixtures/gaps_surv.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_cox_exactm_Stata.do",
+      "exceptions": [
+        {
+          "kind": "reference_numerics",
+          "quantity": "everything, with dozens of failures at one time",
+          "reason": "stcox integrates with 15 Gauss-Laguerre points. At zero coefficients the likelihood has a closed form, which sp.cox returns to 1e-11 and Stata misses by 4.65; with those 15 points sp.cox reproduces Stata (test_exactm_with_stata_quadrature_is_stata).",
+          "evidence": [
+            "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_at_zero_is_the_closed_form_that_stata_misses"
+          ]
+        }
+      ]
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox",
+    "std_error": "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox",
+    "interval": "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox",
+    "p_value": "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_at_zero_is_the_closed_form_that_stata_misses": {
+        "n": 1,
+        "worst": 1.5785334763727437e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox[entry]": {
+        "n": 17,
+        "worst": 1.317406155491777e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox[entry_strata]": {
+        "n": 17,
+        "worst": 1.4622213899291374e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox[plain]": {
+        "n": 17,
+        "worst": 2.858871892146755e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_cox_exactm_parity.py::test_exactm_matches_stcox[strata]": {
+        "n": 17,
+        "worst": 1.078547054198808e-09,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "duration": "'coarse'",
+        "event": "'event'",
+        "x": "<list>",
+        "ties": "'exactm'"
+      },
+      {
+        "data": "<DataFrame>",
+        "duration": "'time'",
+        "event": "'event'",
+        "x": "<list>",
+        "ties": "'exactm'",
+        "start": "'entry'"
+      },
+      {
+        "data": "<DataFrame>",
+        "duration": "'time'",
+        "event": "'event'",
+        "x": "<list>",
+        "ties": "'exactm'",
+        "strata": "'site'",
+        "start": "'entry'"
+      },
+      {
+        "data": "<DataFrame>",
+        "duration": "'time'",
+        "event": "'event'",
+        "x": "<list>",
+        "ties": "'exactm'",
+        "strata": "'site'"
+      },
+      {
+        "data": "<DataFrame>",
+        "duration": "'time'",
+        "event": "'event'",
+        "x": "<list>",
+        "ties": "'exactm'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_cox_exactm_Stata.do": "56e1a68190d7044b826018fa47a0baf49ad697d695b4f0427a22a97661327ef1",
+      "tests/reference_parity/_fixtures/cox_exactm_Stata.csv": "420f537b57c872b1e8b7f7e34d3bd310fcfb475bdde4c38287d89b8da7415180",
+      "tests/reference_parity/_fixtures/gaps_surv.csv": "78432afbc9fd75ce2d2768fd4ba4c1983bc86c3edfe6a87ef7c1bf24dd65f66d",
+      "tests/reference_parity/test_cox_exactm_parity.py": "6fea4146c8d8d9f30bb7643bcd5d6fec32ace69496681c74a9e45330e104977c"
+    }
+  }
+}

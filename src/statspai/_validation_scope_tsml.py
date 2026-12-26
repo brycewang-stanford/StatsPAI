@@ -322,7 +322,7 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
         _Scope(
             "cox",
             {
-                "ties": ("efron", "breslow", "exact"),
+                "ties": ("efron", "breslow", "exact", "exactm"),
                 "strata": ("none", "set"),
                 "entry": ("none", "set"),
                 "vce": ("model", "robust", "cluster", "survey"),
@@ -363,6 +363,14 @@ def register(add: Callable[[Any], None], vs: Any) -> None:
                     _ESI,
                     STCOX + ", exactp",
                     ties="exact",
+                    strata=BOTH,
+                    entry=BOTH,
+                ),
+                row(
+                    _RP + "test_cox_exactm_parity.py",
+                    _ESI,
+                    STCOX + ", exactm",
+                    ties="exactm",
                     strata=BOTH,
                     entry=BOTH,
                 ),

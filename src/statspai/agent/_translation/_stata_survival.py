@@ -115,33 +115,35 @@ def _stcox_tvc(opts: Any) -> Dict[str, Any]:
 
 
 def _h_stcox(cmd: StataCommand) -> Dict[str, Any]:
-    """``stcox x1 x2 [, efron exactp strata(s) vce(cluster c)]`` -> ``sp.cox``."""
+    """``stcox xs [, efron exactp exactm strata(s) vce(cluster c)]`` -> ``sp.cox``."""
     xs = _covariates(cmd, "stcox")
     if isinstance(xs, dict):
         return xs
     opts = cmd.options
-    if "exactm" in opts:
-        return _emit_error(
-            "stcox, exactm (exact marginal likelihood) has no sp.cox "
-            "counterpart; breslow, efron and exactp do.",
-            command="stcox",
-            suggestions=[],
-        )
-    exactp = "exactp" in opts
-    if exactp:
+    exact = next((name for name in ("exactp", "exactm") if name in opts), None)
+    if exact:
         # Stata 18 stops on each of these: r(198) for two tie rules, r(101)
         # for the others
         refused = [
             name
-            for name in ("efron", "breslow", "tvc", "robust", "cluster", "vce")
+            for name in (
+                "efron",
+                "breslow",
+                "exactm",
+                "tvc",
+                "robust",
+                "cluster",
+                "vce",
+            )
             if name in opts
+            and name != exact
             and not (name == "vce" and (opts.get("vce") or "").strip() == "oim")
         ]
         if (opts.get("stset_weight") or "").strip():
             refused.append("pweights")
         if refused:
             return _emit_error(
-                f"stcox: Stata does not allow exactp with {', '.join(refused)}.",
+                f"stcox: Stata does not allow {exact} with {', '.join(refused)}.",
                 command="stcox",
                 suggestions=[],
             )
@@ -155,7 +157,10 @@ def _h_stcox(cmd: StataCommand) -> Dict[str, Any]:
     tvc_out = _stcox_tvc(opts)
     if isinstance(tvc_out, dict) and "ok" in tvc_out:
         return tvc_out
-    ties = "exact" if exactp else "efron" if "efron" in opts else "breslow"
+    if exact:
+        ties = "exact" if exact == "exactp" else "exactm"
+    else:
+        ties = "efron" if "efron" in opts else "breslow"
     opts.get("breslow")  # the default, written out below either way
     duration, event = _stset(cmd)
     args: Dict[str, Any] = {
@@ -210,8 +215,8 @@ def _h_stcox(cmd: StataCommand) -> Dict[str, Any]:
         notes.append(_NEEDS_STSET.format(cmd="stcox"))
     code = ", ".join(["data=df"] + [f"{k}={v!r}" for k, v in args.items()])
     semantics = [
-        f"stcox breaks ties with Breslow's method unless `efron` or `exactp` is "
-        f"given; sp.cox defaults to Efron, so ties={ties!r} is written out."
+        f"stcox breaks ties with Breslow's method unless `efron`, `exactp` or "
+        f"`exactm` is given; sp.cox defaults to Efron, so ties={ties!r} is written out."
     ]
     if "tvc" in args:
         semantics.append(

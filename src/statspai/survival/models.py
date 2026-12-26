@@ -441,11 +441,12 @@ class CoxResult(EconometricResults):
                 recovery_hint="Refit with weights=<design weight column> for "
                 "a weighted (non-design) proportional-hazards test.",
             )
-        if str(self.model_info.get("ties", "efron")).lower() == "exact":
+        fit_ties = str(self.model_info.get("ties", "efron")).lower()
+        if fit_ties in ("exact", "exactm"):
             raise MethodIncompatibility(
-                "ph_test: not available after ties='exact'. The test is built "
-                "from Schoenfeld residuals, which the exact partial "
-                "likelihood does not define (R residuals(type='schoenfeld') "
+                f"ph_test: not available after ties={fit_ties!r}. The test is "
+                "built from Schoenfeld residuals, which the exact "
+                "likelihoods do not define (R residuals(type='schoenfeld') "
                 "refuses the fit as well).",
                 recovery_hint="Refit with ties='efron' to test proportional "
                 "hazards; the two fits estimate the same model.",
@@ -1757,7 +1758,9 @@ def cox(
     x : list of str, optional
         Covariate column names (overrides formula RHS).
     ties : str, default ``'efron'``
-        Tie-handling method: ``'efron'``, ``'breslow'`` or ``'exact'``.
+        Tie-handling method: ``'efron'``, ``'breslow'``, ``'exact'`` or
+        ``'exactm'``. Efron is the default of R ``coxph``, Breslow that of
+        Stata ``stcox``.
         ``'exact'`` maximises the exact partial likelihood, the
         conditional probability that the subjects who failed at a tied
         time are the ones that failed (R ``coxph(ties = "exact")``, Stata
@@ -1768,6 +1771,11 @@ def cox(
         ``robust=``, ``cluster=``, ``design=`` and ``tvc=``; ``ph_test()`` is not
         available after it, and the baseline hazard uses Breslow
         increments at the exact estimates (R ``basehaz``).
+        ``'exactm'`` is the exact marginal likelihood (Stata ``stcox,
+        exactm``, SAS ``TIES=EXACT``; R ``coxph`` has none): time is
+        continuous and the order of the tied failures is unknown, so the
+        probabilities of all their orders are added. Efron approximates
+        this one more closely. The restrictions are those of ``'exact'``.
     strata : str, optional
         Column name for stratification variable.
     robust : str, default ``'nonrobust'``
@@ -1997,7 +2005,7 @@ def cox(
     check_duration_event(data[duration], data[event], "sp.cox")
 
     from ..core._agent_summary import resolve_weights_as
-    from ._cox_inputs import check_cox_inputs, resolve_cox_ssc
+    from ._cox_inputs import check_cox_inputs, convention_notes, resolve_cox_ssc
 
     weights_as = resolve_weights_as(
         weights_as,
@@ -2079,24 +2087,26 @@ def cox(
     # ---- Optimization (Newton-Raphson) --------------------------------
     beta0 = np.zeros(p)
 
-    if ties not in ("efron", "breslow", "exact"):
-        raise ValueError(f"ties must be 'efron', 'breslow' or 'exact', got {ties!r}")
+    if ties not in ("efron", "breslow", "exact", "exactm"):
+        raise ValueError(
+            "ties must be 'efron', 'breslow', 'exact' or 'exactm', " f"got {ties!r}"
+        )
 
     # After an exact fit the per-subject quantities use Breslow increments
     # (R basehaz does the same).
-    breslow = ties in ("breslow", "exact")
+    breslow = ties in ("breslow", "exact", "exactm")
 
     # The risk sets are sorted once and shared by every evaluation below.
     kern = CoxKernel(
         X, T, E, strata_arr, breslow=breslow, weights=w_arr, start=start_arr
     )
-    # ``fit_kern`` is the likelihood that is maximised. With ties='exact' it
-    # is the exact partial likelihood; ``kern`` (Breslow increments) then
+    # ``fit_kern`` is the likelihood that is maximised. With ties='exact'
+    # or 'exactm' it is that exact likelihood; ``kern`` (Breslow increments) then
     # only serves the quantities that are defined per subject at the
     # estimate (baseline hazard, Schoenfeld residuals).
     fit_kern: Any = kern
-    if ties == "exact":
-        from ._cox_exact import ExactCoxKernel, check_exact_options
+    if ties in ("exact", "exactm"):
+        from ._cox_exact import ExactCoxKernel, MarginalCoxKernel, check_exact_options
 
         check_exact_options(
             weights=weights,
@@ -2104,8 +2114,10 @@ def cox(
             cluster=cluster,
             design=design,
             tvc=tvc_cols,
+            ties=ties,
         )
-        fit_kern = ExactCoxKernel(X, T, E, strata_arr, start=start_arr)
+        exact_kernel = ExactCoxKernel if ties == "exact" else MarginalCoxKernel
+        fit_kern = exact_kernel(X, T, E, strata_arr, start=start_arr)
     neg_logpl = fit_kern.neg_loglik
 
     # Newton-Raphson with fallback to L-BFGS-B
@@ -2283,6 +2295,9 @@ def cox(
     }
     if strata:
         model_info["strata"] = strata
+    conventions = convention_notes(T, E, strata_arr, ties, robust, cluster, ssc)
+    if conventions and svy is None:
+        model_info["convention_notes"] = conventions
     if weights is not None:
         model_info["weights"] = weights
         model_info["weights_as"] = weights_as or "frequency"

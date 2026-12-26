@@ -11596,11 +11596,12 @@
         },
         "ties": {
           "default": "efron",
-          "description": "Tie-handling method: ``'efron'``, ``'breslow'`` or ``'exact'``. ``'exact'`` maximises the exact partial likelihood, the conditional probability that the subjects who failed at a tied time are the ones that failed (R ``coxph(ties = \"exact\")``, Stata ``stcox, exactp``). It is the rule to use when time is recorded coarsely and many failures share a time; Efron and Breslow approximate it and all three coincide without ties. It accepts ``strata=`` and ``start=`` and is refused with ``weights=``, ``robust=``, ``cluster=``, ``design=`` and ``tvc=``; ``ph_test()`` is not available after it, and the baseline hazard uses Breslow increments at the exact estimates (R ``basehaz``).",
+          "description": "Tie-handling method: ``'efron'``, ``'breslow'``, ``'exact'`` or ``'exactm'``. Efron is the default of R ``coxph``, Breslow that of Stata ``stcox``. ``'exact'`` maximises the exact partial likelihood, the conditional probability that the subjects who failed at a tied time are the ones that failed (R ``coxph(ties = \"exact\")``, Stata ``stcox, exactp``). It is the rule to use when time is recorded coarsely and many failures share a time; Efron and Breslow approximate it and all three coincide without ties. It accepts ``strata=`` and ``start=`` and is refused with ``weights=``, ``robust=``, ``cluster=``, ``design=`` and ``tvc=``; ``ph_test()`` is not available after it, and the baseline hazard uses Breslow increments at the exact estimates (R ``basehaz``). ``'exactm'`` is the exact marginal likelihood (Stata ``stcox, exactm``, SAS ``TIES=EXACT``; R ``coxph`` has none): time is continuous and the order of the tied failures is unknown, so the probabilities of all their orders are added. Efron approximates this one more closely. The restrictions are those of ``'exact'``.",
           "enum": [
             "efron",
             "breslow",
-            "exact"
+            "exact",
+            "exactm"
           ],
           "type": "string"
         },

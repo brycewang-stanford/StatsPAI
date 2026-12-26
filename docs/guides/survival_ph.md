@@ -88,7 +88,11 @@ add:
   "exact")`, Stata `stcox, exactp`). Use it when time is recorded coarsely
   and many subjects fail at the same recorded time; with few ties the three
   rules agree. The exact likelihood takes strata and delayed entry, and
-  not weights or robust variances,
+  not weights or robust variances. `ties="exactm"` is the exact marginal
+  likelihood (Stata `stcox, exactm`, SAS `TIES=EXACT`), which treats time as
+  continuous and the order of the tied failures as unknown. R and Stata have
+  different defaults (Efron and Breslow); `summary()` says so when times are
+  tied,
 - `start=` for counting-process rows `(start, stop]`: delayed entry and
   **time-varying covariates** split into intervals (R `Surv(start, stop,
   event)`, Stata `stset, time0()`); pass `cluster=<subject id>` with

@@ -202119,11 +202119,12 @@
           },
           "ties": {
             "default": "efron",
-            "description": "Tie-handling method: ``'efron'``, ``'breslow'`` or ``'exact'``. ``'exact'`` maximises the exact partial likelihood, the conditional probability that the subjects who failed at a tied time are the ones that failed (R ``coxph(ties = \"exact\")``, Stata ``stcox, exactp``). It is the rule to use when time is recorded coarsely and many failures share a time; Efron and Breslow approximate it and all three coincide without ties. It accepts ``strata=`` and ``start=`` and is refused with ``weights=``, ``robust=``, ``cluster=``, ``design=`` and ``tvc=``; ``ph_test()`` is not available after it, and the baseline hazard uses Breslow increments at the exact estimates (R ``basehaz``).",
+            "description": "Tie-handling method: ``'efron'``, ``'breslow'``, ``'exact'`` or ``'exactm'``. Efron is the default of R ``coxph``, Breslow that of Stata ``stcox``. ``'exact'`` maximises the exact partial likelihood, the conditional probability that the subjects who failed at a tied time are the ones that failed (R ``coxph(ties = \"exact\")``, Stata ``stcox, exactp``). It is the rule to use when time is recorded coarsely and many failures share a time; Efron and Breslow approximate it and all three coincide without ties. It accepts ``strata=`` and ``start=`` and is refused with ``weights=``, ``robust=``, ``cluster=``, ``design=`` and ``tvc=``; ``ph_test()`` is not available after it, and the baseline hazard uses Breslow increments at the exact estimates (R ``basehaz``). ``'exactm'`` is the exact marginal likelihood (Stata ``stcox, exactm``, SAS ``TIES=EXACT``; R ``coxph`` has none): time is continuous and the order of the tied failures is unknown, so the probabilities of all their orders are added. Efron approximates this one more closely. The restrictions are those of ``'exact'``.",
             "enum": [
               "efron",
               "breslow",
-              "exact"
+              "exact",
+              "exactm"
             ],
             "type": "string"
           },
@@ -202173,9 +202174,9 @@
       "Stata parity module 24_coxph",
       "Cross-language parity (bit-exact) vs survival::coxph [R version 4.5.2 (2025-10-31), survival 3.8.3]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 24_coxph -- tests/r_parity/24_coxph.py",
       "tests/external_parity/test_ding_linear_model.py",
+      "tests/reference_parity/test_cox_exactm_parity.py",
       "tests/reference_parity/test_cox_ph_test_parity.py",
-      "tests/reference_parity/test_cox_tvc_parity.py",
-      "tests/reference_parity/test_cox_zph_weighted_parity.py"
+      "tests/reference_parity/test_cox_tvc_parity.py"
     ],
     "validation_status": "certified"
   },

@@ -9546,6 +9546,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
+        "tests/reference_parity/test_cox_exactm_parity.py",
         "tests/reference_parity/test_cox_ph_test_parity.py",
         "tests/reference_parity/test_cox_tvc_parity.py",
         "tests/reference_parity/test_cox_zph_weighted_parity.py",

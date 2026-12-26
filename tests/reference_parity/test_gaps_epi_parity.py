@@ -215,8 +215,8 @@ def test_cox_exact_refuses_what_the_likelihood_does_not_define(surv):
     fit = sp.cox("time ~ age + ecog + arm", **base)
     with pytest.raises(MethodIncompatibility, match="not available after"):
         fit.ph_test()
-    with pytest.raises(ValueError, match="'efron', 'breslow' or 'exact'"):
-        sp.cox("time ~ age", data=surv, event="event", ties="exactm")
+    with pytest.raises(ValueError, match="'exact' or 'exactm'"):
+        sp.cox("time ~ age", data=surv, event="event", ties="discrete")
 
 
 # ---------------------------------------------------------------------------

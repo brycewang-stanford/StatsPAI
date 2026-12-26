@@ -138,6 +138,9 @@ def inference_rule(result: Any) -> Dict[str, Any]:
         rule["ssc"] = mi["ssc"]
         if mi.get("ssc_reference"):
             notes.append(str(mi["ssc_reference"]))
+    # where the default of another program gives another number, and the
+    # argument that gives it (recorded by the estimator)
+    notes.extend(str(note) for note in mi.get("convention_notes") or ())
     se_type = mi.get("se_type")
     if isinstance(se_type, str) and se_type.startswith(_ML_HC1):
         notes.append(

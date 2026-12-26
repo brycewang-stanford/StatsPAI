@@ -568,6 +568,22 @@ def _ssc_factor(
     return float(f)
 
 
+def _nested_fe_note(n: int, df_k: int, df_k_cluster: int) -> Optional[str]:
+    """Say so when Stata's ``areg`` would print clearly larger clustered
+    standard errors: it counts the fixed effects nested in the clusters."""
+    if not df_k_cluster < df_k < n:
+        return None
+    ratio = float(np.sqrt((n - df_k_cluster) / (n - df_k)))
+    if ratio < 1.01:
+        return None
+    return (
+        "fixed effects nested in the clusters are not counted as parameters, as "
+        "in R fixest and Stata's reghdfe and xtreg, fe. Stata's areg counts "
+        f"them; on this sample its standard errors are {ratio:.2f} times these: "
+        "ssc=sp.ssc('areg')."
+    )
+
+
 def _numeric(s: pd.Series) -> bool:
     return pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s)
 
@@ -1028,6 +1044,10 @@ def fit_feols(
     model_info = _model_info(p, "OLS", res.fe_kernel, fml)
     if p.ssc is not None:
         model_info["ssc"] = dict(p.ssc)
+    elif G and p.fe and not coef_only:
+        note = _nested_fe_note(N, int(a["df_k"]), int(a["df_k_cluster"]))
+        if note:
+            model_info["convention_notes"] = [note]
     if p.fe:
         model_info["fe_solver"] = a.get("fe_solver")
     if p.fe and not p.drop_singletons:

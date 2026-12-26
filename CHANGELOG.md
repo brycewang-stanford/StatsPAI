@@ -29,6 +29,26 @@ All notable changes to StatsPAI will be documented in this file.
 - Predictions and margins after such a fit have standard errors that no longer
   contain the placeholder variance of the separated coefficients.
 
+- `sp.rologit(ties="exact")`, the default, integrated the likelihood of a tie
+  on a grid that is too short and too coarse for large ties. With up to 15 tied
+  alternatives the log likelihood was right to 4e-7 per tie; with 30 it could be
+  off by 1e-4, with 60 by 0.3. It is now exact to 1e-11 for up to thousands.
+  Ties of five or fewer give the same numbers as before.
+
+### Added
+
+- `sp.cox(ties="exactm")` is the exact marginal likelihood (Stata `stcox,
+  exactm`; SAS calls it `TIES=EXACT`; R `coxph` has none). It agrees with Stata
+  18 to 1e-9 with up to 12 failures at one time. With dozens Stata is off, since
+  it integrates with 15 points; at zero coefficients the closed form shows it.
+  `sp.stata` and `sp.from_stata` translate `stcox, exactm`.
+- `summary()` says where the default of another program gives another number,
+  and which argument gives it: Efron's rule in `sp.cox` when failure times are
+  tied (Stata uses Breslow's), the factor of its robust and clustered variance,
+  and in `sp.feols` the fixed effects nested in the clusters, which Stata's
+  `areg` counts. The notes appear only where they change that fit; the numbers
+  do not change. They are in `model_info["convention_notes"]`.
+
 ### Fixed
 
 - `sp.from_stata` / `sp.stata` translate `stcox, exactp`, and `sp.from_r`

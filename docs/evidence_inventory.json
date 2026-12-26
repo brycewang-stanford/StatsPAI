@@ -6211,7 +6211,8 @@
         "ties": [
           "efron",
           "breslow",
-          "exact"
+          "exact",
+          "exactm"
         ],
         "strata": [
           "none",
@@ -6271,28 +6272,28 @@
           "reason": "it sets the reference distribution only"
         }
       },
-      "cells": 1728,
+      "cells": 2304,
       "overall": {
-        "covered": 190,
-        "estimate_only": 602,
-        "not_covered": 936
+        "covered": 198,
+        "estimate_only": 690,
+        "not_covered": 1416
       },
       "by_output": {
         "estimate": {
-          "reference": 792,
-          "not_covered": 936
+          "reference": 888,
+          "not_covered": 1416
         },
         "se": {
-          "reference": 190,
-          "not_covered": 1538
+          "reference": 198,
+          "not_covered": 2106
         },
         "joint_test": {
           "reference": 50,
-          "not_covered": 1678
+          "not_covered": 2254
         },
         "interval": {
-          "reference": 95,
-          "not_covered": 1633
+          "reference": 99,
+          "not_covered": 2205
         }
       },
       "rows": [
@@ -6498,6 +6499,45 @@
             ]
           },
           "compares": "coefficients, SEs, p-values and limits vs Stata stcox, exactp"
+        },
+        {
+          "kind": "T2",
+          "artifact": "tests/reference_parity/test_cox_exactm_parity.py",
+          "entry_point": "sp.cox(...)",
+          "outputs": [
+            "estimate",
+            "se",
+            "interval"
+          ],
+          "configuration": {
+            "ties": [
+              "exactm"
+            ],
+            "strata": [
+              "none",
+              "set"
+            ],
+            "entry": [
+              "none",
+              "set"
+            ],
+            "vce": [
+              "model"
+            ],
+            "ssc": [
+              "none"
+            ],
+            "weights": [
+              "none"
+            ],
+            "tvc": [
+              "none"
+            ],
+            "convention": [
+              "default"
+            ]
+          },
+          "compares": "coefficients, SEs, p-values and limits vs Stata stcox, exactm"
         },
         {
           "kind": "T2",
@@ -47039,17 +47079,17 @@
   },
   "totals_by_output": {
     "estimate": {
-      "reference": 16803,
+      "reference": 16899,
       "seed_equivalence": 3,
       "stochastic_screen": 3,
       "disclosure": 5,
-      "not_covered": 95049612
+      "not_covered": 95050092
     },
     "se": {
-      "reference": 7072,
+      "reference": 7080,
       "stochastic_screen": 22,
       "disclosure": 46,
-      "not_covered": 93234074
+      "not_covered": 93234642
     },
     "coverage": {
       "coverage_simulation": 14,
@@ -47068,13 +47108,13 @@
     "joint_test": {
       "reference": 484,
       "disclosure": 1,
-      "not_covered": 95963
+      "not_covered": 96539
     },
     "interval": {
-      "reference": 3481,
+      "reference": 3485,
       "stochastic_screen": 15,
       "disclosure": 4,
-      "not_covered": 93237573
+      "not_covered": 93238145
     }
   },
   "option_fixtures": [
