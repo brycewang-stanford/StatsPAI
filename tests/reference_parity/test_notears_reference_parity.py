@@ -110,6 +110,10 @@ def test_both_stop_short_of_the_same_exact_solution(seed):
     exact = _exact_solution(ref, X)
     np.testing.assert_allclose(_exact_solution(ours, X), exact, rtol=0, atol=1e-10)
     stopped_short = np.abs(ref - exact).max()
-    # where L-BFGS stops depends on the platform's rounding (2.07 at most)
+    # Where L-BFGS stops depends on the platform's rounding. With the data
+    # moved in the last digit (600 draws on each of the six designs that
+    # react), the reference ends up to 2.21 of these units from the exact
+    # solution and up to 1.21 from its own stored weights; sp.notears up to
+    # 2.14 and 1.14. A bound of one unit is one the reference itself fails.
     assert np.abs(ours - exact).max() <= 3 * stopped_short
-    assert np.abs(ours - ref).max() <= stopped_short
+    assert np.abs(ours - ref).max() <= 2 * stopped_short
