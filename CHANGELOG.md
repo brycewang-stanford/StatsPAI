@@ -61,6 +61,11 @@ use predictors. Review `MIGRATION.md` if you use one of them.
   semiparametric kernel fits selected by cross-validation with a gaussian kernel
   end at the exact minimum. They differed by up to 5e-6 (relative) with the
   installed scipy, or when another bandwidth went to infinity.
+- Standard errors of `sp.frontier(dist="truncated-normal")` come from exact
+  derivatives. Differences of the likelihood left up to 4e-6 (relative) of
+  rounding noise in those of `mu`, `ln_sigma_u` and the constant when `mu` is
+  nearly free, by another amount on each platform; now 2e-9. The slopes and
+  their standard errors do not change to seven digits.
 - `predict()` after `sp.hurdle` was infinite for rows whose count part has a mean
   below about 1e-16; the mean above zero there is one.
 - `sp.zinb(vce="hc1")` under separation counted the dispersion parameter also

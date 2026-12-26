@@ -191,7 +191,30 @@ def test_the_search_ends_at_the_maximum_whatever_the_rounding():
             dist="truncated-normal",
         )
         se = np.array(R["tvd_tn"]["oim"])
-        np.testing.assert_allclose(fit.std_errors, se, rtol=1.5e-7)
+        # 80 such data sets: at most 1.8e-7. The refused step cost 1.5e-6.
+        np.testing.assert_allclose(fit.std_errors, se, rtol=6e-7)
+
+
+def test_rounding_does_not_reach_the_standard_errors():
+    """``mu`` is nearly free here (-1.3 with a standard error of 8.3).
+
+    With differences of the likelihood its standard error moved by up to 4e-6
+    under last-digit noise, and by platform; Stata is 9.4e-7 away.
+    """
+    d = _malm()
+    one = d[d["t"] == 2]
+    ref = _stata("t2_tnormal_c")
+    rng = np.random.default_rng(3)
+    base = None
+    for _ in range(12):
+        o = one.copy()
+        for v in ["neg", *IN]:
+            o[v] *= 1 + rng.integers(-2, 3, len(o)) * 1.1e-16
+        fit = sp.frontier(o, "neg", IN, dist="truncated-normal", cost=True)
+        se = fit.std_errors
+        base = se if base is None else base
+        np.testing.assert_allclose(se, base, rtol=5e-8)
+        assert se["Intercept"] == pytest.approx(ref["se"]["neg:_cons"], rel=1e-6)
 
 
 # ------------------------------------------- distributions and predictors

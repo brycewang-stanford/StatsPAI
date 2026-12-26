@@ -50,6 +50,7 @@ from ..exceptions import (
     NumericalInstability,
 )
 from . import _core as _fc
+from ._tn_derivs import negloglik_derivatives, newton_finish
 
 
 def _require_string_option(value: Any, name: str) -> str:
@@ -1515,6 +1516,18 @@ def frontier(
     theta_s, at_optimum = _fc.finish_mle(
         neg_loglik, start, result.x, bounds, maxiter, tol, "sp.frontier"
     )
+    H_exact = None
+    if dist == "truncated-normal" and at_optimum:
+
+        def _derivatives(theta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+            beta, sigma_u, sigma_v, mu = _unpack(theta)
+            assert mu is not None
+            e = y_vec - X_mat @ beta
+            return negloglik_derivatives(
+                e, sigma_u, sigma_v, mu, sign, X_mat, W_mat, R_mat, Z_mat
+            )
+
+        theta_s, H_exact = newton_finish(neg_loglik, _derivatives, theta_s, bounds)
     # Log standard deviations that do not vary over observations.
     log_sigmas = {}
     if W_mat is None:
@@ -1532,7 +1545,9 @@ def frontier(
     # Richardson extrapolation: a plain h = 1e-5 central difference left
     # ~1e-5 relative round-off in the SEs, enough that perturbing y by one
     # ulp moved the intercept SE by 1.7e-5 (Track A module 28).
-    H_s = _fc.richardson_hessian(neg_loglik, theta_s)
+    H_s = H_exact
+    if H_s is None:
+        H_s = _fc.richardson_hessian(neg_loglik, theta_s)
     H = _fc.unscale_matrix(H_s, 1.0 / D)
     if vce == "oim":
         vcov = _fc.unscale_matrix(_fc.safe_invert_hessian(H_s, on_boundary.values()), D)

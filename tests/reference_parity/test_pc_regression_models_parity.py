@@ -712,9 +712,10 @@ def test_invlogit_matches_plogis_and_stata(R, S):
     x = _data("invlogit")["x"].to_numpy()
     np.testing.assert_array_equal(x, np.array(R["invlogit"]["x"]))
     ours = sp.invlogit(x)
-    # R plogis(x): identical doubles on all 166 points, including the
-    # subnormal tail at -745 and the saturated tail at 700
-    np.testing.assert_array_equal(ours, np.array(R["invlogit"]["plogis"]))
+    # R plogis(x): identical doubles on all 166 points on macOS and Linux,
+    # including the subnormal tail at -745 and the saturated tail at 700. The
+    # exp of the Windows C library differs in the last place on 6 of them.
+    np.testing.assert_array_max_ulp(ours, np.array(R["invlogit"]["plogis"]), maxulp=2)
     # Stata invlogit(x): the same to two units in the last place
     stata = _series(S, "invlogit")
     np.testing.assert_allclose(ours, stata, rtol=1e-15, atol=5e-324)
