@@ -39443,6 +39443,7 @@
       "test": [
         "tests/reference_parity/test_bitest_stata_parity.py",
         "tests/reference_parity/test_didregress_stata.py",
+        "tests/reference_parity/test_dynpanel_gaps_stata.py",
         "tests/reference_parity/test_hansen_methods_stata_parity.py",
         "tests/reference_parity/test_iv_gmm_stata_parity.py",
         "tests/reference_parity/test_iv_stata_commands_parity.py",
@@ -43930,6 +43931,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_dynpanel_abdata_parity.py",
+        "tests/reference_parity/test_dynpanel_gaps_stata.py",
         "tests/reference_parity/test_gmm_dynamic_panel_parity.py",
         "tests/reference_parity/test_xtabond_options_parity.py"
       ],

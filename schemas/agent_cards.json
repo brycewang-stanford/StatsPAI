@@ -12284,6 +12284,7 @@
       "Stata parity module 50_xtabond",
       "Cross-language parity (bit-exact) vs plm::pgmm [R version 4.5.2 (2025-10-31), plm 2.6.7]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 50_xtabond -- tests/r_parity/50_xtabond.py",
       "tests/reference_parity/test_dynpanel_abdata_parity.py",
+      "tests/reference_parity/test_dynpanel_gaps_stata.py",
       "tests/reference_parity/test_gmm_dynamic_panel_parity.py",
       "tests/reference_parity/test_xtabond_options_parity.py",
       "API/unit contract evidence: tests/test_gmm.py",
