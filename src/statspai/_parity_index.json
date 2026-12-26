@@ -40707,6 +40707,7 @@
         "tests/reference_parity/test_synth_basque_optimum.py",
         "tests/reference_parity/test_synth_bias_correct_parity.py",
         "tests/reference_parity/test_synth_global_v_parity.py",
+        "tests/reference_parity/test_synth_nested_v_stata.py",
         "tests/reference_parity/test_synth_parity.py",
         "tests/reference_parity/test_synth_regression_v_stata.py",
         "tests/reference_parity/test_synth_unique_options_parity.py",

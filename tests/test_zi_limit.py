@@ -317,3 +317,65 @@ def test_limit_beside_a_higher_finite_maximum(fn):
     end = _zi_limit._follow(d.y.to_numpy(float), X, Z, nb, far)
     assert end.fit is None
     assert end.ll == pytest.approx(fit.model_info["ll"], abs=1e-6)
+
+
+def test_hc1_counts_alike_at_the_dispersion_boundary():
+    """Without overdispersion ``zinb`` is ``zip``: ln(alpha) is not one of the
+    coefficients N/(N - K) counts, separated or not."""
+    rng = np.random.default_rng(2)
+    d = _group()
+    p = 1 / (1 + np.exp(0.4 - 0.4 * d.x - 0.3 * d.s))
+    structural = (d.s == 0) & (rng.uniform(size=len(d)) < 0.4)
+    d["y"] = np.where(structural, 0, rng.binomial(6, p))  # less spread than Poisson
+    zeros = np.flatnonzero((d.s == 1) & (d.y == 0))
+    d.loc[zeros[2:], "y"] = 1
+    for inflate, separated in ((["x"], None), (["x", "s"], "quasi-complete")):
+        kw = dict(data=d, y="y", x=["x"], inflate=inflate, robust="hc1")
+        nb, po = _quiet("zinb", **kw), _quiet("zip_model", **kw)
+        assert nb.model_info["dispersion_at_boundary"]
+        assert nb.model_info["separation"] == separated
+        keep = [t for t in po.std_errors.index if t != "inflate:s"]
+        np.testing.assert_allclose(nb.std_errors[keep], po.std_errors[keep], rtol=2e-5)
+
+
+@pytest.mark.parametrize("model", ["poisson", "negbin", "nb1"])
+def test_hurdle_mean_of_a_vanishing_count_part(model):
+    """``mu / (1 - f(0))`` goes to one as ``mu`` goes to zero; it was infinite
+    once ``f(0)`` rounded to one. Reference: the series of the ratio."""
+    from statspai.regression._zi_predict import truncated_mean
+
+    mu = np.array([1e-320, 1e-300, 1e-40, 1e-17, 1e-12, 1e-6, 0.0])
+    a = {"poisson": 0.0, "negbin": 0.7, "nb1": 0.7}[model]
+    if model == "poisson":
+        log_f0, want = -mu, 1.0 + mu / 2.0
+    elif model == "negbin":
+        log_f0, want = -np.log1p(a * mu) / a, 1.0 + (1.0 + a) * mu / 2.0
+    else:
+        c = np.log1p(a) / a
+        log_f0, want = -mu * c, 1.0 / c + mu / 2.0
+        want[-1] = 1.0  # no count part at all
+    np.testing.assert_allclose(truncated_mean(mu, log_f0)[1:], want[1:], rtol=1e-11)
+
+
+@pytest.mark.parametrize("model", ["negbin", "nb1"])
+def test_hurdle_prediction_is_finite_far_out(model):
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=600)
+    y = rng.negative_binomial(2, 2 / (2 + np.exp(0.4 + 0.8 * x))) * (
+        rng.random(600) > 0.3
+    )
+    d = pd.DataFrame({"y": y, "x": x})
+    fit = _quiet("hurdle", data=d, y="y", x=["x"], count_model=model)
+    slope = float(fit.params["count:x"])
+    far = pd.DataFrame({"x": [-60.0 / slope, -200.0 / slope, 0.0]})
+    mean = fit.predict(far)
+    count = mean / fit.predict(far, what="positive")
+    disp = float(np.exp(fit.params.iloc[-1]))
+    lowest = 1.0 if model == "negbin" else disp / np.log1p(disp)
+    np.testing.assert_allclose(count[:2], lowest, rtol=1e-9)
+    # the same numbers as the adapter of sp.margins, and as the fitted values
+    same = fit.predict(what="confidence", of="mean")["yhat"]
+    np.testing.assert_allclose(fit.predict(), same, rtol=1e-12)
+    np.testing.assert_allclose(
+        fit.predict(), fit.data_info["predicted_overall"], rtol=1e-12
+    )

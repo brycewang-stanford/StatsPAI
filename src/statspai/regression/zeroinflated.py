@@ -64,7 +64,7 @@ from ._zi_limit import (
     _logaddexp,
     limit_fit,
 )
-from ._zi_predict import TwoPartCountResults
+from ._zi_predict import TwoPartCountResults, truncated_mean
 
 
 class _FittedArraysDict(Dict[str, Any]):
@@ -1911,14 +1911,18 @@ def hurdle(
     # Predicted values
     if use_negbin:
         alpha_hat = float(np.exp(theta_hat[-1]))
-        f0 = np.exp(_log_nb2_pmf(np.zeros(n), mu_hat, nb_alpha(alpha_hat, mu_hat)))
+        log_f0 = (
+            -mu_hat * (np.log1p(alpha_hat) / alpha_hat)
+            if nb1
+            else -np.log1p(alpha_hat * mu_hat) / alpha_hat
+        )
     else:
         alpha_hat = None
-        f0 = np.exp(-mu_hat)
+        log_f0 = -mu_hat
 
     pred_hurdle_prob = p_hat  # P(Y > 0)
     # E[Y] = P(Y>0) * E[Y | Y>0] = p * mu / (1 - f(0))
-    pred_overall = p_hat * mu_hat / np.maximum(1 - f0, 1e-20)
+    pred_overall = p_hat * truncated_mean(mu_hat, log_f0)
 
     # Assemble names
     all_names = hurdle_names + count_names_from_vars(var_names)

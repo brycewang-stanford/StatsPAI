@@ -5,6 +5,22 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.64.0 → 1.65.0: ⚠️ `sp.synth` with predictors (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.synth` with `covariates=` or `special_predictors=` and the default `v_search="multistart"` | donor weights, effect, placebo table and p-value, where the old search ended at predictor weights more than 1e8 apart; the pre-treatment fit gets worse, to the one the weights can give | none: the old fit belonged to no predictor weights |
+| the same where the predictor weights stay within 1e8 | nothing beyond rounding | |
+| `v_search="global"`, `custom_v=`, `v_method="regression"`, fits without predictors | nothing | |
+
+## 1.64.0 → 1.65.0: ⚠️ bandwidths, hurdle predictions, `zinb` HC1 (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.npregress`, `sp.npdensity`, `sp.npcdensity` and the semiparametric kernel fits with a cross-validated bandwidth | the bandwidth, by less than 1e-5 (relative) | pass the old bandwidth as numbers |
+| `sp.hurdle(...).predict()` where the count part has a mean below about 1e-16 | finite; it was infinite | none |
+| `sp.zinb(vce="hc1")` with separation and no overdispersion | standard errors, by about 1/(2(n - k)) (relative) | none |
+
 ## 1.64.0 → 1.65.0: ⚠️ `sp.panel(method="mle")` (2026-12-26)
 
 | Call | What changes | For the old numbers |

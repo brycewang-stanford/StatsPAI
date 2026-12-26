@@ -934,30 +934,49 @@ def _inner_w_given_v(
     sqrtV = np.sqrt(np.maximum(V_diag, 0.0))
     y = sqrtV * X1
     X = sqrtV[:, None] * X0
-    return solve_simplex_weights(y, X, penalization=penalization, w0=w0)
+    w = solve_simplex_weights(y, X, penalization=penalization, w0=w0)
+    # A search over V reaches ratios of 1e-10, where the solver's tolerance is
+    # larger than the loss: the weights were then not W(V), and could fit the
+    # outcomes better than any V does.
+    # The fit to the outcomes moves far more than the inner loss when some
+    # predictors weigh 1e-8, hence the tight gap.
+    return refine_simplex_weights(y, X, w, 1e-13) if penalization == 0.0 else w
 
 
-def refine_simplex_weights(y: np.ndarray, X: np.ndarray, w: np.ndarray) -> np.ndarray:
+def _simplex_gap(y: np.ndarray, X: np.ndarray, w: np.ndarray) -> Tuple[float, float]:
+    """Loss ``||y - X w||^2`` and its duality gap on the simplex."""
+    r = y - X @ w
+    grad = -2.0 * X.T @ r
+    return float(r @ r), float(grad @ w - grad.min())
+
+
+def refine_simplex_weights(
+    y: np.ndarray, X: np.ndarray, w: np.ndarray, rel_gap: float = 1e-9
+) -> np.ndarray:
     """Replace ``w`` if it is not optimal relative to its own loss.
 
     The solvers above stop at tolerances relative to the size of the data.
     With very uneven predictor weights the loss itself is many orders of
     magnitude smaller, and a donor that belongs in the solution can be left
     out. The duality gap of ``min ||y - X w||^2`` on the simplex tells; the
-    active-set solution then takes over.
+    active-set solution then takes over. ``rel_gap`` is the gap, relative to
+    the loss, that is left alone.
     """
-    r = y - X @ w
-    loss = float(r @ r)
-    grad = -2.0 * X.T @ r
+    loss, gap = _simplex_gap(y, X, w)
     noise = (np.finfo(float).eps * float(np.abs(X).max() + np.abs(y).max())) ** 2
-    if float(grad @ w - grad.min()) <= 1e-9 * loss or loss <= 1e4 * y.size * noise:
+    if gap <= rel_gap * loss or loss <= 1e4 * y.size * noise:
         return w
     from ._nested_global import _nearest_in_hull
 
     better = np.empty(X.shape[1])
     _nearest_in_hull(np.ascontiguousarray(X - y[:, None]), better)
-    r = y - X @ better
-    return better if float(r @ r) < loss * (1.0 - 1e-9) else w
+    loss_better, gap_better = _simplex_gap(y, X, better)
+    if loss_better < loss * (1.0 - 1e-9):
+        return better
+    return better if gap_better < 0.1 * gap and rel_gap < 1e-9 else w
+
+
+_MIN_V_RATIO = 1e-8
 
 
 def _v_from_params(v_params: np.ndarray, K: int) -> np.ndarray:
@@ -969,9 +988,12 @@ def _v_from_params(v_params: np.ndarray, K: int) -> np.ndarray:
     exp(v_k)``.  This keeps the outer optimisation unconstrained while
     preserving the ADH scale convention ``tr(V) = K``.
     """
-    # Numerical stability: subtract max
+    # Numerical stability: subtract max. Predictor weights below 1e-8 of the
+    # largest are held there, the bound of R MSCMT and of v_search="global":
+    # past it W(V) is lost to rounding, and a search could report a fit that
+    # no predictor weights produce.
     vp = v_params - v_params.max()
-    ev = np.exp(vp)
+    ev = np.maximum(np.exp(vp), _MIN_V_RATIO)
     s = ev.sum()
     if not np.isfinite(s) or s <= 0:
         return np.ones(K)

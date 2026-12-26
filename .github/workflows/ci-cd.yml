@@ -115,7 +115,9 @@ jobs:
   test:
     needs: set-matrix
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    # Hosted runners differ by a factor of two in speed: 76 to 120+ minutes for
+    # the 3.10 leg. A cancelled leg hides which tests had failed.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}

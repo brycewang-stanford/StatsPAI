@@ -22,6 +22,7 @@ entire process lifetime.
 """
 
 import importlib.util  # noqa: E402
+import os  # noqa: E402
 import sys  # noqa: E402
 
 import pytest  # noqa: E402
@@ -58,6 +59,20 @@ def pytest_collection_modifyitems(items):  # type: ignore[no-untyped-def]
         if item.nodeid.split("[", 1)[0] in HEAVY_TESTS:
             item.add_marker(pytest.mark.heavy)
             item.add_marker(getattr(pytest.mark, heavy_half(item.nodeid)))
+
+
+def pytest_runtest_logreport(report):  # type: ignore[no-untyped-def]
+    """On CI, name a failed test at once and not only in the final summary.
+
+    A job that is cancelled at its time limit never prints the summary: the
+    full run of 2026-12-26 showed three ``F`` and no names.
+    """
+    on_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    if on_ci and report.failed and "PYTEST_XDIST_WORKER" not in os.environ:
+        last = str(report.longreprtext).strip().splitlines()[-1:] or [""]
+        text = f"\nFAILED-NOW {report.nodeid} [{report.when}] {last[0][:300]}\n"
+        sys.__stdout__.write(text)
+        sys.__stdout__.flush()
 
 
 @pytest.hookimpl(hookwrapper=True)

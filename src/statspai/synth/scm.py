@@ -1618,7 +1618,9 @@ class SyntheticControl:
         How the nested fit looks for the predictor weights V. The loss has
         many local minima. ``'multistart'`` runs a simplex search from
         ``2 + n_random_starts`` points and can stop at a local one, as Stata
-        ``synth, nested`` and R ``Synth`` do. ``'global'`` looks for the
+        ``synth, nested`` and R ``Synth`` do. Both keep every entry of V at
+        1e-8 times the largest or more: further apart the donor weights are
+        lost to rounding. ``'global'`` looks for the
         global minimum, as defined by Becker and Klößner (2018)
         [@becker2018fast] and R ``MSCMT``: predictors are divided by their
         standard deviation across units, no entry of V may be below 1e-8
@@ -1627,9 +1629,7 @@ class SyntheticControl:
         evolution from a fixed seed, so results repeat; a fit takes seconds
         rather than a fraction of one, and so does each placebo (see
         ``n_jobs``). ``n_random_starts``, ``standardize_predictors`` and
-        ``perfect_fit`` do not apply. Without the 1e-8 bound the loss can be
-        a little lower still, at weights so uneven that some predictors no
-        longer count; ``'multistart'`` may return such a point.
+        ``perfect_fit`` do not apply.
 
     Examples
     --------

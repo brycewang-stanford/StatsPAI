@@ -50,6 +50,19 @@ def _new_label(name: str, hurdle: bool) -> str:
     return INTERCEPT if name == "const" else name
 
 
+def truncated_mean(mu: np.ndarray, log_f0: np.ndarray) -> np.ndarray:
+    """``E[Y | Y > 0] = mu / (1 - f(0))`` of a count with ``log f(0)`` given.
+
+    Taken from ``log f(0)``: below ``mu`` of about 1e-16 the probability
+    itself rounds to one and the ratio was infinite. As ``mu`` goes to zero
+    ``-log f(0) / mu`` goes to one and the mean to one.
+    """
+    above = -np.expm1(log_f0)
+    return np.asarray(
+        np.divide(mu, above, out=np.ones_like(above), where=above > 0.0), dtype=float
+    )
+
+
 class TwoPartCountResults(EconometricResults):
     """Results of :func:`statspai.zip_model`, :func:`statspai.zinb` and
     :func:`statspai.hurdle`; ``predict`` knows both equations.
@@ -243,20 +256,22 @@ class TwoPartCountResults(EconometricResults):
             return np.asarray(mu)
         zidx = Xz @ gz
         negbin = kind in ("zinb", "hurdle_negbin", "hurdle_nb1")
-        if negbin:
+        if kind == "hurdle_nb1":  # NB1: alpha_i = delta / mu_i
+            delta = np.exp(theta[-1])
+            log_f0 = -mu * (np.log1p(delta) / delta)
+        elif negbin:
             a = np.exp(theta[-1])
-            if kind == "hurdle_nb1":
-                a = a / mu  # NB1: alpha_i = delta / mu_i
-            f0 = np.exp(-np.log1p(a * mu) / a)
+            log_f0 = -np.log1p(a * mu) / a
         else:
-            f0 = np.exp(-mu)
+            log_f0 = -mu
+        f0 = np.exp(log_f0)
         if hurdle:
             p = special.expit(zidx)
             if what == "positive":
                 return np.asarray(p)
             if what == "pr0":
                 return np.asarray(1.0 - p)
-            return np.asarray(p * mu / -np.expm1(np.log(np.maximum(f0, 1e-300))))
+            return np.asarray(p * truncated_mean(mu, log_f0))
         pi = special.expit(zidx)
         if what == "inflate":
             return np.asarray(pi)

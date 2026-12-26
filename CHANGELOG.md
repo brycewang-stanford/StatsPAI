@@ -8,10 +8,23 @@ Column names can be written in any script, Chinese included, in every formula.
 `sp.cox` gains the exact marginal likelihood of Stata `stcox, exactm`. Three
 estimators that stopped short of their maximum, or cut a likelihood off, now
 reach it: `sp.panel(method="mle")`, `sp.zip_model` / `sp.zinb` under separation,
-and `sp.rologit` with large ties. Review `MIGRATION.md` if you use one of them.
+and `sp.rologit` with large ties. The default predictor-weight search of
+`sp.synth` could report a fit that was too good; re-run synthetic controls that
+use predictors. Review `MIGRATION.md` if you use one of them.
 
 ### ⚠️ Correctness fixes
 
+- `sp.synth` with predictors (`covariates=`, `special_predictors=`) and the
+  default `v_search="multistart"` could return donor weights that belong to no
+  predictor weights, with a pre-treatment fit that was too good. The search went
+  to predictor weights 1e-16 apart, where the donor weights are lost to rounding.
+  On four simulated panels it reported an RMSPE of 0.51 to 0.65 where Stata
+  `synth, nested allopt` has 0.58 to 0.86. The smallest predictor weight is now
+  held at 1e-8 of the largest, as in R `MSCMT` and `v_search="global"`, and the
+  donor weights are solved exactly. The default now agrees with Stata to 1e-3 on
+  those panels (each search can stop at its own local minimum) and the global
+  search to 5e-5. The effect, the placebo ranks and the p-value change where the
+  old search went astray; the California smoking example does not change.
 - `sp.panel(method="mle")` located the variance ratio by comparing values of the
   likelihood, which leaves it about 1e-6 (relative) short of the maximum, by an
   amount that differed between macOS and Linux. It now solves the first-order
@@ -39,6 +52,15 @@ and `sp.rologit` with large ties. Review `MIGRATION.md` if you use one of them.
   alternatives the log likelihood was right to 4e-7 per tie; with 30 it could be
   off by 1e-4, with 60 by 0.3. It is now exact to 1e-11 for up to thousands.
   Ties of five or fewer give the same numbers as before.
+- Bandwidths of `sp.npregress`, `sp.npdensity`, `sp.npcdensity` and the
+  semiparametric kernel fits selected by cross-validation with a gaussian kernel
+  end at the exact minimum. They differed by up to 5e-6 (relative) with the
+  installed scipy, or when another bandwidth went to infinity.
+- `predict()` after `sp.hurdle` was infinite for rows whose count part has a mean
+  below about 1e-16; the mean above zero there is one.
+- `sp.zinb(vce="hc1")` under separation counted the dispersion parameter also
+  when it is at its boundary of zero, so standard errors were too large by about
+  1/(2(n - k)) (relative).
 
 ### Added
 

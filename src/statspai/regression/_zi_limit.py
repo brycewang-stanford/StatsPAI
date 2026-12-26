@@ -898,8 +898,11 @@ def limit_fit(
     scores = np.zeros((n, model.size))
     scores[active] = S
     V_free = ml_vcov(inverse_information(H), scores, kind=robust, clusters=clusters)
-    if robust == "hc1":  # N/(N - K) counts the coefficients of the model
-        V_free = V_free * (n - model.size) / (n - size)
+    if robust == "hc1":
+        # N/(N - K) counts the coefficients of the model; at the dispersion
+        # boundary ln(alpha) is not one of them, as in an ordinary fit
+        # (``_nb_standard_errors``)
+        V_free = V_free * (n - model.size) / (n - size + int(fit.at_boundary))
     J = np.zeros((size, model.size))
     J[:kx, : model.kx] = face.basis_x
     J[kx : kx + kz, model.kx : model.kx + model.kz] = face.basis_z

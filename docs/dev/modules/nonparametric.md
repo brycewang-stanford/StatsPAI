@@ -29,3 +29,4 @@
 - `nppanel(method="fe")` 直接解线性方程组，不迭代；书作者的 `npfe` 停得早、`wang` 结果不合理，不要去凑。
 - **单位（2026-12-20）**：scipy 的 L-BFGS-B（`ftol` 在 |f| < 1 时是绝对量，`gtol` 总是）和 Nelder-Mead（`fatol`）都按绝对量停。`_np_search.search_bandwidths` 在缩放后的带宽与准则上搜索，新准则要传 `size=`（准则的量级，如 `y` 的方差）。对数型准则（`aicc`、`cv_ml`）只平移，不用传。
 - `lpoly(bandwidth="rot")` 与 `semipar(bandwidth="stata")` 随 `x` 单位的 4/5 次方变，Stata 18 的 `lpoly` 也是，不改。
+- **带宽搜索用梯度收尾（2026-12-26，⚠️，`_np_search._newton_finish`）**：最优点附近准则的变化小于舍入误差，带宽却还能在第六位动，L-BFGS-B 停在哪里随 scipy 版本变（3.7e-6）。收尾对梯度走牛顿步，放在「带宽取无穷」的判断**之后**，因为一个带宽趋于无穷会带动其他带宽。只用于无界支撑的核。

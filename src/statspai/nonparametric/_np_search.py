@@ -156,6 +156,9 @@ def search_bandwidths(
             v = f(to_bw(t), False)[0]
             if v <= best_v + 1e-12 * abs(best_v):
                 best_t, best_v = t, float(v)
+    if smooth and kernel.ck.support is None and np.isfinite(best_v):
+        # after the loop: a bandwidth sent to infinity moves the others
+        best_t, best_v = _newton_finish(obj, best_t, best_v, lo, hi)
     if not converged and not np.isclose(min(found, default=np.inf), best_v, rtol=1e-8):
         warnings.warn(
             f"{what}: the bandwidth search did not converge; the best point "
@@ -180,6 +183,55 @@ def search_bandwidths(
             stacklevel=4,
         )
     return to_bw(best_t), info
+
+
+def _newton_finish(
+    obj: Callable[[np.ndarray], Tuple[float, np.ndarray]],
+    t: np.ndarray,
+    v: float,
+    lo: np.ndarray,
+    hi: np.ndarray,
+) -> Tuple[np.ndarray, float]:
+    """Newton steps on the gradient, for the coordinates off the bounds.
+
+    Around the minimum the criterion changes by less than its rounding error
+    while a bandwidth still moves in the sixth digit, so where a search on
+    its values stops differed between scipy releases (3.7e-6 in one
+    bandwidth). The gradient still has the digits. A step is kept only if it
+    makes the gradient smaller and the criterion no larger.
+    """
+    free = np.flatnonzero((t > lo + 1e-6) & (t < hi - 1e-6))
+    if free.size == 0:
+        return t, v
+    g = obj(t)[1][free]
+    for _ in range(6):
+        size = float(np.max(np.abs(g)))
+        if size == 0.0:
+            break
+        H = np.empty((free.size, free.size))
+        for j, s in enumerate(free):
+            step = np.zeros_like(t)
+            step[s] = 1e-4
+            H[:, j] = (obj(t + step)[1][free] - obj(t - step)[1][free]) / 2e-4
+        H = 0.5 * (H + H.T)
+        eig = np.linalg.eigvalsh(H) if np.all(np.isfinite(H)) else np.zeros(1)
+        if not eig[0] > 1e-10 * abs(eig[-1]):
+            break  # flat or not a minimum in some direction: leave the search's point
+        move = np.linalg.solve(H, -g)
+        if float(np.max(np.abs(move))) > 0.05:
+            break
+        new = t.copy()
+        new[free] += move
+        if np.any(new < lo) or np.any(new > hi):
+            break
+        v_new, g_all = obj(new)
+        g_new = g_all[free]
+        if not v_new <= v + 1e-12 * abs(v) or float(np.max(np.abs(g_new))) >= size:
+            break
+        t, v, g = new, float(v_new), g_new
+        if float(np.max(np.abs(move))) < 1e-11:
+            break
+    return t, v
 
 
 def _divided(value: Tuple[float, np.ndarray], level: float) -> Tuple[float, np.ndarray]:

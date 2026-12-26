@@ -147,7 +147,7 @@
    "result_sha256": "f9f0953a27c1326f96e6a259dcd7c01f61ca1e016e2e39c648c8fecc1a8b597b"
   },
   "03_basque_original": {
-   "seconds": 5.19,
+   "seconds": 2.1,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -167,15 +167,17 @@
     "src/statspai/_build_info.py": "903fb565e7705345dbc7bf6965be614c37421881824c18358349d81126ddf1ce",
     "src/statspai/_input_validation.py": "051371e52dbd639cb802311c390a247441ee03883f7de07f0f20f50cf8cffe64",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
+    "src/statspai/core/_numba_kernels.py": "0542157e76171b63b2851756370a00f98bd1b0b15570aa3fb083c82c3305700f",
     "src/statspai/core/_param_aliases.py": "0de437e9b4a7ecd40c51831d0f933017f4a52c8db2bdce838ecc94b3d8500535",
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/results.py": "d955f0975a5752c06f4cbcfd3ed734ca2992f94cf83b2c25cd536cc15ee0e1d0",
     "src/statspai/output/_lineage.py": "dd26304447a9e8de446bdaf44ac57b876ec6afc025b18ebb1f9b9814c9cfffba",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/synth/_classic_report.py": "849c1715a8c1b66c85a0830745cbef4a31788bf3eac91efd9a1fd783e396c6af",
-    "src/statspai/synth/_core.py": "2eb9323a612a0fae675fb4a7cd6b947cbc2f78025f25e323f6c54107ebe3da0c",
+    "src/statspai/synth/_core.py": "f895997dc2ca791762afcaba51e12c335d365315a17439fd205d4da8f7badb7d",
+    "src/statspai/synth/_nested_global.py": "3a449b089c94386400d667d415016dbd8f25067b3c93af713faa917063d972fc",
     "src/statspai/synth/_panel_checks.py": "5cf4b488120c81501b65a0b22f1ba42bbdad12d5178965e453a1d639999bdcf0",
-    "src/statspai/synth/scm.py": "c587ba053b4ebf001bca80acd164e1c4d901087c596ed4ea5c46f25f37e52b98"
+    "src/statspai/synth/scm.py": "7a02fc5d4edf354ffb48287e7bbf435863a8dc9bd80b6a42a0d7d72b33cb7b3d"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
@@ -184,7 +186,7 @@
     "scikit-learn": "1.9.1"
    },
    "source_sha256": "54597d8fbdf3e951928f18394fa382b28f68e5d9df61efac26f5183a8b36ee5e",
-   "result_sha256": "b98ff256c9dcee03be2b3479563e8cbd510a91941ab95af8ecc62b07e5eab05a"
+   "result_sha256": "75933ffa91851f20a055f78bbac480ee79b8d229945f7e321694a116fa3881f9"
   },
   "04_lalonde_original": {
    "seconds": 4.64,
