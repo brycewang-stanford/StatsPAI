@@ -26,8 +26,12 @@ on:
       scope:
         description: "gate (minutes) or full (the whole suite, hours)"
         type: choice
-        options: [gate, full]
+        options: [gate, full, picked]
         default: gate
+      pytest_args:
+        description: "scope=picked: paths, node ids or -k expressions to run"
+        type: string
+        default: ""
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -37,7 +41,7 @@ concurrency:
   # scope in the key: a gate dispatch must not cancel a running full run
   # (one did on 2026-10-17, three hours in). A full run also has the commit in
   # its key: it answers for that commit, so a newer one does not cancel it.
-  group: windows-${{ github.ref }}-${{ github.event_name }}-${{ inputs.scope == 'full' && github.sha || 'gate' }}
+  group: windows-${{ github.ref }}-${{ github.event_name }}-${{ inputs.scope == 'full' && github.sha || inputs.scope == 'picked' && github.run_id || 'gate' }}
   cancel-in-progress: true
 
 jobs:
@@ -72,7 +76,7 @@ jobs:
           pip install -e ".[dev,fixest,io]"
 
       - name: Windows gate
-        if: inputs.scope != 'full'
+        if: inputs.scope != 'full' && inputs.scope != 'picked'
         run: |
           python -m pytest -q --no-header -o addopts='' -p no:cacheprovider \
             tests/test_mcp_client_matrix.py \
@@ -121,3 +125,13 @@ jobs:
         run: |
           python -m pytest tests/ -q --no-header -p no:cacheprovider \
             -n auto --dist worksteal -o addopts='' -m "$MARK"
+
+      # To see what a failure of the full run looks like, in minutes.
+      - name: Picked tests
+        if: inputs.scope == 'picked'
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+        run: |
+          # Word splitting is intended: the input is a list of arguments.
+          # shellcheck disable=SC2086
+          python -m pytest -q -p no:cacheprovider -n auto -o addopts='' $PYTEST_ARGS
