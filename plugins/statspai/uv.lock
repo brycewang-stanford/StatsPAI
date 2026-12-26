@@ -984,7 +984,7 @@ wheels = [
 
 [[package]]
 name = "statspai"
-version = "1.64.0"
+version = "1.65.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "formulaic" },
@@ -1007,19 +1007,19 @@ dependencies = [
     { name = "xlsxwriter" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/4a/e0b313b1e616f2cb2e1d0c771faf655d9aca5305e78a534a30fa5aa3b340/statspai-1.64.0-py3-none-any.whl", hash = "sha256:2f42cc239394396544ece37e12d3fa1cd3b76b23982e472c1d00f9364b2a10d2", size = 17590272, upload-time = "2026-12-25T21:53:59.833Z" },
+    { url = "https://files.pythonhosted.org/packages/38/9c/d9d2f9a425ba6aca429ec5a24623f9f837de609add562e22d5938ae3d2ed/statspai-1.65.0-py3-none-any.whl", hash = "sha256:3473c7d00c5994da57154aa65864f64e30d30dcb541bbb082de7273c48c69128", size = 17612518, upload-time = "2026-12-26T23:14:54.546Z" },
 ]
 
 [[package]]
 name = "statspai-claude-plugin"
-version = "1.64.0"
+version = "1.65.0"
 source = { virtual = "." }
 dependencies = [
     { name = "statspai" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "statspai", specifier = "==1.64.0" }]
+requires-dist = [{ name = "statspai", specifier = "==1.65.0" }]
 
 [[package]]
 name = "statspai-hdfe"
