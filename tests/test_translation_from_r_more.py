@@ -11,7 +11,9 @@ delta method to about 3e-6 (1e-5 here); the point estimates agree to 1e-12.
 
 from __future__ import annotations
 
+import json
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -20,6 +22,7 @@ import pytest
 import statspai as sp
 
 RTOL = 1e-8
+FIX = Path(__file__).parent / "reference_parity" / "_fixtures"
 
 
 @pytest.fixture(scope="module")
@@ -108,6 +111,26 @@ def test_coxph(surv, line, name, b, se):
     out, r = _run(line, surv)
     assert out["complete"]
     assert _close(r.params[name], b) and _close(r.std_errors[name], se)
+
+
+@pytest.mark.parametrize("case, term", [("plain", ""), ("strata", " + strata(site)")])
+def test_coxph_exact_ties(case, term):
+    """R numbers of ``reference_parity/_fixtures/gaps_epi_R.json``."""
+    want = json.loads((FIX / "gaps_epi_R.json").read_text(encoding="utf-8"))
+    want = want["cox_exact"][case]
+    out, r = _run(
+        f'coxph(Surv(time, event) ~ age + ecog + arm{term}, data = s, ties = "exact")',
+        pd.read_csv(FIX / "gaps_surv.csv"),
+    )
+    assert out["complete"] and out["arguments"]["ties"] == "exact"
+    np.testing.assert_allclose(r.params, want["coef"], rtol=RTOL)
+    np.testing.assert_allclose(r.std_errors, want["se"], rtol=RTOL)
+
+
+@pytest.mark.parametrize("extra", ["robust = TRUE", "cluster = g", "weights = w"])
+def test_coxph_exact_ties_refuse_weights_and_robust(extra):
+    out = sp.from_r(f'coxph(Surv(time, d) ~ x1, data = s, ties = "exact", {extra})')
+    assert out["ok"] is False and "exact" in out["error"]
 
 
 def test_coxph_cluster_maps_to_no_small_sample_factor():

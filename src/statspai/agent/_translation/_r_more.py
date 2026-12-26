@@ -126,8 +126,9 @@ def _h_coxph(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
     """``coxph(Surv([start,] time, event) ~ x1 + strata(s), data, ties,
     weights, robust, cluster, id)`` -> ``sp.cox``.
 
-    Efron ties (both defaults; written out). ``robust = TRUE`` is
-    ``robust='hc0'`` (no small-sample factor in either). ``cluster = c`` /
+    Efron ties (both defaults; written out). ``ties = "exact"`` is
+    ``ties='exact'``, which takes no weights or robust variance.
+    ``robust = TRUE`` is ``robust='hc0'`` (no small-sample factor in either). ``cluster = c`` /
     a ``cluster(c)`` term / ``id = c`` with ``robust = TRUE`` is
     ``cluster=c, ssc='r'``: coxph's clustered variance has no G/(G-1)
     factor. ``Surv(start, stop, event)`` is ``start=``. ``weights = w`` is
@@ -182,9 +183,10 @@ def _h_coxph(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
             suggestions=["cox"],
         )
     ties = _strip_quotes(kw.get("ties", "efron")).lower()
-    if ties not in ("efron", "breslow"):
+    if ties not in ("efron", "breslow", "exact"):
         return _emit_error(
-            f"coxph ties = {ties!r} has no sp.cox counterpart (efron, breslow).",
+            f"coxph ties = {ties!r} has no sp.cox counterpart (efron, breslow, "
+            "exact).",
             command="coxph",
         )
     args: Dict[str, Any] = {"duration": duration, "event": event, "x": xs, "ties": ties}
@@ -212,6 +214,13 @@ def _h_coxph(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
     if w:
         read.append("weights")
         args["weights"] = w
+    if ties == "exact" and (w or cluster or robust):
+        return _emit_error(
+            'coxph ties = "exact" is not translated with weights or a robust / '
+            "clustered variance: the exact partial likelihood of sp.cox does "
+            "not define them.",
+            command="coxph",
+        )
     if cluster:
         args["cluster"] = cluster
         args["ssc"] = "r"

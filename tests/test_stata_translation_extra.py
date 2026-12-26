@@ -31,6 +31,7 @@ the partial likelihood, far below any difference between estimators.
 from __future__ import annotations
 
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -39,6 +40,7 @@ import pytest
 import statspai as sp
 
 RTOL = 1e-8
+FIX = Path(__file__).parent / "reference_parity" / "_fixtures"
 
 COX = {
     "stcox x1 x2": {
@@ -133,6 +135,53 @@ def test_stcox_ties_default_is_written_out():
     out = sp.from_stata("stcox x1 x2")
     assert out["arguments"]["ties"] == "breslow"
     assert sp.from_stata("stcox x1 x2, efron")["arguments"]["ties"] == "efron"
+
+
+@pytest.mark.parametrize(
+    "case, setup, options",
+    [
+        ("plain", "", ""),
+        ("strata", "", " strata(site)"),
+        ("entry", " enter(time entry)", ""),
+        ("entry_strata", " enter(time entry)", " strata(site)"),
+    ],
+)
+def test_stcox_exactp_reproduces_stata(case, setup, options):
+    """Stata 18 numbers of ``_generate_gaps_epi_Stata.do``."""
+    data = pd.read_csv(FIX / "gaps_surv.csv")
+    ref = pd.read_csv(FIX / "gaps_epi_Stata.csv")
+    want = ref[ref["case"] == f"cox_exact_{case}"].set_index("name")["value"]
+    fit = _quiet(
+        f"stset time, failure(event){setup}\nstcox age ecog arm, exactp nohr{options}",
+        data,
+    )
+    for name in ("age", "ecog", "arm"):
+        assert np.isclose(fit.params[name], float(want[f"b_{name}"]), rtol=RTOL, atol=0)
+        assert np.isclose(
+            fit.std_errors[name], float(want[f"se_{name}"]), rtol=RTOL, atol=0
+        )
+
+
+@pytest.mark.parametrize(
+    "options",
+    ["exactp efron", "exactp vce(robust)", "exactp vce(cluster g)", "exactp tvc(x2)"],
+)
+def test_stcox_exactp_is_refused_where_stata_refuses_it(options):
+    out = sp.from_stata(f"stcox x1, {options}")
+    assert out["ok"] is False and "exactp" in out["error"]
+
+
+def test_stcox_exactp_is_refused_with_pweights(surv):
+    with pytest.raises(Exception, match="exactp with pweights"):
+        _quiet(
+            "stset time [pw=g], failure(d)\nstcox x1 x2, exactp",
+            surv,
+        )
+
+
+def test_stcox_exactm_is_not_translated():
+    out = sp.from_stata("stcox x1 x2, exactm")
+    assert out["ok"] is False and "exactm" in out["error"]
 
 
 def test_stcox_robust_maps_to_the_stata_small_sample_factor():

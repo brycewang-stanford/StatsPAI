@@ -13,6 +13,14 @@ All notable changes to StatsPAI will be documented in this file.
   to 1e-6. Coefficients move by less than 1e-5 standard errors; one close to zero
   could be off in its fifth digit.
 
+### Fixed
+
+- `sp.from_stata` / `sp.stata` translate `stcox, exactp`, and `sp.from_r`
+  translates `coxph(ties = "exact")`, to `sp.cox(ties="exact")`. Both were
+  refused with a message that `sp.cox` had no counterpart, which has not been
+  true since that option was added. The combinations that Stata refuses with
+  `exactp` are refused too.
+
 ## [1.64.0] — 2026-12-26
 
 The commonly used options of the main estimators are compared with Stata and R,
