@@ -15,7 +15,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 
 INTERCEPT = "_cons"
 _SURV = re.compile(r"^\s*Surv\s*\(([^()]*)\)\s*$")
-_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+_NAME = re.compile(r"^[^\W\d][\w.]*$")
 
 
 def split_formula(formula: str, function: str) -> Tuple[List[str], str]:

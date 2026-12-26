@@ -270,7 +270,7 @@ _ELEMENT = re.compile(
     r"|anything\b(?:\s*\(([^)]*)\))?",
     re.I,
 )
-_OPTION_SPEC = re.compile(r"(no)?([A-Za-z_]\w*)(?:\(([^)]*)\))?|\*")
+_OPTION_SPEC = re.compile(r"(no)?([^\W\d]\w*)(?:\(([^)]*)\))?|\*")
 
 
 def _split_spec(spec: str) -> Tuple[str, str, bool]:
@@ -564,7 +564,7 @@ _ELSE_LINE = re.compile(r"\s*else\s+(?!if\b)(.+)\Z", re.S | re.I)
 _SYNTAX = re.compile(r"\s*syntax\b\s*(.*)\Z", re.S | re.I)
 _MARKSAMPLE = re.compile(r"\s*marksample\s+(.+)\Z", re.I)
 _EXTENDED = re.compile(
-    r"\s*(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+([A-Za-z_]\w*)\s*:\s*(.+)\Z",
+    r"\s*(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+([^\W\d]\w*)\s*:\s*(.+)\Z",
     re.S | re.I,
 )
 
@@ -604,7 +604,7 @@ def _one_line_if(session: "StataSession", body: str) -> Optional[Tuple[str, str]
     tokens = re.findall(r'`"[^`]*?"\'|"[^"]*"|\S+', body)
     for k in range(1, len(tokens)):
         nxt = tokens[k]
-        if not re.fullmatch(r"[A-Za-z_#][\w.]*:?", nxt):
+        if not re.fullmatch(r"(?:[^\W\d]|#)[\w.]*:?", nxt):
             continue
         if re.fullmatch(r"[-+*/^&|<>=!~(,]+|.*[-+*/^&|<>=!~(,]", tokens[k - 1]):
             continue

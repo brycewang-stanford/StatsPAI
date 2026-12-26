@@ -71,14 +71,14 @@ _BSAMPLE = re.compile(r"\s*bsample\b(.*)\Z", re.I | re.S)
 _DUPLICATES = re.compile(r"\s*duplicates\s+drop\b(.*)\Z", re.I | re.S)
 _COUNT = re.compile(r"\s*count\b(.*)\Z", re.I | re.S)
 _PCTILE = re.compile(r"\s*_pctile\b(.*)\Z", re.I | re.S)
-_ESTSTO = re.compile(r"\s*eststo\s+([A-Za-z_]\w*)\s*$")
+_ESTSTO = re.compile(r"\s*eststo\s+([^\W\d]\w*)\s*$")
 _ESTTAB = re.compile(r"\s*(esttab|estout)\b\s*(.*)\Z", re.S)
 _WEIGHT = re.compile(
     r"\[\s*(?P<kind>aw|aweights?|pw|pweights?|fw|fweights?|iw|iweights?)\s*=\s*"
     r"(?P<exp>[^\]]+)\]",
     re.I,
 )
-_PLAIN = re.compile(r"[A-Za-z_]\w*\Z")
+_PLAIN = re.compile(r"[^\W\d]\w*\Z")
 _HAUSMAN = re.compile(r"\s*hausman\s+(.+)\Z", re.S)
 _FCAST = re.compile(
     r"\s*fcast\s+c(?:o(?:m(?:p(?:u(?:te?)?)?)?)?)?\s+\S+\s*,?(.*)\Z", re.S

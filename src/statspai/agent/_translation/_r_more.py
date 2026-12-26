@@ -30,7 +30,7 @@ from ._r import (
 
 __all__ = ["HANDLERS", "R_GUIDANCE"]
 
-_NAME = r"[A-Za-z.][A-Za-z0-9._]*"
+_NAME = r"(?:[^\W\d]|\.)[\w.]*"
 
 
 def _terms(rhs: str) -> Optional[List[str]]:

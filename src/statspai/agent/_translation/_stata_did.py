@@ -261,9 +261,9 @@ def _h_jwdid(cmd: StataCommand) -> Dict[str, Any]:
     return out
 
 
-_FE_TERM = re.compile(r"^i\.([A-Za-z_]\w*)(?:#i\.([A-Za-z_]\w*))?$")
-_NAME = re.compile(r"^[A-Za-z_]\w*$")
-_STAGE2_FACTOR = re.compile(r"^i(?:b\d+)?\.[A-Za-z_]\w*$")
+_FE_TERM = re.compile(r"^i\.([^\W\d]\w*)(?:#i\.([^\W\d]\w*))?$")
+_NAME = re.compile(r"^[^\W\d]\w*$")
+_STAGE2_FACTOR = re.compile(r"^i(?:b\d+)?\.[^\W\d]\w*$")
 
 
 def _h_did2s(cmd: StataCommand) -> Dict[str, Any]:
@@ -312,7 +312,7 @@ def _h_did2s(cmd: StataCommand) -> Dict[str, Any]:
                 suggestions=[],
             )
     # Stata reads `ib0. x` as `ib0.x`
-    second = re.sub(r"\b(i(?:b\d+)?\.)\s+(?=[A-Za-z_])", r"\1", second)
+    second = re.sub(r"\b(i(?:b\d+)?\.)\s+(?=[^\W\d])", r"\1", second)
     err, second_tokens = _expand_abbreviations(second.split(), cmd.columns)
     if err:
         return _emit_error(f"did2s second_stage(): {err}", command="did2s")

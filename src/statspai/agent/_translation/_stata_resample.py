@@ -68,10 +68,10 @@ def _expression(text: str) -> Optional[str]:
     if len(groups) == 1:
         text = text[1:-1].strip()
     label, colon, body = text.partition(":")
-    if colon and re.fullmatch(r"[A-Za-z_]\w*", label.strip()):
+    if colon and re.fullmatch(r"[^\W\d]\w*", label.strip()):
         text = body.strip()
     name, eq, body = text.partition("=")
-    if eq and re.fullmatch(r"[A-Za-z_]\w*", name.strip()) and not body.startswith("="):
+    if eq and re.fullmatch(r"[^\W\d]\w*", name.strip()) and not body.startswith("="):
         text = body.strip()  # `ratio = _b[x]/_b[z]`
     return text
 

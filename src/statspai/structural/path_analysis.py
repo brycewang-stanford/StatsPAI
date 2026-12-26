@@ -220,7 +220,7 @@ class PathAnalysisResult(ResultProtocolMixin):
 
 
 # --------------------------------------------------------------------- parser
-_NAME = r"[A-Za-z_][A-Za-z0-9_.]*"
+_NAME = r"[^\W\d][\w.]*"
 
 
 def _safe_eval(expr: str, values: Dict[str, float]) -> float:

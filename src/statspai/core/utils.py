@@ -18,7 +18,7 @@ from ._formula_dtypes import (
 )
 from ._formula_splines import ns, poly
 
-_BARE_NAME_RE = re.compile(r"^[A-Za-z_]\w*$")
+_BARE_NAME_RE = re.compile(r"^[^\W\d]\w*$")
 
 # Functions a formula may call without the ``np.`` prefix, so that a formula
 # written for R or Stata (``log(wage) ~ educ + sqrt(exper)``) reads the same
@@ -215,7 +215,7 @@ _PATSY_BUILTINS = frozenset(
 _QUOTED_NAME_RE = re.compile(r"""\bQ\(\s*(["'])(.*?)\1\s*\)""")
 _STRING_LITERAL_RE = re.compile(r"""(["'])(?:\\.|(?!\1).)*\1""")
 # a bare name that is neither called (``f(``) nor a keyword (``reference=``)
-_IDENTIFIER_RE = re.compile(r"(?<![\w.])([A-Za-z_]\w*)\b(?![\w.]*\s*\()(?!\s*=(?!=))")
+_IDENTIFIER_RE = re.compile(r"(?<![\w.])([^\W\d]\w*)\b(?![\w.]*\s*\()(?!\s*=(?!=))")
 # patsy: "name 'x' is not defined" / "no data named 'x'"; formulaic (pyfixest):
 # "`x` is not present in the dataset"
 _NAME_ERROR_RE = re.compile(
@@ -497,7 +497,7 @@ def _try_simple_numeric_design_matrices(
     # supported for the intercept-removal idiom, not variable subtraction.
     if re.search(r"[():*/\[\]{}]", rhs):
         return None
-    if not re.fullmatch(r"[A-Za-z0-9_\s+\-]+", rhs):
+    if not re.fullmatch(r"[\w\s+\-]+", rhs):
         return None
 
     intercept = True
@@ -791,7 +791,7 @@ def _complete_cases_for_factors(formula: str, data: pd.DataFrame) -> pd.DataFram
         return data
     names = {
         m.group(0)
-        for m in re.finditer(r"(?<![\w.\"'])[A-Za-z_]\w*(?![\w(.\"'])", formula)
+        for m in re.finditer(r"(?<![\w.\"'])[^\W\d]\w*(?![\w(.\"'])", formula)
     }
     used = [c for c in data.columns if isinstance(c, str) and c in names]
     if not used:
@@ -873,7 +873,7 @@ def _unalias(text: str, aliases: Dict[str, str]) -> str:
 
 _QUOTED = re.compile(r"""(["'`]).*?\1""")
 _DOT_TERM = re.compile(r"(?<![\w.)\]])\.(?![\w.(])")
-_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_IDENTIFIER = re.compile(r"[^\W\d]\w*")
 
 
 def expand_dot(formula: str, data: pd.DataFrame) -> str:

@@ -23,7 +23,7 @@ from ._hypothesis_formula import (
     matrix_restrictions,
 )
 
-_B_INDEX = re.compile(r"(?<![A-Za-z0-9_])b(\d+)(?![A-Za-z0-9_])")
+_B_INDEX = re.compile(r"(?<!\w)b(\d+)(?!\w)")
 
 
 def _table_jacobian(table: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:

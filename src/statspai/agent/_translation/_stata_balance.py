@@ -25,7 +25,7 @@ __all__ = ["BALANCE_COMMANDS", "run_balance"]
 
 BALANCE_COMMANDS = ("xi", "ebalance", "cem")
 
-_NAME = re.compile(r"[A-Za-z_]\w*\Z")
+_NAME = re.compile(r"[^\W\d]\w*\Z")
 
 
 def _pop_abbreviated(options: Dict[str, Any], full: str, shortest: int) -> Any:
@@ -69,7 +69,7 @@ def _xi(steps: "DataSteps", varlist: List[str], options: Dict[str, Any]) -> None
         raise StataExprError(f"xi: option(s) {sorted(options)} are not implemented")
     if not _NAME.match(stub) or len(stub) > 4:
         raise StataExprError("xi: prefix() must be a name of at most four characters")
-    terms = [re.fullmatch(r"i\.([A-Za-z_]\w*)", tok) for tok in varlist]
+    terms = [re.fullmatch(r"i\.([^\W\d]\w*)", tok) for tok in varlist]
     if not terms or None in terms:
         raise StataExprError(
             "only `xi i.var [i.var ...] [, prefix(stub)]` is implemented "
@@ -217,7 +217,7 @@ def _cem(steps: "DataSteps", varlist: List[str], options: Dict[str, Any]) -> Non
     # the cut points of `x(0 10 20)` hold blanks, so read the list as a whole
     text = " ".join(varlist).strip()
     pos = 0
-    for m in re.finditer(r"\s*([A-Za-z_]\w*)\s*(?:\(([^)]*)\))?", text):
+    for m in re.finditer(r"\s*([^\W\d]\w*)\s*(?:\(([^)]*)\))?", text):
         if m.start() != pos or m.end() == m.start():
             break
         specs.append((m.group(1), None if m.group(2) is None else m.group(2).strip()))

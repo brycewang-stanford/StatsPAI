@@ -29,7 +29,7 @@ from ._stata_lexer import StataCommand
 
 __all__ = ["HANDLERS", "LITERAL", "parse_equations"]
 
-_NAME = re.compile(r"[A-Za-z_]\w*\Z")
+_NAME = re.compile(r"[^\W\d]\w*\Z")
 
 
 def parse_equations(

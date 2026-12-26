@@ -28,11 +28,11 @@ from .hypothesis import _params, _resolve_name, _shield_names
 
 __all__ = ["nlcom"]
 
-_B_OPEN = re.compile(r"(?<![A-Za-z0-9_])_b\[")
+_B_OPEN = re.compile(r"(?<!\w)_b\[")
 #: ``[eq]_b[name]`` and ``[eq]name`` (Stata after sureg / reg3 / mlogit);
 #: the lookbehind keeps ``_b[a[1]]_b[...]``-style text out of it
-_EQ_B = re.compile(r"(?<![A-Za-z0-9_\]])\[([A-Za-z_][\w.]*)\]_b\[([^\[\]]+)\]")
-_EQ_NAME = re.compile(r"(?<![A-Za-z0-9_\]])\[([A-Za-z_][\w.]*)\]([A-Za-z_]\w*)")
+_EQ_B = re.compile(r"(?<![\w\]])\[([^\W\d][\w.]*)\]_b\[([^\[\]]+)\]")
+_EQ_NAME = re.compile(r"(?<![\w\]])\[([^\W\d][\w.]*)\]([^\W\d]\w*)")
 
 
 def _swap_b_references(expression: str, replace: Any) -> str:
@@ -111,7 +111,7 @@ def _functions() -> Dict[str, Any]:
 
 _TOKEN = re.compile(
     r"\s*(?:(?P<number>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)"
-    r"|(?P<name>[A-Za-z_]\w*)"
+    r"|(?P<name>[^\W\d]\w*)"
     r"|(?P<op>\*\*|[-+*/(),]))"
 )
 #: binding strength: + -, then * /, then a sign, then ** (right to left),

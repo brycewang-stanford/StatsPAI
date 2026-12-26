@@ -64,10 +64,10 @@ from .adapter import _multi_fit_to_results, _pyfixest_to_econometric_results
 _WILD_VCOV = frozenset({"wild", "wildbootstrap", "wild_cluster", "wcr", "boottest"})
 
 #: fixest-style varying-slope FE, e.g. ``firm[year]`` / ``firm[[year]]``.
-_VARYING_SLOPE_RE = re.compile(r"([A-Za-z_]\w*)\s*\[\[?\s*([^\]]+?)\s*\]\]?")
+_VARYING_SLOPE_RE = re.compile(r"([^\W\d]\w*)\s*\[\[?\s*([^\]]+?)\s*\]\]?")
 
 #: Stata-style varying-slope FE, e.g. ``i.pref#c.year``.
-_STATA_SLOPE_RE = re.compile(r"i\.\s*([A-Za-z_]\w*)\s*#\s*c\.\s*([A-Za-z_]\w*)")
+_STATA_SLOPE_RE = re.compile(r"i\.\s*([^\W\d]\w*)\s*#\s*c\.\s*([^\W\d]\w*)")
 
 
 _FIXEST_FACTOR = re.compile(r"(?<![\w.])i\s*\(")
@@ -266,7 +266,7 @@ def _fixest_twoway(vcov: Any, fml: str, entry: str) -> Any:
         return vcov
     fe = _fe_part(fml) if isinstance(fml, str) else ""
     names = [] if "~" in fe else [f.strip() for f in fe.split("+") if f.strip()]
-    if len(names) >= 2 and all(re.fullmatch(r"[A-Za-z_]\w*", f) for f in names[:2]):
+    if len(names) >= 2 and all(re.fullmatch(r"[^\W\d]\w*", f) for f in names[:2]):
         return {"CRV1": f"{names[0]}+{names[1]}"}
     raise MethodIncompatibility(
         f"{entry}: vcov='twoway' clusters by the first two fixed effects (as "
@@ -309,7 +309,7 @@ def _translate_varying_slopes(fml: str) -> Tuple[str, bool]:
     out: List[str] = []
     has_intercept_fe = False
     for term in fe_terms:
-        m = re.fullmatch(r"([A-Za-z_]\w*)\s*(\[\[?)\s*([^\]]+?)\s*\]\]?", term)
+        m = re.fullmatch(r"([^\W\d]\w*)\s*(\[\[?)\s*([^\]]+?)\s*\]\]?", term)
         if m is None:
             out.append(term)
             if not _STATA_SLOPE_RE.fullmatch(term):
@@ -2208,7 +2208,7 @@ def _feglm_conley(
     return base
 
 
-_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+_IDENT_RE = re.compile(r"[^\W\d][\w.]*")
 
 
 def _without_fe_singletons(

@@ -47,7 +47,7 @@ if TYPE_CHECKING:  # pragma: no cover
 __all__ = ["run_margins", "PostedMargins"]
 
 _MARGINS = re.compile(r"\s*margins\b(.*)\Z", re.S | re.I)
-_OPTION = re.compile(r"\s*([A-Za-z_]\w*)\s*")
+_OPTION = re.compile(r"\s*([^\W\d]\w*)\s*")
 
 
 def _options(text: str) -> List[Tuple[str, Optional[str]]]:
@@ -81,7 +81,7 @@ def _options(text: str) -> List[Tuple[str, Optional[str]]]:
 def _at_grid(spec: str) -> Dict[str, List[float]]:
     """``x = (10(10)30) z = 1`` -> {x: [10, 20, 30], z: [1]}."""
     grid: Dict[str, List[float]] = {}
-    pattern = re.compile(r"\s*([A-Za-z_]\w*)\s*=\s*(\(([^()]|\([^()]*\))*\)|[^\s()]+)")
+    pattern = re.compile(r"\s*([^\W\d]\w*)\s*=\s*(\(([^()]|\([^()]*\))*\)|[^\s()]+)")
     pos = 0
     while pos < len(spec):
         m = pattern.match(spec, pos)
@@ -116,8 +116,8 @@ def _model_names(
     if "~" not in formula:
         return [], []
     rhs = formula.split("~", 1)[1]
-    factors = re.findall(r"C\(\s*([A-Za-z_]\w*)", rhs)
-    names = [n for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", rhs))
+    factors = re.findall(r"C\(\s*([^\W\d]\w*)", rhs)
+    names = [n for n in dict.fromkeys(re.findall(r"[^\W\d]\w*", rhs))
              if n in data.columns]  # fmt: skip
     return [n for n in names if n not in factors], list(dict.fromkeys(factors))
 
@@ -189,7 +189,7 @@ def run_margins(session: "StataSession", line: str) -> Optional[bool]:
     # the estimation sample: the rows complete on the model's variables
     call = session._last_call or {}
     formula = str((call.get("arguments") or {}).get("formula") or "")
-    used = [n for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", formula))
+    used = [n for n in dict.fromkeys(re.findall(r"[^\W\d]\w*", formula))
             if n in data.columns]  # fmt: skip
     if used:
         data = data.loc[data[used].notna().all(axis=1)]
@@ -452,7 +452,7 @@ def _post(
         # of dydx() (Stata 18: `dydx(g x1)` posts x1 1b.g 2.g 3.g)
         formula = str(((session._last_call or {}).get("arguments") or {})
                       .get("formula") or "")  # fmt: skip
-        rhs = re.findall(r"[A-Za-z_]\w*", formula.partition("~")[2])
+        rhs = re.findall(r"[^\W\d]\w*", formula.partition("~")[2])
 
         def place(name: str) -> int:
             var = re.sub(r"^-?\d+b?\.", "", name)

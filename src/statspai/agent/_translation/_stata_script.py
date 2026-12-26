@@ -165,10 +165,10 @@ def control_flow(command: str) -> Optional[str]:
 # ---------------------------------------------------------------------------
 
 _DEFINE = re.compile(r"^(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+(\S.*)$", re.I)
-_NAME = re.compile(r"^[A-Za-z_]\w*")
+_NAME = re.compile(r"^[^\W\d]\w*")
 _NUMBER = re.compile(r"^-?\d+(?:\.\d+)?$")
 #: ``$name`` / ``${name}`` / `` `name' ``; a compound quote `` `"..."' `` is a string
-_USE = re.compile(r"\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|`(?!\")([^`']*)'")
+_USE = re.compile(r"\$\{([^\W\d]\w*)\}|\$([^\W\d]\w*)|`(?!\")([^`']*)'")
 
 
 class MacroTable:
@@ -228,7 +228,7 @@ class MacroTable:
                 name, table, shown = m.group(3), self.locals, m.group(0)
             else:
                 name, table, shown = m.group(1) or m.group(2), self.globals, m.group(0)
-            stepped = re.fullmatch(r"(\+\+|--)?([A-Za-z_]\w*)(\+\+|--)?", name or "")
+            stepped = re.fullmatch(r"(\+\+|--)?([^\W\d]\w*)(\+\+|--)?", name or "")
             if (
                 m.group(3) is not None
                 and stepped
@@ -299,9 +299,9 @@ def survival_declaration(command: str) -> Optional[Tuple[Any, ...]]:
     if not re.match(r"^stset\b", text, re.I):
         return None
     m = re.match(
-        r"^stset\s+([A-Za-z_]\w*)\s*"
+        r"^stset\s+([^\W\d]\w*)\s*"
         r"(?:\[\s*(pw|pweights?|fw|fweights?|iw|iweights?|aw|aweights?)\s*=\s*"
-        r"([A-Za-z_]\w*)\s*\])?\s*,(.*)$",
+        r"([^\W\d]\w*)\s*\])?\s*,(.*)$",
         text,
         re.I | re.S,
     )
@@ -321,7 +321,7 @@ def survival_declaration(command: str) -> Optional[Tuple[Any, ...]]:
     opts: Dict[str, str] = {}
     pos = 0
     rest = rest.strip()
-    opt_re = re.compile(r"\s*([A-Za-z_]\w*)\s*\(([^()]*)\)\s*")
+    opt_re = re.compile(r"\s*([^\W\d]\w*)\s*\(([^()]*)\)\s*")
     while pos < len(rest):
         om = opt_re.match(rest, pos)
         if om is None:
@@ -332,16 +332,16 @@ def survival_declaration(command: str) -> Optional[Tuple[Any, ...]]:
     extras: Dict[str, str] = {}
     for key, val in opts.items():
         if re.fullmatch(r"f(?:a(?:i(?:l(?:u(?:r(?:e)?)?)?)?)?)?", key):
-            fm = re.fullmatch(r"([A-Za-z_]\w*)\s*(?:==\s*1\s*)?", val)
+            fm = re.fullmatch(r"([^\W\d]\w*)\s*(?:==\s*1\s*)?", val)
             if fm is None:
                 raise ScriptError(plain_msg)
             event = fm.group(1)
-        elif key == "id" and re.fullmatch(r"[A-Za-z_]\w*", val):
+        elif key == "id" and re.fullmatch(r"[^\W\d]\w*", val):
             extras["id"] = val
-        elif key in ("time0", "t0") and re.fullmatch(r"[A-Za-z_]\w*", val):
+        elif key in ("time0", "t0") and re.fullmatch(r"[^\W\d]\w*", val):
             extras["time0"] = val
         elif key == "enter":
-            em = re.fullmatch(r"time\s+([A-Za-z_]\w*)", val)
+            em = re.fullmatch(r"time\s+([^\W\d]\w*)", val)
             if em is None:
                 raise ScriptError(
                     "stset enter() is translated only as `enter(time v)` (entry "
@@ -367,7 +367,7 @@ def survival_declaration(command: str) -> Optional[Tuple[Any, ...]]:
 def panel_declaration(command: str) -> Optional[Tuple[Optional[str], Optional[str]]]:
     """``xtset id [time]`` -> ``(id, time)``; ``tsset time`` -> ``(None, time)``."""
     m = re.match(
-        r"^(xtset|tsset)\s+([A-Za-z_]\w*)(?:\s+([A-Za-z_]\w*))?\s*(?:,.*)?$",
+        r"^(xtset|tsset)\s+([^\W\d]\w*)(?:\s+([^\W\d]\w*))?\s*(?:,.*)?$",
         command.strip(),
         re.I,
     )

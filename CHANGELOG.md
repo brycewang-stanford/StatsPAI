@@ -56,6 +56,16 @@ All notable changes to StatsPAI will be documented in this file.
   refused with a message that `sp.cox` had no counterpart, which has not been
   true since that option was added. The combinations that Stata refuses with
   `exactp` are refused too.
+- Column names in any script work wherever an ASCII name does. Formula readers
+  took only the letters A to Z for a name, so with Chinese column names
+  `sp.feols`, `sp.fepois` and `sp.feglm` asked for pyfixest although the fit is
+  native (`sp.feols("就业 ~ 教育年限 | 企业 + 年份", data=df)`), and `sp.cox`,
+  `sp.gam(... s(x))`, `sp.mixed`, `sp.nls`, varying slopes, and the factor
+  notation of `sp.from_stata` / `sp.stata` (`c.教育年限##i.地区`) refused them.
+  All of these raised an error; no wrong number was returned. With pyfixest
+  installed, such formulas are now fitted by the native engine like any other,
+  which can move a result within its convergence tolerance. Formulas with ASCII
+  names are read as before.
 
 ## [1.64.0] — 2026-12-26
 

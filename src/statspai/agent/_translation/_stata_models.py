@@ -139,7 +139,7 @@ def _h_nl(cmd: StataCommand) -> Dict[str, Any]:
         )
     left, _, right = text[1:-1].partition("=")
     y = left.strip()
-    if not re.fullmatch(r"[A-Za-z_]\w*", y):
+    if not re.fullmatch(r"[^\W\d]\w*", y):
         return _emit_error(
             f"nl: the outcome {y!r} is not a variable name", command="nl"
         )
@@ -166,7 +166,7 @@ def _h_nl(cmd: StataCommand) -> Dict[str, Any]:
         args["start"] = start
     else:
         # Stata starts a parameter without an initial value at zero
-        names = re.findall(r"\{\s*([A-Za-z_]\w*)\s*\}", right)
+        names = re.findall(r"\{\s*([^\W\d]\w*)\s*\}", right)
         args["start"] = {n: 0.0 for n in dict.fromkeys(names)}
     bad = _vce(cmd, args, ("hc2", "hc3"))
     if bad is not None:

@@ -37,11 +37,11 @@ from ._panel_hac import PanelHAC, covariance, is_panel_hac, read_request
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 
-_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_NAME = re.compile(r"[^\W\d]\w*\Z")
 # fixest's i(factor, ref=v) / i(factor, var, ref=v), with an explicit
 # scalar reference level (event-study dummies).
 _I_TERM = re.compile(
-    r"i\(\s*([A-Za-z_]\w*)\s*(?:,\s*([A-Za-z_]\w*)\s*)?,\s*ref\s*=\s*"
+    r"i\(\s*([^\W\d]\w*)\s*(?:,\s*([^\W\d]\w*)\s*)?,\s*ref\s*=\s*"
     r"(-?\d+|\"[^\"]*\"|'[^']*')\s*\)\Z"
 )
 
@@ -51,18 +51,16 @@ _I_TERM = re.compile(
 #: coding, what the delegate builds for the same term. Stata's ``i.year``
 #: and ``ib2003.year`` translate to these.
 _C_FACTOR = (
-    r"C\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*"
+    r"C\(\s*([^\W\d]\w*)\s*"
     r"(?:,\s*Treatment\(\s*(-?\d+|\"[^\"]*\"|'[^']*')\s*\)\s*)?\)"
 )
 _C_TERM = re.compile(rf"^{_C_FACTOR}\Z")
 #: ``C(factor):x`` / ``x:C(factor)``: the factor interacted with a numeric
 #: column (Stata ``i.year#c.x``, and the interaction of ``c.x##i.year``).
-_C_BY_VAR = re.compile(rf"^(?P<c>{_C_FACTOR})\s*:\s*(?P<v>[A-Za-z_][A-Za-z0-9_]*)\Z")
-_VAR_BY_C = re.compile(rf"^(?P<v>[A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?P<c>{_C_FACTOR})\Z")
+_C_BY_VAR = re.compile(rf"^(?P<c>{_C_FACTOR})\s*:\s*(?P<v>[^\W\d]\w*)\Z")
+_VAR_BY_C = re.compile(rf"^(?P<v>[^\W\d]\w*)\s*:\s*(?P<c>{_C_FACTOR})\Z")
 #: ``a:b`` / ``a*b`` of two numeric or Boolean columns: their product.
-_VAR_BY_VAR = re.compile(
-    r"^(?P<a>[A-Za-z_][A-Za-z0-9_]*)\s*(?P<op>[:*])\s*(?P<b>[A-Za-z_][A-Za-z0-9_]*)\Z"
-)
+_VAR_BY_VAR = re.compile(r"^(?P<a>[^\W\d]\w*)\s*(?P<op>[:*])\s*(?P<b>[^\W\d]\w*)\Z")
 
 
 @dataclass

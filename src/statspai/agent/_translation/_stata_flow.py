@@ -76,21 +76,21 @@ _CAPTURE_OPENER = re.compile(
 _MACRO_NAME = re.compile(
     r"(\s*(?:gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?"
     r"|sca(?:l(?:ar?)?)?(?:\s+def(?:i(?:ne?)?)?)?)\s+)"
-    r"((?:[A-Za-z0-9_]|`[^`'\"]*'|\$\{?[A-Za-z_]\w*\}?)+)",
+    r"((?:\w|`[^`'\"]*'|\$\{?[^\W\d]\w*\}?)+)",
     re.I,
 )
 _CONTINUE = re.compile(r"\s*continue\s*(,\s*break)?\s*$", re.I)
-_FORVALUES = re.compile(r"\s*([A-Za-z_]\w*)\s*=\s*(.+?)\s*$", re.S)
+_FORVALUES = re.compile(r"\s*([^\W\d]\w*)\s*=\s*(.+?)\s*$", re.S)
 _FOREACH = re.compile(
-    r"\s*([A-Za-z_]\w*)\s+(in|of\s+(?:var(?:l(?:i(?:st?)?)?)?|num(?:l(?:i(?:st?)?)?)?|"
+    r"\s*([^\W\d]\w*)\s+(in|of\s+(?:var(?:l(?:i(?:st?)?)?)?|num(?:l(?:i(?:st?)?)?)?|"
     r"loc(?:al?)?|glo(?:b(?:al?)?)?|new(?:l(?:i(?:st?)?)?)?))\b\s*(.*?)\s*$",
     re.I | re.S,
 )
 _ASSIGN = re.compile(
-    r"\s*(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+([A-Za-z_]\w*)\s*=\s*(.+?)\s*$",
+    r"\s*(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+([^\W\d]\w*)\s*=\s*(.+?)\s*$",
     re.I | re.S,
 )
-_STEP = re.compile(r"\s*loc(?:al?)?\s+(\+\+|--)\s*([A-Za-z_]\w*)\s*$", re.I)
+_STEP = re.compile(r"\s*loc(?:al?)?\s+(\+\+|--)\s*([^\W\d]\w*)\s*$", re.I)
 _TEMP = re.compile(r"\s*(tempvar|tempname|tempfile)\s+(.+?)\s*$", re.I)
 _ARGS = re.compile(r"\s*args\s+(.+?)\s*$", re.I)
 _MAX_PASSES = 1_000_000
@@ -178,7 +178,7 @@ def macro_name_expanded(session: "StataSession", line: str) -> str:
     if m is None or not re.search(r"[`$]", m.group(2)):
         return line
     name = _expand(session, m.group(2), line)
-    if not re.fullmatch(r"[A-Za-z_]\w*", name):
+    if not re.fullmatch(r"[^\W\d]\w*", name):
         raise _refuse(f"the macro name {m.group(2)!r} expands to {name!r}", line)
     return m.group(1) + name + line[m.end() :]
 

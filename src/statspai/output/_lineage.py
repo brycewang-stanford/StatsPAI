@@ -697,7 +697,7 @@ def _referenced_columns(params: Optional[Mapping[str, Any]], columns: Any) -> Li
         if value in cols:
             add(value)
         elif "~" in value:
-            for token in re.findall(r"[A-Za-z_][A-Za-z0-9_.]*", value):
+            for token in re.findall(r"[^\W\d][\w.]*", value):
                 add(token)
 
     for value in (params or {}).values():

@@ -36,7 +36,7 @@ from ..exceptions import (
 
 __all__ = ["nls"]
 
-_PARAM = re.compile(r"\{\s*([A-Za-z_]\w*)\s*(?:=\s*([^{}]+?)\s*)?\}")
+_PARAM = re.compile(r"\{\s*([^\W\d]\w*)\s*(?:=\s*([^{}]+?)\s*)?\}")
 _VCE = ("ols", "hc1", "hc2", "hc3", "cluster", "opg")
 #: The relative offset below which the fit counts as converged: the default
 #: ``tol`` of R's ``nls``.

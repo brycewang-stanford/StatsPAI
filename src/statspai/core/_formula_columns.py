@@ -31,11 +31,11 @@ __all__ = [
     "warn_empty_terms",
 ]
 
-_NAME = re.compile(r"(?<![\w.])([A-Za-z_]\w*)\b(?!\s*\()")
+_NAME = re.compile(r"(?<![\w.])([^\W\d]\w*)\b(?!\s*\()")
 _QUOTED_NAME = re.compile(r"""\bQ\(\s*(["'])(.*?)\1\s*\)""")
 _STRING = re.compile(r"""(["']).*?\1""")
 _CATEGORICAL = re.compile(r"^\s*C\s*\(")
-_BARE = re.compile(r"^\s*[A-Za-z_]\w*\s*$")
+_BARE = re.compile(r"^\s*[^\W\d]\w*\s*$")
 
 
 def _names_in(code: str) -> Set[str]:

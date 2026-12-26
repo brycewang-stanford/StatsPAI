@@ -87,9 +87,9 @@ _TIME_NAMES = frozenset(
         "ym",
     }
 )
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
-_C_TERM = re.compile(r"^C\(\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:,.*)?\)$")
-_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+_IDENT = re.compile(r"^[^\W\d][\w.]*$")
+_C_TERM = re.compile(r"^C\(\s*([^\W\d][\w.]*)\s*(?:,.*)?\)$")
+_NAME = re.compile(r"[^\W\d][\w.]*")
 
 _PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + os.sep
 _AGENT = os.path.join(_PACKAGE, "agent") + os.sep

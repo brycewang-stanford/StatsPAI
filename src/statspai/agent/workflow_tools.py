@@ -1269,7 +1269,7 @@ def _tool_interpret_result(
 #: Tools whose cached fit is an OLS written as a formula, so ``y`` and the
 #: regressors can be read off it for the OLS-based sensitivity methods.
 _OLS_FORMULA_TOOLS = frozenset({"regress", "ols"})
-_SIMPLE_TERM = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+_SIMPLE_TERM = re.compile(r"^[^\W\d][\w.]*$")
 
 
 def _ols_sensitivity_inputs(

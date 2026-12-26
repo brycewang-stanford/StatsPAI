@@ -127,17 +127,17 @@ _PREDICT_KINDS.update({"residuals"[:k]: "residuals" for k in range(1, 10)})
 _PREDICT_KINDS.update({"leverage"[:k]: "leverage" for k in range(3, 9)})
 
 _SCALAR = re.compile(
-    r"\s*sca(?:l(?:a(?:r)?)?)?\s+(?:define\s+)?([A-Za-z_]\w*)\s*=(?!=)\s*(.+)\Z",
+    r"\s*sca(?:l(?:a(?:r)?)?)?\s+(?:define\s+)?([^\W\d]\w*)\s*=(?!=)\s*(.+)\Z",
     re.S | re.I,
 )
 _DISPLAY = re.compile(r"\s*di(?:s(?:p(?:l(?:a(?:y)?)?)?)?)?\s+(.+)\Z", re.S | re.I)
 
 
 #: `` `r(name)' `` / `` `e(name)' ``: a stored result used as a macro
-_RESULT_MACRO = re.compile(r"`([re]\([A-Za-z_]\w*\))'")
+_RESULT_MACRO = re.compile(r"`([re]\([^\W\d]\w*\))'")
 #: ``local name = exp`` (not ``local name exp``, which stores the text)
 _MACRO_EXPRESSION = re.compile(
-    r"^(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+([A-Za-z_]\w*)\s*=(.*)$", re.I
+    r"^(gl(?:o(?:b(?:al?)?)?)?|loc(?:al?)?)\s+([^\W\d]\w*)\s*=(.*)$", re.I
 )
 
 
@@ -271,7 +271,7 @@ _PLACEHOLDER = re.compile(r"<[A-Za-z_][A-Za-z0-9_ ]*>")
 _PIPE_NOTE = re.compile(r"\bpipe\b")
 
 
-_IWEIGHT = re.compile(r"\[\s*(iw|iweights?)\s*=\s*([A-Za-z_]\w*)\s*\]", re.I)
+_IWEIGHT = re.compile(r"\[\s*(iw|iweights?)\s*=\s*([^\W\d]\w*)\s*\]", re.I)
 _FACTOR_TERM = re.compile(r"C\((\w+)(?:,[^\]]*)?\)\[(?:T\.)?(.+)\]\Z")
 
 
@@ -739,12 +739,12 @@ class StataRun(NamedTuple):
 
 
 _FACTOR_ARGUMENT = re.compile(
-    r"C\(([A-Za-z_]\w*)(?:, Treatment\((-?\d+(?:\.\d+)?)\))?\)\Z"
+    r"C\(([^\W\d]\w*)(?:, Treatment\((-?\d+(?:\.\d+)?)\))?\)\Z"
 )
 
 
 _FULL_RANK_LEVEL = re.compile(r"C\((\w+)(?:, Treatment\([^)]*\))?\)\[(-?\d+)(?:\.0)?\]")
-_NAMED_BASE = re.compile(r"(?<![\w.])ib\((last|freq|first)\)\.([A-Za-z_]\w*)", re.I)
+_NAMED_BASE = re.compile(r"(?<![\w.])ib\((last|freq|first)\)\.([^\W\d]\w*)", re.I)
 
 
 def _named_bases(line: str, data: pd.DataFrame, stored: Dict[str, Any]) -> str:
@@ -756,7 +756,7 @@ def _named_bases(line: str, data: pd.DataFrame, stored: Dict[str, Any]) -> str:
     sample = (
         _qualified(line, data, stored) if re.search(r"\s(?:if|in)\s", head) else data
     )
-    used = [n for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", head))
+    used = [n for n in dict.fromkeys(re.findall(r"[^\W\d]\w*", head))
             if n in sample.columns]  # fmt: skip
     if used:
         sample = sample.loc[sample[used].notna().all(axis=1)]
@@ -793,8 +793,8 @@ def _check_factor_levels(data: pd.DataFrame, arguments: Dict[str, Any]) -> None:
         if isinstance(value, list):
             texts.extend(v for v in value if isinstance(v, str))
     formula = " ".join(texts)
-    factors = dict.fromkeys(re.findall(r"C\(\s*([A-Za-z_]\w*)", formula))
-    used = [n for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", formula))
+    factors = dict.fromkeys(re.findall(r"C\(\s*([^\W\d]\w*)", formula))
+    used = [n for n in dict.fromkeys(re.findall(r"[^\W\d]\w*", formula))
             if n in data.columns]  # fmt: skip
     if not factors or not used:
         return

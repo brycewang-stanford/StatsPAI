@@ -294,7 +294,7 @@ def _followup_base_args(base_args: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-_NAME = r"[A-Za-z_][A-Za-z0-9_.]*"
+_NAME = r"[^\W\d][\w.]*"
 
 
 def _plain_terms(text: str) -> Optional[List[str]]:

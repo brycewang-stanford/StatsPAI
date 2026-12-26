@@ -79,8 +79,8 @@ def _str_width(value: np.ndarray, width: int) -> np.ndarray:
     return out
 
 
-_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
-_ASSIGN = re.compile(r"\s*(?:(\w+)\s+)?([A-Za-z_]\w*)\s*=(?!=)\s*(.+)\Z", re.S)
+_NAME = re.compile(r"[^\W\d]\w*\Z")
+_ASSIGN = re.compile(r"\s*(?:(\w+)\s+)?([^\W\d]\w*)\s*=(?!=)\s*(.+)\Z", re.S)
 
 
 #: a call of the running sum, ``sum(``
@@ -774,7 +774,7 @@ class DataSteps:
                 text = text[: m.start()] + column_of(m.group(0)) + text[m.end() :]
             if re.search(r"(?<![\w.])(?:" + "|".join(_RANDOM) + r")\s*\(", text):
                 return None  # a draw with a call inside its arguments
-            other = re.compile(r"(?<![\w.])([A-Za-z_]\w*)\s*\[([^\[\]]*)\]")
+            other = re.compile(r"(?<![\w.])([^\W\d]\w*)\s*\[([^\[\]]*)\]")
             while True:
                 m = other.search(text)
                 if m is None:
@@ -823,7 +823,7 @@ class DataSteps:
             if cond_local is None or len(sums) != before:
                 return None  # a condition that keeps a running sum of its own
         read = " ".join([expr_local, cond_local or ""] + [inner for _, inner in sums])
-        names = set(re.findall(r"[A-Za-z_]\w*", read))
+        names = set(re.findall(r"[^\W\d]\w*", read))
         # the reference columns are written into the data by the caller
         known = list(self.data.columns)
         known += [c for c in sources if c not in self.data.columns]

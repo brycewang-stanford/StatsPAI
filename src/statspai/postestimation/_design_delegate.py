@@ -25,7 +25,7 @@ import pandas as pd
 
 from ..exceptions import MethodIncompatibility
 
-_BARE_FACTOR = re.compile(r"^C\(\s*([A-Za-z_]\w*)\s*\)$")
+_BARE_FACTOR = re.compile(r"^C\(\s*([^\W\d]\w*)\s*\)$")
 
 
 class _DelegateDesign:

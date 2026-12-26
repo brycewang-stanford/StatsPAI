@@ -82,7 +82,7 @@ def _numeric(data: pd.DataFrame, name: str, what: str) -> np.ndarray:
 
 
 def _new_name(data: pd.DataFrame, name: str, what: str) -> str:
-    if not re.fullmatch(r"[A-Za-z_]\w*", name):
+    if not re.fullmatch(r"[^\W\d]\w*", name):
         raise StataExprError(f"{what}: {name!r} is not a variable name")
     if name in data.columns:
         raise StataExprError(f"{what}: variable {name!r} already exists")
@@ -125,7 +125,7 @@ def _recode_parts(text: str) -> Tuple[str, List[str], str]:
     first = text.find("(")
     if first < 0:
         # one rule without parentheses: `recode x 1 2 = 3`
-        m = re.match(r"\s*((?:[A-Za-z_][\w*?~-]*\s+)+?)(\S.*=.*)\Z", text, re.S)
+        m = re.match(r"\s*((?:[^\W\d][\w*?~-]*\s+)+?)(\S.*=.*)\Z", text, re.S)
         if m is None:
             raise StataExprError("recode: expected `recode varlist (rule) ...`")
         rule, _, rest = m.group(2).partition(" if ")
@@ -276,7 +276,7 @@ def _recode(session: "StataSession", rest: str) -> bool:
 
 
 # ------------------------------------------------------- xtile and pctile
-_NEWVAR_EXP = re.compile(r"\s*(?:(\w+)\s+)?([A-Za-z_]\w*)\s*=\s*(.+)\Z", re.S)
+_NEWVAR_EXP = re.compile(r"\s*(?:(\w+)\s+)?([^\W\d]\w*)\s*=\s*(.+)\Z", re.S)
 
 
 def _quantile_cuts(x: np.ndarray, nq: int, altdef: bool) -> List[float]:
@@ -926,7 +926,7 @@ def _confirm(session: "StataSession", rest: str) -> bool:
                 raise StataAssertion(
                     f"variable {name} already defined; Stata stops here (r(110))"
                 )
-            if not re.fullmatch(r"[A-Za-z_]\w{0,31}", name):
+            if not re.fullmatch(r"[^\W\d]\w{0,31}", name):
                 raise StataAssertion(f"{name} invalid name; Stata stops here")
         return False
     from ._stata_datastep import expand_varlist
@@ -1038,7 +1038,7 @@ def _ds(session: "StataSession", rest: str) -> bool:
 
 
 def _unab(session: "StataSession", rest: str) -> bool:
-    m = re.match(r"\s*([A-Za-z_]\w*)\s*:\s*(.*?)(?:,.*)?\Z", rest, re.S)
+    m = re.match(r"\s*([^\W\d]\w*)\s*:\s*(.*?)(?:,.*)?\Z", rest, re.S)
     if m is None:
         raise StataExprError("unab: expected `unab lname : varlist`")
     names = _steps(session).expand_varlist(m.group(2).split())
@@ -1132,7 +1132,7 @@ MANAGE_COMMANDS: Dict[str, Any] = {
     "compress": lambda s, r: False,
 }
 
-_HEAD = re.compile(r"\s*([A-Za-z_]\w*)\b\s*(.*)\Z", re.S)
+_HEAD = re.compile(r"\s*([^\W\d]\w*)\b\s*(.*)\Z", re.S)
 
 
 def run_manage(session: "StataSession", line: str) -> Optional[bool]:

@@ -42,7 +42,7 @@ from .nls import (
     _upcast_low_precision,
 )
 
-_LINEAR = re.compile(r"\{\s*([A-Za-z_]\w*)\s*:\s*([^{}]+?)\s*\}")
+_LINEAR = re.compile(r"\{\s*([^\W\d]\w*)\s*:\s*([^{}]+?)\s*\}")
 
 
 @dataclass
@@ -189,7 +189,7 @@ def _expand_linear(formula: str, who: str) -> str:
         for w in words:
             if w == "_cons":
                 parts.append(f"{{{name}_cons}}")
-            elif re.fullmatch(r"[A-Za-z_]\w*", w):
+            elif re.fullmatch(r"[^\W\d]\w*", w):
                 parts.append(f"{{{name}_{w}}}*{w}")
             else:
                 raise MethodIncompatibility(

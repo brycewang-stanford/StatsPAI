@@ -43,17 +43,15 @@ __all__ = ["program_line", "run_simulate"]
 
 _PROGRAM = re.compile(
     r"\s*(?:cap(?:ture)?\s+)?pr(?:ogram)?\s+(?:de(?:f(?:i(?:ne?)?)?)?\s+)?"
-    r"(?P<name>[A-Za-z_]\w*)\s*(?:,\s*(?P<opts>.*))?$"
+    r"(?P<name>[^\W\d]\w*)\s*(?:,\s*(?P<opts>.*))?$"
 )
 _PROGRAM_DROP = re.compile(
     r"\s*(?:cap(?:ture)?\s+)?pr(?:ogram)?\s+drop\s+(?P<name>\S+)\s*$"
 )
-_RETURN = re.compile(
-    r"\s*return\s+sca(?:lar)?\s+([A-Za-z_]\w*)\s*=(?!=)\s*(.+)\Z", re.S
-)
+_RETURN = re.compile(r"\s*return\s+sca(?:lar)?\s+([^\W\d]\w*)\s*=(?!=)\s*(.+)\Z", re.S)
 _SIMULATE = re.compile(
     r"\s*simulate\s+(?P<exps>[^,:]*?)\s*(?:,\s*(?P<opts>[^:]*))?:\s*"
-    r"(?P<prog>[A-Za-z_]\w*)\s*$",
+    r"(?P<prog>[^\W\d]\w*)\s*$",
     re.S,
 )
 _UNSUPPORTED_BODY = re.compile(r"\s*mata\b")
@@ -158,9 +156,7 @@ def run_simulate(session: "StataSession", line: str) -> Optional[bool]:
     if options or reps < 1:
         raise _refuse(f"simulate option(s) {sorted(options)} are not implemented", line)
     pairs: List[tuple] = []
-    for item in re.findall(
-        r"(?:([A-Za-z_]\w*)\s*=\s*)?(\([^)]*\)|\S+)", m.group("exps")
-    ):
+    for item in re.findall(r"(?:([^\W\d]\w*)\s*=\s*)?(\([^)]*\)|\S+)", m.group("exps")):
         name, expr = item
         expr = expr.strip()
         if not name:

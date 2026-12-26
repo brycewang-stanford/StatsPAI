@@ -14,7 +14,7 @@ from ..core.utils import r_formula_idioms, unquote_name
 from ..exceptions import MethodIncompatibility
 
 _BINARY_RULES = ("center", "full", "0/1", "-0.5/0.5", "none")
-_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+_NAME = re.compile(r"[^\W\d][\w.]*")
 
 
 def invlogit(x: Any) -> Any:

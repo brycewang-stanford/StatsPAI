@@ -485,7 +485,7 @@ def _formula_column_names(formula: str, columns: Any) -> List[str]:
         m.group(2) for m in re.finditer(r"\bQ\(\s*(['\"])(.*?)\1\s*\)", formula)
     ]
     text = re.sub(r"(['\"]).*?\1", " ", formula)
-    for m in re.finditer(r"[A-Za-z_][A-Za-z0-9_.]*", text):
+    for m in re.finditer(r"[^\W\d][\w.]*", text):
         tok = m.group(0).rstrip(".")
         if tok in cols:
             names.append(tok)

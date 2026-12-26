@@ -27,7 +27,7 @@ from ._crit import conventions
 
 __all__ = ["did2s_general"]
 
-_FACTOR = re.compile(r"^i(?:b(\d+))?\.([A-Za-z_]\w*)$")
+_FACTOR = re.compile(r"^i(?:b(\d+))?\.([^\W\d]\w*)$")
 
 
 def _cell_codes(df: pd.DataFrame, spec: str) -> Tuple[np.ndarray, int]:

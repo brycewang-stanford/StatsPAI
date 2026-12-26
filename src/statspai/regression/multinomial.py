@@ -128,7 +128,7 @@ class _DiagnosticsWithOldKeys(DiagnosticsDict):
 
 
 _FACTOR_LHS = re.compile(
-    r"^\s*(?:as\.)?(?:factor|ordered|C)\(\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\)\s*$"
+    r"^\s*(?:as\.)?(?:factor|ordered|C)\(\s*([^\W\d][\w.]*)\s*\)\s*$"
 )
 
 

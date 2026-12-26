@@ -82,7 +82,7 @@ def _parse_call(line: str) -> Optional[Tuple[str, List[str], Dict[str, str]]]:
     line = line.strip().rstrip(";").strip()
     # ``pkg::fn(...)`` / ``pkg:::fn(...)``: the namespace only picks the package
     m = re.match(
-        r"^(?:[A-Za-z][\w.]*:::?)?([A-Za-z_][\w.]*)\s*\((.*)\)\s*$", line, flags=re.S
+        r"^(?:[A-Za-z][\w.]*:::?)?([^\W\d][\w.]*)\s*\((.*)\)\s*$", line, flags=re.S
     )
     if not m:
         return None
@@ -93,7 +93,7 @@ def _parse_call(line: str) -> Optional[Tuple[str, List[str], Dict[str, str]]]:
     kw: Dict[str, str] = {}
     for p in parts:
         # ``key = value`` (the space around ``=`` is normal R style)
-        eq = re.match(r"^([A-Za-z_][\w.]*)\s*=\s*(.+)$", p, flags=re.S)
+        eq = re.match(r"^([^\W\d][\w.]*)\s*=\s*(.+)$", p, flags=re.S)
         if eq:
             kw[eq.group(1)] = eq.group(2).strip()
         else:
@@ -204,7 +204,7 @@ def _clean_cluster_terms(terms: List[str]) -> List[str]:
     return out
 
 
-_R_NAME = r"[A-Za-z.][A-Za-z0-9._]*"
+_R_NAME = r"(?:[^\W\d]|\.)[\w.]*"
 
 
 def _feols_sunab(
@@ -507,7 +507,7 @@ def _column(expr: Optional[str]) -> Optional[str]:
     if not expr:
         return None
     name = _strip_quotes(expr).strip()
-    return name if re.fullmatch(r"[A-Za-z.][A-Za-z0-9._]*", name) else None
+    return name if re.fullmatch(r"(?:[^\W\d]|\.)[\w.]*", name) else None
 
 
 def _h_lm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
@@ -592,7 +592,7 @@ def _h_did(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     xformla = _strip_quotes(kw.get("xformla", "")).replace(" ", "")
     if xformla and xformla not in ("NULL", "~1"):
         terms = xformla.lstrip("~").split("+")
-        if all(re.fullmatch(r"[A-Za-z.][A-Za-z0-9._]*", t) for t in terms):
+        if all(re.fullmatch(r"(?:[^\W\d]|\.)[\w.]*", t) for t in terms):
             args["x"] = terms
         else:
             return _emit_error(
@@ -981,10 +981,10 @@ def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, An
 def _dollar_column(expr: str) -> Optional[str]:
     """``df$col`` or ``df[["col"]]`` -> ``col``; a bare name stays."""
     e = expr.strip()
-    m = re.fullmatch(r"[A-Za-z.][\w.]*\$([A-Za-z.][\w.]*)", e)
+    m = re.fullmatch(r"(?:[^\W\d]|\.)[\w.]*\$((?:[^\W\d]|\.)[\w.]*)", e)
     if m:
         return m.group(1)
-    m = re.fullmatch(r"[A-Za-z.][\w.]*\[\[\s*[\"']([^\"']+)[\"']\s*\]\]", e)
+    m = re.fullmatch(r"(?:[^\W\d]|\.)[\w.]*\[\[\s*[\"']([^\"']+)[\"']\s*\]\]", e)
     if m:
         return m.group(1)
     return _column(e)
@@ -1005,7 +1005,9 @@ def _column_list(expr: str) -> Optional[List[str]]:
     if m:
         cols = [_dollar_column(p) for p in _split_top_level(m.group(1), ",")]
         return cols if cols and all(cols) else None  # type: ignore[return-value]
-    m = re.fullmatch(r"[A-Za-z.][\w.]*\[\s*(?:,\s*)?(c\s*\(.*\))\s*\]", e, flags=re.S)
+    m = re.fullmatch(
+        r"(?:[^\W\d]|\.)[\w.]*\[\s*(?:,\s*)?(c\s*\(.*\))\s*\]", e, flags=re.S
+    )
     if m:
         cols = _parse_c_vector(m.group(1))
         return cols if cols and all(_column(c) for c in cols) else None

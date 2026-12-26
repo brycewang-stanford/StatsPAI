@@ -97,8 +97,8 @@ if TYPE_CHECKING:  # pragma: no cover
 __all__ = ["run_egen"]
 
 _HEAD = re.compile(
-    r"\s*egen\s+(?:(byte|int|long|float|double)\s+)?([A-Za-z_]\w*)\s*=\s*"
-    r"([A-Za-z_]\w*)\s*\(",
+    r"\s*egen\s+(?:(byte|int|long|float|double)\s+)?([^\W\d]\w*)\s*=\s*"
+    r"([^\W\d]\w*)\s*\(",
     re.I,
 )
 _WHOLE = ("count", "group", "tag", "rownonmiss", "rowmiss", "anycount",

@@ -56,7 +56,7 @@ _CHAIN = rf"{_OPS}(?:\.{_OPS})*"
 TS_TERM = re.compile(
     rf"(?<![\w.])(?:(?P<ops>{_CHAIN})|(?P<kind>[LlFf])\((?P<lo>\d+)/(?P<hi>\d+)\)"
     rf"(?:\.?(?P<tail>{_CHAIN}))?)"
-    r"\.(?P<var>[A-Za-z_]\w*)"
+    r"\.(?P<var>[^\W\d]\w*)"
 )
 _ONE = re.compile(r"([LlFfDd])(\d*)")
 

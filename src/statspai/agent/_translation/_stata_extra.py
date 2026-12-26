@@ -44,7 +44,7 @@ from ._stata_lexer import StataCommand
 
 __all__ = ["HANDLERS", "LITERAL", "verify_relative_time"]
 
-_NAME = r"[A-Za-z_]\w*"
+_NAME = r"[^\W\d]\w*"
 
 
 def _h_eventstudyinteract(cmd: StataCommand) -> Dict[str, Any]:

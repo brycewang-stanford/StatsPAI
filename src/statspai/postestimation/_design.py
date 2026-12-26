@@ -44,8 +44,8 @@ from ._design_levels import (  # noqa: F401  (re-exported)
 _INTERCEPT_TOKENS = ("Intercept", "const", "_cons")
 
 # Treatment-coded dummy, e.g. ``C(group)[T.2]`` or ``group[T.b]``.
-CAT_TERM_RE = re.compile(r"^(?:C\(\s*)?([A-Za-z_]\w*)\s*(?:,[^)]*)?\)?\[T\.(.+)\]$")
-_IDENT_RE = re.compile(r"^[A-Za-z_]\w*$")
+CAT_TERM_RE = re.compile(r"^(?:C\(\s*)?([^\W\d]\w*)\s*(?:,[^)]*)?\)?\[T\.(.+)\]$")
+_IDENT_RE = re.compile(r"^[^\W\d]\w*$")
 
 
 def factor_value(level: str, obs_val: Any) -> float:

@@ -2995,18 +2995,18 @@ def regress(
         lhs, rhs = checked.split("~", 1)
         lhs = re.sub(r"""Q\(\s*(["'])(.*?)\1\s*\)""", "", lhs)
         # Strip function calls: C(...), I(...), np.log(...), bs(...), etc.
-        rhs_stripped = re.sub(r"[A-Za-z_][\w.]*\s*\([^)]*\)", "", rhs)
+        rhs_stripped = re.sub(r"[^\W\d][\w.]*\s*\([^)]*\)", "", rhs)
         # Split on operators
         rhs_stripped = re.sub(r"[+*:\-]", " ", rhs_stripped)
         tokens = rhs_stripped.split()
         # Keep only bare column identifiers (no digits, no '1'/'0')
         bare_vars = [
-            v for v in tokens if re.match(r"^[A-Za-z_]\w*$", v) and v not in ("1", "0")
+            v for v in tokens if re.match(r"^[^\W\d]\w*$", v) and v not in ("1", "0")
         ]
         # Include LHS dep var
         dep_check = lhs.strip()
         all_vars = (
-            [dep_check] if re.match(r"^[A-Za-z_]\w*$", dep_check) else []
+            [dep_check] if re.match(r"^[^\W\d]\w*$", dep_check) else []
         ) + bare_vars
         missing = missing_quoted + [v for v in all_vars if v not in data.columns]
         if missing:

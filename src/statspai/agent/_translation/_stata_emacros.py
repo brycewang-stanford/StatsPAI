@@ -216,7 +216,7 @@ def estimation_macros(
     if not typed:
         return
     _, refused, core = peel_prefixes(typed)
-    m = re.match(r"\s*([A-Za-z_]\w*)", core)
+    m = re.match(r"\s*([^\W\d]\w*)", core)
     if refused is not None or m is None:
         return
     full = "logistic" if logistic else _full_name(m.group(1))
@@ -240,7 +240,7 @@ def estimation_macros(
     allowed = _ALLOWED[full if full == "ivregress" else key]
     macros["cmd"] = full
     macros["cmdline"] = f"{full} {rest}".rstrip()
-    if words and re.fullmatch(r"[A-Za-z_][\w.]*", words[0]):
+    if words and re.fullmatch(r"[^\W\d][\w.]*", words[0]):
         macros["depvar"] = words[0]
     if key in _MODEL:
         macros["model"] = _MODEL[key]

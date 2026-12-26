@@ -685,13 +685,13 @@ _OPTION_PARAMS = frozenset(
     }
 )
 
-_NAME_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*")
+_NAME_TOKEN = re.compile(r"[^\W\d][\w.]*")
 _QUOTED_NAME = re.compile(r"""Q\(\s*(['"])(.+?)\1\s*\)|`([^`]+)`""")
 
 
 #: the first argument of a factor wrapper: ``C(t``, ``i(t``, ``factor(t``
 _FACTOR_ARG = re.compile(
-    r"(?<![\w.])(?:C|i|factor|as\.factor|as_factor)\(\s*([A-Za-z_][A-Za-z0-9_.]*)"
+    r"(?<![\w.])(?:C|i|factor|as\.factor|as_factor)\(\s*([^\W\d][\w.]*)"
 )
 
 

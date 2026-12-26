@@ -273,7 +273,7 @@ def _parse_smooth(term: str, default_k: int) -> Dict[str, Any]:
                     f"gam: k={value!r} in {term} is not an integer."
                 ) from exc
         elif name == "by":
-            if not re.fullmatch(r"[A-Za-z_]\w*", value):
+            if not re.fullmatch(r"[^\W\d]\w*", value):
                 raise MethodIncompatibility(
                     f"gam: by={value!r} in {term} must name one column."
                 )
@@ -293,7 +293,7 @@ def _parse_smooth(term: str, default_k: int) -> Dict[str, Any]:
                 "takes its variable(s) and, optionally, k=, by= and bs=.",
             )
     for nm in names:
-        if nm not in quoted and not re.fullmatch(r"[A-Za-z_]\w*", nm):
+        if nm not in quoted and not re.fullmatch(r"[^\W\d]\w*", nm):
             raise MethodIncompatibility(
                 f"gam: {term} must name columns; smooths of expressions are "
                 "not implemented.",

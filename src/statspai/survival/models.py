@@ -40,7 +40,7 @@ def _parse_formula(formula: str) -> Tuple[str, List[str]]:
 
 
 _SURV_LHS = re.compile(r"^\s*Surv\s*\(([^()]*)\)\s*$")
-_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+_NAME = re.compile(r"^[^\W\d][\w.]*$")
 
 
 def _survival_lhs(

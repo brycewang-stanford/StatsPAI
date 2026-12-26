@@ -28,7 +28,7 @@ from ._stata_lexer import StataCommand
 
 __all__ = ["HANDLERS", "LITERAL"]
 
-_NAME = r"[A-Za-z_]\w*"
+_NAME = r"[^\W\d]\w*"
 _FUNCS = ["westfall_young", "romano_wolf"]
 
 #: wyoung options that change what is tested or how it is resampled.

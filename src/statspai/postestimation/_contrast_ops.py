@@ -153,8 +153,8 @@ def _same(a: Any, b: Any) -> bool:
 
 
 _SPEC = re.compile(
-    r"^\s*(?:(?P<op>[a-z]+)\.)?(?P<var>[A-Za-z_][A-Za-z_0-9]*)\s*"
-    r"(?:(?P<sep>[@#])\s*(?:(?P<op2>[a-z]+)\.)?(?P<var2>[A-Za-z_][A-Za-z_0-9]*))?\s*$"
+    r"^\s*(?:(?P<op>[a-z]+)\.)?(?P<var>[^\W\d]\w*)\s*"
+    r"(?:(?P<sep>[@#])\s*(?:(?P<op2>[a-z]+)\.)?(?P<var2>[^\W\d]\w*))?\s*$"
 )
 
 

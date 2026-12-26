@@ -628,9 +628,9 @@ def _cluster_vars(cmd: StataCommand) -> List[str]:
     return cl.split() if cl else []
 
 
-_PATSY_FACTOR = re.compile(r"^C\(([A-Za-z_]\w*)\)$")
-_PATSY_POWER = re.compile(r"^I\(([A-Za-z_]\w*)\*\*(\d+)\)$")
-_PATSY_FACTOR_BASE = re.compile(r"^C\(([A-Za-z_]\w*), Treatment\((\d+(?:\.\d+)?)\)\)$")
+_PATSY_FACTOR = re.compile(r"^C\(([^\W\d]\w*)\)$")
+_PATSY_POWER = re.compile(r"^I\(([^\W\d]\w*)\*\*(\d+)\)$")
+_PATSY_FACTOR_BASE = re.compile(r"^C\(([^\W\d]\w*), Treatment\((\d+(?:\.\d+)?)\)\)$")
 
 
 def _hdfe_product(term: str) -> Optional[str]:
@@ -644,7 +644,7 @@ def _hdfe_product(term: str) -> Optional[str]:
             out.append(f"i.{m.group(1)}")
         elif mb:
             out.append(f"ib{mb.group(2)}.{mb.group(1)}")
-        elif re.fullmatch(r"[A-Za-z_]\w*", part):
+        elif re.fullmatch(r"[^\W\d]\w*", part):
             out.append(part)
         elif _PATSY_POWER.match(part):
             # sp.hdfe_ols writes the square of x as x:x
@@ -4444,7 +4444,7 @@ def _h_boottest(cmd: StataCommand) -> Dict[str, Any]:
     tokens = [t for t in cmd.varlist if t != ","]
     # `x`, `x = c` and `x=c` (one token) are the same hypothesis
     stated = re.fullmatch(
-        r"([A-Za-z_][\w.]*)(?:=([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?))?",
+        r"([^\W\d][\w.]*)(?:=([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?))?",
         re.sub(r"\s*=\s*", "=", " ".join(tokens)),
     )
     if stated is None:
@@ -4974,35 +4974,35 @@ def _coerce_scalar(s: str) -> Any:
 
 _WEIGHT_RE = re.compile(
     r"\[\s*(aw|aweights?|pw|pweights?|fw|fweights?|iw|iweights?)\s*=\s*"
-    r"([A-Za-z_]\w*)\s*\]",
+    r"([^\W\d]\w*)\s*\]",
     re.I,
 )
-_TS_OP_RE = re.compile(r"^(?:[LDFS]\d*|[LDF]\([^)]*\))\.[A-Za-z_]", re.I)
+_TS_OP_RE = re.compile(r"^(?:[LDFS]\d*|[LDF]\([^)]*\))\.[^\W\d]", re.I)
 #: Tokens that use factor-variable syntax (anything else -- plain names,
 #: lincom / test expressions -- passes through untouched).
-_FV_RE = re.compile(r"^(?:i|c|ibn|ib\d+|\d+)\.[A-Za-z_(]|#", re.I)
+_FV_RE = re.compile(r"^(?:i|c|ibn|ib\d+|\d+)\.(?:[^\W\d]|\()|#", re.I)
 
 
 def _fv_part(tok: str) -> Optional[str]:
     """One factor-variable component -> formula syntax (None: unsupported)."""
-    m = re.fullmatch(r"i\.([A-Za-z_]\w*)", tok)
+    m = re.fullmatch(r"i\.([^\W\d]\w*)", tok)
     if m:
         return f"C({m.group(1)})"
-    m = re.fullmatch(r"ib(\d+)\.([A-Za-z_]\w*)", tok)
+    m = re.fullmatch(r"ib(\d+)\.([^\W\d]\w*)", tok)
     if m:
         return f"C({m.group(2)}, Treatment({m.group(1)}))"
-    m = re.fullmatch(r"ibn\.([A-Za-z_]\w*)", tok)
+    m = re.fullmatch(r"ibn\.([^\W\d]\w*)", tok)
     if m:
         return f"C({m.group(1)})"
-    m = re.fullmatch(r"c\.([A-Za-z_]\w*)", tok)
+    m = re.fullmatch(r"c\.([^\W\d]\w*)", tok)
     if m:
         return m.group(1)
-    m = re.fullmatch(r"(\d+)\.([A-Za-z_]\w*)", tok)
+    m = re.fullmatch(r"(\d+)\.([^\W\d]\w*)", tok)
     if m:
         # 1.post: the indicator of that level, as a number so that it stays
         # one column inside an interaction.
         return f"I(1 * ({m.group(2)} == {m.group(1)}))"
-    if re.fullmatch(r"[A-Za-z_]\w*", tok):
+    if re.fullmatch(r"[^\W\d]\w*", tok):
         return tok
     return None
 
@@ -5010,7 +5010,7 @@ def _fv_part(tok: str) -> Optional[str]:
 def _fv_crossed(tok: str) -> Optional[str]:
     """A component of ``a#b`` / ``a##b``: a variable written without a
     prefix there is a factor (``i.a``), not a continuous regressor."""
-    if re.fullmatch(r"[A-Za-z_]\w*", tok):
+    if re.fullmatch(r"[^\W\d]\w*", tok):
         return f"C({tok})"
     return _fv_part(tok)
 
@@ -5021,8 +5021,8 @@ def _fv_level_one(raw: List[str]) -> Optional[Tuple[str, str]]:
     if len(raw) != 2:
         return None
     for fac, lev in (raw, raw[::-1]):
-        mf = re.fullmatch(r"(?:i\.|ibn\.)?([A-Za-z_]\w*)", fac)
-        ml = re.fullmatch(r"1\.([A-Za-z_]\w*)", lev)
+        mf = re.fullmatch(r"(?:i\.|ibn\.)?([^\W\d]\w*)", fac)
+        ml = re.fullmatch(r"1\.([^\W\d]\w*)", lev)
         if mf and ml and mf.group(1) != ml.group(1):
             return mf.group(1), ml.group(1)
     return None
@@ -5059,8 +5059,8 @@ def _fv_token(tok: str) -> Optional[str]:
         # In `a#b` a variable without a prefix is a factor (i.a). Next to a
         # single level (`treat#1.pre`) Stata then builds one column per level
         # of `a`, which a product of two columns does not reproduce.
-        if any(re.fullmatch(r"\d+\.[A-Za-z_]\w*", t) for t in raw) and any(
-            re.fullmatch(r"(?:i\.|ibn\.)?[A-Za-z_]\w*", t) for t in raw
+        if any(re.fullmatch(r"\d+\.[^\W\d]\w*", t) for t in raw) and any(
+            re.fullmatch(r"(?:i\.|ibn\.)?[^\W\d]\w*", t) for t in raw
         ):
             return None
         parts: List[str] = []
@@ -5361,7 +5361,7 @@ def _takes_varlist(command: str) -> bool:
     }
 
 
-_FV_NAME = re.compile(r"^((?:(?:i|c|ibn|ib\d+|\d+)\.)?)([A-Za-z_]\w*)$")
+_FV_NAME = re.compile(r"^((?:(?:i|c|ibn|ib\d+|\d+)\.)?)([^\W\d]\w*)$")
 
 
 def _unabbreviate(
@@ -5433,7 +5433,7 @@ def _factor_prefixes(toks: List[str]) -> Tuple[Optional[str], List[str]]:
     for tok in toks:
         parts = []
         for part in tok.split("#"):
-            m = re.fullmatch(r"ib\(\s*first\s*\)\.([A-Za-z_]\w*)", part, re.I)
+            m = re.fullmatch(r"ib\(\s*first\s*\)\.([^\W\d]\w*)", part, re.I)
             parts.append(f"i.{m.group(1)}" if m else part)
         tok = "#".join(parts)
         if re.search(r"(?:^|#)ib\(\s*(?:last|freq)\s*\)\.", tok, re.I):
@@ -5450,7 +5450,7 @@ def _factor_prefixes(toks: List[str]) -> Tuple[Optional[str], List[str]]:
                 "`generate` and list them",
                 toks,
             )
-        if re.search(r"(?:^|#)(?:\d+o|o\d*)\.[A-Za-z_]", tok):
+        if re.search(r"(?:^|#)(?:\d+o|o\d*)\.[^\W\d]", tok):
             return (
                 f"the omitted operator in {tok!r} (o.var) is not translated; "
                 "leave the variable out of the list",

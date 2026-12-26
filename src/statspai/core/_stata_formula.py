@@ -36,9 +36,9 @@ __all__ = [
 ]
 
 _PREFIX = r"(?:i|c|ibn|ib\d+|ib\((?:first|last|freq)\)|\d+|o)\."
-_COMPONENT = rf"(?:{_PREFIX})?(?:[A-Za-z_]\w*|\([^()]*\))"
+_COMPONENT = rf"(?:{_PREFIX})?(?:[^\W\d]\w*|\([^()]*\))"
 _FV_TERM = re.compile(rf"{_COMPONENT}(?:##?{_COMPONENT})*\Z", re.I)
-_HAS_PREFIX = re.compile(rf"(?<![\w.]){_PREFIX}[A-Za-z_(]", re.I)
+_HAS_PREFIX = re.compile(rf"(?<![\w.]){_PREFIX}(?:[^\W\d]|\()", re.I)
 _QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
 
 

@@ -345,7 +345,7 @@ def _frame(session: "StataSession", line: str, rest: str) -> Optional[bool]:
         ]
         return True
     _current(session)
-    prefixed = re.match(r"([A-Za-z_]\w*)\s*:\s*(.+)\Z", words, re.S)
+    prefixed = re.match(r"([^\W\d]\w*)\s*:\s*(.+)\Z", words, re.S)
     if prefixed and prefixed.group(1).lower() not in ("create", "copy", "change"):
         # frame name: command -- run it there, come back
         target, inner = prefixed.group(1), prefixed.group(2)

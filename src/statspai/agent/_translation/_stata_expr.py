@@ -45,7 +45,7 @@ _TOKEN = re.compile(
     r"""\s*(?:
         (?P<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)
       | (?P<str>"[^"]*")
-      | (?P<name>[A-Za-z_][A-Za-z0-9_]*)
+      | (?P<name>[^\W\d]\w*)
       | (?P<op>==|!=|~=|>=|<=|[<>&|!~+\-*/^(),\[\]=.])
     )""",
     re.X,
@@ -1114,7 +1114,7 @@ class _Parser:
         text = text.strip('"')  # _b["x"] is _b[x]
         if not text:
             raise StataExprError(f"expected a coefficient name inside {kind}[]")
-        m = re.fullmatch(r"((?:[LlFfDd]\d*)+)\.([A-Za-z_]\w*)", text)
+        m = re.fullmatch(r"((?:[LlFfDd]\d*)+)\.([^\W\d]\w*)", text)
         if m:
             from ._stata_tsops import _name, _parse_ops
 
@@ -1122,7 +1122,7 @@ class _Parser:
         held = self.stored.get(kind) or {}
         if "@" in text:
             return text  # c.y@1.g: an estimate of `mean, over()`, by its name
-        if text not in held and ("#" in text or re.match(r"\d+\.[A-Za-z_]", text)):
+        if text not in held and ("#" in text or re.match(r"\d+\.[^\W\d]", text)):
             key = coefficient_key(text)
             if key not in held and held:
                 # the base level of a factor that is in the model: Stata

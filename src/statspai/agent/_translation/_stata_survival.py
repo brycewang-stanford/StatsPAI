@@ -57,7 +57,7 @@ def _covariates(cmd: StataCommand, name: str) -> Any:
     xs = list(cmd.varlist)
     if not xs:
         return _emit_error(f"{name} needs at least one covariate", command=name)
-    if any(not re.fullmatch(r"[A-Za-z_]\w*", x) for x in xs):
+    if any(not re.fullmatch(r"[^\W\d]\w*", x) for x in xs):
         return _emit_error(
             f"{name}: only plain covariate names are translated (got {xs!r}).",
             command=name,
@@ -88,7 +88,7 @@ def _stcox_tvc(opts: Any) -> Dict[str, Any]:
             suggestions=[],
         )
     tvc = str(raw_tvc).split()
-    if not tvc or any(not re.fullmatch(r"[A-Za-z_]\w*", v) for v in tvc):
+    if not tvc or any(not re.fullmatch(r"[^\W\d]\w*", v) for v in tvc):
         return _emit_error(
             f"stcox, tvc(): only plain variable names are translated (got "
             f"tvc({raw_tvc})).",
@@ -243,7 +243,7 @@ def _h_stcrreg(cmd: StataCommand) -> Dict[str, Any]:
         return xs
     opts = cmd.options
     raw = (opts.get("compete") or "").strip()
-    m = re.fullmatch(r"([A-Za-z_]\w*)\s*==\s*(\d+(?:\s+\d+)*)", raw)
+    m = re.fullmatch(r"([^\W\d]\w*)\s*==\s*(\d+(?:\s+\d+)*)", raw)
     if m is None:
         return _emit_error(
             "stcrreg needs compete(var == code [code ...]) on the failure "
@@ -370,7 +370,7 @@ def _h_stteffects(cmd: StataCommand) -> Dict[str, Any]:
     parts: Dict[str, Any] = dict(zip(wanted, eqs))
     args: Dict[str, Any] = {}
     names = [v for vs, _ in eqs for v in vs]
-    if any(not re.fullmatch(r"[A-Za-z_]\w*", v) for v in names):
+    if any(not re.fullmatch(r"[^\W\d]\w*", v) for v in names):
         return _st_refuse(
             f"only plain variable names are translated (got {names!r}); "
             "build factor-variable indicators as columns first."

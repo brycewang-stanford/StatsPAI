@@ -93,7 +93,7 @@ _CTX_BY_FUNCTION = {
     "did_imputation": {"id": "group"},
 }
 
-_BARE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_BARE_NAME = re.compile(r"[^\W\d]\w*\Z")
 
 
 def _fit_function(result: Any) -> str:

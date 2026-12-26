@@ -1005,7 +1005,7 @@ def _svy_model(
     mask = row_mask(data, cmd.if_cond, cmd.in_range, session.stored)
     w = _numeric(data, setup["weights"]) if setup.get("weights") else np.ones(len(data))
     mask &= ~np.isnan(w) & (w != 0)
-    names = set(re.findall(r"[A-Za-z_]\w*", formula)) & set(map(str, data.columns))
+    names = set(re.findall(r"[^\W\d]\w*", formula)) & set(map(str, data.columns))
     for v in list(names) + [setup.get("strata"), setup.get("psu")]:
         if v:
             mask &= data[v].notna().to_numpy()
@@ -1721,7 +1721,7 @@ def by_groups(
     return out
 
 
-_HEAD = re.compile(r"\s*([A-Za-z_]\w*)\b\s*(.*)\Z", re.S)
+_HEAD = re.compile(r"\s*([^\W\d]\w*)\b\s*(.*)\Z", re.S)
 
 
 def run_describe(session: "StataSession", line: str) -> Optional[bool]:

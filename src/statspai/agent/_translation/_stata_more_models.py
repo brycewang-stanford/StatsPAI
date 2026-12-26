@@ -34,7 +34,7 @@ from ._stata_lexer import StataCommand
 
 __all__ = ["HANDLERS"]
 
-_NAME = re.compile(r"[A-Za-z_]\w*\Z")
+_NAME = re.compile(r"[^\W\d]\w*\Z")
 
 
 def _pairs(lead: List[str], args: Dict[str, Any], skip: tuple = ()) -> str:

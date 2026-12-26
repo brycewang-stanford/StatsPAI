@@ -743,7 +743,7 @@ def _parse_equality_chain(
     return rows, values
 
 
-_SIMPLE_NAME = re.compile(r"[A-Za-z_][\w.]*$")
+_SIMPLE_NAME = re.compile(r"[^\W\d][\w.]*$")
 
 
 def _shield_names(text: str, params: pd.Series) -> Tuple[str, pd.Series]:

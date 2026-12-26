@@ -78,7 +78,7 @@ def _bootstrap_errors(
 def _formula_variables(formula: str, columns: Sequence[str]) -> List[str]:
     """Columns of the data named on the right-hand side, in order."""
     rhs = formula.split("~", 1)[1]
-    words = re.findall(r"`([^`]+)`|([A-Za-z_][A-Za-z0-9_.]*)", rhs)
+    words = re.findall(r"`([^`]+)`|([^\W\d][\w.]*)", rhs)
     out: List[str] = []
     for quoted, bare in words:
         w = quoted or bare

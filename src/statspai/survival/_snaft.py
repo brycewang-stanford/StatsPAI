@@ -222,7 +222,7 @@ def snaft(
     df = data.reset_index(drop=True)
     require_complete(
         df,
-        cols + re.findall(r"[A-Za-z_]\w*", " ".join(_terms(covariates))),
+        cols + re.findall(r"[^\W\d]\w*", " ".join(_terms(covariates))),
         function=fn,
         why="every subject enters the estimating equation",
     )

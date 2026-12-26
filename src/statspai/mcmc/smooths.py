@@ -434,7 +434,7 @@ def bayes_gam(
     extra = {"trials": trials, "exposure": exposure, "offset": offset}
     named = [v for v in extra.values() if v]
     check_columns(data, {a: v for a, v in extra.items() if v}, function="sp.bayes_gam")
-    words = set(re.findall(r"[A-Za-z_][A-Za-z_0-9.]*", formula)) | set(
+    words = set(re.findall(r"[^\W\d][\w.]*", formula)) | set(
         re.findall(r"`([^`]+)`|Q\([\"']([^\"']+)", formula)
     )
     flat = {w for t in words for w in (t if isinstance(t, tuple) else (t,))}

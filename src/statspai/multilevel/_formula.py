@@ -34,7 +34,7 @@ from ..exceptions import MethodIncompatibility
 __all__ = ["formula_interface", "translate_formula", "add_interaction_keys"]
 
 _F = TypeVar("_F", bound=Callable[..., Any])
-_NAME = re.compile(r"^[A-Za-z_.]\w*$")
+_NAME = re.compile(r"^(?:[^\W\d]|\.)\w*$")
 
 
 @dataclass

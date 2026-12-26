@@ -244,7 +244,7 @@ def _collapse_weighted(
     )
 
 
-_NAME = re.compile(r"[A-Za-z_]\w*\Z")
+_NAME = re.compile(r"[^\W\d]\w*\Z")
 
 
 def _stat_name(stat: str) -> str:

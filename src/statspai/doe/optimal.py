@@ -27,7 +27,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._common import resolve_factors
 
-_PARAM = re.compile(r"\{\s*([A-Za-z_]\w*)\s*\}")
+_PARAM = re.compile(r"\{\s*([^\W\d]\w*)\s*\}")
 _CRITERIA = ("D", "A", "I")
 _FAMILIES = ("gaussian", "binomial", "poisson")
 

@@ -135,7 +135,7 @@ _INVERSE_LINK = {
 
 _TOKEN = re.compile(
     r"\s*(?:(?P<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)"
-    r"|(?P<name>[A-Za-z_][A-Za-z_0-9]*)|(?P<op>[-+*/^(),]))"
+    r"|(?P<name>[^\W\d]\w*)|(?P<op>[-+*/^(),]))"
 )
 
 

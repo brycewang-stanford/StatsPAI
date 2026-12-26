@@ -52,7 +52,7 @@ _SEMANTIC_ALIASES = {
     "bs": "bootstrap",
 }
 
-_WORD = re.compile(r"[A-Za-z_]\w*")
+_WORD = re.compile(r"[^\W\d]\w*")
 
 
 _Table = Tuple[Tuple[str, int], ...]
@@ -132,7 +132,7 @@ def semantic_prefix_error(prefix: str) -> str:
 
 #: ``$name`` / ``${name}`` (global) and `` `name' `` (local). A compound
 #: quote `` `"..."' `` is a string, not a macro.
-_MACRO_RE = re.compile(r"\$\{?[A-Za-z_]\w*|`(?!\")[^']*'")
+_MACRO_RE = re.compile(r"\$\{?[^\W\d]\w*|`(?!\")[^']*'")
 
 
 #: Options that only label output; a macro inside them does not touch the

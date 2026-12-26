@@ -88,7 +88,7 @@ def record_sample(session: "StataSession", run_data: pd.DataFrame) -> None:
         return
     call = session._last_call or {}
     formula = str((call.get("arguments") or {}).get("formula") or "")
-    names = [n for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", formula))
+    names = [n for n in dict.fromkeys(re.findall(r"[^\W\d]\w*", formula))
              if n in run_data.columns]  # fmt: skip
     weights = (call.get("arguments") or {}).get("weights")
     if isinstance(weights, str) and weights in run_data.columns:
@@ -320,7 +320,7 @@ def _nestreg(session: "StataSession", m: "re.Match[str]") -> bool:
         if not out.get("ok"):
             raise StataExprError(f"nestreg: {out.get('error')}")
         formulas.append(str(out["arguments"]["formula"]))
-    used = [n for n in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", formulas[-1]))
+    used = [n for n in dict.fromkeys(re.findall(r"[^\W\d]\w*", formulas[-1]))
             if n in data.columns]  # fmt: skip
     sample = data.loc[data[used].notna().all(axis=1)]
     rows, previous = [], None
@@ -560,7 +560,7 @@ def _summarize_sample(session: "StataSession") -> bool:
     return True
 
 
-_HEAD = re.compile(r"\s*([A-Za-z_]\w*)\b\s*(.*)\Z", re.S)
+_HEAD = re.compile(r"\s*([^\W\d]\w*)\b\s*(.*)\Z", re.S)
 
 
 def run_postestimation(session: "StataSession", line: str) -> Optional[bool]:

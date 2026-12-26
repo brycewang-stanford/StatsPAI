@@ -27,7 +27,7 @@ ConstraintSpec = Union[str, Sequence[str], Mapping[str, float]]
 _TERM = re.compile(
     r"""\s*(?P<sign>[+-])?\s*
         (?:(?P<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(?P<star>\*)?\s*)?
-        (?P<ref>\[[^\]]+\][^\s+\-*=]+|[A-Za-z_][\w.]*:[^\s+\-*=]+)?""",
+        (?P<ref>\[[^\]]+\][^\s+\-*=]+|[^\W\d][\w.]*:[^\s+\-*=]+)?""",
     re.VERBOSE,
 )
 

@@ -38,7 +38,7 @@ __all__ = ["matrix_line"]
 
 _MATRIX = re.compile(r"\s*mat(?:r(?:ix?)?)?\s+(.+?)\s*$", re.I | re.S)
 _DEFINE = re.compile(
-    r"(?:def(?:ine)?\s+|input\s+)?([A-Za-z_]\w*)\s*(?:\[(.+?),(.+?)\])?\s*"
+    r"(?:def(?:ine)?\s+|input\s+)?([^\W\d]\w*)\s*(?:\[(.+?),(.+?)\])?\s*"
     r"=(?!=)\s*(.+)\Z",
     re.I | re.S,
 )
@@ -52,8 +52,7 @@ def _table(session: "StataSession") -> Dict[str, Dict[str, Any]]:
     return held
 
 
-def _store(session: "StataSession", name: str, values: Any, rows: Any = None,
-           cols: Any = None) -> None:  # fmt: skip
+def _store(session: "StataSession", name: str, values: Any, rows: Any = None,cols: Any = None) -> None:  # fmt: skip
     values = np.atleast_2d(np.asarray(values, dtype=float))
     _table(session)[name] = {
         "values": values,
@@ -233,7 +232,7 @@ class _Algebra:
                     raise StataExprError("the rows of the matrix differ in length")
                 return _mat(cells)
             return _Algebra(self.session, inner).parse()
-        m = re.compile(r"[A-Za-z_]\w*").match(self.text, self.pos)
+        m = re.compile(r"[^\W\d]\w*").match(self.text, self.pos)
         if m is None:
             n = re.compile(r"\d*\.?\d+(?:[eE][-+]?\d+)?").match(self.text, self.pos)
             if n is None:

@@ -38,8 +38,8 @@ from ..exceptions import DataInsufficient, NumericalInstability
 __all__ = ["referenced_columns", "check_fixest_input", "translate_backend_failure"]
 
 # a name that is not called as a function: ``x`` but not ``log(``
-_TOKEN = re.compile(r"(?<![\w.])([A-Za-z_][A-Za-z0-9_.]*)\b(?!\s*\()")
-_BARE_RHS = re.compile(r"^\s*[A-Za-z_]\w*(\s*\+\s*[A-Za-z_]\w*)*\s*$")
+_TOKEN = re.compile(r"(?<![\w.])([^\W\d][\w.]*)\b(?!\s*\()")
+_BARE_RHS = re.compile(r"^\s*[^\W\d]\w*(\s*\+\s*[^\W\d]\w*)*\s*$")
 
 
 def referenced_columns(fml: Any, data: pd.DataFrame, extra: Iterable[Any]) -> List[str]:

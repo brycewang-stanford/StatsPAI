@@ -39,13 +39,13 @@ __all__ = [
     "formula_factor_codes",
 ]
 
-_NAME = re.compile(r"(?<![\w.])([A-Za-z_]\w*)\b(?!\s*\()")
+_NAME = re.compile(r"(?<![\w.])([^\W\d]\w*)\b(?!\s*\()")
 _QUOTED_NAME = re.compile(r"""\bQ\(\s*(["'])(.*?)\1\s*\)""")
 _STRING = re.compile(r"""(["']).*?\1""")
 # Inside a generated term these only make sense on integers; leave the
 # columns of such a term alone rather than make it raise on floats.
 _BITWISE = re.compile(r"[&|~]|<<|>>")
-_BARE = re.compile(r"^\s*[A-Za-z_]\w*\s*$")
+_BARE = re.compile(r"^\s*[^\W\d]\w*\s*$")
 _CATEGORICAL = re.compile(r"^\s*C\s*\(")
 _QUOTED_ONLY = re.compile(r"""^\s*Q\(\s*(["']).*?\1\s*\)\s*$""")
 # |x|**3 stays below 2**63 when |x| < 2**21.
