@@ -53,6 +53,7 @@ Two design commitments make these signals trustworthy:
 | **Logit / probit** | (quasi-)separation | \|slope coef\| > 15 (Albert-Anderson 1984) | penalised logit / drop the separating predictor |
 | **Poisson** | over-dispersion | Pearson dispersion > 1.5 | `sp.nbreg`, robust SEs (quasi-Poisson) |
 | **Count** | excess zeros | observed − predicted zeros > 0.05 | `sp.zip_model`, `sp.zinb` |
+| **Count** | separation in the inflation part of `sp.zip_model` / `sp.zinb` | a coefficient has no finite estimate | read `model_info["separated_terms"]`; drop or recode those regressors |
 | **Heckman** | no selection | inverse-Mills p > 0.10 | `sp.regress` (more efficient) |
 | **Heckman** | unstable rho | \|rho\| > 0.99 (weak exclusion restriction) | strengthen the exclusion; compare `sp.regress` |
 | **Tobit** | extreme censoring | > 90% of observations censored | `sp.heckman`, report bounds |

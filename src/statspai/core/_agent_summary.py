@@ -1278,6 +1278,33 @@ def econometric_violations(result: Any) -> List[Dict[str, Any]]:
             }
         )
 
+    # Zero-inflated counts: coefficients without a finite estimate. The fit is
+    # the limit of the likelihood, so it has converged and every other number
+    # is usable; these terms are not.
+    separated = [str(t) for t in (mi.get("separated_terms") or [])]
+    if separated:
+        out.append(
+            {
+                "kind": "numerical",
+                "severity": "warning",
+                "test": "separation",
+                "value": len(separated),
+                "threshold": 0,
+                "message": (
+                    f"{str(mi.get('separation') or '').capitalize()} separation: "
+                    f"{separated} have no finite estimate. Their values and "
+                    "standard errors are placeholders; the other estimates are "
+                    "those of the limit of the likelihood."
+                ),
+                "recovery_hint": (
+                    "Do not interpret the listed terms. Drop or recode the "
+                    "separating regressors; if no structural zeros are "
+                    "expected, report the plain count regression."
+                ),
+                "alternatives": ["sp.poisson", "sp.nbreg"],
+            }
+        )
+
     # Logit / probit (quasi-)complete separation. A slope coefficient this
     # large is the MLE diverging because a predictor perfectly splits the
     # outcome, not a real effect — the point estimate and its SE are unusable.

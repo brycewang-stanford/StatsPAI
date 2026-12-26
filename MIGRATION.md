@@ -11,6 +11,15 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.panel(method="mle")` | estimates move by less than 1e-5 standard errors, to the exact maximum; they no longer differ across platforms | none |
 
+## 1.64.0 → next release: ⚠️ `sp.zip_model` and `sp.zinb` under separation (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.zip_model`, `sp.zinb` with inflation regressors that separate part of the sample | count coefficients and standard errors, usually from the third to the fifth digit, to the limit of the likelihood; `converged` is `True` | none: they depended on where the search stopped |
+| the separated coefficients in that case | a fixed point on the way to infinity and a standard error of order 1e6; `model_info["separated_terms"]` lists them | none |
+| `sp.zip_model`, `sp.zinb` with inflation regressors in large units | the fit can be a different one with a higher log likelihood | none: the old one was not the maximum |
+| fits without separation | nothing | |
+
 ## 1.63.0 → 1.64.0: ⚠️ complete separation in binary models (2026-12-26)
 
 | Call | What changes | For the old behaviour |

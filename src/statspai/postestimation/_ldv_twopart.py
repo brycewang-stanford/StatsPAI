@@ -225,7 +225,9 @@ def twopart_model(result: Any) -> Optional[_LDVModel]:
         )
     negbin = kind in ("zinb", "hurdle_negbin", "hurdle_nb1")
     theta = result.params.to_numpy(dtype=float)
-    V = np.array(info["var_cov"], dtype=float)
+    # a separated inflation coefficient has a placeholder variance that no
+    # prediction depends on, and that would swamp the rest in rounding
+    V = np.array(info.get("var_cov_estimable", info["var_cov"]), dtype=float)
     if negbin and not np.isfinite(V[-1]).all():
         # alpha at its zero boundary: the fit holds it at its estimate
         V[-1, :] = V[:, -1] = 0.0

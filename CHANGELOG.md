@@ -12,6 +12,22 @@ All notable changes to StatsPAI will be documented in this file.
   condition. Estimates agree with Stata `xtreg, mle` to 1e-8 and standard errors
   to 1e-6. Coefficients move by less than 1e-5 standard errors; one close to zero
   could be off in its fifth digit.
+- `sp.zip_model` and `sp.zinb` gave numbers that depended on the row order and
+  the platform when the inflation regressors separate part of the sample, for
+  instance a group without excess zeros. The likelihood then has no maximum, and
+  the fit was the point where the search gave up: coefficients moved by up to
+  2e-3, robust standard errors by 6e-4, and `converged` and the warning came and
+  went. The fit is now the limit the likelihood runs to. The estimates that
+  exist agree with Stata 18, with the separated coefficients held by
+  `constraints()`, to 2e-8, and macOS and Linux agree to 1e-9.
+  `model_info["separation"]`, `model_info["separated_terms"]` and
+  `violations()` say what happened. The same holds for a category in which every
+  count is zero.
+- Two cases in which `sp.zip_model` and `sp.zinb` stopped well below the maximum
+  are fixed: inflation regressors in large units (values in the thousands), and
+  a search that jumped to "no structural zeros" past a better fit.
+- Predictions and margins after such a fit have standard errors that no longer
+  contain the placeholder variance of the separated coefficients.
 
 ### Fixed
 

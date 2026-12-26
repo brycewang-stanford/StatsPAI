@@ -39,6 +39,7 @@ import pandas as pd
 from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
+from .._default_change import external_stacklevel
 from ..core._call_record import records_call
 from ..core._units import column_scales
 from ..core._vcov import ml_vcov
@@ -54,6 +55,14 @@ from ._optim_helpers import (
     require_two_clusters,
     robust_convergence,
     se_from_vcov,
+)
+from ._zi_limit import (
+    _DISPERSION_BOUNDARY,
+    _LN_ALPHA_FLOOR_FACTOR,
+    ZILimit,
+    _log_expit,
+    _logaddexp,
+    limit_fit,
 )
 from ._zi_predict import TwoPartCountResults
 
@@ -92,17 +101,6 @@ def _as_float_array(value: Any) -> np.ndarray:
 def _logit(z: np.ndarray) -> np.ndarray:
     """Logistic sigmoid, numerically stable."""
     return _as_float_array(special.expit(z))
-
-
-#: Overdispersion ``alpha * mean(mu)`` below which the NB2 dispersion is
-#: taken to sit at its boundary alpha = 0 (the variance exceeds the Poisson
-#: variance by less than 0.01%). There the information about ln(alpha) is
-#: nil and the log likelihood is evaluated as a difference of log-gamma
-#: values near 1/alpha, so inverting the full Hessian returns rounding noise
-#: whose sign depends on the platform's BLAS: NaN on Linux and macOS, a
-#: finite number on Windows (seen on CI, 2026-10-17).
-_DISPERSION_BOUNDARY = 1e-4
-_LN_ALPHA_FLOOR_FACTOR = 1e-2
 
 
 def _nb_standard_errors(
@@ -338,24 +336,71 @@ def _convergence(
     return converged
 
 
-def _log_expit(z: np.ndarray) -> np.ndarray:
-    """``log(expit(z))`` without overflow; complex-step safe.
+def _warn_limit(
+    limit: ZILimit, function: str, names: List[str], n: int
+) -> Tuple[str, List[str]]:
+    """Name the coefficients without a finite estimate and say what the fit
+    is instead; returns the verdict and the labels."""
+    from ..exceptions import ConvergenceWarning
+    from ..exceptions import warn as _sp_warn
+    from ._zi_predict import _new_label
 
-    ``1 / (1 + exp(-z))`` overflows once ``-z`` passes ~709, and one
-    overflowing row turns the whole complex-step Hessian into NaN. That
-    happens whenever a binary-part coefficient runs off under
-    quasi-complete separation.
-    """
-    neg = np.real(z) < 0
-    return np.asarray(np.where(neg, z, 0.0) - np.log1p(np.exp(np.where(neg, z, -z))))
-
-
-def _logaddexp(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """``log(exp(a) + exp(b))``; complex-step safe (``np.logaddexp`` is not)."""
-    a_big = np.real(a) >= np.real(b)
-    hi = np.where(a_big, a, b)
-    lo = np.where(a_big, b, a)
-    return np.asarray(hi + np.log1p(np.exp(lo - hi)))
+    terms = [_new_label(str(v), False) for v, u in zip(names, limit.unbounded) if u]
+    plain = "Poisson" if function == "zip_model" else "negative binomial"
+    verdict = "quasi-complete" if limit.n_mixed else "complete"
+    parts = []
+    if limit.n_empty:
+        parts.append(
+            f"in {limit.n_empty} observations the count mean goes to zero: the "
+            "count regressors separate a group in which every count is zero"
+        )
+    if limit.n_certain and limit.n_pure:
+        parts.append(
+            f"{limit.n_certain} observations are structural zeros with "
+            f"probability one and {limit.n_pure} with probability zero"
+        )
+    elif limit.n_certain:
+        parts.append(
+            f"{limit.n_certain} observations are structural zeros with probability one"
+        )
+    elif limit.n_mixed and limit.n_pure:
+        parts.append(
+            f"in {limit.n_pure} observations the probability of a structural zero is 0"
+        )
+    if limit.n_pure and not limit.n_mixed:
+        parts.append(
+            "no structural zeros are expected in the other observations, whose "
+            f"fit is the {plain} regression"
+            if limit.n_certain or limit.n_empty
+            else "no structural zeros are expected in any observation, and the "
+            f"fit is the {plain} regression"
+        )
+    kind = "Complete" if verdict == "complete" else "Quasi-complete"
+    what = f"{kind} separation of {n - limit.n_mixed} of {n} rows: " + "; ".join(parts)
+    _sp_warn(
+        ConvergenceWarning,
+        f"{function}: the likelihood is flat along {terms}. "
+        f"{what}. The listed coefficients have no finite estimate: their "
+        "values mark the direction and their standard errors, of order 1e6, "
+        "the absence of information; do not interpret them. The remaining "
+        "estimates, standard errors and the log likelihood are those of the "
+        "limit and do not depend on where a search would have stopped.",
+        recovery_hint=(
+            "Drop or recode the separating regressors of the listed terms."
+            if limit.n_mixed or limit.n_certain or limit.n_empty
+            else f"Report the {plain} regression: the data show no excess zeros."
+        ),
+        diagnostics={
+            "separation": verdict,
+            "separated_terms": terms,
+            "n_structural_zeros": limit.n_certain,
+            "n_empty_counts": limit.n_empty,
+            "n_count_only": limit.n_pure,
+            "n_zero_inflated": limit.n_mixed,
+        },
+        stacklevel=external_stacklevel() + 1,
+    )
+    return verdict, terms
 
 
 def _log_poisson_pmf(y: np.ndarray, mu: np.ndarray) -> np.ndarray:
@@ -580,6 +625,23 @@ def _parse_se(robust: Any, cluster: Any, function: str) -> Tuple[str, Any]:
     return req.kind, req.cluster
 
 
+def _cluster_values(
+    robust: str, cluster: Any, data: Optional[pd.DataFrame], df: pd.DataFrame
+) -> Optional[np.ndarray]:
+    """Cluster labels of the rows of ``df`` when ``robust == 'cluster'``."""
+    if robust != "cluster":
+        return None
+    if data is None:
+        raise ValueError("`data` must be provided for clustered SEs.")
+    clusters = (
+        df[cluster].values
+        if cluster in df.columns
+        else data[cluster].to_numpy()[df.attrs["row_pos"]]
+    )
+    require_two_clusters(clusters, "zip_model / zinb / hurdle")
+    return np.asarray(clusters)
+
+
 def _numerical_score(
     neg_loglik: Callable[[np.ndarray], float],
     theta: np.ndarray,
@@ -726,6 +788,19 @@ def zip_model(
 
     where π_i = Λ(z_i'γ) and μ_i = exp(x_i'β).
 
+    **Separation.** When the inflation regressors single out rows that are all
+    zeros, or rows without excess zeros, some coefficients have no finite
+    estimate: the likelihood rises towards a limit it never reaches. The fit
+    reported is that limit, the maximum of the model in which the separated
+    rows are structural zeros with probability one or zero. The remaining
+    estimates and standard errors are those Stata gives when the separated
+    coefficients are held there with ``constraints()``. A ``ConvergenceWarning``
+    names the terms; ``model_info['separation']`` is ``None``,
+    ``'quasi-complete'`` or ``'complete'`` and ``model_info['separated_terms']``
+    lists them. Their values mark a direction and their standard errors, of
+    order 1e6, the absence of information. Without excess zeros the fit is the
+    Poisson regression.
+
     See Lambert (1992, *Technometrics*).
     """
     robust, cluster = _parse_se(robust, cluster, "zip_model")
@@ -794,15 +869,22 @@ def zip_model(
     from .count import _poisson_irls
 
     beta_pois = _poisson_irls(Y.astype(float), X_count, tol=1e-8)[0]
+    starts = [
+        theta0,
+        np.concatenate([beta_pois, gamma0]),
+        np.concatenate([beta_pois, logit_start((Y == 0).astype(float), X_inflate)]),
+    ]
     result = minimize_from_starts(
         neg_loglik,
-        [
-            theta0,
-            np.concatenate([beta_pois, gamma0]),
-            np.concatenate([beta_pois, logit_start((Y == 0).astype(float), X_inflate)]),
-        ],
+        starts,
         maxiter,
         tol,
+        units=np.concatenate(
+            [
+                column_scales(X_count, centred=True),
+                column_scales(X_inflate, centred=True),
+            ]
+        ),
     )
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
@@ -814,29 +896,36 @@ def zip_model(
         zero = _logaddexp(log_pi, log_1mpi - mu)
         return np.where(Y == 0, zero, positive)
 
-    # Exact Newton steps from the BFGS solution; the same call returns the
-    # observed information and per-observation scores by complex-step
-    # differentiation, replacing a second-difference Hessian and a central-
-    # difference score that each carried ~1e-5 relative error.
-    theta_hat, score_obs, H, _ = ml_newton_polish(obs_loglik, _as_float_array(result.x))
+    clusters = _cluster_values(robust, cluster, data, df)
+
+    # Inflation coefficients that run off to infinity: there is no maximum to
+    # polish towards, and the fit is that of the limit model (_zi_limit).
+    start = _as_float_array(result.x)
+    limit, start = limit_fit(
+        Y,
+        X_count,
+        X_inflate,
+        start,
+        nb=False,
+        robust=robust,
+        clusters=clusters,
+        starts=starts,
+    )
+    if limit is None:
+        # Exact Newton steps from the BFGS solution; the same call returns the
+        # observed information and per-observation scores by complex-step
+        # differentiation, replacing a second-difference Hessian and a central-
+        # difference score that each carried ~1e-5 relative error.
+        theta_hat, score_obs, H, _ = ml_newton_polish(obs_loglik, start)
+        ll_zip_obs = np.real(obs_loglik(theta_hat))
+        V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
+        se = se_from_vcov(V)
+    else:
+        theta_hat, ll_zip_obs = limit.theta, limit.llobs
+        V, se = limit.vcov, limit.se
     beta_hat = theta_hat[:k_count]
     gamma_hat = theta_hat[k_count:]
-
-    ll_zip = float(np.sum(obs_loglik(theta_hat)))
-
-    # --- Standard errors ---
-    clusters = None
-    if robust == "cluster":
-        if data is None:
-            raise ValueError("`data` must be provided for clustered SEs.")
-        clusters = (
-            df[cluster].values
-            if cluster in df.columns
-            else data[cluster].to_numpy()[df.attrs["row_pos"]]
-        )
-        require_two_clusters(clusters, "zip_model / zinb / hurdle")
-    V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
-    se = se_from_vcov(V)
+    ll_zip = float(np.sum(ll_zip_obs))
 
     # --- Vuong test: ZIP vs plain Poisson ---
     mu_hat = np.exp(np.clip(X_count @ beta_hat, -20, 20))
@@ -848,7 +937,6 @@ def zip_model(
     # statistic in favour of ZIP.
     from .count import _poisson_irls
 
-    ll_zip_obs = np.real(obs_loglik(theta_hat))
     mu_poisson = _poisson_irls(Y, X_count, tol=1e-12)[1]
     ll_poisson_obs = _log_poisson_pmf(Y, mu_poisson)
     vuong = _vuong_test(ll_zip_obs, ll_poisson_obs)
@@ -862,14 +950,22 @@ def zip_model(
     all_names = count_names + inflate_names
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    flat_warned = _warn_flat_terms(
-        std_errors,
-        "zip_model",
-        pi_hat,
-        inflate_names,
-        model_se=_model_based_se(H, score_obs, se, robust),
-    )
-    converged = _convergence(result, score_obs, H, "zip_model", flat_warned=flat_warned)
+    separation: Optional[str] = None
+    separated_terms: List[str] = []
+    if limit is None:
+        flat_warned = _warn_flat_terms(
+            std_errors,
+            "zip_model",
+            pi_hat,
+            inflate_names,
+            model_se=_model_based_se(H, score_obs, se, robust),
+        )
+        converged = _convergence(
+            result, score_obs, H, "zip_model", flat_warned=flat_warned
+        )
+    else:
+        separation, separated_terms = _warn_limit(limit, "zip_model", all_names, n)
+        converged = limit.converged
 
     model_info = {
         "model_type": "zip",
@@ -881,6 +977,8 @@ def zip_model(
         "vuong_stat": vuong["vuong_stat"],
         "vuong_p": vuong["vuong_p"],
         "converged": converged,
+        "separation": separation,
+        "separated_terms": separated_terms,
         "robust": robust if cluster is None else f"cluster({cluster})",
         "n_zeros": int((Y == 0).sum()),
         "pct_zeros": float((Y == 0).mean() * 100),
@@ -902,6 +1000,9 @@ def zip_model(
         "inflate_names": inflate_names,
         # full covariance of params (Stata e(V)), labelled by var_names
         "var_cov": V,
+        # without the placeholder variance of the separated coefficients, for
+        # the variance of predictions, which do not depend on them
+        "var_cov_estimable": V if limit is None else limit.vcov_estimable,
         "var_names": list(all_names),
         "X_count": X_count,
         "X_zero": X_inflate,
@@ -1094,6 +1195,19 @@ def zinb(
     The NB2 parameterization uses dispersion parameter α so that
     Var(Y|μ) = μ + α·μ². When α → 0 the model collapses to ZIP.
 
+    **Separation.** When the inflation regressors single out rows that are all
+    zeros, or rows without excess zeros, some coefficients have no finite
+    estimate: the likelihood rises towards a limit it never reaches. The fit
+    reported is that limit, the maximum of the model in which the separated
+    rows are structural zeros with probability one or zero. The remaining
+    estimates and standard errors are those Stata gives when the separated
+    coefficients are held there with ``constraints()``. A ``ConvergenceWarning``
+    names the terms; ``model_info['separation']`` is ``None``,
+    ``'quasi-complete'`` or ``'complete'`` and ``model_info['separated_terms']``
+    lists them. Their values mark a direction and their standard errors, of
+    order 1e6, the absence of information. Without excess zeros the fit is the
+    negative binomial regression.
+
     See Cameron & Trivedi (2013, Ch. 4).
     """
     robust, cluster = _parse_se(robust, cluster, "zinb")
@@ -1166,17 +1280,25 @@ def zinb(
     b_nb, _, a_nb, _, _ = _nb2_fit(Y, X_count)
     nb = negbin_joint(Y, X_count, None, b_nb, a_nb, nb2=True)
     ln_a_nb = np.array([np.log(max(float(nb.dispersion), 1e-8))])
+    starts = [
+        theta0,
+        np.concatenate([nb.beta, gamma0, ln_a_nb]),
+        np.concatenate(
+            [nb.beta, logit_start((Y == 0).astype(float), X_inflate), ln_a_nb]
+        ),
+    ]
     result = minimize_from_starts(
         neg_loglik,
-        [
-            theta0,
-            np.concatenate([nb.beta, gamma0, ln_a_nb]),
-            np.concatenate(
-                [nb.beta, logit_start((Y == 0).astype(float), X_inflate), ln_a_nb]
-            ),
-        ],
+        starts,
         maxiter,
         tol,
+        units=np.concatenate(
+            [
+                column_scales(X_count, centred=True),
+                column_scales(X_inflate, centred=True),
+                np.ones(1),
+            ]
+        ),
     )
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
@@ -1190,46 +1312,56 @@ def zinb(
         zero = _logaddexp(log_pi, log_1mpi + log_nb_zero)
         return np.where(Y == 0, zero, log_1mpi + log_nb)
 
-    # Exact Newton steps from the BFGS solution; the same call returns the
-    # observed information and per-observation scores by complex-step
-    # differentiation (see zip_model).
-    theta_hat, score_obs, H, _ = ml_newton_polish(obs_loglik, _as_float_array(result.x))
-    theta_hat, score_obs, H = _settle_nb_boundary(
-        obs_loglik, theta_hat, score_obs, H, _as_float_array(result.x), X_count
+    clusters = _cluster_values(robust, cluster, data, df)
+
+    # Inflation coefficients that run off to infinity: see zip_model.
+    start = _as_float_array(result.x)
+    limit, start = limit_fit(
+        Y,
+        X_count,
+        X_inflate,
+        start,
+        nb=True,
+        robust=robust,
+        clusters=clusters,
+        starts=starts,
     )
+    if limit is None:
+        # Exact Newton steps from the BFGS solution; the same call returns the
+        # observed information and per-observation scores by complex-step
+        # differentiation (see zip_model).
+        theta_hat, score_obs, H, _ = ml_newton_polish(obs_loglik, start)
+        theta_hat, score_obs, H = _settle_nb_boundary(
+            obs_loglik, theta_hat, score_obs, H, start, X_count
+        )
+        ll_zinb_obs = np.real(obs_loglik(theta_hat))
+    else:
+        theta_hat, ll_zinb_obs = limit.theta, limit.llobs
     beta_hat = theta_hat[:k_count]
     gamma_hat = theta_hat[k_count : k_count + k_inflate]
     alpha_hat = float(np.exp(theta_hat[-1]))
-    ll_zinb = float(np.sum(obs_loglik(theta_hat)))
+    ll_zinb = float(np.sum(ll_zinb_obs))
 
     # Standard errors
-    clusters = None
-    if robust == "cluster":
-        if data is None:
-            raise ValueError("`data` must be provided for clustered SEs.")
-        clusters = (
-            df[cluster].values
-            if cluster in df.columns
-            else data[cluster].to_numpy()[df.attrs["row_pos"]]
-        )
-        require_two_clusters(clusters, "zip_model / zinb / hurdle")
     mu_hat = np.exp(np.clip(X_count @ beta_hat, -20, 20))
-    se, dispersion_at_boundary, V = _nb_standard_errors(
-        H,
-        score_obs,
-        alpha_hat=alpha_hat,
-        mean_mu=float(np.mean(mu_hat)),
-        robust=robust,
-        clusters=clusters,
-        obs_loglik=obs_loglik,
-        theta=theta_hat,
-    )
+    if limit is None:
+        se, dispersion_at_boundary, V = _nb_standard_errors(
+            H,
+            score_obs,
+            alpha_hat=alpha_hat,
+            mean_mu=float(np.mean(mu_hat)),
+            robust=robust,
+            clusters=clusters,
+            obs_loglik=obs_loglik,
+            theta=theta_hat,
+        )
+    else:
+        se, dispersion_at_boundary, V = limit.se, limit.at_boundary, limit.vcov
 
     # Vuong test: ZINB vs plain NB
     # The comparison model is the NB2 regression fitted on its own (see
     # zip_model).
     # (``nb`` is the NB2 fit computed for the starting values)
-    ll_zinb_obs = np.real(obs_loglik(theta_hat))
     ll_nb_obs = _log_nb2_pmf(Y, nb.mu, float(nb.dispersion))
     vuong = _vuong_test(ll_zinb_obs, ll_nb_obs)
 
@@ -1243,32 +1375,38 @@ def zinb(
     all_names = count_names + inflate_names + ["ln_alpha"]
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    flat_warned = _warn_flat_terms(
-        std_errors,
-        "zinb",
-        pi_hat,
-        inflate_names,
-        model_se=_model_based_se(
-            H,
-            score_obs,
-            se,
-            robust,
-            nb_args=dict(
-                alpha_hat=float(np.exp(theta_hat[-1])),
-                mean_mu=float(np.mean(mu_hat)),
-                obs_loglik=obs_loglik,
-                theta=theta_hat,
+    separation: Optional[str] = None
+    separated_terms: List[str] = []
+    if limit is None:
+        flat_warned = _warn_flat_terms(
+            std_errors,
+            "zinb",
+            pi_hat,
+            inflate_names,
+            model_se=_model_based_se(
+                H,
+                score_obs,
+                se,
+                robust,
+                nb_args=dict(
+                    alpha_hat=float(np.exp(theta_hat[-1])),
+                    mean_mu=float(np.mean(mu_hat)),
+                    obs_loglik=obs_loglik,
+                    theta=theta_hat,
+                ),
             ),
-        ),
-    )
-    converged = _convergence(
-        result,
-        score_obs,
-        H,
-        "zinb",
-        flat_warned=flat_warned,
-        drop_last=dispersion_at_boundary,
-    )
+        )
+        converged = _convergence(
+            result,
+            score_obs,
+            H,
+            "zinb",
+            flat_warned=flat_warned,
+            drop_last=dispersion_at_boundary,
+        )
+    else:
+        separation, separated_terms = _warn_limit(limit, "zinb", all_names, n)
+        converged = limit.converged
 
     model_info = {
         "model_type": "zinb",
@@ -1284,6 +1422,8 @@ def zinb(
         "vuong_stat": vuong["vuong_stat"],
         "vuong_p": vuong["vuong_p"],
         "converged": converged,
+        "separation": separation,
+        "separated_terms": separated_terms,
         "robust": robust if cluster is None else f"cluster({cluster})",
         "n_zeros": int((Y == 0).sum()),
         "pct_zeros": float((Y == 0).mean() * 100),
@@ -1305,6 +1445,9 @@ def zinb(
         "inflate_names": inflate_names,
         # full covariance of params (Stata e(V)), labelled by var_names
         "var_cov": V,
+        # without the placeholder variance of the separated coefficients, for
+        # the variance of predictions, which do not depend on them
+        "var_cov_estimable": V if limit is None else limit.vcov_estimable,
         "var_names": list(all_names),
         "X_count": X_count,
         "X_zero": X_inflate,
