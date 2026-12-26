@@ -74,7 +74,7 @@ At a glance: 2,278 registered functions across 99 submodules (live count:
 uneven across that breadth. Of the 1,355 estimators, 1,212 have been compared
 with R or Stata and 14 only with a Python package or Matlab code; 127 are
 checked against known truths or published results only, and 2 have no
-numerical evidence (`sp.parity_summary()`, StatsPAI 1.64.0). If you need one
+numerical evidence (`sp.parity_summary()`, StatsPAI 1.65.0). If you need one
 method only, a focused library with a longer track record may suit you better; the
 [library comparison](tasks/python-econometrics-libraries.md) says which. What
 StatsPAI claims about itself, and how to check each claim, is in

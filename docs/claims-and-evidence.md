@@ -23,7 +23,7 @@ release; the commands give the live values.
 | Open source, MIT licence | [`LICENSE`](https://github.com/brycewang-stanford/StatsPAI/blob/main/LICENSE); no GPL / AGPL runtime dependencies (project rule) | `pip show statspai` → `License-Expression: MIT` |
 | Python 3.10–3.13 | `requires-python = ">=3.10"`; CI matrix | `python -c "import statspai"` on each version |
 | One import covers the API | every public function is `sp.<name>` | `sp.list_functions(kind="function")` |
-| 2,278 registered functions, 99 submodules (1.64.0) | the function registry | `python scripts/registry_stats.py` |
+| 2,278 registered functions, 99 submodules (1.65.0) | the function registry | `python scripts/registry_stats.py` |
 | Agent-native: every public function has a machine-readable schema | `schemas/functions.json`, `sp.function_schema(name)` | `sp.function_schema("feols")` |
 | Agent-native: an MCP server ships with the package | `statspai-mcp` console script, `server.json` | `statspai-mcp --version`; `statspai mcp doctor` |
 | Structured results | every result class has `to_dict`, `violations`, `next_steps`, `result_card`, `cite` | `scripts/result_protocol_audit.py --check` |
@@ -40,7 +40,7 @@ Matlab code for 14. The [parity matrix](parity.md) explains every comparison
 looser than 1e-6, and says for each estimator compared with one of R and Stata
 what the other one gives.
 
-| Grade | Meaning | Estimators (StatsPAI 1.64.0) |
+| Grade | Meaning | Estimators (StatsPAI 1.65.0) |
 | --- | --- | ---: |
 | `bit-exact` (T2) | matches a named reference on identical data, estimate and SE relative error ≤ 1e-6 | 844 |
 | `aligned` | matches within a documented, looser tolerance, or in distribution over seeds for a random estimator | 382 |

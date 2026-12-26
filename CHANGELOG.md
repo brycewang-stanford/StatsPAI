@@ -2,7 +2,13 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
-## [Unreleased]
+## [1.65.0] — 2026-12-26
+
+Column names can be written in any script, Chinese included, in every formula.
+`sp.cox` gains the exact marginal likelihood of Stata `stcox, exactm`. Three
+estimators that stopped short of their maximum, or cut a likelihood off, now
+reach it: `sp.panel(method="mle")`, `sp.zip_model` / `sp.zinb` under separation,
+and `sp.rologit` with large ties. Review `MIGRATION.md` if you use one of them.
 
 ### ⚠️ Correctness fixes
 
@@ -28,7 +34,6 @@ All notable changes to StatsPAI will be documented in this file.
   a search that jumped to "no structural zeros" past a better fit.
 - Predictions and margins after such a fit have standard errors that no longer
   contain the placeholder variance of the separated coefficients.
-
 - `sp.rologit(ties="exact")`, the default, integrated the likelihood of a tie
   on a grid that is too short and too coarse for large ties. With up to 15 tied
   alternatives the log likelihood was right to 4e-7 per tie; with 30 it could be
