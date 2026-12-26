@@ -14,7 +14,10 @@ name: Windows
 # Windows, full stop; it is not retried or skipped.
 #   gh workflow run windows.yml --ref main
 #
-# `-f scope=full` runs the whole suite on Windows (hours).
+# `-f scope=full` runs the whole suite on Windows, 3.10 and 3.13, each in three
+# parts that run at the same time (about 100 minutes). Until 2026-12-27 it was
+# one process per Python version: 220 minutes in October, and close to the
+# 350-minute limit once the suite had grown by half.
 on:
   schedule:
     - cron: "11 5 * * 1" # Mondays, 05:11 UTC; scope is empty, so the gate
@@ -32,8 +35,9 @@ env:
 
 concurrency:
   # scope in the key: a gate dispatch must not cancel a running full run
-  # (one did on 2026-10-17, three hours in).
-  group: windows-${{ github.ref }}-${{ github.event_name }}-${{ inputs.scope || 'gate' }}
+  # (one did on 2026-10-17, three hours in). A full run also has the commit in
+  # its key: it answers for that commit, so a newer one does not cancel it.
+  group: windows-${{ github.ref }}-${{ github.event_name }}-${{ inputs.scope == 'full' && github.sha || 'gate' }}
   cancel-in-progress: true
 
 jobs:
@@ -44,6 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.13"]
+        # The three marks cover every test that a plain `pytest` run collects.
+        part: ${{ fromJSON(inputs.scope == 'full' && '["not heavy", "heavy1", "heavy2"]' || '["gate"]') }}
     defaults:
       run:
         shell: bash
@@ -110,4 +116,8 @@ jobs:
 
       - name: Full suite
         if: inputs.scope == 'full'
-        run: python -m pytest tests/ -q --no-header -p no:cacheprovider
+        env:
+          MARK: ${{ matrix.part }} and not slow
+        run: |
+          python -m pytest tests/ -q --no-header -p no:cacheprovider \
+            -n auto --dist worksteal -o addopts='' -m "$MARK"
