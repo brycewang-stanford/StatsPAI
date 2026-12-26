@@ -34,6 +34,24 @@ _HAS_PYFIXEST = importlib.util.find_spec("pyfixest") is not None
 
 
 @pytest.fixture(autouse=True)
+def _no_leftover_tool_threads():  # type: ignore[no-untyped-def]
+    """Wait for MCP tool calls that a test timed out or cancelled on purpose.
+
+    Such a call keeps running in its thread, inside ``redirect_stdout``, and
+    puts back the ``sys.stdout`` it found when it ends. That swapped the
+    stream under a later test that was reading it with ``capsys`` (Windows,
+    2026-12-27: ``test_cli_config_and_write`` read an empty string).
+    """
+    stdout = sys.stdout
+    yield
+    runner = sys.modules.get("statspai.agent._runner")
+    if runner is not None and runner.orphaned_threads():
+        for thread in list(runner._ORPHANS):
+            thread.join(timeout=30)
+        sys.stdout = stdout
+
+
+@pytest.fixture(autouse=True)
 def _fresh_specification_counter():  # type: ignore[no-untyped-def]
     """Start every test with an empty specification-search count.
 

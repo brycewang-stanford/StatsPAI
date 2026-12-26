@@ -191,8 +191,9 @@ def test_the_search_ends_at_the_maximum_whatever_the_rounding():
             dist="truncated-normal",
         )
         se = np.array(R["tvd_tn"]["oim"])
-        # 80 such data sets: at most 1.8e-7. The refused step cost 1.5e-6.
-        np.testing.assert_allclose(fit.std_errors, se, rtol=6e-7)
+        # 120 such data sets: at most 3.1e-8. One step short of the maximum it
+        # was 2.5e-7 on macOS and 1.3e-6 on Windows.
+        np.testing.assert_allclose(fit.std_errors, se, rtol=1.5e-7)
 
 
 def test_rounding_does_not_reach_the_standard_errors():

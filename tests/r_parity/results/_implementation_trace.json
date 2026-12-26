@@ -1237,7 +1237,7 @@
    "result_sha256": "7ecc82a32f64eec8485063f79b809f45b79da33ff9de40e15a9ca034fdee2914"
   },
   "28_frontier": {
-   "seconds": 2.99,
+   "seconds": 3.8,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1253,7 +1253,7 @@
     "src/statspai/core/_units.py": "ddcaad1d62dc7f870c344b1b785b97143c5e1d3469f219f23cd8e744409d4550",
     "src/statspai/core/results.py": "d955f0975a5752c06f4cbcfd3ed734ca2992f94cf83b2c25cd536cc15ee0e1d0",
     "src/statspai/core/utils.py": "bf5b8b5208425924ae92f87feac6c8e91329f28ff1b1f1248e9a90188b93e7b7",
-    "src/statspai/frontier/_core.py": "889f05ec48338785b44179a1b9606bd4c0b3e2a590a1412b10cace2607756923",
+    "src/statspai/frontier/_core.py": "9688c94614f748a16462a4ce591bededf10a55b7167de7ede3b9f32d63b008b2",
     "src/statspai/frontier/sfa.py": "6cf792c58de90762900de919e098675ebe318cdcd6b47297edc1fb431ad19cec",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "34f23039b53587a4d2aa6d916b168d98657b34658bf4856771461c32ff817f6e"
@@ -1268,7 +1268,7 @@
    "result_sha256": "07173a64a8af27fb1f54130b0425228a6c07383283118c4cc945736948587acd"
   },
   "29_panel_sfa": {
-   "seconds": 3.96,
+   "seconds": 2.91,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1282,7 +1282,7 @@
     "src/statspai/core/_units.py": "ddcaad1d62dc7f870c344b1b785b97143c5e1d3469f219f23cd8e744409d4550",
     "src/statspai/core/results.py": "d955f0975a5752c06f4cbcfd3ed734ca2992f94cf83b2c25cd536cc15ee0e1d0",
     "src/statspai/core/utils.py": "bf5b8b5208425924ae92f87feac6c8e91329f28ff1b1f1248e9a90188b93e7b7",
-    "src/statspai/frontier/_core.py": "889f05ec48338785b44179a1b9606bd4c0b3e2a590a1412b10cace2607756923",
+    "src/statspai/frontier/_core.py": "9688c94614f748a16462a4ce591bededf10a55b7167de7ede3b9f32d63b008b2",
     "src/statspai/frontier/panel.py": "683619f89bec7ec2a06e2e37bf9d2bffc5f160a1f40d2dd7179e507dfdd5d420",
     "src/statspai/frontier/sfa.py": "6cf792c58de90762900de919e098675ebe318cdcd6b47297edc1fb431ad19cec",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",

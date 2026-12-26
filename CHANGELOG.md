@@ -66,6 +66,10 @@ use predictors. Review `MIGRATION.md` if you use one of them.
   rounding noise in those of `mu`, `ln_sigma_u` and the constant when `mu` is
   nearly free, by another amount on each platform; now 2e-9. The slopes and
   their standard errors do not change to seven digits.
+- The search of `sp.frontier`, `sp.xtfrontier`, `sp.zisf` and `sp.lcsf` ends within
+  1e-10 standard errors of the maximum. It could stop 3e-8 short, or further on
+  Windows, which moved the standard errors of a truncated-normal panel frontier
+  by up to 1.3e-6.
 - `predict()` after `sp.hurdle` was infinite for rows whose count part has a mean
   below about 1e-16; the mean above zero there is one.
 - `sp.zinb(vce="hc1")` under separation counted the dispersion parameter also

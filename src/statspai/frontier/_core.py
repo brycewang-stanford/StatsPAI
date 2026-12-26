@@ -662,6 +662,7 @@ def newton_polish(
         lo = np.array([-np.inf if b[0] is None else b[0] for b in bounds])
         hi = np.array([np.inf if b[1] is None else b[1] for b in bounds])
     fx = f(x)
+    last_steps = 0
     for _ in range(max_steps):
         h = curvature_scaled_steps(f, x)
         g = central_gradient(f, x, step=h)
@@ -675,15 +676,23 @@ def newton_polish(
         step = np.linalg.solve(H, g)
         # The step gains 0.5 g'H^-1 g. Below the rounding error of f, comparing
         # two values of f says nothing, and the step used to be refused at
-        # random, up to 2e-7 standard errors short of the maximiser. The
-        # gradient still resolves it: take the step and stop.
-        noise = 8.0 * np.finfo(float).eps * max(abs(fx), 1.0)
-        if 0.5 * float(g @ step) <= noise:
+        # random. The gradient still resolves it. The error of f is that of a
+        # sum over the sample and depends on the C library (on Windows it
+        # exceeds 8 eps |f|), hence the wide margin. H is a plain difference,
+        # so a step leaves about 1e-4 of the distance: one step from here
+        # stopped up to 3e-8 standard errors short, where the standard errors
+        # of a flat model are off by 3e-7. Take up to three.
+        gain = 0.5 * float(g @ step)
+        slack = 1e-10 * max(abs(fx), 1.0)
+        if gain <= slack:
             cand = x - step
             inside = lo is None or bool(np.all(cand >= lo) and np.all(cand <= hi))
-            if inside and f(cand) <= fx + noise:
-                x = cand
-            break
+            if not inside or not f(cand) <= fx + slack:
+                break
+            x, last_steps = cand, last_steps + 1
+            if last_steps == 3 or gain <= 1e-20:
+                break
+            continue
         t = 1.0
         improved = False
         while t > 1e-4:
