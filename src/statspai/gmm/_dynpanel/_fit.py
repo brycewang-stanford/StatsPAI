@@ -818,6 +818,11 @@ def _warn_on_internal_gaps(panel, y: str, stacklevel: int) -> Optional[str]:
     one-step, two-step Windmeijer, FOD, system GMM and multi-regressor
     designs — see the ``I*`` specs in
     ``tests/reference_parity/_fixtures/_generate_dynpanel_stata.do``.
+
+    Stata's own ``xtabond`` and ``xtdpdsys`` build their instruments from
+    lagged expressions as well, so they change when ``tsfill`` adds the absent
+    rows. After ``tsfill`` they agree with StatsPAI to 1e-14
+    (``tests/reference_parity/test_dynpanel_gaps_stata.py``).
     """
     obs = panel.observed(y)
     idx = np.arange(panel.n_periods)
@@ -833,11 +838,12 @@ def _warn_on_internal_gaps(panel, y: str, stacklevel: int) -> Optional[str]:
         "Panel has internal time gaps in the dependent variable. First "
         "differencing loses two equations per gap; consider orthogonal=True, "
         "since forward orthogonal deviations lose one. This is an efficiency "
-        "note only — the estimator is unaffected otherwise, and matches "
-        "Stata's xtabond2 to machine precision on gapped panels. (When "
-        "cross-checking in Stata, write the instrument set on the level, "
-        "gmm(y, lag(a b)); the lagged-expression form gmm(L.y, lag(a-1 b-1)) "
-        "is a different moment set once the panel has holes.)"
+        "note only — the estimator is unaffected otherwise. When cross-checking "
+        "in Stata, run tsfill after xtset: xtabond, xtdpdsys and xtabond2 then "
+        "give these numbers. Without it they lose the instruments whose row is "
+        "absent although the value they refer to is observed. (xtabond2 also "
+        "agrees without tsfill if the instruments are written on the level, "
+        "gmm(y, lag(a b)), and not as gmm(L.y, ...).)"
     )
     warnings.warn(msg, stacklevel=stacklevel)
     return msg

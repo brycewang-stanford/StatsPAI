@@ -169,7 +169,14 @@ def test_xtset_supplies_the_panel_id(df):
 def test_xtset_supplies_id_and_time_to_xtabond(df):
     got = _quiet(sp.stata, "xtset id year\nxtabond y x, lags(1)", data=df)
     want = _quiet(
-        sp.xtabond, data=df, y="y", x=["x"], id="id", time="year", robust=False
+        sp.xtabond,
+        data=df,
+        y="y",
+        x=["x"],
+        id="id",
+        time="year",
+        robust=False,
+        constant=True,
     )
     pd.testing.assert_frame_equal(got.detail, want.detail)
     # with another time variable the instruments, hence the estimates, change

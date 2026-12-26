@@ -4364,6 +4364,12 @@ def _h_xtabond_family(cmd: StataCommand, *, sp_kind: str) -> Dict[str, Any]:
         code_pairs.append(f"lags={args['lags']}")
     if args["twostep"]:
         code_pairs.append("twostep=True")
+    # Stata's xtabond has a constant, which also counts in the residual
+    # variance behind the one-step standard errors; sp.xtabond's default has none
+    noconstant = "noconstant" in cmd.options
+    if noconstant or sp_kind == "xtabond":
+        args["constant"] = not noconstant
+        code_pairs.append(f"constant={not noconstant}")
     # written out: the sp default is robust=True, Stata's is not
     code_pairs.append(f"robust={args['robust']}")
     python = f"sp.{sp_kind}({', '.join(code_pairs)})"

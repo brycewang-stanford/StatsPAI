@@ -13,6 +13,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.optimize import nnls
 
 import statspai as sp
 from statspai.exceptions import ConvergenceWarning
@@ -254,6 +255,45 @@ def test_largest_margin_direction():
     np.testing.assert_allclose(_zi_limit._largest_margin(A), [1.0, 1.0], atol=1e-12)
     # no direction is positive on both of these
     assert _zi_limit._largest_margin(np.array([[1.0, 0.0], [-1.0, 0.0]])) is None
+
+
+def test_largest_margin_with_rows_equal_up_to_rounding():
+    """Rows that differ in the last bit only, as BLAS leaves them on some
+    machines. The non-negative least squares of scipy 1.15 lost the direction in
+    some of these cases, so that complete separation went unreported on
+    Linux with Python 3.10."""
+    for seed in range(10):
+        rng = np.random.default_rng(seed)
+        x = rng.integers(-5, 6, 900).astype(float)
+        side = np.where(x > 0.5, 1.0, -1.0)
+        A = np.column_stack([np.ones_like(x), x]) * side[:, None]
+        for _ in range(50):
+            noisy = A * (1.0 + 2e-16 * rng.integers(-1, 2, A.shape))
+            u = _zi_limit._largest_margin(noisy)
+            assert u is not None
+            np.testing.assert_allclose(u, [-1.0, 2.0], rtol=1e-12)
+
+
+def test_largest_margin_finds_every_separating_direction():
+    """The shortest vector solves its optimality conditions, and none is found
+    exactly when a non-negative combination of the rows vanishes."""
+    rng = np.random.default_rng(1)
+    for case in range(200):
+        q = int(rng.integers(2, 7))
+        rows = np.round(rng.normal(size=(int(rng.integers(30, 300)), q)) * 1.5)
+        direction = rng.normal(size=q)
+        index = rows @ direction
+        keep = np.abs(index) > 0.05
+        A = rows[keep] * np.sign(index[keep])[:, None]
+        u = _zi_limit._largest_margin(A)
+        assert u is not None
+        slack = A @ u - 1.0
+        assert slack.min() > -1e-9
+        binding = A[slack < 1e-9]
+        weights = nnls(binding.T, u)[0]  # u is a non-negative mix of these
+        np.testing.assert_allclose(binding.T @ weights, u, atol=1e-7 * np.abs(u).max())
+        if case % 2:  # a row and its opposite cannot both be on the right side
+            assert _zi_limit._largest_margin(np.vstack([A, -A[:1]])) is None
 
 
 @pytest.mark.parametrize("gap", [1.0, 1e-3, 1e-5, 1e-7])

@@ -50,7 +50,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import optimize, special
+from scipy import special
 
 from ..core._vcov import ml_vcov
 from ._nb_loglik import nb2_size_derivatives, nb_log_pmf, nb_log_pmf_zero
@@ -374,45 +374,63 @@ def _row_space(M: np.ndarray, scale: np.ndarray) -> Tuple[np.ndarray, np.ndarray
 def _largest_margin(A: np.ndarray) -> Optional[np.ndarray]:
     """The shortest ``u`` with ``A u >= 1``, or ``None`` when there is none.
 
-    Least distance programming (Lawson and Hanson) through non-negative least
-    squares, on the rows that bind: rows are added until none is violated.
+    The dual active-set method of Goldfarb and Idnani for this quadratic
+    program. It starts at ``u = 0`` and takes in the row violated most, letting
+    go of rows that stop binding on the way. ``None`` means that a violated row
+    is a non-positive combination of the binding ones, so no step helps.
 
-    Those squares only name the binding rows; ``u`` is solved from them. Read
-    off the residual, as in the textbook, it drowns in rounding as soon as the
-    groups are a ten-thousandth of the regressor's range apart. ``unit`` keeps
-    the residual itself away from zero there.
+    Rows that agree up to rounding are common (regressors with few values) and
+    harmless here: once one of them binds, the others are not violated. They
+    are not harmless in non-negative least squares, the textbook route: the
+    routine of scipy 1.15 stops early on them, on some machines only.
     """
-    unit = 1e-4
-    m, q = A.shape
-    order = np.linalg.norm(A, axis=1)
-    if not np.min(order) > 0.0:
+    norm = np.linalg.norm(A, axis=1)
+    if not (np.all(np.isfinite(norm)) and np.min(norm) > 0.0):
         return None
-    work = np.unique(np.append(np.linspace(0, m - 1, min(m, 50)), np.argmin(order)))
-    rows = work.astype(int)
-    for _ in range(200):
-        E = np.vstack([A[rows].T, np.full(len(rows), unit)])
-        f = np.zeros(q + 1)
-        f[-1] = 1.0
-        try:
-            weights, _ = optimize.nnls(E, f)
-        except (RuntimeError, np.linalg.LinAlgError):
-            return None
-        r = E @ weights - f
-        if not -r[-1] > 1e-12:
-            return None
-        binding = A[rows[weights > 0.0]]
-        u = np.asarray(np.linalg.lstsq(binding, np.ones(len(binding)), rcond=1e-13)[0])
-        slack = A @ u - 1.0
-        if float(slack[rows].min()) < -1e-6:
-            return None  # the residual is rounding: no such direction
-        short = np.flatnonzero(slack < -1e-9)
-        short = np.setdiff1d(short, rows)
-        if len(short) == 0:
-            return u
-        if len(short) > 50:
-            short = short[np.argsort(slack[short], kind="stable")[:50]]
-        rows = np.union1d(rows, short)
-    return None
+    N, b = A / norm[:, None], 1.0 / norm
+    u = np.zeros(A.shape[1])
+    binding: List[int] = []
+    force = np.zeros(0)  # multipliers of the binding rows
+    for _ in range(100 * (A.shape[1] + 1)):
+        slack = N @ u - b
+        rounding = 1e-14 * (float(np.max(np.abs(u))) + b)
+        slack = np.where(slack < -(1e-9 * b + rounding), slack, 0.0)
+        p = int(np.argmin(slack))
+        if slack[p] == 0.0:
+            break
+        push = 0.0
+        while True:
+            active = N[binding].T
+            r = np.linalg.lstsq(active, N[p], rcond=1e-13)[0]
+            z = N[p] - active @ r
+            z = z - active @ np.linalg.lstsq(active, z, rcond=1e-13)[0]
+            room = float(z @ z)
+            full = np.inf
+            if len(binding) < A.shape[1] and room > 1e-20:
+                full = float(b[p] - N[p] @ u) / room
+            ratio = np.full(len(r), np.inf)
+            np.divide(force, r, out=ratio, where=r > 1e-12)
+            part = float(np.min(ratio, initial=np.inf))
+            step = min(full, part)
+            if not np.isfinite(step):
+                return None
+            if np.isfinite(full):
+                u = u + step * z
+            force, push = force - step * r, push + step
+            if full <= part:
+                binding.append(p)
+                force = np.append(force, push)
+                break
+            leave = int(np.argmin(ratio))
+            del binding[leave]
+            force = np.delete(force, leave)
+    else:
+        return None
+    # the binding rows say what u is; solve for it once more, from them alone
+    u = np.asarray(
+        np.linalg.lstsq(A[binding], np.ones(len(binding)), rcond=1e-13)[0], dtype=float
+    )
+    return u if float(np.min(A @ u)) > 1.0 - 1e-6 else None
 
 
 def _candidates(

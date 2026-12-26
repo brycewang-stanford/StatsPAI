@@ -41,12 +41,17 @@ use predictors. Review `MIGRATION.md` if you use one of them.
   `constraints()`, to 2e-8, and macOS and Linux agree to 1e-9.
   `model_info["separation"]`, `model_info["separated_terms"]` and
   `violations()` say what happened. The same holds for a category in which every
-  count is zero.
+  count is zero. Complete separation is found with every version of scipy.
 - Two cases in which `sp.zip_model` and `sp.zinb` stopped well below the maximum
   are fixed: inflation regressors in large units (values in the thousands), and
   a search that jumped to "no structural zeros" past a better fit.
 - Predictions and margins after such a fit have standard errors that no longer
   contain the placeholder variance of the separated coefficients.
+- `sp.stata("xtabond ...")` and `sp.from_stata` left out the constant that Stata's
+  `xtabond` has unless told `noconstant`. The slopes were right, `_cons` was
+  missing, and the one-step standard errors were too small by one degree of
+  freedom (about 1/(2n), relative). `noconstant` is now translated for `xtabond`
+  and `xtdpdsys`. `sp.xtabond` itself does not change.
 - `sp.rologit(ties="exact")`, the default, integrated the likelihood of a tie
   on a grid that is too short and too coarse for large ties. With up to 15 tied
   alternatives the log likelihood was right to 4e-7 per tie; with 30 it could be

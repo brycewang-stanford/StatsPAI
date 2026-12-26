@@ -13,12 +13,13 @@ Internal version-to-version migrations are at the top; the long-form
 | the same where the predictor weights stay within 1e8 | nothing beyond rounding | |
 | `v_search="global"`, `custom_v=`, `v_method="regression"`, fits without predictors | nothing | |
 
-## 1.64.0 → 1.65.0: ⚠️ bandwidths, hurdle predictions, `zinb` HC1 (2026-12-26)
+## 1.64.0 → 1.65.0: ⚠️ bandwidths, hurdle predictions, `zinb` HC1, `xtabond` in `sp.stata` (2026-12-26)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
 | `sp.npregress`, `sp.npdensity`, `sp.npcdensity` and the semiparametric kernel fits with a cross-validated bandwidth | the bandwidth, by less than 1e-5 (relative) | pass the old bandwidth as numbers |
 | `sp.hurdle(...).predict()` where the count part has a mean below about 1e-16 | finite; it was infinite | none |
+| `sp.stata("xtabond ...")`, `sp.from_stata("xtabond ...")` | the constant is included, as in Stata; one-step standard errors by one degree of freedom | add `noconstant` to the command |
 | `sp.zinb(vce="hc1")` with separation and no overdispersion | standard errors, by about 1/(2(n - k)) (relative) | none |
 
 ## 1.64.0 → 1.65.0: ⚠️ `sp.panel(method="mle")` (2026-12-26)
