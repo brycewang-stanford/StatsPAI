@@ -15,14 +15,13 @@ Poisson residual ``y - mu`` as the score.  The NB2 score for beta is
 ``x (y - mu) / (1 + alpha mu)``; omitting the denominator inflated the robust
 and cluster standard errors by ~5% on moderately overdispersed data.
 
-NB2 derivatives are analytic.  NB1 scores use the complex-step derivative
-(exact to rounding) and its Hessian a central difference of those scores.
+The derivatives of both are analytic.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Optional, Tuple
+from typing import Optional, Tuple
 
 import numpy as np
 
@@ -79,41 +78,44 @@ def _nb2_scores_hessian(
     return scores, H
 
 
-def _complex_step_scores(
-    loglik: Callable[..., np.ndarray],
-    theta: np.ndarray,
-    y: np.ndarray,
-    X: np.ndarray,
-    offset: np.ndarray,
-    h: float = 1e-30,
-) -> np.ndarray:
-    k = theta.size
-    out = np.empty((y.size, k))
-    for j in range(k):
-        tc = theta.astype(complex)
-        tc[j] += 1j * h
-        out[:, j] = loglik(tc, y, X, offset).imag / h
-    return out
-
-
 def _nb1_scores_hessian(
     theta: np.ndarray, y: np.ndarray, X: np.ndarray, offset: np.ndarray, w: np.ndarray
 ) -> Tuple[np.ndarray, np.ndarray]:
-    def total_score(t: np.ndarray) -> np.ndarray:
-        return (_complex_step_scores(nb1_obs_loglik, t, y, X, offset) * w[:, None]).sum(
-            axis=0
-        )
+    """Analytic NB1 per-observation scores ``(n, k+1)`` and total Hessian.
 
-    scores = _complex_step_scores(nb1_obs_loglik, theta, y, X, offset) * w[:, None]
-    k = theta.size
-    H = np.empty((k, k))
-    for j in range(k):
-        step = 1e-5 * max(1.0, abs(float(theta[j])))
-        tp, tm = theta.copy(), theta.copy()
-        tp[j] += step
-        tm[j] -= step
-        H[:, j] = (total_score(tp) - total_score(tm)) / (2.0 * step)
-    return scores, 0.5 * (H + H.T)
+    NB1 is the NB likelihood with size ``m = mu / delta``. ``dl`` and ``d2l``
+    are its derivatives in the size at fixed ``mu``
+    (:func:`nb2_size_derivatives`, no cancellation as ``delta -> 0``). With
+    ``eta = ln mu`` and ``t = ln delta``::
+
+        dl/deta      = m dl + (y - mu) / (1 + delta)
+        dl/dt        = -m dl
+        d2l/deta2    = dl/deta + q
+        d2l/deta dt  = -(dl/deta + q) - mu / (1 + delta)
+        d2l/dt2      = dl/deta + q + mu / (1 + delta)
+                       - delta (y - mu) / (1 + delta)^2
+        q            = m^2 d2l - (mu delta + y) / (1 + delta)^2
+
+    The Hessian was a central difference with a step of 1e-5 in every
+    coefficient. For a regressor with values in the hundreds that step is too
+    coarse, and the standard errors depended on its units (5e-5).
+    """
+    mu = np.exp(X @ theta[:-1] + offset)
+    delta = float(np.exp(theta[-1]))
+    d = 1.0 + delta
+    m = mu / delta
+    dl_dm, d2l_dm2 = nb2_size_derivatives(y, mu, m)
+    s_eta = m * dl_dm + (y - mu) / d
+    scores = np.column_stack([X * s_eta[:, None], -m * dl_dm]) * w[:, None]
+    h_ee = s_eta + m**2 * d2l_dm2 - (mu * delta + y) / d**2
+    k = X.shape[1]
+    H = np.empty((k + 1, k + 1))
+    H[:k, :k] = (X * (w * h_ee)[:, None]).T @ X
+    cross = (X * (w * (-h_ee - mu / d))[:, None]).sum(axis=0)
+    H[:k, k] = cross
+    H[k, :k] = cross
+    H[k, k] = float(np.sum(w * (h_ee + mu / d - delta * (y - mu) / d**2)))
+    return scores, H
 
 
 @dataclass(frozen=True)

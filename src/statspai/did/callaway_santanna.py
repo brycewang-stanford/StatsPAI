@@ -2055,12 +2055,23 @@ def _prepare_unit_weights(
     return w * (n / total)
 
 
+#: Fewest units (treated plus comparison) of an estimated panel ATT(g, t).
+#: Three units are the fewest with a variance: one treated and one comparison
+#: unit both fit exactly. R ``did`` estimates cells of three and four units,
+#: and the former cutoff of five left them out. With covariates the cutoff
+#: stays at five: on fewer units the propensity score separates and R
+#: reports most of those cells as NA.
+_MIN_CELL_UNITS = 3
+_MIN_CELL_UNITS_X = 5
+
+
 def _drop_unidentified_cells(
     detail: pd.DataFrame, inf_funcs_list: List[np.ndarray]
 ) -> Tuple[pd.DataFrame, List[np.ndarray], List[Tuple[Any, Any]]]:
     """Remove ATT(g, t) cells that could not be estimated.
 
-    A cell without comparison (or treated) observations comes back from the
+    A cell without comparison (or treated) observations, or with too few of
+    them for a standard error, comes back from the
     cell estimators as ``att = 0, se = inf`` with a zero influence function.
     Kept, it entered every aggregate as a genuine zero effect and pulled the
     headline ATT towards zero without a word. R ``did`` reports such cells
@@ -2077,7 +2088,8 @@ def _drop_unidentified_cells(
     ]
     if bad.all():
         raise DataInsufficient(
-            "No ATT(g, t) cell has both treated and comparison observations.",
+            "No ATT(g, t) cell has enough treated and comparison observations "
+            "for an estimate and a standard error.",
             recovery_hint=(
                 "Check the comparison group: add never-treated units or use "
                 "control_group='notyettreated'."
@@ -2088,8 +2100,9 @@ def _drop_unidentified_cells(
     more = f" and {len(cells) - 8} more" if len(cells) > 8 else ""
     warnings.warn(
         f"callaway_santanna: {len(cells)} ATT(g, t) cell(s) have no treated "
-        f"or comparison observations and are left out of the estimates and "
-        f"every aggregate: (g, t) = {shown}{more}.",
+        f"or comparison observations, or too few for a standard error, and "
+        f"are left out of the estimates and every aggregate: "
+        f"(g, t) = {shown}{more}.",
         UserWarning,
         stacklevel=3,
     )
@@ -2191,7 +2204,7 @@ def _estimate_single_att(
         )
         relevant = relevant & np.isfinite(x_cell).all(axis=1)
     n_rel = relevant.sum()
-    if n_rel < 5:
+    if n_rel < (_MIN_CELL_UNITS_X if x_cols else _MIN_CELL_UNITS):
         return 0.0, np.inf, np.zeros(n_total)
 
     dy_sub = dy[relevant]

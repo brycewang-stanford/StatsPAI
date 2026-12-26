@@ -126,7 +126,7 @@ def test_drop_unidentified_cells_edge_cases():
     detail, infs, dropped = C._drop_unidentified_cells(empty, [])
     assert detail is empty and infs == [] and dropped == []
     all_bad = pd.DataFrame({"group": [4, 4], "time": [5, 6], "se": [np.inf, np.inf]})
-    with pytest.raises(DataInsufficient, match="No ATT\\(g, t\\) cell has both"):
+    with pytest.raises(DataInsufficient, match="No ATT\\(g, t\\) cell has enough"):
         C._drop_unidentified_cells(all_bad, [np.zeros(3), np.zeros(3)])
 
 

@@ -2,6 +2,28 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Correctness fixes
+
+- `sp.heckman(method="twostep")` kept selected rows without the outcome or an
+  outcome regressor in the selection probit. Stata `heckman, twostep` and R
+  `sampleSelection` drop them from both equations, as `method="ml"` already did.
+  With 2% to 3% of the regressors missing, coefficients moved in the third digit
+  and the coefficient of the Mills ratio by 1%. Estimates and standard errors now
+  agree with both programs to 1e-7 or better, and the reported counts are those of
+  the rows used. Data without such rows give the same numbers as before.
+- `sp.callaway_santanna` left out every ATT(g, t) with fewer than five treated
+  and comparison units, and said that it had none. R `did` estimates cells of three
+  and four units; without covariates they are now estimated, and agree with R `did`
+  2.5.1 to 1e-9. Cells of two units still have no standard error and are left out.
+  With covariates the limit stays at five units. The warning and the error now say
+  that the cell is too small. An aggregate changes only if it had such a cell.
+- `sp.nbreg(dispersion="constant")` took its standard errors from a numerical
+  Hessian with a fixed step, too coarse for a regressor with values in the
+  hundreds: they were off by up to 5e-5 (relative) and depended on the units. The
+  Hessian is now analytic. Coefficients do not change.
+
 ## [1.65.0] — 2026-12-26
 
 Column names can be written in any script, Chinese included, in every formula.

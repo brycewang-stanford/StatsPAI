@@ -5,6 +5,14 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.65.0 → next: ⚠️ missing values in the two-step Heckman, small (g, t) cells, NB1 standard errors (2026-12-27)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.heckman(method="twostep")` with selected rows that lack `y` or an `x` | every estimate; those rows leave the selection probit too, as in Stata and R, and `n_obs` / `n_total` / `n_selected` count the rows used | none: the two equations used different samples |
+| `sp.callaway_santanna` without covariates on a panel with (g, t) cells of three or four units | those cells are estimated and enter the aggregates | none; drop the cohort to leave it out |
+| `sp.nbreg(dispersion="constant")` | standard errors, by up to 5e-5 (relative) for regressors in large units | none |
+
 ## 1.64.0 → 1.65.0: ⚠️ `sp.synth` with predictors (2026-12-26)
 
 | Call | What changes | For the old numbers |

@@ -210,3 +210,9 @@
 - **吸收固定效应后的 CR2 / CR3（⚠️，2026-12-25，`inference/_absorbed_hat.py`）**：调整矩阵用的是整个回归的 `I − H_gg`，要包括被吸收的固定效应的杠杆。只有固定效应全部嵌套在聚类里时，组内变换后的 X 才够用。所有走 `cr_vcov_matrix` 的入口都要传 `absorbed=`，结果等于放虚拟变量的回归（Stata `vce(hc2 clustvar)`、R `clubSandwich`），CR3 等于逐个删聚类重估。零特征值按广义逆丢掉，不要改回设下限，那会把舍入误差放大 1e12 倍。
 - **`sp.interflex` 的线性检验（⚠️，2026-12-25）**：`wald_full_moderate=False` 是 R `full.moderate` 和 Stata 的默认。`True` 时协变量的调节项**两个模型都要有**，检验的自由度不变，仍是 `4 × (nbins − 1)`。以前只加在一个模型里，Track A 模块 87 的 R 脚本手工重建统计量时犯了同样的错，而核对只到三位小数。教训：参考值要取参考程序自己算出的数，必须重建时，核对所用的数据不能让两边都舍入成 0。
 - **经 pyfixest 拟合的 `fepois` / `feglm`（2026-12-25，`fixest/wrapper.py::_fit_glm_to_the_end`）**：它在方差计算前停得太早，标准误差 7e-5，所以把 `iwls_tol` 收紧到 1e-4 倍。
+
+## 随机数据对照（2026-12-27）
+
+- **`sp.heckman` 两步法与 ML 用同一个样本（⚠️）**：选中（`select==1`）但缺 `y` 或任一 `x` 的行同时退出选择方程和结果方程（Stata `heckman, twostep` 与 R `sampleSelection::heckit` 一致，黑箱核对）。未选中的行缺 `x` 要保留，删掉反而与 Stata 不同。样本由 `_heckman_usable_design` 返回的行掩码决定，共线检查与计数都在这个样本上做。
+- **NB1（`_negbin.py::_nb1_scores_hessian`）的得分和 Hessian 都是解析式**：原来 Hessian 用步长 1e-5 的数值差分，回归元取值几百时标准误错 5e-5，随单位变。不要改回数值差分。
+- 参考值和生成脚本：`tests/reference_parity/test_random_data_sweep_parity.py`。

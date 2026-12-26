@@ -6557,6 +6557,7 @@
         "tests/reference_parity/test_honest_did_options_R_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py",
         "tests/reference_parity/test_parts_m2_did_parity.py",
+        "tests/reference_parity/test_random_data_sweep_parity.py",
         "tests/reference_parity/test_rcs_aggregation_conventions.py",
         "tests/reference_parity/test_side_s1_did_parity.py",
         "tests/reference_parity/test_staggered_rollout_parity.py",
@@ -17786,6 +17787,7 @@
         "tests/reference_parity/test_option_values_post_Stata_parity.py",
         "tests/reference_parity/test_option_values_vce_words_parity.py",
         "tests/reference_parity/test_qiu_jiaping_methods_stata.py",
+        "tests/reference_parity/test_random_data_sweep_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
         "tests/reference_parity/test_w5_causes_parity.py"
       ],
@@ -26978,6 +26980,7 @@
         "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
         "tests/reference_parity/test_pc_regression_models_parity.py",
         "tests/reference_parity/test_profile_ci_parity.py",
+        "tests/reference_parity/test_random_data_sweep_parity.py",
         "tests/reference_parity/test_side_s2_postest_R_parity.py",
         "tests/reference_parity/test_spost_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",

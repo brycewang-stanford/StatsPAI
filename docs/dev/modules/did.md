@@ -140,3 +140,9 @@
 - **从未处理的写法（⚠️，2026-12-25）**：队列列里 0、缺失、无穷都表示从未处理，所有错时 DiD 函数必须给出同一组数。用 `did/_core.py::never_treated_coded` 统一编码，**先编码再 `dropna`**，不要把队列列放进 `dropna(subset=)`。`callaway_santanna` 的截面和非平衡面板路径以前就这样把从未处理的单位删光，效应从 0.109 变成 -0.036。缺失与 0 / 无穷混用时，缺失可能是日期不详，`missing_cohort_rows` 会给出 `AssumptionWarning` 并把行数写进 `model_info["n_rows_missing_cohort"]`。对照 `test_cs_missing_cohort_R_parity.py`（R did 2.5.1，1e-9），各函数的一致性在 `tests/test_never_treated_coding.py`。
 - **`jwdid` 的三种池化方法（⚠️，2026-12-25，`tests/reference_parity/test_option_values_did_parity.py`）**：Stata `jwdid` 只在 `reghdfe`（默认）和 `ppmlhdfe` 下吸收 `ivar()`，`method(regress | logit | poisson)` 用队列和时期虚拟变量，`ivar()` 只决定聚类。这对应 `sp.etwfe(fe="jwdid")`，不要改回 `fe="unit"`。`hettype()` 不是 `timecohort` 时，jwdid 2.2 在这三种方法下只留下第一个队列和第一个时期虚拟变量，这是它的错误，我们保留全部（测试同时复现它的数和正确的数）。
 - **`did_imputation(parity=)`（2026-12-25）**：一个聚类含多个单位时，R `didimputation` 和 Stata `did_imputation` 对方差里的块均值加权不同（差 0.1% 到 0.3%）。默认跟 R，`parity="stata"` 跟 Stata。单位就是聚类时两者相同。
+
+## 随机数据对照（2026-12-27）
+
+- **`sp.callaway_santanna` 的最小单元（⚠️）**：平衡面板路径上，处理组加对照组不足 5 个单位的 (g, t) 单元原来一律丢掉，告警还说「没有处理或对照观测」。R `did` 2.5.1 对 3、4 个单位的单元照常估计。现在不带协变量时门槛是 3（`_MIN_CELL_UNITS`），与 R 到 1e-9。两个单位时两组都完全拟合，R 给点估计、标准误为 NA，我们整格不报，汇总也不含它。
+- **带协变量时门槛仍是 5（`_MIN_CELL_UNITS_X`）**：更小的单元里倾向得分基本都会分离，R 大多报 NA。5 个单位以上、倾向得分分离的单元，我们照给数字并告警（见上面 2026-11-13 的条目），R `did` 报 NA，这一处差异仍在。
+- 重复截面路径的门槛仍是 5 个观测：4 个观测时四格各一个，方差为零。

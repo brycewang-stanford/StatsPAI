@@ -99,11 +99,8 @@ def test_nb2_complex_step_matches_the_real_likelihood(a):
     # these likelihoods by complex step; numpy's complex log1p loses the
     # relative accuracy of a small argument, which put 2e-4 into the value
     # (and the ln alpha score) at alpha 1e-12
-    from statspai.regression._negbin import (
-        _complex_step_scores,
-        _nb2_scores_hessian,
-        nb2_obs_loglik,
-    )
+    from statspai.regression._negbin import _nb2_scores_hessian, nb2_obs_loglik
+    from statspai.regression._optim_helpers import complex_step_scores
 
     rng = np.random.default_rng(3)
     n = 400
@@ -116,7 +113,7 @@ def test_nb2_complex_step_matches_the_real_likelihood(a):
     cplx = np.real(nb2_obs_loglik(theta.astype(complex), y, X, off))
     assert np.max(np.abs(cplx - real)) <= 1e-13 * np.max(np.abs(real))
 
-    cs = _complex_step_scores(nb2_obs_loglik, theta, y, X, off)
+    cs = complex_step_scores(lambda t: nb2_obs_loglik(t, y, X, off), theta)
     analytic, _ = _nb2_scores_hessian(theta, y, X, off, np.ones(n))
     # beta scores: analytic (y - mu) x / (1 + alpha mu) at any alpha
     assert np.allclose(cs[:, :2], analytic[:, :2], rtol=1e-12, atol=1e-13)

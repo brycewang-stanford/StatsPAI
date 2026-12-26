@@ -99,7 +99,9 @@ def heckman(
         regressors, weights, cluster). ``'drop'`` deletes them listwise and
         reports the count; ``'raise'`` refuses the data with a
         ``DataInsufficient`` that names each column and its count. A
-        missing outcome marks an unselected row and is not counted.
+        missing outcome marks an unselected row and is not counted. A
+        selected row without its outcome or an outcome regressor leaves
+        both equations, as in Stata and R ``sampleSelection``.
         A dict sets the rule per role, e.g. ``{'response': 'raise',
         'predictors': 'drop'}``: ``'response'`` is the outcome,
         ``'predictors'`` every other column the call uses (weights and
@@ -229,7 +231,13 @@ def heckman(
             "observed), 0 = not selected; missing codes are dropped.",
             diagnostics={"select": select, "values": np.unique(d_seen).tolist()[:6]},
         )
-    x, z, omitted = _heckman_usable_design(df, y, list(x), select, list(z))
+    x, z, omitted, usable = _heckman_usable_design(df, y, list(x), select, list(z))
+    # Both equations use one sample. The probit used to keep a selected row
+    # whose outcome or outcome regressor is missing, which moved the Mills
+    # ratio and with it every two-step coefficient.
+    df = df.loc[usable].copy()
+    D = D[usable]
+    n_total = len(df)
 
     # --- Step 1: Probit selection equation ---
     Z = np.column_stack([np.ones(n_total)] + [df[v].values.astype(float) for v in z])
@@ -462,13 +470,16 @@ def heckman(
 
 def _heckman_usable_design(
     df: pd.DataFrame, y: str, x: List[str], select: str, z: List[str]
-) -> Tuple[List[str], List[str], List[dict]]:
-    """Announce the rows each equation drops and omit collinear regressors.
+) -> Tuple[List[str], List[str], List[dict], np.ndarray]:
+    """Announce the rows dropped, omit collinear regressors, return the sample.
 
-    The selection probit uses the rows where ``select`` and every ``z`` are
-    observed; the outcome regression uses the selected rows where ``y`` and
-    every ``x`` are observed. A missing outcome on an unselected row is the
-    design, not a dropped row. Rows dropped for any other missing value were
+    A row is used when ``select`` and every ``z`` are observed and, if it is
+    selected, ``y`` and every ``x`` are observed too. A selected row that
+    lacks one of these leaves the selection probit as well as the outcome
+    regression, as in Stata ``heckman`` and R ``sampleSelection``. A missing
+    ``y`` or ``x`` on an unselected row is the design, not a dropped row.
+    The last element returned is the boolean row mask of that sample. Rows
+    dropped for any other missing value were
     left out without a word, and a constant or perfectly collinear regressor
     gave the minimum-norm least-squares split of one coefficient over the
     dependent columns (two equal "estimates" for a constant and the
@@ -508,8 +519,9 @@ def _heckman_usable_design(
             ),
             stacklevel=4,
         )
+    usable = (usable_s & (~selected | usable_o)).to_numpy()
     z_kept, z_omitted = drop_collinear_names(
-        df.loc[usable_s], z, "heckman (selection equation)", stacklevel=4
+        df.loc[usable], z, "heckman (selection equation)", stacklevel=4
     )
     x_kept, x_omitted = drop_collinear_names(
         df.loc[usable_o], x, "heckman (outcome equation)", stacklevel=4
@@ -525,7 +537,7 @@ def _heckman_usable_design(
     omitted = [dict(o, equation="selection") for o in z_omitted] + [
         dict(o, equation="outcome") for o in x_omitted
     ]
-    return x_kept, z_kept, omitted
+    return x_kept, z_kept, omitted, usable
 
 
 def _heckman_ml_result(
