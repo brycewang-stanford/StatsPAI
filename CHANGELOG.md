@@ -70,6 +70,11 @@ use predictors. Review `MIGRATION.md` if you use one of them.
   1e-10 standard errors of the maximum. It could stop 3e-8 short, or further on
   Windows, which moved the standard errors of a truncated-normal panel frontier
   by up to 1.3e-6.
+- `sp.menbreg` (and `sp.meglm(family="nbinomial")`) on data without
+  overdispersion could report fixed-effect standard errors 0.4% too small,
+  depending on the row order, when the dispersion went to zero. They are now
+  those of `sp.mepoisson`, the same model there, and the dispersion at zero has
+  no standard error (NaN).
 - `predict()` after `sp.hurdle` was infinite for rows whose count part has a mean
   below about 1e-16; the mean above zero there is one.
 - `sp.zinb(vce="hc1")` under separation counted the dispersion parameter also

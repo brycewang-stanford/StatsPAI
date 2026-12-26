@@ -51,6 +51,27 @@ def test_menbreg_without_overdispersion_is_mepoisson_in_any_row_order():
         assert got.log_likelihood == pytest.approx(want.log_likelihood, abs=1e-4)
 
 
+@pytest.mark.parametrize("vce", ["oim", "robust"])
+def test_menbreg_standard_errors_without_overdispersion(vce):
+    """Poisson standard errors, whether the search ends at 1e-8 or 1e-99.
+
+    Where it ended far out the Hessian was singular, and the fixed effects got
+    the smaller conditional standard errors (0.4% off, one row order in 24).
+    """
+    rng = np.random.default_rng(0)
+    g = np.repeat(np.arange(20), 12)
+    x = rng.normal(size=240)
+    y = rng.poisson(np.exp(0.2 + 0.5 * x + rng.normal(0, 0.7, 20)[g]))
+    df = pd.DataFrame({"y": y.astype(float), "x": x, "g": g})
+    kw = dict(y="y", x_fixed=["x"], group="g", vce=vce)
+    want = sp.mepoisson(df, **kw).std_errors
+    orders = np.random.default_rng(2)
+    for _ in range(10):
+        got = sp.menbreg(df.iloc[orders.permutation(240)], **kw)
+        np.testing.assert_allclose(got.std_errors, want, rtol=1e-6)
+        assert np.isnan(got.variance_components_se["dispersion(alpha)"])
+
+
 def test_the_xtpoisson_score_is_the_derivative_near_the_limit():
     rng = np.random.default_rng(1)
     g = np.repeat(np.arange(20), 5)

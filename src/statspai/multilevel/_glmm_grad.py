@@ -345,3 +345,42 @@ def oim_cov_from_gradient(
         return None
     Linv = np.linalg.solve(L, np.eye(k))
     return np.asarray(Linv.T @ Linv)
+
+
+#: Overdispersion below which a negative binomial is taken for a Poisson when
+#: standard errors are computed. The likelihood differs by order alpha.
+ZERO_OVERDISPERSION = 1e-6
+
+
+def oim_cov_dispersion_held(
+    nll: Callable[[np.ndarray], float],
+    fun_grad: Optional[Callable[[np.ndarray], Tuple[float, np.ndarray]]],
+    theta: np.ndarray,
+    steps: Optional[np.ndarray],
+) -> Optional[np.ndarray]:
+    """Inverse observed information with the last parameter held.
+
+    For a dispersion at its boundary: the likelihood is flat in its logarithm,
+    the other parameters keep the information they have in the model without
+    it, and its row and column are zero.
+    """
+    from .glmm import _numerical_oim_cov
+
+    theta = np.asarray(theta, dtype=float)
+    tail = theta[-1:]
+    if fun_grad is not None and steps is not None:
+        exact = fun_grad
+
+        def grad(th: np.ndarray) -> np.ndarray:
+            return np.asarray(exact(np.concatenate([th, tail]))[1][:-1])
+
+        free = oim_cov_from_gradient(grad, theta[:-1], steps[:-1])
+    else:
+        free = _numerical_oim_cov(
+            lambda th: nll(np.concatenate([th, tail])), theta[:-1]
+        )
+    if free is None:
+        return None
+    out = np.zeros((theta.size, theta.size))
+    out[:-1, :-1] = free
+    return out

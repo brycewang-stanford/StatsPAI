@@ -87,6 +87,7 @@ from ._core import (
     _unpack_G,
 )
 from ._formula import formula_interface, records_options, require_column_call
+from ._glmm_grad import ZERO_OVERDISPERSION, oim_cov_dispersion_held
 from ._glmm_robust import check_vce, refuse_crossed_robust
 from ._term_synonyms import with_synonyms
 
@@ -2481,8 +2482,19 @@ def meglm(
     # the uncertainty in the variance components that the conditional
     # Schur-complement formula below leaves out (which understated the
     # fixed-effect SEs by up to ~2% on the parity fixtures).
+    # A negative binomial whose overdispersion went to zero is a Poisson: the
+    # likelihood is flat in ln(alpha), and whether the Hessian passed as
+    # positive definite was a matter of rounding (alpha = 1e-8 or 1e-99).
+    def _held_dispersion() -> Optional[np.ndarray]:
+        steps = _gg.parameter_steps(X_all, n_rest, 1e-3) if fun_grad else None
+        return oim_cov_dispersion_held(_objective, fun_grad, theta_hat, steps)
+
+    alpha_hat = float(np.exp(theta_hat[-1])) if fam_key == "nbinomial" else np.inf
+    zero_disp = alpha_hat < ZERO_OVERDISPERSION
     if mv_fit is not None:
         cov_full = mv_fit.cov
+    elif zero_disp:
+        cov_full = _held_dispersion()
     elif fun_grad is not None:
         cov_full = _gg.oim_cov_from_gradient(
             lambda th: fun_grad(th)[1],
@@ -2491,6 +2503,10 @@ def meglm(
         )
     else:
         cov_full = _numerical_oim_cov(_objective, theta_hat)
+    if cov_full is None and mv_fit is None and not zero_disp and alpha_hat < 1e-3:
+        # Differences of the likelihood are too coarse to see that it is flat.
+        cov_full = _held_dispersion()
+        zero_disp = cov_full is not None
     if u_arr is not None:
         u_cache = [np.array([v]) for v in u_arr]
 
@@ -2639,6 +2655,8 @@ def meglm(
         )
         if vc_se_arr is not None:
             vc_se = dict(zip(vc, (float(v) for v in vc_se_arr)))
+            if zero_disp:
+                vc_se["dispersion(alpha)"] = float("nan")
 
     method = "laplace" if nAGQ == 1 else f"AGHQ(nAGQ={nAGQ})"
     if mean_variance:
