@@ -316,7 +316,15 @@ TREES_ON_Y = {
 SOLVER_STOP = {"conformal_debiased_ml": 1e-6}
 
 
-@pytest.mark.parametrize("name", sorted(EFFECTS))
+# Several sets of controls attain the maximum size, and the integer program
+# returns one of them. The last-digit rounding of a factor of 100 can lead the
+# solver to another one: on Windows with SciPy 1.18.1 the effect went from
+# 0.741 to 0.761, and on macOS a new row order does the same. The set is not
+# a function of the data, so the test below checks what is.
+TIED_OPTIMA = {"cardinality_match"}
+
+
+@pytest.mark.parametrize("name", sorted(set(EFFECTS) - TIED_OPTIMA))
 def test_decimal_unit_changes(name):
     """Metres to centimetres: a factor of 100 rounds, a power of two does not."""
     fit = EFFECTS[name]
@@ -327,6 +335,32 @@ def test_decimal_unit_changes(name):
         np.testing.assert_allclose(
             _run(fit, _scaled(["y", "y2"], 100.0)), 100.0 * base, rtol=RTOL
         )
+
+
+def test_decimal_unit_changes_cardinality_match():
+    """Number of pairs, balance and the scale of the outcome survive x100."""
+
+    def fit(df):
+        return sp.cardinality_match(df, "d", "y", X, smd_tolerance=0.1)
+
+    base = fit(DF)
+    controls, treated = DF[DF["d"] == 0][X], DF[DF["d"] == 1][X]
+    sd = DF[X].std(ddof=0)
+    for df in (_scaled(X, 100.0), DF.sample(frac=1.0, random_state=1)):
+        res = fit(df)
+        assert res.n_matched_pairs == base.n_matched_pairs
+        kept = DF.loc[df.index[np.asarray(res.control_matched)], X]
+        assert kept.index.isin(controls.index).all()
+        assert kept.index.is_unique
+        gap = (kept.mean() - treated.mean()).abs() / sd
+        assert (gap <= 0.1 * (1 + 1e-6)).all()
+
+    # The outcome does not enter the program: same set, effect times 100.
+    cents = fit(_scaled(["y"], 100.0))
+    assert set(cents.control_matched) == set(base.control_matched)
+    np.testing.assert_allclose(
+        [cents.ate, cents.se], [100.0 * base.ate, 100.0 * base.se], rtol=RTOL
+    )
 
 
 @pytest.mark.parametrize("name", sorted(SCORES))
