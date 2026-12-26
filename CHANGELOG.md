@@ -2,6 +2,17 @@
 
 All notable changes to StatsPAI will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Correctness fixes
+
+- `sp.panel(method="mle")` located the variance ratio by comparing values of the
+  likelihood, which leaves it about 1e-6 (relative) short of the maximum, by an
+  amount that differed between macOS and Linux. It now solves the first-order
+  condition. Estimates agree with Stata `xtreg, mle` to 1e-8 and standard errors
+  to 1e-6. Coefficients move by less than 1e-5 standard errors; one close to zero
+  could be off in its fifth digit.
+
 ## [1.64.0] — 2026-12-26
 
 The commonly used options of the main estimators are compared with Stata and R,

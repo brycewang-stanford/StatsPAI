@@ -154,10 +154,29 @@ def _concentrated_fit(
         _, s2e = at(r)
         return float(0.5 * (N * np.log(s2e) + np.log1p(T * r).sum()))
 
+    def neg_score(log_r: float) -> float:
+        # d neg_profile / d log r; beta and s2e are at their optimum given r,
+        # so only the direct dependence on r counts
+        r = float(np.exp(log_r))
+        beta, _ = at(r)
+        S, SS = _panel_sums(y - X @ beta, codes, n)
+        w = 1.0 + T * r
+        s2e = float(SS.sum() - (r / w) @ S**2) / N
+        return float(0.5 * r * ((T / w).sum() - (S**2 / w**2).sum() / s2e))
+
     best = optimize.minimize_scalar(
         neg_profile, bounds=(-30.0, 30.0), method="bounded", options={"xatol": 1e-13}
     )
-    r = float(np.exp(best.x))
+    # Comparing values of the likelihood locates its maximum to about the
+    # square root of the rounding error only, and where the search stops
+    # differs across platforms. The root of the score has full precision.
+    log_r = float(best.x)
+    for width in (1e-5, 1e-4, 1e-3, 1e-2):
+        low, high = log_r - width, log_r + width
+        if neg_score(low) < 0.0 < neg_score(high):
+            log_r = float(optimize.brentq(neg_score, low, high, xtol=1e-15))
+            break
+    r = float(np.exp(log_r))
     _, s2e_pooled = at(0.0)
     if 0.5 * N * np.log(s2e_pooled) <= best.fun:
         r = 0.0  # the likelihood is highest on the boundary sigma_u = 0

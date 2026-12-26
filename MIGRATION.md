@@ -5,6 +5,12 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.64.0 → next release: ⚠️ `sp.panel(method="mle")` (2026-12-26)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.panel(method="mle")` | estimates move by less than 1e-5 standard errors, to the exact maximum; they no longer differ across platforms | none |
+
 ## 1.63.0 → 1.64.0: ⚠️ complete separation in binary models (2026-12-26)
 
 | Call | What changes | For the old behaviour |
