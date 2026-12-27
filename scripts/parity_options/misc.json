@@ -1,0 +1,979 @@
+{
+  "notears_mlp": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data"
+    },
+    "hidden": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; objective and gradient equal the authors' Python package at 4 hidden units, and the objective written out from the paper at 3 and 7",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_notears_mlp_objective_at_other_penalties"
+    },
+    "lambda1": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; compared with the authors' Python package at 0.02 and with the objective of the paper at 0, 0.02 and 0.05",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_notears_mlp_objective_at_other_penalties"
+    },
+    "lambda2": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; compared with the authors' Python package at 0.01 and with the objective of the paper at 0.02 and 0.05",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_notears_mlp_objective_at_other_penalties"
+    },
+    "w_threshold": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; cuts the unthresholded weights",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_threshold_of_the_continuous_learners"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_dag_learners_parity.py::test_notears_mlp_from_the_same_start)"
+    },
+    "h_tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    },
+    "rho_max": {
+      "status": "not_numeric",
+      "reason": "largest penalty of the augmented Lagrangian: stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "golem": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data"
+    },
+    "lambda1": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; first-order conditions of the published objective at 0.02, 0.2 and 0.5; the default is compared with gcastle (Python)",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_golem_solves_its_first_order_conditions"
+    },
+    "lambda2": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; first-order conditions of the published objective at 1, 5 and 20; the default is compared with gcastle (Python)",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_golem_solves_its_first_order_conditions"
+    },
+    "w_threshold": {
+      "status": "known_truth",
+      "reason": "CRAN, GitHub and ssc have no R or Stata implementation; cuts the unthresholded weights",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_threshold_of_the_continuous_learners"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "notears": {
+    "h_tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_notears_reference_parity.py::test_both_stop_short_of_the_same_exact_solution)"
+    },
+    "rho_max": {
+      "status": "not_numeric",
+      "reason": "largest penalty of the augmented Lagrangian: stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "bootstrap_edges": {
+    "method=ges": {
+      "status": "compared",
+      "reference": "R pcalg 2.7-12 ges() on the 40 resamples, counted by bnlearn 5.2.1 custom.strength()",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_bootstrap_of_ges_equals_pcalg_ges_on_the_same_resamples"
+    },
+    "method=lingam": {
+      "status": "equals",
+      "reason": "calls sp.lingam on each resample; the count is compared with bnlearn custom.strength()",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_bootstrap_by_name_equals_the_function"
+    },
+    "method=notears": {
+      "status": "equals",
+      "reason": "calls sp.notears on each resample; the count is compared with bnlearn custom.strength()",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_bootstrap_by_name_equals_the_function"
+    },
+    "threshold": {
+      "status": "compared",
+      "reference": "R bnlearn 5.2.1 averaged.network(threshold=)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_threshold_selects_the_edges_of_averaged_network"
+    }
+  },
+  "pc_algorithm": {
+    "ci_test=cressie-read": {
+      "status": "compared",
+      "reference": "R pcalg 2.7-12 pc() with the Cressie-Read test composed from chisq.test()",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_cressie_read_graphs"
+    },
+    "forbidden": {
+      "status": "reference_numerics",
+      "reference": "R pcalg 2.7-12 pc(fixedGaps=)",
+      "reason": "the skeletons are equal in ten data sets. pcalg has no separating set for a fixed gap and draws a collider at every common neighbour, also in a chain a -> c -> b where its own test accepts a _||_ b | c",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_fixed_gaps_of_pcalg_draws_a_collider_the_data_reject"
+    },
+    "required": {
+      "status": "compared",
+      "reference": "R pcalg 2.7-12 pc(fixedEdges=) and addBgKnowledge()",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_required_edge_gives_the_graph_of_add_bg_knowledge"
+    },
+    "ci_options": {
+      "status": "equals",
+      "reason": "passed to sp.kci_test, whose width and null law are compared",
+      "evidence": "tests/reference_parity/test_kernel_ci_parity.py::test_public_kci_test_and_median_width"
+    }
+  },
+  "fci": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data"
+    },
+    "ci_test=cressie-read": {
+      "status": "compared",
+      "reference": "R pcalg 2.7-12 fci() with the Cressie-Read test composed from chisq.test()",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_cressie_read_graphs"
+    },
+    "ci_options": {
+      "status": "equals",
+      "reason": "passed to sp.kci_test, whose width and null law are compared",
+      "evidence": "tests/reference_parity/test_kernel_ci_parity.py::test_public_kci_test_and_median_width"
+    }
+  },
+  "pcmci": {
+    "pc_alpha": {
+      "status": "known_truth",
+      "reason": "no R or Stata program; tigramite, the Python package of the authors, gives the same p-values (tests/reference_parity/test_pcmci_tigramite_parity.py) at each of the levels of its 24 series",
+      "evidence": "tests/reference_parity/test_pcmci_tigramite_parity.py::test_mci_p_values_and_partial_correlations_are_tigramites"
+    },
+    "mci_alpha": {
+      "status": "known_truth",
+      "reason": "no R or Stata program; tigramite, the Python package of the authors, gives the same p-values (tests/reference_parity/test_pcmci_tigramite_parity.py); the level only cuts them",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_pcmci_levels_and_cap_on_the_conditions"
+    },
+    "ci_test": {
+      "status": "known_truth",
+      "reason": "no R or Stata program; tigramite, the Python package of the authors, gives the same p-values (tests/reference_parity/test_pcmci_tigramite_parity.py) when its t test is passed",
+      "evidence": "tests/reference_parity/test_pcmci_tigramite_parity.py::test_mci_p_values_and_partial_correlations_are_tigramites"
+    },
+    "max_conds_dim": {
+      "status": "known_truth",
+      "reason": "no R or Stata program; tigramite, the Python package of the authors, gives the same p-values (tests/reference_parity/test_pcmci_tigramite_parity.py); with a cap of 0 the parents are the lags with a significant marginal correlation",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_pcmci_levels_and_cap_on_the_conditions"
+    }
+  },
+  "resit": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data"
+    },
+    "regressor=linear": {
+      "status": "compared",
+      "reference": "R lm() and splines::bs() (composed: residuals from R, p-value of sp.hsic_test, itself compared with dHSIC)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_anm_and_resit_test_the_residuals_of_lm"
+    },
+    "regressor=spline": {
+      "status": "compared",
+      "reference": "R lm() and splines::bs() (composed: residuals from R, p-value of sp.hsic_test, itself compared with dHSIC)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_anm_and_resit_test_the_residuals_of_lm"
+    },
+    "test=kci": {
+      "status": "equals",
+      "reason": "p-value of sp.kci_test on the residuals of R lm()",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_anm_and_resit_test_the_residuals_of_lm"
+    }
+  },
+  "anm": {
+    "regressor=linear": {
+      "status": "compared",
+      "reference": "R lm() and splines::bs() (composed: residuals from R, p-value of sp.hsic_test, itself compared with dHSIC)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_anm_and_resit_test_the_residuals_of_lm"
+    },
+    "regressor=spline": {
+      "status": "compared",
+      "reference": "R lm() and splines::bs() (composed: residuals from R, p-value of sp.hsic_test, itself compared with dHSIC)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_anm_and_resit_test_the_residuals_of_lm"
+    },
+    "split=True": {
+      "status": "known_truth",
+      "reason": "no R or Stata program for the additive-noise model with a split sample; equals the test of the held-out residuals of a line fitted on the other half",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_anm_split_fits_on_one_half_and_tests_on_the_other"
+    }
+  },
+  "hill_climb": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data"
+    },
+    "perturb": {
+      "status": "stochastic",
+      "reason": "size of the random restarts; the search ends at bnlearn's score with and without them",
+      "evidence": "tests/reference_parity/test_hill_climb_bnlearn_parity.py::test_search_reaches_bnlearns_score_and_skeleton"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "hsic_test": {
+    "method=permutation": {
+      "status": "stochastic",
+      "reason": "random permutations; agrees with the p-value over all permutations of seven rows",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_permutation_p_value_against_all_permutations"
+    },
+    "method=spectral": {
+      "status": "stochastic",
+      "reason": "simulated weighted chi-square law; statistic equal to 1e-8, p-value within five Monte Carlo errors of Imhof's integral in R CompQuadForm",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_spectral_p_values_are_the_tail_of_the_weighted_chi_square"
+    },
+    "n_perm": {
+      "status": "stochastic",
+      "reason": "number of random draws",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_spectral_p_values_are_the_tail_of_the_weighted_chi_square"
+    }
+  },
+  "kci_test": {
+    "method=spectral": {
+      "status": "stochastic",
+      "reason": "simulated weighted chi-square law; statistic equal to 1e-8, p-value within five Monte Carlo errors of Imhof's integral in R CompQuadForm",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_spectral_p_values_are_the_tail_of_the_weighted_chi_square"
+    },
+    "n_null": {
+      "status": "stochastic",
+      "reason": "number of random draws",
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_spectral_p_values_are_the_tail_of_the_weighted_chi_square"
+    }
+  },
+  "icp": {
+    "max_subset_size": {
+      "status": "compared",
+      "reference": "R InvariantCausalPrediction 0.8 ICP(selection=\"all\"), its accepted sets up to that size",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_max_subset_size_keeps_the_small_sets_of_icp"
+    },
+    "test=ks": {
+      "status": "compared",
+      "reference": "R mgcv residuals with ks.test(exact = TRUE), accepted sets of nonlinearICP 0.1.2.1",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_nonlinear_icp_r_parity.py::test_ks_pvalues_equal_r_for_both_regressions"
+    },
+    "gam_k": {
+      "status": "compared",
+      "reference": "R mgcv gam(y ~ s(x, k = 6)) and ks.test(exact = TRUE)",
+      "worst": 2.1e-10,
+      "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_gam_k_is_the_basis_size_of_mgcv"
+    }
+  },
+  "ges": {
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_ges_pcalg_parity.py)"
+    }
+  },
+  "ida": {
+    "names": {
+      "status": "not_numeric",
+      "reason": "labels of the nodes when the graph is an array"
+    }
+  },
+  "mmpc": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data"
+    }
+  },
+  "blp": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    },
+    "tol_inner": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_structural_R_parity.py::test_every_search_ends_at_blpestimator)"
+    },
+    "firm_id": {
+      "status": "equals",
+      "reason": "builds the instruments of sp.blp_instruments(firm_id=), compared with R hdm; estimates equal the fit with those columns passed",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_firm_id_builds_the_instruments_compared_with_hdm"
+    },
+    "sigma0": {
+      "status": "compared",
+      "reference": "R BLPestimatoR 0.3.4 with the same integration nodes; starts 0.05 and 3",
+      "worst": 1.9e-08,
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_every_search_ends_at_blpestimator"
+    },
+    "optimizer=nelder-mead": {
+      "status": "compared",
+      "reference": "R BLPestimatoR 0.3.4 with the same integration nodes",
+      "worst": 1.9e-08,
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_every_search_ends_at_blpestimator"
+    },
+    "n_starts": {
+      "status": "compared",
+      "reference": "R BLPestimatoR 0.3.4 with the same integration nodes; one and seven starts",
+      "worst": 1.9e-08,
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_every_search_ends_at_blpestimator"
+    }
+  },
+  "blp_instruments": {
+    "count=False": {
+      "status": "equals",
+      "reason": "the columns of count=True, compared with R hdm, without the three counts",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_count_false_leaves_out_the_counts_only"
+    }
+  },
+  "ackerberg_caves_frazer": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "boot_reps": {
+      "status": "stochastic",
+      "reason": "firm bootstrap; a second implementation of the resampling gives the same spread",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_firm_bootstrap_reproduces_the_spread_of_resampled_fits"
+    },
+    "functional_form=translog": {
+      "status": "compared",
+      "reference": "the translog moments of ACF written out in R (composed); one of the three roots reported",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_option_values_rest_parity.py::test_translog_acf_solves_the_written_out_moments"
+    }
+  },
+  "prod_fn": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "boot_reps": {
+      "status": "stochastic",
+      "reason": "firm bootstrap; a second implementation of the resampling gives the same spread",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_firm_bootstrap_reproduces_the_spread_of_resampled_fits"
+    },
+    "proxy=op": {
+      "status": "not_numeric",
+      "reason": "a method named in the description of the default, not a value of proxy="
+    }
+  },
+  "levpet": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "boot_reps": {
+      "status": "stochastic",
+      "reason": "firm bootstrap; a second implementation of the resampling gives the same spread",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_firm_bootstrap_reproduces_the_spread_of_resampled_fits"
+    }
+  },
+  "olley_pakes": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "boot_reps": {
+      "status": "stochastic",
+      "reason": "firm bootstrap; a second implementation of the resampling gives the same spread",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_firm_bootstrap_reproduces_the_spread_of_resampled_fits"
+    }
+  },
+  "opreg": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "boot_reps": {
+      "status": "stochastic",
+      "reason": "firm bootstrap; a second implementation of the resampling gives the same spread",
+      "evidence": "tests/reference_parity/test_opt27_structural_R_parity.py::test_firm_bootstrap_reproduces_the_spread_of_resampled_fits"
+    }
+  },
+  "acf": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    }
+  },
+  "levinsohn_petrin": {
+    "panel_id": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; text names and shuffled rows give the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    },
+    "time": {
+      "status": "not_numeric",
+      "reason": "names columns of the data; a shifted calendar gives the same estimate (tests/reference_parity/test_opt27_structural_R_parity.py::test_panel_labels_carry_no_information)"
+    }
+  },
+  "choo_siow": {
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_choo_siow_trame_parity.py)"
+    },
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "declare_design": {
+    "sampling": {
+      "status": "compared",
+      "reference": "R estimatr 2.0.0 lm_robust and means computed in R on the same rows (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_term_reads_the_coefficient_of_lm_robust"
+    },
+    "inquiry_stage=sample": {
+      "status": "compared",
+      "reference": "means of the potential outcomes at that stage computed in R (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_inquiry_stage"
+    },
+    "inquiry_stage=assigned": {
+      "status": "compared",
+      "reference": "means of the potential outcomes at that stage computed in R (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_inquiry_stage"
+    },
+    "inquiry_stage=measured": {
+      "status": "compared",
+      "reference": "means of the potential outcomes at that stage computed in R (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_inquiry_stage"
+    },
+    "targets": {
+      "status": "equals",
+      "reason": "keeps the named pairs of the full table; an unknown name is refused",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_targets_pairs_estimators_with_inquiries"
+    },
+    "term": {
+      "status": "compared",
+      "reference": "R estimatr 2.0.0 lm_robust and means computed in R on the same rows (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_term_reads_the_coefficient_of_lm_robust"
+    }
+  },
+  "diagnose_design": {
+    "diagnosands": {
+      "status": "compared",
+      "reference": "the same three summaries computed in R on the same simulations (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_diagnosands_and_failed_simulations"
+    },
+    "on_error=skip": {
+      "status": "equals",
+      "reason": "the diagnosis of the simulations that worked, with a warning and the number lost",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_diagnosands_and_failed_simulations"
+    }
+  },
+  "cuped": {
+    "method=cupac": {
+      "status": "compared",
+      "reference": "R lm folds and estimatr 2.0.0 difference_in_means with the fold numbers of the data (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_cupac_with_a_linear_learner"
+    },
+    "n_folds": {
+      "status": "compared",
+      "reference": "R lm folds and estimatr 2.0.0 difference_in_means with the fold numbers of the data (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_cupac_with_a_linear_learner"
+    },
+    "learner=cupac": {
+      "status": "not_numeric",
+      "reason": "a word of the description: the learner of method=\"cupac\""
+    }
+  },
+  "attrition_bounds": {
+    "attempted=double_sampling": {
+      "status": "not_numeric",
+      "reason": "a word of the description; the sampling scheme is given by the columns passed (compared in tests/reference_parity/test_attrition_bounds_parity.py)"
+    },
+    "followup=double_sampling": {
+      "status": "not_numeric",
+      "reason": "a word of the description; the sampling scheme is given by the columns passed (compared in tests/reference_parity/test_attrition_bounds_parity.py)"
+    }
+  },
+  "adaptive_inference": {
+    "prob=aw": {
+      "status": "not_numeric",
+      "reason": "a word of the description, not a value of prob="
+    },
+    "prob=ipw": {
+      "status": "not_numeric",
+      "reason": "a word of the description, not a value of prob="
+    },
+    "prob=mean": {
+      "status": "not_numeric",
+      "reason": "a word of the description, not a value of prob="
+    },
+    "time": {
+      "status": "equals",
+      "reason": "sorts the periods: shuffled rows with time= give the numbers of the ordered data",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_time_sorts_the_periods_before_the_running_means"
+    }
+  },
+  "bandit_allocate": {
+    "algorithm=uniform": {
+      "status": "known_truth",
+      "reason": "equal shares by definition",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_uniform_allocation"
+    },
+    "min_pulls": {
+      "status": "known_truth",
+      "reason": "arms short of the minimum share the draws equally",
+      "evidence": "tests/reference_parity/test_parts_m1_design_parity.py::test_bandit_min_pulls_serves_the_short_arms_first"
+    }
+  },
+  "power": {
+    "n=cluster_rct": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    },
+    "n=cluster_size_exact": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    },
+    "n=n_clusters_per_arm": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    },
+    "n=n_exact": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    },
+    "n=n_per_arm": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    },
+    "n=rct": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    }
+  },
+  "power_onecorrelation": {
+    "n=n_exact": {
+      "status": "not_numeric",
+      "reason": "a word of the description or a key of the result, not a value of n="
+    }
+  },
+  "power_ols": {
+    "test=z": {
+      "status": "compared",
+      "reference": "R pwr 1.3.0 pwr.norm.test",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_power_ols_z_is_pwr_norm_test"
+    }
+  },
+  "power_logistic": {
+    "family=poisson": {
+      "status": "compared",
+      "reference": "R WebPower wp.poisson",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_power_logistic_parity.py::test_power_and_sample_size_match_webpower"
+    }
+  },
+  "design_augment": {
+    "bounds": {
+      "status": "compared",
+      "reference": "R MaxPro 4.1.2 MaxProAugment on the coded factors",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_design_augment_in_the_units_of_the_factors"
+    },
+    "constraint": {
+      "status": "equals",
+      "reason": "the design of the admissible candidates passed as candidates=",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_design_augment_delta_constraint_and_candidate_count"
+    },
+    "n_candidates": {
+      "status": "equals",
+      "reason": "the design of a Sobol set of that size passed as candidates=",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_design_augment_delta_constraint_and_candidate_count"
+    },
+    "delta": {
+      "status": "known_truth",
+      "reason": "each run added minimises sp.design_criteria(delta=), whose value is compared with R MaxPro",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_design_augment_delta_constraint_and_candidate_count"
+    }
+  },
+  "doe_optimal": {
+    "n_starts": {
+      "status": "known_truth",
+      "reason": "the best of all 6,435 designs, enumerated, for 1, default and 30 starts",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_exchange_reaches_the_best_of_all_designs"
+    },
+    "n_prior": {
+      "status": "known_truth",
+      "reason": "the design tends to the exact pseudo-Bayesian one (closed form) as the draws increase",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_prior_draws_approach_the_exact_pseudo_bayesian_design"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "factorial_effects": {
+    "factors": {
+      "status": "compared",
+      "reference": "R lm with contr.sum coding",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_factorial_effects_of_two_columns"
+    },
+    "order": {
+      "status": "compared",
+      "reference": "R lm with contr.sum coding, runs lost",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_factorial_effects_up_to_an_order"
+    },
+    "n_sim": {
+      "status": "stochastic",
+      "reason": "number of simulated sets behind the margins; they agree with R unrepx within Monte Carlo error"
+    }
+  },
+  "split_data": {
+    "columns": {
+      "status": "equals",
+      "reason": "the split of the data with these columns only",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_columns_of_split_data"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule of the support points; the energy reached is on par with R SPlit (tests/reference_parity/test_joseph_doe_parity.py)"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule of the support points; the energy reached is on par with R SPlit (tests/reference_parity/test_joseph_doe_parity.py)"
+    }
+  },
+  "morris_screening": {
+    "grid_jump": {
+      "status": "known_truth",
+      "reason": "the step of every elementary effect is grid_jump / (levels - 1), and mu and sigma are those of the difference quotients",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_morris_grid_jump_is_the_step_of_every_effect"
+    },
+    "pass_as=rows": {
+      "status": "equals",
+      "reason": "the same statistics as pass_as=\"array\"",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_a_function_of_one_run_gives_the_same_statistics"
+    }
+  },
+  "sobol_indices": {
+    "pass_as=rows": {
+      "status": "equals",
+      "reason": "the same indices as pass_as=\"array\"",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_a_function_of_one_run_gives_the_same_statistics"
+    }
+  },
+  "design_aberration": {
+    "factors": {
+      "status": "compared",
+      "reference": "R DoE.base 1.2.5 GWLP on the chosen columns",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_aberration_of_some_columns"
+    }
+  },
+  "factor_importance": {
+    "n_mc": {
+      "status": "stochastic",
+      "reason": "a random subset of the evaluation points; all of them give the default result",
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_factor_importance_at_a_subset_of_the_observations"
+    }
+  },
+  "factorial_design": {
+    "alias_order": {
+      "status": "compared",
+      "reference": "R FrF2 2.3.5 (alias.info up to the order)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_design_R_parity.py::test_alias_order_lists_the_sets_of_frf2"
+    }
+  },
+  "mixture_design": {
+    "constraint=space_filling": {
+      "status": "not_numeric",
+      "reason": "a word of the description: the kind the constraint belongs to"
+    }
+  },
+  "gamma_lasso": {
+    "select=1se": {
+      "status": "compared",
+      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22; cross-validation composed fold by fold, sd / sqrt(K - 1)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset"
+    },
+    "lambda_min_ratio": {
+      "status": "compared",
+      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset"
+    },
+    "offset": {
+      "status": "compared",
+      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset"
+    },
+    "n_folds": {
+      "status": "equals",
+      "reason": "draws the folds; the same folds given as foldid=, the case compared with R, give the same numbers",
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_n_folds_only_draws_the_folds"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; tight and loose settings end at the same optimum (tests/reference_parity/test_opt27_selection_R_parity.py::test_the_optimum_does_not_depend_on_the_stopping_rule)"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; tight and loose settings end at the same optimum (tests/reference_parity/test_opt27_selection_R_parity.py::test_the_optimum_does_not_depend_on_the_stopping_rule)"
+    }
+  },
+  "dmr": {
+    "offset": {
+      "status": "compared",
+      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22, one Poisson fit per category",
+      "worst": 1.1e-08,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_dmr_with_an_offset_in_place_of_the_row_total"
+    },
+    "lambda_min_ratio": {
+      "status": "compared",
+      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22, one Poisson fit per category",
+      "worst": 1.1e-08,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_dmr_with_an_offset_in_place_of_the_row_total"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; tight and loose settings end at the same optimum (tests/reference_parity/test_opt27_selection_R_parity.py::test_the_optimum_does_not_depend_on_the_stopping_rule)"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; tight and loose settings end at the same optimum (tests/reference_parity/test_opt27_selection_R_parity.py::test_the_optimum_does_not_depend_on_the_stopping_rule)"
+    }
+  },
+  "glmnet": {
+    "n_folds": {
+      "status": "equals",
+      "reason": "draws the folds; the same folds given as foldid=, the case compared with R, give the same numbers",
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_n_folds_only_draws_the_folds"
+    },
+    "lambda_min_ratio": {
+      "status": "compared",
+      "reference": "R glmnet 4.1.10 cv.glmnet with given folds",
+      "worst": 3.1e-08,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_glmnet_path_ratio"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; tight and loose settings end at the same optimum (tests/reference_parity/test_opt27_selection_R_parity.py::test_the_optimum_does_not_depend_on_the_stopping_rule)"
+    }
+  },
+  "lasso_linear": {
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared with Stata 18 (tests/reference_parity/test_option_values_selection_parity.py)"
+    }
+  },
+  "best_subset": {
+    "max_vars": {
+      "status": "compared",
+      "reference": "R leaps 3.2 regsubsets(nvmax = 2) and lm",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_best_subset_up_to_two_regressors"
+    }
+  },
+  "fit_scm": {
+    "mechanisms": {
+      "status": "compared",
+      "reference": "R nnet multinom for a label with three values",
+      "worst": 3.5e-07,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_logit_mechanisms"
+    },
+    "regressor=boosting": {
+      "status": "equals",
+      "reason": "scikit-learn HistGradientBoostingRegressor with the stated settings",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_flexible_mechanisms_are_the_scikit_learn_models"
+    },
+    "regressor=spline": {
+      "status": "equals",
+      "reason": "scikit-learn SplineTransformer and RidgeCV with the stated settings",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_flexible_mechanisms_are_the_scikit_learn_models"
+    },
+    "regressor=logit": {
+      "status": "refused",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_gaussian_root_and_refused_mechanisms",
+      "reason": "a word of the description; as a value it is refused. The logit of a two-valued column equals R glm to 1e-7"
+    }
+  },
+  "bayes_net": {
+    "cpts": {
+      "status": "known_truth",
+      "reason": "every query equals the sum over the joint table of hand-written tables",
+      "evidence": "tests/test_ness_causal_ai_pass.py::test_variable_elimination_equals_enumeration"
+    }
+  },
+  "pca_impute": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data (tests/reference_parity/test_opt27_multi_R_parity.py::test_variables_name_the_columns)"
+    },
+    "recenter=True": {
+      "status": "compared",
+      "reference": "the fixed point iterated in base R with svd() (composed)",
+      "worst": 2.8e-11,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_means_estimated_with_the_components"
+    },
+    "n_folds": {
+      "status": "equals",
+      "reason": "cv_error recomputed by leaving each part of the cells out and calling pca_impute at one rank",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_held_out_error_of_pca_impute"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared"
+    }
+  },
+  "robust_cov": {
+    "method=sde": {
+      "status": "different",
+      "reference": "Stata robmv sd, huber cutoff()",
+      "reason": "the outlyingness uses the plain MAD where robmv uses the modified MAD, the mean of the order statistics ceil((n+p-1)/2) and floor((n+p-1)/2)+1; the scatter weights are squared and the matrix is rescaled at the normal. Both sets of numbers are reproduced from these formulas to 1e-10 (tests/reference_parity/test_opt27_multi_R_parity.py::test_stahel_donoho_against_robmv). R rrcov CovSde uses a third weight function"
+    },
+    "n_resample": {
+      "status": "stochastic",
+      "reason": "random starts; with at most 20,000 subsets all are used and the seed does not matter",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_random_starts_of_the_robust_covariance"
+    },
+    "n_iter": {
+      "status": "compared",
+      "reference": "R robustbase 0.99.7 covOGK(n.iter = 1, 3)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_ogk_steps"
+    }
+  },
+  "factor": {
+    "min_eigenvalue": {
+      "status": "compared",
+      "reference": "R psych principal and eigen() with the number of eigenvalues above the threshold",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_components_and_factors_kept_by_eigenvalue"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_stopping_rules_of_the_multivariate_functions)"
+    }
+  },
+  "kmeans": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data (tests/reference_parity/test_opt27_multi_R_parity.py::test_variables_name_the_columns)"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_stopping_rules_of_the_multivariate_functions)"
+    }
+  },
+  "hclust": {
+    "variables": {
+      "status": "not_numeric",
+      "reason": "names columns of the data (tests/reference_parity/test_opt27_multi_R_parity.py::test_variables_name_the_columns)"
+    }
+  },
+  "pca": {
+    "min_eigenvalue": {
+      "status": "compared",
+      "reference": "R eigen() with the number of eigenvalues above the threshold",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_components_and_factors_kept_by_eigenvalue"
+    }
+  },
+  "copula": {
+    "weights": {
+      "status": "compared",
+      "reference": "R copula 1.1.7 mixCopula, density and distribution function",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_mixture_weights"
+    }
+  },
+  "copula_fit": {
+    "margins=ifm": {
+      "status": "not_numeric",
+      "reason": "a word of the description: the method that reads margins= (compared in tests/reference_parity/test_option_gaps_rest_R_parity.py::test_copula_fit)"
+    }
+  },
+  "ergm": {
+    "directed=True": {
+      "status": "compared",
+      "reference": "R ergm 4.12.0 MPLE",
+      "worst": 2.3e-08,
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_direction_of_an_ergm"
+    },
+    "directed=False": {
+      "status": "equals",
+      "reason": "the undirected graph object, compared with R ergm in test_network_parity.py",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_direction_of_an_ergm"
+    }
+  },
+  "pagerank": {
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_iteration_limits_of_the_network_functions)"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_iteration_limits_of_the_network_functions)"
+    }
+  },
+  "community_detection": {
+    "method=label_prop": {
+      "status": "stochastic",
+      "reason": "the partition is random; number of communities and modularity have the distribution of igraph cluster_label_prop",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_label_propagation_has_the_distribution_of_igraph"
+    }
+  },
+  "netlm": {
+    "method=y": {
+      "status": "stochastic",
+      "reason": "the coefficients equal R sna 2.8; the permutation p-values agree with nullhyp = \"qapy\" within five Monte Carlo errors",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_netlm_permuting_the_outcome"
+    }
+  },
+  "netlogit": {
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_iteration_limits_of_the_network_functions)"
+    }
+  },
+  "poststratify": {
+    "new_groups=zero": {
+      "status": "equals",
+      "reason": "the weighted mean of the posterior predictions with the group effect at its mean",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_poststratify_cells_of_an_unsampled_group"
+    },
+    "new_groups=sample": {
+      "status": "equals",
+      "reason": "the weighted mean of posterior_epred(new_groups=\"sample\"), whose effects have the estimated variance",
+      "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_poststratify_cells_of_an_unsampled_group"
+    }
+  }
+}

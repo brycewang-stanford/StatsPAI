@@ -1,0 +1,63 @@
+[
+ {
+  "functions": [
+   "hsic_test",
+   "kci_test"
+  ],
+  "topic": "p-values from the simulated weighted chi-square law",
+  "kind": "stochastic",
+  "worst": 0.005,
+  "reason": "The null law is simulated; the p-value lies within five Monte Carlo errors of Imhof's integral in R CompQuadForm, and the statistic agrees to 1e-8.",
+  "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_spectral_p_values_are_the_tail_of_the_weighted_chi_square"
+ },
+ {
+  "functions": [
+   "hsic_test"
+  ],
+  "topic": "permutation p-value",
+  "kind": "stochastic",
+  "worst": 0.012,
+  "reason": "Random permutations; within five Monte Carlo errors of the p-value over all permutations of seven rows.",
+  "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_permutation_p_value_against_all_permutations"
+ },
+ {
+  "functions": [
+   "pc_algorithm"
+  ],
+  "topic": "arrowheads around a forbidden edge",
+  "kind": "reference_numerics",
+  "worst": null,
+  "reason": "pcalg::pc(fixedGaps=) has no separating set for a fixed gap and draws a collider at every common neighbour, also where its own test accepts the independence given that neighbour. The skeletons are equal.",
+  "evidence": "tests/reference_parity/test_opt27_discovery_R_parity.py::test_fixed_gaps_of_pcalg_draws_a_collider_the_data_reject"
+ },
+ {
+  "functions": [
+   "robust_cov"
+  ],
+  "topic": "Stahel-Donoho estimator, method='sde'",
+  "kind": "not_comparable",
+  "worst": null,
+  "reason": "Stata robmv sd divides by the modified MAD, the mean of two order statistics that depend on the number of variables, does not square the weights in the covariance and does not rescale at the normal; both results are reproduced from these formulas to 1e-10. R rrcov CovSde uses another weight function.",
+  "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_stahel_donoho_against_robmv"
+ },
+ {
+  "functions": [
+   "community_detection"
+  ],
+  "topic": "label propagation, method='label_prop'",
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "The partition is random. Number of communities and modularity over 2,000 seeds have the distribution of 4,000 runs of igraph::cluster_label_prop.",
+  "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_label_propagation_has_the_distribution_of_igraph"
+ },
+ {
+  "functions": [
+   "netlm"
+  ],
+  "topic": "p-values of method='y'",
+  "kind": "stochastic",
+  "worst": null,
+  "reason": "Random permutations; within five Monte Carlo errors of sna::netlm(nullhyp = 'qapy'), coefficients equal to 1e-10.",
+  "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_netlm_permuting_the_outcome"
+ }
+]
