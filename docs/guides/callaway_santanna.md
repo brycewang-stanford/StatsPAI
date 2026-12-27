@@ -245,6 +245,20 @@ csdid's Abadie IPW, `estimator='ipw_abadie'`. Pass one of `method=` and
 `estimator=`, not both. The table above is the one `method=` reads
 (added in 1.56.1).
 
+### Covariates that separate a small cohort
+
+With several covariates and a cohort of a few units, the covariates can put
+treated units beyond every comparison unit. No propensity score exists for
+such an ATT(g, t).
+
+| Cell | StatsPAI | R `did` | Stata `csdid` |
+| --- | --- | --- | --- |
+| treated units separated from every comparison unit | left out, with a warning; `model_info['separated_cells']` | `NA` | 0 with a zero standard error |
+| not separated, but a treated unit's score reaches 0.999 | estimated, with a warning; `model_info['low_overlap_cells']` | `NA` | estimated (same number) |
+
+Use fewer covariates, or `estimator='reg'`, which needs no propensity score
+but extrapolates the outcome regression to the cohort.
+
 ### Covariates that change over time
 
 A covariate that is constant within unit is read once per unit. One that

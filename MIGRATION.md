@@ -5,6 +5,12 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.65.1 → next: ⚠️ separated (g, t) cells in `sp.callaway_santanna` (2026-12-27)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.callaway_santanna` with covariates that separate a cohort from its comparison units | those cells leave the estimates and every aggregate, as in R `did`; `DataInsufficient` if none is left | none: no propensity score exists. Use fewer covariates, or `estimator="reg"` |
+
 ## 1.65.0 → 1.65.1: ⚠️ missing values in the two-step Heckman, small (g, t) cells, NB1 standard errors (2026-12-27)
 
 | Call | What changes | For the old numbers |

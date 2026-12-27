@@ -60,6 +60,8 @@ pvalue, relative_time`). `.estimate` is the simple aggregation.
 | `parallel_trends` | dict describing the parallel-trends assumption used |
 | `pscore_trim` | propensity-score trimming level |
 | `n_pscore_trimmed` | units trimmed |
+| `separated_cells` | (g, t) cells left out because the covariates separate the cohort from its comparison units (as R `did`) |
+| `low_overlap_cells` | (g, t) cells estimated although a treated unit's score reaches 0.999 (as Stata `csdid`; R `did` gives NA) |
 | `weights` | weights column or `None` |
 | `weighted` | whether weights were used |
 | `covariates` | covariate list or `None` |

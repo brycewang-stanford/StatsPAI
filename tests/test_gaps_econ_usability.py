@@ -79,7 +79,7 @@ def _boundary_warnings(caught):
         w
         for w in caught
         if issubclass(w.category, AssumptionWarning)
-        and "numerically 0 or 1" in str(w.message)
+        and "covariates separate treated units" in str(w.message)
     ]
 
 
@@ -92,13 +92,15 @@ def test_cs_warns_when_a_cohort_is_separated_by_the_covariate(estimator):
             df, y="y", g="g", t="t", i="id", x=["x"], estimator=estimator
         )
     (warning,) = _boundary_warnings(caught)
-    cells = res.model_info["pscore_boundary_cells"]
-    # every cell of the separated cohort, none of the overlapping one
+    cells = res.model_info["separated_cells"]
+    # every cell of the separated cohort (four besides the base period), none
+    # of the overlapping one; they are left out of the estimates
     assert {g for g, _ in cells} == {3}
-    n_cohort3 = int((res.detail["group"] == 3).sum())
-    assert len(cells) == n_cohort3 == res.model_info["n_pscore_boundary_cells"]
-    assert f"in {n_cohort3} of {len(res.detail)} ATT(g,t) cells" in str(warning.message)
-    assert "g=3" in str(warning.message)
+    assert len(cells) == 4
+    assert set(cells) == set(res.model_info["dropped_gt_cells"])
+    assert set(res.detail["group"]) == {4}
+    assert "in 4 ATT(g, t) cell(s)" in str(warning.message)
+    assert "(3, " in str(warning.message)
 
 
 def test_cs_is_silent_without_separation_and_without_a_propensity_model():
@@ -118,13 +120,16 @@ def test_cs_is_silent_without_separation_and_without_a_propensity_model():
     for res in (reg, ok, none):
         assert res.model_info["pscore_boundary_cells"] == []
         assert res.model_info["n_pscore_boundary_cells"] == 0
+        assert res.model_info["separated_cells"] == []
+        assert res.model_info["low_overlap_cells"] == []
 
 
 def test_cs_castle_covariates_flag_the_small_cohorts(castle):
-    """Castle doctrine with four covariates: R ``did`` 2.5.1 reports
-    "fitted probabilities numerically 0 or 1" on this call, StatsPAI was
-    silent for the fits that still converged. Two covariates separate
-    nothing (R is silent there too)."""
+    """Castle doctrine with four covariates: R ``did`` 2.5.1 gives NA for the
+    23 cells whose covariates separate the cohort and aggregates the other 27
+    (``reference_parity/_generate_cs_castle_covariates_R.R``). StatsPAI
+    printed all 50, and the overall ATT was 0.0930 instead of 0.1134. Two
+    covariates separate nothing (R is silent there too)."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         two = sp.callaway_santanna(
@@ -153,6 +158,11 @@ def test_cs_castle_covariates_flag_the_small_cohorts(castle):
     # five regressors cannot be fitted to a cohort of one or two states
     assert {g for g in sizes.index if 0 < sizes[g] <= 2} <= flagged
     assert 2006 not in flagged  # 13 states
+    left_out = pd.Series([g for g, _ in four.model_info["separated_cells"]])
+    assert left_out.value_counts().to_dict() == {2005: 10, 2009: 10, 2008: 3}
+    assert four.model_info["low_overlap_cells"] == []
+    assert four.estimate == pytest.approx(0.1134341, abs=5e-8)
+    assert four.se == pytest.approx(0.04836496, abs=5e-9)
 
 
 # ---------------------------------------------------------------------------

@@ -24,8 +24,9 @@ Sant'Anna, P.H.C. and Zhao, J. (2020).
 from __future__ import annotations
 
 import warnings
+from contextlib import contextmanager
 from numbers import Real
-from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, cast
+from typing import Any, Dict, Iterator, List, Literal, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -58,6 +59,7 @@ from ._core import parallel_trends_block as _pt_block
 from ._core import require_bool as _require_bool
 from ._core import varying_columns as _varying_columns
 from ._core import weight_influence as _weight_influence
+from ._cs_overlap import OVERLAP_SUSPECT, SeparatedCell, cohort_is_separated
 from ._cs_rcs import cs_repeated_cross_sections as _callaway_santanna_rcs
 from ._cs_rcs import gt_cells as _get_gt_pairs
 from ._cs_tv_weights import check_weights_period, unit_period_weights
@@ -493,10 +495,13 @@ def callaway_santanna(
         p(X) → 1 carries an exploding odds weight p/(1−p) and can dominate
         the control arm on its own. Pass ``1.0`` to disable. When trimming
         actually binds it is recorded in ``diagnostics['n_pscore_trimmed']``
-        rather than applied silently. A cell whose propensity logit has
-        fitted probabilities numerically 0 or 1 (R ``glm``'s rule, the
-        warning R ``did`` passes on) raises an ``AssumptionWarning`` and
-        is listed in ``model_info['pscore_boundary_cells']``.
+        rather than applied silently. A cell whose covariates separate
+        treated units from every comparison unit has no propensity score. It
+        is left out with an ``AssumptionWarning``, as R ``did`` does, and
+        listed in ``model_info['separated_cells']``. A cell where a treated
+        unit's fitted score only reaches 0.999 is estimated, as Stata
+        ``csdid`` does, with a warning; R ``did`` leaves it out too. These
+        are listed in ``model_info['low_overlap_cells']``.
     base_period : str, default 'universal'
         Base period: 'universal' (always g-1) or 'varying'.
 
@@ -1346,8 +1351,10 @@ def callaway_santanna(
     x_wide = _covariates_by_period(data, i, t, x, unit_info.index)
 
     boundary_cells: List[Tuple[Any, Any]] = []
+    separated_cells: List[Tuple[Any, Any]] = []
+    low_overlap_cells: List[Tuple[Any, Any]] = []
     for g_val, t_val, base_val in gt_pairs:
-        _boundary_before = _TRIM_TALLY.n_boundary_fits
+        _before = _TRIM_TALLY.overlap_counts()
         att, se, inf_func = _estimate_single_att(
             y_wide,
             unit_info,
@@ -1371,13 +1378,17 @@ def callaway_santanna(
             anticipation=anticipation,
             x_wide=x_wide,
         )
-        if _TRIM_TALLY.n_boundary_fits > _boundary_before:
-            boundary_cells.append(
-                (
-                    getattr(g_val, "item", lambda v=g_val: v)(),
-                    getattr(t_val, "item", lambda v=t_val: v)(),
-                )
-            )
+        _cell_label = (
+            getattr(g_val, "item", lambda v=g_val: v)(),
+            getattr(t_val, "item", lambda v=t_val: v)(),
+        )
+        for _cells, _was, _now in zip(
+            (boundary_cells, separated_cells, low_overlap_cells),
+            _before,
+            _TRIM_TALLY.overlap_counts(),
+        ):
+            if _now > _was:
+                _cells.append(_cell_label)
 
         gt_results.append(
             {
@@ -1400,7 +1411,7 @@ def callaway_santanna(
     _pvalue[_pos] = 2 * stats.norm.sf(np.abs(_att[_pos] / _se[_pos]))
     detail["pvalue"] = _pvalue
     detail, inf_funcs_list, dropped_cells = _drop_unidentified_cells(
-        detail, inf_funcs_list
+        detail, inf_funcs_list, separated_cells
     )
 
     # Stack influence functions: (n_units, n_gt_pairs)
@@ -1545,23 +1556,22 @@ def callaway_santanna(
             stacklevel=2,
         )
 
-    # A propensity logit with fitted probabilities at 0 or 1 is (quasi-)
-    # separated: its coefficients are not determined by the data, and the
-    # odds weights of that cell rest on where the iteration happened to
-    # stop. R ``did`` passes on glm's warning for the same cells.
-    if boundary_cells:
-        _shown = ", ".join(f"(g={c[0]}, t={c[1]})" for c in boundary_cells[:5])
-        _more = len(boundary_cells) - 5
+    # Poor overlap short of separation: the cell has an estimate, which rests
+    # on the outcome regression or on very few comparison units. R ``did``
+    # leaves such a cell out, Stata ``csdid`` estimates it as we do.
+    if low_overlap_cells:
+        _shown = ", ".join(f"(g={c[0]}, t={c[1]})" for c in low_overlap_cells[:5])
+        _more = len(low_overlap_cells) - 5
         warnings.warn(
-            "callaway_santanna: fitted propensity scores numerically 0 or 1 "
-            f"in {len(boundary_cells)} of {len(gt_pairs)} ATT(g,t) cells "
-            f"[{_shown}{f', and {_more} more' if _more > 0 else ''}]. The "
-            "covariates separate the cohort from its comparison group "
-            "there (typically a cohort with very few units), so the "
-            "propensity model is not identified and these cells' "
-            "estimates depend on where the logit iteration stopped. Use "
-            "fewer covariates, estimator='reg', or drop the cohort. The "
-            "cells are listed in model_info['pscore_boundary_cells'].",
+            "callaway_santanna: some treated units have a fitted propensity "
+            f"score of {OVERLAP_SUSPECT} or more in {len(low_overlap_cells)} of "
+            f"{len(gt_pairs)} ATT(g,t) cells "
+            f"[{_shown}{f', and {_more} more' if _more > 0 else ''}]. Hardly "
+            "any comparison unit resembles them, so these estimates rest on "
+            "the outcome model or on very few comparison units. R did "
+            "reports NA for such cells, Stata csdid estimates them. Use "
+            "fewer covariates or estimator='reg', or drop the cohort. The "
+            "cells are listed in model_info['low_overlap_cells'].",
             AssumptionWarning,
             stacklevel=2,
         )
@@ -1600,6 +1610,8 @@ def callaway_santanna(
         "n_pscore_trimmed": _TRIM_TALLY.n_trimmed,
         "pscore_boundary_cells": boundary_cells,
         "n_pscore_boundary_cells": len(boundary_cells),
+        "separated_cells": separated_cells,
+        "low_overlap_cells": low_overlap_cells,
         "base_period": base_period,
         "anticipation": anticipation,
         # Which parallel-trends assumption this fit actually imposes.
@@ -2066,7 +2078,9 @@ _MIN_CELL_UNITS_X = 5
 
 
 def _drop_unidentified_cells(
-    detail: pd.DataFrame, inf_funcs_list: List[np.ndarray]
+    detail: pd.DataFrame,
+    inf_funcs_list: List[np.ndarray],
+    separated: Sequence[Tuple[Any, Any]] = (),
 ) -> Tuple[pd.DataFrame, List[np.ndarray], List[Tuple[Any, Any]]]:
     """Remove ATT(g, t) cells that could not be estimated.
 
@@ -2076,7 +2090,9 @@ def _drop_unidentified_cells(
     Kept, it entered every aggregate as a genuine zero effect and pulled the
     headline ATT towards zero without a word. R ``did`` reports such cells
     as NA and ``aggte(na.rm = TRUE)`` skips them; they are dropped here, with
-    a warning, and listed in ``model_info['dropped_gt_cells']``.
+    a warning, and listed in ``model_info['dropped_gt_cells']``. ``separated``
+    names those left out because the covariates separate the cohort from its
+    comparison units, which have a warning of their own.
     """
     if detail.empty:
         return detail, inf_funcs_list, []
@@ -2086,6 +2102,19 @@ def _drop_unidentified_cells(
     cells = [
         (detail["group"].iloc[k], detail["time"].iloc[k]) for k in np.flatnonzero(bad)
     ]
+    apart = [c for c in cells if c in set(separated)]
+    small = [c for c in cells if c not in set(separated)]
+    if bad.all() and apart:
+        raise DataInsufficient(
+            "No ATT(g, t) cell can be estimated: in "
+            f"{len(apart)} of {len(cells)} cells the covariates separate the "
+            "cohort from its comparison units, so no propensity score exists.",
+            recovery_hint=(
+                "Use fewer covariates, or estimator='reg', which needs no "
+                "propensity score but extrapolates the outcome regression."
+            ),
+            diagnostics={"n_cells": len(cells), "n_separated": len(apart)},
+        )
     if bad.all():
         raise DataInsufficient(
             "No ATT(g, t) cell has enough treated and comparison observations "
@@ -2096,16 +2125,33 @@ def _drop_unidentified_cells(
             ),
             diagnostics={"n_cells": len(cells)},
         )
-    shown = ", ".join(f"({a}, {b})" for a, b in cells[:8])
-    more = f" and {len(cells) - 8} more" if len(cells) > 8 else ""
-    warnings.warn(
-        f"callaway_santanna: {len(cells)} ATT(g, t) cell(s) have no treated "
-        f"or comparison observations, or too few for a standard error, and "
-        f"are left out of the estimates and every aggregate: "
-        f"(g, t) = {shown}{more}.",
-        UserWarning,
-        stacklevel=3,
-    )
+
+    def listed(which: List[Tuple[Any, Any]]) -> str:
+        more = f" and {len(which) - 8} more" if len(which) > 8 else ""
+        return ", ".join(f"({a}, {b})" for a, b in which[:8]) + more
+
+    if small:
+        warnings.warn(
+            f"callaway_santanna: {len(small)} ATT(g, t) cell(s) have no treated "
+            f"or comparison observations, or too few for a standard error, and "
+            f"are left out of the estimates and every aggregate: "
+            f"(g, t) = {listed(small)}.",
+            UserWarning,
+            stacklevel=3,
+        )
+    if apart:
+        warnings.warn(
+            f"callaway_santanna: in {len(apart)} ATT(g, t) cell(s) the "
+            "covariates separate treated units from every comparison unit "
+            "(typically a cohort with very few units). No propensity score "
+            "exists there, and the cells are left out of the estimates and "
+            f"every aggregate, as in R did: (g, t) = {listed(apart)}. Use "
+            "fewer covariates, or estimator='reg', which extrapolates the "
+            "outcome regression instead. The cells are listed in "
+            "model_info['separated_cells'].",
+            AssumptionWarning,
+            stacklevel=3,
+        )
     keep = np.flatnonzero(~bad)
     return (
         detail.loc[~bad].reset_index(drop=True),
@@ -2244,16 +2290,25 @@ def _estimate_single_att(
 
     # Dispatch. 'ipw' and 'stdipw' are deliberately the same estimator —
     # see _ESTIMATORS.
-    if estimator == "dr":
-        att, se, inf_local = _dr_att(dy_sub, d_sub, x_sub, pscore_trim, w_sub)
-    elif estimator == "drimp":
-        att, se, inf_local = _dr_imp_att(dy_sub, d_sub, x_sub, pscore_trim, w_sub)
-    elif estimator in ("ipw", "stdipw"):
-        att, se, inf_local = _ipw_att(dy_sub, d_sub, x_sub, pscore_trim, w_sub)
-    elif estimator == "ipw_abadie":
-        att, se, inf_local = _ipw_abadie_att(dy_sub, d_sub, x_sub, pscore_trim, w_sub)
-    else:  # reg
-        att, se, inf_local = _reg_att(dy_sub, d_sub, x_sub, w_sub)
+    try:
+        with _TRIM_TALLY.cell():
+            if estimator == "dr":
+                att, se, inf_local = _dr_att(dy_sub, d_sub, x_sub, pscore_trim, w_sub)
+            elif estimator == "drimp":
+                att, se, inf_local = _dr_imp_att(
+                    dy_sub, d_sub, x_sub, pscore_trim, w_sub
+                )
+            elif estimator in ("ipw", "stdipw"):
+                att, se, inf_local = _ipw_att(dy_sub, d_sub, x_sub, pscore_trim, w_sub)
+            elif estimator == "ipw_abadie":
+                att, se, inf_local = _ipw_abadie_att(
+                    dy_sub, d_sub, x_sub, pscore_trim, w_sub
+                )
+            else:  # reg
+                att, se, inf_local = _reg_att(dy_sub, d_sub, x_sub, w_sub)
+    except SeparatedCell:
+        _TRIM_TALLY.n_separated += 1
+        return 0.0, np.inf, np.zeros(n_total)
 
     # Map the local influence function to the full unit universe.  The
     # ATT(g,t) estimator is computed on the relevant treated/control
@@ -2624,6 +2679,7 @@ def _dr_imp_att(
         if not np.all(np.isfinite(pscore)):
             raise FloatingPointError("non-finite tilted propensity scores")
     except (np.linalg.LinAlgError, FloatingPointError) as exc:
+        _TRIM_TALLY.leave_out_if_separated(d, x_design, w)
         warnings.warn(
             "callaway_santanna: the inverse-probability-tilting propensity "
             f"fit failed ({type(exc).__name__}: {exc}); this ATT(g,t) falls "
@@ -2634,6 +2690,7 @@ def _dr_imp_att(
             stacklevel=2,
         )
         return _dr_att(dy, d, x, pscore_trim, w)
+    _TRIM_TALLY.leave_out_if_separated(d, x_design, w, pscore)
     pscore = np.minimum(pscore, 1 - 1e-6)
     keep = _pscore_trim_mask(pscore, d, pscore_trim)
     _TRIM_TALLY.record(keep, d)
@@ -2923,11 +2980,60 @@ class _PscoreTrimTally:
         self.n_trimmed = 0
         self.n_controls = 0
         self.n_boundary_fits = 0
+        self.n_separated = 0
+        self.n_low_overlap = 0
+        self._in_cell = False
 
     def reset(self) -> None:
         self.n_trimmed = 0
         self.n_controls = 0
         self.n_boundary_fits = 0
+        self.n_separated = 0
+        self.n_low_overlap = 0
+
+    def overlap_counts(self) -> Tuple[int, int, int]:
+        """Fits at a bound, separated cells, cells of poor overlap so far."""
+        return self.n_boundary_fits, self.n_separated, self.n_low_overlap
+
+    @contextmanager
+    def cell(self) -> Iterator[None]:
+        """Marks the fits of one ATT(g, t) cell, which may be left out."""
+        self._in_cell = True
+        try:
+            yield
+        finally:
+            self._in_cell = False
+
+    def leave_out_if_separated(
+        self,
+        d: np.ndarray,
+        x: np.ndarray,
+        w: Optional[np.ndarray],
+        pscore: Optional[np.ndarray] = None,
+        settled: bool = True,
+    ) -> None:
+        """Raise :class:`SeparatedCell` for a cell without overlap.
+
+        A fit that converged (``settled``) with every treated ``pscore``
+        below :data:`OVERLAP_SUSPECT` is a proof of overlap and costs no
+        further test. ``pscore=None`` is a fit that failed.
+
+        Only within :meth:`cell`: the 2x2 estimators that call the same
+        engines on one comparison (``sp.drdid``) keep their number and
+        their warning, as R ``DRDID`` does.
+        """
+        if not self._in_cell:
+            return
+        close = (
+            pscore is not None
+            and np.max(pscore[d == 1.0], initial=0.0) >= OVERLAP_SUSPECT
+        )
+        if settled and pscore is not None and not close:
+            return
+        if cohort_is_separated(d, x, np.ones(len(d)) if w is None else w):
+            raise SeparatedCell
+        if close:
+            self.n_low_overlap += 1
 
     def record_fit(self, pscore: np.ndarray) -> None:
         """Count a logit whose fitted probabilities are numerically 0 or 1.
@@ -3062,8 +3168,12 @@ def _estimate_pscore(
         return np.full(n, p_d)
 
     result = None
+    failure: Optional[Exception] = None
     try:
         import statsmodels.api as sm
+        from statsmodels.tools.sm_exceptions import (
+            PerfectSeparationWarning as _PerfectSeparationWarning,
+        )
 
         # Newton's ridge and stopping rule are absolute numbers, so a covariate
         # in very small or large units is divided by a power of two first. The
@@ -3072,33 +3182,44 @@ def _estimate_pscore(
         far = (size > 0) & ((size < 2.0**-8) | (size > 2.0**20))
         unit = np.where(far, 2.0 ** np.round(np.log2(np.where(far, size, 1.0))), 1.0)
         x_const = sm.add_constant(x / unit)
-        if weighted:
-            glm = sm.GLM(
-                d,
-                x_const,
-                family=sm.families.Binomial(),
-                freq_weights=np.asarray(w, dtype=float),
-            )
-            result = glm.fit(maxiter=500)
-        else:
-            logit = sm.Logit(d, x_const)
-            result = logit.fit(disp=0, maxiter=500, warn_convergence=False)
+        with warnings.catch_warnings():
+            # Printed again at every iteration; reported once below.
+            warnings.simplefilter("ignore", _PerfectSeparationWarning)
+            if weighted:
+                glm = sm.GLM(
+                    d,
+                    x_const,
+                    family=sm.families.Binomial(),
+                    freq_weights=np.asarray(w, dtype=float),
+                )
+                result = glm.fit(maxiter=500)
+            else:
+                logit = sm.Logit(d, x_const)
+                result = logit.fit(disp=0, maxiter=500, warn_convergence=False)
         pscore = np.asarray(result.predict(x_const), dtype=float)
     except Exception as exc:
+        failure = exc
+        result = None
+        pscore = np.full(n, p_d)
+
+    _TRIM_TALLY.record_fit(pscore)
+    settled = result is not None and _fit_converged(result) is not False
+    _TRIM_TALLY.leave_out_if_separated(
+        d, x, w, pscore if failure is None else None, settled
+    )
+    if failure is not None:
         # Covariates were supplied (checked above) but the logit failed:
         # falling back to a constant propensity silently turns IPW/DR into a
         # plain reweighting. Warn (CLAUDE.md §3.7).
         warnings.warn(
             "callaway_santanna: the covariate propensity-score logit failed "
-            f"({type(exc).__name__}: {exc}); this ATT(g,t) falls back to a "
+            f"({type(failure).__name__}: {failure}); this ATT(g,t) falls back to a "
             "CONSTANT (unconditional) propensity, so IPW/DR reweighting is "
             "no longer covariate-adjusted. Check for separated or collinear "
             "covariates.",
             ConvergenceWarning,
             stacklevel=2,
         )
-        result = None
-        pscore = np.full(n, p_d)
 
     # A separated or collinear design does not always *raise*: statsmodels
     # >= 0.15 walks the Newton step that older releases turned into a
@@ -3111,7 +3232,7 @@ def _estimate_pscore(
     # swapping in the constant here would move the point estimate of every
     # non-converged fit, and a diverged logit is not evidence that the
     # unconditional propensity is the better answer.
-    if result is not None and _fit_converged(result) is False:
+    if result is not None and not settled:
         warnings.warn(
             "callaway_santanna: the covariate propensity-score logit did "
             "not converge (typically perfect separation or a collinear "
@@ -3123,7 +3244,6 @@ def _estimate_pscore(
             stacklevel=2,
         )
 
-    _TRIM_TALLY.record_fit(pscore)
     # Capped from above only: a comparison unit with p(X) near zero keeps its
     # near-zero odds. Raising it to 1e-6 gave far-away units weight and moved
     # the ATT by up to 1e-4 (relative) from R DRDID and Stata drdid.

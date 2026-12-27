@@ -236,19 +236,17 @@ def test_callaway_santanna_warns_when_pscore_logit_degrades(monkeypatch):
 
 
 def test_callaway_santanna_separated_covariate_is_loud_on_any_stack():
-    """A perfectly separated covariate must produce a loud propensity-score
-    complaint on every supported statsmodels release.
+    """A perfectly separated covariate must be refused on every supported
+    statsmodels release.
 
-    Old releases raise out of the Newton step and take the "logit failed"
-    branch; statsmodels >= 0.15 returns a non-converged fit with diverging
-    coefficients and takes the "did not converge" branch. Both messages name
-    the propensity-score logit, which is what a caller needs to see — the
-    thing that must never happen is neither firing.
+    Old releases raise out of the Newton step, statsmodels >= 0.15 returns a
+    non-converged fit with diverging coefficients. Either way the cells have
+    no propensity score; here that is every cell, so there is no estimate.
     """
     df = _cs_panel()
     # Covariate constant within the never/not-yet-treated control -> separation.
     df["xbad"] = (df["g"] > 0).astype(float)
-    with pytest.warns(sp.ConvergenceWarning, match="propensity-score logit"):
+    with pytest.raises(sp.DataInsufficient, match="covariates separate the cohort"):
         sp.callaway_santanna(
             df, y="y", t="t", i="id", g="g", x=["xbad"], estimator="dr"
         )

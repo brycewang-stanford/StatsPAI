@@ -4,6 +4,20 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `sp.callaway_santanna` with covariates printed an ATT(g, t) for cells whose
+  covariates separate treated units from every comparison unit. No propensity
+  score exists there: the number depended on where the logit had stopped, with a
+  standard error as small as 1e-18, and it entered every aggregate. R `did` gives NA,
+  and so did our own repeated cross-section path. The cells are now left out with a
+  warning and listed in `model_info["separated_cells"]`; if no other cell is left the
+  call raises `DataInsufficient`. On the Castle doctrine data with four covariates
+  23 of 50 cells go, the same ones as in R, and the overall ATT is 0.1134 as in R
+  (it was 0.0930). `estimator="reg"` is not affected. A cell where a treated unit's
+  score reaches 0.999 without separation is still estimated, as in Stata `csdid`, now
+  with a warning and listed in `model_info["low_overlap_cells"]`; R leaves it out.
+
 ## [1.65.1] — 2026-12-27
 
 Three corrections found by running Stata and R commands on new random data:

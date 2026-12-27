@@ -6545,6 +6545,7 @@
         "tests/reference_parity/test_cs_rcs_options_parity.py",
         "tests/reference_parity/test_cs_rcs_parity.py",
         "tests/reference_parity/test_cs_row_weights_unbalanced_parity.py",
+        "tests/reference_parity/test_cs_separation_parity.py",
         "tests/reference_parity/test_cs_weighted_parity.py",
         "tests/reference_parity/test_csdid_conventions_stata_parity.py",
         "tests/reference_parity/test_csdid_options_stata_parity.py",
