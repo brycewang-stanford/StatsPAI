@@ -51,23 +51,33 @@ def lasso_fit(B: np.ndarray, y: np.ndarray, alpha: float) -> Tuple[np.ndarray, f
 
 
 def _logit_on_support(
-    Z: np.ndarray, t: np.ndarray, C: float, theta: np.ndarray
+    Z: np.ndarray,
+    t: np.ndarray,
+    C: Any,
+    theta: np.ndarray,
+    free_last: bool = False,
 ) -> Optional[np.ndarray]:
     """Newton's method on the support of ``theta``; ``None`` unless the
-    result solves ``min ||theta||_1 + C sum log(1 + exp(-y z'theta))``."""
+    result solves ``min ||theta||_1 + C sum log(1 + exp(-y z'theta))``.
+    ``C`` may differ by row; ``free_last`` takes the last coefficient out of
+    the penalty."""
     active = np.flatnonzero(theta)
     s, Za = np.sign(theta[active]), Z[:, active]
+    penalised = np.ones(len(active), dtype=bool)
+    if free_last:
+        penalised = active != len(theta) - 1
+        s = np.where(penalised, s, 0.0)
     b = theta[active].copy()
     for _ in range(50):
         p = 1.0 / (1.0 + np.exp(-(Za @ b)))
-        grad = C * (Za.T @ (p - t)) + s
-        hess = C * (Za * (p * (1.0 - p))[:, None]).T @ Za
+        grad = Za.T @ (C * (p - t)) + s
+        hess = (Za * (C * p * (1.0 - p))[:, None]).T @ Za
         try:
             step = np.linalg.solve(hess, grad)
         except np.linalg.LinAlgError:
             return None
         b = b - step
-        if not np.all(np.sign(b) == s):
+        if not np.all((np.sign(b) == s)[penalised]):
             return None
         if np.max(np.abs(step), initial=0.0) <= 1e-12 * max(1.0, np.abs(b).max()):
             break
@@ -75,7 +85,7 @@ def _logit_on_support(
         return None
     out = np.zeros_like(theta)
     out[active] = b
-    score = C * (Z.T @ (1.0 / (1.0 + np.exp(-(Za @ b))) - t))
+    score = Z.T @ (C * (1.0 / (1.0 + np.exp(-(Za @ b))) - t))
     score[active] = 0.0
     return out if np.max(np.abs(score), initial=0.0) <= 1.0 + 1e-9 else None
 

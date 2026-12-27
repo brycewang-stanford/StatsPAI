@@ -933,6 +933,7 @@ def dml_model_averaging(
                 "sp.dml_model_averaging: sample_weight has zero total mass",
                 diagnostics={"context": context},
             )
+        sw = sw * (len(sw) / sw.sum())  # w and c * w are the same penalised fit
     else:
         sw = None
     n = len(Y)

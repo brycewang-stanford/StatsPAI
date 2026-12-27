@@ -1333,6 +1333,11 @@ class _DoubleMLBase:
                     )
                 if sample_weight.sum() <= 0:
                     raise DataInsufficient("sample_weight has zero total mass.")
+                # Only relative weights carry information. A penalised learner
+                # compares the weighted loss with its penalty, so weights that
+                # sum to the population would switch the penalty off; mean 1
+                # is the scale glmnet puts them on.
+                sample_weight *= len(sample_weight) / sample_weight.sum()
             else:
                 sample_weight = None
             if "__fold1__" in clean.columns:

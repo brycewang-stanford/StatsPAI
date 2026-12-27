@@ -29,10 +29,12 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin, clone
+from sklearn.linear_model import LogisticRegressionCV
 
 from ._units import binary_scale
 
 __all__ = [
+    "LassoLogitCV",
     "UnitFreeClassifier",
     "UnitFreeRegressor",
     "logit_learner",
@@ -206,6 +208,43 @@ def standardized(estimator: Any) -> Any:
 def tree_units(estimator: Any) -> Any:
     """Tree ensemble on columns and an outcome scaled by powers of two."""
     return _wrap(estimator, binary=True)
+
+
+class LassoLogitCV(LogisticRegressionCV):  # type: ignore[misc]
+    """Cross-validated L1 logit with a free intercept.
+
+    ``liblinear`` penalises the intercept as well: under a strong penalty every
+    probability goes to one half, whatever the share of ones. A large
+    ``intercept_scaling`` makes that part of the penalty negligible, but
+    scikit-learn leaves it out of the refit after the search. The refit is
+    therefore done here, and then solved exactly on its support.
+    """
+
+    def fit(self, X: Any, y: Any, sample_weight: Any = None) -> "LassoLogitCV":
+        """Search the penalty, then fit at it."""
+        from ..tmle._l1_fits import _logit_on_support
+        from ._sklearn_compat import logistic_regression
+
+        super().fit(X, y, sample_weight=sample_weight)
+        best = getattr(self, "alpha_", None)
+        C = float(np.ravel(self.C_ if best is None else 1.0 / np.asarray(best))[0])
+        final = logistic_regression(
+            C=C,
+            l1=True,
+            solver=self.solver,
+            intercept_scaling=self.intercept_scaling,
+            tol=self.tol,
+            max_iter=self.max_iter,
+            random_state=self.random_state,
+        ).fit(X, y, sample_weight=sample_weight)
+        theta = np.append(final.coef_[0], final.intercept_[0])
+        Z = np.column_stack([X, np.ones(np.shape(X)[0])])
+        ones = (np.asarray(y) == self.classes_[1]).astype(float)
+        row_C = C * (np.ones(len(Z)) if sample_weight is None else sample_weight)
+        exact = _logit_on_support(Z, ones, row_C, theta, free_last=True)
+        theta = theta if exact is None else exact
+        self.coef_, self.intercept_ = theta[None, :-1], theta[-1:]
+        return self
 
 
 def logit_learner(C: float = np.inf) -> Any:

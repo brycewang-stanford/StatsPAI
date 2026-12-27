@@ -176,7 +176,7 @@ def _build_regressor(alias: str) -> Any:
 
 
 def _build_classifier(alias: str) -> Any:
-    from ..core._unit_learners import standardized, tree_units
+    from ..core._unit_learners import logit_learner, standardized, tree_units
 
     a = alias.lower()
     if a in {"rf", "random_forest", "randomforest"}:
@@ -205,11 +205,7 @@ def _build_classifier(alias: str) -> Any:
 
         return standardized(
             logistic_regression_cv(
-                l1=True,
-                cv=5,
-                solver="liblinear",
-                max_iter=2000,
-                random_state=42,
+                l1=True, cv=5, tol=1e-8, max_iter=10_000, random_state=42
             )
         )
     if a in {
@@ -242,9 +238,7 @@ def _build_classifier(alias: str) -> Any:
             )
         )
     if a in {"linear", "logistic", "logit"}:
-        from sklearn.linear_model import LogisticRegression
-
-        return standardized(LogisticRegression(max_iter=2000, random_state=42))
+        return logit_learner(C=1.0)
     if a == "ols":
         # OLS-as-classifier doesn't make sense — surface a clear error
         # rather than silently substituting LogisticRegression.

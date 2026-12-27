@@ -73,7 +73,8 @@ def is_unpenalized(params: Dict[str, Any]) -> bool:
 
 def logistic_regression_cv(*, l1: bool = False, **kwargs: Any) -> Any:
     """``LogisticRegressionCV`` over scikit-learn's 10 default penalties
-    (``1e-4`` to ``1e4``), chosen by cross-validated accuracy."""
+    (``1e-4`` to ``1e4``), chosen by cross-validated accuracy. With ``l1``
+    the solver is ``liblinear`` and the intercept is not penalised."""
     from sklearn.linear_model import LogisticRegressionCV
 
     params = inspect.signature(LogisticRegressionCV.__init__).parameters
@@ -88,4 +89,9 @@ def logistic_regression_cv(*, l1: bool = False, **kwargs: Any) -> Any:
             # 1.8 and 1.9 warn unless the attribute layout is chosen; the
             # later default is False
             kwargs["use_legacy_attributes"] = False
+    if l1:
+        from ._unit_learners import LassoLogitCV
+
+        kwargs = {"solver": "liblinear", "intercept_scaling": 1e4, **kwargs}
+        return LassoLogitCV(**kwargs)
     return LogisticRegressionCV(**kwargs)

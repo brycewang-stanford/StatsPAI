@@ -659,6 +659,7 @@ def dml_panel(
                 recovery_hint="Provide at least one positive sample weight.",
                 diagnostics={"n_weights": int(len(w_full))},
             )
+        w_full = w_full * (len(w_full) / w_full.sum())  # scale-free penalised fits
     else:
         w_full = None
     if covariates:
@@ -720,11 +721,9 @@ def dml_panel(
     if ml_m is None:
         ml_m = _default_treatment_learner()
     elif isinstance(ml_m, str):
-        ml_m = resolve_learner(
-            ml_m,
-            kind="classifier" if binary_treatment else "regressor",
-            role="ml_m",
-        )
+        # A regressor for a 0/1 treatment as well: its within transform is
+        # continuous (see _default_treatment_learner).
+        ml_m = resolve_learner(ml_m, kind="regressor", role="ml_m")
 
     if fold_indices is None:
         rng = np.random.default_rng(seed)

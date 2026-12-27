@@ -60,7 +60,7 @@ def test_build_regressor_aliases(alias, cls_name):
         ("rf", "RandomForestClassifier"),
         ("gbm", "GradientBoostingClassifier"),
         ("gbc", "GradientBoostingClassifier"),
-        ("lasso", "LogisticRegressionCV"),
+        ("lasso", "LassoLogitCV"),
         ("ridge", "LogisticRegressionCV"),
         ("linear", "LogisticRegression"),
         ("logistic", "LogisticRegression"),

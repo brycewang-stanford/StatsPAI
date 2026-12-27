@@ -23,6 +23,8 @@ def _clipped_reference(frame, weights):
     x = frame[["x"]].to_numpy()
     y, d = frame.y.to_numpy(), frame.d.to_numpy()
     g0, g1, raw = (np.zeros(len(frame)) for _ in range(3))
+    if weights is not None:  # the learners get weights of mean one
+        weights = weights * (len(weights) / weights.sum())
     splits = StratifiedKFold(n_splits=2, shuffle=True, random_state=42)
     for train, test in splits.split(x, d):
         for arm, predictions in ((0, g0), (1, g1)):
