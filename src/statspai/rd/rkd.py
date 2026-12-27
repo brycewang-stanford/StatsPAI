@@ -102,8 +102,9 @@ def rkd(
     kernel : str, default 'triangular'
         Kernel function: 'triangular', 'epanechnikov', or 'uniform'.
     p : int, default 1
-        Local polynomial order (1 = local linear, the default and
-        most common choice for RKD).
+        Local polynomial order (1 = local linear). R and Stata
+        ``rdrobust(deriv = 1)`` take ``p = 2`` when no order is given; pass
+        ``p=2`` for their default.
     cluster : str, optional
         Cluster variable name for clustered standard errors.
     alpha : float, default 0.05

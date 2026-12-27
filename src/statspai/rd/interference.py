@@ -411,6 +411,30 @@ def rd_interference(
             "(a precomputed neighbour score for the two-fit reduced form)",
             recovery_hint="Pass neighbors= (one list of neighbour row positions per row) for the network estimator, or neighbour_running= for the reduced form.",
         )
+    idle = {
+        "exposure": exposure is not None,
+        "contrasts": contrasts is not None,
+        "dependency": dependency is not None,
+        "estimator": estimator != "conventional",
+        "p": p != 1,
+        "q": q is not None,
+        "h": h is not None,
+        "b": b is not None,
+        "subset": subset is not None,
+        "overall_direct": not overall_direct,
+        "overall_indirect": not overall_indirect,
+        "bc_covariance": bc_covariance != "exact",
+    }
+    given = sorted(name for name, used in idle.items() if used)
+    if given:
+        raise MethodIncompatibility(
+            f"rd_interference: {', '.join(given)} belong(s) to the network "
+            "estimator and would be ignored without neighbors=.",
+            recovery_hint="Pass neighbors= for the network estimator. The "
+            "reduced form (neighbour_running=) is two local linear fits; its "
+            "options are bandwidth=, kernel=, cutoff= and alpha=.",
+            diagnostics={"options": given},
+        )
     # Reduced form: two one-dimensional local-linear fits.
     df = data[[y, running, neighbour_running]].dropna().reset_index(drop=True)
     R = df[running].to_numpy(float) - cutoff

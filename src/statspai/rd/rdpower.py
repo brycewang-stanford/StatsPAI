@@ -230,6 +230,38 @@ def _data_columns(
     return True
 
 
+def _one_mode(
+    fn: str,
+    data_mode: bool,
+    design: Dict[str, Tuple[Any, Any]],
+    options: Dict[str, Any],
+) -> None:
+    """Refuse what the mode at hand would drop in silence.
+
+    ``design`` maps a design-mode argument to (value, default); ``options``
+    are the ``sp.rdrobust`` options, which need data.
+    """
+    if data_mode:
+        extra = sorted(k for k, (value, default) in design.items() if value != default)
+        if extra:
+            raise _bad(
+                f"{fn}: with data= the variances, sample sizes and bandwidths "
+                f"come from the data; {', '.join(extra)} would be ignored.",
+                "Drop them (h=, vce=, cluster= ... choose the fit), or leave "
+                "data=, y= and x= out for a design calculation.",
+                options=extra,
+            )
+    elif options:
+        extra = sorted(options)
+        raise _bad(
+            f"{fn}: {', '.join(extra)} belong(s) to the fit on data=, and there "
+            "is no data= here.",
+            "Pass data=, y= and x=; without data the design is described by "
+            f"{', '.join(design)}.",
+            options=extra,
+        )
+
+
 def _fit_rdrobust(data: Any, y: str, x: str, c: float, kwargs: Dict[str, Any]) -> Any:
     from .rdrobust import rdrobust
 
@@ -289,7 +321,8 @@ def rdpower(
         Data mode: cutoff.
     **rdrobust_kwargs
         Data mode: options passed to ``sp.rdrobust`` (``p``, ``kernel``,
-        ``bwselect``, ``vce``, ``h``, ``covs``, ``cluster``, ...).
+        ``bwselect``, ``vce``, ``h``, ``covs``, ``cluster``, ...). An
+        argument of the other mode is refused.
 
     Returns
     -------
@@ -322,7 +355,17 @@ def rdpower(
     if not np.isfinite(tau):
         raise _bad(f"tau must be finite; got {tau!r}.", "Pass a numeric effect size.")
 
-    if _data_columns(data, y, x, "rdpower"):
+    data_mode = _data_columns(data, y, x, "rdpower")
+    design = dict(
+        var_left=(var_left, 1.0),
+        var_right=(var_right, 1.0),
+        n_left=(n_left, 500),
+        n_right=(n_right, 500),
+        h_left=(h_left, 0.5),
+        h_right=(h_right, 0.5),
+    )
+    _one_mode("rdpower", data_mode, design, rdrobust_kwargs)
+    if data_mode:
         assert y is not None and x is not None  # _data_columns checked them
         fit = _fit_rdrobust(data, y, x, c, rdrobust_kwargs)
         se = float(fit.se)
@@ -397,7 +440,8 @@ def rdsampsi(
     c : float, default 0.0
         Data mode: cutoff.
     **rdrobust_kwargs
-        Data mode: options passed to ``sp.rdrobust``.
+        Data mode: options passed to ``sp.rdrobust``. An argument of the
+        other mode is refused.
 
     Returns
     -------
@@ -441,7 +485,16 @@ def rdsampsi(
             tau=tau,
         )
 
-    if _data_columns(data, y, x, "rdsampsi"):
+    data_mode = _data_columns(data, y, x, "rdsampsi")
+    design = dict(
+        var_left=(var_left, 1.0),
+        var_right=(var_right, 1.0),
+        h_left=(h_left, 0.5),
+        h_right=(h_right, 0.5),
+        ratio=(ratio, 1.0),
+    )
+    _one_mode("rdsampsi", data_mode, design, rdrobust_kwargs)
+    if data_mode:
         assert y is not None and x is not None  # _data_columns checked them
         return _sampsi_data(data, y, x, c, tau, alpha, target, rdrobust_kwargs)
 

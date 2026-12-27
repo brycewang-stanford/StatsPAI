@@ -287,7 +287,9 @@ def test_rdplot_weights_enter_the_shaded_band(df):
     k = np.clip(1 - np.abs(X[left] / hl), 0, None) / hl * W[left]
     grid = fig_w.rdplot_data["vars_poly"]["rdplot_x"]
     grid_l = grid[: len(grid) // 2]
-    fit, lo, hi = rr._weighted_poly_fit_ci(X[left], Y[left], 2, grid_l, 0.95, k)
+    fit, lo, hi = rr._weighted_poly_fit_ci(
+        X[left], Y[left], 2, grid_l, 0.95, k, robust=True
+    )
     coef = np.polyfit(X[left], Y[left], 2, w=np.sqrt(k))
     # same weighted least-squares problem solved by a different routine
     np.testing.assert_allclose(fit, np.polyval(coef, grid_l), rtol=1e-8)

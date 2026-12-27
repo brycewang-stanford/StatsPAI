@@ -386,10 +386,17 @@ def rdmc(
     bandwidth : float, optional
         Bandwidth for local polynomial. If None, uses Silverman rule.
     kernel : str, default 'triangular'
+        'triangular', 'uniform' or 'epanechnikov'; with ``cutoffs=`` also
+        'gaussian' (every row then has a positive weight).
     pooling : str, default 'ivw'
         Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For
         ``cutoffs=`` only.
     alpha : float, default 0.05
+    cutoff_var : str, optional
+        Column with the cutoff each unit faces.
+    **rdrobust_kwargs
+        With ``cutoff_var=``: options of :func:`statspai.rdrobust` for the
+        fit at every cutoff (``p``, ``vce``, ``cluster``, ``covs`` ...).
 
     Returns
     -------
@@ -442,6 +449,17 @@ def rdmc(
         raise ValueError(
             "rdmc needs either cutoffs= (shared running variable) or "
             "cutoff_var= (unit-specific cutoffs, the rdmulti::rdmc design)"
+        )
+    if rdrobust_kwargs:
+        extra = sorted(rdrobust_kwargs)
+        raise MethodIncompatibility(
+            f"rdmc: {', '.join(extra)} would be ignored. With cutoffs= the "
+            "effects are local linear fits with HC1 standard errors, and "
+            "bandwidth=, kernel=, pooling= and alpha= are the options.",
+            recovery_hint="For the options of sp.rdrobust at each cutoff of a "
+            "shared score use sp.rdms(data, y, x, cutoff1=[...]); for "
+            "unit-specific cutoffs pass cutoff_var=.",
+            diagnostics={"options": extra},
         )
 
     # as rdrobust: rows without an outcome or a score are left out
@@ -830,7 +848,8 @@ def rdms(
         2.0 * treat_values - 1.0
     )
 
-    frame = pd.DataFrame({"__y": y_data, "__d": signed_distance})
+    # the other columns stay for cluster=, covs=, weights= and fuzzy=
+    frame = data.assign(__y=y_data, __d=signed_distance)
     ok = np.isfinite(frame["__y"]) & np.isfinite(frame["__d"])
     n_dropped = int((~ok).sum())
     if n_dropped:

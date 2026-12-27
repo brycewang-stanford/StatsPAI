@@ -430,13 +430,9 @@ def rdrobust(
         length).  Mutually exclusive with explicit ``b``.
 
         .. note::
-           The default ``rho=1`` (``b = h``) reproduces the exact
-           Calonico–Cattaneo–Titiunik (2014) bias-corrected estimator and its
-           robust variance. For ``rho != 1`` (``b != h``) the "Robust" row is
-           currently the standalone order-``(p+1)`` fit at ``b`` rather than
-           ``μ̂_p(h) − bias(b)``; the two coincide only at ``b = h``, so the
-           bias-corrected **point** and SE differ slightly from R ``rdrobust``
-           when ``b != h``. Keep ``rho=1`` for the canonical CCT construction.
+           The "Robust" row is ``μ̂_p(h) − bias(b)`` with its robust
+           variance for any ``h`` and ``b``, as in R ``rdrobust(h=, b=)``;
+           with ``b = h`` it equals the order-``(p+1)`` fit at ``h``.
     covs : list of str, optional
         Covariate names for covariate-adjusted RD estimation.
         Covariates are included in the local polynomial regression
@@ -1997,7 +1993,10 @@ def rdplot(
         Level of the per-bin t intervals and the polynomial CI band.
     shade_ci : bool, default True
         Shade a pointwise CI band around the polynomial (a StatsPAI
-        addition; not shown when ``covs`` is given).
+        addition; not shown when ``covs`` is given). Its standard error is
+        that of the side's (weighted) least-squares fit on the rows with a
+        positive kernel weight: the classical one, the HC1 sandwich when
+        ``kernel`` is not uniform, CR1 with ``cluster=``.
     donut : float, default 0
         If > 0, shades the donut region |x - c| <= donut.
     show_bw : bool, default False
@@ -2166,6 +2165,7 @@ def rdplot(
         from ._rdplot_core import _kweight
 
         hl, hr = res["h"]
+        kernel_weighted = str(kernel).lower() not in ("uniform", "uni")
         left = X < c
         ok = np.isfinite(X) & np.isfinite(Y)
         if Cl is not None:  # before the weights, which are read at these rows
@@ -2182,6 +2182,7 @@ def rdplot(
             ci_level,
             wl,
             None if Cl is None else Cl[left & ok],
+            robust=kernel_weighted,
         )
         _, lo_r, hi_r = _weighted_poly_fit_ci(
             X[~left & ok],
@@ -2191,6 +2192,7 @@ def rdplot(
             ci_level,
             wr,
             None if Cl is None else Cl[~left & ok],
+            robust=kernel_weighted,
         )
         ax.fill_between(grid_l, lo_l, hi_l, color="#E74C3C", alpha=0.12, zorder=2)
         ax.fill_between(grid_r, lo_r, hi_r, color="#3498DB", alpha=0.12, zorder=2)
@@ -2241,51 +2243,54 @@ def _weighted_poly_fit_ci(
     level: float,
     weights: Optional[np.ndarray] = None,
     cluster: Optional[np.ndarray] = None,
+    robust: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Weighted global polynomial fit with pointwise confidence intervals.
 
-    With ``cluster`` the coefficient covariance is CR1 (``G/(G-1)
-    (n-1)/(n-k)``), as ``regress [aw=], vce(cluster)``.
+    The rows are those of positive weight. The coefficient covariance is the
+    classical one, as ``predict(lm(weights=), se.fit = TRUE)``; with
+    ``robust`` the HC1 sandwich, which is what a kernel-weighted fit needs
+    (kernel weights say how near a unit is, not how precise its outcome is);
+    with ``cluster`` CR1 (``G/(G-1) (n-1)/(n-k)``), as ``regress [aw=],
+    vce(cluster)``.
     """
-    order = min(order, len(xv) - 1)
-    if len(xv) < 3:
+    if weights is not None:
+        keep = np.asarray(weights) > 0
+        xv, yv, weights = xv[keep], yv[keep], np.asarray(weights)[keep]
+        cluster = None if cluster is None else cluster[keep]
+    n = len(xv)
+    order = min(order, n - 1)
+    if n < 3:
         nan_arr = np.full(len(x_grid), np.nan)
         return nan_arr, nan_arr, nan_arr
 
-    # Design matrix
-    V_data = np.column_stack([xv**j for j in range(order, -1, -1)])
-    V_grid = np.column_stack([x_grid**j for j in range(order, -1, -1)])
-
-    if weights is not None:
-        w = np.maximum(weights, 0)
-        sqw = np.sqrt(w)
-        Vw = V_data * sqw[:, np.newaxis]
-        yw = yv * sqw
-    else:
-        Vw = V_data
-        yw = yv
+    # Powers of the centred and scaled score: the raw powers of a score far
+    # from zero (a cutoff at 2000, say) are collinear to working precision.
+    mid = 0.5 * (float(np.min(xv)) + float(np.max(xv)))
+    half = float(np.max(np.abs(xv - mid))) or 1.0
+    V_data = np.vander((xv - mid) / half, order + 1)
+    V_grid = np.vander((np.asarray(x_grid, dtype=float) - mid) / half, order + 1)
+    sqw = np.ones(n) if weights is None else np.sqrt(weights)
+    k = order + 1
 
     try:
-        beta = np.linalg.lstsq(Vw, yw, rcond=None)[0]
+        coef_map = np.linalg.pinv(V_data * sqw[:, None])
+        beta = coef_map @ (yv * sqw)
         fit = V_grid @ beta
-        resid = yv - V_data @ beta
-        if weights is not None:
-            sigma2 = np.sum(w * resid**2) / max(len(xv) - order - 1, 1)
-        else:
-            sigma2 = np.sum(resid**2) / max(len(xv) - order - 1, 1)
-        cov_beta = sigma2 * np.linalg.pinv(Vw.T @ Vw)
-        if cluster is not None:
-            wv = np.ones(len(xv)) if weights is None else w
-            bread = np.linalg.pinv(Vw.T @ Vw)
+        score = (yv - V_data @ beta) * sqw
+        if n <= k:  # an exact fit has no residual to measure the noise with
+            cov_beta = np.full((k, k), np.nan)
+        elif cluster is not None:
             codes = pd.factorize(cluster)[0]
             G = int(codes.max()) + 1
-            sc = V_data * (wv * resid)[:, None]
-            S = np.zeros((G, sc.shape[1]))
-            np.add.at(S, codes, sc)
-            k = order + 1
-            nn = len(xv)
-            fac = G / max(G - 1, 1) * (nn - 1) / max(nn - k, 1)
-            cov_beta = fac * bread @ (S.T @ S) @ bread
+            sums = np.zeros((G, k))
+            np.add.at(sums, codes, (coef_map * score).T)
+            cov_beta = G / max(G - 1, 1) * (n - 1) / (n - k) * sums.T @ sums
+        elif robust:
+            parts = coef_map * score
+            cov_beta = n / (n - k) * parts @ parts.T
+        else:
+            cov_beta = np.sum(score**2) / (n - k) * coef_map @ coef_map.T
         se = np.sqrt(np.maximum(np.sum((V_grid @ cov_beta) * V_grid, axis=1), 0))
     except (np.linalg.LinAlgError, ValueError):
         fit = np.full(len(x_grid), np.nan)

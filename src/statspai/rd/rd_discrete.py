@@ -92,7 +92,8 @@ def rd_discrete(
         ``'bme'``: order of the polynomial fitted on each side (0 compares
         side means).
     kernel : {'triangular', 'uniform', 'epanechnikov'}
-        Kernel of the ``'bsd'`` local linear fit.
+        Kernel of the ``'bsd'`` local linear fit. (``'bme'`` weights the
+        observations within ``h`` equally.)
     opt_criterion : {'MSE', 'FLCI', 'OCI'}
         ``'bsd'`` bandwidth criterion when ``h`` is omitted.
 
@@ -135,6 +136,22 @@ def rd_discrete(
             f"method must be 'bsd' or 'bme' (alias 'bm'), got {method!r}",
             recovery_hint="Use method='bsd' (bounded second derivative) or "
             "method='bme' (bounded misspecification error).",
+        )
+    if meth == "bme":
+        idle = []
+        if str(kernel).lower() not in ("triangular", "uniform"):
+            idle.append("kernel")
+        if str(opt_criterion).upper() != "MSE":
+            idle.append("opt_criterion")
+    else:
+        idle = ["order"] if int(order) != 0 else []
+    if idle:
+        raise MethodIncompatibility(
+            f"rd_discrete(method={meth!r}) does not use {' or '.join(idle)}",
+            recovery_hint="kernel= and opt_criterion= belong to method='bsd', a "
+            "local linear fit; order= belongs to method='bme', which fits an "
+            "unweighted polynomial within h= on each side.",
+            diagnostics={"options": idle, "method": meth},
         )
     check_columns(data, {"y": y, "x": x}, function="sp.rd_discrete")
     df = data[[y, x]].dropna()

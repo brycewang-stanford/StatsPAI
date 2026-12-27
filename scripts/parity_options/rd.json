@@ -1,0 +1,886 @@
+{
+  "boundary_rd": {
+    "boundary=pooled": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (approach='pooled'); boundary= names the side of a straight boundary"
+    },
+    "approach=distance": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d.distance()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "approach=pooled": {
+      "status": "equals",
+      "reason": "one sp.rdrobust fit on the signed distance to the nearest boundary point; rd2d has no pooled estimator",
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_pooled"
+    },
+    "p": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "kernel=uniform": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "h": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwselect=cerrd": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwselect=certwo": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwselect=icertwo": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwselect=imserd": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwselect=imsetwo": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwselect=msetwo": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "n_eval": {
+      "status": "equals",
+      "reason": "a grid of n_eval points on the boundary; the same points given as eval_points= return the same table, and those are compared with rd2d",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_rd2d_grid_is_a_list_of_boundary_points"
+    },
+    "q": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "deriv": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "tangvec": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "kernel_type=rad": {
+      "status": "reference_numerics",
+      "reference": "R rd2d 1.0.0",
+      "reason": "the radial-kernel variance of rd2d is (hx^2+hy^2)/(hx hy) times the sandwich of the weighted least-squares fit it runs (2 when hx = hy); ours is that sandwich, checked against lm() with sandwich::vcovHC. Estimates agree to 1e-9 and bandwidths to 1e-8",
+      "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_radial_kernel_user_bandwidth_vs_sandwich"
+    },
+    "vce=hc0": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "vce=hc2": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "vce=hc3": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "fuzzy": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "fitmethod=separate": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwparam=itt": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "method=rot": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "masspoints=adjust": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "masspoints=off": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwcheck=adjust": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (masspoints='adjust'); bwcheck is an integer and is compared in test_opt27_rd_rd2d_R_parity.py"
+    },
+    "scaleregul": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "stdvars=False": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "kink_unknown=True": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "kink_position": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "cqt": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "distance": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d.distance()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_distance_accepts_precomputed_distances"
+    },
+    "side=left": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "side=right": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 summary(WBATE = )",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_wbate_matches_R_summary"
+    }
+  },
+  "rd": {
+    "y": {
+      "status": "not_numeric",
+      "reason": "a column, passed on under the name the function behind method= uses (test_dispatcher_equals_direct.py)"
+    },
+    "x": {
+      "status": "not_numeric",
+      "reason": "a column, passed on under the name the function behind method= uses (test_dispatcher_equals_direct.py)"
+    },
+    "c": {
+      "status": "equals",
+      "reason": "passed on as c= or cutoff= to the function behind method=",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=rdrobust": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=honest": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=randinf": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=hte": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=forest": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=boost": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=lasso": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=rkd": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=flex": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=discrete": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=rd2d": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=rdmc": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=rdms": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=rdit": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=extrapolate": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=multi_extrapolate": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=external_validity": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=distribution": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=distributional_design": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=bias_aware_fuzzy": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=bayes_hte": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    },
+    "method=interference": {
+      "status": "equals",
+      "reason": "the call reaches the named public function with every argument unchanged, and returns its result",
+      "evidence": "tests/test_dispatcher_equals_direct.py::test_rd_method_is_the_named_function"
+    }
+  },
+  "rdplot": {
+    "c": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdplot()",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
+    },
+    "binselect=adjust": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (masspoints='adjust')"
+    },
+    "kernel=epanechnikov": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdplot()",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
+    },
+    "ci_level": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdplot(); the shaded band is composed: lm() with sandwich",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_band_level"
+    },
+    "shade_ci=False": {
+      "status": "not_numeric",
+      "reason": "a display switch; the numbers on the figure (fig.rdplot_data) do not depend on it"
+    },
+    "hide_ci=True": {
+      "status": "not_numeric",
+      "reason": "a display switch; the numbers on the figure (fig.rdplot_data) do not depend on it"
+    },
+    "scatter=False": {
+      "status": "not_numeric",
+      "reason": "a display switch; the numbers on the figure (fig.rdplot_data) do not depend on it"
+    },
+    "x_label": {
+      "status": "not_numeric",
+      "reason": "an axis label"
+    },
+    "y_label": {
+      "status": "not_numeric",
+      "reason": "an axis label"
+    },
+    "masspoints=check": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdplot()",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
+    },
+    "masspoints=off": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdplot()",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
+    },
+    "parity=r": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdplot()",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplot"
+    }
+  },
+  "rd2d": {
+    "boundary=pooled": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (approach='pooled'); boundary= names the side of a straight boundary"
+    },
+    "bwparam=itt": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "masspoints=off": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "bwcheck=adjust": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (masspoints='adjust'); bwcheck is an integer and is compared in test_opt27_rd_rd2d_R_parity.py"
+    },
+    "scaleregul": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "cqt": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "worst": 4e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    }
+  },
+  "rdplotdensity": {
+    "c": {
+      "status": "compared",
+      "reference": "R rddensity 2.6 rdplotdensity()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplotdensity"
+    },
+    "p": {
+      "status": "compared",
+      "reference": "R rddensity 2.6 rdplotdensity()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_plots_R_parity.py::test_rdplotdensity"
+    },
+    "ci_level": {
+      "status": "not_numeric",
+      "reason": "scales the drawn band: f_q and se_q, the numbers on the figure, do not depend on it and are compared with rdplotdensity()"
+    },
+    "hist=False": {
+      "status": "not_numeric",
+      "reason": "a display switch"
+    },
+    "nbins": {
+      "status": "not_numeric",
+      "reason": "bins of the background histogram; no estimate depends on it"
+    }
+  },
+  "rd2d_bw": {
+    "n_eval": {
+      "status": "equals",
+      "reason": "a grid of n_eval points on the boundary; the same points given as eval_points= return the same table, and those are compared with rd2d",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_rd2d_grid_is_a_list_of_boundary_points"
+    },
+    "kink_unknown=True": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rdbw2d() / rdbw2d.distance()",
+      "worst": 8e-12,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_bandwidths"
+    },
+    "kink_position": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rdbw2d() / rdbw2d.distance()",
+      "worst": 8e-12,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_bandwidths"
+    },
+    "distance": {
+      "status": "compared",
+      "reference": "R rd2d 1.0.0 rdbw2d.distance()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_bw_distance_matches_R"
+    }
+  },
+  "rd_lasso": {
+    "kernel=uniform": {
+      "status": "compared",
+      "reference": "R glmnet 4.1 paths under scikit-learn's cross-validation rule, then lm() + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_lasso"
+    },
+    "kernel=epanechnikov": {
+      "status": "compared",
+      "reference": "R glmnet 4.1 paths under scikit-learn's cross-validation rule, then lm() + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_lasso"
+    },
+    "kernel=gaussian": {
+      "status": "compared",
+      "reference": "R glmnet 4.1 paths under scikit-learn's cross-validation rule, then lm() + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_lasso"
+    },
+    "cv_folds": {
+      "status": "compared",
+      "reference": "R glmnet 4.1 paths under scikit-learn's cross-validation rule, then lm() + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_lasso"
+    }
+  },
+  "rdbwhte": {
+    "c": {
+      "status": "compared",
+      "reference": "R rdhte 0.2.0 rdbwhte()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_rdbwhte"
+    },
+    "kernel=epanechnikov": {
+      "status": "compared",
+      "reference": "R rdhte 0.2.0 rdbwhte()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_rdbwhte"
+    },
+    "q": {
+      "status": "compared",
+      "reference": "R rdhte 0.2.0 rdbwhte()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_rdbwhte"
+    },
+    "vce=hc3": {
+      "status": "compared",
+      "reference": "R rdhte 0.2.0 rdbwhte()",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_rdbwhte"
+    }
+  },
+  "rdrandinf": {
+    "covs": {
+      "status": "compared",
+      "reference": "R rdlocrand 2.0 rdrandinf() on the residuals of lm(y ~ covs) in the window (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_randinf_with_covariates"
+    },
+    "ci=True": {
+      "status": "equals",
+      "reason": "the default interval, asked for by name",
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_randinf_interval_flag"
+    },
+    "vce=tsls": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (fuzzy_stat='tsls')"
+    },
+    "vce=tsls_vce": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (a model_info key)"
+    }
+  },
+  "rdsampsi": {
+    "var_left": {
+      "status": "known_truth",
+      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+    },
+    "var_right": {
+      "status": "known_truth",
+      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+    },
+    "h_left": {
+      "status": "known_truth",
+      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+    },
+    "h_right": {
+      "status": "known_truth",
+      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+    }
+  },
+  "kink_unified": {
+    "cutoff": {
+      "status": "compared",
+      "reference": "R lm() + sandwich 3.1.1 vcovHC(HC1); bin counts of hist() and an lm() polynomial for the excess mass (composed)",
+      "worst": 4e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_kink_unified"
+    },
+    "bin_width": {
+      "status": "compared",
+      "reference": "R lm() + sandwich 3.1.1 vcovHC(HC1); bin counts of hist() and an lm() polynomial for the excess mass (composed)",
+      "worst": 4e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_kink_unified"
+    },
+    "polynomial_order": {
+      "status": "compared",
+      "reference": "R lm() + sandwich 3.1.1 vcovHC(HC1); bin counts of hist() and an lm() polynomial for the excess mass (composed)",
+      "worst": 4e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_kink_unified"
+    }
+  },
+  "multi_cutoff_rd": {
+    "cutoffs": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_shared_score_gaussian_kernel"
+    },
+    "kernel=gaussian": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_shared_score_gaussian_kernel"
+    },
+    "pooling=equal": {
+      "status": "compared",
+      "reference": "R metafor rma(method = \"EE\", weighted = FALSE) on the effects of lm() + sandwich",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_option_gaps_models_parity.py::test_rdmc_pooling_equals_metafor"
+    }
+  },
+  "multi_score_rd": {
+    "kernel=uniform": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_multi_score_kernels"
+    },
+    "kernel=epanechnikov": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_multi_score_kernels"
+    },
+    "kernel=gaussian": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_multi_score_kernels"
+    }
+  },
+  "rd_multi_score": {
+    "kernel=uniform": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_multi_score_kernels"
+    },
+    "kernel=epanechnikov": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_multi_score_kernels"
+    },
+    "kernel=gaussian": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_multi_score_kernels"
+    }
+  },
+  "rd_optimized": {
+    "h": {
+      "status": "equals",
+      "reason": "the window h is the sample |x - c| <= h; the estimator itself is compared with optrdd in test_rd_optimized_optrdd.py",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_optimized_window_is_the_sample_of_the_window"
+    },
+    "num_bins": {
+      "status": "known_truth",
+      "reason": "numerical tuning: with bins the standard error goes to that of the unbinned programme as the bins get finer, and with fewer distinct distances than num_bins it is that number. optrdd discretises by default (test_rd_optimized_optrdd.py)",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_optimized_bins_converge_to_the_unbinned_programme"
+    },
+    "n_cells": {
+      "status": "not_numeric",
+      "reason": "without effect since 1.62.0, with a warning; kept so that old calls run (test_optimized_cells_have_no_effect_and_say_so)"
+    }
+  },
+  "rdrobust": {
+    "warn_weak_first_stage=False": {
+      "status": "not_numeric",
+      "reason": "switches a warning"
+    },
+    "rdrobust_version=hc1": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (vce='hc1'); the values are release numbers"
+    },
+    "rdrobust_version=nn": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (vce='nn'); the values are release numbers"
+    }
+  },
+  "rkd": {
+    "c": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdrobust(deriv = 1, p = 2, vce = \"hc1\")",
+      "worst": 2e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_rkd_at_a_cutoff"
+    },
+    "vce=hc1": {
+      "status": "not_numeric",
+      "reason": "the only value: the variance rdrobust(deriv = 1, vce = \"hc1\") reports, compared in every cell of test_rkd_at_a_cutoff"
+    },
+    "vce=robust": {
+      "status": "not_numeric",
+      "reason": "another name of vce='hc1'"
+    }
+  },
+  "bunching": {
+    "exclude_region": {
+      "status": "known_truth",
+      "reason": "the counterfactual with a dummy for every excluded bin, recomputed by least squares. R bunching 0.8.6 (compared in test_bunching_closure_R_parity.py) is not installed here",
+      "evidence": "tests/test_bunching_options.py::test_exclude_region_is_left_out_of_the_fit"
+    },
+    "design=notch": {
+      "status": "equals",
+      "reason": "the same excess mass, without the elasticity, which a notch does not identify this way",
+      "evidence": "tests/test_bunching_options.py::test_notch_design_is_the_same_mass_without_an_elasticity"
+    }
+  },
+  "geographic_rd": {
+    "xnorm": {
+      "status": "compared",
+      "reference": "R rdmulti 2.0.0 rdms(xnorm = )",
+      "worst": 3e-11,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_geographic_rd_pooled_distance"
+    },
+    "ranges": {
+      "status": "compared",
+      "reference": "R rdmulti 2.0.0 rdms(rangemat = )",
+      "worst": 1e-11,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_geographic_rd_ranges"
+    }
+  },
+  "rd_discrete": {
+    "opt_criterion=FLCI": {
+      "status": "compared",
+      "reference": "R RDHonest 1.0.1.9000 RDHonest(opt.criterion = )",
+      "worst": 2e-07,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_discrete_criterion"
+    },
+    "opt_criterion=OCI": {
+      "status": "compared",
+      "reference": "R RDHonest 1.0.1.9000 RDHonest(opt.criterion = )",
+      "worst": 2e-07,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_discrete_criterion"
+    }
+  },
+  "rd_interference": {
+    "kernel=gaussian": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 4e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_interference_kernels"
+    },
+    "q": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdrobust(q = , vce = \"hc0\"): the own-score effect when every unit is its own cluster",
+      "worst": 9e-13,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_interference_order_of_the_bias_correction"
+    }
+  },
+  "rdsensitivity": {
+    "c": {
+      "status": "compared",
+      "reference": "R rdlocrand 2.0 rdrandinf(cutoff = ) window by window",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_sensitivity_at_a_cutoff"
+    },
+    "nwindows": {
+      "status": "equals",
+      "reason": "the length of a grid of windows; the same windows given as wlist= return the same table",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_sensitivity_grid_is_a_list_of_windows"
+    }
+  },
+  "rd_diff_in_disc": {
+    "c": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) / vcovCL (composed)",
+      "worst": 8e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_diff_in_disc"
+    }
+  },
+  "rd_distribution": {
+    "cutoff": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed) on the indicators y <= quantile",
+      "worst": 2e-13,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_distribution_at_a_cutoff"
+    }
+  },
+  "rd_distributional_design": {
+    "cutoff": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed) on the indicators y <= quantile",
+      "worst": 2e-13,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_distribution_at_a_cutoff"
+    }
+  },
+  "rd_external_validity": {
+    "c": {
+      "status": "compared",
+      "reference": "R lm() and anova() on the two sides (composed)",
+      "worst": 9e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_extrapolation_at_a_cutoff"
+    }
+  },
+  "rd_extrapolate": {
+    "c": {
+      "status": "compared",
+      "reference": "R lm() and anova() on the two sides (composed)",
+      "worst": 9e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_extrapolation_at_a_cutoff"
+    }
+  },
+  "rd_multi_extrapolate": {
+    "kernel=constant_bias": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (method='constant_bias')"
+    }
+  },
+  "rd_robustness_table": {
+    "cluster": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdrobust(cluster = , vce = \"hc1\")",
+      "worst": 2e-09,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_robustness_table_with_clusters"
+    }
+  },
+  "rdbwsensitivity": {
+    "c": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdrobust(c = , h = )",
+      "worst": 6e-13,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_bandwidth_sensitivity_at_a_cutoff"
+    }
+  },
+  "rdhte": {
+    "b": {
+      "status": "compared",
+      "reference": "R rdhte 0.2.0 (composed: the fit at h, the bias-corrected part of the fit at b)",
+      "worst": 5e-12,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_rdhte_bias_bandwidth"
+    }
+  },
+  "rdhte_lincom": {
+    "linfct=coef_names": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring: linfct is a matrix of weights over model_info['coef_names'], compared in test_rdhte_R_parity.py"
+    }
+  },
+  "rdmc": {
+    "kernel=gaussian": {
+      "status": "compared",
+      "reference": "R lm(weights = kernel) + sandwich 3.1.1 vcovHC(HC1) (composed)",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_shared_score_gaussian_kernel"
+    }
+  },
+  "rdpower": {
+    "target_power": {
+      "status": "known_truth",
+      "reason": "only the reported minimum detectable effect depends on it, (z_{1-a/2} + z_power) se with the se compared with R rdpower 3.0, which reports none",
+      "evidence": "tests/reference_parity/test_rdpower_R_parity.py::test_design_mode_power_formula"
+    }
+  },
+  "rdrbounds": {
+    "c": {
+      "status": "equals",
+      "reason": "score and cutoff moved together return the same bounds, and those at 0 are compared with rdlocrand within Monte Carlo error",
+      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_locrand_moves_with_the_cutoff"
+    }
+  },
+  "rdwinselect": {
+    "vce=hc1": {
+      "status": "compared",
+      "reference": "R lm() with sandwich 3.1.1 vcovHC(HC1) in every window (composed)",
+      "worst": 8e-15,
+      "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_window_selection_variance"
+    }
+  }
+}

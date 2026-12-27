@@ -29,6 +29,7 @@ post-double-selection / rigorous-lasso machinery used here.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -40,7 +41,7 @@ from .._input_validation import check_columns
 from ..core._units import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._core import _kernel_fn
+from ._core import _complete_cases, _kernel_fn
 
 #: What ``estimate`` / ``se`` / ``ci`` report in ``rd_forest`` and ``rd_boost``.
 _HEADLINE_NOTE = (
@@ -159,16 +160,30 @@ def _restrict_to_bandwidth(
     """
     Restrict *data* to observations within bandwidth *h* of cutoff *c*.
 
-    Returns the filtered DataFrame and the bandwidth used.
+    Returns the filtered DataFrame and the bandwidth used. Rows of the
+    window with a missing outcome or covariate are dropped with a warning
+    that counts them; the automatic bandwidth uses the rows with an outcome
+    and a score.
     """
+    seen: Any
+    sub: Any
     if h is None:
+        seen, _ = _complete_cases(data, [y, x])
         h = _ik_bandwidth_simple(
-            data[y].values,
-            data[x].values,
+            seen[y].values,
+            seen[x].values,
             c,
         )
     mask = (data[x] >= c - h) & (data[x] <= c + h)
-    sub = data.loc[mask].copy()
+    sub, n_dropped = _complete_cases(data.loc[mask], [y, covs])
+    if n_dropped:
+        warnings.warn(
+            f"{n_dropped} observation(s) inside the bandwidth with a missing "
+            f"or non-finite outcome or covariate dropped; {len(sub)} remain.",
+            UserWarning,
+            stacklevel=3,
+        )
+    sub = sub.copy()
     if len(sub) < 10:
         raise DataInsufficient(  # pragma: no cover
             f"Only {len(sub)} observations within bandwidth h={h:.4f}. "
@@ -947,9 +962,10 @@ def rd_lasso(
         Bandwidth (auto-selected if None).
     kernel : str, default 'triangular'
         Kernel for local linear regression ('triangular', 'uniform',
-        'epanechnikov').
+        'epanechnikov', or 'gaussian', cut off at ``h`` like the others).
     cv_folds : int, default 5
-        Cross-validation folds for LASSO penalty selection.
+        Cross-validation folds for LASSO penalty selection: consecutive
+        blocks of the rows, as scikit-learn's ``KFold``.
     alpha : float, default 0.05
         Significance level.
 

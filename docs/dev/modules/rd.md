@@ -63,3 +63,12 @@
 - **CR2 且 `h > b` 的稳健标准误，参考软件自身不稳定（2026-12-27 查清）**：R 4.1.4、Stata 11.1.3、Python 2.1.4 三家互不相同（h=50、b=20 时为 5.17373、5.17190、5.17448，我们 5.17293）；把 x 乘 0.01 到 100，R 的数变动最多 2.6e-4，我们的不变。CR1、CR3 和 `h <= b` 的 CR2 三家一致，我们也到 1e-13。我们用 `(I - H_gg)^(-1/2)` 的精确值，不要去凑任何一家。测试 `test_cr2_with_h_above_b_is_free_of_the_units_and_the_references_are_not`。
 - **`sp.rd_flex` 会让区间变宽**：学习器在全样本上拟合，也看不到运行变量。参议院数据上稳健标准误 2.224（默认学习器）、1.979（随机森林），不加协变量 1.750，DoubleML 的 RDFlex 1.725。要改进应在断点附近加权拟合，口径对齐 RDFlex。
 - R `rddensity` 3.0 的二项检验窗口与我们的前三个窗口相同（参议院数据）；上文「不跟 R」指的是 2.6。
+
+## 逐选项对照（2026-12-27，`scripts/parity_options/rd.json`）
+
+- **`sp.rd2d` / `rd2d_bw` 的距离法，折点选项与 CER 规则同用（⚠️）**：折点的收缩率只乘在 MSE 带宽上，再与 CER 带宽取较小者；以前两个因子连乘，带宽窄约 21%。八个选择器都与 R `rd2d` 1.0.0 一致。
+- **`approach="pooled"` 就是有向距离上的一次 `sp.rdrobust`**，它的选项全部原样传过去；某个 approach 用不到的选项一律报错，不要再静默忽略。
+- **`sp.rdplot` 的阴影带（⚠️）**：先丢掉核权重为 0 的行，得分居中并缩放后再取幂；均匀核用经典方差，其他核用 HC1 夹心，有聚类用 CR1。参考是 `lm` 加 `sandwich`，R 的 `rdplot` 不画这条带。
+- **`sp.rdmc(cutoffs=)` 不接受 `sp.rdrobust` 的选项**：以前 `h=`、`cluster=`、拼错的名字都被悄悄丢掉。共用得分又要这些选项时用 `sp.rdms(x1, cutoff1=[...])`。`sp.rdpower` / `rdsampsi` 的设计模式与数据模式、`sp.rd_interference` 的简化形式、`sp.rd_discrete` 的两个类同理。
+- **`sp.rkd` 默认 `p = 1`，R 与 Stata 的 `rdrobust(deriv = 1)` 默认 `p = 2`**：对照时要写明阶数。`sp.rdrobust(deriv=1)` 跟 R，默认 2。
+- **缺失值**：`rd_lasso` / `rd_forest` / `rd_boost` 在带宽内丢掉不完整的行并告警计数。
