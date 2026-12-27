@@ -520,6 +520,10 @@ def _grow_tree(
     Returns node arrays (split_var, split_val, left, right) plus the
     growing samples arranged so that leaf ``k`` owns
     ``work[node_start[k]:node_end[k]]``.
+
+    Numba stamps its disk cache with this file only: after an edit of
+    ``_grf_ext.relabel_and_split``, delete the ``.nbi`` files of this module
+    or the old split code stays compiled in.
     """
     m = grow_samples.size
     p = X.shape[1]

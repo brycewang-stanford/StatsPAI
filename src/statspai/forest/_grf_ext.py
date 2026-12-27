@@ -302,7 +302,11 @@ def _relabel_quantile(idx, M, rho, quantiles):  # type: ignore[no-untyped-def]
 
 @njit(cache=_CACHE, nogil=True)
 def _relabel_causal_survival(idx, M, G, rho):  # type: ignore[no-untyped-def]
-    """``rho_i = (A_i - tau_P B_i) / mean_P(B)`` (Cui et al. 2023, eq. 14)."""
+    """``rho_i = (A_i - tau_P B_i) / sum_P(B)`` (Cui et al. 2023, eq. 14).
+
+    The scale does not move a split unless ``imbalance_penalty`` is on; it is
+    the node total, not the mean, in the penalty grf applies.
+    """
     sw = 0.0
     sa = 0.0
     sb = 0.0
@@ -315,10 +319,9 @@ def _relabel_causal_survival(idx, M, G, rho):  # type: ignore[no-untyped-def]
     if abs(sw) <= 1e-16 or abs(sb) < 1e-10:
         return True
     tau = sa / sb
-    jac = sb / sw
     for t in range(idx.size):
         j = idx[t]
-        rho[j, 0] = (M[j, 0] - tau * M[j, 1]) / jac
+        rho[j, 0] = (M[j, 0] - tau * M[j, 1]) / sb
     return False
 
 
@@ -807,7 +810,7 @@ def relabel_and_split(  # type: ignore[no-untyped-def]
         empty_cols,
         0,
         M,
-        3,
+        -1,
     )
 
 
