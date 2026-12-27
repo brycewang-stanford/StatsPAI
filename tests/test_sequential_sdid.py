@@ -155,3 +155,44 @@ def test_sequential_sdid_invalid_cohort_weights():
 def test_sequential_sdid_in_registry():
     fns = set(sp.list_functions())
     assert "sequential_sdid" in fns
+
+
+def test_never_treated_can_be_coded_as_zero_missing_or_infinite():
+    """Units with a missing cohort used to leave the donor pool in silence, so
+    the same panel gave another estimate."""
+    df = _make_staggered_panel(seed=5)
+    kw = dict(outcome="y", unit="unit", time="time", cohort="cohort", seed=1, n_reps=20)
+    base = sp.sequential_sdid(df, **kw)
+    never = df["cohort"] == 0
+    for code, extra in (
+        (np.nan, {}),
+        (np.nan, {"never_treated_value": np.nan}),
+        (np.inf, {}),
+        (999, {"never_treated_value": 999}),
+    ):
+        other = df.assign(cohort=df["cohort"].astype(float).mask(never, code))
+        r = sp.sequential_sdid(other, **kw, **extra)
+        assert r.estimate == pytest.approx(base.estimate, rel=1e-12)
+        assert r.se == pytest.approx(base.se, rel=1e-10)
+
+
+@pytest.mark.parametrize("se_method", ["placebo", "bootstrap", "jackknife"])
+def test_one_cohort_is_sp_sdid_for_every_se_method(se_method):
+    df = _make_staggered_panel(seed=6)
+    treated = df.loc[df["cohort"] == 12, "unit"].unique()[:4]
+    df = df[(df["cohort"] == 0) | df["unit"].isin(treated)]
+    kw = dict(se_method=se_method, n_reps=20, seed=3)
+    r = sp.sequential_sdid(
+        df, outcome="y", unit="unit", time="time", cohort="cohort", **kw
+    )
+    direct = sp.sdid(
+        df,
+        "y",
+        "unit",
+        "time",
+        treated_unit=treated.tolist(),
+        treatment_time=12,
+        **kw,
+    )
+    assert r.estimate == pytest.approx(direct.estimate, rel=1e-12)
+    assert r.se == pytest.approx(direct.se, rel=1e-12)

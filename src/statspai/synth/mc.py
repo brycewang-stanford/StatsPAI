@@ -89,8 +89,10 @@ def mc_synth(
         Time-varying covariates to partial out before matrix completion.
         Their coefficients come from a least-squares regression of the outcome
         on them and on ``fixed_effects`` (an intercept for ``"none"``), over
-        the control cells and the treated unit's pre-treatment cells. The
-        counterfactual is then reported for the adjusted outcome.
+        the control cells and the treated unit's pre-treatment cells. Each
+        covariate is centred at its mean over those cells, which matters for
+        ``"none"`` only. The counterfactual is reported for the adjusted
+        outcome.
     lambda_reg : float, optional
         Singular-value threshold on the ``1/2``-scaled squared loss.  The
         same minimiser is R ``MCPanel::mcnnm_fit(lambda_L = 2 * lambda /

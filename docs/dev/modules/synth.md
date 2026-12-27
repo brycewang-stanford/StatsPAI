@@ -39,3 +39,11 @@
 
 - `bias_correct="ols"` 对照 allsynth。Stata 把权重舍入到三位小数，所以端到端只到 2e-3；给定同一组权重是 3e-6。ridge 的随机折没有对照。
 - `fect(parity="stata")` 只改迭代和停止规则；`tol` 足够小时两者相同。
+
+## 选项逐个对照（2026-12-27）
+
+- 裁决在 `scripts/parity_options/synth_match.json`，测试是 `tests/reference_parity/test_opt27_synth_R_parity.py`、`test_opt27_fect_cv_R_parity.py` 和 `tests/test_geolift_methods.py`。
+- **`sp.geolift`**：`covariates=` / `outcomes=` / `special_predictors=` 的列与结果按同一个 `agg` 汇总（以前没带进汇总后的面板，必然报错）。`method="staggered"` 自己造处理列，传 `treatment=` 会拒绝。处理市场在某期缺结果就拒绝：少一个市场，总和下降会被读成效应。市场编号是数字时，汇总单位沿用第一个处理市场的编号，因为几种方法要给单位排序，文字和数字不能混排。
+- **`sp.sequential_sdid`**：缺失或无穷大的队列值也是从未处理（同其他交错估计器）。以前这些单位悄悄离开供体池。
+- **`sp.mc_synth(covariates=)`** 是两步估计：未处理格子上的 `lm`，再补全调整后的结果；协变量先以这些格子的均值中心化（只影响 `fixed_effects="none"`）。与 `fect` 的联合估计不是同一个量。
+- `CausalResult` 的 `se` / `ci` 可以是 `None`（`sp.fect` 不给 `vce=`）。显示类方法一律走 `_inference_or_nan()`，不要直接格式化 `self.se`。

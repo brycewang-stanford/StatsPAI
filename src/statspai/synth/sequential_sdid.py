@@ -124,7 +124,8 @@ def sequential_sdid(
         Time period column.
     cohort : str
         Column giving each unit's first-treated period. Never-treated
-        units take the value ``never_treated_value`` (default ``0``).
+        units take the value ``never_treated_value`` (default ``0``), or are
+        missing or infinite, as in the other staggered estimators.
     never_treated_value : scalar, default 0
         Sentinel value in ``cohort`` indicating a never-treated unit.
     se_method : {'placebo', 'bootstrap', 'jackknife'}, default 'placebo'
@@ -202,10 +203,14 @@ def sequential_sdid(
         value=outcome,
     )
     df = data.copy()
-    # Treated cohorts (sorted in adoption order).
-    treated_cohorts = sorted(
-        c for c in df[cohort].unique() if not pd.isna(c) and c != never_treated_value
+    # A missing cohort used to leave the donor pool without a word.
+    never = (
+        (df[cohort] == never_treated_value)
+        | df[cohort].isna()
+        | df[cohort].isin([np.inf, -np.inf])
     )
+    # Treated cohorts (sorted in adoption order).
+    treated_cohorts = sorted(df.loc[~never, cohort].unique())
     if not treated_cohorts:
         raise ValueError(
             f"No treated cohorts found in column {cohort!r}. All values "
@@ -237,9 +242,7 @@ def sequential_sdid(
 
         # Donor pool: never-treated + not-yet-treated (cohort > g) restricted
         # to times ≤ t_max_g.
-        donor_mask = ((df[cohort] == never_treated_value) | (df[cohort] > g)) & (
-            df[time] <= t_max_g
-        )
+        donor_mask = (never | (df[cohort] > g)) & (df[time] <= t_max_g)
         treated_mask = (df[cohort] == g) & (df[time] <= t_max_g)
 
         sub = (

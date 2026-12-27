@@ -4707,7 +4707,7 @@ class CausalResult(DiDAccessorsMixin):
         # any other (bootstrap, bias-corrected, test inversion) cannot be,
         # and is printed at its own level with a note.
         fit_alpha = self._fit_alpha()
-        ci_lo, ci_hi = self.ci[0], self.ci[1]
+        fit_se, _, ci_lo, ci_hi = self._inference_or_nan()
         level_note: Optional[str] = None
         if abs(alpha - fit_alpha) > 1e-9:
             if self._log_scale() is not None or self._ci_is_symmetric(fit_alpha):
@@ -4720,7 +4720,7 @@ class CausalResult(DiDAccessorsMixin):
                 )
                 alpha = fit_alpha
         # One precision for the estimate, its SE and the interval it implies.
-        point, se, lo, hi = _format_pair(self.estimate, self.se, ci_lo, ci_hi, fmt=fmt)
+        point, se, lo, hi = _format_pair(self.estimate, fit_se, ci_lo, ci_hi, fmt=fmt)
         # An unbounded end (test-inversion intervals can have one) is an
         # answer, not a missing value: print it rather than a blank.
         lo = _unbounded_label(ci_lo, lo)
@@ -5008,6 +5008,19 @@ class CausalResult(DiDAccessorsMixin):
             else _validate_probability(self.alpha, name="alpha")
         )
 
+    def _inference_or_nan(self) -> Tuple[Any, Any, Any, Any]:
+        """``(se, pvalue, ci_lo, ci_hi)`` with NaN for what was not computed.
+
+        An estimator that ran no inference (``sp.fect`` without ``vce``)
+        stores ``None``; the displays and tables need a missing number.
+        """
+        nan = float("nan")
+        lo, hi = (nan, nan) if self.ci is None else (self.ci[0], self.ci[1])
+        se, p, lo, hi = (
+            nan if v is None else v for v in (self.se, self.pvalue, lo, hi)
+        )
+        return se, p, lo, hi
+
     def _ci_is_symmetric(self, alpha: float) -> bool:
         """Whether the stored ``ci`` is ``estimate -/+ crit * se`` at ``alpha``."""
         try:
@@ -5077,7 +5090,8 @@ class CausalResult(DiDAccessorsMixin):
         on_log = self._log_scale()
         if on_log is not None:
             return float(np.log(self.estimate) / on_log[0])
-        return self.estimate / self.se if self.se > 0 else float("nan")
+        se = self._inference_or_nan()[0]
+        return self.estimate / se if se > 0 else float("nan")
 
     def _headline_interval(self, alpha: float) -> Tuple[float, float]:
         """Pointwise interval of the headline at a level other than the
@@ -5087,7 +5101,7 @@ class CausalResult(DiDAccessorsMixin):
         on_log = self._log_scale()
         if on_log is not None:
             return log_scale_interval(float(self.estimate), *on_log, alpha)
-        half = self._interval_crit(alpha) * self.se
+        half = self._interval_crit(alpha) * self._inference_or_nan()[0]
         return self.estimate - half, self.estimate + half
 
     def _interval_crit(self, alpha: float) -> float:
@@ -5147,7 +5161,9 @@ class CausalResult(DiDAccessorsMixin):
         # 95% bounds under the requested label.
         rescale = abs(alpha - fit_alpha) > 1e-9
         crit = self._interval_crit(alpha)
-        lo, hi = self._headline_interval(alpha) if rescale else self.ci
+        se_main, p_main, lo, hi = self._inference_or_nan()
+        if rescale:
+            lo, hi = self._headline_interval(alpha)
 
         from ._reference_dist import critical_value, reference_df, two_sided_p
 
@@ -5177,9 +5193,9 @@ class CausalResult(DiDAccessorsMixin):
         main_row = {
             "term": self.estimand,
             "estimate": self.estimate,
-            "std_error": self.se,
+            "std_error": se_main,
             "statistic": self._headline_statistic(),
-            "p_value": self.pvalue,
+            "p_value": p_main,
             "conf_low": lo,
             "conf_high": hi,
             "type": "main",
@@ -5284,14 +5300,15 @@ class CausalResult(DiDAccessorsMixin):
         conf_low, conf_high, alpha, n_groups (if applicable),
         n_periods (if applicable), pretrend_pvalue (if applicable).
         """
+        se, pvalue, ci_lo, ci_hi = self._inference_or_nan()
         g: Dict[str, Any] = {
             "method": self.method,
             "estimand": self.estimand,
             "estimate": self.estimate,
-            "std_error": self.se,
-            "p_value": self.pvalue,
-            "conf_low": self.ci[0],
-            "conf_high": self.ci[1],
+            "std_error": se,
+            "p_value": pvalue,
+            "conf_low": ci_lo,
+            "conf_high": ci_hi,
             "nobs": int(self.n_obs) if pd.notna(self.n_obs) else np.nan,
             "alpha": self.alpha,
         }
@@ -6690,6 +6707,7 @@ class CausalResult(DiDAccessorsMixin):
         mi = self.model_info
         pct = int(100 * (1 - self.alpha))
         stars_raw = self._stars(self.pvalue)
+        se, pvalue, ci_lo, ci_hi = self._inference_or_nan()
 
         def _safe(v: Any) -> str:
             return _html_escape(str(v))
@@ -6716,11 +6734,11 @@ class CausalResult(DiDAccessorsMixin):
             return ""
 
         # Significance-based accent color
-        if self.pvalue < 0.01:
+        if pvalue < 0.01:
             accent, accent_bg = "#059669", "#ECFDF5"  # green
-        elif self.pvalue < 0.05:
+        elif pvalue < 0.05:
             accent, accent_bg = "#2563EB", "#EFF6FF"  # blue
-        elif self.pvalue < 0.1:
+        elif pvalue < 0.1:
             accent, accent_bg = "#D97706", "#FFFBEB"  # amber
         else:
             accent, accent_bg = "#64748B", "#F8FAFC"  # gray
@@ -6787,11 +6805,11 @@ class CausalResult(DiDAccessorsMixin):
         # ── Main Effect Card ──
         sig_label = (
             "< 0.01"
-            if self.pvalue < 0.01
+            if pvalue < 0.01
             else (
                 "< 0.05"
-                if self.pvalue < 0.05
-                else ("< 0.10" if self.pvalue < 0.1 else f"= {self.pvalue:.3f}")
+                if pvalue < 0.05
+                else ("< 0.10" if pvalue < 0.1 else f"= {pvalue:.3f}")
             )
         )
         h.append(f'<div class="sp-effect" style="background:{accent_bg};">')
@@ -6802,9 +6820,7 @@ class CausalResult(DiDAccessorsMixin):
         h.append(
             f'<span class="sp-effect-badge" style="background:{accent};color:white;">{stars_raw or "n.s."}</span> &nbsp; p {sig_label}<br>'
         )
-        h.append(
-            f"SE = {self.se:.4f} &nbsp;&nbsp; {pct}% CI [{self.ci[0]:.4f}, {self.ci[1]:.4f}]"
-        )
+        h.append(f"SE = {se:.4f} &nbsp;&nbsp; {pct}% CI [{ci_lo:.4f}, {ci_hi:.4f}]")
         h.append("</div></div>")
 
         # ── Model-Specific Metric Bars ──
@@ -7148,9 +7164,10 @@ class CausalResult(DiDAccessorsMixin):
 
     def __repr__(self) -> str:
         s = self._stars(self.pvalue)
+        se = self._inference_or_nan()[0]
         return (
             f"<CausalResult: {self.method}, {self.estimand} = "
-            f"{self.estimate:.4f}{s}, SE = {self.se:.4f}, n = {self.n_obs:,}>"
+            f"{self.estimate:.4f}{s}, SE = {se:.4f}, n = {self.n_obs:,}>"
         )
 
     def __str__(self) -> str:

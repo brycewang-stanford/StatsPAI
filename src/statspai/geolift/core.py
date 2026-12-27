@@ -20,10 +20,12 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core.results import CausalResult
+from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["geolift"]
 
 _TREATED_LABEL = "_treated_geos"
+_TREATED_COLUMN = "_geolift_treated"
 
 
 @accepts_aliases(y="outcome")
@@ -58,10 +60,15 @@ def geolift(
         First treated period (inclusive). Earlier periods train the synthetic
         control.
     agg : {'mean', 'sum'}, default 'mean'
-        How to aggregate multiple treated geos into one treated series.
+        How to aggregate multiple treated geos into one treated series. Every
+        column the call names (``covariates``, ``special_predictors``,
+        ``outcomes``) is aggregated the same way. Each treated geo needs an
+        outcome in every period; a gap is refused, because it would change
+        what is averaged or lower the sum.
     method : str, default 'classic'
         Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``,
-        ``'augmented'``, ``'sdid'``).
+        ``'augmented'``, ``'sdid'``). ``'staggered'`` takes its treatment
+        indicator from ``treated_geos`` and ``treatment_time``.
     alpha : float, default 0.05
         Significance level forwarded to :func:`sp.synth`.
     **synth_kwargs
@@ -120,15 +127,35 @@ def geolift(
             f"data already contains a geo named {_TREATED_LABEL!r}; rename it."
         )
 
-    # Aggregate treated geos into one treated series.
-    treated_rows = data[data[geo].isin(treated_list)]
-    agg_series = treated_rows.groupby(time)[outcome].agg(agg).reset_index()
-    agg_series[geo] = _TREATED_LABEL
+    # Several methods sort the unit ids, so a text label among numbers cannot
+    # be used: numeric ids keep the id of the first treated market.
+    text_ids = all(isinstance(g, str) for g in all_geos)
+    label = _TREATED_LABEL if text_ids else treated_list[0]
 
-    control_rows = data[data[geo].isin(control_geos)][[geo, time, outcome]]
+    if synth_kwargs.get("treatment") is not None:
+        raise MethodIncompatibility(
+            "geolift() takes the treated markets and the start from "
+            "treated_geos= and treatment_time=; treatment= is not used.",
+            recovery_hint="Drop treatment=, or call sp.synth(..., "
+            "method='staggered') for markets that start at different times.",
+        )
+    # Aggregate treated geos into one treated series.
+    columns = [outcome, *_named_columns(data, synth_kwargs, {geo, time, outcome})]
+    treated_rows = data[data[geo].isin(treated_list)]
+    _require_complete_treated_geos(data, treated_rows, outcome, geo, time)
+    grouped = treated_rows.groupby(time)[columns]
+    aggregated = grouped.sum(min_count=1) if agg == "sum" else grouped.mean()
+    agg_series = aggregated.reset_index()
+    agg_series[geo] = label
+
+    control_rows = data[data[geo].isin(control_geos)][[geo, time, *columns]]
     panel = pd.concat(
-        [control_rows, agg_series[[geo, time, outcome]]], ignore_index=True
+        [control_rows, agg_series[[geo, time, *columns]]], ignore_index=True
     )
+    if method == "staggered":
+        started = (panel[geo] == label) & (panel[time] >= treatment_time)
+        panel[_TREATED_COLUMN] = started.astype(int)
+        synth_kwargs["treatment"] = _TREATED_COLUMN
 
     from ..synth import synth
 
@@ -137,7 +164,7 @@ def geolift(
         outcome=outcome,
         unit=geo,
         time=time,
-        treated_unit=_TREATED_LABEL,
+        treated_unit=label,
         treatment_time=treatment_time,
         method=method,
         placebo=synth_kwargs.pop("placebo", False),
@@ -160,6 +187,42 @@ def geolift(
             }
         )
     return result
+
+
+def _named_columns(data: pd.DataFrame, options: Any, known: Any) -> List[str]:
+    """Columns besides the outcome that the ``synth`` options refer to."""
+    named: List[str] = []
+    for key in ("covariates", "outcomes"):
+        value = options.get(key)
+        named += [value] if isinstance(value, str) else list(value or [])
+    named += [spec[0] for spec in options.get("special_predictors") or []]
+    extra = [c for c in dict.fromkeys(named) if c not in known]
+    check_columns(data, {"covariates": extra}, function="sp.geolift")
+    text = [c for c in extra if not pd.api.types.is_numeric_dtype(data[c])]
+    if text:
+        raise MethodIncompatibility(
+            f"geolift() cannot average the text columns {text} over markets.",
+            recovery_hint="Turn them into 0/1 columns first (pd.get_dummies).",
+        )
+    return extra
+
+
+def _require_complete_treated_geos(
+    data: pd.DataFrame, treated: pd.DataFrame, outcome: str, geo: str, time: str
+) -> None:
+    seen = treated.dropna(subset=[outcome]).groupby(time)[geo].nunique()
+    seen = seen.reindex(sorted(data[time].unique()), fill_value=0)
+    gaps = seen.index[seen < treated[geo].nunique()].tolist()
+    if gaps:
+        there = set(treated.loc[treated[time] == gaps[0]].dropna(subset=[outcome])[geo])
+        absent = [g for g in treated[geo].unique() if g not in there]
+        raise DataInsufficient(
+            f"Treated market(s) {absent[:5]!r} have no {outcome!r} at {gaps[0]!r} "
+            f"({len(gaps)} such period(s) in all); the aggregate would not describe "
+            "the same markets over time.",
+            recovery_hint="Impute the gaps, or drop those markets or periods.",
+            diagnostics={"periods": gaps[:20]},
+        )
 
 
 def _relative_lift_pct(result: CausalResult) -> Optional[float]:

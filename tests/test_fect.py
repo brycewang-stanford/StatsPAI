@@ -331,3 +331,17 @@ def test_cv_argument_errors():
     # cv=False keeps the old contract: ife needs r, mc needs lam
     with pytest.raises(ValueError, match="r >= 1"):
         sp.fect(df, y="y", treat="d", unit="id", time="time", method="ife")
+
+
+def test_a_fit_without_vce_can_be_printed_and_tabulated():
+    # no inference was run: se, p-value and interval are None on the result and
+    # missing in every table (each of these calls used to raise a TypeError)
+    fit = sp.fect(_staggered_panel(), "y", "d", "id", "time")
+    assert fit.se is None and fit.ci is None and fit.pvalue is None
+    assert f"{fit.estimate:.4f}" in repr(fit)
+    assert "Std. Error" not in fit.summary()
+    assert f"{fit.estimate:.4f}" in fit._repr_html_()
+    for row in (fit.tidy().iloc[0], fit.tidy(conf_level=0.9).iloc[0]):
+        assert row["estimate"] == fit.estimate
+        assert row[["std_error", "p_value", "conf_low", "conf_high"]].isna().all()
+    assert fit.glance()["conf_low"].isna().all()
