@@ -130,12 +130,17 @@ def _relabel_instrumental(  # type: ignore[no-untyped-def]
 ):
     """IV gradient pseudo-outcome (ATW 2019, Sec. 5).
 
-    ``rho_i = (Z_i - Z_bar)[(Y_i - Y_bar) - tau_P (W_i - W_bar)] / J_P`` with
-    ``tau_P`` the node's local Wald estimate and ``J_P`` the node mean of
-    ``(Z - Z_bar)(W - W_bar)``.  With ``reduced_form_weight = r > 0`` the
-    label is ``(1 - r) rho_IV + r rho_CF``, where ``rho_CF`` is the causal-
-    forest label that treats ``W`` as exogenous (grf's
-    ``reduced.form.weight``).  Returns True when the node must stop.
+    ``rho_i = (Z_i - Z_bar)[(Y_i - Y_bar) - tau_P (W_i - W_bar)]`` with
+    ``tau_P`` the node's local Wald estimate.  Dividing by the node mean of
+    ``(Z - Z_bar)(W - W_bar)`` would not move a split, but it would change
+    the size of the criterion against ``imbalance_penalty``; grf does not
+    divide.  With ``reduced_form_weight = r > 0`` the
+    label is formed with the instrument ``(1 - r) Z + r W``: ``r = 1`` is
+    the causal-forest label, which treats ``W`` as exogenous.  That is what
+    grf's ``reduced.form.weight`` does (its trees equal those grown on the
+    mixed instrument when the split constraints are off); the constraints
+    and the leaves keep the instrument itself.  Returns True when the node
+    must stop.
     """
     sw = 0.0
     sy = 0.0
@@ -153,45 +158,35 @@ def _relabel_instrumental(  # type: ignore[no-untyped-def]
     ybar = sy / sw
     wbar = swt / sw
     zbar = sz / sw
+    r = reduced_form_weight
     num = 0.0
     den = 0.0
-    num_cf = 0.0
-    den_cf = 0.0
     raw_z = 0.0
     raw_w = 0.0
     for t in range(idx.size):
         j = idx[t]
         g = G[j]
-        dz = M[j, 2] - zbar
         dw = M[j, 1] - wbar
-        dy = M[j, 0] - ybar
-        num += g * dz * dy
+        dz = M[j, 2] - zbar
+        z = M[j, 2]
+        if r > 0.0:
+            dz = (1.0 - r) * dz + r * dw
+            z = (1.0 - r) * z + r * M[j, 1]
+        num += g * dz * (M[j, 0] - ybar)
         den += g * dz * dw
-        num_cf += g * dw * dy
-        den_cf += g * dw * dw
-        raw_z += g * M[j, 2] * M[j, 2]
+        raw_z += g * z * z
         raw_w += g * M[j, 1] * M[j, 1]
     # 1e-10, or that share of the uncentred sums for variables in small units
     if abs(den) < 1e-10 * min(1.0, np.sqrt(raw_z * raw_w)) or den == 0.0:
         return True
     tau = num / den
-    jac = den / sw
-    use_cf = reduced_form_weight > 0.0
-    if use_cf and (abs(den_cf) < 1e-10 * min(1.0, raw_w) or den_cf == 0.0):
-        return True
-    beta_cf = num_cf / den_cf if use_cf else 0.0
-    jac_cf = den_cf / sw if use_cf else 1.0
     for t in range(idx.size):
         j = idx[t]
-        dz = M[j, 2] - zbar
         dw = M[j, 1] - wbar
-        dy = M[j, 0] - ybar
-        r_iv = dz * (dy - tau * dw) / jac
-        if use_cf:
-            r_cf = dw * (dy - beta_cf * dw) / jac_cf
-            rho[j, 0] = (1.0 - reduced_form_weight) * r_iv + reduced_form_weight * r_cf
-        else:
-            rho[j, 0] = r_iv
+        dz = M[j, 2] - zbar
+        if r > 0.0:
+            dz = (1.0 - r) * dz + r * dw
+        rho[j, 0] = dz * ((M[j, 0] - ybar) - tau * dw)
     return False
 
 
@@ -200,8 +195,9 @@ def _relabel_multi_causal(idx, M, G, rho, q, k):  # type: ignore[no-untyped-def]
     """Vector gradient pseudo-outcome for ``Y = c + W'h`` (ATW 2019, eq. 20).
 
     At the parent the local least-squares fit of the centred ``Y`` (``q``
-    outcomes) on the centred ``W`` (``k`` regressors) gives ``h_P`` and the
-    Jacobian ``A_P = W~'G W~ / sum G``; each sample's label is the
+    outcomes) on the centred ``W`` (``k`` regressors) gives ``h_P`` and
+    ``A_P = W~'G W~`` (the sum, not the mean: that is the scale on which
+    grf subtracts ``imbalance.penalty``); each sample's label is the
     flattened ``A_P^{-1} W~_i (Y~_i - W~_i' h_P)'`` (``k x q``).  Stops when
     ``W~'G W~`` is numerically singular.
     """
@@ -237,7 +233,7 @@ def _relabel_multi_causal(idx, M, G, rho, q, k):  # type: ignore[no-untyped-def]
     if evals[0] < 1e-10 * min(1.0, evals[k - 1]) or evals[0] <= 0.0:
         return True
     h = np.linalg.solve(WW, WY)  # k x q
-    Ainv = np.linalg.inv(WW / sw)
+    Ainv = np.linalg.inv(WW)
     wt = np.zeros(k)
     grad = np.zeros(k)
     for t in range(idx.size):
@@ -346,11 +342,16 @@ def _split_vector(  # type: ignore[no-untyped-def]
     n_s,
     D,
     d_col,
+    size_is_spread=True,
 ):
     """Best split of a node on the vector response ``rho[:, :d]``.
 
     Criterion ``sum_c ||sum_{i in c} G_i rho_i||^2 / sum_{i in c} G_i``
-    minus ``imbalance_penalty (1/size_L + 1/size_R)``.
+    minus ``imbalance_penalty (1/size_L + 1/size_R)``.  The size of a child is
+    its number of rows, except with one stabilising column and
+    ``size_is_spread``: then it is the weighted sum of squares of that column
+    (grf measures it so in causal, instrumental and causal-survival trees, and
+    by rows in ``multi_arm_causal_forest`` and ``lm_forest``).
 
     * ``n_s == 0``: unstabilised -- each child keeps at least
       ``max(ceil(alpha m), 1)`` rows (the regression-forest rule).
@@ -447,13 +448,12 @@ def _split_vector(  # type: ignore[no-untyped-def]
             if lw <= 0.0 or rw <= 0.0:
                 continue
             ok = True
-            pen = 0.0
+            pen = imbalance_penalty * (1.0 / ln + 1.0 / rn)
             if n_s == 0:
                 if ln < min_rows:
                     continue
                 if rn < min_rows:
                     break
-                pen = imbalance_penalty * (1.0 / ln + 1.0 / rn)
             else:
                 stop = False
                 for c in range(n_s):
@@ -474,11 +474,11 @@ def _split_vector(  # type: ignore[no-untyped-def]
                     if size_l < min_size[c] or size_r < min_size[c]:
                         ok = False
                         break
-                    if imbalance_penalty > 0.0:
+                    if imbalance_penalty > 0.0 and size_is_spread:
                         if size_l == 0.0 or size_r == 0.0:
                             ok = False
                             break
-                        pen += imbalance_penalty * (1.0 / size_l + 1.0 / size_r)
+                        pen = imbalance_penalty * (1.0 / size_l + 1.0 / size_r)
                 if stop:
                     break
                 if not ok:
@@ -715,6 +715,7 @@ def relabel_and_split(  # type: ignore[no-untyped-def]
             n_s,
             M,
             -1,
+            False,
         )
     if kind == KIND_MULTI_REG:
         q = int(params[0])

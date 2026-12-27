@@ -49,6 +49,7 @@ from . import _grf_engine as engine
 from ._grf_family import (
     ForestOptions,
     GRFFamilyForest,
+    auxiliary_options,
     cluster_codes,
     observation_weights,
     oob_regression,
@@ -60,7 +61,6 @@ from ._grf_family import (
     user_nuisance,
     validate_alpha,
     validate_vcov_type,
-    with_stream,
     z_crit,
 )
 
@@ -274,7 +274,6 @@ def _compliance_forest(
     Wc: np.ndarray,
     Zc: np.ndarray,
     common: Dict[str, Any],
-    opts: ForestOptions,
 ) -> np.ndarray:
     """OOB ``Delta(X) = Cov(W, Z | X) / Var(Z | X)`` from a causal forest of
     ``W`` on ``Z`` (both already centred by their nuisances)."""
@@ -284,11 +283,10 @@ def _compliance_forest(
         Zc,
         kind=engine.KIND_CAUSAL,
         num_trees=500,
-        mtry=opts.mtry,
         min_node_size=5,
         ci_group_size=1,
         stabilize_splits=True,
-        **with_stream(common, "compliance"),
+        **auxiliary_options(common, "compliance"),
     )
     delta, _ = cf.predict_oob(X)
     require_finite(delta, "compliance-score", _CONTEXT)
@@ -374,18 +372,21 @@ def iv_forest(
     mtry : int, optional
         Candidate variables per split (grf default ``min(ceil(sqrt(p) + 20), p)``).
     honest, honesty_fraction, honesty_prune_leaves
-        grf honesty options.
+        grf honesty options of the forest itself.  As in grf, the forests of
+        ``Y_hat``, ``W_hat`` and ``Z_hat`` stay honest under ``honest=False``.
     split_alpha : float, default 0.05
         grf ``alpha``: minimum share of the parent's instrument variation
         each child of a stabilised split keeps.
     imbalance_penalty : float, default 0
+        grf ``imbalance.penalty``, on grf's scale.
     stabilize_splits : bool, default True
         Use the instrument in the split constraints.
     ci_group_size : int, default 2
         Trees per little bag; 1 disables variance estimates.
     reduced_form_weight : float in [0, 1], default 0
-        Mix the IV split criterion with the causal-forest criterion that
-        treats ``W`` as exogenous (grf ``reduced.form.weight``).
+        Splits are searched with the instrument ``(1 - r) Z + r W`` (grf
+        ``reduced.form.weight``); ``1`` is the causal-forest criterion, which
+        treats ``W`` as exogenous.  The leaves always use ``Z``.
     max_depth : int, optional
         Depth cap (no grf analogue).
     random_state : int, default 42
@@ -535,7 +536,7 @@ def iv_forest(
             kind=engine.KIND_REGRESSION,
             num_trees=500,
             ci_group_size=1,
-            **with_stream(common, "var_z"),
+            **auxiliary_options(common, "var_z"),
         )
         z_var, _ = vf.predict_oob(X)
         require_finite(z_var, "Var(Z|X)", _CONTEXT)
@@ -557,7 +558,7 @@ def iv_forest(
         delta = user_nuisance(cs, n, 1, "compliance_score", _CONTEXT)[:, 0]
         sources["compliance_score"] = "user-supplied"
     else:
-        delta = _compliance_forest(X, Wc, Zc, common, opts)
+        delta = _compliance_forest(X, Wc, Zc, common)
         sources["compliance_score"] = "causal forest of W on Z (OOB)"
 
     res = IVForestResult()

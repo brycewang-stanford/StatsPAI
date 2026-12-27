@@ -63,6 +63,7 @@ from ..forest._grf_family import (
     ForestOptions,
     GRFFamilyForest,
     cluster_codes,
+    nuisance_options,
     nuisance_trees,
     observation_weights,
     oob_regression,
@@ -74,7 +75,6 @@ from ..forest._grf_family import (
     user_nuisance,
     validate_alpha,
     validate_vcov_type,
-    with_stream,
     z_crit,
 )
 from ..forest.survival_forest import (
@@ -618,9 +618,11 @@ def causal_survival_forest(
     cl = cluster_codes(arrays.get("clusters"), _CONTEXT)
     sw = sample_weights(arrays.get("weights"), equalize_cluster_weights, _CONTEXT)
     common = opts.engine_kwargs(cl, equalize_cluster_weights, sw)
+    # grf always prunes the nuisance forests of this estimator
+    pruned = {**common, "honesty_prune_leaves": True}
     sources = {}
     if W_hat is None:
-        e = oob_regression(X, W, opts, common, "W_hat", _CONTEXT)
+        e = oob_regression(X, W, opts, pruned, "W_hat", _CONTEXT)
         sources["W_hat"] = "regression forest (OOB)"
     else:
         arr = np.asarray(W_hat, dtype=float).ravel()
@@ -631,7 +633,6 @@ def causal_survival_forest(
 
     XW = np.column_stack([X, W])
     s_trees = nuisance_trees(opts.n_estimators)
-    s_mtry = None if opts.mtry is None else int(min(max(opts.mtry, 1), XW.shape[1]))
     # The nuisance curves use the full grids: truncating a grid at the
     # horizon would round every later event down onto the last grid time
     # and count it as a failure before the horizon.
@@ -648,9 +649,9 @@ def causal_survival_forest(
         event_grid,
         num_trees=s_trees,
         min_node_size=15,
-        mtry=s_mtry,
+        mtry=opts.mtry,
         sample_weight=sw,
-        common=with_stream(common, "event"),
+        common=nuisance_options(pruned, "event"),
     )
     XW1 = XW.copy()
     XW1[:, -1] = 1.0
@@ -674,9 +675,9 @@ def causal_survival_forest(
             censor_grid,
             num_trees=s_trees,
             min_node_size=15,
-            mtry=s_mtry,
+            mtry=opts.mtry,
             sample_weight=sw,
-            common=with_stream(common, "censoring"),
+            common=nuisance_options(pruned, "censoring"),
         )
         SC = sf_cens.predict_survival(XW, oob=True)
         require_finite(SC, "censoring survival", _CONTEXT)

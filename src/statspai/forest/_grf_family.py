@@ -10,7 +10,7 @@ Every forest in the family (``iv_forest``, ``multi_arm_forest``,
   see :class:`ForestOptions`);
 * out-of-bag nuisance regressions fitted the way ``grf`` documents them
   (``num.trees = max(50, num.trees / 4)``, ``ci.group.size = 1``, the same
-  sampling options, clusters and seed);
+  sampling options, clusters and seed, always honest);
 * observation weights, cluster-robust averages of doubly-robust scores
   and their best linear projection;
 * the ``variable_importance`` of ``grf``.
@@ -481,6 +481,26 @@ def with_stream(common: Dict[str, Any], stream: str) -> Dict[str, Any]:
     return out
 
 
+def nuisance_options(common: Dict[str, Any], stream: str) -> Dict[str, Any]:
+    """Engine kwargs of a nuisance forest (``Y_hat``, ``W_hat``, ``Z_hat``).
+
+    grf hands them the sampling, balance, pruning and cluster options of the
+    main forest but not ``honesty`` or ``honesty.fraction``: they stay honest
+    with half of the subsample, also under ``honest=False``.
+    """
+    return {**with_stream(common, stream), "honesty": True, "honesty_fraction": 0.5}
+
+
+def auxiliary_options(common: Dict[str, Any], stream: str) -> Dict[str, Any]:
+    """Engine kwargs of a forest that only serves the average-effect scores.
+
+    grf fits those (compliance score, treatment variance) with its default
+    options; only the clusters, the sample weights and the seed carry over.
+    """
+    kept = ("clusters", "sample_weight", "n_jobs", "seed")
+    return {k: v for k, v in with_stream(common, stream).items() if k in kept}
+
+
 def nuisance_trees(n_estimators: int) -> int:
     return max(50, int(n_estimators) // 4)
 
@@ -494,16 +514,15 @@ def oob_regression(
     context: str,
 ) -> np.ndarray:
     """Out-of-bag regression-forest predictions of ``y`` on ``X``."""
-    mtry = None if opts.mtry is None else int(min(max(int(opts.mtry), 1), X.shape[1]))
     forest = engine.train_forest(
         X,
         np.asarray(y, dtype=float),
         kind=engine.KIND_REGRESSION,
         num_trees=nuisance_trees(opts.n_estimators),
-        mtry=mtry,
+        mtry=opts.mtry,
         min_node_size=5,
         ci_group_size=1,
-        **with_stream(common, name),
+        **nuisance_options(common, name),
     )
     pred, _ = forest.predict_oob(X)
     require_finite(pred, name, context)

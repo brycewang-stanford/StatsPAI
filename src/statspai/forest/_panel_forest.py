@@ -45,10 +45,9 @@ import numpy as np
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _grf_engine as engine
-from ._grf_family import with_stream
+from ._grf_family import nuisance_options
 from ._grf_fit import (
     _crossfit,
-    _nuisance_mtry,
     _validate_nuisance_vector,
     observation_weights,
     warn_missing_oob,
@@ -269,10 +268,10 @@ def fit_fe(
                 target,
                 kind=engine.KIND_REGRESSION,
                 num_trees=nuisance_trees,
-                mtry=_nuisance_mtry(cf.mtry, features.shape[1]),
+                mtry=cf.mtry,
                 min_node_size=5,
                 ci_group_size=1,
-                **with_stream(common, name),
+                **nuisance_options(common, name),
             )
             fitted, _ = forest.predict_oob(features)
             if not np.isfinite(fitted).all():

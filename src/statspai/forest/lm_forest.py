@@ -170,19 +170,18 @@ def oob_multi_regression(
 ) -> np.ndarray:
     """Out-of-bag ``E[Y | X]`` for each column of ``Ymat`` from one
     multi-task regression forest (``max(50, n_estimators // 4)`` trees)."""
-    from ._grf_family import nuisance_trees, with_stream
+    from ._grf_family import nuisance_options, nuisance_trees
 
-    mtry = None if opts.mtry is None else int(min(max(int(opts.mtry), 1), X.shape[1]))
     if Ymat.shape[1] == 1:
         forest = engine.train_forest(
             X,
             Ymat[:, 0],
             kind=engine.KIND_REGRESSION,
             num_trees=nuisance_trees(opts.n_estimators),
-            mtry=mtry,
+            mtry=opts.mtry,
             min_node_size=5,
             ci_group_size=1,
-            **with_stream(common, name),
+            **nuisance_options(common, name),
         )
         pred, _ = forest.predict_oob(X)
         pred = np.asarray(pred, dtype=float)[:, None]
@@ -192,12 +191,12 @@ def oob_multi_regression(
             np.zeros(X.shape[0]),
             kind=engine.KIND_MULTI_REG,
             num_trees=nuisance_trees(opts.n_estimators),
-            mtry=mtry,
+            mtry=opts.mtry,
             min_node_size=5,
             ci_group_size=1,
             M=np.ascontiguousarray(Ymat),
             params=np.array([float(Ymat.shape[1])]),
-            **with_stream(common, name),
+            **nuisance_options(common, name),
         )
         pred, _ = forest.predict_oob(X)
     require_finite(pred, name, context)

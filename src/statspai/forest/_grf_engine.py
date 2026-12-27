@@ -1620,7 +1620,9 @@ def train_forest(
     L = int(ci_group_size)
     num_trees = int(num_trees) + (int(num_trees) % L)
     n_groups = num_trees // L
-    mtry_value = default_mtry(p) if mtry is None else int(min(max(mtry, 1), p))
+    # grf draws Poisson(mtry) candidates and clips the draw, not mtry: a value
+    # above p tries every covariate more often than mtry = p does.
+    mtry_value = default_mtry(p) if mtry is None else int(max(mtry, 1))
     depth_cap = 0 if max_depth is None else int(max_depth)
 
     # Independent per-group seeds derived from the user's seed.  (Seeding

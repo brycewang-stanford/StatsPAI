@@ -49,6 +49,7 @@ from ._grf_family import (
     ForestOptions,
     GRFFamilyForest,
     cluster_codes,
+    nuisance_options,
     nuisance_trees,
     observation_weights,
     require_finite,
@@ -59,7 +60,6 @@ from ._grf_family import (
     user_nuisance,
     validate_alpha,
     validate_vcov_type,
-    with_stream,
 )
 from .lm_forest import _rows, fit_multi_causal, oob_multi_regression
 
@@ -267,18 +267,17 @@ def _oob_probabilities(
     """Out-of-bag arm probabilities from a probability forest."""
     onehot = np.zeros((codes.size, K))
     onehot[np.arange(codes.size), codes] = 1.0
-    mtry = None if opts.mtry is None else int(min(max(int(opts.mtry), 1), X.shape[1]))
     forest = engine.train_forest(
         X,
         np.zeros(codes.size),
         kind=engine.KIND_MULTI_REG,
         num_trees=nuisance_trees(opts.n_estimators),
-        mtry=mtry,
+        mtry=opts.mtry,
         min_node_size=5,
         ci_group_size=1,
         M=onehot,
         params=np.array([float(K)]),
-        **with_stream(common, "W_hat"),
+        **nuisance_options(common, "W_hat"),
     )
     pred, _ = forest.predict_oob(X)
     require_finite(pred, "W_hat (propensity)", _CONTEXT)

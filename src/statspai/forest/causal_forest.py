@@ -119,7 +119,8 @@ class CausalForest(BaseModel):
         require a binary treatment.
     honest : bool, default=True
         grf ``honesty``: grow the tree on one half of the drawn clusters and
-        estimate leaves on the other.
+        estimate leaves on the other.  The nuisance forests stay honest
+        under ``honest=False``, as in grf.
     bootstrap : None
         Not used by the grf engine (trees are grown on subsamples drawn
         without replacement).  Retained for the legacy engine.
@@ -144,7 +145,8 @@ class CausalForest(BaseModel):
         ``"legacy"`` reproduces the pre-1.29 estimator and is deprecated.
     mtry : int, optional
         Mean number of candidate variables per split (grf default
-        ``min(ceil(sqrt(p) + 20), p)``).
+        ``min(ceil(sqrt(p) + 20), p)``).  The number is drawn at every node
+        (Poisson, at least 1, at most p).
     honesty_fraction : float, default=0.5
     honesty_prune_leaves : bool, default=True
     alpha : float, default=0.05

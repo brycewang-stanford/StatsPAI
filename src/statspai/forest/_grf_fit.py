@@ -22,8 +22,8 @@ import numpy as np
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _grf_engine as engine
+from ._grf_family import nuisance_options
 from ._grf_family import observation_weights as _family_observation_weights
-from ._grf_family import with_stream
 
 
 def _validate_nuisance_vector(values: Any, name: str, n: int) -> Optional[np.ndarray]:
@@ -180,10 +180,10 @@ def fit_grf(
                 Y,
                 kind=engine.KIND_REGRESSION,
                 num_trees=nuisance_trees,
-                mtry=_nuisance_mtry(cf.mtry, nuisance_features.shape[1]),
+                mtry=cf.mtry,
                 min_node_size=5,
                 ci_group_size=1,
-                **with_stream(common, "Y_hat"),
+                **nuisance_options(common, "Y_hat"),
             )
             y_hat_arr, _ = forest_y.predict_oob(nuisance_features)
             nuisance_source["Y_hat"] = "grf regression forest (OOB)"
@@ -211,10 +211,10 @@ def fit_grf(
                 T,
                 kind=engine.KIND_REGRESSION,
                 num_trees=nuisance_trees,
-                mtry=_nuisance_mtry(cf.mtry, nuisance_features.shape[1]),
+                mtry=cf.mtry,
                 min_node_size=5,
                 ci_group_size=1,
-                **with_stream(common, "W_hat"),
+                **nuisance_options(common, "W_hat"),
             )
             w_hat_arr, _ = forest_w.predict_oob(nuisance_features)
             nuisance_source["W_hat"] = "grf regression forest (OOB)"
@@ -291,10 +291,3 @@ def warn_missing_oob(tau_oob: np.ndarray) -> int:
             stacklevel=4,
         )
     return n_missing
-
-
-def _nuisance_mtry(mtry: Optional[int], p: int) -> Optional[int]:
-    """grf passes the causal forest's ``mtry`` to the nuisance forests."""
-    if mtry is None:
-        return None
-    return int(min(max(int(mtry), 1), p))
