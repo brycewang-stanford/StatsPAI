@@ -8,9 +8,10 @@ the same CSV with the standard pre-treatment-outcomes-only predictor
 spec.
 
 Tier: reference-disagreement disclosure. Under the ADH special-predictor
-specification, the native result tracks Stata ``synth`` closely while R
-``Synth`` and Stata differ on the same CSV bytes. The row is therefore
-not sold as deterministic R/Synth equality. Native correctness is
+specification the optimum is unique, and the native result is that optimum.
+Stata ``synth`` returns it with weights rounded to three decimals, and R
+``Synth`` stops at weights that fit the pre-period less well. The row is
+therefore not sold as deterministic R/Synth equality. Native correctness is
 separately certified on the uniquely identified SCM DGP in module
 52_scm_unique; users who need exact R numbers can call the optional
 ``backend='synth'`` bridge.
@@ -33,10 +34,10 @@ def main() -> None:
     # Match R Synth's exact ADH(2010) specification: every pre-treatment
     # year as its own outcome special-predictor with nested V-W
     # optimisation. Under this common specification the native Python
-    # solver tracks Stata synth to rel ~4.2e-4 on the replica, while
-    # R Synth and Stata differ by ~2.3e-2. The residual is therefore a
-    # reference-disagreement/local-optimum disclosure, not a hidden native
-    # solver failure.
+    # solver tracks Stata synth to rel ~4.2e-4 on the replica (Stata rounds
+    # the weights), while R Synth and Stata differ by ~2.3e-2. The residual
+    # is a disagreement of the references, not a native solver failure; see
+    # tests/reference_parity/test_synth_basque_optimum.py.
     pre_years = list(range(1955, 1970))
     fit = sp.synth(
         df,
@@ -139,15 +140,14 @@ def main() -> None:
                 fit.model_info.get("weight_solution_nonunique", False)
             ),
             "native_note": (
-                "Headline row uses backend='native'. The Basque donor-weight "
-                "solution is not unique under the ADH special-predictor "
-                "nested-V specification: deterministic multi-start diagnostics "
-                "find multiple near-best donor-weight classes, native tracks "
-                "Stata synth on the same CSV, and R Synth and Stata synth "
-                "choose measurably different local optima. Native correctness "
-                "is separately certified on a uniquely identified DGP in "
-                "module 52_scm_unique; backend='synth' is available when exact "
-                "R Synth numbers are required."
+                "Headline row uses backend='native'. The predictors are the "
+                "pre-period outcomes, so the SCM optimum is unique, and native "
+                "returns it. Stata synth returns the same donor weights rounded "
+                "to three decimals and computes its gap from them. R Synth "
+                "stops at different donor weights with a larger pre-period "
+                "loss. Exact recovery on an identified DGP is module "
+                "52_scm_unique; backend='synth' is available when exact R "
+                "Synth numbers are required."
             ),
         },
     )

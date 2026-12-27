@@ -28,6 +28,9 @@ says which results change.
   predictors, which it says before it starts. `sp.synth_loo`, `sp.synth_time_placebo`
   and the other checks follow the same default and take proportionally longer. Fits
   without predictors, with `v_method="regression"` or with `custom_v=` do not change.
+  When many weight vectors match the predictors exactly, the default now takes the one
+  that tracks the pre-treatment outcome best and does not warn, as the choice is
+  determined; `model_info["v_identified"]` is then `False`.
 - `sp.synth(v_search="global")` and `perfect_fit="exact_balance"` raised
   `ValueError: expected square matrix` when the predictors could be balanced exactly
   and some of the balance conditions followed from the others, as with more predictors

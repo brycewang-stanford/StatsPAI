@@ -217,9 +217,23 @@ def test_classic_scm_says_when_the_predictors_do_not_determine_the_weights(
     small_panel,
 ):
     # One covariate, eleven donors: infinitely many weight vectors match it.
+    fit = dict(covariates=["x"], placebo=False, **SYNTH)
     with pytest.warns(UserWarning, match="do not pin down the donor weights"):
-        res = sp.synth(small_panel, covariates=["x"], placebo=False, **SYNTH)
-    assert res.model_info["in_predictor_hull"] is True
+        old = sp.synth(small_panel, v_search="multistart", **fit)
+    assert old.model_info["in_predictor_hull"] is True
+    # The default (since 1.66.0) takes, among the vectors that match, the one
+    # that tracks the pre-period outcome best. The choice is determined, so it
+    # does not warn, and the result says that V is not identified.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        res = sp.synth(small_panel, **fit)
+    info = res.model_info
+    assert info["in_predictor_hull"] is True
+    assert info["v_identified"] is False
+    weights = info["weights"].set_index("unit")["weight"]
+    x = small_panel[small_panel["t"] < 11].groupby("unit")["x"].mean()
+    assert weights @ x[weights.index] == pytest.approx(x["u0"], abs=1e-9)
+    assert info["pre_treatment_rmse"] < old.model_info["pre_treatment_rmse"]
     # The outcome-only fit is determined and stays quiet.
     with warnings.catch_warnings():
         warnings.simplefilter("error")

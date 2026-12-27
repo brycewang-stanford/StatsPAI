@@ -341,23 +341,18 @@ def test_dml_shared_explicit_folds_close_split_noise():
     assert py_se == pytest.approx(stata_se, abs=1e-14)
 
 
-def test_scm_nonunique_row_is_bounded_by_unique_solution_counterpart():
-    nonunique = _extra("07_scm")
+def test_scm_basque_row_is_the_unique_optimum_and_r_stops_short():
+    basque = _extra("07_scm")
     stata_extra = _extra("07_scm", "Stata")
-    assert nonunique["validation_tier"] == "identification_dependent_native"
-    assert nonunique["tier"] == "T4"
-    assert "not unique" in nonunique["native_note"]
-    assert "multi-start diagnostics" in nonunique["native_note"]
-    assert nonunique["weight_solution_nonunique"] is True
-    # 0f4b9e2b (exact SLSQP adding-up Jacobian) relabelled the winning Basque start
-    # regression -> dirichlet_3: the two starts tie to 1e-12 and the optimum is
-    # unchanged (CHANGELOG [Unreleased]); the non-uniqueness bounds below still hold.
-    # The exact inner solver (certified-unique simplex least squares) moved the
-    # label back to regression: the same tie, broken at 1e-7 the other way.
-    assert nonunique["solver_best_start"] == "regression"
-    assert nonunique["solver_near_best_start_count"] >= 2
-    assert nonunique["solver_near_best_weight_class_count"] >= 2
-    assert nonunique["solver_near_best_weight_l1_max"] > 0.004
+    assert basque["validation_tier"] == "identification_dependent_native"
+    assert basque["tier"] == "T4"
+    assert "optimum is unique" in basque["native_note"]
+    # Since 1.66.0 the default search reaches the lower bound of the loss, the
+    # pre-period least-squares fit, and certifies that its weights are unique
+    # (proved independently in reference_parity/test_synth_basque_optimum.py).
+    # Through 1.65.1 the row reported several near-best starts of a multistart.
+    assert basque["weight_solution_nonunique"] is False
+    assert basque["solver_best_start"] == "global_outcome_optimum"
     assert "donor weights" in stata_extra["weight_note"]
 
     py_gap = _estimate("07_scm", "py", "avg_post_gap")
@@ -369,6 +364,9 @@ def test_scm_nonunique_row_is_bounded_by_unique_solution_counterpart():
     py_rmse = _estimate("07_scm", "py", "pre_treatment_rmse")
     stata_rmse = _estimate("07_scm", "Stata", "pre_treatment_rmse")
     assert _rel_gap(py_rmse, stata_rmse) <= 1e-6
+    # No program fits the pre-period better than the optimum.
+    assert py_rmse <= stata_rmse
+    assert py_rmse * 1.001 < _estimate("07_scm", "R", "pre_treatment_rmse")
 
     weight_rows = {
         side: {

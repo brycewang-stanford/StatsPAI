@@ -147,7 +147,7 @@
    "result_sha256": "f9f0953a27c1326f96e6a259dcd7c01f61ca1e016e2e39c648c8fecc1a8b597b"
   },
   "03_basque_original": {
-   "seconds": 2.26,
+   "seconds": 2.12,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -177,7 +177,7 @@
     "src/statspai/synth/_core.py": "d616adfc0c6c097919c250c3d5df17bf5f71d89f43d537edc36f5857abb23ef6",
     "src/statspai/synth/_nested_global.py": "a6c0a472c82b9183ffae6e787de69c21a10285fba4adc1414736348f457656f0",
     "src/statspai/synth/_panel_checks.py": "5cf4b488120c81501b65a0b22f1ba42bbdad12d5178965e453a1d639999bdcf0",
-    "src/statspai/synth/scm.py": "5bfb943c21f3174d6a27ea6dbcc1cbceb7f98ab2b71c1bdaa01e37dccdc0d6ca"
+    "src/statspai/synth/scm.py": "109cb68564bee0cbae87abe46c1f54c183798b32646268eaf838a6f8a59eda76"
    },
    "dependency_versions": {
     "numpy": "2.4.6",

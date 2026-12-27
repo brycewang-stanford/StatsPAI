@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "761d0e51c97b15612f48ed51b98d02992c73e89bd672f058ba14a320f358ee60",
+  "aggregate_sha256": "97c3b2b1ee4c030be70039e9b6a569cbfd99e102d7a33dd8fe8a05daf2284854",
   "counts": {
     "files": 658,
     "input_csvs": 91,
@@ -88,9 +88,9 @@
       "sha256": "55206038728d9db1ab58fc02dfe8e7007243029d19508e9066849b15efbb4284"
     },
     {
-      "bytes": 6176,
+      "bytes": 6230,
       "path": "tests/r_parity/07_scm.py",
-      "sha256": "7f90d0ae6576d2e2d1eb37575a650ccb4ea9c3d89ad160829d95c8de8080b35b"
+      "sha256": "85da68b7b05a518b6660dc69e112d0dcabfa3534065e9724d686a24c35f2b6ee"
     },
     {
       "bytes": 2514,
@@ -1498,9 +1498,9 @@
       "sha256": "2d3aec4f035beb8feb7881ad48e668e1fa55b7be77758d258793d0c6b1e7f95d"
     },
     {
-      "bytes": 5501,
+      "bytes": 5435,
       "path": "tests/r_parity/results/07_scm_py.json",
-      "sha256": "9600af13f763bd913009eb0438af1c7b660765fe5deb80d0a756870ea2d23b1c"
+      "sha256": "82ed9a640f9bae48aefac77f410603eba23109f4414f41b65280762dd6ac6e23"
     },
     {
       "bytes": 1945,
@@ -2358,9 +2358,9 @@
       "sha256": "8b583ed1f3757abecc3a02274210ac1e6feb69bdb4bd6af75a5d222ebe07c062"
     },
     {
-      "bytes": 141885,
+      "bytes": 141819,
       "path": "tests/r_parity/results/parity_table.md",
-      "sha256": "3b48d97a39372fbe78c56e250ab0d2b7f01eb75424701102db408469d08322ff"
+      "sha256": "ca51a2299e2365720b6b431c7d2e3f83073d190c5cc2a84a952ecd3979b4dd63"
     },
     {
       "bytes": 15372,
@@ -2368,9 +2368,9 @@
       "sha256": "61f91e139d49792131f6621518056fc48cf4169032b1914b5fe71700093f4323"
     },
     {
-      "bytes": 185462,
+      "bytes": 185396,
       "path": "tests/r_parity/results/parity_table_3way.md",
-      "sha256": "7774660901b0ece7d8ddc5b135404ef916385aff18ebc5da1a63db47d6e7fce6"
+      "sha256": "6dde41f565782ea9328396b094be24e4e9e7e1d339b5e9ac0f6180649f586b92"
     },
     {
       "bytes": 18387,

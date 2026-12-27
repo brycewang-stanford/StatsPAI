@@ -329,7 +329,7 @@
    "result_sha256": "0311e57cbfdc7b0c72d5f1fb49a2f1ae96bc47d27831f2754a69c1689de2d63a"
   },
   "07_scm": {
-   "seconds": 1.42,
+   "seconds": 1.38,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -362,7 +362,7 @@
     "src/statspai/synth/_nested_global.py": "a6c0a472c82b9183ffae6e787de69c21a10285fba4adc1414736348f457656f0",
     "src/statspai/synth/_panel_checks.py": "5cf4b488120c81501b65a0b22f1ba42bbdad12d5178965e453a1d639999bdcf0",
     "src/statspai/synth/datasets.py": "d4ba853a30ae823dc072ac2302ed006fd7db613b9c8fe708317bf740352f23b2",
-    "src/statspai/synth/scm.py": "5bfb943c21f3174d6a27ea6dbcc1cbceb7f98ab2b71c1bdaa01e37dccdc0d6ca"
+    "src/statspai/synth/scm.py": "109cb68564bee0cbae87abe46c1f54c183798b32646268eaf838a6f8a59eda76"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
@@ -370,8 +370,8 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "7f90d0ae6576d2e2d1eb37575a650ccb4ea9c3d89ad160829d95c8de8080b35b",
-   "result_sha256": "9600af13f763bd913009eb0438af1c7b660765fe5deb80d0a756870ea2d23b1c"
+   "source_sha256": "85da68b7b05a518b6660dc69e112d0dcabfa3534065e9724d686a24c35f2b6ee",
+   "result_sha256": "82ed9a640f9bae48aefac77f410603eba23109f4414f41b65280762dd6ac6e23"
   },
   "08_dml": {
    "seconds": 1.33,
@@ -2363,7 +2363,7 @@
    "result_sha256": "f62d93f97af349e2ec47e35167c9e172ac3a7a8378cadb8a9d870c7b52bbd8de"
   },
   "52_scm_unique": {
-   "seconds": 1.0,
+   "seconds": 0.98,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2391,7 +2391,7 @@
     "src/statspai/synth/_classic_report.py": "849c1715a8c1b66c85a0830745cbef4a31788bf3eac91efd9a1fd783e396c6af",
     "src/statspai/synth/_core.py": "d616adfc0c6c097919c250c3d5df17bf5f71d89f43d537edc36f5857abb23ef6",
     "src/statspai/synth/_panel_checks.py": "5cf4b488120c81501b65a0b22f1ba42bbdad12d5178965e453a1d639999bdcf0",
-    "src/statspai/synth/scm.py": "5bfb943c21f3174d6a27ea6dbcc1cbceb7f98ab2b71c1bdaa01e37dccdc0d6ca"
+    "src/statspai/synth/scm.py": "109cb68564bee0cbae87abe46c1f54c183798b32646268eaf838a6f8a59eda76"
    },
    "dependency_versions": {
     "numpy": "2.4.6",

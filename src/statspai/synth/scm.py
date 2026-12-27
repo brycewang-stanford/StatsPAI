@@ -2481,8 +2481,8 @@ class SyntheticControl:
             "validation_note": (
                 "Native classical SCM is certified on uniquely identified "
                 "synthetic-control DGPs. Empirical applications with "
-                "non-unique V/W solutions, including the Basque parity row, "
-                "are treated as T4 non-uniqueness disclosures; use "
+                "non-unique V/W solutions are treated as T4 non-uniqueness "
+                "disclosures; use "
                 "backend='synth' when exact R Synth numbers are required."
             ),
             "n_donors": len(self.donor_units),

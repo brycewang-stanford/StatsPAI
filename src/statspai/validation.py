@@ -1073,6 +1073,12 @@ def _gap_next_action(key: str, description: str = "") -> str:
             "Expose R/Stata-compatible aggregation switches and record the "
             "chosen convention in model_info."
         )
+    if "scm" in text and "optimum is unique" in text:
+        return (
+            "Keep the row as a T4 disclosure of where the references stop; the "
+            "optimum itself is checked by tests/reference_parity/"
+            "test_synth_basque_optimum.py."
+        )
     if "scm" in text or "non-uniqueness" in text:
         if "multi-start diagnostics" in text or "near-best" in text:
             return (

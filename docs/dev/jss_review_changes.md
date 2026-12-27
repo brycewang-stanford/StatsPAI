@@ -42,6 +42,11 @@ solution in rational numbers: 4.3e-9 before, 9e-16 now).
 - **Effect on the paper.** None at the printed digits: `avg_post_gap` moves from
   -0.70424412 to -0.70424412 (relative 6e-9) and three donor weights by less
   than 6e-9. No verdict, tier, tolerance or row count changes.
+- **Text of the row.** The note said that the donor weights are not unique. They
+  are (`tests/reference_parity/test_synth_basque_optimum.py`): Stata returns the
+  same weights rounded, R `Synth` stops short. The note, and the solver fields
+  behind it, now say so. At the next re-anchor the manuscript should follow, if it
+  still speaks of several near-best solutions here.
 - **Paths.**
   - `tests/r_parity/results/07_scm_py.json`
   - `tests/r_parity/results/_implementation_trace.json`
