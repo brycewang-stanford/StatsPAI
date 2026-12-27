@@ -855,7 +855,7 @@ def _k_piece_midpoints(
         return np.empty(0)
     roots = np.roots(poly[::-1])
     real = np.sort(roots.real[np.abs(roots.imag) <= 1e-9 * (1.0 + np.abs(roots))])
-    return centre + half * 0.5 * (real[1:] + real[:-1])
+    return np.asarray(centre + half * 0.5 * (real[1:] + real[:-1]))
 
 
 # ═══════════════════════════════════════════════════════════════════════

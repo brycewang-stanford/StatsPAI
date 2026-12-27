@@ -51,6 +51,7 @@ def _side_operators(
     kernel: str,
     vce: str,
     nnmatch: int,
+    dof_at_h: bool = False,
 ) -> Dict[str, np.ndarray]:
     """Weights, residuals and the window shared by both fits on one side."""
     fit_p = side.fit(h, p, kernel)
@@ -85,7 +86,8 @@ def _side_operators(
     # Residuals live on the union of the two windows: nearest neighbours are
     # searched among all its observations; plug-in residuals come from the
     # order-p fit at h (conventional) and the order-q fit at b (robust), with
-    # the hc1 / cluster degrees of freedom counted on the union (black box).
+    # the hc1 / cluster degrees of freedom counted on the union (black box);
+    # from release 4.1.4 the conventional ones are counted at h.
     cols = side.cols[union]
     x_u = side.x[union]
     if vce == "nn" and side.cluster is None:
@@ -96,8 +98,9 @@ def _side_operators(
         rho = nn_residuals(x_dist, cols, ties, ties, nnmatch, side.nn_tie_tol)
         rho_cl = rho_bc = rho
     else:
-        rho_cl = _plug_in_rows(side, fit_p, union, x_u, cols, vce, n_union)
-        rho_bc = _plug_in_rows(side, fit_q, union, x_u, cols, vce, n_union)
+        n_cl = fit_p.n if dof_at_h else n_union
+        rho_cl = _plug_in_rows(side, fit_p, union, x_u, cols, vce, n_union, n_cl)
+        rho_bc = _plug_in_rows(side, fit_q, union, x_u, cols, vce, n_union, n_union)
     return {
         "union": union,
         "cols": cols,
@@ -110,8 +113,9 @@ def _side_operators(
     }
 
 
-def _plug_in_rows(side, fit, union, x_u, cols, vce, n_union) -> np.ndarray:
-    """Plug-in residual rows of ``fit`` for every observation of the union."""
+def _plug_in_rows(side, fit, union, x_u, cols, vce, n_union, n_dof) -> np.ndarray:
+    """Plug-in residual rows of ``fit`` for every observation of the union;
+    ``n_dof`` is the sample size in the hc1 factor."""
     design = np.vander(x_u, fit.order + 1, increasing=True)
     resid = cols - design @ fit.coef
     if side.cluster is not None:
@@ -130,7 +134,7 @@ def _plug_in_rows(side, fit, union, x_u, cols, vce, n_union) -> np.ndarray:
         return resid
     if kind == "hc1":
         k = fit.order + 1
-        return resid * math.sqrt(n_union / (n_union - k))
+        return resid * math.sqrt(n_dof / (n_dof - k))
     lev = np.zeros(n_union)
     lev[fit.mask[union]] = fit.leverage()
     if kind == "hc2":
@@ -205,11 +209,12 @@ def cct_bias_corrected(
     components : dict, optional
         Filled with each side's conventional and robust variance,
         ``V_cl_left``, ``V_cl_right``, ``V_rb_left``, ``V_rb_right``.
-    release : {'4.0.0', '4.1.1'}
+    release : {'4.0.0', '4.1.1', '4.1.4'}
         rdrobust release whose numerical conventions are followed
         (:func:`statspai.rd._cct_bandwidth.release_conventions`). Here it
-        only sets the tolerance of a tie between nearest-neighbour
-        distances (``vce='nn'``).
+        sets the tolerance of a tie between nearest-neighbour distances
+        (``vce='nn'``) and the sample size in the hc1 / CR1 factor of the
+        conventional variance.
 
     Returns
     -------
@@ -226,6 +231,7 @@ def cct_bias_corrected(
         vce = "hc" + vce[2]
     conv = release_conventions(release)
     tie_tol = conv["nn_tie_tol"]
+    dof_at_h = bool(conv["conv_dof_at_h"])
     y, x, covs, fuzzy, weights, cluster = _drop_incomplete(
         y, x, covs, fuzzy, weights, cluster
     )
@@ -256,8 +262,12 @@ def cct_bias_corrected(
             )
         )
     ops = [
-        _side_operators(sides[0], h_l, b_l, p, q, deriv, kernel, vce, nnmatch),
-        _side_operators(sides[1], h_r, b_r, p, q, deriv, kernel, vce, nnmatch),
+        _side_operators(
+            sides[0], h_l, b_l, p, q, deriv, kernel, vce, nnmatch, dof_at_h
+        ),
+        _side_operators(
+            sides[1], h_r, b_r, p, q, deriv, kernel, vce, nnmatch, dof_at_h
+        ),
     ]
 
     gamma = None
@@ -286,9 +296,15 @@ def cct_bias_corrected(
 
     variances = []
     for side, o in zip(sides, ops):
+        rows, a_cl, rho_cl = o["union"], o["a_cl"], o["rho_cl"]
+        if dof_at_h:
+            # the rows beyond h carry zero weight; without them the CR1
+            # factor counts the observations and clusters at h
+            rows = o["fit_p"].mask
+            a_cl, rho_cl = a_cl[rows[o["union"]]], rho_cl[rows[o["union"]]]
         variances.append(
             (
-                variance_of(side, o["union"], o["a_cl"], o["rho_cl"], s, p + 1, vce),
+                variance_of(side, rows, a_cl, rho_cl, s, p + 1, vce),
                 variance_of(side, o["union"], o["a_bc"], o["rho_bc"], s, q + 1, vce),
             )
         )

@@ -70,7 +70,7 @@ Functions without a scope map are not listed. That is not a claim that they lack
 | `probit` | 40 | 20 / 40 | 11 / 40 | -- | 2 / 40 | -- | 11 / 40 | 11 / 40 |
 | `psm` | 3200 | 100 / 3200 | 29 / 3200 | -- | -- | -- | 13 / 3200 | 29 / 3200 |
 | `qreg` | 14 | 14 / 14 | 9 / 14 | 2 / 14 | -- | -- | 9 / 14 | 9 / 14 |
-| `rdbwselect` | 1824768 | 294 / 1824768 | -- | -- | -- | -- | -- | 294 / 1824768 |
+| `rdbwselect` | 2433024 | 300 / 2433024 | -- | -- | -- | -- | -- | 300 / 2433024 |
 | `rddensity` | 2 | 1 / 2 | 1 / 2 | -- | -- | 1 / 2 | -- | 1 / 2 |
 | `rdrobust` | 25920 | 159 / 25920 | 159 / 25920 | -- | -- | -- | 159 / 25920 | 159 / 25920 |
 | `regress` | 112 | 112 / 112 | 30 / 112 | -- | 5 / 112 | 1 / 112 | 29 / 112 | 30 / 112 |
@@ -290,7 +290,7 @@ Cells whose strongest evidence for an output is not a reference row. These are r
 | `qreg` | se | 0 | 0 | 0 | 0 | 5 |
 | `qreg` | vcov | 0 | 0 | 0 | 0 | 12 |
 | `qreg` | interval | 0 | 0 | 0 | 0 | 5 |
-| `rdbwselect` | estimate | 0 | 0 | 0 | 0 | 1824474 |
+| `rdbwselect` | estimate | 0 | 0 | 0 | 0 | 2432724 |
 | `rddensity` | estimate | 0 | 0 | 0 | 0 | 1 |
 | `rddensity` | se | 0 | 0 | 0 | 0 | 1 |
 | `rddensity` | diagnostic | 0 | 0 | 0 | 0 | 1 |
@@ -1791,7 +1791,7 @@ Dimensions: `vce` in {iid, robust, nid, kernel, ker, cluster, powell}; `weights`
 
 ### `rdbwselect`
 
-Dimensions: `bwselect` in {mserd, msetwo, msesum, msecomb1, msecomb2, cerrd, certwo, cersum, cercomb1, cercomb2, all}; `design` in {sharp, fuzzy}; `deriv` in {0, 1, 2}; `p` in {1, 2, 3, 4}; `kernel` in {triangular, epanechnikov, uniform}; `vce` in {nn, hc0, hc1, hc2, hc3, cr1, cr2, cr3}; `cluster` in {none, set}; `covariates` in {none, set}; `masspoints` in {adjust, check, off}; `tuning` in {default, q, nnmatch, scaleregul, stdvars, bwcheck, bwrestrict, several}; `release` in {4.0.0, 4.1.0, 4.1.1}.
+Dimensions: `bwselect` in {mserd, msetwo, msesum, msecomb1, msecomb2, cerrd, certwo, cersum, cercomb1, cercomb2, all}; `design` in {sharp, fuzzy}; `deriv` in {0, 1, 2}; `p` in {1, 2, 3, 4}; `kernel` in {triangular, epanechnikov, uniform}; `vce` in {nn, hc0, hc1, hc2, hc3, cr1, cr2, cr3}; `cluster` in {none, set}; `covariates` in {none, set}; `masspoints` in {adjust, check, off}; `tuning` in {default, q, nnmatch, scaleregul, stdvars, bwcheck, bwrestrict, several}; `release` in {4.0.0, 4.1.0, 4.1.1, 4.1.4}.
 
 | Kind | Outputs | Configuration run | Artifact | Entry point |
 | --- | --- | --- | --- | --- |
@@ -1801,6 +1801,7 @@ Dimensions: `bwselect` in {mserd, msetwo, msesum, msecomb1, msecomb2, cerrd, cer
 | T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=set; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
 | T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=cr1; cluster=set; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
 | T2 | estimate | bwselect=mserd; design=sharp; deriv=1; p=2; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.1.1 | `tests/r_parity/88_rdbwselect.py` | `sp.rdbwselect(` |
+| T2 | estimate | bwselect=mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=hc1/hc2/nn; cluster=none; covariates=none/set; masspoints=adjust; tuning=default; release=4.1.4 | `tests/reference_parity/test_rd_release_414_R_parity.py` | `sp.rdbwselect(` |
 | T2 | estimate | bwselect=all; design=sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rdbwselect_iqr_pilot.py` | `sp.rdbwselect(` |
 | T2 | estimate | bwselect=cerrd/cersum/certwo/mserd; design=sharp; deriv=0; p=1; kernel=triangular; vce=cr1; cluster=set; covariates=set; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rd_cluster_cer_parity.py` | `sp.rdbwselect(` |
 | T2 | estimate | bwselect=mserd; design=fuzzy/sharp; deriv=0; p=1; kernel=triangular; vce=nn; cluster=none; covariates=none; masspoints=adjust; tuning=default; release=4.0.0 | `tests/reference_parity/test_rdrobust_fuzzy_parity.py` | `sp.rdbwselect(` |

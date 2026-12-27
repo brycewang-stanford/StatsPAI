@@ -202,13 +202,14 @@ def rdbwselect(
         as R does, which can change the bandwidths. Mass-point counts stay
         on the original score. ``False`` is R ``rdrobust`` 4.0.0's
         default; 4.1.1 / Stata 11.1.1 default to on.
-    rdrobust_version : {'4.0.0', '4.1.1'}, default '4.0.0'
+    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, default '4.0.0'
         Release of the reference package whose numerical conventions are
         followed; see ``sp.rdrobust``. ``'4.1.1'`` (Stata ``'11.1.1'``,
         Python ``'2.1.1'``) reproduces the October 2026 releases, whose
         bandwidths differ from 4.0.0's by about 1e-7 to 1e-5 on a continuous
         score and by up to about 1e-3 on a score with mass points (see
-        ``sp.rdrobust``).
+        ``sp.rdrobust``). ``'4.1.4'`` selects the same bandwidths as
+        ``'4.1.1'``.
 
     Returns
     -------

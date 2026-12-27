@@ -1558,7 +1558,7 @@ def _rdbwselect(vs: Any) -> Any:
                 "bwrestrict",
                 "several",
             ),
-            "release": ("4.0.0", "4.1.0", "4.1.1"),
+            "release": ("4.0.0", "4.1.0", "4.1.1", "4.1.4"),
         },
         extract,
         (
@@ -1568,6 +1568,16 @@ def _rdbwselect(vs: Any) -> Any:
             dual("a covariate", covariates=["set"]),
             dual("clusters", **clustered),
             dual("regression kink, p = 2", deriv=["1"], p=["2"]),
+            row(
+                "T2",
+                RP + "test_rd_release_414_R_parity.py",
+                EST,
+                "h and b vs R rdrobust 4.1.4 on the Senate data",
+                call,
+                release=["4.1.4"],
+                vce=["nn", "hc1", "hc2"],
+                covariates=["none", "set"],
+            ),
             row(
                 "T2",
                 RP + "test_rdbwselect_iqr_pilot.py",

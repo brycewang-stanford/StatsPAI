@@ -567,7 +567,7 @@ def rdrobust(
         counts stay on the original score. ``False`` is the default of R
         ``rdrobust`` 4.0.0; from 4.1.1 / Stata 11.1.1 the reference
         packages default to on.
-    rdrobust_version : {'4.0.0', '4.1.1'}, default '4.0.0'
+    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, default '4.0.0'
         Release of the reference package whose numerical conventions are
         followed. ``'4.0.0'`` (R; Stata 10.0.0, Python 2.0.0) is the default.
         Track A modules 06 / 88 / 89 follow ``'4.1.1'`` against R rdrobust
@@ -588,6 +588,13 @@ def rdrobust(
         ``h=`` given only ``vce='nn'`` on a score with ties or near-ties is
         affected. Pick the release that matches the reference you compare
         with; neither is more correct.
+
+        ``'4.1.4'`` (R; Python 2.1.3 and later, December 2026) is
+        ``'4.1.1'`` with one change: the small-sample factor of the
+        *conventional* standard error under ``vce='hc1'`` or ``cluster=``
+        counts the observations within ``h``, not within the larger of
+        ``h`` and ``b``. On the U.S. Senate data it moves that standard
+        error by 0.08%; the robust one never changes.
 
         Under ``'4.0.0'`` the nearest-neighbour distances are measured on
         ``x`` as supplied, as R 4.0.0 does. On a score with ties or on a

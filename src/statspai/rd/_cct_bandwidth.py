@@ -129,6 +129,13 @@ _FLOOR_EPS = 1e-8
 #:   quotient (see :func:`_r_sd`). Exact ties make the last bit of the
 #:   standard deviation observable. 4.1.1 is left as it was: its tolerance
 #:   hides the last bit, and Track A 06 / 88 / 89 run on it.
+#:
+#: ``'4.1.4'`` (R; Python 2.1.3 and later; 21 December 2026) is 4.1.1 with
+#: one change, ``conv_dof_at_h``: the small-sample factor of the
+#: *conventional* variance under hc1 and CR1 counts the observations (and
+#: clusters) with ``|x - c| <= h``, not those inside the larger of ``h`` and
+#: ``b`` [BB: R 4.1.4 against 4.0.0 at given bandwidths: only hc1 / CR1 move,
+#: only for ``b > h``, and the robust standard error never does].
 _SQRT_EPS = math.sqrt(np.finfo(float).eps)
 _RELEASES: Dict[str, Dict[str, Any]] = {
     "4.0.0": {
@@ -136,14 +143,17 @@ _RELEASES: Dict[str, Dict[str, Any]] = {
         "nn_tie_tol": 0.0,
         "nn_on_score": True,
         "std_on_score": True,
+        "conv_dof_at_h": False,
     },
     "4.1.1": {
         "edge_pad": 1.0 + _SQRT_EPS,
         "nn_tie_tol": _SQRT_EPS,
         "nn_on_score": False,
         "std_on_score": False,
+        "conv_dof_at_h": False,
     },
 }
+_RELEASES["4.1.4"] = dict(_RELEASES["4.1.1"], conv_dof_at_h=True)
 
 
 def _fma(a: float, b: float, c: float) -> float:
@@ -194,20 +204,23 @@ _RELEASE_ALIASES = {
     "2.0.0": "4.0.0",
     "11.1.1": "4.1.1",
     "2.1.1": "4.1.1",
+    "2.1.3": "4.1.4",
+    "2.1.4": "4.1.4",
 }
 
 
 def release_conventions(release: Any) -> Dict[str, Any]:
-    """Conventions of an rdrobust release (``'4.0.0'`` or ``'4.1.1'``; the
-    Stata and Python numbers of the same releases are accepted)."""
+    """Conventions of an rdrobust release (``'4.0.0'``, ``'4.1.1'`` or
+    ``'4.1.4'``; the Stata and Python numbers of the same releases are
+    accepted)."""
     key = str(release).strip()
     key = _RELEASE_ALIASES.get(key, key)
     if key not in _RELEASES:
         raise MethodIncompatibility(
             f"rdrobust_version={release!r} is not a release StatsPAI reproduces; "
-            "use '4.0.0' (default; Stata 10.0.0, Python 2.0.0) or '4.1.1' "
-            "(Stata 11.1.1, Python 2.1.1).",
-            recovery_hint="Pass rdrobust_version='4.0.0' or '4.1.1'.",
+            "use '4.0.0' (default; Stata 10.0.0, Python 2.0.0), '4.1.1' "
+            "(Stata 11.1.1, Python 2.1.1) or '4.1.4' (Python 2.1.3).",
+            recovery_hint="Pass rdrobust_version='4.0.0', '4.1.1' or '4.1.4'.",
             diagnostics={"rdrobust_version": release},
         )
     return dict(_RELEASES[key], release=key)
@@ -600,7 +613,7 @@ def cct_bandwidth(
         standard deviations before selecting, and scale the bandwidths
         back. The selectors are scale equivariant, so this changes the
         result only through floating point.
-    release : {'4.0.0', '4.1.1'}
+    release : {'4.0.0', '4.1.1', '4.1.4'}
         rdrobust release whose numerical conventions are followed, see
         :func:`release_conventions`.
 

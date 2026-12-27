@@ -56,3 +56,10 @@
 - **`sp.rdbwselect(cluster=)` 的缺失聚类（2026-12-23，⚠️）**：聚类变量缺失的行剔除，与 R `rdrobust` 和 `sp.rdrobust` 一致；以前 NaN 自成一个聚类，文本列里的 `None` 直接报错。选项写进 `out.attrs["options"]`，供 `sp.validation_scope` 读取，新增会改变带宽的参数时要一起写进去。
 - **零权重的行（2026-12-24）**：Stata `rdrobust` 先删掉权重为 0 的行，R 与我们保留它们，所以它们仍进入带宽选择里不加权的几步，`h` / `b` 相差约 5e-5。这不是精度或并列问题。删掉这些行后与 Stata 一致到约 1e-8，见 `test_intervals_rd_parity.py::test_stata_drops_the_rows_of_zero_weight`。
 - **`rdrandinf` / `rdwinselect` 的 `pvalue=`（2026-12-25，`test_rdlocrand_pvalue_parity.py`）**：`"abs"`（默认，R）数 `|T| >= |T(obs)|` 的次数；`"doubled"`（Stata）是较小单侧 p 值的两倍。Stata 的规则来自官方命令 `permute`，从 Stata 16 的 2020-04-28 更新起改变，不是 Stata 18。两边都把对方实际抽到的分组写进夹具再重放，所以是精确相等，不是统计筛查：Stata 侧用同一种子的 `permute` 记录，R 侧用 `trace()` 记录 `sample()` 的返回值。R 侧必须用 rdlocrand 3.0 以上，2.0 的 KS p 值有错。`rdsensitivity` 没有加这个选项。`sp.from_stata` 译成 `pvalue="doubled"`。
+
+## rdrobust 4.1.4 与两处待办（2026-12-27）
+
+- **`rdrobust_version="4.1.4"`**（R 4.1.4、Python 2.1.3 起，2026-12-21）等于 4.1.1 加一处改动（`_RELEASES["conv_dof_at_h"]`）：传统标准误在 `hc1` 与 CR1 下的小样本因子，用 `h` 窗口内的观测数和簇数，不再用 `h`、`b` 两个窗口的并集。只在 `b > h` 时有差别，稳健标准误不变。黑盒确定，`tests/reference_parity/test_rd_release_414_R_parity.py`。
+- **未决，CR2 且 `h > b` 的稳健标准误**：与 R 差 1e-4 到 3e-4（`h/b` = 50/20、30/20、50/10，按州聚类的参议院数据；4.0.0 与 4.1.4 的 R 输出相同）。CR1、CR3 和 `h <= b` 的 CR2 都到 1e-14。我们用的是 `(I - H_gg)^(-1/2)` 的精确值（与 `scipy.linalg.sqrtm` 一致）；试过零权重行不调整、对称化、只取上三角或下三角，都不是 R 的做法。
+- **`sp.rd_flex` 会让区间变宽**：学习器在全样本上拟合，也看不到运行变量。参议院数据上稳健标准误 2.224（默认学习器）、1.979（随机森林），不加协变量 1.750，DoubleML 的 RDFlex 1.725。要改进应在断点附近加权拟合，口径对齐 RDFlex。
+- R `rddensity` 3.0 的二项检验窗口与我们的前三个窗口相同（参议院数据）；上文「不跟 R」指的是 2.6。

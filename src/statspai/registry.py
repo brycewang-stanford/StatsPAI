@@ -3905,7 +3905,8 @@ def _build_registry() -> None:
                     "4.0.0",
                     "Numerical conventions of which reference release to "
                     "reproduce: '4.0.0' (R 4.0.0 / Stata 10.0.0, the parity "
-                    "anchor) or '4.1.1' (R 4.1.1 / Stata 11.1.1 / Python 2.1.1)",
+                    "anchor), '4.1.1' (R 4.1.1 / Stata 11.1.1 / Python 2.1.1) "
+                    "or '4.1.4' (R 4.1.4 / Python 2.1.3)",
                 ),
                 ParamSpec(
                     "scalepar",

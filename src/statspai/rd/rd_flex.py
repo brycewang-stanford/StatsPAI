@@ -67,9 +67,11 @@ def rd_flex(
 
     Estimates τ at the cutoff after residualising ``y`` with respect to
     ``W`` using ``learner`` (or a user-supplied sklearn estimator) under
-    K-fold cross-fitting.  Empirically yields shorter confidence
-    intervals than the unadjusted ``rdrobust`` whenever ``W`` predicts
-    the outcome well.
+    K-fold cross-fitting.  The adjustment shortens the confidence interval
+    when ``W`` predicts the outcome well near the cutoff, and can widen it
+    when it does not: ``learner`` is fitted on all rows and does not see
+    ``x``, so it is judged by its fit far from the cutoff too. Compare the
+    standard error with ``sp.rdrobust(covs=W)`` before reporting.
 
     Parameters
     ----------

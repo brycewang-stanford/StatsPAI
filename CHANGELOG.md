@@ -4,6 +4,20 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.rdrobust` and `sp.rdbwselect` take `rdrobust_version="4.1.4"`, the release of
+  21 December 2026: the conventional standard error under `vce="hc1"` or `cluster=`
+  counts the observations within `h` in its small-sample factor. 24 of 25 fits on the
+  Senate data equal R to 1e-11; the last, CR2 with `h > b`, has a robust standard
+  error 1.5e-4 from R in every release. The default stays `"4.0.0"`.
+
+### Changed
+
+- The docstring of `sp.rd_flex` said that the adjustment shortens the interval in
+  practice. It can widen it: on the Senate data the robust standard error is 2.22
+  against 1.75 without covariates. The text now says when to expect which.
+
 ### Fixed
 
 - `sp.callaway_santanna` with covariates printed an ATT(g, t) for cells whose
