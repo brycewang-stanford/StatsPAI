@@ -130,6 +130,7 @@ def test_missing_cluster():
         dict(h=0.4, vce="hc1", fuzzy="takeup"),
         dict(h=(0.4, 0.6), kernel="epanechnikov"),
         dict(scaleregul=0, bwcheck=40, masspoints="off"),
+        dict(masspoints="check"),
         dict(cluster="g", vce="hc2", alpha=0.1),
     ],
     ids=str,

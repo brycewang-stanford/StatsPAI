@@ -312,12 +312,12 @@ def point_covariance(
     return sym
 
 
-def cer_rate(n: float, p: int) -> float:
+def cer_rate(n: Any, p: int) -> Any:
     """Factor turning an MSE-rate bandwidth into a coverage-error-rate one.
 
     ``n^(1/(2p+4) - 1/(p+4))`` (two-dimensional rates; black box).
     """
-    return float(float(n) ** (1.0 / (2 * p + 4) - 1.0 / (p + 4)))
+    return np.asarray(n, dtype=float) ** (1.0 / (2 * p + 4) - 1.0 / (p + 4))
 
 
 def cap_at_support(H: np.ndarray, caps: Any, two: bool) -> np.ndarray:

@@ -66,8 +66,8 @@ Point `b`, side `t` (0 control, 1 treated), bandwidths `(h_t1, h_t2)`:
   (**BB**: the geometric mean of the two points' factors), cluster sums as
   above.
 - `bwcheck` in estimation (**BB**): product kernels take `lam`, the
-  `bwcheck`-th smallest `max(|d1|/s1, |d2|/s2)` (`s` the score SDs when
-  `stdvars`, else 1; distinct locations with `masspoints='adjust'`) and fit
+  `bwcheck`-th smallest `max(|d1|/s1, |d2|/s2)` (`s` the score SDs,
+  whatever `stdvars` is; distinct locations with `masspoints='adjust'`) and fit
   with `max(h_j, lam s_j)`; radial kernels take the `bwcheck`-th smallest
   raw Euclidean distance and use `max(h_j, lam)`. The reported bandwidth is
   the requested one. Observations on the window edge up to `1e-12` are on
@@ -113,12 +113,14 @@ bandwidth computed in those units and multiplied back per coordinate.
      `a_t`; `H = F_t Gamma_(p+1)^-1 E[r_(p+1)(U) U^k K]` (degree `p+2`) at
      `a_t`; `B = H . c_(p+2)` and `Rb = Var(H . c_(p+2))` from the
      order-`(p+2)` fit at `d_t`;
-     `g_t = ((p+2) Vth a_t^(2p+4) / (B^2 + s Rb))^(1/(2p+6))`.
+     `g_t = ((p+2) Vth a_t^(2p+4) / (B^2 + s Rb))^(1/(2p+6))`, at least the
+     `bwcheck`-th smallest Euclidean distance of the side (**BB**).
    - `bias_t = F_t . c_(p+1)` from an order-`(p+1)` fit at `g_t`;
      `reg_t = Var(bias_t)`.
    - Fuzzy (`bwparam='main'`): all constants of the outcome
      `Y / tau_T - tau_Y / tau_T^2 * T`, both jumps from order-`p` fits at
-     `a_t`; 'itt': `Y`.
+     `a_t`, in the target (for a derivative, the derivative jumps; **BB**);
+     'itt': `Y`.
 3. **Bandwidth** (paper 3.7 with **BB** details):
    `h = ((2+2 nu) V / (2 (p+1-nu) (B^2 + s R)))^(1/(2p+4))`, `nu` the
    derivative order; common (`*rd`): `V = var_0 + var_1 - 2 var_01`,
@@ -195,6 +197,25 @@ the CER factor was applied first and the two compounded. All eight
 selectors, `opt27_rd_rd2d_R.json`. `rd2d.distance()` puts the rows whose
 cluster is missing into one cluster of their own (same numbers as an extra
 id); `rd2d()` drops them, as `sp.rd2d` does in both approaches.
+
+**BB (2026-12-28, `opt27_rd_rd2d_lattice_R.json`)**, on scores with ties and
+rarely used pairs of options; all four rules were wrong here until 1.66.0:
+
+- the `n` of the CER rate and of both kink rates is the number of distinct
+  locations (location approach) or of distinct signed distances to the point
+  (distance approach, so it varies by point), per side for `*two`;
+  `masspoints='off'` counts rows;
+- the `bwcheck` window of the fit is measured in score SDs also with
+  `stdvars=False`;
+- the bandwidth `g_t` of the bias is floored at the `bwcheck` window;
+- fuzzy selection of a derivative linearises the ratio of the derivative jumps.
+
+350 random calls (eight selectors, four kernels, `p`, `q`, HC0-HC3, clusters,
+fuzzy, derivatives, directions, kinks, `bwcheck`, `cqt`, `scaleregul`) agree to
+2e-9, apart from two uniform-kernel calls with a unit exactly on a rounded
+window edge and from `fitmethod='separate'` with `fuzzy` below the window: R
+then takes the covariance of the two jumps at the bandwidth before widening
+(`scripts/parity_residuals/al27_rd_options.json`).
 
 ## Open items
 

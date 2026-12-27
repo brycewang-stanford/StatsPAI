@@ -1,0 +1,377 @@
+{
+ "location": {
+  "cerrd_check": {
+   "bwselect": "cerrd",
+   "masspoints": "check"
+  },
+  "cerrd_adjust": {
+   "bwselect": "cerrd",
+   "masspoints": "adjust"
+  },
+  "cerrd_off": {
+   "bwselect": "cerrd",
+   "masspoints": "off"
+  },
+  "certwo_check": {
+   "bwselect": "certwo",
+   "masspoints": "check"
+  },
+  "certwo_adjust": {
+   "bwselect": "certwo",
+   "masspoints": "adjust"
+  },
+  "certwo_off": {
+   "bwselect": "certwo",
+   "masspoints": "off"
+  },
+  "icerrd_check": {
+   "bwselect": "icerrd",
+   "masspoints": "check"
+  },
+  "icerrd_adjust": {
+   "bwselect": "icerrd",
+   "masspoints": "adjust"
+  },
+  "icerrd_off": {
+   "bwselect": "icerrd",
+   "masspoints": "off"
+  },
+  "icertwo_check": {
+   "bwselect": "icertwo",
+   "masspoints": "check"
+  },
+  "icertwo_adjust": {
+   "bwselect": "icertwo",
+   "masspoints": "adjust"
+  },
+  "icertwo_off": {
+   "bwselect": "icertwo",
+   "masspoints": "off"
+  },
+  "raw_tri": {
+   "stdvars": false,
+   "kernel": "triangular",
+   "bwselect": "cerrd",
+   "scaleregul": 1
+  },
+  "raw_epa": {
+   "stdvars": false,
+   "kernel": "epanechnikov",
+   "bwselect": "cerrd",
+   "scaleregul": 1
+  },
+  "raw_gau": {
+   "stdvars": false,
+   "kernel": "gaussian",
+   "bwselect": "cerrd",
+   "scaleregul": 1
+  },
+  "raw_h": {
+   "stdvars": false,
+   "h": 0.25
+  },
+  "raw_h_cluster": {
+   "stdvars": false,
+   "h": 0.25,
+   "cluster": "g",
+   "masspoints": "adjust"
+  },
+  "raw_deriv": {
+   "stdvars": false,
+   "p": 2,
+   "deriv": [
+    1,
+    0
+   ],
+   "method": "rot"
+  },
+  "raw_fuzzy_two": {
+   "stdvars": false,
+   "fuzzy": "tk",
+   "bwselect": "msetwo",
+   "vce": "hc3"
+  },
+  "floor_two": {
+   "cluster": "g",
+   "masspoints": "adjust",
+   "bwcheck": 120,
+   "bwselect": "msetwo",
+   "kernel": "epanechnikov",
+   "scaleregul": 0.5,
+   "fitmethod": "separate",
+   "vce": "hc0"
+  },
+  "floor_cluster_adjust": {
+   "bwcheck": 120,
+   "bwselect": "certwo",
+   "kernel": "epanechnikov",
+   "scaleregul": 0.5,
+   "cluster": "g",
+   "masspoints": "adjust"
+  },
+  "floor_p2": {
+   "bwcheck": 120,
+   "p": 2,
+   "bwselect": "cerrd",
+   "kernel": "epanechnikov",
+   "scaleregul": 0.5,
+   "vce": "hc2"
+  },
+  "floor_gaussian_raw": {
+   "bwcheck": 80,
+   "scaleregul": 1,
+   "cluster": "g",
+   "vce": "hc0",
+   "bwselect": "msetwo",
+   "kernel": "gaussian",
+   "stdvars": false
+  },
+  "floor_integrated": {
+   "bwcheck": 120,
+   "bwselect": "imsetwo",
+   "kernel": "epanechnikov",
+   "scaleregul": 0.5,
+   "vce": "hc3"
+  },
+  "fuzzy_deriv": {
+   "fuzzy": "tk",
+   "p": 2,
+   "deriv": [
+    1,
+    0
+   ],
+   "method": "rot",
+   "kernel": "epanechnikov",
+   "scaleregul": 1
+  },
+  "fuzzy_deriv_two": {
+   "fuzzy": "tk",
+   "p": 2,
+   "deriv": [
+    0,
+    1
+   ],
+   "bwselect": "msetwo",
+   "cluster": "g"
+  },
+  "fuzzy_direction": {
+   "fuzzy": "tk",
+   "p": 1,
+   "tangvec": [
+    0.6,
+    -0.8
+   ],
+   "scaleregul": 1
+  }
+ },
+ "distance": {
+  "cerrd_check": {
+   "bwselect": "cerrd",
+   "masspoints": "check"
+  },
+  "cerrd_adjust": {
+   "bwselect": "cerrd",
+   "masspoints": "adjust"
+  },
+  "cerrd_off": {
+   "bwselect": "cerrd",
+   "masspoints": "off"
+  },
+  "certwo_check": {
+   "bwselect": "certwo",
+   "masspoints": "check"
+  },
+  "certwo_adjust": {
+   "bwselect": "certwo",
+   "masspoints": "adjust"
+  },
+  "certwo_off": {
+   "bwselect": "certwo",
+   "masspoints": "off"
+  },
+  "icerrd_check": {
+   "bwselect": "icerrd",
+   "masspoints": "check"
+  },
+  "icerrd_adjust": {
+   "bwselect": "icerrd",
+   "masspoints": "adjust"
+  },
+  "icerrd_off": {
+   "bwselect": "icerrd",
+   "masspoints": "off"
+  },
+  "icertwo_check": {
+   "bwselect": "icertwo",
+   "masspoints": "check"
+  },
+  "icertwo_adjust": {
+   "bwselect": "icertwo",
+   "masspoints": "adjust"
+  },
+  "icertwo_off": {
+   "bwselect": "icertwo",
+   "masspoints": "off"
+  },
+  "mserd_kink_unknown": {
+   "bwselect": "mserd",
+   "kink_unknown": [
+    true,
+    true
+   ]
+  },
+  "mserd_kink_position": {
+   "bwselect": "mserd",
+   "kink_position": [
+    1,
+    4
+   ]
+  },
+  "msetwo_kink_unknown": {
+   "bwselect": "msetwo",
+   "kink_unknown": [
+    true,
+    true
+   ]
+  },
+  "msetwo_kink_position": {
+   "bwselect": "msetwo",
+   "kink_position": [
+    1,
+    4
+   ]
+  },
+  "imserd_kink_unknown": {
+   "bwselect": "imserd",
+   "kink_unknown": [
+    true,
+    true
+   ]
+  },
+  "imserd_kink_position": {
+   "bwselect": "imserd",
+   "kink_position": [
+    1,
+    4
+   ]
+  },
+  "icertwo_kink_unknown": {
+   "bwselect": "icertwo",
+   "kink_unknown": [
+    true,
+    true
+   ]
+  },
+  "icertwo_kink_position": {
+   "bwselect": "icertwo",
+   "kink_position": [
+    1,
+    4
+   ]
+  },
+  "kink_off": {
+   "kink_unknown": [
+    true,
+    false
+   ],
+   "masspoints": "off"
+  },
+  "kink_cluster_p2": {
+   "kink_unknown": [
+    true,
+    true
+   ],
+   "cluster": "g",
+   "p": 2,
+   "bwselect": "certwo"
+  },
+  "cer_fuzzy_cluster": {
+   "bwselect": "cerrd",
+   "fuzzy": "tk",
+   "cluster": "g",
+   "kernel": "uniform"
+  }
+ },
+ "bw_location": {
+  "cerrd_check": {
+   "bwselect": "cerrd",
+   "masspoints": "check"
+  },
+  "icertwo_check": {
+   "bwselect": "icertwo",
+   "masspoints": "check"
+  },
+  "floor_two": {
+   "cluster": "g",
+   "masspoints": "adjust",
+   "bwcheck": 120,
+   "bwselect": "msetwo",
+   "kernel": "epanechnikov",
+   "scaleregul": 0.5,
+   "fitmethod": "separate",
+   "vce": "hc0"
+  },
+  "floor_gaussian_raw": {
+   "bwcheck": 80,
+   "scaleregul": 1,
+   "cluster": "g",
+   "vce": "hc0",
+   "bwselect": "msetwo",
+   "kernel": "gaussian",
+   "stdvars": false
+  },
+  "fuzzy_deriv": {
+   "fuzzy": "tk",
+   "p": 2,
+   "deriv": [
+    1,
+    0
+   ],
+   "method": "rot",
+   "kernel": "epanechnikov",
+   "scaleregul": 1
+  },
+  "fuzzy_direction": {
+   "fuzzy": "tk",
+   "p": 1,
+   "tangvec": [
+    0.6,
+    -0.8
+   ],
+   "scaleregul": 3
+  }
+ },
+ "bw_distance": {
+  "certwo_check": {
+   "bwselect": "certwo",
+   "masspoints": "check"
+  },
+  "icerrd_off": {
+   "bwselect": "icerrd",
+   "masspoints": "off"
+  },
+  "kink_off": {
+   "kink_unknown": [
+    true,
+    false
+   ],
+   "masspoints": "off"
+  },
+  "kink_cluster_p2": {
+   "kink_unknown": [
+    true,
+    true
+   ],
+   "cluster": "g",
+   "p": 2,
+   "bwselect": "certwo"
+  },
+  "mserd_kink_position": {
+   "bwselect": "mserd",
+   "kink_position": [
+    1,
+    4
+   ]
+  }
+ }
+}

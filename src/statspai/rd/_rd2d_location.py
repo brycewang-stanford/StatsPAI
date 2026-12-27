@@ -90,8 +90,10 @@ class BoundaryData:
     def fuzzy(self) -> bool:
         return bool(self.Y.shape[1] == 2)
 
-    def n_unique(self) -> int:
-        return int(np.unique(np.column_stack([self.x1, self.x2]), axis=0).shape[0])
+    def n_unique(self, rows: Any = slice(None)) -> int:
+        """Distinct locations, of all rows or of some."""
+        xy = np.column_stack([self.x1[rows], self.x2[rows]])
+        return int(np.unique(xy, axis=0).shape[0])
 
     def side_cluster(self, t: int) -> Optional[np.ndarray]:
         return None if self.cluster is None else self.cluster[self.pos[t]]
@@ -248,6 +250,7 @@ def _point_constants(
     scaleregul: float,
     joint: bool,
     sel: np.ndarray,
+    floor: Sequence[float],
 ) -> Dict[str, Any]:
     """Variance, bias, higher-order bias and regularisation constants at one
     evaluation point, per side (and the cross-side covariances)."""
@@ -333,9 +336,10 @@ def _point_constants(
             g.append(
                 ((p + 2) * vth[t] * A[t] ** (2 * p + 4) / denom) ** (1.0 / (2 * p + 6))
             )
-        # never wider than the side itself (black box: a near-zero bias or
-        # scaleregul = 0 sends the plug-in far beyond the data)
-        g = [min(g[t], float(euclid(*sides[t]).max())) for t in (0, 1)]
+        # at least the bwcheck window, and never wider than the side itself
+        # (black box: a near-zero bias or scaleregul = 0 sends the plug-in far
+        # beyond the data)
+        g = [min(max(g[t], floor[t]), float(euclid(*sides[t]).max())) for t in (0, 1)]
     fq = [
         _side_fit(sides[t], ycols[t], g[t], kernel, kernel_type, q, clusters[t], "bias")
         for t in (0, 1)
@@ -423,7 +427,7 @@ def location_bandwidths(
                 A[t] = max(a0, fl[t])
         floors.append(fl)
         caps.append([float(euclid(*sides[t]).max()) for t in (0, 1)])
-        ycols = _selector_outcomes(data, sides, A, kernel, kernel_type, p, bwparam)
+        ycols = _selector_outcomes(data, sides, A, kernel, kernel_type, p, bwparam, sel)
         consts.append(
             _point_constants(
                 sides,
@@ -438,6 +442,7 @@ def location_bandwidths(
                 scaleregul,
                 joint,
                 sel,
+                fl,
             )
         )
 
@@ -484,11 +489,15 @@ def location_bandwidths(
                 H[j] = max(H[j, 0], max(floors[j]))
     H = cap_at_support(H, caps, two)
     if bwselect.startswith(("cer", "icer")):
+        # distinct locations, as in the pilot; per side for two bandwidths
+        # (black box: rd2d on a lattice of mass points)
         if two:
-            H[:, 0] *= cer_rate(data.pos[0].size, p)
-            H[:, 1] *= cer_rate(data.pos[1].size, p)
+            for t, pos in enumerate(data.pos):
+                H[:, t] *= cer_rate(
+                    pos.size if masspoints == "off" else data.n_unique(pos), p
+                )
         else:
-            H *= cer_rate(data.n, p)
+            H *= cer_rate(m, p)
     out = np.column_stack(
         [H[:, 0] * scale[0], H[:, 0] * scale[1], H[:, 1] * scale[0], H[:, 1] * scale[1]]
     )
@@ -503,12 +512,14 @@ def _selector_outcomes(
     kernel_type: str,
     p: int,
     bwparam: str,
+    sel: np.ndarray,
 ) -> List[np.ndarray]:
     """Outcome used by the selector on each side.
 
     Sharp: ``Y``. Fuzzy with ``bwparam='main'``: the linearised Wald ratio
     ``Y / tau_T - tau_Y / tau_T^2 * T`` with both jumps from the order-``p``
-    fits at the pilot; ``'itt'``: ``Y``.
+    fits at the pilot, in the target ``sel`` (a derivative: the jumps of the
+    derivative; black box); ``'itt'``: ``Y``.
     """
     Ys = [data.Y[data.pos[t]] for t in (0, 1)]
     if not data.fuzzy or bwparam == "itt":
@@ -520,7 +531,7 @@ def _selector_outcomes(
             f = _side_fit(
                 sides[t], Ys[t][:, col], A[t], kernel, kernel_type, p, None, "pilot"
             )
-            lv.append(f.beta[0])
+            lv.append(float(sel @ f.beta))
         jumps.append(lv[1] - lv[0])
     ty, tt = jumps
     if not np.isfinite(tt) or abs(tt) < FIRST_STAGE_TOL:

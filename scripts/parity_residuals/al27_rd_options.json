@@ -8,5 +8,15 @@
   "worst": 0.42,
   "reason": "The radial-kernel variance of rd2d 1.0.0 is (hx^2+hy^2)/(hx hy) times the sandwich of the weighted least-squares fit it runs, a factor 2 when hx = hy. Ours equals lm() with sandwich::vcovHC on the same weights to 1e-10, and R's number is recovered from ours with that factor. Estimates agree to 1e-9, bandwidths to 1e-8, and sample sizes exactly.",
   "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_radial_kernel_user_bandwidth_vs_sandwich"
+ },
+ {
+  "functions": [
+   "rd2d"
+  ],
+  "topic": "fitmethod='separate' with fuzzy= when the bwcheck window widens the bandwidth",
+  "kind": "reference_numerics",
+  "worst": 0.15,
+  "reason": "rd2d 1.0.0 takes the variances of the outcome and take-up jumps from the widened window and their covariance from the bandwidth before widening (equal to 1e-12 and 1e-9 to its own runs with fitmethod='joint' and with bwcheck = NULL). Ours is the sandwich of the fit both programs run. Estimates and bandwidths agree; so do the standard errors when no window is widened.",
+  "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_fuzzy_separate_covariance_of_the_reference_uses_another_window"
  }
 ]

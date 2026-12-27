@@ -190,6 +190,10 @@ def _point_constants(
     }
 
 
+def _n_distinct(values: np.ndarray) -> int:
+    return int(np.unique(values).size)
+
+
 def distance_bandwidths(
     y: np.ndarray,
     D: np.ndarray,
@@ -282,19 +286,18 @@ def distance_bandwidths(
             H[j] = np.maximum(H[j], floors[j]) if two else max(H[j, 0], max(floors[j]))
     H = cap_at_support(H, caps, two)
     H_mse = H.copy()
-    n_side = [int((D[:, 0] < 0).sum()), int((D[:, 0] >= 0).sum())]
+    # The sample size in the CER and kink rates counts the distinct distances
+    # to the point (all rows with masspoints="off"): of the side for the
+    # two-bandwidth selectors, of both sides otherwise (black box).
+    m = np.empty((J, 2))
+    for j in range(J):
+        for t, mask in enumerate((D[:, j] < 0, D[:, j] >= 0)):
+            m[j, t] = mask.sum() if masspoints == "off" else _n_distinct(D[mask, j])
+    if not two:
+        m[:] = m.sum(axis=1, keepdims=True)
     if bwselect.startswith(("cer", "icer")):
-        if two:
-            H[:, 0] *= cer_rate(n_side[0], p)
-            H[:, 1] *= cer_rate(n_side[1], p)
-        else:
-            H *= cer_rate(n, p)
-    smooth = 1.0 / (2 * p + 4)
-    rate = (
-        np.array([n_side[0] ** (smooth - 0.25), n_side[1] ** (smooth - 0.25)])
-        if two
-        else np.full(2, n ** (smooth - 0.25))
-    )
+        H = H * cer_rate(m, p)
+    rate = m ** (1.0 / (2 * p + 4) - 0.25)
     # The kink rate shrinks the MSE bandwidth and replaces the CER factor; the
     # two do not compound (black box, all eight selectors).
     kink_unknown = tuple(bool(v) for v in kink_unknown)
@@ -307,12 +310,7 @@ def distance_bandwidths(
         H = np.minimum(H, np.maximum(H_mse * rate, dk[:, None]))
     H_rbc = H.copy()
     if kink_unknown[1]:
-        rbc = (
-            np.array([n_side[0] ** (0.25 - 1.0 / 3.0), n_side[1] ** (0.25 - 1.0 / 3.0)])
-            if two
-            else np.full(2, n ** (0.25 - 1.0 / 3.0))
-        )
-        H_rbc = H * rbc
+        H_rbc = H * m ** (0.25 - 1.0 / 3.0)
     return {"h": H, "h_rbc": H_rbc, "constants": consts}
 
 

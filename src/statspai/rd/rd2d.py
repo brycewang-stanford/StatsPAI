@@ -121,7 +121,7 @@ def rd2d(
     fitmethod: str = "joint",
     bwparam: str = "main",
     method: str = "dpi",
-    masspoints: str = "check",
+    masspoints: Optional[str] = None,
     bwcheck: Union[int, str, None] = "auto",
     scaleregul: Optional[float] = None,
     scalebiascrct: float = 1.0,
@@ -195,7 +195,12 @@ def rd2d(
         Fuzzy bandwidth target: the Wald ratio or the reduced form.
     method : {'dpi', 'rot'}, default 'dpi'
         Bias-bandwidth rule of the location selector.
-    masspoints : {'check', 'adjust', 'off'}, default 'check'
+    masspoints : {'check', 'adjust', 'off'}, optional
+        What to do about units with the same location (default 'check':
+        warn; ``approach='pooled'`` has the default of ``sp.rdrobust``,
+        'adjust'). Unless 'off', the sample size in the rates of the 'cer'
+        selectors and of the kink options counts distinct locations, or
+        distinct distances to the point, as R ``rd2d`` does.
     bwcheck : int, 'auto' or None, default 'auto'
         Minimum number of observations (distinct locations with
         ``masspoints='adjust'``) in every window; 'auto' is ``50 + p + 1``.
@@ -251,6 +256,8 @@ def rd2d(
     _require_frame(data, [("y", y), ("x1", x1), ("x2", x2), ("treatment", treatment)])
     approach = _choice(approach, _APPROACHES, "approach")
     pooled_vce, vce = vce, "hc1" if vce is None else vce
+    pooled_masspoints = masspoints
+    masspoints = "check" if masspoints is None else masspoints
     _refuse_other_options(
         "sp.rd2d",
         approach,
@@ -316,13 +323,14 @@ def rd2d(
         if pooled_vce is not None:
             passed["vce"] = vce
         if h is not None:
-            passed["h"] = float(h) if np.ndim(h) == 0 else tuple(h)
+            sides = np.ravel(h).tolist()
+            passed["h"] = sides[0] if len(sides) == 1 else tuple(sides)
         if scaleregul is not None:
             passed["scaleregul"] = float(scaleregul)
         if bwcheck != "auto":
             passed["bwcheck"] = _bwcheck_value(bwcheck, 0)
-        if masspoints == "off":
-            passed["masspoints"] = "off"
+        if pooled_masspoints is not None:
+            passed["masspoints"] = masspoints
         return _rd2d_pooled(arrs, boundary, passed)
     b = _eval_points(eval_points, arrs["x1"], arrs["x2"], boundary, n_eval)
     J = b.shape[0]
@@ -374,11 +382,9 @@ def rd2d(
             )
             H = sel["h"]
             bws = bwselect
-        scale = (
-            tuple(np.std(np.column_stack([arrs["x1"], arrs["x2"]]), axis=0, ddof=1))
-            if stdvars
-            else (1.0, 1.0)
-        )
+        # the bwcheck window is measured in standard deviations of the scores,
+        # whatever stdvars= says (black box)
+        scale = tuple(np.std(np.column_stack([arrs["x1"], arrs["x2"]]), axis=0, ddof=1))
         raw = location_estimates(
             data2,
             b,
@@ -505,6 +511,7 @@ def _rd2d_pooled(
         if name in arrs:
             frame["__" + name] = arrs[name]
             options[name] = "__" + name
+    res: CausalResult
     res = rdrobust(frame, y="__y", x="__d", c=0.0, manipulation_test=False, **options)
     res.method = "2D Boundary RD (pooled distance to boundary, rdrobust)"
     res.model_info["approach"] = "pooled"
