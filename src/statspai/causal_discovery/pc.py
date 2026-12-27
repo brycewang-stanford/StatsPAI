@@ -101,11 +101,16 @@ def pc_algorithm(
         Background knowledge: edges that must NOT appear in the final
         graph (treated as undirected — both ``(a, b)`` and ``(b, a)`` are
         forbidden when either is given). The skeleton phase keeps these
-        absent regardless of CI test outcomes.
+        absent regardless of CI test outcomes. The pair is not tested, so it
+        has no separating set and orients no collider;
+        ``pcalg::pc(fixedGaps=)`` takes every common neighbour of such a
+        pair for a collider, also in a chain.
     required : list of (str, str), optional
         Background knowledge: directed edges ``a -> b`` that must appear
         in the CPDAG. The skeleton phase preserves them regardless of CI
-        rejection, and the orientation phase pins their direction.
+        rejection, and the orientation phase pins their direction and draws
+        its consequences with Meek's four rules, as
+        ``pcalg::addBgKnowledge`` does.
 
     collider_conflict : {'first', 'last'}, default 'first'
         Which collider decides when two of them claim one edge in opposite
@@ -665,7 +670,8 @@ class PCAlgorithm:
         # orientation. Required edges become a -> b only (forbidden
         # entries on the same pair already had skeleton-level removal
         # rejected upstream because required wins).
-        for ia, ib in getattr(self, "_required_idx_directed", []):
+        pinned = getattr(self, "_required_idx_directed", [])
+        for ia, ib in pinned:
             cpdag[ia, ib] = 1
             cpdag[ib, ia] = 0
 
@@ -767,6 +773,30 @@ class PCAlgorithm:
                             cpdag[k, m] == 0 and cpdag[m, k] == 0
                             for a, k in enumerate(into_j)
                             for m in into_j[a + 1 :]
+                        ):
+                            cpdag[j, i] = 0  # orient i -> j
+                            changed = True
+
+                    # Meek's fourth rule: i -- j, i -- k, k -> m -> j with m
+                    # adjacent to i, and k and j non-adjacent: i -> j. Only
+                    # background knowledge can bring this pattern about.
+                    if pinned and cpdag[i, j] == 1 and cpdag[j, i] == 1:
+                        if any(
+                            cpdag[i, k] == 1
+                            and cpdag[k, i] == 1
+                            and cpdag[k, j] == 0
+                            and cpdag[j, k] == 0
+                            and any(
+                                cpdag[k, m] == 1
+                                and cpdag[m, k] == 0
+                                and cpdag[m, j] == 1
+                                and cpdag[j, m] == 0
+                                and (cpdag[i, m] == 1 or cpdag[m, i] == 1)
+                                for m in range(d)
+                                if m not in (i, j, k)
+                            )
+                            for k in range(d)
+                            if k not in (i, j)
                         ):
                             cpdag[j, i] = 0  # orient i -> j
                             changed = True
