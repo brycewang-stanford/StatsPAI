@@ -39,7 +39,8 @@ class ARMASubsetsResult(ResultProtocolMixin):
         One row per subset, sorted by the criterion asked for: ``ar`` and
         ``ma`` (tuples of lags), ``size`` (number of lags), ``rss``, ``r2``,
         ``adj_r2``, ``cp`` (Mallows, against all candidate lags), ``aic`` and
-        ``bic`` (both relative to the model with a constant only).
+        ``bic`` (``n log(rss / tss)`` plus the penalty on every coefficient,
+        the constant included, as ``leaps`` prints them).
     coefficients : list of pandas.Series
         Least-squares coefficients of each row (``const``, ``ar.L1``, ...,
         ``ma.L1``, ...): first-stage estimates, to be refined by
