@@ -61,6 +61,7 @@ from ._rd2d_inputs import (  # noqa: F401  (re-exported: tests reach them here)
     _mass_points,
     _nonneg_int,
     _prepare,
+    _refuse_other_options,
     _require_frame,
     _signed_boundary_distance,
     _wbate_weights,
@@ -114,7 +115,7 @@ def rd2d(
     deriv: Tuple[int, int] = (0, 0),
     tangvec: Optional[np.ndarray] = None,
     kernel_type: str = "prod",
-    vce: str = "hc1",
+    vce: Optional[str] = None,
     cluster: Optional[str] = None,
     fuzzy: Optional[str] = None,
     fitmethod: str = "joint",
@@ -149,7 +150,11 @@ def rd2d(
     approach : {'location', 'distance', 'pooled'}, default 'location'
         Bivariate local polynomial in ``x - b``; univariate in the signed
         distance to ``b``; or ``sp.rdrobust`` on the signed distance to the
-        boundary curve (one pooled effect).
+        boundary curve (one pooled effect). The pooled effect takes ``p``,
+        ``q``, ``kernel``, ``h``, ``bwselect``, ``vce``, ``cluster``,
+        ``fuzzy``, ``scaleregul``, ``bwcheck`` and ``masspoints``, with
+        ``sp.rdrobust``'s rules and defaults. An option of another approach
+        is refused.
     p : int, default 1
         Polynomial order of the point estimate.
     kernel : {'triangular', 'epanechnikov', 'uniform', 'gaussian'}
@@ -174,9 +179,11 @@ def rd2d(
         Direction of a directional derivative at each point (location).
     kernel_type : {'prod', 'rad'}, default 'prod'
         Product or radial kernel (location approach).
-    vce : {'hc0', 'hc1', 'hc2', 'hc3'}, default 'hc1'
-        Variance estimator; with ``cluster`` only hc0/hc1 (hc2/hc3 are reset
-        to hc1 with a warning).
+    vce : {'hc0', 'hc1', 'hc2', 'hc3'}, optional
+        Variance estimator (default 'hc1'); with ``cluster`` only hc0/hc1
+        (hc2/hc3 are reset to hc1 with a warning). ``approach='pooled'``
+        takes the variances of ``sp.rdrobust`` and its default,
+        nearest-neighbour residuals.
     cluster : str, optional
         Cluster column.
     fuzzy : str, optional
@@ -243,6 +250,27 @@ def rd2d(
     """
     _require_frame(data, [("y", y), ("x1", x1), ("x2", x2), ("treatment", treatment)])
     approach = _choice(approach, _APPROACHES, "approach")
+    pooled_vce, vce = vce, "hc1" if vce is None else vce
+    _refuse_other_options(
+        "sp.rd2d",
+        approach,
+        eval_points=eval_points is not None,
+        n_eval=n_eval != 1,
+        deriv=tuple(np.atleast_1d(deriv)) != (0, 0),
+        tangvec=tangvec is not None,
+        kernel_type=kernel_type != "prod",
+        fitmethod=fitmethod != "joint",
+        bwparam=bwparam != "main",
+        method=method != "dpi",
+        scalebiascrct=scalebiascrct != 1.0,
+        stdvars=not stdvars,
+        kink_unknown=np.any(kink_unknown),
+        kink_position=kink_position is not None,
+        cqt=cqt != 0.5,
+        distance=distance is not None,
+        side=side != "two",
+        weights=weights is not None,
+    )
     kernel, kernel_type, vce, bwselect, method, masspoints, fitmethod, bwparam, p = (
         _common_options(
             kernel,
@@ -279,12 +307,23 @@ def rd2d(
         and not (np.isfinite(float(h)) and float(h) > 0)
     ):
         raise _bad("h must be positive and finite", "Pass a positive bandwidth.")
-    vce = _cluster_vce(vce, cluster)
+    if approach != "pooled":
+        vce = _cluster_vce(vce, cluster)
     arrs, valid = _prepare(data, y, x1, x2, treatment, cluster, fuzzy, "sp.rd2d")
     if approach == "pooled":
-        return _rd2d_pooled(
-            data, arrs, valid, boundary, p, kernel, h, bwselect, alpha, fuzzy, cluster
-        )
+        passed: Dict[str, Any] = {"p": p, "kernel": kernel, "bwselect": bwselect}
+        passed.update(alpha=alpha, q=q)
+        if pooled_vce is not None:
+            passed["vce"] = vce
+        if h is not None:
+            passed["h"] = float(h) if np.ndim(h) == 0 else tuple(h)
+        if scaleregul is not None:
+            passed["scaleregul"] = float(scaleregul)
+        if bwcheck != "auto":
+            passed["bwcheck"] = _bwcheck_value(bwcheck, 0)
+        if masspoints == "off":
+            passed["masspoints"] = "off"
+        return _rd2d_pooled(arrs, boundary, passed)
     b = _eval_points(eval_points, arrs["x1"], arrs["x2"], boundary, n_eval)
     J = b.shape[0]
     bwc = _bwcheck_value(bwcheck, 50 + p + 1)
@@ -456,44 +495,17 @@ def rd2d(
 
 
 def _rd2d_pooled(
-    data: Any,
-    arrs: Dict[str, np.ndarray],
-    valid: np.ndarray,
-    boundary: Any,
-    p: int,
-    kernel: str,
-    h: Any,
-    bwselect: str,
-    alpha: float,
-    fuzzy: Optional[str],
-    cluster: Optional[str],
+    arrs: Dict[str, np.ndarray], boundary: Any, options: Dict[str, Any]
 ) -> CausalResult:
     from .rdrobust import rdrobust
 
     dist = _signed_boundary_distance(arrs["x1"], arrs["x2"], arrs["t"], boundary)
     frame = pd.DataFrame({"__y": arrs["y"], "__d": dist})
-    kw: Dict[str, Any] = {}
-    if fuzzy is not None:
-        frame["__f"] = arrs["fuzzy"]
-        kw["fuzzy"] = "__f"
-    if cluster is not None:
-        frame["__c"] = arrs["cluster"]
-        kw["cluster"] = "__c"
-    if h is not None:
-        kw["h"] = float(h)
-    bw = bwselect if bwselect in ("mserd", "msetwo", "cerrd", "certwo") else "mserd"
-    res = rdrobust(
-        frame,
-        y="__y",
-        x="__d",
-        c=0.0,
-        p=p,
-        kernel=kernel if kernel != "gaussian" else "triangular",
-        bwselect=bw,
-        alpha=alpha,
-        manipulation_test=False,
-        **kw,
-    )
+    for name in ("fuzzy", "cluster"):
+        if name in arrs:
+            frame["__" + name] = arrs[name]
+            options[name] = "__" + name
+    res = rdrobust(frame, y="__y", x="__d", c=0.0, manipulation_test=False, **options)
     res.method = "2D Boundary RD (pooled distance to boundary, rdrobust)"
     res.model_info["approach"] = "pooled"
     res.model_info["boundary"] = "x1=0" if boundary is None else "custom"
@@ -717,6 +729,20 @@ def rd2d_bw(
         data, [("y", y), ("x1", x1), ("x2", x2), ("treatment", treatment)], "sp.rd2d_bw"
     )
     approach = _choice(approach, ("location", "distance"), "approach")
+    _refuse_other_options(
+        "sp.rd2d_bw",
+        approach,
+        deriv=tuple(np.atleast_1d(deriv)) != (0, 0),
+        tangvec=tangvec is not None,
+        kernel_type=kernel_type != "prod",
+        method=method != "dpi",
+        scalebiascrct=scalebiascrct != 1.0,
+        stdvars=not stdvars,
+        kink_unknown=np.any(kink_unknown),
+        kink_position=kink_position is not None,
+        cqt=cqt != 0.5,
+        distance=distance is not None,
+    )
     method = _choice(method, ("dpi", "rot"), "method")
     kernel, kernel_type, vce, bwselect, method, masspoints, fitmethod, bwparam, p = (
         _common_options(

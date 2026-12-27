@@ -69,6 +69,38 @@ def _choice(value: Any, allowed: Sequence[str], name: str) -> str:
     return v
 
 
+# Options that only one approach reads. ``pooled`` is one ``sp.rdrobust`` fit,
+# so it has none of the options that shape the pointwise fits either.
+_LOCATION_ONLY = (
+    "deriv",
+    "tangvec",
+    "kernel_type",
+    "method",
+    "scalebiascrct",
+    "stdvars",
+)
+_DISTANCE_ONLY = ("kink_unknown", "kink_position", "cqt", "distance")
+
+
+def _refuse_other_options(function: str, approach: str, **is_set: Any) -> None:
+    """Refuse the options the chosen approach would drop in silence."""
+    if approach == "location":
+        unused: Sequence[str] = _DISTANCE_ONLY
+    elif approach == "distance":
+        unused = _LOCATION_ONLY
+    else:
+        unused = tuple(is_set)
+    extra = sorted(name for name in unused if is_set.get(name))
+    if extra:
+        raise _bad(
+            f"{function}: approach={approach!r} does not use {', '.join(extra)}.",
+            "Drop the option, or use the approach it belongs to: "
+            f"{', '.join(_LOCATION_ONLY)} go with 'location'; "
+            f"{', '.join(_DISTANCE_ONLY)} with 'distance'.",
+            options=extra,
+        )
+
+
 def _kernel(kernel: Any) -> str:
     try:
         return KERNEL_NAMES[str(kernel).lower()]
@@ -258,9 +290,13 @@ def _signed_boundary_distance(X1: Any, X2: Any, T: Any, boundary: Any) -> np.nda
     """
     X1 = np.asarray(X1, dtype=float)
     X2 = np.asarray(X2, dtype=float)
-    sign = 2.0 * np.asarray(T, dtype=float) - 1.0
+    T = np.asarray(T, dtype=float)
+    sign = 2.0 * T - 1.0
+    # a control unit on the boundary itself: just below zero, not at -0.0,
+    # which every "score >= 0" test would read as treated
+    floor = np.where(T == 0.0, np.finfo(float).tiny, 0.0)
     if boundary is None:
-        signed: np.ndarray = np.abs(X1) * sign
+        signed: np.ndarray = np.maximum(np.abs(X1), floor) * sign
         return signed
     lo, hi = X1.min(), X1.max()
     span = hi - lo if hi > lo else 1.0
@@ -293,7 +329,7 @@ def _signed_boundary_distance(X1: Any, X2: Any, T: Any, boundary: Any) -> np.nda
         x_lo, x_hi = x_new_lo, x_new_hi
         f_lo, f_hi = dist2(x_lo), dist2(x_hi)
     best = np.minimum(np.sqrt(dist2((a + c) / 2.0)), np.sqrt(d2.min(axis=1)))
-    out: np.ndarray = best * sign
+    out: np.ndarray = np.maximum(best, floor) * sign
     return out
 
 

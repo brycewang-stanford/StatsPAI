@@ -188,6 +188,14 @@ rules), after the floor and before the CER rate. Reached with `msetwo` on
 configurations of either approach to 1e-12. R stops with an error when
 `bwcheck = NULL`, so nothing can be said there; the cap is applied.
 
+**BB (2026-12-27)**: with a `cer*` selector the kink rate multiplies the MSE
+bandwidth, not the CER one: unknown kink `h_mse * rate`; known kinks
+`min(h_cer, max(h_mse * rate, distance to the nearest kink))`. Until 1.66.0
+the CER factor was applied first and the two compounded. All eight
+selectors, `opt27_rd_rd2d_R.json`. `rd2d.distance()` puts the rows whose
+cluster is missing into one cluster of their own (same numbers as an extra
+id); `rd2d()` drops them, as `sp.rd2d` does in both approaches.
+
 ## Open items
 
 - `covs.eff` (efficiency covariates) and simulated uniform bands / LBATE are

@@ -281,6 +281,7 @@ def distance_bandwidths(
         for j in range(J):
             H[j] = np.maximum(H[j], floors[j]) if two else max(H[j, 0], max(floors[j]))
     H = cap_at_support(H, caps, two)
+    H_mse = H.copy()
     n_side = [int((D[:, 0] < 0).sum()), int((D[:, 0] >= 0).sum())]
     if bwselect.startswith(("cer", "icer")):
         if two:
@@ -294,14 +295,16 @@ def distance_bandwidths(
         if two
         else np.full(2, n ** (smooth - 0.25))
     )
+    # The kink rate shrinks the MSE bandwidth and replaces the CER factor; the
+    # two do not compound (black box, all eight selectors).
     kink_unknown = tuple(bool(v) for v in kink_unknown)
     if kink_unknown[0]:
-        H = H * rate
+        H = np.minimum(H, H_mse * rate)
     elif np.asarray(kink_position, dtype=bool).any():
         dk = _kink_distance(
             np.asarray(eval_pts, dtype=float), np.asarray(kink_position, dtype=bool)
         )
-        H = np.minimum(H, np.maximum(H * rate, dk[:, None]))
+        H = np.minimum(H, np.maximum(H_mse * rate, dk[:, None]))
     H_rbc = H.copy()
     if kink_unknown[1]:
         rbc = (
