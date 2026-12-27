@@ -102,9 +102,10 @@ ours = sp.dml(data=df, y=y, treat=d, covariates=covs, model="plr",
 model finds a positive effect of about 5,900 dollars. The interactive model
 with a linear outcome learner says little: its standard error is above 3,000,
 and the estimate moves by hundreds of dollars with the split. The learner matters
-a great deal on these data. With random forests the same two models give 8,890 and 7,964 dollars, with standard errors of 1,338 and
-1,160 ([package comparison](../tasks/dml-python-packages.md)). Report more
-than one learner.
+a great deal on these data. With random forests the same two models give 8,890
+and 7,964 dollars, with standard errors of 1,338 and 1,160
+([package comparison](../tasks/dml-python-packages.md)). Report more than one
+learner.
 
 For the rigorous-Lasso (`hdm`) side of the same workflow — `sp.rlasso`,
 `rlasso_effect`, `rlasso_iv`, `rlassologit`, all pinned to `hdm` to
