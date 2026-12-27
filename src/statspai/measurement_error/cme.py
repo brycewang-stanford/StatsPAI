@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import drops_zero_weights
 from ..core._call_record import records_call
 from ..exceptions import (
     ColumnNotFound,
@@ -43,6 +44,7 @@ _FAMILIES = (
 
 
 @records_call("cme")
+@drops_zero_weights("cme", recorded=False)
 def cme(
     formula: str,
     data: pd.DataFrame,
@@ -316,14 +318,15 @@ def cme(
             return pd.DataFrame({dep: eta}, index=frame.index)
         return _mean_frame(y, eta, t[size - a :], frame.index)
 
+    n_total = n if weights is None or sampling else int(round(w.sum()))
     return LatentResult(
         command=who,
         params=pd.Series(est, index=names),
         std_errors=pd.Series(se_from_vcov(Vr), index=names),
         vcov=pd.DataFrame(Vr, index=names, columns=names),
         loglik=fit.ll,
-        n_obs=n,
-        n_groups=n,
+        n_obs=n_total,
+        n_groups=n_total,
         equations=[dep, label],
         vce=vce_key,
         alpha=float(alpha),

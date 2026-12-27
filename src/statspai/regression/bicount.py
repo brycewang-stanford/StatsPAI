@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import drops_zero_weights
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT
 from ..core.results import EconometricResults
@@ -594,6 +595,7 @@ def _drop_last(
 
 
 @records_call("bivariate_count")
+@drops_zero_weights("bivariate_count")
 def bivariate_count(
     formula1: str,
     formula2: str,
@@ -710,6 +712,7 @@ default 'common_shock'
 
 
 @records_call("bipoisson")
+@drops_zero_weights("bipoisson")
 def bipoisson(
     formula1: str,
     formula2: str,

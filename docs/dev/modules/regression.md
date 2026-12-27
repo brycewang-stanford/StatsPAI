@@ -217,3 +217,11 @@
 - **`sp.heckman` 两步法与 ML 用同一个样本（⚠️）**：选中（`select==1`）但缺 `y` 或任一 `x` 的行同时退出选择方程和结果方程（Stata `heckman, twostep` 与 R `sampleSelection::heckit` 一致，黑箱核对）。未选中的行缺 `x` 要保留，删掉反而与 Stata 不同。样本由 `_heckman_usable_design` 返回的行掩码决定，共线检查与计数都在这个样本上做。
 - **NB1（`_negbin.py::_nb1_scores_hessian`）的得分和 Hessian 都是解析式**：原来 Hessian 用步长 1e-5 的数值差分，回归元取值几百时标准误错 5e-5，随单位变。不要改回数值差分。
 - 参考值和生成脚本：`tests/reference_parity/test_random_data_sweep_parity.py`。
+
+## 有限因变量模型的选项对照（1.66.0 之后，2026-12-27）
+
+- **零权重行先退出样本（⚠️）**：不挂 `checks_input` 的加权似然估计（`nbreg`、`ppmlhdfe`、`cloglog`、`count_reg` 一族、`bivariate_count`、`fmm`、`gsem`、`mtreatreg`、四个 ERM、`cme`）用 `_input_validation.drops_zero_weights` 装饰器。零权重行不影响似然，但会算进 `N/(N-1)`；整个聚类权重为零时会算进 `G/(G-1)`。新增带 `weights=` 的估计器二者必挂其一。`heckman` / `heckprobit` / `intreg` 拒绝零权重，是另一种合法做法。
+- **共线列的剔除扩到** `xtnbreg`（fe / re，秩按有信息的行算）、`heckprobit`、`etregress`、`hetprobit`、`gologit`、`fracreg`（`y=` / `x=` 写法）、`three_sls`。`three_sls` 的 `instruments=` 是完整清单（同 `systemfit`），漏写外生变量导致秩不足时抛 `IdentificationFailure`。
+- **频数权重下的 `n_obs` 是权重之和**，BIC 用它。样本权重下是行数。
+- `etregress` 的收敛标志按牛顿法之后的缩放梯度判断（`newton_convergence`），不看标准误是否有限。
+- **Stata 18 `cpoisson [pw=], vce(cluster g)` 不理会聚类变量**，返回的是稳健标准误。没有删失行时应当等于 `poisson`，Stata 自己的两个命令不一致。我们跟 `poisson`，不要改成跟 `cpoisson`。

@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice
+from .._input_validation import drops_zero_weights, require_choice
 from ..core._call_record import records_call
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._erm_build import _covariance, _design, _vce, _words
@@ -21,6 +21,7 @@ from ._optim_helpers import se_from_vcov
 
 
 @records_call("gsem")
+@drops_zero_weights("gsem", recorded=False)
 def gsem(
     model: Union[str, Sequence[str]],
     data: pd.DataFrame,
@@ -228,14 +229,15 @@ def gsem(
     predictor = GsemPredictor(
         layout, engine, fit, V, frame.index, float(alpha), codes, frame, latent_rhs
     )
+    frequency = weights is not None and w_read != "sampling"
     return LatentResult(
         command=who,
         params=pd.Series(np.real(layout.report(fit.theta)), index=names),
         std_errors=pd.Series(se_from_vcov(Vr), index=names),
         vcov=pd.DataFrame(Vr, index=names, columns=names),
         loglik=fit.ll,
-        n_obs=n,
-        n_groups=C,
+        n_obs=int(round(w[codes].sum())) if frequency else n,
+        n_groups=int(round(w.sum())) if frequency else C,
         equations=[r.name for r in responses],
         vce=vce_key,
         alpha=float(alpha),

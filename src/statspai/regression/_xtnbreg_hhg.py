@@ -229,6 +229,18 @@ def _newton(
     return theta, f, converged, it, g
 
 
+def informative_rows(
+    model: str, y: np.ndarray, groups: np.ndarray
+) -> Tuple[np.ndarray, int]:
+    """Rows of the estimation sample, and how many panels are left out: with
+    fixed effects a panel of one row or of zeros only has no likelihood."""
+    if model != "fe":
+        return np.ones(len(y), dtype=bool), 0
+    _, gidx = np.unique(groups, return_inverse=True)
+    bad = (np.bincount(gidx) < 2) | (np.bincount(gidx, weights=y) == 0)
+    return ~bad[gidx], int(bad.sum())
+
+
 def fit_hhg(
     model: str,
     y: np.ndarray,
@@ -243,22 +255,12 @@ def fit_hhg(
     y = np.asarray(y, dtype=float)
     X = np.asarray(X, dtype=float)
     off = np.zeros(len(y)) if offset is None else np.asarray(offset, dtype=float)
-    _, gidx_all = np.unique(groups, return_inverse=True)
-    n_all = int(gidx_all.max()) + 1
-
-    keep = np.ones(len(y), dtype=bool)
-    n_dropped = 0
-    if model == "fe":
-        counts = np.bincount(gidx_all, minlength=n_all)
-        ysum = np.bincount(gidx_all, weights=y, minlength=n_all)
-        bad = (counts < 2) | (ysum == 0)
-        n_dropped = int(bad.sum())
-        keep = ~bad[gidx_all]
+    keep, n_dropped = informative_rows(model, y, groups)
     if not keep.any():
         raise DataInsufficient(
             "xtnbreg: no panel has at least two observations and a positive "
             "outcome total.",
-            diagnostics={"n_groups": n_all},
+            diagnostics={"n_groups": n_dropped},
         )
     y_k, X_k, off_k = y[keep], X[keep], off[keep]
     _, gidx = np.unique(np.asarray(groups)[keep], return_inverse=True)

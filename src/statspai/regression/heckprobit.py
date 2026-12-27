@@ -219,6 +219,13 @@ def heckprobit(
             "outcome that does not vary there is nothing to estimate.",
             diagnostics={"n_selected": n_sel, "n_outcome_1": n_pos},
         )
+    # a dependent column left both equations at arbitrary values
+    from ..core._collinear import drop_collinear_names
+
+    x, x_omitted = drop_collinear_names(df.loc[sel], x, "heckprobit", stacklevel=5)
+    z, z_omitted = drop_collinear_names(
+        df, z, "heckprobit (selection equation)", stacklevel=5
+    )
     Z = np.column_stack([np.ones(n)] + [df[v].to_numpy(dtype=float) for v in z])
     X = np.column_stack(
         [np.ones(n)] + [df[v].to_numpy(dtype=float, na_value=0.0) for v in x]
@@ -331,6 +338,10 @@ def heckprobit(
         ),
         "weights": weights,
     }
+    if x_omitted or z_omitted:
+        model_info["omitted"] = x_omitted + [
+            {**o, "variable": f"select:{o['variable']}"} for o in z_omitted
+        ]
     if se_kind == "nonrobust" and weights is None:
         # LR test of independent equations: the joint fit against the
         # selection probit plus the outcome probit on the selected rows.

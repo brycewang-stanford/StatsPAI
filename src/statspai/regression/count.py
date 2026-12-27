@@ -20,7 +20,7 @@ import pandas as pd
 from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input
+from .._input_validation import MissingPolicy, checks_input, drops_zero_weights
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
@@ -1894,6 +1894,7 @@ def poisson(
 
 @records_call("nbreg")
 @accepts_aliases(vce="robust")
+@drops_zero_weights("nbreg")
 @records_provenance("sp.nbreg")
 @markout_clusters
 def nbreg(
@@ -2868,7 +2869,8 @@ def _xtnbreg_hhg(
 ) -> EconometricResults:
     """Stata ``xtnbreg, fe`` / ``xtnbreg, re`` (HHG 1984); see
     :mod:`._xtnbreg_hhg`."""
-    from ._xtnbreg_hhg import fit_hhg
+    from ..core._collinear import drop_collinear
+    from ._xtnbreg_hhg import fit_hhg, informative_rows
 
     label = f"xtnbreg(model={model_key!r})"
     if cluster is not None or robust not in (None, False, "nonrobust", "oim"):
@@ -2941,11 +2943,17 @@ def _xtnbreg_hhg(
     if exposure is not None:
         off = np.log(_positive_exposure(df, exposure))
 
+    groups = df[entity].to_numpy()
+    # rank of the rows that carry information: a dependent column left the
+    # Hessian singular and the coefficients wherever the search stopped
+    rows, _ = informative_rows(model_key, y_arr, groups)
+    _, var_names, omitted, at = drop_collinear(X[rows], var_names, label, stacklevel=5)
+    X = X[:, at]
     fit = fit_hhg(
         model_key,
         y_arr,
         X,
-        df[entity].to_numpy(),
+        groups,
         off,
         maxiter=max(int(maxiter), 1),
         tol=float(tol),
@@ -3035,6 +3043,8 @@ def _xtnbreg_hhg(
         "BIC": model_info["bic"],
         "Number of groups": fit.n_groups,
     }
+    if omitted:
+        model_info["omitted"] = omitted
     if fit.n_dropped_groups:
         diagnostics["Groups dropped (single obs or all-zero outcome)"] = (
             fit.n_dropped_groups
@@ -3518,6 +3528,7 @@ def _ppmlhdfe_conley(
 
 
 @records_call("ppmlhdfe")
+@drops_zero_weights("ppmlhdfe")
 @markout_clusters
 def ppmlhdfe(
     formula: Optional[str] = None,

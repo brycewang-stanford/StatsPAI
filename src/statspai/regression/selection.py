@@ -31,8 +31,8 @@ from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliase
 from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..exceptions import MethodIncompatibility
-from ._optim_helpers import robust_convergence
+from ..exceptions import ConvergenceWarning, MethodIncompatibility, warn
+from ._optim_helpers import newton_convergence, robust_convergence
 
 
 def _as_float_array(value: Any) -> np.ndarray:
@@ -634,6 +634,17 @@ def etregress(
             f"treatment '{treatment}' must be binary 0/1 with both values "
             f"present; got {uniq[:5]}"
         )
+    # a dependent column left the search at arbitrary values; the treatment is
+    # scanned first, so a regressor that repeats it is what goes
+    from ..core._collinear import drop_collinear_names
+
+    x_kept, x_omitted = drop_collinear_names(
+        df, [treatment, *x], "etregress", stacklevel=5
+    )
+    x = [v for v in x_kept if v != treatment]
+    z, z_omitted = drop_collinear_names(
+        df, z, "etregress (treatment equation)", stacklevel=5
+    )
     W = np.column_stack([np.ones(n), df[x].values.astype(float), D_data])
     Z = np.column_stack([np.ones(n), df[z].values.astype(float)])
     k_out = W.shape[1]
@@ -697,6 +708,19 @@ def etregress(
             y_data, W, Z, D_data, maxiter=maxiter, tol=tol
         )
         scores = _etregress_scores(theta, y_data, W, Z, D_data)[1]
+        converged, criterion = newton_convergence(scores, -hessian)
+        if not converged:
+            warn(
+                ConvergenceWarning,
+                f"etregress: the likelihood did not reach an interior maximum "
+                f"(scaled gradient {criterion:.3g}); the estimates are not an "
+                "optimum. diagnostics['converged'] is False.",
+                recovery_hint="Raise maxiter. A correlation near -1 or 1 means "
+                "that the model does not fit the data; method='twostep' has no "
+                "maximum to find.",
+                diagnostics={"scaled_gradient": criterion, "maxiter": maxiter},
+                stacklevel=5,
+            )
         if robust_kind == "nonrobust":
             vcov = np.linalg.inv(hessian)
         else:
@@ -714,7 +738,6 @@ def etregress(
         names = out_names + sel_names + ["athrho", "lnsigma"]
         params = pd.Series(theta, index=names)
         std_errors = pd.Series(se_all, index=names)
-        converged = bool(np.all(np.isfinite(se_all)))
         extra = {
             "athrho": float(theta[k_out + kg]),
             "lnsigma": float(theta[k_out + kg + 1]),
@@ -757,6 +780,8 @@ def etregress(
             "rho": float(rho),
             "sigma": float(sigma),
             "log_likelihood": None if loglik is None else float(loglik),
+            "omitted": x_omitted
+            + [{**o, "variable": f"{treatment}:{o['variable']}"} for o in z_omitted],
         },
         data_info={
             "n_obs": n,

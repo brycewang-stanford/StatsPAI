@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import drops_zero_weights
 from ..core._call_record import records_call
 from ..core._units import column_scales, unscale_matrix
 from ..exceptions import (
@@ -56,6 +57,7 @@ def halton_normal(clusters: int, draws: int, q: int, skip: int) -> np.ndarray:
 
 
 @records_call("mtreatreg")
+@drops_zero_weights("mtreatreg", recorded=False)
 def mtreatreg(
     formula: str,
     data: pd.DataFrame,
@@ -332,14 +334,15 @@ def mtreatreg(
     Vr = V * np.outer(scale, scale)
     warn_boundary(who, names, est, float(np.var(y.y)))
     units = frame.index
+    n_total = n if weights is None or sampling else int(round(w.sum()))
     return LatentResult(
         command=who,
         params=pd.Series(est, index=names),
         std_errors=pd.Series(se_from_vcov(Vr), index=names),
         vcov=pd.DataFrame(Vr, index=names, columns=names),
         loglik=fit.ll,
-        n_obs=n,
-        n_groups=n,
+        n_obs=n_total,
+        n_groups=n_total,
         equations=[trt, dep],
         vce=vce_key,
         alpha=float(alpha),

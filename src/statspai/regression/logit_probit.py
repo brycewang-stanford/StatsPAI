@@ -34,7 +34,7 @@ from scipy.special import expit as _expit
 
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
-from .._input_validation import MissingPolicy, checks_input
+from .._input_validation import MissingPolicy, checks_input, drops_zero_weights
 from ..core._call_record import records_call
 from ..core._formula_state import FIT_STATE_ATTR
 from ..core._vcov_spec import markout_clusters
@@ -2061,6 +2061,7 @@ def probit(
 
 @records_call("cloglog")
 @accepts_aliases(vce="robust")
+@drops_zero_weights("cloglog")
 @records_provenance("sp.cloglog")
 @markout_clusters
 def cloglog(

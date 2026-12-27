@@ -497,7 +497,7 @@ def pglm(
         params=pd.Series(full, index=names),
         std_errors=pd.Series(se_from_vcov(Vfull), index=names),
         vcov=pd.DataFrame(Vfull, index=names, columns=names),
-        n_obs=len(y),
+        n_obs=int(round(w.sum())) if frequency else len(y),
         vce=key if cluster is None else f"{key}, clustered",
         alpha=float(alpha),
         converged=True,

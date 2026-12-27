@@ -135,6 +135,12 @@ def fracreg(
         refuse_label_columns(data, x_names, function="fracreg")
         df = data.dropna(subset=[y] + x_names)
         n = len(df)
+        # a dependent column left the search at arbitrary values
+        from ..core._collinear import drop_collinear_names
+
+        x_names, omitted = drop_collinear_names(df, x_names, "fracreg", stacklevel=5)
+        if omitted:
+            extra_model_info["omitted"] = omitted
 
         y_data = df[y].values.astype(float)
         X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])

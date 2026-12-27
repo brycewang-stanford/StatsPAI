@@ -535,6 +535,26 @@ def hetprobit(
             "hetprobit: the outcome does not vary.",
             recovery_hint="The outcome needs both zeros and ones.",
         )
+    # a dependent column left the search at arbitrary values
+    from ..core._collinear import drop_collinear, drop_collinear_names
+
+    if constant:
+        x_names, omitted = drop_collinear_names(df, x_names, "hetprobit", stacklevel=5)
+    else:
+        _, x_names, omitted, _ = drop_collinear(
+            df[x_names].to_numpy(dtype=float), x_names, "hetprobit", stacklevel=5
+        )
+    z_names, z_omitted = drop_collinear_names(
+        df, z_names, "hetprobit (het equation)", stacklevel=5
+    )
+    omitted = omitted + [
+        {**o, "variable": f"lnsigma:{o['variable']}"} for o in z_omitted
+    ]
+    if not z_names:
+        raise MethodIncompatibility(
+            "hetprobit: every het= variable is constant or collinear.",
+            recovery_hint="Name a variable that varies, or fit sp.probit.",
+        )
     X = df[x_names].to_numpy(dtype=float)
     if constant:
         X = np.column_stack([X, np.ones(n)])
@@ -604,6 +624,8 @@ def hetprobit(
         "vce": kind if cluster is None else f"cluster({cluster})",
         "noconstant": not constant,
     }
+    if omitted:
+        info["omitted"] = omitted
     res = _result(names, t_hat, V, info, n, yname, ll, alpha)
     from ._ldv_predict import bind_predict
 

@@ -31,6 +31,7 @@ from ..core._term_names import INTERCEPT, aliased, aliased_frame
 from ..exceptions import (
     ConvergenceWarning,
     DataInsufficient,
+    IdentificationFailure,
     MethodIncompatibility,
     warn,
 )
@@ -989,10 +990,32 @@ def three_sls(
     if instruments is None:
         # Use all exogenous variables as instruments
         instrument_names = list(
-            set().union(*[set(exog) for _, (_, exog, _) in equations.items()])
+            dict.fromkeys(v for _, exog, _ in equations.values() for v in exog)
         )
     else:
-        instrument_names = list(instruments)
+        instrument_names = list(dict.fromkeys(instruments))
+
+    # A dependent column left the system singular: arbitrary coefficients
+    # with NaN standard errors. Omitted with a note, as reg3 does.
+    from ..core._collinear import drop_collinear_names, independent_columns
+
+    instrument_names, _ = drop_collinear_names(
+        df, instrument_names, "three_sls (instruments)", stacklevel=5
+    )
+    system: Dict[str, Tuple[str, List[str], List[str]]] = {}
+    for eq_name, (dep, exog, endog) in equations.items():
+        kept, _ = drop_collinear_names(
+            df,
+            [*endog, *exog],
+            f"three_sls (equation {eq_name!r})",
+            stacklevel=5,
+        )
+        system[eq_name] = (
+            dep,
+            [v for v in exog if v in kept],
+            [v for v in endog if v in kept],
+        )
+    equations = system
 
     Z = np.column_stack([np.ones(n), df[instrument_names].values.astype(float)])
     ZtZ = Z.T @ Z
@@ -1017,6 +1040,23 @@ def three_sls(
 
         # Instrument endogenous variables
         X_hat = project(X_eq)
+        labels = [INTERCEPT] + exog + endog
+        lost = independent_columns(X_hat, labels)[1]
+        if lost:
+            absent = [v for v in exog if v not in instrument_names]
+            raise IdentificationFailure(
+                f"three_sls: equation {eq_name!r} is not identified: its "
+                f"{len(labels)} coefficients need as many instruments, and the "
+                f"projection of {lost[0]['variable']!r} on the instruments is "
+                f"{lost[0]['reason']}.",
+                recovery_hint=(
+                    f"instruments= is the full list; add the exogenous "
+                    f"regressors {absent} to it."
+                    if absent
+                    else "Add an excluded instrument, or drop a regressor."
+                ),
+                diagnostics={"equation": eq_name, "instruments": instrument_names},
+            )
 
         b = np.linalg.lstsq(X_hat, y_eq, rcond=None)[0]
         beta_2sls.append(b)

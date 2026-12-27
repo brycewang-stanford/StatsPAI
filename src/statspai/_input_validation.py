@@ -26,6 +26,7 @@ import re
 import warnings
 from typing import (
     Any,
+    Callable,
     Dict,
     Iterable,
     List,
@@ -33,7 +34,9 @@ from typing import (
     Mapping,
     Optional,
     Sequence,
+    TypeVar,
     Union,
+    cast,
 )
 
 import pandas as pd
@@ -1083,12 +1086,35 @@ _ZERO_WEIGHT_DROPPERS = frozenset(
         "poisson",
         "qreg",
         "tobit",
+        # wrapped by drops_zero_weights
+        "nbreg",
+        "ppmlhdfe",
+        "cloglog",
+        "count_reg",
+        "gnbreg",
+        "gpoisson",
+        "cpoisson",
+        "bivariate_count",
+        "bipoisson",
+        "fmm",
+        "gsem",
+        "mtreatreg",
+        "cme",
+        "eregress",
+        "eprobit",
+        "eoprobit",
+        "eintreg",
     }
 )
 
 
 def _drop_zero_weight_rows(
-    bound: Any, arguments: Mapping[str, Any], *, data_arg: str, function: str
+    bound: Any,
+    arguments: Mapping[str, Any],
+    *,
+    data_arg: str,
+    function: str,
+    recorded: bool = True,
 ) -> int:
     """Drop rows whose weight column is exactly zero, as Stata does.
 
@@ -1096,7 +1122,8 @@ def _drop_zero_weight_rows(
     sample (Mixtape example 9.4: one state with ``totpop = 0``, N = 736),
     while the estimators refused the data ("weights must be strictly
     positive"). A negative weight is still the estimator's to refuse.
-    Returns the number of rows dropped.
+    Returns the number of rows dropped. ``recorded``: the result has a
+    ``data_info`` to write it in.
     """
     if function not in _ZERO_WEIGHT_DROPPERS:
         return 0
@@ -1122,16 +1149,59 @@ def _drop_zero_weight_rows(
 
     from .exceptions import AssumptionWarning
 
+    note = "result.data_info['n_zero_weight_dropped'] records the count."
     warnings.warn(
         f"{function}: {n_zero} row(s) with zero weight in "
         f"{', '.join(map(repr, cols))} left out of the sample, as Stata "
-        "does for aweight / pweight / fweight; result.data_info"
-        "['n_zero_weight_dropped'] records the count.",
+        "does for aweight / pweight / fweight" + ("; " + note if recorded else "."),
         AssumptionWarning,
         stacklevel=3,
     )
     bound.arguments[data_arg] = frame.loc[~zero]
     return n_zero
+
+
+_Fn = TypeVar("_Fn", bound=Callable[..., Any])
+
+
+def drops_zero_weights(function: str, recorded: bool = True) -> Callable[[_Fn], _Fn]:
+    """Decorator: rows of weight zero leave the sample before the fit.
+
+    For the weighted likelihoods outside :func:`checks_input`. A row of
+    weight zero adds nothing to the likelihood, but it was counted: in the
+    ``N / (N - 1)`` of the robust variance, in ``nobs``, and, when a whole
+    cluster had weight zero, in the ``G / (G - 1)`` of the clustered one
+    (1.4% of the standard errors with 8 live clusters of 10). Stata drops
+    these rows first.
+    """
+    import functools
+    import inspect
+
+    def deco(fn: _Fn) -> _Fn:
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                bound = sig.bind_partial(*args, **kwargs)
+            except TypeError:
+                return fn(*args, **kwargs)
+            n_zero = _drop_zero_weight_rows(
+                bound,
+                bound.arguments,
+                data_arg="data",
+                function=function,
+                recorded=recorded,
+            )
+            result = fn(*bound.args, **bound.kwargs)
+            note = getattr(result, "data_info", None)
+            if n_zero and isinstance(note, dict):
+                note["n_zero_weight_dropped"] = n_zero
+            return result
+
+        return cast(_Fn, wrapper)
+
+    return deco
 
 
 def _refuse_datetime_formula_args(

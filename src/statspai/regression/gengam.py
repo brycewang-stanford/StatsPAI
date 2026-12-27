@@ -284,7 +284,7 @@ def gengam(
         params=pd.Series(theta, index=names),
         std_errors=pd.Series(se_from_vcov(V), index=names),
         vcov=pd.DataFrame(V, index=names, columns=names),
-        n_obs=len(p.y),
+        n_obs=len(p.y) if weights is None or sampling else int(round(w.sum())),
         vce=kind,
         alpha=float(alpha),
         converged=bool(converged),

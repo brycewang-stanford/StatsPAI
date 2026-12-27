@@ -183,6 +183,11 @@ def gologit(
         )
     yi = pd.Index(cats).get_indexer(yv)
     n = len(df)
+    # a dependent column left the search at arbitrary values
+    from ..core._collinear import drop_collinear_names
+
+    xs, omitted = drop_collinear_names(df, xs, "gologit", stacklevel=5)
+    parallel = [v for v in parallel if v in xs]
     X = (
         np.column_stack([df[v].to_numpy(dtype=float) for v in xs])
         if xs
@@ -277,6 +282,8 @@ def gologit(
         "cluster": cluster if se_kind == "cluster" else None,
         "alpha": alpha,
     }
+    if omitted:
+        info["omitted"] = omitted
     res = EconometricResults(
         params=pd.Series(b, index=names),
         std_errors=pd.Series(se_from_vcov(V), index=names),
