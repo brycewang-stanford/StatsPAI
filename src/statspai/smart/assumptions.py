@@ -1067,7 +1067,8 @@ def _audit_msm(
                 ),
                 remedy=(
                     "Refit the numerator / denominator nuisance with "
-                    "more flexible covariates, or use trim_per_period=True."
+                    "more flexible covariates, or use trim=0.01, "
+                    "trim_per_period=True."
                 ),
             )
         )
@@ -1086,7 +1087,7 @@ def _audit_msm(
                     "which dominate the IPW fit."
                 ),
                 remedy=(
-                    "Enable trim_per_period=True or raise trim quantile; "
+                    "Pass trim=0.01, trim_per_period=True or a larger trim; "
                     "drop covariates that deterministically predict treatment."
                 ),
             )

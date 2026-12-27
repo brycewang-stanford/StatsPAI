@@ -347,6 +347,10 @@ def psm(
 
     ``method='nn'`` (the common Stata/R shorthand) is translated into the
     richer ``method='nearest'`` API of :func:`statspai.matching.match`.
+    ``'stratify'``, ``'cem'``, ``'kernel'``, ``'radius'`` and ``'llr'`` are
+    those of :func:`match`; ``'mahalanobis'`` matches on the Mahalanobis
+    distance instead of the score. The weighting and optimal-matching methods
+    of :func:`match` (``'ebalance'``, ``'cbps'``, ``'optimal'`` ...) are refused.
     ``weights`` are frequency weights (Stata ``[fw=]``, positive integers),
     the only weight ``teffects psmatch`` accepts; sampling weights and
     ``cluster=`` are refused in favour of ``sp.ipw`` / ``sp.aipw``.
@@ -379,6 +383,8 @@ def psm(
         "cem": "cem",
     }
     internal_method = alias_map.get(method, method)
+    by_name = str(method).lower() == "mahalanobis"
+    default_distance = "mahalanobis" if by_name else "propensity"
 
     return _match(
         data=data,
@@ -386,7 +392,7 @@ def psm(
         treat=d,
         covariates=X,
         method=internal_method,
-        distance=kwargs.pop("distance", "propensity"),
+        distance=kwargs.pop("distance", default_distance),
         weights=weights,
         **kwargs,
     )

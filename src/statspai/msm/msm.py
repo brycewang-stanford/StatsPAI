@@ -145,7 +145,7 @@ def msm(
         .. versionchanged:: 1.40
            The default was 0.01 (silent 1%/99% truncation).
     trim_per_period : bool, default False
-        When True, apply ``trim`` at each period's per-period ratio
+        When True (with ``trim > 0``), apply ``trim`` at each period's ratio
         *before* taking the cumulative product. This is a more
         aggressive stabilisation strategy used in some longitudinal
         literature (Cole & Hernán 2008 §3) — it prevents a single
@@ -305,6 +305,13 @@ def msm(
         function="sp.msm",
     )
 
+    if trim_per_period and not (trim and trim > 0):
+        # Since trim= defaults to 0 this used to trim nothing, in silence.
+        raise MethodIncompatibility(
+            "sp.msm: trim_per_period=True says where to trim, trim= how much, "
+            "and trim is 0.",
+            recovery_hint="Pass trim=0.01 (or another quantile) with it.",
+        )
     df = data_fit[required].dropna().sort_values([id, time])
     cw_rows = cw_all.loc[df.index].to_numpy(dtype=float) if cw_all is not None else None
     df = df.reset_index(drop=True)

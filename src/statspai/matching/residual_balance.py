@@ -245,7 +245,7 @@ def _fit_outcome(
     if isinstance(outcome_model, str) and outcome_model == "none":
         return np.zeros(X.shape[1]), 0.0, 0
     if isinstance(outcome_model, str):
-        from sklearn.linear_model import ElasticNetCV, LassoCV
+        from sklearn.linear_model import ElasticNet, ElasticNetCV, LassoCV
         from sklearn.model_selection import KFold
 
         folds = KFold(
@@ -268,6 +268,16 @@ def _fit_outcome(
 
         model = clone(outcome_model)
     model.fit(X, y / size)
+    if isinstance(outcome_model, str):
+        # The folds only have to rank the penalties. The fit at the chosen one
+        # enters the estimate, and the default tolerance left 1e-5 of it.
+        model = ElasticNet(
+            alpha=model.alpha_,
+            l1_ratio=1.0 if outcome_model == "lasso" else l1_ratio,
+            max_iter=200000,
+            tol=1e-9,
+            random_state=0,  # None draws from numpy's global generator
+        ).fit(X, y / size)
     if not hasattr(model, "coef_"):
         raise MethodIncompatibility(
             "outcome_model must be a linear model exposing coef_ and "
@@ -364,9 +374,9 @@ def residual_balance(
     l1_ratio : float, default 0.9
         Elastic-net mixing parameter (1 is the lasso).
     standardize : bool, default True
-        Divide each covariate by its standard deviation before
+        Divide each covariate by its standard deviation (all units) before
         balancing, so that the worst imbalance is measured in standard
-        deviations.
+        deviations. The outcome model sees the covariates on that scale too.
     allow_negative_weights : bool, default False
         Drop the non-negativity constraint on the weights.
     cv : int, default 10

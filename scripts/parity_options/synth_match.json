@@ -1,0 +1,625 @@
+{
+ "geolift": {
+  "method=classic_adh": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='classic_adh'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=penalized": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='penalized'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=demeaned": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='demeaned'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=detrended": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='detrended'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=elastic_net": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='elastic_net'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=factor": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='factor'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=staggered": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='staggered'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=mc": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='mc'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=discos": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='discos'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=distributional": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='distributional'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=multi_outcome": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='multi_outcome'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=multi": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='multi'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=scpi": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='scpi'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=prediction_interval": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='prediction_interval'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=bayesian": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='bayesian'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=bsts": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='bsts'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=causal_impact": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='causal_impact'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=penscm": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='penscm'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=abadie_lhour": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='abadie_lhour'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=fdid": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='fdid'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=rcm": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='rcm'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=hcw": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='hcw'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=regression_control": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='regression_control'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=sparse": {
+   "status": "equals",
+   "reason": "One treated market: sp.synth(method='sparse'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
+  },
+  "method=augmented": {
+   "status": "compared",
+   "reference": "R augsynth 0.2.0, two treated units, five settings with and without covariates",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_geolift_two_markets_is_augsynth"
+  }
+ },
+ "psm": {
+  "method=ATC": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=ATE": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=ATT": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=cardinality": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=cbps": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=ebalance": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=full": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=genmatch": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=nnmatch": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=optimal": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=overlap": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=population": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=sample": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=sbw": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_refuses_what_is_not_score_matching"
+  },
+  "method=mahalanobis": {
+   "status": "equals",
+   "reason": "sp.match(method='mahalanobis'), compared with R Matching in tests/test_matching_scan_oct2026_match.py::TestAteStandardErrors.",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psm_mahalanobis_is_mahalanobis_matching"
+  }
+ },
+ "scpi": {
+  "lasso_lambda": {
+   "status": "not_numeric",
+   "reason": "Deprecated: the weight constraint of scpi is a bound on the norm (Q=), not a penalty; a value given warns and is not used (tests/test_geolift_methods.py::test_scest_and_scpi_say_that_a_penalty_is_not_used)."
+  },
+  "ridge_lambda": {
+   "status": "not_numeric",
+   "reason": "Deprecated: the weight constraint of scpi is a bound on the norm (Q=), not a penalty; a value given warns and is not used (tests/test_geolift_methods.py::test_scest_and_scpi_say_that_a_penalty_is_not_used)."
+  },
+  "Q2": {
+   "status": "compared",
+   "reference": "R scpi 4.0.1 w.constr = list(name = 'L1-L2', Q2 = )",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_scpi_cleanroom_parity.py::test_constraint_radius_matches; tests/reference_parity/test_scpi_cleanroom_parity.py::test_deterministic_ingredients"
+  },
+  "u_sigma=HC4": {
+   "status": "compared",
+   "reference": "R scpi u.sigma = 'HC4'",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_scpi_cleanroom_parity.py::test_deterministic_ingredients"
+  },
+  "u_alpha": {
+   "status": "compared",
+   "reference": "R scpi u.alpha = 0.1: the level picks the quantile of the simulated values, compared on R's own values",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_scpi_cleanroom_parity.py::test_quantile_and_joint_constructions_on_R_draws"
+  },
+  "e_alpha": {
+   "status": "compared",
+   "reference": "R scpi e.alpha = 0.2, the three out-of-sample bounds",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_scpi_cleanroom_parity.py::test_out_of_sample_bounds_vs_exact_lp"
+  },
+  "rho=type-2": {
+   "status": "compared",
+   "reference": "R scpi 4.0.1 rho = 'type-2'",
+   "worst": 1.8e-07,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_scpi_cap_on_rho"
+  },
+  "rho_max": {
+   "status": "compared",
+   "reference": "R scpi 4.0.1 rho.max = 0.02, 0.3, 1",
+   "worst": 1.8e-07,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_scpi_cap_on_rho"
+  }
+ },
+ "scest": {
+  "w_constr=ls": {
+   "status": "equals",
+   "reason": "Another spelling of 'ols'.",
+   "evidence": "tests/test_geolift_methods.py::test_scest_ls_is_ols"
+  },
+  "ridge_lambda": {
+   "status": "not_numeric",
+   "reason": "Deprecated: the weight constraint of scpi is a bound on the norm (Q=), not a penalty; a value given warns and is not used (tests/test_geolift_methods.py::test_scest_and_scpi_say_that_a_penalty_is_not_used)."
+  }
+ },
+ "fect": {
+  "cv_prop": {
+   "status": "compared",
+   "reference": "R fect 2.4.1, on the folds fect draws",
+   "worst": 4.2e-08,
+   "evidence": "tests/reference_parity/test_opt27_fect_cv_R_parity.py::test_scores_and_selection_on_the_draws_of_fect"
+  },
+  "cv_method=treated_units": {
+   "status": "compared",
+   "reference": "R fect 2.4.1, on the folds fect draws",
+   "worst": 9.7e-10,
+   "evidence": "tests/reference_parity/test_opt27_fect_cv_R_parity.py::test_scores_and_selection_on_the_draws_of_fect"
+  },
+  "cv_nobs": {
+   "status": "compared",
+   "reference": "R fect 2.4.1 cv.nobs, a design with one possible fold",
+   "worst": 9.6e-10,
+   "evidence": "tests/reference_parity/test_opt27_fect_cv_R_parity.py::test_the_whole_selection_without_random_folds"
+  },
+  "cv_buffer": {
+   "status": "compared",
+   "reference": "R fect 2.4.1 cv.buffer = 1, 5, a design with one possible fold",
+   "worst": 4.1e-07,
+   "evidence": "tests/reference_parity/test_opt27_fect_cv_R_parity.py::test_the_whole_selection_without_random_folds"
+  },
+  "criterion=gmspe": {
+   "status": "compared",
+   "reference": "R fect 2.4.1, on the folds fect draws",
+   "worst": 9.7e-10,
+   "evidence": "tests/reference_parity/test_opt27_fect_cv_R_parity.py::test_scores_and_selection_on_the_draws_of_fect"
+  },
+  "cv_rule=1pct": {
+   "status": "compared",
+   "reference": "R fect 2.4.1, on the folds fect draws",
+   "worst": 9.7e-10,
+   "evidence": "tests/reference_parity/test_opt27_fect_cv_R_parity.py::test_scores_and_selection_on_the_draws_of_fect"
+  }
+ },
+ "synth": {
+  "method=staggered": {
+   "status": "equals",
+   "reason": "sp.staggered_synth, compared with augsynth::multisynth.",
+   "evidence": "tests/test_geolift_methods.py::test_synth_staggered_is_staggered_synth"
+  },
+  "method=multi_outcome": {
+   "status": "equals",
+   "reason": "sp.multi_outcome_synth, compared with augsynth_multiout.",
+   "evidence": "tests/test_geolift_methods.py::test_synth_multi_outcome_is_multi_outcome_synth"
+  },
+  "method=multi": {
+   "status": "equals",
+   "reason": "sp.multi_outcome_synth, compared with augsynth_multiout.",
+   "evidence": "tests/test_geolift_methods.py::test_synth_multi_outcome_is_multi_outcome_synth"
+  },
+  "method=causal_impact": {
+   "status": "equals",
+   "reason": "The same function as method='bsts'. That model is a maximised local-level likelihood with a normal prior on the coefficients, not the sampler of R CausalImpact, which is sp.causal_impact.",
+   "evidence": "tests/test_geolift_methods.py::test_synth_causal_impact_is_the_bsts_fit"
+  },
+  "y": {
+   "status": "not_numeric",
+   "reason": "Another spelling of outcome= (tests/test_geolift_methods.py::test_synth_y_is_outcome)."
+  }
+ },
+ "bal_tab": {
+  "focal=ATT": {
+   "status": "not_numeric",
+   "reason": "A word of the docstring; focal= takes a treatment level, compared in tests/reference_parity/test_weightit_cobalt_parity.py."
+  },
+  "treat_type=multinomial": {
+   "status": "compared",
+   "reference": "R cobalt 4.6.2 bal.tab, the numbers 1, 2, 3 as a factor",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_bal_tab_of_a_treatment_coded_123"
+  },
+  "treat_type=continuous": {
+   "status": "compared",
+   "reference": "R cobalt 4.6.2 bal.tab, the numbers 1, 2, 3 as a dose",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_bal_tab_of_a_treatment_coded_123"
+  },
+  "threshold": {
+   "status": "compared",
+   "reference": "R cobalt 4.6.2 bal.tab(thresholds = ): the covariates it marks as balanced",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_bal_tab_threshold_marks_what_cobalt_marks; tests/reference_parity/test_opt27_matching_R_parity.py::test_bal_tab_of_a_treatment_coded_123"
+  }
+ },
+ "mc_synth": {
+  "covariates": {
+   "status": "compared",
+   "reference": "R MCPanel mcnnm_fit run past its stopping rule, after lm() on the untreated cells (composed)",
+   "worst": 1.8e-08,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_mc_synth_fixed_effects_and_covariates"
+  },
+  "cv_folds": {
+   "status": "stochastic",
+   "reason": "Number of random folds behind the penalty; the folds hide single cells at random. MCPanel and fect hide other sets of cells."
+  },
+  "fixed_effects=unit": {
+   "status": "compared",
+   "reference": "R MCPanel mcnnm_fit run past its stopping rule, to_estimate_v = 0",
+   "worst": 3e-08,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_mc_synth_fixed_effects_and_covariates"
+  },
+  "fixed_effects=time": {
+   "status": "compared",
+   "reference": "R MCPanel mcnnm_fit run past its stopping rule, to_estimate_u = 0",
+   "worst": 1.3e-07,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_mc_synth_fixed_effects_and_covariates"
+  }
+ },
+ "balance_diagnostics": {
+  "method=probit": {
+   "status": "compared",
+   "reference": "R glm(binomial('probit')) weights and cobalt 4.6.2 col_w_smd / col_w_vr / col_w_ks",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_balance_tables_with_a_probit_score"
+  },
+  "method=gbm": {
+   "status": "stochastic",
+   "reason": "Boosted trees on random subsamples (scikit-learn, fixed seed). R gbm / twang draw other subsamples and stop by another rule."
+  },
+  "threshold": {
+   "status": "compared",
+   "reference": "R cobalt 4.6.2: the covariates whose difference is above the threshold, four thresholds",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_threshold_of_balance_diagnostics"
+  }
+ },
+ "ps_balance": {
+  "method=probit": {
+   "status": "compared",
+   "reference": "R glm(binomial('probit')) weights and cobalt 4.6.2 col_w_smd / col_w_vr / col_w_ks",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_balance_tables_with_a_probit_score"
+  },
+  "method=gbm": {
+   "status": "stochastic",
+   "reason": "Boosted trees on random subsamples (scikit-learn, fixed seed). R gbm / twang draw other subsamples and stop by another rule."
+  }
+ },
+ "propensity_score": {
+  "method=gbm": {
+   "status": "stochastic",
+   "reason": "Boosted trees on random subsamples (scikit-learn, fixed seed). R gbm / twang draw other subsamples and stop by another rule."
+  },
+  "trimming=crump": {
+   "status": "equals",
+   "reason": "Keeps the rows of sp.trimming, compared with R propensity::ps_trim.",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_crump_trimming_inside_propensity_score"
+  }
+ },
+ "trimming": {
+  "ps_method=gbm": {
+   "status": "stochastic",
+   "reason": "Boosted trees on random subsamples (scikit-learn, fixed seed). R gbm / twang draw other subsamples and stop by another rule."
+  }
+ },
+ "gformula_survival": {
+  "horizon": {
+   "status": "compared",
+   "reference": "R glm on person-period rows, sandwich::vcovCL, delta method (composed)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_epi_parity.py::test_survival_g_formula_horizon_and_clusters"
+  },
+  "id": {
+   "status": "compared",
+   "reference": "R sandwich::vcovCL(cluster = household), delta method (composed)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_epi_parity.py::test_survival_g_formula_horizon_and_clusters"
+  },
+  "time_var": {
+   "status": "not_numeric",
+   "reason": "The name of the period index in the formula."
+  }
+ },
+ "msm": {
+  "trim_per_period=True": {
+   "status": "compared",
+   "reference": "R ipw::ipwtm weights, lm(weights = ), sandwich::vcovCL(type = 'HC1') (composed)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_epi_parity.py::test_msm_options"
+  },
+  "density_sd=ml": {
+   "status": "compared",
+   "reference": "R ipw::ipwtm weights, lm(weights = ), sandwich::vcovCL(type = 'HC1') (composed)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_epi_parity.py::test_msm_options"
+  },
+  "outcome_rows=last": {
+   "status": "compared",
+   "reference": "R ipw::ipwtm weights, lm(weights = ), sandwich::vcovCL(type = 'HC1') (composed)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_epi_parity.py::test_msm_options"
+  }
+ },
+ "stabilized_weights": {
+  "trim_per_period": {
+   "status": "compared",
+   "reference": "R ipw::ipwtm: ratios of consecutive weights clipped at their quantiles and cumulated (composed)",
+   "worst": 1.1e-12,
+   "evidence": "tests/reference_parity/test_opt27_epi_parity.py::test_stabilized_weights_trimmed_in_each_period"
+  }
+ },
+ "psmatch2": {
+  "kernel=biweight": {
+   "status": "compared",
+   "reference": "Stata 18 psmatch2 4.0.12, kernel matching, ATT and standard error",
+   "worst": 8e-10,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psmatch2_kernels_on_a_polynomial_score"
+  },
+  "kernel=uniform": {
+   "status": "compared",
+   "reference": "Stata 18 psmatch2 4.0.12, kernel matching, ATT and standard error",
+   "worst": 8e-10,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psmatch2_kernels_on_a_polynomial_score"
+  },
+  "ps_poly": {
+   "status": "compared",
+   "reference": "Stata 18 logit with squares, products and cubes, then psmatch2",
+   "worst": 8e-10,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_psmatch2_kernels_on_a_polynomial_score"
+  }
+ },
+ "gformula_mc": {
+  "id_col": {
+   "status": "not_numeric",
+   "reason": "A column name."
+  },
+  "time_col": {
+   "status": "not_numeric",
+   "reason": "A column name."
+  }
+ },
+ "gformula_ice_fn": {
+  "bootstrap": {
+   "status": "stochastic",
+   "reason": "Number of bootstrap draws behind the standard error; the estimate does not depend on it."
+  }
+ },
+ "overlap_weights": {
+  "estimand=entropy": {
+   "status": "compared",
+   "reference": "R PSweight 2.1.2 weight = 'entropy', estimate and sandwich standard error",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_gaps_epi_parity.py::test_overlap_weights_sandwich_matches_psweight"
+  },
+  "trim": {
+   "status": "compared",
+   "reference": "R glm, pmin / pmax and weighted.mean, five estimands (composed)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_overlap_weights_on_a_clipped_score"
+  }
+ },
+ "sbw": {
+  "solver_options": {
+   "status": "not_numeric",
+   "reason": "Stopping rule of the quadratic solver (tests/reference_parity/test_opt27_matching_R_parity.py::test_sbw_solver_options_only_stop_the_solver)."
+  },
+  "vce=naive": {
+   "status": "compared",
+   "reference": "R sbw 1.2 weights, var() / n and sandwich::vcovHC(lm(weights = ), 'HC0') (composed)",
+   "worst": 2.3e-10,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_sbw_plain_variance"
+  }
+ },
+ "sequential_sdid": {
+  "never_treated_value": {
+   "status": "equals",
+   "reason": "Any code for the never treated gives the fit with 0, whose cohorts are compared with R synthdid.",
+   "evidence": "tests/test_sequential_sdid.py::test_never_treated_can_be_coded_as_zero_missing_or_infinite"
+  },
+  "se_method=bootstrap": {
+   "status": "equals",
+   "reason": "Each cohort is one sp.sdid with the same arguments and seed.",
+   "evidence": "tests/test_sequential_sdid.py::test_one_cohort_is_sp_sdid_for_every_se_method"
+  }
+ },
+ "synth_time_placebo": {
+  "n_placebo_times": {
+   "status": "equals",
+   "reason": "Rows of the full table, for dates drawn with a fixed seed.",
+   "evidence": "tests/test_geolift_methods.py::test_time_placebo_of_some_dates_is_part_of_the_full_table"
+  },
+  "v_method=mean": {
+   "status": "refused",
+   "evidence": "tests/test_synth_options_equal_direct.py::test_an_option_no_refit_accepts_is_refused"
+  }
+ },
+ "synth_loo": {
+  "v_method=mean": {
+   "status": "refused",
+   "evidence": "tests/test_synth_options_equal_direct.py::test_an_option_no_refit_accepts_is_refused"
+  }
+ },
+ "weightit": {
+  "focal=ATC": {
+   "status": "not_numeric",
+   "reason": "A word of the docstring; focal= takes a treatment level, compared with WeightIt in tests/reference_parity/test_opt27_matching_R_parity.py::test_weightit_focal_group_of_a_binary_treatment and tests/reference_parity/test_weightit_cobalt_parity.py."
+  },
+  "focal=ATT": {
+   "status": "not_numeric",
+   "reason": "A word of the docstring; focal= takes a treatment level, compared with WeightIt in tests/reference_parity/test_opt27_matching_R_parity.py::test_weightit_focal_group_of_a_binary_treatment and tests/reference_parity/test_weightit_cobalt_parity.py."
+  }
+ },
+ "cardinality_match": {
+  "time_limit": {
+   "status": "not_numeric",
+   "reason": "When to give up; the function raises if the optimum is not proved by then (tests/reference_parity/test_opt27_matching_R_parity.py::test_cardinality_match_time_limit_only_stops_the_search)."
+  }
+ },
+ "demeaned_synth": {
+  "covariates": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_did_synth_synthvar_parity.py::test_demeaned_rejects_covariates"
+  }
+ },
+ "robust_synth": {
+  "covariates": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_did_synth_synthvar_parity.py::test_robust_rejects_covariates"
+  }
+ },
+ "fine_balance_distance": {
+  "near=True": {
+   "status": "compared",
+   "reference": "R rcbalance, near-fine balance: levels of the controls and total distance",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_near_fine_balance_is_rcbalance"
+  }
+ },
+ "genmatch": {
+  "mutation_rate": {
+   "status": "stochastic",
+   "reason": "A setting of the genetic search; the matched sample for a given weight matrix is compared with R Matching."
+  }
+ },
+ "gsynth": {
+  "inference=nonparametric": {
+   "status": "stochastic",
+   "reason": "Bootstrap over units; the estimate does not depend on it and is compared with R gsynth."
+  }
+ },
+ "match_distance": {
+  "ps=pscore": {
+   "status": "compared",
+   "reference": "R glm score, DOS2::mahal and DOS2::addcaliper (composed); a column of scores or the covariates of the score",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_match_distance_with_a_fitted_score"
+  }
+ },
+ "mc_panel": {
+  "max_rank": {
+   "status": "compared",
+   "reference": "R fect 2.4.1 method = 'ife', r = 1, 2, 3, without a penalty",
+   "worst": 8.3e-10,
+   "evidence": "tests/reference_parity/test_opt27_synth_R_parity.py::test_mc_panel_rank_without_penalty_is_the_factor_model"
+  }
+ },
+ "residual_balance": {
+  "l1_ratio": {
+   "status": "compared",
+   "reference": "R cv.glmnet on the same folds and penalties, weights by quadprog (composed), estimate and standard error",
+   "worst": 4e-11,
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_residual_balance_elastic_net_mixing"
+  }
+ },
+ "tighten_blocks": {
+  "penalty_scale": {
+   "status": "equals",
+   "reason": "Any factor that keeps the priorities apart gives the same design; the default is compared with R tightenBlock.",
+   "evidence": "tests/reference_parity/test_opt27_matching_R_parity.py::test_tighten_blocks_design_does_not_depend_on_the_penalty_scale"
+  }
+ }
+}

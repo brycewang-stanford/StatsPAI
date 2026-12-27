@@ -577,8 +577,8 @@ def sensitivity_dashboard(
                         + (
                             "Weights well-behaved."
                             if _positivity_ok
-                            else "Extreme weight — re-fit with trim_per_period=True "
-                            "and compare estimates manually."
+                            else "Extreme weight — re-fit with trim=0.01, "
+                            "trim_per_period=True and compare estimates manually."
                         )
                     ),
                 }

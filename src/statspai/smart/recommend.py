@@ -2042,7 +2042,7 @@ def recommend(
                     "Consistency / no interference",
                 ],
                 "robustness": "Check sw_mean ≈ 1 and sw_max in model_info; "
-                "try trim_per_period=True if weights blow up.",
+                "try trim=0.01, trim_per_period=True if weights blow up.",
                 "code": (
                     f"sp.msm(panel, y='{y}', treat='{treatment}', "
                     f"id='{id}', time='{time}', "

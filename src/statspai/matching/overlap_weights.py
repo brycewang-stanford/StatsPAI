@@ -133,6 +133,11 @@ def overlap_weights(
     valid = {"ATO", "ATE", "ATT", "ATC", "MATCHING", "ENTROPY"}
     if estimand not in valid:
         raise ValueError(f"estimand must be one of {valid}, got {estimand!r}")
+    if not 0 <= trim < 0.5:
+        raise MethodIncompatibility(
+            f"overlap_weights: trim must be at least 0 and below 0.5, got {trim!r}.",
+            recovery_hint="trim=0.05 clips the score to [0.05, 0.95]; 0 is no clip.",
+        )
     if se_method not in ("bootstrap", "sandwich"):
         raise MethodIncompatibility(
             f"overlap_weights: se_method must be 'bootstrap' or 'sandwich', "

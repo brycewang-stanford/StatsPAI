@@ -1387,6 +1387,16 @@ class MatchEstimator:
         method_lower = str(method).lower()
         if method_lower in _LEGACY_MAP:
             resolved_dist, resolved_method = _LEGACY_MAP[method_lower]
+            if None not in (resolved_dist, distance) and (
+                str(distance).lower() != resolved_dist
+            ):
+                # The distance used to win without a word.
+                raise MethodIncompatibility(
+                    f"match: method={method!r} means matching on the "
+                    f"{resolved_dist} distance, but distance={distance!r} was "
+                    "given too.",
+                    recovery_hint="Use method='nearest' with the distance you want.",
+                )
             self.distance = resolved_dist if distance is None else str(distance).lower()
             self.method = resolved_method
         else:
@@ -1425,7 +1435,9 @@ class MatchEstimator:
         if self.method not in _VALID_METHODS:
             raise MethodIncompatibility(
                 f"match: method must be one of {_VALID_METHODS} "
-                f"(or legacy: 'psm', 'mahalanobis'), got '{self.method}'"
+                f"(or legacy: 'psm', 'mahalanobis'), got '{self.method}'",
+                recovery_hint="Weighting, optimal, full and genetic matching are "
+                "methods of sp.match(); ATT / ATE goes in estimand=.",
             )
         if self.distance is not None and self.distance not in _VALID_DISTANCES:
             raise MethodIncompatibility(

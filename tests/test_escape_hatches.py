@@ -163,9 +163,25 @@ def test_msm_trim_per_period_records_flag():
         time="time",
         time_varying=["L_lag"],
         baseline=["V"],
+        trim=0.01,
         trim_per_period=True,
     )
     assert r.model_info["trim_per_period"] is True
+
+
+def test_msm_trim_per_period_without_a_quantile_is_refused():
+    """``trim=`` is 0 by default, so the flag alone trimmed nothing."""
+    panel = _msm_panel(seed=7)
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="trim"):
+        sp.msm(
+            panel,
+            y="Y",
+            treat="A",
+            id="id",
+            time="time",
+            time_varying=["L_lag"],
+            trim_per_period=True,
+        )
 
 
 def test_msm_trim_per_period_default_matches_old_behaviour():

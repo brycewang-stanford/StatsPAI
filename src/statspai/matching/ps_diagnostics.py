@@ -103,6 +103,13 @@ def propensity_score(
     weights) to :func:`sp.overlap_plot`, :func:`sp.ps_balance`, or
     :func:`sp.balance_diagnostics`.
     """
+    if trimming not in (None, "crump"):
+        # Any other word used to return the untrimmed scores.
+        raise MethodIncompatibility(
+            f"propensity_score: trimming must be None or 'crump', got {trimming!r}.",
+            recovery_hint="Use trimming='crump', or sp.trimming(method='sturmer') "
+            "for the fixed [0.1, 0.9] interval.",
+        )
     check_columns(
         data,
         {"treatment": treatment, "covariates": list(covariates)},

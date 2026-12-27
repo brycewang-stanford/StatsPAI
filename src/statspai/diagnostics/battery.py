@@ -863,7 +863,7 @@ def _battery_msm(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
                     + (
                         " — OK"
                         if float(sw_max) < 50
-                        else " — extreme: consider trim_per_period=True."
+                        else " — extreme: consider trim=0.01, " "trim_per_period=True."
                     )
                 ),
             }
