@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import check_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_semi_common import (
     KernelTestResult,
@@ -227,7 +228,7 @@ def npspec_test(
         Wild bootstrap (valid under heteroskedasticity) or resampling of
         the centred residuals.
     cluster : str, optional
-        One wild weight per cluster.
+        One wild weight per cluster. Rows without a cluster are left out.
     n_boot : int, default 399
         Bootstrap samples. 0 reports the normal p-value of ``"li-wang"``.
     seed : int, optional
@@ -289,6 +290,9 @@ def npspec_test(
                 f"{fn}: data must be a pandas DataFrame.",
                 recovery_hint="Pass the data frame first.",
             )
+        if cluster is not None:  # a missing label is not a cluster of its own
+            check_columns(data, {"cluster": cluster}, function=fn)
+            data = data[data[cluster].notna()]
     if isinstance(null, str):
         spec = _ols_spec(data, null, xs, fn)
     elif callable(null):
@@ -331,7 +335,14 @@ def npspec_test(
             raise MethodIncompatibility(
                 f"{fn}: cluster= needs data=.", recovery_hint="Pass the data frame."
             )
-        code = cluster_codes(data[cluster].to_numpy()[spec.rows])[0]
+        label = data[cluster].iloc[spec.rows]
+        if label.isna().any():
+            raise DataInsufficient(
+                f"{fn}: {cluster!r} is missing in {int(label.isna().sum())} rows of "
+                "the null model.",
+                recovery_hint="Drop those rows before estimating the null model.",
+            )
+        code = cluster_codes(label.to_numpy())[0]
     regs = Regressors(spec.frame, spec.names, fn, unordered, ordered, kernel=kernel)
     rng = np.random.default_rng(seed)
     E = _bootstrap_errors(u, n_boot, boot, rng, code)

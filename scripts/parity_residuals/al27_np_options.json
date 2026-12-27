@@ -1,0 +1,32 @@
+[
+  {
+    "functions": [
+      "single_index"
+    ],
+    "topic": "kernels with a kink (epanechnikov, triangular)",
+    "kind": "reference_numerics",
+    "worst": null,
+    "reason": "The minimum lies on a kink of the criterion and both searches stop near it: the criterion agrees to 1e-8, the coefficients to 1e-4 (observed 7e-6). The variance jumps by 1% within 1e-11 of np's point; computed at that point it equals np's to 1e-9.",
+    "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_with_the_epanechnikov_kernel; tests/reference_parity/test_opt27_post_R_parity.py::test_single_index_with_the_triangular_kernel"
+  },
+  {
+    "functions": [
+      "npspec_test"
+    ],
+    "topic": "cross-validated bandwidth on mixed data, local linear",
+    "kind": "reference_numerics",
+    "worst": null,
+    "reason": "npregbw ends at a local minimum 1.5% above the one found here; the statistic is compared at the bandwidth of np.",
+    "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npcmstest_bandwidth_rules_and_categories"
+  },
+  {
+    "functions": [
+      "isotonic"
+    ],
+    "topic": "weights with tied x",
+    "kind": "reference_numerics",
+    "worst": null,
+    "reason": "isotone::gpava(ties = 'secondary') with weights ends above the minimum of its own sum of squares; gpava on the weighted cell means and quadprog both give ours.",
+    "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_isotonic_weights_and_ties"
+  }
+]

@@ -246,7 +246,10 @@ def single_index(
         Regressor whose coefficient is set to 1: continuous, and known to
         matter. Default: the first of ``x``.
     kernel : str, default "gaussian"
-        Kernel of the index.
+        Kernel of the index; not ``"uniform"``, whose link estimate has no
+        slope. With ``"triangular"`` and ``"epanechnikov"`` the criterion
+        has many small local minima: the search takes about thirty times as
+        long, and the standard errors are settled to about 1%.
     vce : str, optional
         ``"robust"`` (default for ``"ichimura"``), ``"nonrobust"`` (error
         variance constant; for ``"klein-spady"``, its default, the inverse
@@ -319,6 +322,12 @@ def single_index(
     if vce == "cluster" and cluster is None:
         raise MethodIncompatibility(
             f"{fn}: vce='cluster' needs cluster=.", recovery_hint="Name the column."
+        )
+    if kernel == "uniform":
+        raise MethodIncompatibility(
+            f"{fn}: the search and the standard errors need the slope of the link, "
+            "and the estimate with the uniform kernel is a step function.",
+            recovery_hint="Use kernel='gaussian' or another continuous kernel.",
         )
     xs = name_list(x, "x", fn)
     if len(xs) < 2 or y in xs:
@@ -495,9 +504,10 @@ def _search(
         v, g = e.criterion(t, lh)
         return v / level, g / level
 
+    spread = float(np.sqrt(e.kern.moment))  # of the kernel; 1 if gaussian
     trials = []
     for t in _starts(e, first):
-        rot = 1.06 * float(np.std(e.index(t), ddof=1)) * e.n ** (-0.2)
+        rot = 1.06 * float(np.std(e.index(t), ddof=1)) * e.n ** (-0.2) / spread
         for start in [0.5 * rot, rot, 2.0 * rot] if h is None else [h]:
             lh = float(np.log(start))
             trials.append((criterion(t, lh)[0], t, lh))
@@ -517,13 +527,28 @@ def _search(
 
     def f(p: np.ndarray) -> Tuple[float, np.ndarray]:
         lh = p[m] if h is None else np.log(h)
+        if lh < -300.0:  # the simplex search has no bounds
+            return wall, np.zeros(p.size)
         v, g = criterion(p[:m], float(lh))
         if not np.isfinite(v):
             return wall, np.zeros(p.size)
         return v, g if h is None else g[:m]
 
+    compact = e.kern.support is not None
+    if compact:
+        # the fit with the smooth kernel leads to the right neighbourhood
+        smooth = _Index(e.y, e.X, "gaussian", e.binary)
+        t, width, _, _ = _search(smooth, None, first, n_starts)
+        lh = float(np.log(width / spread if h is None else h))
+        for _ in range(60 if h is None else 1):
+            v = criterion(t, lh)[0]
+            if np.isfinite(v):
+                chosen.append((v, t, lh))
+                break
+            lh += 0.1  # some observation has no neighbour yet
+    kinks = compact and abs(float(e.kern.deriv(np.array([_edge(e)]))[0])) > 1e-6
     best: Any = None
-    for _, t, lh in chosen:
+    for v0, t, lh in chosen:
         p0 = np.append(t, lh) if h is None else t
         r = minimize(
             f,
@@ -533,31 +558,59 @@ def _search(
             bounds=[(None, None)] * m + ([(lh - 5.0, lh + 9.0)] if h is None else []),
             options={"maxiter": 400, "ftol": 1e-15, "gtol": 1e-9},
         )
+        if not r.fun < v0:  # a step into the wall, where the gradient is zero
+            r.x, r.fun, r.success = p0, v0, False
+        if kinks:
+            r = _past_the_kinks(f, r, rounds=8, tol=1e-6)
         if best is None or r.fun < best.fun:
             best = r
-    if e.kern.support is not None:
-        # The slope of the criterion jumps wherever a pair of observations
-        # enters the support of the kernel, and a gradient search can stop at
-        # such a kink. A simplex search goes on from there.
-        for _ in range(20):
-            r = minimize(
-                lambda p: f(p)[0],
-                best.x,
-                method="Nelder-Mead",
-                options={"xatol": 1e-10, "fatol": 1e-15, "maxiter": 4000},
-            )
-            gain = best.fun - r.fun
-            if gain > 0:
-                r.success = best.success or bool(r.success)
-                best = r
-            if gain <= 1e-13 * max(abs(best.fun), 1e-8):
-                break
+    if compact:
+        best = _past_the_kinks(f, best, rounds=24, tol=1e-10)
     grad = f(best.x)[1]
     ok = bool(best.success) or float(np.abs(grad).max()) < 1e-5 * max(
         abs(best.fun), 1e-8
     )
     lh = best.x[m] if h is None else np.log(h)
     return best.x[:m], float(np.exp(lh)), float(best.fun) * level, ok
+
+
+def _edge(e: _Index) -> float:
+    """Just inside the support of the kernel."""
+    return float(e.kern.support or 0.0) * (1.0 - 1e-9)
+
+
+def _past_the_kinks(f: Any, stop: Any, rounds: int, tol: float) -> Any:
+    """The simplex search from where a gradient search stopped.
+
+    With a triangular or Epanechnikov kernel the slope of the criterion jumps
+    wherever a pair of observations enters the support. A gradient search can stop at such a kink, and
+    the lowest of several stops need not lead to the lowest minimum, so every
+    start is followed to its end. The size of the simplex alternates: a small
+    one stays between two kinks.
+    """
+    best, idle = stop, 0
+    for i in range(rounds):
+        size = 0.2 if i % 2 else 0.02
+        steps = size * np.maximum(np.abs(best.x), 0.1)
+        r = minimize(
+            lambda p: f(p)[0],
+            best.x,
+            method="Nelder-Mead",
+            options={
+                "initial_simplex": np.vstack([best.x, best.x + np.diag(steps)]),
+                "xatol": tol,
+                "fatol": 1e-5 * tol,
+                "maxiter": 2000,
+            },
+        )
+        gain = best.fun - r.fun
+        if gain > 0:
+            r.success = stop.success or bool(r.success)
+            best = r
+        idle = 0 if gain > 1e-3 * tol * max(abs(best.fun), 1e-8) else idle + 1
+        if idle == 2:
+            break
+    return best
 
 
 def _index_covariance(

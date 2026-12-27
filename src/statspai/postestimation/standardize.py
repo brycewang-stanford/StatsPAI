@@ -171,6 +171,28 @@ def _resolve_weights(
     return w
 
 
+def _unscaled(
+    y: np.ndarray,
+    cols: Dict[str, np.ndarray],
+    w: np.ndarray,
+    intercept: Optional[str],
+) -> Tuple[np.ndarray, Dict[str, np.ndarray]]:
+    """The data of a weighted fit that keeps ``sqrt(w / mean(w))`` times them.
+    The intercept column is that factor, so it shows whether ``w`` is right."""
+    root = np.sqrt(w / w.mean())
+    if intercept is not None and not np.allclose(
+        cols[intercept], root, rtol=1e-6, atol=1e-9
+    ):
+        raise MethodIncompatibility(
+            "standardize_coefs: weights= are not the weights of the fit.",
+            recovery_hint="Pass the column given to the estimator, in the "
+            "order of its estimation sample.",
+        )
+    # a row of weight zero has no part in any moment
+    factor = np.divide(1.0, root, out=np.zeros_like(root), where=root > 0)
+    return y * factor, {c: v * factor for c, v in cols.items()}
+
+
 def _sample_frame(
     result: Any, data: pd.DataFrame, columns: List[str], n: int
 ) -> pd.DataFrame:
@@ -255,6 +277,10 @@ def standardize_coefs(
         ``sp.regress(weights=)`` fits carry theirs. Weighted means and
         standard deviations follow Stata ``summarize [aw=]``.
 
+        .. versionchanged:: 1.67.0
+           After a weighted ``sp.iv`` / ``sp.ivreg`` fit the moments were
+           those of the data times the square root of the weights.
+
     Returns
     -------
     EconometricResults
@@ -336,6 +362,9 @@ def standardize_coefs(
                     )
                 frame = _sample_frame(result, data, [weights], n)
             w = _resolve_weights(weights, frame, n)
+            if w is not None and weighted_unknown and isinstance(di.get("iv"), dict):
+                # an instrumental-variables fit stores sqrt(w) times the data
+                y, cols = _unscaled(y, cols, w, intercept)
     else:
         if data is None:
             raise MethodIncompatibility(

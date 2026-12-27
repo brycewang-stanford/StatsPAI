@@ -397,7 +397,8 @@ def npshape(
     degree : {0, 1, 2}, default 1
         Degree of the local polynomial.
     kernel : str, default "gaussian"
-        Kernel. Curvature constraints need a smooth one.
+        Kernel. Curvature constraints need a smooth one, and monotonicity
+        a continuous one: ``"uniform"`` is for bounds only.
     unordered, ordered : sequence of str
         Categorical regressors.
     adjust : {"weights", "response"}, default "weights"
@@ -429,6 +430,11 @@ def npshape(
     The constraints hold at the chosen points; a fine grid leaves
     violations between them that are negligible relative to the
     bandwidth.
+
+    .. versionchanged:: 1.67.0
+        ``kernel="uniform"`` with a shape is refused. That estimate jumps
+        where an observation enters the window; the constraint was put on the
+        slope between the jumps, and the curve returned was not monotone.
 
     The bootstrap draws outcomes around the constrained estimate and
     compares the distance ``D(p) = sum (p_i - 1/n)^2`` with that of the
@@ -480,6 +486,13 @@ def npshape(
     if lower is not None and upper is not None and not lower < upper:
         raise MethodIncompatibility(
             f"{fn}: lower must be below upper.", recovery_hint="Swap the bounds."
+        )
+    if shapes and kernel == "uniform":
+        raise MethodIncompatibility(
+            f"{fn}: the estimate with the uniform kernel is a step function of "
+            "its evaluation point, so its slope says nothing about its shape.",
+            recovery_hint="Use kernel='gaussian' (lower= and upper= work with "
+            "every kernel).",
         )
     if any(_SHAPES[k][0] == 2 for ks in shapes.values() for k in ks) and kernel in (
         "uniform",

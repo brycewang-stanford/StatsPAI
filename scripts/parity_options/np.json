@@ -1,0 +1,1023 @@
+{
+  "npspec_test": {
+    "null=sp.npadditive": {
+      "status": "compared",
+      "reference": "R np 0.70-5 (composed: fits iterated to the additive model, leave-one-out kernel sums of npksum)",
+      "worst": 1.2e-12,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_semiparametric_null"
+    },
+    "null=sp.semipar": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npplreg, npksum (composed statistic)",
+      "worst": 1.2e-12,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_semiparametric_null"
+    },
+    "null=sp.single_index": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npindex, npksum (composed statistic)",
+      "worst": 3.6e-08,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_null"
+    },
+    "null=sp.smooth_coef": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npscoef, npksum (composed statistic)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_semiparametric_null"
+    },
+    "null=x": {
+      "status": "not_numeric",
+      "reason": "a column name in the docstring"
+    },
+    "null=y": {
+      "status": "not_numeric",
+      "reason": "the outcome in a formula of the docstring"
+    },
+    "x": {
+      "status": "not_numeric",
+      "reason": "names of the regressors"
+    },
+    "y": {
+      "status": "not_numeric",
+      "reason": "name of the outcome"
+    },
+    "alternative=horowitz-hardle": {
+      "status": "not_numeric",
+      "reason": "a value of method=, not of alternative=; that statistic with a model as the alternative is compared in tests/reference_parity/test_opt27_np_R_parity.py::test_semiparametric_alternative"
+    },
+    "alternative=ullah": {
+      "status": "not_numeric",
+      "reason": "a value of method=, not of alternative=; that statistic with a model as the alternative is compared in tests/reference_parity/test_opt27_np_R_parity.py::test_semiparametric_alternative"
+    },
+    "alternative=x": {
+      "status": "not_numeric",
+      "reason": "a column name in the docstring"
+    },
+    "bandwidth=aicc": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npcmstest(bwmethod = \"cv.aic\"), npregbw restarted until it stops moving",
+      "worst": 9.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npcmstest_bandwidth_rules_and_categories"
+    },
+    "bandwidth=cv": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npcmstest(bwmethod = \"cv.ls\"), npregbw restarted until it stops moving",
+      "worst": 1.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npcmstest_bandwidth_rules_and_categories",
+      "reason": "In one of four cases (mixed data, local linear) npregbw ends at a local minimum 1.5% above the one found here; there the statistic is compared at the bandwidth of np."
+    },
+    "bandwidth=npcmstest": {
+      "status": "not_numeric",
+      "reason": "the name of the R function in the docstring"
+    },
+    "bandwidth=x": {
+      "status": "not_numeric",
+      "reason": "an argument name in the docstring"
+    },
+    "bandwidth=y": {
+      "status": "not_numeric",
+      "reason": "an argument name in the docstring"
+    },
+    "unordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npcmstest on a factor",
+      "worst": 8.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npcmstest_bandwidth_rules_and_categories",
+      "reason": "npcmstest scales the kernel of an unordered variable to add up to one, which multiplies In by a constant and leaves the statistic Jn."
+    },
+    "ordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npcmstest on an ordered factor",
+      "worst": 8.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npcmstest_bandwidth_rules_and_categories"
+    },
+    "boot=rademacher": {
+      "status": "stochastic",
+      "reason": "the two-point weights of the wild bootstrap: only the resampling depends on it; the statistic is compared"
+    },
+    "cluster": {
+      "status": "stochastic",
+      "reason": "one bootstrap weight for a cluster: only the resampling depends on it; rows without a cluster are left out (tests/reference_parity/test_opt27_np_R_parity.py::test_a_missing_cluster_is_not_a_cluster)"
+    }
+  },
+  "margins": {
+    "eps": {
+      "status": "known_truth",
+      "reason": "step of a numerical derivative; 1e-6, 1e-5 and 1e-4 give the closed-form average derivative of a logit with transformed terms to 1e-8",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_step_and_column_names_of_margins"
+    },
+    "predict=ml": {
+      "status": "not_numeric",
+      "reason": "method='ml' of sp.heckman, named in the docstring"
+    },
+    "predict=mle": {
+      "status": "not_numeric",
+      "reason": "method='mle' of sp.ivprobit, named in the docstring"
+    },
+    "predict=pmargin": {
+      "status": "compared",
+      "reference": "Stata 18 margins, dydx(*) predict(pmargin) after heckprobit",
+      "worst": 6.2e-08,
+      "evidence": "tests/test_ldv_margins_stata.py::test_dydx_matches_stata_margins"
+    },
+    "predict=positive": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_predictions and avg_slopes on the logit of a positive count, glm(y > 0 ~ ...) (composed: the likelihood of a hurdle model splits)",
+      "worst": 2.7e-11,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_margins_of_the_probability_of_a_positive_count"
+    },
+    "predict=ystar": {
+      "status": "compared",
+      "reference": "Stata 18 margins, dydx(*) predict(ystar(0,.)) after tobit",
+      "worst": 4.1e-09,
+      "evidence": "tests/test_ldv_margins_stata.py::test_dydx_matches_stata_margins"
+    },
+    "alternative=bus": {
+      "status": "not_numeric",
+      "reason": "the name of an alternative in an example"
+    },
+    "alternative=cost": {
+      "status": "not_numeric",
+      "reason": "the name of a regressor in an example"
+    },
+    "alternative=each": {
+      "status": "equals",
+      "reason": "the default, which is compared with Stata cmclogit and cmmprobit margins in tests/reference_parity/test_choice_margins_at_parity.py::test_margins_at_a_value_match_stata",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_named_settings_are_the_compared_defaults"
+    },
+    "alternative=mem": {
+      "status": "not_numeric",
+      "reason": "method='mem', named in the docstring; compared with estat mfx in tests/reference_parity/test_choice_margins_at_parity.py"
+    },
+    "alternative=simultaneous": {
+      "status": "equals",
+      "reason": "the effects on data in which every alternative has the value of at=; the levels are compared with Stata in tests/reference_parity/test_choice_margins_at_parity.py::test_margins_at_a_value_match_stata",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_named_settings_are_the_compared_defaults"
+    },
+    "tidy=True": {
+      "status": "not_numeric",
+      "reason": "names of the columns"
+    }
+  },
+  "npshape": {
+    "shape=None": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat and quadprog 1.5-8 (composed), limits only",
+      "worst": 3.2e-14,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_shape_constraints"
+    },
+    "shape=k": {
+      "status": "not_numeric",
+      "reason": "a letter of the docstring"
+    },
+    "shape=l": {
+      "status": "not_numeric",
+      "reason": "a letter of the docstring"
+    },
+    "bandwidth=aicc": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npregbw(bwmethod = \"cv.aic\")",
+      "worst": 3.7e-08,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_shape_with_the_corrected_aic_bandwidth"
+    },
+    "bandwidth=rot": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat and quadprog (composed) at 1.06 sd n^(-1/5)",
+      "worst": 6.9e-10,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_shape_constraints"
+    },
+    "bandwidth=sp.npregress": {
+      "status": "not_numeric",
+      "reason": "a function named in the docstring"
+    },
+    "degree=2": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat(regtype = \"lp\", degree = 2) and quadprog (composed)",
+      "worst": 8.7e-10,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_shape_constraints"
+    },
+    "kernel=uniform": {
+      "status": "refused",
+      "reason": "The curve of a uniform kernel is a step function, so a constraint on its slope holds between the jumps only. lower= / upper= without a shape work with it.",
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_uniform_kernel_has_no_slope"
+    },
+    "unordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat and quadprog (composed) with a factor",
+      "worst": 6e-09,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_shape_constraints"
+    },
+    "ordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat and quadprog (composed) with an ordered factor",
+      "worst": 6e-09,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_shape_constraints"
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it"
+    },
+    "boot=mammen": {
+      "status": "stochastic",
+      "reason": "weights of the wild bootstrap: only the resampling depends on it"
+    }
+  },
+  "semipar": {
+    "bandwidth=g": {
+      "status": "not_numeric",
+      "reason": "a column name or a key of the dict of bandwidths in the docstring; the call with that text is refused"
+    },
+    "bandwidth=x": {
+      "status": "not_numeric",
+      "reason": "a column name or a key of the dict of bandwidths in the docstring; the call with that text is refused"
+    },
+    "bandwidth=x1": {
+      "status": "not_numeric",
+      "reason": "a column name or a key of the dict of bandwidths in the docstring; the call with that text is refused"
+    },
+    "bandwidth=x2": {
+      "status": "not_numeric",
+      "reason": "a column name or a key of the dict of bandwidths in the docstring; the call with that text is refused"
+    },
+    "bandwidth=y": {
+      "status": "not_numeric",
+      "reason": "a column name or a key of the dict of bandwidths in the docstring; the call with that text is refused"
+    },
+    "bandwidth=z": {
+      "status": "not_numeric",
+      "reason": "a column name or a key of the dict of bandwidths in the docstring; the call with that text is refused"
+    },
+    "bandwidth=lpoly": {
+      "status": "not_numeric",
+      "reason": "a Stata command in the docstring; its rule is bandwidth='stata'"
+    },
+    "bandwidth=semipar": {
+      "status": "not_numeric",
+      "reason": "a Stata command in the docstring; its rule is bandwidth='stata'"
+    },
+    "bandwidth=rot": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat and sandwich 3.1.1 (composed), six variances",
+      "worst": 5.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_trimmed_partially_linear_model"
+    },
+    "trim": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat, npudens and sandwich (composed), shares 0, 0.05 and 0.1",
+      "worst": 5.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_trimmed_partially_linear_model"
+    }
+  },
+  "comparisons": {
+    "variables=iqr": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(variables = list(x = \"iqr\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=minmax": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(variables = list(x = \"minmax\"))",
+      "worst": 7.3e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=pairwise": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(variables = list(x = \"pairwise\"))",
+      "worst": 1.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=reference": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(variables = list(x = \"reference\"))",
+      "worst": 1.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=sd": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(variables = list(x = \"sd\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=sequential": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(variables = list(x = \"sequential\"))",
+      "worst": 1.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "comparison=expdydxavg": {
+      "status": "reference_numerics",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(comparison = \"expdydxavg\")",
+      "reason": "avg_comparisons(comparison = \"expdydxavg\") doubles when eps is halved, so it is no derivative; here it is the mean of the rows of \"expdydx\", which is compared.",
+      "evidence": "tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_average_expdydx"
+    },
+    "wts=True": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(wts = TRUE) after lm and glm fits with weights",
+      "worst": 1.6e-08,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "wts=False": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(wts = FALSE) after lm and glm fits with weights",
+      "worst": 1.6e-08,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    }
+  },
+  "slopes": {
+    "variables=iqr": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=minmax": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=pairwise": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=reference": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=sd": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=sequential": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "wts=True": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 slopes(wts = TRUE) after lm and glm fits with weights",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "wts=False": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 slopes(wts = FALSE) after lm and glm fits with weights",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "eps": {
+      "status": "known_truth",
+      "reason": "step of a numerical derivative; 1e-6, 1e-5 and 1e-4 give the closed-form derivative of a logit with transformed terms to 1e-7",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_step_and_column_names_of_margins"
+    }
+  },
+  "avg_comparisons": {
+    "variables=iqr": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(variables = list(x = \"iqr\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=minmax": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(variables = list(x = \"minmax\"))",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=pairwise": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(variables = list(x = \"pairwise\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=reference": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(variables = list(x = \"reference\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=sd": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(variables = list(x = \"sd\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "variables=sequential": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(variables = list(x = \"sequential\"))",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit",
+      "reason": "Unweighted fits and more types of prediction: tests/reference_parity/test_option_values_marginaleffects_R_parity.py::test_grid"
+    },
+    "wts=True": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(wts = TRUE) after lm and glm fits with weights",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "wts=False": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(wts = FALSE) after lm and glm fits with weights",
+      "worst": 4.5e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    }
+  },
+  "avg_slopes": {
+    "variables=iqr": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=minmax": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=pairwise": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=reference": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=sd": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "variables=sequential": {
+      "status": "refused",
+      "reason": "A slope has no size of change; the hint names the comparisons functions.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_a_slope_has_no_size_of_change"
+    },
+    "eps": {
+      "status": "known_truth",
+      "reason": "step of a numerical derivative; 1e-6, 1e-5 and 1e-4 give the closed-form derivative of a logit with transformed terms to 1e-7",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_step_and_column_names_of_margins"
+    }
+  },
+  "inferences": {
+    "conf_type=perc": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 inferences(method = \"boot\", conf_type = \"perc\") with boot 1.3-32, on the resamples of the same seed",
+      "worst": 1.3e-10,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r",
+      "reason": "With newdata= as in marginaleffects, which averages every refit over the original rows; without it the average is over the drawn rows."
+    },
+    "conf_type=basic": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 inferences(method = \"boot\", conf_type = \"basic\") with boot 1.3-32, on the resamples of the same seed",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r",
+      "reason": "With newdata= as in marginaleffects, which averages every refit over the original rows; without it the average is over the drawn rows."
+    },
+    "conf_type=bca": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 inferences(method = \"boot\", conf_type = \"bca\") with boot 1.3-32, on the resamples of the same seed",
+      "worst": 1.3e-10,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_intervals_on_the_resamples_of_r",
+      "reason": "With newdata= as in marginaleffects, which averages every refit over the original rows; without it the average is over the drawn rows."
+    },
+    "cluster": {
+      "status": "stochastic",
+      "reason": "whole clusters are drawn: only the resampling depends on it (tests/reference_parity/test_inferences_parity.py::test_cluster_bootstrap_draws_whole_clusters repeats the draws by hand)"
+    },
+    "data_calib=conformal_split": {
+      "status": "not_numeric",
+      "reason": "a value of method="
+    },
+    "conformal_score=residual_abs": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 inferences(method = \"conformal_split\", conformal_score = \"residual_abs\")",
+      "worst": 4e-15,
+      "evidence": "tests/reference_parity/test_inferences_parity.py::test_conformal_split",
+      "reason": "The default for a numeric outcome; the name gives the same table (tests/reference_parity/test_opt27_post_R_parity.py::test_named_settings_are_the_compared_defaults)."
+    },
+    "conformal_score=softmax": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 inferences(method = \"conformal_split\", conformal_score = \"softmax\")",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_inferences_parity.py::test_conformal_softmax_sets",
+      "reason": "The sets are identical. The default for a categorical outcome; the name gives the same table (tests/reference_parity/test_opt27_post_R_parity.py::test_named_settings_are_the_compared_defaults)."
+    }
+  },
+  "npsig_test": {
+    "bandwidth=aicc": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npsigtest on npregbw(bwmethod = \"cv.aic\")",
+      "worst": 6.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npsigtest_bandwidth_rules"
+    },
+    "bandwidth=rot": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npsigtest at 1.06 sd n^(-1/6)",
+      "worst": 1.6e-13,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_npsigtest_bandwidth_rules"
+    },
+    "bandwidth=x": {
+      "status": "not_numeric",
+      "reason": "an argument name in the docstring"
+    },
+    "bandwidth_null=lavergne-vuong": {
+      "status": "not_numeric",
+      "reason": "a value of method="
+    },
+    "boot=mammen": {
+      "status": "stochastic",
+      "reason": "weights of the wild bootstrap: only the resampling depends on it"
+    },
+    "boot=rademacher": {
+      "status": "stochastic",
+      "reason": "weights of the wild bootstrap: only the resampling depends on it"
+    },
+    "boot=residual": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (resampled residuals)"
+    }
+  },
+  "single_index": {
+    "base=x": {
+      "status": "not_numeric",
+      "reason": "an argument name in the docstring; base= is compared with two variables in tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+    },
+    "kernel=uniform": {
+      "status": "refused",
+      "reason": "The link of a uniform kernel is a step function: its slope, which the variance needs, is zero.",
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_uniform_kernel_has_no_slope"
+    },
+    "kernel=triangular": {
+      "status": "known_truth",
+      "reason": "R np has no triangular kernel. optim() of R minimises the same criterion written in R: the minimum agrees to 1e-9 (observed 7e-11), the criterion at that point to 1e-12, the parameters to 1e-4 (observed 9e-7) because the criterion is flat and has kinks there.",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_single_index_with_the_triangular_kernel"
+    },
+    "vce=nonrobust": {
+      "status": "compared",
+      "reference": "R np 0.70-5 fits at the optimum of npindexbw, least squares on the centred regressors (composed)",
+      "worst": 4.2e-08,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+    },
+    "vce=robust": {
+      "status": "compared",
+      "reference": "R np 0.70-5 vcov(npindex)",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+    },
+    "vce=cluster": {
+      "status": "compared",
+      "reference": "R np 0.70-5 fits at the optimum of npindexbw, clustered sum of scores (composed)",
+      "worst": 2.3e-07,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R np 0.70-5 fits at the optimum of npindexbw, clustered sum of scores (composed)",
+      "worst": 2.3e-07,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_single_index_base_and_variances"
+    }
+  },
+  "kdensity": {
+    "bw_method=cv.ls": {
+      "status": "not_numeric",
+      "reason": "R's name for 'lscv' in the docstring"
+    },
+    "bw_method=cv.ml": {
+      "status": "not_numeric",
+      "reason": "R's name for 'lcv' in the docstring"
+    },
+    "bw_method=epanechnikov": {
+      "status": "not_numeric",
+      "reason": "a value of kernel="
+    },
+    "bw_method=nrd0": {
+      "status": "compared",
+      "reference": "R stats bw.nrd0",
+      "worst": 1e-16,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_bandwidth_rule_of_r"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R ks 1.15.3 kde(w = , binned = FALSE)",
+      "worst": 3.8e-15,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_weighted_density"
+    }
+  },
+  "npadditive": {
+    "bandwidth=rot": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat smoothers iterated to the additive fit (composed)",
+      "worst": 4.6e-12,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_additive_model_with_categories"
+    },
+    "bandwidth_first=integration": {
+      "status": "not_numeric",
+      "reason": "a value of method="
+    },
+    "bandwidth_first=two-step": {
+      "status": "not_numeric",
+      "reason": "a value of method="
+    },
+    "unordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat smoothers iterated to the additive fit (composed)",
+      "worst": 4.6e-12,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_additive_model_with_categories"
+    },
+    "ordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreghat smoothers iterated to the additive fit (composed)",
+      "worst": 4.6e-12,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_additive_model_with_categories"
+    }
+  },
+  "nphet_test": {
+    "mean=~": {
+      "status": "compared",
+      "reference": "R lm residuals and R np 0.70-5 npksum (composed)",
+      "worst": 3.3e-16,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_homoskedasticity",
+      "reason": "The mark of a formula: a parametric mean."
+    },
+    "bandwidth=aicc": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npregbw(bwmethod = \"cv.aic\"), npreg, npksum (composed)",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_homoskedasticity"
+    },
+    "bandwidth=cv": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npregbw(bwmethod = \"cv.ls\"), npreg, npksum (composed)",
+      "worst": 3.2e-08,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_homoskedasticity"
+    },
+    "unordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreg and npksum with a factor (composed)",
+      "worst": 6.1e-14,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_homoskedasticity"
+    },
+    "ordered": {
+      "status": "compared",
+      "reference": "R np 0.70-5 npreg and npksum with an ordered factor (composed)",
+      "worst": 6.1e-14,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_homoskedasticity"
+    }
+  },
+  "dose_response": {
+    "outcome_model=plr": {
+      "status": "not_numeric",
+      "reason": "the name of another model in the docstring"
+    },
+    "transform=lnskew0": {
+      "status": "compared",
+      "reference": "R uniroot, lm and dnorm (composed); with \"log\" the same composition is Stata doseresponse",
+      "worst": 2.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_dose_response_after_a_transformation"
+    },
+    "transform=bcskew0": {
+      "status": "compared",
+      "reference": "R uniroot, lm and dnorm (composed); with \"log\" the same composition is Stata doseresponse",
+      "worst": 2.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_dose_response_after_a_transformation"
+    },
+    "transform=boxcox": {
+      "status": "compared",
+      "reference": "R uniroot, lm and dnorm (composed); with \"log\" the same composition is Stata doseresponse",
+      "worst": 1.4e-11,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_dose_response_after_a_transformation"
+    }
+  },
+  "avg_predictions": {
+    "wts=True": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_predictions(wts = TRUE) after lm and glm fits with weights",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "wts=False": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_predictions(wts = FALSE) after lm and glm fits with weights",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "variables=d": {
+      "status": "not_numeric",
+      "reason": "a column name in the docstring; counterfactual predictions are compared in tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    }
+  },
+  "predictions": {
+    "wts=True": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 predictions(wts = TRUE) after lm and glm fits with weights",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "wts=False": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 predictions(wts = FALSE) after lm and glm fits with weights",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    },
+    "variables=d": {
+      "status": "not_numeric",
+      "reason": "a column name in the docstring; counterfactual predictions are compared in tests/reference_parity/test_opt27_mfx_R_parity.py::test_weighted_fit"
+    }
+  },
+  "contrast": {
+    "reference=r": {
+      "status": "not_numeric",
+      "reason": "a value of method="
+    },
+    "interaction=.": {
+      "status": "not_numeric",
+      "reason": "the separator of an operator and a variable"
+    },
+    "interaction=a.other": {
+      "status": "compared",
+      "reference": "Stata 18 margins ar.g#a.h",
+      "worst": 4.3e-10,
+      "evidence": "tests/reference_parity/test_option_values_post_Stata_parity.py::test_contrasts"
+    }
+  },
+  "countfit": {
+    "y": {
+      "status": "compared",
+      "reference": "R glm, MASS 7.3 glm.nb and pscl 1.5.9 zeroinfl with predprob",
+      "worst": 7.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_countfit_columns_and_number_of_counts"
+    },
+    "x": {
+      "status": "compared",
+      "reference": "R glm, MASS 7.3 glm.nb and pscl 1.5.9 zeroinfl with predprob",
+      "worst": 7.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_countfit_columns_and_number_of_counts"
+    },
+    "max_count": {
+      "status": "compared",
+      "reference": "R glm, MASS 7.3 glm.nb and pscl 1.5.9 zeroinfl with predprob",
+      "worst": 7.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_countfit_columns_and_number_of_counts"
+    }
+  },
+  "dfl_decompose": {
+    "inference=bootstrap": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; the draws are repeated by hand in tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_draws_are_refits_within_groups"
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; ten replications or fewer give no standard error, with a warning"
+    },
+    "quantile_grid": {
+      "status": "compared",
+      "reference": "R ddecompose 1.0.0 dfl_decompose(probs = , weights = )",
+      "worst": 3.2e-09,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_dfl_quantile_grid_with_weights"
+    }
+  },
+  "diversity_index": {
+    "by=county": {
+      "status": "not_numeric",
+      "reason": "a column name in the docstring"
+    },
+    "by=ym": {
+      "status": "not_numeric",
+      "reason": "a column name in the docstring"
+    },
+    "min_records": {
+      "status": "known_truth",
+      "reason": "hides the value of a group with fewer records; no program has the switch, and the values that stay are compared (test_side_s1_decomp_parity.py)",
+      "evidence": "tests/test_diversity_index.py::test_min_records_blanks_thin_cells"
+    }
+  },
+  "ffl_decompose": {
+    "inference=bootstrap": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; the draws are repeated by hand in tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_draws_are_refits_within_groups"
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; ten replications or fewer give no standard error, with a warning"
+    },
+    "quantile_convention=statspai": {
+      "status": "compared",
+      "reference": "R quantile(type = 4), cov.wt, dnorm, glm and lm (composed)",
+      "worst": 9e-12,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_own_quantile_rule",
+      "reason": "The former rule of the package, kept for old results. No program has it: near the default (Stata rifhdreg), never equal."
+    }
+  },
+  "rif_decomposition": {
+    "quantile_convention=statspai": {
+      "status": "compared",
+      "reference": "R quantile(type = 4), cov.wt, dnorm, glm and lm (composed)",
+      "worst": 9e-12,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_own_quantile_rule",
+      "reason": "The former rule of the package, kept for old results. No program has it: near the default (Stata rifhdreg), never equal."
+    }
+  },
+  "margins_at": {
+    "category": {
+      "status": "equals",
+      "reason": "keeps the rows of one outcome of the full table, which is compared with Stata in tests/test_ldv_margins_stata.py",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_named_settings_are_the_compared_defaults"
+    },
+    "alternative=each": {
+      "status": "equals",
+      "reason": "the default, which is compared with Stata cmclogit and cmmprobit margins in tests/reference_parity/test_choice_margins_at_parity.py::test_margins_at_a_value_match_stata",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_named_settings_are_the_compared_defaults"
+    },
+    "tidy=True": {
+      "status": "not_numeric",
+      "reason": "names of the columns"
+    }
+  },
+  "smooth_coef": {
+    "bandwidth=npscoef": {
+      "status": "not_numeric",
+      "reason": "the name of the R function in the docstring"
+    },
+    "bandwidth=z": {
+      "status": "not_numeric",
+      "reason": "an argument name in the docstring"
+    },
+    "bandwidth=rot": {
+      "status": "equals",
+      "reason": "1.06 sd n^(-1/(4 + q)); the fit at given numbers is compared with npscoef in tests/reference_parity/test_option_values_np_R_parity.py",
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_rule_of_thumb_of_the_smooth_coefficients"
+    }
+  },
+  "gap_closing": {
+    "inference=bootstrap": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; the draws are repeated by hand in tests/reference_parity/test_opt27_post_R_parity.py::test_bootstrap_draws_are_refits_within_groups"
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; ten replications or fewer give no standard error, with a warning"
+    }
+  },
+  "histogram": {
+    "column": {
+      "status": "not_numeric",
+      "reason": "name of a column"
+    },
+    "closed=left": {
+      "status": "compared",
+      "reference": "R graphics hist(right = FALSE)",
+      "worst": 2.2e-15,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_histogram_closed_on_the_left"
+    }
+  },
+  "machado_mata": {
+    "inference=bootstrap": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; the point estimates are compared in tests/reference_parity/test_side_s1_decomp_parity.py::test_machado_mata_without_draws_matches_counterfactual_qr"
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it"
+    }
+  },
+  "npcdensity": {
+    "bandwidth=cv_ls": {
+      "status": "different",
+      "reference": "R np 0.70-5 npcdensbw(bwmethod = \"cv.ls\")",
+      "reason": "np's least-squares criterion for a conditional density keeps the observation itself in the squared term; the formula of Hall, Racine and Li, used here, leaves it out (tests/reference_parity/test_np_kernel_parity.py::test_conditional_criteria_equal_npcdensbw reproduces both)."
+    },
+    "nstart": {
+      "status": "not_numeric",
+      "reason": "number of starting points of a search: the optimum is compared. One, four and twelve starts are checked in tests/reference_parity/test_opt27_np_R_parity.py::test_number_of_starts"
+    }
+  },
+  "npregress": {
+    "reps": {
+      "status": "stochastic",
+      "reason": "replications of the bootstrap: only the resampling depends on it"
+    },
+    "nstart": {
+      "status": "not_numeric",
+      "reason": "number of starting points of a search: the optimum is compared. One, four and twelve starts are checked in tests/reference_parity/test_opt27_np_R_parity.py::test_number_of_starts"
+    }
+  },
+  "npdensity": {
+    "nstart": {
+      "status": "not_numeric",
+      "reason": "number of starting points of a search: the optimum is compared. One, four and twelve starts are checked in tests/reference_parity/test_opt27_np_R_parity.py::test_number_of_starts"
+    }
+  },
+  "yu_elwert_decompose": {
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "only the resampling depends on it; the draws are repeated by hand in tests/reference_parity/test_opt27_post_R_parity.py::test_yu_elwert_cluster_bootstrap"
+    },
+    "cluster": {
+      "status": "stochastic",
+      "reason": "whole clusters are drawn: only the resampling depends on it (tests/reference_parity/test_opt27_post_R_parity.py::test_yu_elwert_cluster_bootstrap); cdgd has no clustered bootstrap"
+    }
+  },
+  "ctree": {
+    "task=regression": {
+      "status": "compared",
+      "reference": "R partykit 1.3-2 ctree on a numeric 0/1 outcome",
+      "worst": 8e-16,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_numeric_binary_outcome_grows_a_regression_tree"
+    }
+  },
+  "datagrid": {
+    "FUN=mode": {
+      "status": "known_truth",
+      "reason": "marginaleffects has no such summary by name; the most frequent value, and the first seen of two",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_grid_at_the_mode"
+    }
+  },
+  "disparity_decompose": {
+    "method=pocr": {
+      "status": "compared",
+      "reference": "R causal.decomp pocr",
+      "worst": 2.6e-15,
+      "evidence": "tests/reference_parity/test_dec22_disparity_parity.py::test_pocr_matches_causal_decomp"
+    }
+  },
+  "isotonic": {
+    "weights": {
+      "status": "compared",
+      "reference": "R isotone 1.1-2 gpava on the weighted cell means and quadprog",
+      "worst": 1.9e-15,
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_isotonic_weights_and_ties",
+      "reason": "gpava(ties = \"secondary\") with weights does not reach the minimum of its own criterion."
+    }
+  },
+  "lprobust": {
+    "imsegrid": {
+      "status": "compared",
+      "reference": "R nprobust lpbwselect(imsegrid = 12)",
+      "worst": 4.3e-14,
+      "evidence": "tests/reference_parity/test_option_values_smooth_R_parity.py::test_bandwidth_selectors"
+    }
+  },
+  "npindep_test": {
+    "bandwidth=x": {
+      "status": "not_numeric",
+      "reason": "an argument name in the docstring"
+    }
+  },
+  "npsym_test": {
+    "bandwidth=npsymtest": {
+      "status": "not_numeric",
+      "reason": "the name of the R function in the docstring"
+    }
+  },
+  "oaxaca": {
+    "detail=False": {
+      "status": "equals",
+      "reason": "leaves out the table by variable; the totals are the same",
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_oaxaca_without_detail_is_the_same_decomposition"
+    }
+  },
+  "series": {
+    "vce=hc0": {
+      "status": "compared",
+      "reference": "R lm with sandwich 3.1.1 vcovHC(type = \"HC0\")",
+      "worst": 4.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_series_with_hc0"
+    }
+  },
+  "shapley_inequality": {
+    "weights": {
+      "status": "compared",
+      "reference": "R lm(weights = ) with dineq 0.1.0 theil.wtd, mld.wtd and gini.wtd (composed)",
+      "worst": 6.5e-12,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_shapley_inequality_with_weights"
+    }
+  },
+  "silverman_test": {
+    "calibration=hall-york": {
+      "status": "known_truth",
+      "reason": "R multimode is not installed. The factor is equation (4.1) with Table 2 of Hall and York (2001), and the p-value solves their equation on the same resamples.",
+      "evidence": "tests/reference_parity/test_opt27_np_R_parity.py::test_hall_york_calibration"
+    }
+  },
+  "standardize_coefs": {
+    "weights": {
+      "status": "compared",
+      "reference": "R ivreg on the variables standardised with weighted moments",
+      "worst": 1.1e-15,
+      "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_standardized_2sls_with_weights"
+    }
+  }
+}
