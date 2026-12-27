@@ -417,6 +417,7 @@ def kernel_density_at(
     points: np.ndarray,
     weights: Optional[np.ndarray] = None,
     bandwidth: Optional[float] = None,
+    signed: bool = False,
 ) -> np.ndarray:
     """Weighted Gaussian kernel density evaluated at ``points``.
 
@@ -424,6 +425,12 @@ def kernel_density_at(
     factor.  Bandwidth defaults to Silverman's rule on the *effective* sample
     size ``(sum w)^2 / sum w^2``, which is the right n when weights are
     non-uniform.
+
+    Abadie's kappa needs ``signed=True``: its negative weights take the
+    always-takers (or never-takers) out of the density, and without them the
+    result is the density of a mixture, not of the compliers.  Only the
+    bandwidth is then computed from the positive weights, when the signed ones
+    give no positive spread.
 
     Returns
     -------
@@ -440,12 +447,15 @@ def kernel_density_at(
         weights = np.ones_like(values)
     weights = np.asarray(weights, dtype=float)
 
-    # Abadie weights can be negative; density weighting needs the positive part.
-    w = np.clip(weights, 0.0, None)
-    sw = w.sum()
+    # a density needs non-negative weights unless the caller asks for the signed
+    # combination
+    kernel_w = weights if signed else np.clip(weights, 0.0, None)
+    sw = kernel_w.sum()
     if sw <= 0:
         return np.full(points.shape, np.nan)
-    w = w / sw
+    kernel_w = kernel_w / sw
+    w = np.clip(weights, 0.0, None)
+    w = w / w.sum()
 
     mean = float(np.sum(w * values))
     var = float(np.sum(w * (values - mean) ** 2))
@@ -459,12 +469,23 @@ def kernel_density_at(
         q75, q25 = weighted_quantile(values, np.array([0.75, 0.25]), w)
         iqr = float(q75 - q25)
         scale = min(sd, iqr / 1.349) if iqr > 0 else sd
+        if signed:
+            n_eff = 1.0 / float(np.sum(kernel_w**2))
+            centre = float(np.sum(kernel_w * values))
+            spread = float(np.sum(kernel_w * (values - centre) ** 2))
+            order = np.argsort(values, kind="mergesort")
+            cdf = np.maximum.accumulate(np.cumsum(kernel_w[order]))
+            hi, lo = values[order][
+                np.searchsorted(cdf, [0.75 * cdf[-1], 0.25 * cdf[-1]])
+            ]
+            found = [v for v in (np.sqrt(max(spread, 0.0)), (hi - lo) / 1.349) if v > 0]
+            scale = min(found) if found else scale
         bandwidth = 0.9 * scale * n_eff ** (-0.2)
     if not np.isfinite(bandwidth) or bandwidth <= 0:
         return np.full(points.shape, np.nan)
 
     u = (points[:, None] - values[None, :]) / bandwidth
-    dens = (w[None, :] * np.exp(-0.5 * u**2)).sum(axis=1) / (
+    dens = (kernel_w[None, :] * np.exp(-0.5 * u**2)).sum(axis=1) / (
         bandwidth * np.sqrt(2.0 * np.pi)
     )
     return np.asarray(np.maximum(dens, 1e-12))

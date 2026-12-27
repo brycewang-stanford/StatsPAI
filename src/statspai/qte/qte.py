@@ -1176,27 +1176,12 @@ def _qte_distribution(
     seed: int,
 ) -> QTEResult:
     """QTE via propensity-score reweighting (distribution method)."""
-    # Estimate propensity score with logistic regression
-    if controls:
-        Xc = df[controls].values.astype(float)
-        Xp = np.column_stack([np.ones(len(yv)), Xc])
-    else:
-        Xp = np.ones((len(yv), 1))
+    from ._firpo import logit_pscore
 
-    # Simple logistic via scipy
-    from scipy.optimize import minimize
-
-    def _loglik(beta: np.ndarray) -> float:
-        z = Xp @ beta
-        z = np.clip(z, -30, 30)
-        p = 1 / (1 + np.exp(-z))
-        p = np.clip(p, 1e-10, 1 - 1e-10)
-        return float(-np.mean(dv * np.log(p) + (1 - dv) * np.log(1 - p)))
-
-    beta0 = np.zeros(Xp.shape[1])
-    res = minimize(_loglik, beta0, method="BFGS")
-    pscore = 1 / (1 + np.exp(-np.clip(Xp @ res.x, -30, 30)))
-    pscore = np.clip(pscore, 0.01, 0.99)
+    # the maximum-likelihood logit; a quasi-Newton search that stopped early
+    # moved the estimates with the units of the controls until 2026-12-27
+    Xc = df[controls].values.astype(float) if controls else None
+    pscore = logit_pscore(Xc, dv, trim=0.01)
 
     def _weighted_quantiles(
         y_: np.ndarray,
@@ -1229,29 +1214,15 @@ def _qte_distribution(
 
     # Bootstrap
     rng = np.random.RandomState(seed)
-    boot = np.empty((n_boot, len(taus)))
+    boot = np.full((n_boot, len(taus)), np.nan)
     n = len(yv)
     for b in range(n_boot):
         idx = rng.choice(n, n, replace=True)
         yb = yv[idx]
         db = dv[idx]
-        Xpb = Xp[idx]
-
-        # Re-estimate propensity score
-        def _ll(beta: np.ndarray) -> float:
-            z = Xpb @ beta
-            z = np.clip(z, -30, 30)
-            p = 1 / (1 + np.exp(-z))
-            p = np.clip(p, 1e-10, 1 - 1e-10)
-            return float(-np.mean(db * np.log(p) + (1 - db) * np.log(1 - p)))
-
-        rb = minimize(_ll, res.x, method="BFGS")
-        psb = 1 / (1 + np.exp(-np.clip(Xpb @ rb.x, -30, 30)))
-        psb = np.clip(psb, 0.01, 0.99)
-
         if np.sum(db == 1) < 2 or np.sum(db == 0) < 2:
-            boot[b] = np.nan
             continue
+        psb = logit_pscore(None if Xc is None else Xc[idx], db, trim=0.01)
         boot[b] = _weighted_quantiles(yb, db, psb, taus)
 
     se = np.nanstd(boot, axis=0, ddof=1)

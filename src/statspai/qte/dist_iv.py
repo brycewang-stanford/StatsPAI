@@ -207,6 +207,7 @@ def _analytic_se(
     q1: np.ndarray,
     q0: np.ndarray,
     share: float,
+    X: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Influence-function SE for the Abadie-weighted complier QTE.
 
@@ -218,10 +219,12 @@ def _analytic_se(
     and ``QTE(tau) = Q_1(tau) - Q_0(tau)`` gives ``psi_1 - psi_0``.
     ``SE = sd(psi) / sqrt(n)``.
 
-    This treats ``pi(X)`` as KNOWN.  That is exact when the instrument is
-    randomised with a known assignment probability, and understates variance
-    when ``pi`` is estimated from covariates — which is why the covariate
-    path defaults to the bootstrap instead.
+    ``pi`` is an estimate: the share of ``Z = 1``, or the logit of ``Z`` on the
+    covariates.  Each ``psi_j`` therefore gets the term
+    ``E[d psi_j / d b]' IF(b)`` of the logit coefficients ``b`` (a constant only
+    without covariates).  Taking ``pi`` as known makes the standard error too
+    large, about twice with 30 to 50 percent always-takers, because the
+    outcomes of the always-takers do not cancel between the instrument arms.
     """
     from ._core import abadie_kappa
 
@@ -230,17 +233,26 @@ def _analytic_se(
         pi = np.full(n, float(np.mean(Z)))
     kappa_1, kappa_0 = abadie_kappa(D, Z, pi)
 
-    f1 = kernel_density_at(Y, q1, weights=kappa_1)
-    f0 = kernel_density_at(Y, q0, weights=kappa_0)
+    f1 = kernel_density_at(Y, q1, weights=kappa_1, signed=True)
+    f0 = kernel_density_at(Y, q0, weights=kappa_0, signed=True)
+
+    # d kappa_j / d(x'b) and the influence function of the logit coefficients
+    slope = Z * (1.0 - pi) / pi + (1.0 - Z) * pi / (1.0 - pi)
+    design = np.ones((n, 1)) if X is None else np.column_stack([np.ones(n), X])
+    score = design * (Z - pi)[:, None]
+    info = (design * (pi * (1.0 - pi))[:, None]).T @ design
+    if_b = n * score @ np.linalg.pinv(info)
 
     se = np.empty(len(taus))
     for j, tau in enumerate(taus):
         if not (np.isfinite(f1[j]) and np.isfinite(f0[j])):
             se[j] = np.nan
             continue
-        psi1 = -kappa_1 * ((Y <= q1[j]).astype(float) - tau) / (share * f1[j])
-        psi0 = -kappa_0 * ((Y <= q0[j]).astype(float) - tau) / (share * f0[j])
-        psi = psi1 - psi0
+        g1 = ((Y <= q1[j]).astype(float) - tau) / (share * f1[j])
+        g0 = ((Y <= q0[j]).astype(float) - tau) / (share * f0[j])
+        psi = kappa_0 * g0 - kappa_1 * g1
+        dpsi = slope * (D * g1 + (1.0 - D) * g0)
+        psi = psi + if_b @ (design.T @ dpsi / n)
         se[j] = float(np.std(psi, ddof=1) / np.sqrt(n))
     return se
 
@@ -289,7 +301,8 @@ def dist_iv(
     alpha : float, default 0.05
     se : {'auto', 'analytic', 'bootstrap', 'none', 'ivqte'}, default 'auto'
         ``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'``
-        with them (the analytic influence function treats ``pi(X)`` as known).
+        with them. The analytic one is the influence function, with the
+        estimation of ``P(Z=1|X)`` in it.
         ``method='aai'`` always defaults to ``'analytic'``; there ``'ivqte'``
         gives the standard errors of Stata ``ivqte, aai variance`` (see Notes).
     n_boot : int, default 200
@@ -494,7 +507,7 @@ def dist_iv(
     if se == "none":
         se_q: np.ndarray = np.full(len(taus), np.nan)
     elif se == "analytic":
-        se_q = _analytic_se(Y, D, Z, pi, taus, q1, q0, share)
+        se_q = _analytic_se(Y, D, Z, pi, taus, q1, q0, share, X)
     else:
         rng = np.random.default_rng(seed)
         boot = np.full((n_boot, len(taus)), np.nan)
