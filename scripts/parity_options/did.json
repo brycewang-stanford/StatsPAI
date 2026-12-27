@@ -1,0 +1,917 @@
+{
+  "borusyak_jaravel_spiess": {
+    "controls": {
+      "status": "compared",
+      "reference": "R didimputation 0.5.1 and Stata 18 did_imputation",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_didimputation; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "unit_covariates": {
+      "status": "reference_numerics",
+      "reference": "Stata 18 did_imputation, unitcontrols()",
+      "reason": "1.4e-6 from Stata, whose iteration does not settle for unit slopes; a dense least-squares fit gives our number to 1e-9 and is a thousand times closer to it than to Stata. Standard errors agree to 1e-8",
+      "evidence": "tests/reference_parity/test_bjs_fe_covariates_parity.py::test_unit_slopes_equal_the_dense_fit; tests/reference_parity/test_bjs_options_parity.py::test_estimates_and_ses_match_stata"
+    },
+    "time_covariates": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, timecontrols()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "fe": {
+      "status": "compared",
+      "reference": "R didimputation 0.5.1 and Stata 18 did_imputation, fe()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_didimputation; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "horizon": {
+      "status": "compared",
+      "reference": "R didimputation 0.5.1 and Stata 18 did_imputation, horizons()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_didimputation; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "vce=bootstrap": {
+      "status": "compared",
+      "reference": "R fixest 0.14 refits on the recorded cluster draws (composed)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "se_method=analytic": {
+      "status": "compared",
+      "reference": "R didimputation 0.5.1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "se_method=bootstrap": {
+      "status": "compared",
+      "reference": "R fixest 0.14 refits on the recorded cluster draws (composed)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "se_method=auto": {
+      "status": "equals",
+      "reason": "takes the analytic standard error, or below 30 clusters the bootstrap; both are compared",
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "n_boot": {
+      "status": "compared",
+      "reference": "R fixest 0.14 refits on the recorded cluster draws (composed)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "boot_seed": {
+      "status": "stochastic",
+      "reason": "seed of the cluster draws; on recorded draws the bootstrap is compared",
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "pretrends": {
+      "status": "compared",
+      "reference": "R didimputation 0.5.1 (estimates) and Stata 18 did_imputation, pretrends() (all)",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_didimputation; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "pretrend_method=in-sample": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1 event study",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_in_sample_leads_are_did2s"
+    },
+    "pretrend_method=symmetric": {
+      "status": "known_truth",
+      "reason": "neither did_imputation, didimputation nor did2s has it; it is two-way fixed effects plus a constant when adoption is common, and the in-sample leads divided by the untreated share",
+      "evidence": "tests/test_did_event_study_conventions.py::test_symmetric_equals_twfe_up_to_a_common_shift; tests/test_did_event_study_conventions.py::test_in_sample_leads_are_attenuated_by_the_untreated_share"
+    },
+    "balanced=True": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, hbalance",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "min_n": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, minn()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_minn_counts_effective_observations"
+    },
+    "hetby=hetby": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, hetby()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "project": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, project()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "save_weights=True": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, saveweights",
+      "worst": 1e-07,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_saved_weights_and_residuals"
+    },
+    "save_residuals=True": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, saveresid() (relative to the largest residual)",
+      "worst": 1e-07,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_saved_weights_and_residuals"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation [aw=]",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "autosample=True": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, autosample",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    },
+    "shift": {
+      "status": "compared",
+      "reference": "Stata 18 did_imputation, shift()",
+      "worst": 4.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+    }
+  },
+  "bjs": {
+    "unit_covariates": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "time_covariates": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "fe": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "horizon": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "vce=bootstrap": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "se_method=analytic": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "se_method=bootstrap": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "se_method=auto": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "n_boot": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "boot_seed": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "pretrend_method=in-sample": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "pretrend_method=symmetric": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "balanced=True": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "min_n": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "hetby=hetby": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "project": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "save_residuals=True": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "weights": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "autosample=True": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "shift": {
+      "status": "equals",
+      "reason": "sp.bjs is the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    }
+  },
+  "did_imputation": {
+    "vce=bootstrap": {
+      "status": "equals",
+      "reason": "the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "se_method=bootstrap": {
+      "status": "equals",
+      "reason": "the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "boot_seed": {
+      "status": "equals",
+      "reason": "the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    },
+    "hetby=hetby": {
+      "status": "equals",
+      "reason": "the same function object as sp.borusyak_jaravel_spiess, where the option is judged",
+      "evidence": "tests/test_did_options_equal_direct.py::test_bjs_names_are_did_imputation"
+    }
+  },
+  "did_2stage": {
+    "controls": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_effect"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_effect"
+    },
+    "treat": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_effect"
+    },
+    "fe": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_fixed_effects_and_terms; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_drops_what_the_first_stage_cannot_predict"
+    },
+    "second_stage": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_event_study; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_fixed_effects_and_terms"
+    },
+    "vce=bootstrap": {
+      "status": "compared",
+      "reference": "R fixest 0.14 refits on the recorded cluster draws (composed)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "n_boot": {
+      "status": "compared",
+      "reference": "R fixest 0.14 refits on the recorded cluster draws (composed)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "boot_seed": {
+      "status": "stochastic",
+      "reason": "seed of the cluster draws; on recorded draws the bootstrap is compared",
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_bootstraps_replayed_in_r"
+    },
+    "vce=none": {
+      "status": "not_numeric",
+      "reason": "leaves the standard error out; the estimate is the same bit for bit (test_two_stage_effect)"
+    },
+    "crit_dist=t": {
+      "status": "compared",
+      "reference": "R did2s 1.2.1 (limits and p-value)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_effect"
+    },
+    "crit_dist=normal": {
+      "status": "compared",
+      "reference": "Stata did2s (limits and p-value)",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_gardner_did_both_distributions"
+    }
+  },
+  "breakdown_m": {
+    "method=smoothness_relative_magnitude": {
+      "status": "equals",
+      "reason": "the first M at which the set of sp.honest_did (method='smoothness_relative_magnitude') holds zero; the sets accept the same grid points as R HonestDiD 0.2.8, whose table excludes zero below the value and holds it just above",
+      "evidence": "tests/reference_parity/test_honest_breakdown_R_parity.py::test_honestdid_table_brackets_the_breakdown; tests/reference_parity/test_honest_breakdown_R_parity.py::test_breakdown_is_where_honest_did_stops_rejecting"
+    },
+    "honestdid_method=Conditional": {
+      "status": "equals",
+      "reason": "the first M at which the set of sp.honest_did (honestdid_method='Conditional') holds zero; the sets accept the same grid points as R HonestDiD 0.2.8, whose table excludes zero below the value and holds it just above",
+      "evidence": "tests/reference_parity/test_honest_breakdown_R_parity.py::test_honestdid_table_brackets_the_breakdown; tests/reference_parity/test_honest_breakdown_R_parity.py::test_breakdown_is_where_honest_did_stops_rejecting"
+    },
+    "honestdid_method=C-F": {
+      "status": "equals",
+      "reason": "the first M at which the C-F set of sp.honest_did holds zero; that set accepts HonestDiD's grid points",
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_cf_breakdown_is_where_the_cf_set_first_holds_zero; tests/reference_parity/test_honest_restrictions_R_parity.py::test_cf_hybrid_accepts_the_grid_points_honestdid_accepts"
+    },
+    "num_pre_periods": {
+      "status": "equals",
+      "reason": "the split of a coefficient vector that event_times gives",
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_breakdown_from_the_number_of_leads"
+    },
+    "bias_direction=positive": {
+      "status": "equals",
+      "reason": "the first M at which the set of sp.honest_did under the restriction holds zero; the sets accept the same grid points as R HonestDiD 0.2.8, whose table excludes zero below the value and holds it just above",
+      "evidence": "tests/reference_parity/test_honest_breakdown_R_parity.py::test_honestdid_table_brackets_the_breakdown; tests/reference_parity/test_honest_breakdown_R_parity.py::test_breakdown_is_where_honest_did_stops_rejecting"
+    },
+    "bias_direction=negative": {
+      "status": "equals",
+      "reason": "the first M at which the set of sp.honest_did under the restriction holds zero; the sets accept the same grid points as R HonestDiD 0.2.8, whose table excludes zero below the value and holds it just above",
+      "evidence": "tests/reference_parity/test_honest_breakdown_R_parity.py::test_honestdid_table_brackets_the_breakdown; tests/reference_parity/test_honest_breakdown_R_parity.py::test_breakdown_is_where_honest_did_stops_rejecting"
+    },
+    "monotonicity_direction=increasing": {
+      "status": "equals",
+      "reason": "the first M at which the set of sp.honest_did under the restriction holds zero; the sets accept the same grid points as R HonestDiD 0.2.8, whose table excludes zero below the value and holds it just above",
+      "evidence": "tests/reference_parity/test_honest_breakdown_R_parity.py::test_honestdid_table_brackets_the_breakdown; tests/reference_parity/test_honest_breakdown_R_parity.py::test_breakdown_is_where_honest_did_stops_rejecting"
+    },
+    "monotonicity_direction=decreasing": {
+      "status": "equals",
+      "reason": "the first M at which the set of sp.honest_did under the restriction holds zero; the sets accept the same grid points as R HonestDiD 0.2.8, whose table excludes zero below the value and holds it just above",
+      "evidence": "tests/reference_parity/test_honest_breakdown_R_parity.py::test_honestdid_table_brackets_the_breakdown; tests/reference_parity/test_honest_breakdown_R_parity.py::test_breakdown_is_where_honest_did_stops_rejecting"
+    }
+  },
+  "honest_did": {
+    "l_vec=r": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8, l_vec",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_honest_did_options_R_parity.py::test_relative_magnitudes_conditional_set_is_honestdids; tests/reference_parity/test_honest_restrictions_R_parity.py::test_public_entry_point_matches_honestdid"
+    },
+    "grid_expand=False": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8 (its grid is not extended)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_honest_did_options_R_parity.py::test_relative_magnitudes_conditional_set_is_honestdids; tests/reference_parity/test_honest_restrictions_R_parity.py::test_public_entry_point_matches_honestdid"
+    },
+    "bias_direction=positive": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8, biasDirection",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_honest_restrictions_R_parity.py::test_conditional_set_is_identical_to_honestdid; tests/reference_parity/test_honest_restrictions_R_parity.py::test_public_entry_point_matches_honestdid"
+    },
+    "bias_direction=negative": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8, biasDirection",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_honest_restrictions_R_parity.py::test_conditional_set_is_identical_to_honestdid; tests/reference_parity/test_honest_restrictions_R_parity.py::test_public_entry_point_matches_honestdid"
+    },
+    "monotonicity_direction=increasing": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8, monotonicityDirection",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_honest_restrictions_R_parity.py::test_conditional_set_is_identical_to_honestdid; tests/reference_parity/test_honest_restrictions_R_parity.py::test_public_entry_point_matches_honestdid"
+    },
+    "monotonicity_direction=decreasing": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8, monotonicityDirection",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_honest_restrictions_R_parity.py::test_conditional_set_is_identical_to_honestdid; tests/reference_parity/test_honest_restrictions_R_parity.py::test_public_entry_point_matches_honestdid"
+    }
+  },
+  "did_balance": {
+    "base_period": {
+      "status": "compared",
+      "reference": "R cobalt col_w_smd and stats cov.wt on the cells of the option (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_balance_of_a_chosen_cohort_and_periods"
+    },
+    "comparison_period": {
+      "status": "compared",
+      "reference": "R cobalt col_w_smd and stats cov.wt on the cells of the option (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_balance_of_a_chosen_cohort_and_periods"
+    },
+    "cohort": {
+      "status": "compared",
+      "reference": "R cobalt col_w_smd and stats cov.wt on the cells of the option (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_balance_of_a_chosen_cohort_and_periods"
+    },
+    "control_group=notyettreated": {
+      "status": "compared",
+      "reference": "R cobalt col_w_smd and stats cov.wt on the cells of the option (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_balance_of_a_chosen_cohort_and_periods"
+    },
+    "threshold": {
+      "status": "not_numeric",
+      "reason": "marks rows of the table whose difference exceeds it; the differences do not change (test_balance_of_a_chosen_cohort_and_periods)"
+    }
+  },
+  "sensitivity_rr": {
+    "Mbar=C-LF": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring that names a value of method= or honestdid_method=, not of Mbar=, which takes numbers; those values are compared with HonestDiD in test_sensitivity_rr_R_parity.py"
+    },
+    "Mbar=relative_magnitude": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring that names a value of method= or honestdid_method=, not of Mbar=, which takes numbers; those values are compared with HonestDiD in test_sensitivity_rr_R_parity.py"
+    },
+    "Mbar=smoothness": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring that names a value of method= or honestdid_method=, not of Mbar=, which takes numbers; those values are compared with HonestDiD in test_sensitivity_rr_R_parity.py"
+    },
+    "l_vec=average": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8, l_vec = 1/K",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_sensitivity_rr_R_parity.py::test_target_is_the_post_period_average_by_default; tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_sensitivity_rr_takes_event_times"
+    },
+    "event_times": {
+      "status": "equals",
+      "reason": "the split of a coefficient vector that num_pre_periods gives",
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_sensitivity_rr_takes_event_times"
+    }
+  },
+  "staggered_cs": {
+    "estimand=eventstudy": {
+      "status": "compared",
+      "reference": "R staggered 1.2.2 staggered_cs(estimand = \"eventstudy\")",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_did_staggered_R_parity.py::test_wrapper_event_study_matches_r"
+    },
+    "event_time": {
+      "status": "compared",
+      "reference": "R staggered 1.2.2 staggered_cs(eventTime =)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_did_staggered_R_parity.py::test_wrapper_event_study_matches_r"
+    },
+    "se_type=adjusted": {
+      "status": "compared",
+      "reference": "R staggered 1.2.2 staggered_cs()$se",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_staggered_R_parity.py::test_wrapper_event_study_matches_r; tests/reference_parity/test_staggered_extended_parity.py::test_cs_sa_wrappers_match_r"
+    },
+    "fisher=True": {
+      "status": "equals",
+      "reason": "the randomization test of sp.staggered_rollout on the plug-in estimator; on the permutations of R staggered 1.2.2 that estimator gives the same number draw for draw",
+      "evidence": "tests/reference_parity/test_opt27_did_staggered_R_parity.py::test_wrapper_fisher_is_that_of_the_plug_in; tests/reference_parity/test_staggered_extended_parity.py::test_fisher_matches_r_draw_for_draw; tests/reference_parity/test_staggered_extended_parity.py::test_fisher_pvalue_matches_r_within_monte_carlo_error"
+    },
+    "n_fisher": {
+      "status": "stochastic",
+      "reason": "number of random permutations; the Monte Carlo error of the p-value falls with it"
+    }
+  },
+  "staggered_sa": {
+    "se_type=adjusted": {
+      "status": "compared",
+      "reference": "R staggered 1.2.2 staggered_sa()$se",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_staggered_R_parity.py::test_wrapper_event_study_matches_r; tests/reference_parity/test_staggered_extended_parity.py::test_cs_sa_wrappers_match_r"
+    },
+    "fisher=True": {
+      "status": "equals",
+      "reason": "the randomization test of sp.staggered_rollout on the plug-in estimator; on the permutations of R staggered 1.2.2 that estimator gives the same number draw for draw",
+      "evidence": "tests/reference_parity/test_opt27_did_staggered_R_parity.py::test_wrapper_fisher_is_that_of_the_plug_in; tests/reference_parity/test_staggered_extended_parity.py::test_fisher_matches_r_draw_for_draw; tests/reference_parity/test_staggered_extended_parity.py::test_fisher_pvalue_matches_r_within_monte_carlo_error"
+    },
+    "n_fisher": {
+      "status": "stochastic",
+      "reason": "number of random permutations; the Monte Carlo error of the p-value falls with it"
+    }
+  },
+  "staggered_rollout": {
+    "use_last_treated_only=True": {
+      "status": "compared",
+      "reference": "R staggered 1.2.2 staggered(use_last_treated_only = TRUE)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_staggered_extended_parity.py::test_grid_matches_r"
+    }
+  },
+  "ddd": {
+    "crit_dist=t": {
+      "status": "equals",
+      "reason": "names the default, whose p-value and limits are those of R fixest under cluster= and without",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_t_is_the_default_distribution; tests/reference_parity/test_scope_did2_options_parity.py::test_ddd_weights_covariates_and_vce"
+    },
+    "vce=hc1": {
+      "status": "equals",
+      "reason": "the variance of robust=True, compared with R fixest",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_ddd_vce_names; tests/reference_parity/test_scope_did2_options_parity.py::test_ddd_weights_covariates_and_vce"
+    },
+    "vce=robust": {
+      "status": "equals",
+      "reason": "the variance of robust=True, compared with R fixest",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_ddd_vce_names; tests/reference_parity/test_scope_did2_options_parity.py::test_ddd_weights_covariates_and_vce"
+    },
+    "vce=nonrobust": {
+      "status": "equals",
+      "reason": "the variance of robust=False, compared with R fixest",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_ddd_vce_names; tests/reference_parity/test_scope_did2_options_parity.py::test_ddd_weights_covariates_and_vce"
+    }
+  },
+  "did": {
+    "allow_unbalanced_panel=True": {
+      "status": "equals",
+      "reason": "handed to sp.callaway_santanna, compared with R did 2.5.1",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_did_allow_unbalanced_panel; tests/reference_parity/test_cs_balance_full_did_parity.py::test_balance_none_is_allow_unbalanced_panel; tests/reference_parity/test_cs_parity_rc_unbal.py::test_parity_r_matches_r_did"
+    },
+    "design=classic": {
+      "status": "refused",
+      "reason": "design= takes the object of sp.svydesign; the word belongs to method=",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_did_design_is_a_survey_design_not_a_word"
+    },
+    "design=cs": {
+      "status": "refused",
+      "reason": "design= takes the object of sp.svydesign; the word belongs to method=",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_did_design_is_a_survey_design_not_a_word"
+    },
+    "design=twfe": {
+      "status": "refused",
+      "reason": "design= takes the object of sp.svydesign; the word belongs to method=",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_did_design_is_a_survey_design_not_a_word"
+    }
+  },
+  "did_few_treated": {
+    "covariates": {
+      "status": "compared",
+      "reference": "R fixest feols: coefficient, and the contrast of every comparison state from its residuals (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_conley_taber_with_a_covariate"
+    },
+    "group_size=ferman_pinto": {
+      "status": "compared",
+      "reference": "Stata, Ferman and Pinto's own code",
+      "worst": 6e-08,
+      "evidence": "tests/reference_parity/test_did_few_treated_ferman_pinto_Stata.py::test_variance_function_pieces_match_authors_code; tests/reference_parity/test_did_few_treated_ferman_pinto_Stata.py::test_weighted_coefficient_matches_authors_code"
+    },
+    "max_draws": {
+      "status": "stochastic",
+      "reason": "largest number of random combinations of comparison groups; with one treated group every group is used and it does nothing"
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "number of bootstrap draws; equivalence in distribution with the authors' code is tested",
+      "evidence": "tests/reference_parity/test_did_few_treated_ferman_pinto_Stata.py::test_bootstrap_seed_equivalence_with_authors_code"
+    }
+  },
+  "functional_form_test": {
+    "estimator=ipw_abadie": {
+      "status": "compared",
+      "reference": "R didFF 0.1.0 with est_method = DRDID::ipw_did_panel",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
+    },
+    "anticipation": {
+      "status": "compared",
+      "reference": "R didFF 0.1.0 on did 2.5.1, anticipation = 1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
+    },
+    "panel=False": {
+      "status": "compared",
+      "reference": "R didFF 0.1.0 on did 2.5.1, panel = FALSE, regression and IPW (the doubly robust standard error with covariates keeps the delta-method convention of this package)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
+    },
+    "allow_unbalanced_panel=True": {
+      "status": "compared",
+      "reference": "R didFF 0.1.0 on did 2.5.1, allow_unbalanced_panel = TRUE, same remark on the doubly robust standard error",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
+    }
+  },
+  "distributional_did": {
+    "anticipation": {
+      "status": "compared",
+      "reference": "R didFF distDD 0.1.0 on did 2.5.1, anticipation = 1",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd"
+    },
+    "panel=False": {
+      "status": "compared",
+      "reference": "R didFF distDD 0.1.0 on did 2.5.1, panel = FALSE, regression and IPW (the doubly robust standard error with covariates keeps the delta-method convention of this package)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd"
+    },
+    "allow_unbalanced_panel=True": {
+      "status": "compared",
+      "reference": "R didFF distDD 0.1.0 on did 2.5.1, allow_unbalanced_panel = TRUE, same remark on the doubly robust standard error",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd"
+    }
+  },
+  "aggte": {
+    "na_rm=False": {
+      "status": "refused",
+      "reason": "a cell without an estimate is refused, as did::aggte(na.rm = FALSE) refuses it; without such a cell the numbers are those of the default",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_aggte_na_rm_false_refuses_a_missing_cell"
+    },
+    "parity=r": {
+      "status": "compared",
+      "reference": "R did 2.5.1 aggte",
+      "worst": 1e-07,
+      "evidence": "tests/reference_parity/test_cs_parity_switch.py::test_parity_r_matches_r_did; tests/reference_parity/test_cs_parity_rc_unbal.py::test_parity_r_matches_r_did"
+    },
+    "parity=stata": {
+      "status": "compared",
+      "reference": "Stata csdid 1.82 estat",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_cs_parity_switch.py::test_parity_stata_matches_csdid; tests/reference_parity/test_cs_parity_rc_unbal.py::test_parity_stata_matches_csdid"
+    }
+  },
+  "callaway_santanna": {
+    "se_method=analytic": {
+      "status": "equals",
+      "reason": "names the default, compared with R did 2.5.1 and Stata csdid",
+      "evidence": "tests/test_did_se_method_vocabulary.py::test_default_unchanged; tests/reference_parity/test_intervals_did_parity.py::test_callaway_santanna_matches_r_did"
+    },
+    "se_method=multiplier": {
+      "status": "stochastic",
+      "reason": "random multiplier weights on the influence function; the analytic standard error of the same influence function is compared with R did",
+      "evidence": "tests/reference_parity/test_cs_rcs_options_parity.py::test_multiplier_bootstrap_available_on_both_routes"
+    },
+    "vce=bootstrap": {
+      "status": "stochastic",
+      "reason": "random multiplier weights on the influence function; the analytic standard error of the same influence function is compared with R did",
+      "evidence": "tests/reference_parity/test_cs_rcs_options_parity.py::test_multiplier_bootstrap_available_on_both_routes"
+    }
+  },
+  "cdlz_bunching": {
+    "result": {
+      "status": "equals",
+      "reason": "reads the coefficients and covariance the caller otherwise passes; those are compared with the Stata code of the authors",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_bunching_from_a_fitted_result; tests/reference_parity/test_cdlz_bunching_Stata.py::test_summaries_match_cdlz_table1_code"
+    },
+    "post_years": {
+      "status": "known_truth",
+      "reason": "the authors' Stata code has five years written into it, which is compared; for other years the summary is a sum of coefficients with its variance written out",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_bunching_over_chosen_years_and_bin_width; tests/reference_parity/test_cdlz_bunching_Stata.py::test_summaries_match_cdlz_table1_code"
+    },
+    "bins_per_unit": {
+      "status": "known_truth",
+      "reason": "the authors' Stata code has four bins to the dollar written into it, which is compared; for another width the summary is a sum of coefficients with its variance written out",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_bunching_over_chosen_years_and_bin_width; tests/reference_parity/test_cdlz_bunching_Stata.py::test_summaries_match_cdlz_table1_code"
+    }
+  },
+  "cgs_continuous_did": {
+    "knots": {
+      "status": "compared",
+      "reference": "R contdid cont_did, the same knots",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_curve_on_a_dose_grid"
+    },
+    "dose_grid": {
+      "status": "compared",
+      "reference": "R contdid cont_did(dvals =)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_curve_on_a_dose_grid"
+    },
+    "control_group=notyettreated": {
+      "status": "equals",
+      "reason": "with one cohort the not-yet-treated are the never-treated (R contdid), and units treated later enter the comparison as if never treated",
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_curve_on_a_dose_grid; tests/reference_parity/test_opt27_did_cells_R_parity.py::test_not_yet_treated_units_join_the_comparison"
+    }
+  },
+  "continuous_did": {
+    "method=cgs": {
+      "status": "known_truth",
+      "reason": "superseded by sp.cgs_continuous_did, which is compared with R contdid; this one is a kernel average of contdid's parameter that no package computes, and warns that it is deprecated",
+      "evidence": "tests/test_continuous_did_cgs.py::TestCGSMVPRecovery::test_acrt_approximates_true_slope"
+    }
+  },
+  "did_timevarying_covariates": {
+    "never_value": {
+      "status": "equals",
+      "reason": "a code for the never treated",
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_frozen_covariates_never_treated_code"
+    },
+    "baseline_offset": {
+      "status": "compared",
+      "reference": "R DRDID reg_did_panel cell by cell, the covariate read two periods before treatment (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_covariates_read_two_periods_before_treatment"
+    },
+    "vce=multiplier": {
+      "status": "stochastic",
+      "reason": "random weights on the influence function whose norm is the analytic standard error, compared with DRDID; 4,000 draws agree with it within Monte Carlo error",
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_multiplier_standard_error_is_the_spread_of_weighted_influence"
+    }
+  },
+  "harvest_did": {
+    "treat": {
+      "status": "equals",
+      "reason": "the cohort is read off the treatment",
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_harvest_reads_the_cohort_from_the_treatment"
+    },
+    "never_value=never treated": {
+      "status": "equals",
+      "reason": "a code for the never treated",
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_harvest_reads_the_cohort_from_the_treatment; tests/test_did_options_equal_direct.py::test_harvest_did_never_value"
+    },
+    "reference": {
+      "status": "compared",
+      "reference": "R DRDID reg_did_panel cell by cell (composed)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_cells_R_parity.py::test_harvest_with_an_earlier_reference_period"
+    }
+  },
+  "overlap_weighted_did": {
+    "ps_model=gbm": {
+      "status": "equals",
+      "reason": "scikit-learn GradientBoostingClassifier(random_state=0); given scores the estimate is that of R PSweight",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_overlap_did_named_learners_are_their_scores; tests/reference_parity/test_overlap_did_R_parity.py::test_estimate_matches_psweight_given_its_scores"
+    },
+    "ps_model=dl": {
+      "status": "stochastic",
+      "reason": "scores from a neural network with a random start; given scores the estimate is that of R PSweight",
+      "evidence": "tests/reference_parity/test_overlap_did_R_parity.py::test_estimate_matches_psweight_given_its_scores"
+    },
+    "se_method=sandwich": {
+      "status": "compared",
+      "reference": "R PSweight (names the default of the logit)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_overlap_did_R_parity.py::test_default_call_matches_psweight; tests/test_opt27_did_equal_direct.py::test_overlap_did_sandwich_is_the_default_of_the_logit"
+    }
+  },
+  "did_2x2": {
+    "d": {
+      "status": "not_numeric",
+      "reason": "short name of treat; the call is the same (test_did_2x2_design_and_short_name)"
+    },
+    "design=bayes": {
+      "status": "refused",
+      "reason": "design= takes the object of sp.svydesign; the word belongs to method=",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_did_2x2_design_and_short_name"
+    }
+  },
+  "did_multiplegt": {
+    "placebo_controls=refit": {
+      "status": "compared",
+      "reference": "R DIDmultiplegt 0.1.4 (default of both)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_did_multiplegt_dynamic_conventions.py::test_default_matches_r_didmultiplegt"
+    },
+    "vce=bootstrap": {
+      "status": "stochastic",
+      "reason": "the only standard error of this estimator, a cluster bootstrap as in R and Stata; the estimates are compared",
+      "evidence": "tests/reference_parity/test_did_multiplegt_dynamic_conventions.py::test_default_matches_r_didmultiplegt"
+    }
+  },
+  "did_multiplegt_dyn": {
+    "vce=bootstrap": {
+      "status": "stochastic",
+      "reason": "a cluster bootstrap; estimates and the analytic standard error are compared with Stata",
+      "evidence": "tests/reference_parity/test_intervals_did_parity.py::test_did_multiplegt_dyn_limits"
+    }
+  },
+  "honest_did_from_moments": {
+    "window": {
+      "status": "equals",
+      "reason": "drops the event times outside it before the analysis",
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_window_keeps_the_event_times_inside_it"
+    },
+    "breakdown=False": {
+      "status": "not_numeric",
+      "reason": "leaves the breakdown value out of attrs; the table is the same (test_breakdown_flag_only_adds_the_breakdown_value)"
+    }
+  },
+  "jwdid": {
+    "x=simple": {
+      "status": "not_numeric",
+      "reason": "a word of the docstring (estat simple); x= takes covariates, compared with Stata jwdid in test_jwdid_option_names_match_stata"
+    },
+    "predict=mu": {
+      "status": "compared",
+      "reference": "Stata jwdid, estat simple (names the default)",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_jwdid_Stata_parity.py::test_default_predict_is_estat_simple; tests/test_opt27_did_equal_direct.py::test_jwdid_predict_mu_is_the_default"
+    }
+  },
+  "bjs_pretrend_joint": {
+    "horizon": {
+      "status": "compared",
+      "reference": "R didimputation refits on the recorded cluster draws",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_bjs_pretrend_joint_replay_parity.py::test_joint_test_equals_didimputation_on_the_same_resamples"
+    }
+  },
+  "ddd_heterogeneous": {
+    "se=bootstrap": {
+      "status": "stochastic",
+      "reason": "a unit bootstrap; estimates and the analytic standard errors of the cells are compared with R triplediff",
+      "evidence": "tests/reference_parity/test_ddd_triplediff_parity.py::test_conditional_cell_standard_errors_match_triplediff"
+    }
+  },
+  "design_robust_event_study": {
+    "crit_dist=t": {
+      "status": "equals",
+      "reason": "names the default, whose limits are those of R fixest",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_t_is_the_default_distribution; tests/reference_parity/test_parts_m2_did_parity.py::test_design_robust_parity_is_the_default_of_feols"
+    }
+  },
+  "did_had": {
+    "bandwidth=ce-dpi": {
+      "status": "refused",
+      "reason": "Stata did_had has this selector and StatsPAI does not; it says so and names the ones it has",
+      "evidence": "tests/reference_parity/test_did_had_parity.py::TestBandwidthMethodSurface::test_unported_method_says_so"
+    }
+  },
+  "event_study": {
+    "intensity=__unit__": {
+      "status": "compared",
+      "reference": "R fixest feols, exposure times period dummies (the word is an internal column; intensity= is what is compared)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_event_study_options_R_parity.py::test_every_event_time_coefficient_and_se_matches_fixest"
+    }
+  },
+  "lp_did": {
+    "clean_controls=stabilized": {
+      "status": "compared",
+      "reference": "Stata lpdid 1.0.2, nonabsorbing()",
+      "worst": 5e-07,
+      "evidence": "tests/reference_parity/test_lp_did_nonabsorbing_stata.py::test_event_study_and_pooled_match_lpdid; tests/reference_parity/test_lp_did_reweight_stata.py::test_matches_lpdid_rw"
+    }
+  },
+  "panel_match": {
+    "refinement=cbps_match": {
+      "status": "reference_numerics",
+      "reference": "R PanelMatch 3.1.6 with CBPS 0.24",
+      "reason": "CBPS stops short of the minimum of its own criterion and PanelMatch then matches on unfinished scores (0.9932 for 1.0063). With the optimiser CBPS calls run to a tight tolerance PanelMatch picks the same controls and gives the same estimates and standard errors to 1e-15",
+      "evidence": "tests/reference_parity/test_opt27_panel_match_cbps_R_parity.py::test_cbps_refinement_matches_panelmatch_when_cbps_converges; tests/reference_parity/test_opt27_panel_match_cbps_R_parity.py::test_stock_cbps_chooses_other_controls; tests/reference_parity/test_cbps_R_parity.py::test_converged_cbps_is_below_the_stock_att_fit"
+    }
+  },
+  "pretrends_slope_for_power": {
+    "test=joint": {
+      "status": "compared",
+      "reference": "R pchisq with a noncentrality, solved by uniroot (composed; pretrends has the individual test only)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_slope_for_the_joint_test"
+    }
+  },
+  "pretrends_test": {
+    "sigma=f": {
+      "status": "compared",
+      "reference": "R pchisq on the Wald statistic (composed; the word is from type=, sigma= is what is compared)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_opt27_did_pretests_R_parity.py::test_joint_wald_from_moments"
+    }
+  },
+  "twowayfeweights": {
+    "treat_level=fdTR": {
+      "status": "compared",
+      "reference": "Stata twowayfeweights, type(fdTR) (the word is from type=, treat_level= is what is compared)",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_dcdh_textbook_stata_parity.py::test_twowayfeweights_fd"
+    }
+  },
+  "wooldridge_did": {
+    "crit_dist=t": {
+      "status": "equals",
+      "reason": "names the default, whose limits are those of Stata reghdfe",
+      "evidence": "tests/test_opt27_did_equal_direct.py::test_t_is_the_default_distribution; tests/reference_parity/test_intervals_did_parity.py::test_wooldridge_did_matches_reghdfe_and_lincom"
+    }
+  },
+  "xtevent": {
+    "proxy_iv=select": {
+      "status": "compared",
+      "reference": "Stata xtevent, proxyiv(select)",
+      "worst": 1e-09,
+      "evidence": "tests/reference_parity/test_xtevent_extensions_Stata_parity.py::test_matches_stata"
+    }
+  },
+  "xtevent_smpath": {
+    "maxorder": {
+      "status": "compared",
+      "reference": "Stata xteventplot, smpath(line, maxorder())",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_xtevent_smpath_Stata_screen.py::test_wald_by_degree_and_critical_value_match_stata"
+    }
+  }
+}
