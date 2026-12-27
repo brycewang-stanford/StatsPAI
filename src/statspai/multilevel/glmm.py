@@ -80,6 +80,7 @@ from ._core import (
     _cov_param_units,
     _group_blocks,
     _GroupBlock,
+    _independent_regressors,
     _initial_theta,
     _n_cov_params,
     _prepare_frame,
@@ -2222,6 +2223,7 @@ def meglm(
             ),
             diagnostics={"required_columns": required_cols},
         )
+    x_fixed = _independent_regressors(df, x_fixed, "meglm")
     blocks, fixed_names, random_names = _group_blocks(
         df, y, x_fixed, x_random_cols, group
     )

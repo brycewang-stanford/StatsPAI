@@ -56,6 +56,7 @@ from ._core import (
     _as_str_list,
     _group_blocks,
     _GroupBlock,
+    _independent_regressors,
     _initial_theta,
     _lmm_reduce,
     _lmm_reduce_blocks,
@@ -1701,7 +1702,7 @@ def mixed(
             fit_mixed_general(
                 dfg,
                 y,
-                list(x_fixed),
+                _independent_regressors(dfg, x_fixed, "mixed"),
                 group_cols,
                 x_random,
                 cov_type,
@@ -1732,6 +1733,7 @@ def mixed(
     refuse_label_columns(data, x_fixed + x_random_cols, function="mixed")
     extra = [cluster] if cluster is not None and cluster not in group_cols else []
     df = _prepare_frame(data, y, x_fixed, group_cols + extra, x_random_cols)
+    x_fixed = _independent_regressors(df, x_fixed, "mixed")
 
     # Dispatch to the dedicated three-level nested routine when the user
     # passes ``group=[outer, inner]``.  Random slopes are not currently

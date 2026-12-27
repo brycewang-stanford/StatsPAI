@@ -222,7 +222,7 @@ def fit_ordinal_multilevel(
     threshold: List[str],
 ) -> Any:
     """Fit on the general multi-level likelihood (:mod:`._glmm_nested`)."""
-    from ._core import _prepare_frame
+    from ._core import _independent_regressors, _prepare_frame
     from ._glmm_nested import (
         Layout,
         MarginalModel,
@@ -255,6 +255,7 @@ def fit_ordinal_multilevel(
             f"{func}(): no rows remain after dropping missing values.",
             recovery_hint="Check the outcome, regressors and group columns.",
         )
+    x_fixed = _independent_regressors(df, x_fixed, func)
     codes, cats = encode_outcome(df[y], y)
     Zs = random_designs(df, levels, names)
     lik: Any = (

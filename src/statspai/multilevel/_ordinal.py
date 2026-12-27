@@ -67,6 +67,7 @@ from ._core import (
     _block_units,
     _cov_param_units,
     _GroupBlock,
+    _independent_regressors,
     _initial_theta,
     _n_cov_params,
     _prepare_frame,
@@ -559,6 +560,9 @@ def _meologit_impl(
     extra_cols = [offset] if offset else []
     groups = [group] + ([cluster] if cluster and cluster != group else [])
     df = _prepare_frame(data, y, x_fixed + extra_cols, groups, x_random_cols)
+    x_fixed = _independent_regressors(
+        df, x_fixed, "meoprobit" if _ORD_LINK.get() == "probit" else "meologit"
+    )
 
     # Encode y as 1..K integer codes preserving sort order.
     codes, levels = encode_outcome(df[y], y)

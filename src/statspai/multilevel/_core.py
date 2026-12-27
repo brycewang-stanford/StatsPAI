@@ -550,8 +550,25 @@ def _prepare_frame(
     return df
 
 
+def _independent_regressors(
+    df: pd.DataFrame, x_fixed: Sequence[str], func: str
+) -> List[str]:
+    """``x_fixed`` without the columns that are collinear in this sample.
+
+    A dependent column left the fixed effects unidentified: the optimiser
+    returned one of the many solutions with standard errors of 1e5 or missing
+    ones. Omitted in written order with a warning, as Stata and lme4 do.
+    """
+    from ..core._collinear import drop_collinear_names
+
+    if len(df) == 0:
+        return list(x_fixed)
+    return drop_collinear_names(df, x_fixed, f"sp.{func}", stacklevel=5)[0]
+
+
 __all__ = [
     "_as_str_list",
+    "_independent_regressors",
     "_build_group_keys",
     "_n_cov_params",
     "_unpack_G",

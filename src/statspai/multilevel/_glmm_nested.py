@@ -332,7 +332,7 @@ def meglm_multilevel(
     A random intercept enters at every level; a list ``x_random`` adds its
     slopes at the last level, a dict at the levels it names.
     """
-    from ._core import _prepare_frame
+    from ._core import _independent_regressors, _prepare_frame
     from .glmm import MEGLMResult, _check_outcome, _irls_init
 
     if len(set(levels)) != len(levels):
@@ -352,6 +352,7 @@ def meglm_multilevel(
             recovery_hint="Check the outcome, regressors and group columns.",
             diagnostics={"group": levels},
         )
+    x_fixed = _independent_regressors(df, x_fixed, "meglm")
     Zs = random_designs(df, levels, names)
     lik: Any
     if crossed:
