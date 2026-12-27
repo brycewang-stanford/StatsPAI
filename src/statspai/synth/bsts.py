@@ -37,7 +37,7 @@ models."  *Annals of Applied Statistics*, 9(1), 247-274. [@brodersen2015inferrin
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -405,15 +405,20 @@ def _whiten(
     state = np.zeros((2, cols))
     if T > 0 and seen[0]:
         state[0] = Z[0]
-    # covariance [[a, b], [b, c]]; the slope block is zero without a trend
+    # covariance [[a, b], [b, c]]; the slope block is zero without a trend.
+    # With its determinant carried along, no step subtracts: the start of 1e6
+    # would otherwise leave 7 digits of the first variances.
     a, b, c = 1e6, 0.0, 1e6 if use_trend else 0.0
+    det = a * c
     q_level, q_slope, r_obs = sigma_level**2, sigma_slope**2, sigma_obs**2
     out = np.zeros((T, cols))
     log_det = 0.0
     for t in range(T):
         if use_trend:
             state[0] = state[0] + state[1]
-            a, b, c = a + 2.0 * b + c + q_level, b + c, c + q_slope
+            a, b = a + 2.0 * b + c, b + c
+            det = det + q_level * c + q_slope * a + q_level * q_slope
+            a, c = a + q_level, c + q_slope
         else:
             a = a + q_level
         if not seen[t]:
@@ -426,8 +431,72 @@ def _whiten(
         state[0] = state[0] + gain_level * error
         if use_trend:
             state[1] = state[1] + gain_slope * error
-        a, b, c = a - gain_level * a, b - gain_level * b, c - gain_slope * b
+        keep = r_obs / var
+        a, b, c, det = a * keep, b * keep, (det + c * r_obs) / var, det * keep
     return out, state[: 2 if use_trend else 1], log_det
+
+
+def _newton_polish(
+    objective: Callable[[np.ndarray], float],
+    x: np.ndarray,
+    bounds: List[Tuple[float, float]],
+) -> np.ndarray:
+    """A few Newton steps on numerical derivatives, from a point near the optimum.
+
+    The likelihood of the noise scales is flat around its top, and a
+    quasi-Newton search stops with their second digit still wrong. Parameters
+    at a bound, or on the plateau of a noise scale of zero, stay where they are.
+    A step that does not lower the objective ends the search.
+    """
+    h = 1e-3
+    x = np.array(x, dtype=float)
+    value = objective(x)
+
+    def shifted(*moves: Tuple[int, float]) -> float:
+        z = x.copy()
+        for k, by in moves:
+            z[k] += by
+        return objective(z)
+
+    free = []
+    for k, (lo, hi) in enumerate(bounds):
+        inside = lo + 3 * h < x[k] < hi - 3 * h
+        if inside:
+            bend = shifted((k, 0.1)) + shifted((k, -0.1)) - 2.0 * value
+            if bend > 1e-6:
+                free.append(k)
+    for _ in range(8 if free else 0):
+        grad = np.array(
+            [
+                8.0 * (shifted((k, h)) - shifted((k, -h)))
+                - shifted((k, 2 * h))
+                + shifted((k, -2 * h))
+                for k in free
+            ]
+        ) / (12.0 * h)
+        hess = np.empty((len(free), len(free)))
+        for a, k in enumerate(free):
+            for b, m in enumerate(free[: a + 1]):
+                hess[a, b] = hess[b, a] = (
+                    shifted((k, h), (m, h))
+                    - shifted((k, h), (m, -h))
+                    - shifted((k, -h), (m, h))
+                    + shifted((k, -h), (m, -h))
+                ) / (4.0 * h * h)
+        try:
+            step = np.linalg.solve(hess, grad)
+        except np.linalg.LinAlgError:
+            break
+        trial = x.copy()
+        trial[free] -= step
+        inside = all(lo <= t <= hi for t, (lo, hi) in zip(trial, bounds))
+        new = objective(trial) if inside else np.inf
+        if not new <= value + 1e-13 * (1.0 + abs(value)):
+            break
+        x, value = trial, new
+        if np.max(np.abs(step)) < 1e-9:
+            break
+    return x
 
 
 def _fit_regression(
@@ -480,6 +549,19 @@ def _fit_regression(
             )
             if best is None or fit.fun < best.fun:
                 best = fit
+    # Again with central differences, which reach a scale that belongs at its
+    # bound, then Newton steps.
+    fit = optimize.minimize(
+        objective,
+        best.x,
+        method="L-BFGS-B",
+        jac="3-point",
+        bounds=bounds,
+        options={"maxiter": 500, "ftol": 1e-14},
+    )
+    if fit.fun <= best.fun:
+        best.x = fit.x
+    best.x = _newton_polish(objective, best.x, bounds)
 
     _, chol, half = posterior(best.x)
     scales = np.exp(best.x)

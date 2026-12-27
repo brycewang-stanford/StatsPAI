@@ -5,7 +5,8 @@ Implements the Forward DID estimator from Li (2024) and Greathouse (2024).
 Instead of using *all* control units (standard DID) or finding optimal
 *weights* (synthetic control), FDID uses **forward selection** to find the
 optimal *subset* of control units that best approximates the treated unit
-in the pre-treatment period.
+in the pre-treatment period, up to a constant level difference: that constant
+is the unit effect of difference-in-differences.
 
 Three selection strategies are provided:
 
@@ -16,15 +17,15 @@ Three selection strategies are provided:
 Inference is performed via **placebo permutation**: each control unit is
 assigned treatment status in turn and the FDID procedure is re-run; the
 resulting distribution of placebo effects produces p-values and standard
-errors.
+errors. Without it the normal inference of Li (2024) is reported.
 
 References
 ----------
 Li, K.T. (2024). "Frontiers: A Simple Forward Difference-in-Differences
 Method." Marketing Science, 43(2), 267–279. [@li2024forward]
 
-Greathouse, J. (2024). "Forward Difference-in-Differences: fdid command
-for Stata." (citation pending verification — Stata Journal)
+Greathouse, J., Coupet, J. and Sevigny, E. (2024). "Greed is Good: Estimating
+Forward Difference-in-Differences in Stata." [@greathouse2024fdid]
 """
 
 from __future__ import annotations
@@ -50,11 +51,11 @@ def _pre_rmse(
     Y0_pre: np.ndarray,
     selected_idx: np.ndarray,
 ) -> float:
-    """Compute pre-treatment RMSE of DID counterfactual.
+    """Pre-treatment RMSE of the difference-in-differences fit.
 
-    The counterfactual is the simple average of selected control units.
-    RMSE measures how well the average of selected donors tracks the
-    treated unit in pre-treatment periods.
+    The fit is the mean of the selected donors plus a constant, so the
+    residuals are the centred gaps. A donor that runs parallel to the treated
+    unit at another level fits perfectly.
 
     Parameters
     ----------
@@ -72,8 +73,8 @@ def _pre_rmse(
     """
     if len(selected_idx) == 0:
         return np.inf  # pragma: no cover
-    synth_pre = Y0_pre[selected_idx].mean(axis=0)
-    return float(np.sqrt(np.mean((Y1_pre - synth_pre) ** 2)))
+    gap = Y1_pre - Y0_pre[selected_idx].mean(axis=0)
+    return float(np.sqrt(np.mean((gap - gap.mean()) ** 2)))
 
 
 def _did_estimate(
@@ -128,9 +129,10 @@ def _forward_select(
 ) -> Tuple[List[int], List[Tuple[Any, float]]]:
     """Greedy forward selection of donor units.
 
-    At each step, add the donor that produces the largest reduction in
-    pre-treatment RMSE.  Stop when RMSE no longer improves or
-    *max_donors* is reached.
+    At each step, add the donor that gives the lowest pre-treatment RMSE
+    (the highest R-squared).  Go on until every donor, or *max_donors*, is
+    in, and return the step with the lowest RMSE (Li 2024): the fit can get
+    worse for one step and better after it.
 
     Parameters
     ----------
@@ -151,32 +153,26 @@ def _forward_select(
     if max_donors is None:
         max_donors = J
 
-    remaining = set(range(J))
+    # Centred over time: the constant of the fit drops out of the search.
+    y = Y1_pre - Y1_pre.mean()
+    X = Y0_pre - Y0_pre.mean(axis=1, keepdims=True)
+    remaining = list(range(J))
     selected: List[int] = []
     path: List[Tuple[Any, float]] = []
-    best_rmse = np.inf
+    total = np.zeros_like(y)
 
-    for _ in range(min(max_donors, J)):
-        best_j: Optional[int] = None
-        best_candidate_rmse = np.inf
-
-        for j in remaining:
-            candidate = np.array(selected + [j], dtype=int)
-            rmse = _pre_rmse(Y1_pre, Y0_pre, candidate)
-            if rmse < best_candidate_rmse:
-                best_candidate_rmse = rmse
-                best_j = j
-
-        # Stop if no improvement
-        if best_j is None or best_candidate_rmse >= best_rmse:
-            break
-
+    for k in range(1, min(max_donors, J) + 1):
+        mse = np.mean((y - (total + X[remaining]) / k) ** 2, axis=1)
+        best_j = remaining.pop(int(np.argmin(mse)))
         selected.append(best_j)
-        remaining.discard(best_j)
-        best_rmse = best_candidate_rmse
-        path.append((donor_names[best_j], float(best_rmse)))
+        total = total + X[best_j]
+        path.append((donor_names[best_j], float(np.sqrt(mse.min()))))
 
-    return selected, path
+    # The shortest of the steps that tie up to rounding.
+    rmses = np.array([rmse for _, rmse in path])
+    floor = rmses.min() * (1 + 1e-10) + 1e-12 * float(np.abs(Y1_pre).max())
+    n_best = int(np.argmax(rmses <= floor)) + 1
+    return selected[:n_best], path[:n_best]
 
 
 def _forward_select_cv(
@@ -438,14 +434,18 @@ def fdid(
     method : {'forward', 'forward_cv', 'best_subset'}, default 'forward'
         Donor selection strategy:
 
-        * ``'forward'`` — greedy forward selection minimising pre-RMSE.
+        * ``'forward'`` — add donors one at a time, each time the one with
+          the best pre-treatment fit (highest R-squared, with a constant),
+          until all are in; keep the step with the best fit.
         * ``'forward_cv'`` — forward selection with expanding-window CV.
         * ``'best_subset'`` — exhaustive search (J <= 15 only).
     max_donors : int, optional
-        Maximum number of donors to select.  By default, the algorithm
-        selects as many as improve pre-period fit.
+        Maximum number of donors to select.  Default: no limit.
     placebo : bool, default True
-        Whether to run placebo permutation for inference.
+        Placebo permutation for the standard error and the p-value. With
+        ``False``, the standard error of Li (2024),
+        ``s * sqrt(1/T0 + 1/T1)`` with ``s`` the pre-treatment RMSE, and
+        normal inference, as in Stata ``fdid``.
     alpha : float, default 0.05
         Significance level for confidence interval.
 
@@ -492,9 +492,7 @@ def fdid(
 
     References
     ----------
-    Li, K.T. (2024). "Forward Difference-in-Differences."
-    Greathouse, J. (2024). "Forward Difference-in-Differences: fdid
-    command for Stata."
+    [@li2024forward], [@greathouse2024fdid]
     """
     # ------------------------------------------------------------------
     # Validate inputs
@@ -616,17 +614,12 @@ def fdid(
             z = stats.norm.ppf(1 - alpha / 2)
             ci = (att - z * se, att + z * se)
     elif not placebo:
-        # Without placebo: use Neyman-style SE from donor variation
-        if len(selected_idx) > 1:
-            donor_atts = []
-            for j in selected_idx:
-                j_pre = Y0_pre[j].mean()
-                j_post = Y0_post[j].mean()
-                donor_atts.append((Y1_post.mean() - Y1_pre.mean()) - (j_post - j_pre))
-            se = float(np.std(donor_atts, ddof=1) / np.sqrt(len(donor_atts)))
-            z = stats.norm.ppf(1 - alpha / 2)
-            ci = (att - z * se, att + z * se)
-            pvalue = float(2 * stats.norm.sf(abs(att / se))) if se > 0 else np.nan
+        # Li (2024): pre-treatment error in the constant, plus the error of
+        # the mean over the treated periods.
+        se = pre_rmspe * float(np.sqrt(1 / len(pre_times) + 1 / len(post_times)))
+        z = stats.norm.ppf(1 - alpha / 2)
+        ci = (att - z * se, att + z * se)
+        pvalue = float(2 * stats.norm.sf(abs(att / se))) if se > 0 else np.nan
 
     # ------------------------------------------------------------------
     # Selected donor info

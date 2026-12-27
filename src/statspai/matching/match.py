@@ -1390,12 +1390,14 @@ class MatchEstimator:
             if None not in (resolved_dist, distance) and (
                 str(distance).lower() != resolved_dist
             ):
-                # The distance used to win without a word.
-                raise MethodIncompatibility(
+                # The distance wins, as it always did, but not in silence.
+                warnings.warn(
                     f"match: method={method!r} means matching on the "
                     f"{resolved_dist} distance, but distance={distance!r} was "
-                    "given too.",
-                    recovery_hint="Use method='nearest' with the distance you want.",
+                    "given too and is used. Write method='nearest' with the "
+                    "distance you want.",
+                    UserWarning,
+                    stacklevel=3,
                 )
             self.distance = resolved_dist if distance is None else str(distance).lower()
             self.method = resolved_method

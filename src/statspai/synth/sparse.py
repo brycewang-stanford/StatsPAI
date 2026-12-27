@@ -41,11 +41,11 @@ from ._cite import bib_citation
 from ._core import (
     perfect_fit_floor,
     placebo_rank_pvalue,
-    pow2_scale,
     rmspe_ratio,
     scale_covariates,
     solve_simplex_weights,
 )
+from ._lasso_exact import lasso_path
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -440,117 +440,6 @@ def sparse_synth(
 # ---------------------------------------------------------------------------
 
 
-def _soft_threshold(x: np.ndarray, lam: float) -> np.ndarray:
-    """Soft-thresholding (proximal) operator for LASSO."""
-    return np.asarray(np.sign(x) * np.maximum(np.abs(x) - lam, 0.0))
-
-
-def _coordinate_descent(
-    X: np.ndarray,
-    y: np.ndarray,
-    lambda_pen: float,
-    max_iter: int = 1000,
-    tol: float = 1e-8,
-) -> np.ndarray:
-    """
-    Coordinate descent solver for LASSO regression.
-
-    Solves  min_w  0.5 * ||y - X @ w||^2  +  lambda_pen * ||w||_1
-
-    Parameters
-    ----------
-    X : (T, J) donor matrix (columns = donors).
-    y : (T,) treated unit outcome vector.
-    lambda_pen : L1 penalty.
-    max_iter : maximum iterations.
-    tol : convergence tolerance.
-
-    Returns
-    -------
-    w : (J,) weight vector.
-    """
-    X = np.asarray(X)
-    y = np.asarray(y)
-    if X.dtype == np.float64 and y.dtype == np.float64 and X.size:
-        # outcome of order one: a power of two leaves every digit of the
-        # sweep alone and makes its zero-column check independent of units
-        unit = pow2_scale(X)
-        X, y, lambda_pen = X / unit, y / unit, lambda_pen / unit**2
-    # Precompute column norms
-    col_norm_sq = np.sum(X**2, axis=0)  # (J,)
-    compiled = (
-        X.ndim == 2
-        and X.dtype == np.float64
-        and y.dtype == np.float64
-        and y.ndim == 1
-        and y.shape[0] == X.shape[0]
-        and X.shape[0] < 2**31
-        and X.shape[1] > 0  # no donors: the loop below raises, as before
-        # the layouts for which NumPy's own X[:, j] @ r is a BLAS ddot
-        and all(s > 0 and s % 8 == 0 for s in X.strides)
-    )
-    if compiled:
-        try:
-            from ._sparse_kernels import cd_loop, ddot  # numba, on first use
-        except ImportError:  # numba missing or broken: the interpreted loop
-            compiled = False
-    if not compiled:
-        return _coordinate_descent_loop(X, y, col_norm_sq, lambda_pen, max_iter, tol)
-    return np.asarray(
-        cd_loop(
-            ddot,
-            X,
-            np.ascontiguousarray(y),
-            col_norm_sq,
-            float(lambda_pen),
-            int(max_iter),
-            float(tol),
-        )
-    )
-
-
-def _coordinate_descent_loop(
-    X: np.ndarray,
-    y: np.ndarray,
-    col_norm_sq: np.ndarray,
-    lambda_pen: float,
-    max_iter: int,
-    tol: float,
-) -> np.ndarray:
-    """The sweep of ``_coordinate_descent``, interpreted.
-
-    ``_sparse_kernels.cd_loop`` is this loop compiled, operation for
-    operation; this one runs when numba cannot be imported and is the
-    reference the kernel is tested against.
-    """
-    T, J = X.shape
-    w = np.zeros(J, dtype=np.float64)
-    r = y.copy()  # residual
-
-    for _ in range(max_iter):
-        w_old = w.copy()
-        for j in range(J):
-            if col_norm_sq[j] < 1e-12:
-                continue  # pragma: no cover
-            # Partial residual: add back j-th contribution
-            r += X[:, j] * w[j]
-            # Univariate soft-thresholding
-            rho_j = X[:, j] @ r
-            w[j] = float(
-                _soft_threshold(
-                    np.array([rho_j / col_norm_sq[j]]),
-                    lambda_pen / col_norm_sq[j],
-                )[0]
-            )
-            # Update residual
-            r -= X[:, j] * w[j]
-
-        if np.max(np.abs(w - w_old)) < tol:
-            break
-
-    return w
-
-
 def _lasso_weights(
     Y1_pre: np.ndarray,
     Y0_pre: np.ndarray,
@@ -572,10 +461,7 @@ def _lasso_weights(
     -------
     w : (J,) sparse weight vector.
     """
-    # X has shape (P, J), y has shape (P,)
-    X = Y0_pre.T
-    y = Y1_pre
-    return _coordinate_descent(X, y, lambda_w)
+    return np.asarray(lasso_path(Y0_pre.T, Y1_pre, np.array([float(lambda_w)]))[0])
 
 
 def _constrained_lasso_weights(
@@ -656,7 +542,7 @@ def _joint_optimization(
         # = min_w 0.5 ||V_diag*y - V_diag*X*w||^2 + lambda_w*||w||_1
         V_diag_y = V * Y1_pre
         V_diag_X = V[:, np.newaxis] * Y0_pre.T  # (P, J)
-        w = _coordinate_descent(V_diag_X, V_diag_y, lambda_w)
+        w = _lasso_weights(V_diag_y, V_diag_X.T, lambda_w)
 
         # --- Step 2: Fix w, solve for V ---
         # residuals per feature dimension
@@ -738,11 +624,13 @@ def _cv_lambda(
         y_j = Y0_pre[j]
         idx = [k for k in range(J) if k != j]
         Y_d = Y0_pre[idx]
+        if mode in ("lasso", "joint"):
+            lasso_w = lasso_path(Y_d.T, y_j, lambdas)
 
         for li, lam in enumerate(lambdas):
             try:
                 if mode in ("lasso", "joint"):
-                    w = _lasso_weights(y_j, Y_d, lam)
+                    w = lasso_w[li]
                 else:
                     w = _constrained_lasso_weights(y_j, Y_d, lam)
 

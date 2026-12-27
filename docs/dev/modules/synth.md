@@ -42,8 +42,11 @@
 
 ## 选项逐个对照（2026-12-27）
 
-- 裁决在 `scripts/parity_options/synth_match.json`，测试是 `tests/reference_parity/test_opt27_synth_R_parity.py`、`test_opt27_fect_cv_R_parity.py` 和 `tests/test_geolift_methods.py`。
+- 裁决在 `scripts/parity_options/synth_match.json`，测试是 `tests/reference_parity/test_opt27_synth_R_parity.py`、`test_opt27_synth_engines_R_parity.py`、`test_opt27_fect_cv_R_parity.py` 和 `tests/test_geolift_methods.py`。
 - **`sp.geolift`**：`covariates=` / `outcomes=` / `special_predictors=` 的列与结果按同一个 `agg` 汇总（以前没带进汇总后的面板，必然报错）。`method="staggered"` 自己造处理列，传 `treatment=` 会拒绝。处理市场在某期缺结果就拒绝：少一个市场，总和下降会被读成效应。市场编号是数字时，汇总单位沿用第一个处理市场的编号，因为几种方法要给单位排序，文字和数字不能混排。
 - **`sp.sequential_sdid`**：缺失或无穷大的队列值也是从未处理（同其他交错估计器）。以前这些单位悄悄离开供体池。
 - **`sp.mc_synth(covariates=)`** 是两步估计：未处理格子上的 `lm`，再补全调整后的结果；协变量先以这些格子的均值中心化（只影响 `fixed_effects="none"`）。与 `fect` 的联合估计不是同一个量。
 - `CausalResult` 的 `se` / `ci` 可以是 `None`（`sp.fect` 不给 `vce=`）。显示类方法一律走 `_inference_or_nan()`，不要直接格式化 `self.se`。
+- **`fdid`（Li 2024）**：选供体时每一步的拟合都带常数项（供体均值加一个固定差），一直加到全部供体进来，再取拟合最好的那一步。以前搜索里没有常数项，又在第一次不改善时就停，加州 99 号提案只留下蒙大拿一个州，结果 -26.65；Stata `fdid` 预印本印的是 -13.64671。`placebo=False` 的标准误是 Li 的公式 `s * sqrt(1/T0 + 1/T1)`，不要改回按供体离散程度算的那个数。Stata 的 T0 RMSE 用 `T0 - 1` 做分母，我们用 `T0`。
+- **`sparse`**：lasso 用主动集精确求解（`_lasso_exact.py`）。水平值的供体几乎共线，坐标下降一千轮还差得远（-17.7 对 -14.8），不要换回去。`lambda_w=None` 的“交叉验证”用的是样本内误差，`mode="joint"` 的 V 给残差大的时期更大的权重，两处都没有参考实现，留给所有者决定。
+- **`bsts` / `causal_impact`**：滤波的方差递推不做减法（带着行列式一起走），否则 1e6 的起始方差只留下七位有效数字，似然的顶点找不准。

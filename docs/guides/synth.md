@@ -49,7 +49,7 @@ of the 20 variants with the same API and return type.
 | `multi_outcome` | Sun (2023) | Multiple correlated outcomes; borrows strength across. |
 | `scpi` | Cattaneo, Feng & Titiunik (2021) | Need honest prediction intervals, not placebo p-values. |
 | `bayesian` | Vives & Martinez (2024) | Want full posterior; Dirichlet prior + MCMC credible intervals. |
-| `bsts` / `causal_impact` | Brodersen et al. (2015) | Structural TS with level/trend; the Google CausalImpact model. |
+| `bsts` / `causal_impact` | Brodersen et al. (2015) | Structural TS with level/trend and a normal prior on the donor coefficients. The sampler of R `CausalImpact` is `sp.causal_impact`. |
 | `penscm` | Abadie & L'Hour (2021) | Many similar donors; pairwise discrepancy penalty ensures interpretability. |
 | `fdid` | Li (2024) | Want a *subset* of donors, not weights — simple to communicate. |
 | `cluster` | Rho (2024) | Large donor pool; cluster first, then SCM within best cluster. |

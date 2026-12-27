@@ -1,8 +1,8 @@
 """The compiled inner solvers of the synthetic-control family.
 
-``sp.sdid`` (Frank-Wolfe), ``sp.synth(method='sparse')`` (coordinate
-descent) and the matrix-completion solver run loops that were moved out of
-the interpreter. Each test below states what must still hold: the kernel
+``sp.sdid`` (Frank-Wolfe) and the matrix-completion solver run loops that were
+moved out of the interpreter; ``sp.synth(method='sparse')`` solves its lasso
+by an active set. Each test below states what must still hold: the kernel
 returns what a plain-Python transcription of the same iteration returns,
 the weights satisfy their constraints, and the interpreted fallback used
 without numba is the same function.
@@ -26,11 +26,11 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.synth._lasso_exact import lasso_path
 
 pytest.importorskip("numba")
 
 sdid_mod = importlib.import_module("statspai.synth.sdid")
-sparse_mod = importlib.import_module("statspai.synth.sparse")
 mc_core = importlib.import_module("statspai.matrix_completion._core")
 
 ATOL = 1e-12  # see module docstring
@@ -71,26 +71,6 @@ def _fw_reference(Y, zeta, intercept, weights, min_decrease, max_iter):
         if prev is not None and prev - val <= min_decrease**2:
             break
         prev = val
-    return w
-
-
-def _cd_reference(X, y, lam, max_iter=1000, tol=1e-8):
-    """Cyclic coordinate descent on ``0.5 ||y - X w||^2 + lam ||w||_1``."""
-    J = X.shape[1]
-    w = np.zeros(J)
-    r = y.copy()
-    norms = np.sum(X**2, axis=0)
-    for _ in range(max_iter):
-        w_old = w.copy()
-        for j in range(J):
-            if norms[j] < 1e-12:
-                continue
-            r += X[:, j] * w[j]
-            x = float(X[:, j] @ r) / norms[j]
-            w[j] = np.sign(x) * max(abs(x) - lam / norms[j], 0.0)
-            r -= X[:, j] * w[j]
-        if np.max(np.abs(w - w_old)) < tol:
-            break
     return w
 
 
@@ -192,73 +172,55 @@ def test_sdid_estimate_is_the_weighted_double_difference():
 
 
 # ----------------------------------------------------------------------
-# coordinate descent
+# lasso weights
 # ----------------------------------------------------------------------
 
 
-def _layouts(X):
-    """The same matrix in the memory layouts the callers produce."""
-    wide = np.zeros((2 * X.shape[0], 2 * X.shape[1]))
-    wide[::2, ::2] = X
-    return {
-        "C": np.ascontiguousarray(X),
-        "F": np.asfortranarray(X),
-        "transpose-view": np.ascontiguousarray(X.T).T,
-        "strided": wide[::2, ::2],
-    }
+def _assert_lasso_optimum(X, y, w, lam):
+    """Subgradient conditions of ``0.5 ||y - X w||^2 + lam ||w||_1``."""
+    grad = X.T @ (y - X @ w)
+    on = w != 0
+    np.testing.assert_allclose(grad[on], lam * np.sign(w[on]), rtol=1e-6)
+    assert np.all(np.abs(grad[~on]) <= lam * (1 + 1e-6))
 
 
 @pytest.mark.parametrize("seed", range(8))
 @pytest.mark.parametrize("shape", [(14, 6), (30, 19), (5, 12), (1, 3)])
-def test_cd_kernel_matches_the_plain_python_iteration(seed, shape):
+def test_lasso_weights_are_optimal(seed, shape):
     T, J = shape
     rng = np.random.default_rng(seed)
-    base = rng.normal(size=(T, 2)) @ rng.normal(size=(2, J))
-    base += 0.3 * rng.normal(size=(T, J))
-    y = base @ rng.dirichlet(np.ones(J)) + 0.1 * rng.normal(size=T)
-    for lam in (1e-3, 0.3, 50.0):
-        for name, X in _layouts(base).items():
-            got = sparse_mod._coordinate_descent(X, y, lam)
-            want = _cd_reference(X, y, lam)
-            np.testing.assert_allclose(got, want, rtol=0, atol=ATOL, err_msg=name)
+    X = rng.normal(size=(T, 2)) @ rng.normal(size=(2, J))
+    X += 0.3 * rng.normal(size=(T, J))
+    y = X @ rng.dirichlet(np.ones(J)) + 0.1 * rng.normal(size=T)
+    lams = np.array([1e-3, 0.3, 50.0])
+    for w, lam in zip(lasso_path(X, y, lams), lams):
+        _assert_lasso_optimum(X, y, w, lam)
 
 
-def test_cd_solution_satisfies_the_lasso_optimality_conditions():
-    rng = np.random.default_rng(4)
-    X = rng.normal(size=(40, 9))
-    y = X[:, :3] @ np.array([1.0, -2.0, 0.5]) + 0.1 * rng.normal(size=40)
-    lam = 2.0
-    w = sparse_mod._coordinate_descent(X, y, lam, max_iter=5000, tol=1e-12)
-    grad = X.T @ (y - X @ w)
-    active = w != 0
-    # subgradient conditions of 0.5 ||y - X w||^2 + lam ||w||_1
-    np.testing.assert_allclose(grad[active], lam * np.sign(w[active]), atol=1e-8)
-    assert np.all(np.abs(grad[~active]) <= lam + 1e-8)
-    assert active.sum() < 9  # the penalty does select
+@pytest.mark.parametrize("seed", range(5))
+def test_lasso_weights_of_nearly_collinear_and_duplicated_donors(seed):
+    """Series in levels, more donors than periods, two donors identical."""
+    rng = np.random.default_rng(seed)
+    X = 100 + np.cumsum(rng.normal(size=(12, 1)), 0) + rng.normal(0, 0.05, (12, 20))
+    X[:, 7] = X[:, 3]
+    y = X[:, :4].mean(1) + rng.normal(0, 0.1, 12)
+    lams = np.array([1e-2, 1.0, 1e3])
+    for w, lam in zip(lasso_path(X, y, lams), lams):
+        _assert_lasso_optimum(X, y, w, lam)
 
 
-def test_cd_a_large_penalty_gives_the_zero_vector():
+def test_lasso_a_large_penalty_gives_the_zero_vector():
     rng = np.random.default_rng(2)
     X = rng.normal(size=(15, 5))
     y = rng.normal(size=15)
     lam = float(np.max(np.abs(X.T @ y))) * 1.01
-    np.testing.assert_array_equal(sparse_mod._coordinate_descent(X, y, lam), 0.0)
+    np.testing.assert_array_equal(lasso_path(X, y, np.array([lam]))[0], 0.0)
 
 
-def test_cd_interpreted_fallback_is_the_same_function(monkeypatch):
-    rng = np.random.default_rng(9)
-    X = rng.normal(size=(20, 8))
-    y = rng.normal(size=20)
-    compiled = sparse_mod._coordinate_descent(X, y, 0.4)
-    monkeypatch.setitem(sys.modules, "statspai.synth._sparse_kernels", None)
-    interpreted = sparse_mod._coordinate_descent(X, y, 0.4)
-    np.testing.assert_allclose(compiled, interpreted, rtol=0, atol=ATOL)
-
-
-def test_cd_without_donors_still_raises():
+def test_lasso_without_donors_raises():
     # leave-one-out CV with a single donor relies on this failing loudly
     with pytest.raises(ValueError):
-        sparse_mod._coordinate_descent(np.empty((5, 0)), np.ones(5), 0.1)
+        lasso_path(np.empty((5, 0)), np.ones(5), np.array([0.1]))
 
 
 # ----------------------------------------------------------------------
@@ -335,8 +297,8 @@ def test_mc_centring_removes_exactly_the_fixed_effects():
 def test_kernels_are_not_imported_with_the_package():
     code = (
         "import sys, statspai\n"
-        "bad = [m for m in ('numba', 'statspai.synth._sdid_kernels',"
-        " 'statspai.synth._sparse_kernels') if m in sys.modules]\n"
+        "bad = [m for m in ('numba', 'statspai.synth._sdid_kernels')"
+        " if m in sys.modules]\n"
         "assert not bad, bad\n"
     )
     res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
@@ -360,7 +322,6 @@ def test_sparse_synth_cross_validation_wall_clock():
     from statspai.synth import sparse_synth
 
     d = _panel(20)
-    sparse_mod._coordinate_descent(np.eye(3), np.ones(3), 0.1)  # warm-up
     start = time.perf_counter()
     res = sparse_synth(d, "y", "unit", "time", 0, 30)
     elapsed = time.perf_counter() - start

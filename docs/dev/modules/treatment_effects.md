@@ -185,6 +185,6 @@
 ## 匹配、加权、g 公式的选项逐个对照（2026-12-27）
 
 - 裁决在 `scripts/parity_options/synth_match.json`，测试是 `tests/reference_parity/test_opt27_matching_R_parity.py` 和 `test_opt27_epi_parity.py`。
-- **不再悄悄忽略的写法**：`sp.psm(method="mahalanobis")` 按马氏距离匹配；`sp.match(method="mahalanobis", distance="propensity")` 两个说法矛盾，拒绝；`sp.propensity_score(trimming=)` 只认 `"crump"`；`sp.msm(trim_per_period=True)` 必须同时给 `trim=`（默认 0，等于没有截断）；`sp.overlap_weights(trim=)` 要在 `[0, 0.5)`。
+- **不再悄悄忽略的写法**：`sp.psm(method="mahalanobis")` 按马氏距离匹配；`sp.match(method="mahalanobis", distance="propensity")` 两个说法矛盾，按 `distance=` 算并给出警告（`sp.psmatch2` 有测试钉住「显式的 distance 优先」）；`sp.propensity_score(trimming=)` 只认 `"crump"`；`sp.msm(trim_per_period=True)` 必须同时给 `trim=`（默认 0，等于没有截断）；`sp.overlap_weights(trim=)` 要在 `[0, 0.5)`。
 - **`sp.residual_balance`**：交叉验证只用来挑惩罚，选定后按 `tol=1e-9` 重拟合。scikit-learn 默认容差让估计离最优解约 1e-6。`ElasticNet` 要传 `random_state=0`，否则会用全局随机数发生器。用 `glmnet` 复现弹性网时注意它先把结果除以标准差再用同一个 lambda，二次项因此差一个 `sd(y)`（换算见 `_generate_opt27_matching.R` 的 `enet`）。
 - **用 R `sandwich::vcovHC` 对照加权方差时先删掉权重为 0 的行**：3.1.1 版带着它们会除以另一个 n，标准误偏小（20 行里 5 行权重为 0，标准误是正确值的 0.75 倍），点估计不变。

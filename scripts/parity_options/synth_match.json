@@ -2,122 +2,122 @@
  "geolift": {
   "method=classic_adh": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='classic_adh'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='classic_adh'), compared with R Synth (tests/reference_parity/test_synth_global_v_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=penalized": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='penalized'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='penalized'), compared with quadprog (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=demeaned": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='demeaned'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='demeaned'), compared with augsynth and quadprog (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=detrended": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='detrended'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='detrended'), compared with lm and quadprog (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=elastic_net": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='elastic_net'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='elastic_net'), compared with glmnet (tests/reference_parity/test_did_synth_synthvar_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=factor": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='factor'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='factor'), compared with gsynth (tests/r_parity/19_gsynth.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=staggered": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='staggered'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='staggered'), compared with augsynth::multisynth (tests/reference_parity/test_did_synth_synthvar_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=mc": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='mc'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='mc'), compared with MCPanel (tests/reference_parity/test_opt27_synth_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=discos": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='discos'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='discos'), compared with DiSCos (tests/reference_parity/test_did_synth_synthvar_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=distributional": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='distributional'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='distributional'), compared with DiSCos (tests/reference_parity/test_did_synth_synthvar_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=multi_outcome": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='multi_outcome'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='multi_outcome'), compared with augsynth_multiout (tests/reference_parity/test_synth_rest_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=multi": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='multi'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='multi'), compared with augsynth_multiout (tests/reference_parity/test_synth_rest_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=scpi": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='scpi'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='scpi'), compared with scpi (tests/reference_parity/test_scpi_cleanroom_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=prediction_interval": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='prediction_interval'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='prediction_interval'), compared with scpi (tests/reference_parity/test_scpi_cleanroom_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=bayesian": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='bayesian'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='bayesian'), a sampler, checked against numerical integration of its posterior (tests/reference_parity/test_opt27_synth_engines_R_parity.py); no program has the same model. Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=bsts": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='bsts'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='bsts'), compared with KFAS and optim, the simulated intervals within simulation error (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=causal_impact": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='causal_impact'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='causal_impact'), compared with KFAS and optim, the simulated intervals within simulation error (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=penscm": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='penscm'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='penscm'), compared with quadprog at given penalties (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=abadie_lhour": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='abadie_lhour'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='abadie_lhour'), compared with quadprog at given penalties (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=fdid": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='fdid'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='fdid'), compared with lm and with the printed output of Stata fdid (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=rcm": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='rcm'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='rcm'), compared with Stata rcm (tests/reference_parity/test_textbook_methods_stata_parity.py, test_synth2_stata_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=hcw": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='hcw'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='hcw'), compared with Stata rcm (tests/reference_parity/test_textbook_methods_stata_parity.py, test_synth2_stata_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=regression_control": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='regression_control'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='regression_control'), compared with Stata rcm (tests/reference_parity/test_textbook_methods_stata_parity.py, test_synth2_stata_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=sparse": {
    "status": "equals",
-   "reason": "One treated market: sp.synth(method='sparse'). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
+   "reason": "One treated market: sp.synth(method='sparse'), compared with glmnet at given penalties (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Several: the same fit on their mean or sum (test_geolift_aggregates_the_treated_geos).",
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=augmented": {
@@ -303,7 +303,7 @@
   },
   "method=causal_impact": {
    "status": "equals",
-   "reason": "The same function as method='bsts'. That model is a maximised local-level likelihood with a normal prior on the coefficients, not the sampler of R CausalImpact, which is sp.causal_impact.",
+   "reason": "The same function as method='bsts', compared with KFAS and optim, the simulated intervals within simulation error (tests/reference_parity/test_opt27_synth_engines_R_parity.py). Its coefficients have a normal prior and maximised scales; the spike-and-slab sampler of R CausalImpact is sp.causal_impact.",
    "evidence": "tests/test_geolift_methods.py::test_synth_causal_impact_is_the_bsts_fit"
   },
   "y": {

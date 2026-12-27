@@ -289,12 +289,14 @@ def test_psm_mahalanobis_is_mahalanobis_matching(o):
     assert score.estimate != got.estimate
 
 
-def test_a_method_and_a_distance_that_disagree_are_refused(o):
+def test_a_method_and_a_distance_that_disagree_warn(o):
+    """The distance wins (sp.psmatch2 documents it), and the call says so."""
     for method, distance in (("mahalanobis", "propensity"), ("psm", "mahalanobis")):
-        with pytest.raises(MethodIncompatibility, match="distance"):
-            sp.match(
-                o, y="y", treat="t", covariates=X3, method=method, distance=distance
-            )
+        spec = dict(y="y", treat="t", covariates=X3, distance=distance)
+        with pytest.warns(UserWarning, match="was given too and is used"):
+            got = sp.match(o, method=method, **spec)
+        want = sp.match(o, method="nearest", **spec)
+        assert got.estimate == want.estimate and got.se == want.se
 
 
 @pytest.mark.parametrize(

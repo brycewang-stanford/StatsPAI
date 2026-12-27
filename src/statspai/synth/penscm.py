@@ -551,7 +551,7 @@ def _penalized_weights_max_dev(
         method="SLSQP",
         bounds=bounds,
         constraints=constraints,
-        options={"ftol": 1e-12, "maxiter": 1000},
+        options={"ftol": 1e-16, "maxiter": 1000},
     )
 
     w = result.x[:J]
