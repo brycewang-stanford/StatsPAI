@@ -91,6 +91,8 @@ def aggte(
         Truncate the reported event-time window.
     na_rm : bool, default True
         Drop ATT(g, t) with missing / infinite SE before aggregating.
+        ``False`` refuses a fit in which a cell has no estimate, as R's
+        ``did::aggte(na.rm = FALSE)`` does.
     bstrap : bool, optional
         If ``True``, compute SE / CI by multiplier bootstrap (Rademacher
         weights, matching the R ``did`` implementation) on the influence
@@ -317,6 +319,13 @@ def aggte(
             detail = detail.loc[finite].reset_index(drop=True)
             if inf_matrix is not None:
                 inf_matrix = inf_matrix[:, finite]
+    elif not np.isfinite(detail["att"].to_numpy(dtype=float)).all():
+        n_missing = int((~np.isfinite(detail["att"].to_numpy(dtype=float))).sum())
+        raise MethodIncompatibility(
+            f"{n_missing} ATT(g, t) cell(s) have no estimate and na_rm=False.",
+            recovery_hint="Use na_rm=True to aggregate over the cells that do.",
+            diagnostics={"n_missing_cells": n_missing},
+        )
 
     # Optional balancing for event study (Callaway-Sant'Anna 2021, eq. 3.8).
     if type == "dynamic" and balance_e is not None:

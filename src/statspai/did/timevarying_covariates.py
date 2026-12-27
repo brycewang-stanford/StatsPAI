@@ -91,11 +91,15 @@ from ..core._covariates import expands_categorical_covariates as _expands_catego
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from . import _core as _dc
+from ._core import calendar_time_aware as _calendar_time_aware
 
 
 @records_call("did_timevarying_covariates")
 @accepts_aliases(id="unit")
 @_expands_categorical("covariates")
+@_calendar_time_aware(
+    time="time", cohort="cohort", numeric_gaps=True, never="never_value"
+)
 def did_timevarying_covariates(
     data: pd.DataFrame,
     y: str,

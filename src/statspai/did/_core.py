@@ -1404,7 +1404,11 @@ def covariates_from_formula(
 
 
 def calendar_time_aware(
-    *, time: str, cohort: Optional[str] = None, numeric_gaps: bool = False
+    *,
+    time: str,
+    cohort: Optional[str] = None,
+    numeric_gaps: bool = False,
+    never: Optional[str] = None,
 ) -> Callable[[_F], _F]:
     """Let an estimator take date-typed time and cohort columns.
 
@@ -1417,7 +1421,9 @@ def calendar_time_aware(
     ``numeric_gaps=True`` is for estimators that hard-code relative time
     ``-1`` as the reference: a numeric time column whose observed values are
     not consecutive is numbered the same way
-    (:func:`index_gapped_integer_time`).
+    (:func:`index_gapped_integer_time`). ``never`` names the parameter that
+    holds the estimator's own code for never-treated units; that code is not
+    a period and is left as it is.
     """
 
     def decorate(fn: _F) -> _F:
@@ -1447,6 +1453,11 @@ def calendar_time_aware(
                 )
                 if info is None:
                     return fn(*args, **kwargs)
+                if never is not None and g_name in data.columns:
+                    code = a.get(never, sig.parameters[never].default)
+                    coded = (data[g_name] == code).to_numpy()
+                    if coded.any():
+                        a["data"][g_name] = a["data"][g_name].where(~coded, code)
             else:
                 return fn(*args, **kwargs)
             result = fn(*bound.args, **bound.kwargs)

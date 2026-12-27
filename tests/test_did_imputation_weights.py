@@ -136,13 +136,3 @@ def test_weights_validation(castle):
             first_treat="gvar",
             weights="nope",
         )
-    with pytest.raises(sp.MethodIncompatibility, match="project="):
-        sp.did_imputation(
-            castle,
-            y="l_homicide",
-            group="sid",
-            time="year",
-            first_treat="gvar",
-            weights="popwt",
-            project=["population"],
-        )

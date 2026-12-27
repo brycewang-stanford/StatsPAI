@@ -84,6 +84,7 @@ from ._lp_did_checks import (
 from ._lp_did_core import (  # noqa: F401
     _baseline,
     _build_lp_did_sample,
+    _close_gaps,
     _equally_weighted_att,
     _is_spanned,
     _lag_columns,
@@ -304,8 +305,8 @@ def lp_did(
         stabilization window), ``y_lags`` or ``dy_lags`` is not a positive
         integer, ``weights`` holds a negative value, a pooled window is not
         ordered or on the wrong side of t, ``n_boot`` is below 99 or meets ``reweight=True`` with
-        covariates, ``crit_dist`` is unknown or given with ``n_boot``, or a
-        non-absorbing mode meets duplicate unit-period rows.
+        covariates, ``crit_dist`` is unknown or given with ``n_boot``, or
+        the data have duplicate unit-period rows.
 
     Examples
     --------
@@ -352,14 +353,19 @@ def lp_did(
     ``one_off=True`` to any of them. Without it a unit has to stay treated
     through t+h to count, and no shock does.
 
-    In these modes periods are matched on the calendar: the panel is
-    completed to the full unit x period grid, a missing row is a missing
-    outcome, and the time column's sorted distinct values are taken to be
-    consecutive periods. The estimates reproduce Stata ``lpdid``'s
+    In every mode periods are matched on the calendar: a missing row is a
+    missing outcome, and the time column's sorted distinct values are taken
+    to be consecutive periods. The estimates reproduce Stata ``lpdid``'s
     ``nonabsorbing()`` option. ``sp.did_multiplegt_dyn`` (no restriction on
     carry-over, ``by_path=`` to separate the paths), ``sp.fect`` and
     ``sp.panel_match`` answer neighbouring questions; see the guide
     "Treatment that switches off and on again".
+
+    .. versionchanged:: 1.67
+        The default (absorbing) mode counted the rows of a unit instead of
+        periods, so in a panel with skipped periods a two-year change stood
+        in for a one-year change. Panels without skipped periods are not
+        affected. Duplicate unit-period rows are refused in every mode.
     """
     nonabs_mode = nonabsorbing is not None or bool(first_treatment)
     if clean_controls is None:
@@ -461,24 +467,23 @@ def lp_did(
         raise ValueError(f"Treatment column {treatment!r} must be binary 0/1")
     if weights is not None:
         _check_weights(df[weights])
-    if nonabs_mode:
-        # A row without a unit or a period has no place on the calendar grid.
-        df = df[df[unit].notna() & df[time].notna()]
+    # A row without a unit or a period has no place on the calendar grid.
+    df = df[df[unit].notna() & df[time].notna()]
     df = df.sort_values([unit, time]).reset_index(drop=True)
+    if bool(df.duplicated([unit, time]).any()):
+        raise MethodIncompatibility(
+            "sp.lp_did needs one row per unit and period; "
+            f"({unit!r}, {time!r}) has duplicates.",
+            recovery_hint="Aggregate to one row per unit and period first.",
+            diagnostics={"n_duplicates": int(df.duplicated([unit, time]).sum())},
+        )
 
     regressors = list(controls or []) + _lag_columns(
-        df, y, unit, time, int(y_lags or 0), int(dy_lags or 0), nonabs_mode
+        df, y, unit, time, int(y_lags or 0), int(dy_lags or 0)
     )
     cluster_var = cluster if cluster is not None else unit
     design: Optional[NonabsorbingDesign] = None
     if nonabs_mode:
-        if bool(df.duplicated([unit, time]).any()):
-            raise MethodIncompatibility(
-                "nonabsorbing= / first_treatment= need one row per unit and "
-                f"period; ({unit!r}, {time!r}) has duplicates.",
-                recovery_hint="Aggregate to one row per unit and period first.",
-                diagnostics={"n_duplicates": int(df.duplicated([unit, time]).sum())},
-            )
         design = NonabsorbingDesign(
             df,
             y=y,
@@ -507,6 +512,10 @@ def lp_did(
             UserWarning,
             stacklevel=2,
         )
+
+    if design is None:
+        df, known = _close_gaps(df, unit, time, treatment)
+        df["_d_window"] = known
 
     # Long-panel treatment change Δd_{i,t}.
     df["_d_prev"] = df.groupby(unit)[treatment].shift(1)

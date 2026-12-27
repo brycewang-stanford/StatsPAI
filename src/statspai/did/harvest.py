@@ -198,6 +198,10 @@ def _harvest_comparisons(
     cohorts = cohorts.reindex(pivot_y.index)
     n_units = len(pivot_y.index)
     is_never = (cohorts == never_value) | cohorts.isna()
+    if not pd.api.types.is_numeric_dtype(cohorts.dtype):
+        # A label such as "never treated" makes the column a text column, and
+        # the comparisons with a period below need numbers.
+        cohorts = pd.to_numeric(cohorts.mask(is_never))
     unique_gs = sorted(
         [g for g in cohorts.unique() if g != never_value and pd.notna(g)]
     )

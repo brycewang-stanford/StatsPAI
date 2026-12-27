@@ -619,6 +619,8 @@ def event_study(
     dropna_cols += [c for t in absorb_terms for c in t.split("^")]
     if intensity is not None:
         dropna_cols.append(intensity)
+    if cluster is not None:
+        dropna_cols.append(cluster)  # as fixest and reghdfe
     df_clean = df.dropna(subset=dropna_cols).copy()
     cluster_var = cluster or unit
 

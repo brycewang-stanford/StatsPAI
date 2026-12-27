@@ -165,8 +165,20 @@ def cdlz_bunching(
             )
     years = sorted(T["year"].unique())
     post = (
-        sorted(post_years) if post_years is not None else [y for y in years if y >= 0]
+        sorted(set(post_years))
+        if post_years is not None
+        else [y for y in years if y >= 0]
     )
+    absent = [y for y in post if y not in years]
+    if absent:
+        # The average divides by the number of years: one without a
+        # coefficient would count as a zero effect.
+        raise MethodIncompatibility(
+            f"cdlz_bunching: post_years {absent} are not in the 'year' column of "
+            "terms.",
+            recovery_hint=f"Choose from {years}.",
+            diagnostics={"absent": absent, "years": years},
+        )
     P = T[T["year"].isin(post)]
     if P.empty:
         raise MethodIncompatibility("cdlz_bunching: no post-period terms.")

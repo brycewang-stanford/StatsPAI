@@ -30,6 +30,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from . import _crit
+from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import fe_dof_not_nested, never_treated_coded, scaled_pinv
 
 
@@ -66,6 +67,7 @@ def _implicit_weights(
 
 @records_call("design_robust_event_study")
 @accepts_vce(default=None)
+@_calendar_time_aware(time="time", cohort="treat", numeric_gaps=True)
 def design_robust_event_study(
     data: pd.DataFrame,
     y: str,

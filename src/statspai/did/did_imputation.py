@@ -65,6 +65,7 @@ def _didimp_cluster_bootstrap(
     seed: int,
     weights: Optional[str] = None,
     shift: int = 0,
+    **model: Any,
 ) -> float:
     """Pairs-cluster bootstrap of the overall ATT for ``did_imputation``.
 
@@ -72,6 +73,9 @@ def _didimp_cluster_bootstrap(
     estimating the unit/time fixed effects on the untreated sample. Resampling
     whole clusters and re-running the full imputation estimator gives a valid
     standard error for the headline ATT. Returns the bootstrap SD of the ATT.
+
+    ``model`` holds the rest of the Y(0) model (``fe``, ``unit_covariates``,
+    ``time_covariates``) and ``autosample``.
     """
     rng = np.random.default_rng(seed)
     clusters = pd.unique(data[cluster])
@@ -88,6 +92,9 @@ def _didimp_cluster_bootstrap(
             sub = rows_by_cluster[clusters[ci]].copy()
             sub[group] = sub[group].astype(str) + f"__b{j}"
             sub["__bcl"] = j
+            if cluster != group:
+                # two draws of a cluster are two clusters, in fe= as well
+                sub[cluster] = j
             parts.append(sub)
         bd = pd.concat(parts, ignore_index=True)
         try:
@@ -107,6 +114,7 @@ def _didimp_cluster_bootstrap(
                     vce="none",
                     weights=weights,
                     shift=shift,
+                    **model,
                 )
         except Exception:
             continue  # replicate stays NaN; bootstrap_se tracks the failure
@@ -335,11 +343,18 @@ def did_imputation(
         ``model_info['pretrend_method']`` and
         ``model_info['event_study_convention']``.
     balanced : bool, default False
-        Stata ``did_imputation, hbalance``: keep only eventually-treated
-        units observed at *every* requested horizon, so the event-study
-        composition is stable across ``k`` (no cohort churn).
-        Never-treated units are always kept.  Requires ``horizon`` (or
-        ``pretrends``).  Warns with the number of units dropped.
+        Stata ``did_imputation, hbalance``: average the effects only over
+        treated units observed at *every* requested horizon, so the
+        event-study composition is stable across ``k`` (no cohort churn).
+        The untreated rows of the other units still enter the model of
+        Y(0) and the pre-trend regression.  Requires ``horizon`` (or
+        ``pretrends``).  Warns with the number of units left out.  With
+        ``weights=`` the weights must be constant within a unit over the
+        horizons, as Stata requires.
+
+        .. versionchanged:: 1.67
+           The other units were removed altogether, untreated rows
+           included, which changed the period effects and the leads.
     autosample : bool, default False
         Stata ``did_imputation, autosample``. A treated observation whose
         unit (or period) has no untreated observation has no imputable
@@ -367,13 +382,15 @@ def did_imputation(
         in a warning and excluded from the pre-trend test.  ``0`` keeps
         every horizon, as Stata's ``minn(0)`` does, and is the same as
         ``None``; unlike Stata, whose default is ``minn(30)``, nothing is
-        dropped unless ``min_n`` is given.  Stata counts the *effective*
-        number of treated observations (the inverse Herfindahl index of
-        the coefficient's weights), which equals the count used here for
-        an unweighted horizon and is smaller with ``weights=``.
+        dropped unless ``min_n`` is given.  The number compared is the
+        *effective* one, as in Stata: the inverse Herfindahl index of the
+        coefficient's weights, which is the count of treated observations
+        for an unweighted horizon and smaller with ``weights=``.
 
         .. versionchanged:: 1.40.1
            ``min_n=0`` used to raise.
+        .. versionchanged:: 1.67
+           With ``weights=`` the plain count was compared.
     hetby : str, optional
         Stata ``did_imputation, hetby(varname)``: report heterogeneous
         overall ATTs by the levels of a **time-invariant** unit-level
@@ -388,7 +405,7 @@ def did_imputation(
         exact variance uses the weighted projection. Like ``weights=`` on
         the other staggered estimators this changes the *estimand*: the
         weighted ATT averages over the population the treated units
-        represent, not over the units. Not combinable with ``project=``.
+        represent, not over the units.
     save_weights : bool, default False
         Stata ``did_imputation, saveweights()``: store the exact
         estimation weights ``w`` such that ``ATT = w'y`` in
@@ -531,17 +548,17 @@ def did_imputation(
             "fe=['unit', 'state#year']."
         )
 
+    fe_columns = [p.strip() for spec in fe or [] for p in str(spec).split("#")]
     # Drop rows the estimator cannot use before the cohort/horizon logic runs,
     # so a wiped outcome surfaces as an error instead of a bare NaN ATT. Keep
     # the caller's index: save_weights / save_residuals key their output on it.
     df = _drop_unusable_rows(
         df,
-        columns=[y, time, group, *control_names],
+        columns=[y, time, group, *control_names, *unit_cov_names, *time_cov_names]
+        + [c for c in (weights, cluster, *fe_columns) if c in df.columns],
         function="did_imputation",
         reset_index=False,
     )
-    # rows the fit can use (n_obs counted the dropped missing rows too)
-    n_usable = len(df)
     # group= is the unit id here (sp.drdid's deprecated group= is the treatment);
     # a swapped call is refused (cohort varies within it) or flagged.
     _check_unit_is_not_treatment(
@@ -583,12 +600,6 @@ def did_imputation(
                 list(df.columns),
                 message=f"weights column '{weights}' not found in data.",
                 extra_diagnostics={"weights": weights},
-            )
-        if project is not None:
-            raise MethodIncompatibility(
-                "did_imputation: weights= combined with project= is not "
-                "implemented; run the projection unweighted or drop project=.",
-                diagnostics={"weights": weights, "project": list(project)},
             )
         _wei_col = df[weights].to_numpy(dtype=float)
         if not np.all(np.isfinite(_wei_col)) or np.any(_wei_col < 0):
@@ -679,8 +690,8 @@ def did_imputation(
     df["_untreated_obs"] = ~df["_treated_obs"]  # includes never-treated
 
     # ── Optional hbalance filter (Stata: hbalance) ──────────────── #
-    # Keep only eventually-treated units observed at every requested
-    # horizon so the event-study composition is stable across k.
+    # The effects average only over eventually-treated units observed at
+    # every requested horizon, so the composition is stable across k.
     n_units_balanced_out = 0
     if balanced:
         # Stata hbalance balances on the post-treatment leads only —
@@ -709,13 +720,34 @@ def did_imputation(
                 f"{n_units_balanced_out} eventually-treated unit(s) not "
                 f"observed at every requested horizon ({preview}"
                 + (" ..." if n_units_balanced_out > 5 else "")
-                + "). The event-study composition is now stable across "
-                "horizons; the overall ATT refers to the balanced sample.",
+                + ") from the effects; their untreated rows still help "
+                "estimate the model of Y(0). The event-study composition is "
+                "now stable across horizons; the overall ATT refers to the "
+                "balanced units.",
                 UserWarning,
                 stacklevel=2,
             )
-            keep_mask = (~ev_mask) | df[group].isin(keep_units).values
-            df = df[keep_mask].copy()
+            # Stata hbalance: "excluded units will still be used in Step 1
+            # (e.g. to recover the period FEs) and for pre-trend tests"
+            keep_mask = df["_untreated_obs"] | df[group].isin(keep_units)
+            df = df[keep_mask.to_numpy()].copy()
+        if weights is not None:
+            rel_kept = np.round(df[time].astype(float) - df["_ft"])
+            on = rel_kept.isin(needed).to_numpy()
+            by_unit = df[on].groupby(group)["_wei"]
+            top = by_unit.max()
+            if (top - by_unit.min() > 1e-12 * top).any():
+                raise MethodIncompatibility(
+                    f"did_imputation: balanced=True with weights='{weights}' "
+                    "that vary over time within a unit: every horizon would "
+                    "weight the same units differently, so the composition is "
+                    "not held fixed.",
+                    recovery_hint=(
+                        "Use a weight that is constant within the unit, e.g. "
+                        "its value in the base period, or drop balanced=True."
+                    ),
+                    diagnostics={"weights": weights},
+                )
 
     # ── Optional autosample (Stata: autosample) ─────────────────── #
     # A treated row needs an untreated row in its unit and in its period
@@ -965,6 +997,10 @@ def did_imputation(
             boot_seed,
             weights=weights,
             shift=shift,
+            fe=fe,
+            unit_covariates=unit_cov_names,
+            time_covariates=time_cov_names,
+            autosample=autosample,
         )
         if np.isfinite(se_boot):
             se_att = se_boot
@@ -980,6 +1016,7 @@ def did_imputation(
     event_study_vcov = None
     if horizon is not None:
         es_rows = []
+        effective_n: Dict[int, float] = {}
         es_scores: Dict[int, pd.Series] = {}
 
         # For event study, we need all obs of eventually-treated units
@@ -1038,17 +1075,21 @@ def did_imputation(
                     "n_obs": n_k,
                 }
             )
+            effective_n[k] = float(np.sum(_wei_k) ** 2 / np.sum(_wei_k**2))
 
         event_study_df = pd.DataFrame(es_rows)
 
         # Optional minn() filter: drop horizons with too few treated obs.
         if min_n is not None and len(event_study_df) > 0:
-            thin = event_study_df["n_obs"] < min_n
+            thin = event_study_df["relative_time"].map(effective_n) < min_n * (
+                1 - 1e-12
+            )
             if thin.any():
                 dropped = event_study_df.loc[thin, "relative_time"].tolist()
                 warnings.warn(
                     f"did_imputation: min_n={min_n} dropped horizon(s) "
-                    f"{dropped} with fewer treated observations; they are "
+                    f"{dropped} with fewer treated observations (effective "
+                    "number, with weights=); they are "
                     "excluded from the event study and the pre-trend test.",
                     UserWarning,
                     stacklevel=2,
@@ -1218,6 +1259,7 @@ def did_imputation(
             design_untreated=X_u_design,
             alpha=alpha,
             by_cluster=by_cluster,
+            weights=_wei_arg,
         )
 
     hetby_df = None
@@ -1359,7 +1401,7 @@ def did_imputation(
         pvalue=pvalue_att,
         ci=ci_att,
         alpha=alpha,
-        n_obs=n_usable,
+        n_obs=len(df),
         detail=event_study_df,
         model_info=model_info,
         _citation_key="did_imputation",
@@ -1730,6 +1772,7 @@ def _project_treatment_effects(
     design_untreated: "sparse.csr_matrix",
     alpha: float,
     by_cluster: bool = False,
+    weights: Optional[np.ndarray] = None,
 ) -> pd.DataFrame:
     """Regress the imputed treatment effects on covariates.
 
@@ -1744,7 +1787,8 @@ def _project_treatment_effects(
     BJS variance (:mod:`statspai.did._bjs_variance`) with ``a_j`` as the
     treated-row weight vector. The ATT is the special case ``a_j = 1/N``,
     and the test suite pins that the projection constant's standard error
-    reduces to the ATT's.
+    reduces to the ATT's. Estimation ``weights`` weight the projection too,
+    as Stata's ``[aw=]`` does.
     """
     z_crit = stats.norm.ppf(1 - alpha / 2)
     t_idx = np.flatnonzero(treated_mask)
@@ -1755,7 +1799,8 @@ def _project_treatment_effects(
     names = ["_cons"] + list(project_vars)
     p = Z.shape[1]
 
-    zz = Z.T @ Z
+    Zw = Z if weights is None else Z * weights[t_idx][:, None]
+    zz = Z.T @ Zw
     if np.linalg.matrix_rank(zz) < p:
         raise ValueError(
             f"project={project_vars} is collinear on the treated sample "
@@ -1765,10 +1810,10 @@ def _project_treatment_effects(
             "with the constant."
         )
     zz_inv = np.linalg.inv(zz)
-    theta = zz_inv @ (Z.T @ tau_hat[t_idx])
+    theta = zz_inv @ (Zw.T @ tau_hat[t_idx])
 
     # A[j, i]: weight of treated observation i in coefficient j.
-    A = zz_inv @ Z.T
+    A = zz_inv @ Zw.T
 
     cluster_vals = df[cluster_col].to_numpy()
     cohort_vals = df["_ft"].to_numpy()
@@ -1789,6 +1834,7 @@ def _project_treatment_effects(
             cluster=cluster_vals,
             cohort=cohort_vals,
             relative_time=rel_vals,
+            weights=weights,
             average_by_cluster=by_cluster,
         )
 

@@ -382,7 +382,7 @@ def _cohort_atts_from_cells(
 )
 @accepts_vce(default="cluster")
 @_expands_categorical("controls")
-@_calendar_time_aware(time="time", cohort="first_treat")
+@_calendar_time_aware(time="time", cohort="first_treat", numeric_gaps=True)
 def wooldridge_did(
     data: pd.DataFrame,
     y: str,
@@ -525,6 +525,8 @@ def wooldridge_did(
         function="wooldridge_did",
     )
     df = _never_treated_coded(data, first_treat).copy()
+    used = [y, group, time, *(controls or [])] + ([cluster] if cluster else [])
+    df = df.dropna(subset=used).reset_index(drop=True)
 
     # ── Normalise first_treat ────────────────────────────────────────
     ft = df[first_treat].copy()
@@ -539,12 +541,36 @@ def wooldridge_did(
         raise DataInsufficient("No treated cohorts found. Check 'first_treat' column.")
 
     # ── Unit and time FE via demeaning ──────────────────────────────
-    # Within-group (unit) demeaning
+    # ⚠️ correctness fix (2026-12-27): unit mean and period mean taken off
+    # once are the two-way projection on a balanced panel only. With holes in
+    # the panel part of the fixed effects stayed in the data and the ATT moved
+    # (1.0716 for 1.0582 in tests/reference_parity/
+    # test_opt27_did_saturated_R_parity.py). Balanced panels keep the one
+    # sweep, so their results do not move in the last bit.
+    from .event_study import _one_sweep_is_exact
+
+    if _one_sweep_is_exact(df[group].values, df[time].values, None):
+
+        def _demean(frame: pd.DataFrame) -> pd.DataFrame:
+            unit_means = frame.groupby(df[group]).transform("mean")
+            time_means = frame.groupby(df[time]).transform("mean")
+            return frame - unit_means - time_means + frame.mean()
+
+    else:
+        from ._sa_within import TwoWayFE
+
+        u_codes, u_levels = pd.factorize(df[group])
+        t_codes, t_levels = pd.factorize(df[time])
+        projection = TwoWayFE(
+            u_codes, t_codes, len(u_levels), len(t_levels), np.ones(len(df))
+        )
+
+        def _demean(frame: pd.DataFrame) -> pd.DataFrame:
+            values = projection.demean(frame.to_numpy(dtype=float))
+            return pd.DataFrame(values, index=frame.index, columns=frame.columns)
+
     df["_y"] = df[y].astype(float)
-    unit_mean = df.groupby(group)["_y"].transform("mean")
-    time_mean = df.groupby(time)["_y"].transform("mean")
-    grand_mean = df["_y"].mean()
-    df["_y_dm"] = df["_y"] - unit_mean - time_mean + grand_mean
+    df["_y_dm"] = _demean(df[["_y"]])["_y"]
 
     # ── Build the cohort × relative-time design ─────────────────────
     # One dummy per cohort × period cell, with each cohort's rel = -1 cell
@@ -583,10 +609,7 @@ def wooldridge_did(
         )
 
     # ── Demean the design (same two-way FE projection as the outcome) ─
-    dummy_values = df[event_cols]
-    unit_means = dummy_values.groupby(df[group]).transform("mean")
-    time_means = dummy_values.groupby(df[time]).transform("mean")
-    dummy_dm = dummy_values - unit_means - time_means + dummy_values.mean()
+    dummy_dm = _demean(df[event_cols])
     dummy_dm.columns = [f"{col}_dm" for col in event_cols]
     df[dummy_dm.columns] = dummy_dm
 
@@ -599,10 +622,7 @@ def wooldridge_did(
             df[col] = df[c].astype(float)
             ctrl_cols.append(col)
             ctrl_dm_cols.append(f"{col}_dm")
-        ctrl_values = df[ctrl_cols]
-        unit_means = ctrl_values.groupby(df[group]).transform("mean")
-        time_means = ctrl_values.groupby(df[time]).transform("mean")
-        ctrl_dm = ctrl_values - unit_means - time_means + ctrl_values.mean()
+        ctrl_dm = _demean(df[ctrl_cols])
         ctrl_dm.columns = ctrl_dm_cols
         df[ctrl_dm_cols] = ctrl_dm
 
@@ -1069,6 +1089,13 @@ def etwfe(
         )
     if weights is not None:
         data = _validate_etwfe_weights(data, weights)
+    if cluster is not None and cluster in data.columns:
+        # A row of unknown cluster leaves the sample, as in fixest and
+        # reghdfe. Kept, it entered the estimates but not the clusters, or
+        # stopped the fixed-effects paths with an indexing error.
+        _known = data[cluster].notna()
+        if not bool(_known.all()):
+            data = data.loc[_known].reset_index(drop=True)
 
     # A first-treatment period of +/-inf, or one after the last observed
     # period (the 9999 habit), is never treated in the sample, as in

@@ -38,6 +38,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._contdid import cont_did_cell, default_dose_grid, knots_by_quantile
+from ._core import calendar_time_aware as _calendar_time_aware
 
 __all__ = ["ContinuousDoseResult", "cgs_continuous_did"]
 
@@ -133,6 +134,7 @@ class ContinuousDoseResult(ResultProtocolMixin):
 @records_call("cgs_continuous_did")
 @accepts_aliases(id="unit")
 @accepts_vce(default=None)
+@_calendar_time_aware(time="time", cohort="cohort", numeric_gaps=True)
 def cgs_continuous_did(
     data: pd.DataFrame,
     y: str,

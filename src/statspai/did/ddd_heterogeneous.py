@@ -83,11 +83,15 @@ from ..core._covariates import expands_categorical_covariates as _expands_catego
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, NumericalInstability
 from . import _core as _dc
+from ._core import calendar_time_aware as _calendar_time_aware
 from ._ddd_dr import ddd_dr_cell
 
 
 @accepts_aliases(id="unit")
 @_expands_categorical("x")
+@_calendar_time_aware(
+    time="time", cohort="cohort", numeric_gaps=True, never="never_value"
+)
 def ddd_heterogeneous(
     data: pd.DataFrame,
     y: str,

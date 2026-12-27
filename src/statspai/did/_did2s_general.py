@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -50,9 +51,8 @@ def _stage1_design(
     df: pd.DataFrame, fe: Sequence[str], controls: Sequence[str]
 ) -> sparse.csr_matrix:
     """Intercept, one block of dummies per fixed effect (first level dropped)
-    and the covariates. Levels are coded over every row, so a level seen only
-    among treated rows has a column: it is zero in the untreated fit and gets
-    a zero coefficient, which is what Stata's omitted dummy contributes."""
+    and the covariates. Levels are coded over every row; ``_imputable`` has
+    dropped the rows whose level no untreated row carries."""
     n = len(df)
     rows = np.arange(n)
     parts: List[sparse.spmatrix] = [sparse.csr_matrix(np.ones((n, 1)))]
@@ -68,6 +68,45 @@ def _stage1_design(
     if controls:
         parts.append(sparse.csr_matrix(df[list(controls)].to_numpy(dtype=float)))
     return sparse.hstack(parts, format="csr")
+
+
+def _imputable(
+    df: pd.DataFrame, fe: Sequence[str], untreated: np.ndarray
+) -> np.ndarray:
+    """Rows whose level of every fixed effect has an untreated row.
+
+    The others have no first-stage prediction. R ``did2s`` leaves them out of
+    the second stage. Stata ``did2s`` sets their effect to zero, so that its
+    estimate depends on which level happens to be the omitted one.
+    """
+    ok = np.ones(len(df), dtype=bool)
+    lost: Dict[str, int] = {}
+    for spec in fe:
+        codes, n_levels = _cell_codes(df, spec)
+        seen = np.zeros(n_levels, dtype=bool)
+        seen[codes[untreated]] = True
+        if not seen[codes].all():
+            lost[spec] = int((~seen[codes]).sum())
+            ok &= seen[codes]
+    if not lost:
+        return ok
+    n_treated = int((~untreated).sum())
+    if not (ok & ~untreated).any():
+        raise DataInsufficient(
+            "gardner_did: no treated observation has all its fixed effects "
+            "among the untreated observations, so no effect is identified.",
+            recovery_hint="Use coarser fixed effects in fe=.",
+            diagnostics={"rows_without_untreated_level": lost},
+        )
+    warnings.warn(
+        f"gardner_did: dropped {int((~ok).sum())} of {n_treated} treated "
+        "observations: no untreated observation has their level of "
+        + ", ".join(f"'{k}' ({v})" for k, v in lost.items())
+        + ". The estimand is the ATT over the remaining treated cells.",
+        UserWarning,
+        stacklevel=5,
+    )
+    return ok
 
 
 def _level_label(level: Any, column: str) -> str:
@@ -189,6 +228,11 @@ def did2s_general(
         raise DataInsufficient(
             "gardner_did: no treated observations, the effect is undefined."
         )
+    ok = _imputable(df, fe, untreated)
+    n_dropped = int((~ok).sum())
+    if n_dropped:
+        df = df.loc[ok].reset_index(drop=True)
+        d, treated, untreated, n = d[ok], treated[ok], untreated[ok], int(ok.sum())
 
     if weights is not None:
         w = pd.to_numeric(df[weights], errors="coerce").to_numpy(float)
@@ -284,6 +328,7 @@ def did2s_general(
         "second_stage_omitted": omitted,
         "treat": treat,
         "n_obs": n,
+        "n_obs_unidentified_dropped": n_dropped,
         "n_clusters": int(pd.unique(cl).size),
         "alpha": alpha,
         "stage1_n": int(untreated.sum()),

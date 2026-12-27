@@ -78,9 +78,20 @@ def _build_lp_did_sample(
     window_end_offset = max(0, h)
 
     is_stable_zero = _stable_zero_window(
-        df_local, unit, time, treatment, window_start_offset, window_end_offset
+        df_local,
+        unit,
+        time,
+        "_d_window" if "_d_window" in df_local else treatment,
+        window_start_offset,
+        window_end_offset,
     )
 
+    if "_d_window" in df_local:
+        # The last period of the window must be observed untreated, as in
+        # lpdid; only the periods inside it may be filled in.
+        is_stable_zero &= (
+            df_local.groupby(unit)[treatment].shift(-window_end_offset) == 0
+        ).to_numpy()
     df_local["_stable_zero_window"] = is_stable_zero
 
     # Sample: rows where Δy is computable AND
@@ -129,6 +140,50 @@ def _baseline(
         )
     k = int(pre_mean)
     return sum(by_unit.shift(j) for j in range(1, k)) / k + last / k
+
+
+def _close_gaps(
+    df: pd.DataFrame, unit: str, time: str, treatment: str
+) -> Tuple[pd.DataFrame, pd.Series]:
+    """Give a unit's skipped periods a row, so that a row shift is a period.
+
+    ``df`` is sorted by unit and time with a default index. Periods are the
+    sorted distinct values of ``time``, as in the non-absorbing modes. An
+    added row holds missing values, so a difference that reaches into the gap
+    is missing, as with Stata's ``L.`` and ``F.``. Returns the panel and the
+    treatment used for the clean-control window: a period of unknown status
+    between two periods of the same status has that status, and one before a
+    unit's first known status is untreated if that status is.
+
+    A panel in which no unit skips a period is returned as it came.
+    """
+    codes = df.groupby(unit).ngroup().to_numpy()
+    period = pd.factorize(df[time], sort=True)[0]
+    step = np.diff(period)
+    hole = np.flatnonzero((codes[1:] == codes[:-1]) & (step > 1))
+    if len(hole):
+        n_new = step[hole] - 1
+        first = np.repeat(period[hole] + 1, n_new)
+        offset = np.arange(n_new.sum()) - np.repeat(np.cumsum(n_new) - n_new, n_new)
+        levels = np.sort(df[time].unique())
+        filler = pd.DataFrame(
+            {
+                unit: df[unit].to_numpy()[np.repeat(hole, n_new)],
+                time: levels[first + offset],
+            }
+        )
+        df = (
+            pd.concat([df, filler], ignore_index=True)
+            .sort_values([unit, time])
+            .reset_index(drop=True)
+        )
+    status = df[treatment]
+    if bool(status.isna().any()):
+        by_unit = status.groupby(df[unit])
+        before, after = by_unit.ffill(), by_unit.bfill()
+        status = status.fillna(before.where(before == after))
+        status = status.fillna(after.where(before.isna() & (after == 0)))
+    return df, status
 
 
 def _stable_zero_window(
@@ -193,30 +248,22 @@ def _lag_columns(
     time: str,
     y_lags: int,
     dy_lags: int,
-    calendar: bool,
 ) -> List[str]:
     """Add ``Y_{t-j}`` (j = 1..y_lags) and ``Y_{t-j} - Y_{t-j-1}`` (1..dy_lags).
 
-    ``calendar`` matches periods on the sorted distinct values of ``time``, so
-    a missing row gives a missing lag; otherwise lags count rows of the unit,
-    as the rest of the absorbing path does. Returns the new column names.
+    Periods are matched on the sorted distinct values of ``time``, so a missing
+    row gives a missing lag. Returns the new column names.
     """
     depth = max(y_lags, dy_lags + 1 if dy_lags else 0)
     if not depth:
         return []
-    if calendar:
-        period = pd.factorize(df[time], sort=True)[0]
-        index = pd.MultiIndex.from_arrays([df[unit], period])
-        outcome = pd.Series(df[y].to_numpy(dtype=float), index=index)
-        lag = {
-            j: outcome.reindex(
-                pd.MultiIndex.from_arrays([df[unit], period - j])
-            ).to_numpy()
-            for j in range(1, depth + 1)
-        }
-    else:
-        by_unit = df.groupby(unit)[y]
-        lag = {j: by_unit.shift(j).to_numpy(dtype=float) for j in range(1, depth + 1)}
+    period = pd.factorize(df[time], sort=True)[0]
+    index = pd.MultiIndex.from_arrays([df[unit], period])
+    outcome = pd.Series(df[y].to_numpy(dtype=float), index=index)
+    lag = {
+        j: outcome.reindex(pd.MultiIndex.from_arrays([df[unit], period - j])).to_numpy()
+        for j in range(1, depth + 1)
+    }
     names = []
     for j in range(1, y_lags + 1):
         df[f"_ylag{j}"] = lag[j]

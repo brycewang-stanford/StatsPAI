@@ -665,7 +665,8 @@ def gardner_did(
     if weights is not None:
         df[weights] = pd.to_numeric(df[weights], errors="coerce")
         subset.append(weights)
-    df = df.dropna(subset=subset).reset_index(drop=True)
+    subset += [c for c in (*controls, cluster) if c in df.columns]
+    df = df.dropna(subset=list(dict.fromkeys(subset))).reset_index(drop=True)
     # group= is the unit id: a 0/1 treatment column passed there is refused
     # (cohort varies within it) or flagged (did/_arg_roles.py).
     _check_unit_is_not_treatment(
