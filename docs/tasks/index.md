@@ -14,8 +14,11 @@ the test suite, so the numbers shown are the numbers you will get.
 | estimate a staggered difference-in-differences and an event study | [Difference-in-differences in Python](difference-in-differences.md) |
 | compare Python packages for staggered DiD (diff-diff, csdid, differences, ...) | [Staggered DiD in Python: which package?](staggered-did-python-packages.md) |
 | absorb unit and year fixed effects with clustered SEs (`reghdfe`, `fixest`) | [Fixed effects and HDFE](fixed-effects.md) |
+| compare Python packages for fixed effects (pyfixest, fereg, linearmodels, ...) | [What is reghdfe in Python?](fixed-effects-python-packages.md) |
 | run 2SLS and check instrument strength | [Instrumental variables and 2SLS](iv-2sls.md) |
+| compare Python packages for IV and weak instruments (linearmodels, pyfixest, ivmodels, ...) | [IV and 2SLS in Python: which package?](iv-python-packages.md) |
 | estimate a regression discontinuity with robust bias-corrected inference | [Regression discontinuity](regression-discontinuity.md) |
+| compare Python packages for regression discontinuity (rdrobust, diff-diff, DoubleML, ...) | [Regression discontinuity in Python: which package?](rd-python-packages.md) |
 | estimate the effect on one treated unit with synthetic control or synthetic DiD | [Synthetic control in Python](synthetic-control.md) |
 | estimate a treatment effect with machine-learning controls (DML) | [Double machine learning in Python](double-machine-learning.md) |
 | export regression tables to Word, Excel or LaTeX (`esttab`, `outreg2`) | [Regression tables](regression-tables.md) |

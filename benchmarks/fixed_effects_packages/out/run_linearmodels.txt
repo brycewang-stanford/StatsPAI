@@ -1,0 +1,64 @@
+linearmodels 7.1
+RESULT|AbsorbingLS|castle_1way_iid|-0.00787790758208956|0.0264564793158349|550|
+RESULT|AbsorbingLS|castle_2way_iid|0.0693984338854516|0.0315177492917272|550|
+RESULT|AbsorbingLS|castle_2way_hc1|0.0693984338854516|0.0323533103105526|550|
+RESULT|AbsorbingLS|castle_2way_cl|0.0693984338854516|0.0547414254924815|550|
+RESULT|AbsorbingLS|castle_2way_cl2|0.0693984338854516|0.0524934839494682|550|
+RESULT|AbsorbingLS|castle_wt_cl|0.0755332448684362|0.0325291300876924|550|
+RESULT|AbsorbingLS|castle_regyear_cl|0.0576707911760156|0.0625352755682209|550|
+RESULT|AbsorbingLS|castle_regyear_iid|0.0576707911760156|0.035355563561212|550|
+SKIP|AbsorbingLS|castle_pois_cl|AbsorbingLS has no IV and no Poisson
+RESULT|AbsorbingLS|jobs_3way_iid|0.960640299070267|0.0173683584661903|7184|
+RESULT|AbsorbingLS|jobs_3way_hc1|0.960640299070267|0.0172326976146372|7184|
+RESULT|AbsorbingLS|jobs_3way_cl|0.960640299070267|0.0186172934242008|7184|
+RESULT|AbsorbingLS|jobs_3way_cl2|0.960640299070267|0.0187972248083985|7184|
+RESULT|AbsorbingLS|jobs_3way_wt_cl|0.962364912930834|0.0192994140585967|7184|
+SKIP|AbsorbingLS|jobs_iv_hc1|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS|jobs_iv_cl|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS|jobs_pois_iid|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS|jobs_pois_hc1|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS|jobs_pois_cl|AbsorbingLS has no IV and no Poisson
+RESULT|AbsorbingLS|jobs_single_iid|1.00971321538131|0.0185493286163472|7304|
+RESULT|AbsorbingLS|jobs_single_cl|1.00971321538131|0.0197383881375392|7304|
+RESULT|AbsorbingLS_debiased|castle_1way_iid|-0.00787790758208956|0.0277755790786516|550|
+RESULT|AbsorbingLS_debiased|castle_2way_iid|0.0693984338854516|0.0334258232046692|550|
+RESULT|AbsorbingLS_debiased|castle_2way_hc1|0.0693984338854516|0.0343119688057861|550|
+RESULT|AbsorbingLS_debiased|castle_2way_cl|0.0693984338854516|0.0585915257351972|550|
+RESULT|AbsorbingLS_debiased|castle_2way_cl2|0.0693984338854516|0.0570144226287347|550|
+RESULT|AbsorbingLS_debiased|castle_wt_cl|0.0755332448684362|0.0348169844962911|550|
+RESULT|AbsorbingLS_debiased|castle_regyear_cl|0.0576707911760156|0.0693131731080966|550|
+RESULT|AbsorbingLS_debiased|castle_regyear_iid|0.0576707911760156|0.0388290430702328|550|
+SKIP|AbsorbingLS_debiased|castle_pois_cl|AbsorbingLS has no IV and no Poisson
+RESULT|AbsorbingLS_debiased|jobs_3way_iid|0.960640299070267|0.0188856985463049|7184|
+RESULT|AbsorbingLS_debiased|jobs_3way_hc1|0.960640299070267|0.0187381860481057|7184|
+RESULT|AbsorbingLS_debiased|jobs_3way_cl|0.960640299070267|0.0203443115044525|7184|
+RESULT|AbsorbingLS_debiased|jobs_3way_cl2|0.960640299070267|0.0205450994084239|7184|
+RESULT|AbsorbingLS_debiased|jobs_3way_wt_cl|0.962364912930834|0.0210897085046268|7184|
+SKIP|AbsorbingLS_debiased|jobs_iv_hc1|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS_debiased|jobs_iv_cl|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS_debiased|jobs_pois_iid|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS_debiased|jobs_pois_hc1|AbsorbingLS has no IV and no Poisson
+SKIP|AbsorbingLS_debiased|jobs_pois_cl|AbsorbingLS has no IV and no Poisson
+RESULT|AbsorbingLS_debiased|jobs_single_iid|1.00971321538131|0.0201739108102632|7304|
+RESULT|AbsorbingLS_debiased|jobs_single_cl|1.00971321538131|0.0214752299172708|7304|
+RESULT|PanelOLS|castle_1way_iid|-0.00787790758208957|0.0277755790786516|550|
+RESULT|PanelOLS|castle_2way_iid|0.0693984338854516|0.0334258232046692|550|
+RESULT|PanelOLS|castle_2way_hc1|0.0693984338854516|0.0343119688057862|550|
+RESULT|PanelOLS|castle_2way_cl|0.0693984338854516|0.0580554529305664|550|
+RESULT|PanelOLS|castle_2way_cl2|0.0693984338854516|0.0556714217646444|550|
+RESULT|PanelOLS|castle_wt_cl|0.0755332448684362|0.0344984326529397|550|
+RESULT|PanelOLS|castle_regyear_cl|0.0576707911760156|0.0686790044866163|550|
+RESULT|PanelOLS|castle_regyear_iid|0.0576707911760156|0.0388290430702328|550|
+SKIP|PanelOLS|castle_pois_cl|PanelOLS has no IV and no Poisson
+SKIP|PanelOLS|jobs_3way_iid|PanelOLS absorbs at most two effects
+SKIP|PanelOLS|jobs_3way_hc1|PanelOLS absorbs at most two effects
+SKIP|PanelOLS|jobs_3way_cl|PanelOLS absorbs at most two effects
+SKIP|PanelOLS|jobs_3way_cl2|PanelOLS absorbs at most two effects
+SKIP|PanelOLS|jobs_3way_wt_cl|PanelOLS absorbs at most two effects
+SKIP|PanelOLS|jobs_iv_hc1|PanelOLS has no IV and no Poisson
+SKIP|PanelOLS|jobs_iv_cl|PanelOLS has no IV and no Poisson
+SKIP|PanelOLS|jobs_pois_iid|PanelOLS has no IV and no Poisson
+SKIP|PanelOLS|jobs_pois_hc1|PanelOLS has no IV and no Poisson
+SKIP|PanelOLS|jobs_pois_cl|PanelOLS has no IV and no Poisson
+RESULT|PanelOLS|jobs_single_iid|1.00971321538131|0.0201739108102632|7304|
+RESULT|PanelOLS|jobs_single_cl|1.00971321538131|0.021467110215197|7304|

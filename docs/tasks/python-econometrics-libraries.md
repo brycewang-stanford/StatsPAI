@@ -52,6 +52,10 @@ csdid 0.4.5, differences 0.3.0, pysyncon 1.7.0, StatsPAI 1.43.1. Licences:
 rdrobust, differences and the Python `marginaleffects` are GPL-3.0; the others
 here are MIT, BSD, Apache-2.0 or NCSA.
 
+Newer versions were run on the same data on 2026-12-27 for
+[fixed effects](fixed-effects-python-packages.md), [IV](iv-python-packages.md)
+and [regression discontinuity](rd-python-packages.md).
+
 ## What the StatsPAI column rests on
 
 The StatsPAI cells are backed by its cross-language test suite. For example,

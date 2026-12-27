@@ -1,0 +1,35 @@
+OK   pyfixest two-way cluster 0.1414798297697912
+NO   pyfixest HC3 | VcovTypeNotSupportedError The HC2 and HC3 variance estimators are not supported for IV models. Got vcov='HC3'. Use an available variance estimator such as HC1 if appropriate.
+NO   pyfixest CRV3 | VcovTypeNotSupportedError CRV3 inference is not supported for 'feols' fits with instruments. Use CRV1 if it is appropriate for the sampling design.
+OK   pyfixest Newey-West 0.2070124394392757
+NO   pyfixest wild bootstrap | NotImplementedError Wild cluster bootstrap is only supported for unweighted OLS models; it is not available for IV, GLM, quantile regression, or DID2S fits. See https://pyfixest.org/reference/estimation.models.feols_.Feols.wildboottest.html
+NO   pyfixest two endogenous | FormulaSyntaxError Multiple endogenous regressors are currently not supported. The instrument block contains ['d_tradeusch_pw', 'l_shind_manuf_cbp']. Use a single endogenous regressor in [endogenous ~ instruments]. See https://github.com/py-economet
+     pyfixest attributes naming an over-identification or endogeneity test: []
+OK   hdfe-stream two-way cluster 0.14147982976979287
+NO   hdfe-stream CRV3 | ValueError CRV3 standard errors are not available for IV (2SLS) models, as in pyfixest; use CRV1
+NO   hdfe-stream Newey-West | ValueError unsupported vcov 'NW': use 'iid', 'hetero'/'HC1', {'CRV1': var} (multi-way: {'CRV1': 'a+b'}) or {'CRV3': var}
+NO   hdfe-stream wild bootstrap | ValueError the wild cluster bootstrap (bootcluster=) is not available for IV (2SLS) models, as in pyfixest
+NO   hdfe-stream two endogenous | FormulaSyntaxError Multiple endogenous regressors are currently not supported. The instrument block contains ['d_tradeusch_pw', 'l_shind_manuf_cbp']. Use a single endogenous regressor in [endogenous ~ instruments]. See https://github.com/py-economet
+OK   linearmodels two-way cluster 0.13329599235923906
+OK   linearmodels kernel (HAC) 0.1442798712626098
+OK   linearmodels IVLIML -0.5716648583378174
+OK   linearmodels IVGMM -0.7864589012459975
+OK   linearmodels IVGMMCUE -0.8056774430010373
+OK   linearmodels IVJIVE -0.6719620123605933
+OK   statspai two-way cluster 0.14147982976979326
+OK   statspai hc3 0.16952087884557915
+OK   statspai cr2 0.1712074633312937
+OK   statspai cr3 0.19295075564016653
+OK   statspai wild 0.15399949504836874
+OK   statspai HAC 0.14570395170906725
+OK   statspai method=liml -0.5716648583378142
+OK   statspai method=fuller -0.5711246593650712
+OK   statspai method=gmm -0.786458901245985
+OK   statspai method=jive -0.671962012360594
+NO   statspai method=cue | ValueError Unknown method 'cue' for sp.iv. Choose from: ['2sls', 'bayes', 'continuous_late', 'deepiv', 'fuller', 'gmm', 'igmm', 'ijive', 'ivdml', 'ivmte_bounds', 'ivqreg', 'jive', 'jive1', 'jive_mw', 'kernel', 'lasso', 'liml', 'many_weak_ar'
+OK   statspai two endogenous {'Intercept': 2.714810461395246, 'd_tradeusch_pw': -0.07613479161353837, 'l_shind_manuf_cbp': -0.2037799620125
+     statspai effective_f_test: weights argument False, absorb argument True, cluster argument True
+     statspai anderson_rubin_test: weights argument False, absorb argument True, cluster argument True
+     statspai anderson_rubin_ci: weights argument False, absorb argument False, cluster argument True
+     statspai weakrobust: weights argument False, absorb argument False, cluster argument True
+     statspai iv_diag: weights argument False, absorb argument True, cluster argument True

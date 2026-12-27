@@ -1,0 +1,11 @@
+# PyPI metadata, 2026-12-27
+statspai|1.65.0|latest upload 2026-12-26|first 2025-07-26|133 releases|MIT|python >=3.10|Open-source, agent-native Python toolkit for econometrics and causal inference: an AI agent runs the
+pyfixest|0.70.1|latest upload 2026-12-03|first 2023-04-27|84 releases|MIT|python >=3.11|Fast high dimensional fixed effect estimation following syntax of the fixest R package.
+fereg|0.5.1|latest upload 2026-11-23|first 2026-10-14|4 releases|MIT|python >=3.10|Fast high-dimensional fixed-effects regressions (OLS, IV, Poisson, logit) with pyfixest-compatible r
+hdfe-stream|0.13.4|latest upload 2026-11-27|first 2026-10-01|26 releases|MIT|python >=3.10|Out-of-core regression with several high-dimensional fixed effects: OLS, Poisson, logit and probit, 
+fasthdfe|0.2.2|latest upload 2026-12-21|first 2026-07-28|2 releases|GPL-3.0-or-later|python >=3.11|FastHDFE provides reghdfe and ppmlhdfe to estimate linear and multiplicative models with high-dimens
+linearmodels|7.1|latest upload 2026-10-16|first 2017-03-17|46 releases|NCSA|python >=3.10|Linear Panel, Instrumental Variable, Asset Pricing, and System Regression models for Python
+statsmodels|0.15.0|latest upload 2026-08-30|first 2012-06-19|42 releases|BSD-3-Clause|python >=3.10|Statistical computations and models for Python
+pyhdfe|0.2.1|latest upload 2026-10-13|first 2019-11-10|5 releases|MIT|python >=3.6|High dimensional fixed effect absorption with Python 3
+duckreg|0.4.3|latest upload 2026-12-11|first 2024-09-08|8 releases|MIT|python >=3.10|Compressed regression estimators for Ibis-compatible database backends
+pyreghdfe|0.3.0|latest upload 2026-04-24|first 2025-07-26|5 releases|MIT|python >=3.9|DEPRECATED — use StatsPAI (pip install statspai). Final release of the Python reghdfe port.

@@ -1,0 +1,3 @@
+VERSION ivDiag 1.0.6 
+RESULT over Feff_ivDiag_controls 15.48552 
+RESULT over Feff_ivDiag_partialled 9.658833 

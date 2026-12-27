@@ -1,0 +1,64 @@
+statspai 1.65.0 {'available': True, 'version': '0.9.1', 'api_version': 3, 'min_api_version': 2, 'threads': 2, 'reason': None, 'location': 'WORKDIR/.venv/lib/python3.12/site-packages/statspai_hdfe/__init__.py'}
+  engine castle_1way_iid statspai-native
+RESULT|statspai|castle_1way_iid|-0.00787790758208955|0.0277755790786516|550|
+  engine castle_2way_iid statspai-native
+RESULT|statspai|castle_2way_iid|0.0693984338854516|0.0334258232046692|550|
+  engine castle_2way_hc1 statspai-native
+RESULT|statspai|castle_2way_hc1|0.0693984338854516|0.0343119688057862|550|
+  engine castle_2way_cl statspai-native
+RESULT|statspai|castle_2way_cl|0.0693984338854516|0.0558596356955515|550|
+  engine castle_2way_cl2 statspai-native
+RESULT|statspai|castle_2way_cl2|0.0693984338854516|0.055105840781192|550|
+  engine castle_wt_cl statspai-native
+RESULT|statspai|castle_wt_cl|0.0755332448684363|0.0331936068497387|550|
+  engine castle_regyear_cl pyfixest
+RESULT|statspai|castle_regyear_cl|0.0576707911760156|0.0658646689441781|550|
+  engine castle_regyear_iid pyfixest
+RESULT|statspai|castle_regyear_iid|0.0576707911760156|0.0388290430702328|550|
+  engine castle_pois_cl statspai-native
+RESULT|statspai|castle_pois_cl|0.0404916705295857|0.0395871084665328|550|
+  engine jobs_3way_iid statspai-native
+RESULT|statspai|jobs_3way_iid|0.960640299070267|0.0188856985463049|7184|
+  engine jobs_3way_hc1 statspai-native
+RESULT|statspai|jobs_3way_hc1|0.960640299070267|0.0187381860483286|7184|
+  engine jobs_3way_cl statspai-native
+RESULT|statspai|jobs_3way_cl|0.960640299070267|0.0201805685993657|7184|
+  engine jobs_3way_cl2 statspai-native
+RESULT|statspai|jobs_3way_cl2|0.960640299070267|0.0189037682820859|7184|
+  engine jobs_3way_wt_cl statspai-native
+RESULT|statspai|jobs_3way_wt_cl|0.962364912930834|0.0209199658741493|7184|
+  engine jobs_iv_hc1 statspai-native
+RESULT|statspai|jobs_iv_hc1|0.581682055932568|0.0188070246883019|7184|
+  engine jobs_iv_cl statspai-native
+RESULT|statspai|jobs_iv_cl|0.581682055932568|0.0203169487112273|7184|
+  engine jobs_pois_iid statspai-native
+RESULT|statspai|jobs_pois_iid|0.26816722275159|0.0126931090466086|7118|
+  engine jobs_pois_hc1 statspai-native
+RESULT|statspai|jobs_pois_hc1|0.26816722275159|0.0118119348605888|7118|
+  engine jobs_pois_cl statspai-native
+RESULT|statspai|jobs_pois_cl|0.26816722275159|0.0127909445908887|7118|
+  engine jobs_single_iid statspai-native
+RESULT|statspai|jobs_single_iid|1.00971321538131|0.0201739108102631|7184|
+  engine jobs_single_cl statspai-native
+RESULT|statspai|jobs_single_cl|1.00971321538131|0.0197606482547508|7184|
+RESULT|statspai_hdfe_ols|castle_1way_iid|-0.00787790758208955|0.0277755790786516|550|
+RESULT|statspai_hdfe_ols|castle_2way_iid|0.0693984338854516|0.0334258232046692|550|
+RESULT|statspai_hdfe_ols|castle_2way_hc1|0.0693984338854516|0.0343119688057862|550|
+RESULT|statspai_hdfe_ols|castle_2way_cl|0.0693984338854516|0.0558596356955515|550|
+RESULT|statspai_hdfe_ols|castle_2way_cl2|0.0693984338854516|0.055105840781192|550|
+RESULT|statspai_hdfe_ols|castle_wt_cl|0.0755332448684363|0.0331936068497387|550|
+RESULT|statspai_hdfe_ols|castle_regyear_cl|0.0576707911760156|0.0658646689441781|550|
+RESULT|statspai_hdfe_ols|castle_regyear_iid|0.0576707911760156|0.0387019427518985|550|
+SKIP|statspai_hdfe_ols|castle_pois_cl|least squares only
+RESULT|statspai_hdfe_ols|jobs_3way_iid|0.960640299070269|0.0188856985463049|7184|
+RESULT|statspai_hdfe_ols|jobs_3way_hc1|0.960640299070269|0.0187381860481008|7184|
+RESULT|statspai_hdfe_ols|jobs_3way_cl|0.960640299070269|0.0201805685997783|7184|
+RESULT|statspai_hdfe_ols|jobs_3way_cl2|0.960640299070269|0.018903768282268|7184|
+RESULT|statspai_hdfe_ols|jobs_3way_wt_cl|0.962364912930836|0.0209199658747227|7184|
+RESULT|statspai_hdfe_ols|jobs_iv_hc1|0.581682055932565|0.0188070246883014|7184|
+RESULT|statspai_hdfe_ols|jobs_iv_cl|0.581682055932565|0.0203169487112308|7184|
+SKIP|statspai_hdfe_ols|jobs_pois_iid|least squares only
+SKIP|statspai_hdfe_ols|jobs_pois_hc1|least squares only
+SKIP|statspai_hdfe_ols|jobs_pois_cl|least squares only
+RESULT|statspai_hdfe_ols|jobs_single_iid|1.00971321538131|0.0201739108102631|7184|
+RESULT|statspai_hdfe_ols|jobs_single_cl|1.00971321538131|0.0197606482547512|7184|

@@ -1,0 +1,78 @@
+== rdlocrand 3.0.1
+{'obs.stat': array([9.68949953]), 'p.value': np.float64(0.0008), 'asy.pvalue': array([7.95467132e-05])}
+== statspai rdrandinf 1.65.0
+estimate 9.68949952559037 p 0.0002 {'n_left': 15, 'n_right': 22, 'n_perms': 10000, 'n_draws': 10000, 'pvalue_asymptotic': 7.954671321856811e-05}
+== rdpower 2.0.1
+
+
+Number of obs  =  1297
+BW type        =  mserd
+Kernel type    =  Triangular
+VCE method     =  NN
+Derivative     =  0
+HA:       tau  =  5
+
+
+Cutoff c = 0                Left of c      Right of c
+Number of obs                    595             702
+Eff. # of obs                    360             323
+BW loc. poly.                 17.754          17.754
+Order loc. poly.                   1               1
+Sampling BW                   17.754          17.754
+New sample                       360             323
+
+
+====================================================================================================
+Power against:                H0: tau =      0.2*tau =      0.5*tau =      0.8*tau =          tau = 
+                                    0            1.0            2.5            4.0              5
+----------------------------------------------------------------------------------------------------
+Robust bias-corrected            0.05          0.089            0.3          0.632          0.819
+====================================================================================================
+{'power_rbc': 0.8189906265551845, 'se_rbc': np.float64(1.7412583745841168), 'sampsi_r': np.int64(323), 'sampsi_l': np.int64(360), 'samph_r': np.float64(17.754398267573755), 'samph_l': np.float64(17.754398267573755), 'N_r': np.int64(702), 'N_l': np.int64(595), 'Nh_l': np.int64(360), 'Nh_r': np.int64(323), 'tau': 5, 'bias_r': np.float64(0.0006407880067114926), 'bias_l': np.float64(0.0009338277917155022), 'Vr_rb': np.float64(27010.867560849514), 'Vl_rb': np.float64(42807.930837211745), 'alpha': 0.05}
+Calculating sample size...
+Sample size obtained.
+
+
+Number of obs = 1297
+BW type       = mserd
+Kernel type   = Triangular
+VCE method    = NN
+Derivative    = 0
+HA:       tau = 5
+Power         = 0.8
+
+
+Cutoff c = 0           Left of c        Right of c      
+Number of obs          595              702             
+Eff. number of obs     360              323             
+BW loc. poly.          17.754           17.754          
+Order loc. poly.       1                1               
+Sampling BW            17.754           17.754          
+
+
+=========================================================================================
+                                  Number of obs in window             Proportion     
+                          [c-h,c)         [c,c+h]         Total           [c,c+h]      
+-----------------------------------------------------------------------------------------
+Robust bias-corrected     366.0           291.0           657.0           0.443        
+=========================================================================================
+{'sampsi.h.tot': np.float64(657.0), 'sampsi.h.r': np.float64(291.0), 'sampsi.h.l': np.float64(366.0), 'sampsi.tot': np.float64(1235.0), 'N.r': np.int64(702), 'N.l': np.int64(595), 'Nh.r': np.int64(323), 'Nh.l': np.int64(360), 'bias.r': np.float64(0.0006407880067114926), 'bias.l': np.float64(0.0009338277917155022), 'var.r': np.float64(27010.867560849514), 'var.l': np.float64(42807.930837211745), 'samph.r': np.float64(17.754398267573755), 'samph.l': np.float64(17.754398267573755), 'tau': 5, 'beta': 0.8, 'alpha': 0.05, 'init.cond': np.int64(1297), 'no.iter': 4}
+== statspai rdpower
+RD Power Calculation
+----------------------------------------
+Hypothesised τ :  5.0000
+SE(τ̂)         :  1.7413
+Alpha          : 0.05
+Power          :  0.8190
+MDE (at 80%)   :  4.8783
+n (left)       : 595
+n (right)      : 702
+RD Sample Size: N = 657 (366 left + 291 right) for τ = 5.0000 at power = 80%, α = 0.05
+== binomial tests, first windows
+rddensity leftN         [20.0, 51.0, 88.0, 116.0, 140.0, 159.0, 193.0,...
+rightN        [31.0, 55.0, 79.0, 107.0, 131.0, 151.0, 171.0,...
+leftWindow    [1.080003, 2.160007, 3.24001, 4.320014, 5.4000...
+statspai    half_width  n_left  n_right    pvalue
+0    1.080003      20       31  0.160780
+1    2.160007      51       55  0.770919
+2    3.240010      88       79  0.536005

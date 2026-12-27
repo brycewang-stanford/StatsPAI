@@ -1,0 +1,96 @@
+StatsPAI|two-way FE, default SE|ok|EconometricResults (engine statspai-native), first SE 0.03342582
+StatsPAI|interacted FE|ok|EconometricResults (engine pyfixest), first SE 0.03882904
+StatsPAI|varying slopes|ok|EconometricResults (engine statspai-native), first SE 0.04425251
+StatsPAI|csw0() in FE|ok|list (engine statspai-native)
+StatsPAI|several outcomes|ok|list (engine statspai-native)
+StatsPAI|split sample|ok|list (engine pyfixest)
+StatsPAI|i() with reference|ok|EconometricResults (engine statspai-native), first SE 0.19886621
+StatsPAI|CRV3 one-way, FE not nested|ok|EconometricResults (engine pyfixest), first SE 0.05864875
+StatsPAI|HC3 with FE|NO|VcovTypeNotSupportedError: The HC2 and HC3 variance estimators are not supported for models with fixed effects. Got vcov='HC3'. Use an available variance estimator such as HC1 if appropriate.
+StatsPAI|logit with FE|ok|EconometricResults (engine statspai-native), first SE 0.03516890
+StatsPAI|probit with FE|ok|EconometricResults (engine statspai-native), first SE 0.02073634
+StatsPAI|Poisson with offset|ok|EconometricResults (engine pyfixest), first SE 0.01267584
+StatsPAI|interacted FE, sp.hdfe_ols|ok|FEOLSResult, first SE 0.03870194
+StatsPAI|CR2 with FE|ok|EconometricResults (engine statspai-native), first SE 0.05608997
+StatsPAI|CR3 with FE|ok|EconometricResults (engine statspai-native), first SE 0.05747470
+StatsPAI|logit bias correction|ok|EconometricResults (engine statspai-native), first SE 0.03211727
+StatsPAI|Gelbach decomposition function|ok|function
+StatsPAI|Driscoll-Kraay|ok|EconometricResults (engine statspai-native), first SE 0.01853125
+StatsPAI|Conley|ok|EconometricResults (engine statspai-native), first SE 0.04462491
+StatsPAI|wild cluster bootstrap|ok|EconometricResults (engine statspai-native), first SE 0.05529719
+StatsPAI|regression table|ok|RegtableResult
+StatsPAI|fixed-effect values|ok|dict
+StatsPAI|polars input|ok|EconometricResults (engine statspai-native), first SE 0.03342582
+pyfixest|two-way FE, default SE|ok|Feols, first SE 0.03342582
+pyfixest|interacted FE|ok|Feols, first SE 0.03882904
+pyfixest|varying slopes|ok|Feols, first SE 0.04425251
+pyfixest|csw0() in FE|ok|FixestMulti, first SE 0.02655126
+pyfixest|several outcomes|ok|FixestMulti, first SE 0.03342582
+pyfixest|split sample|ok|FixestMulti, first SE 0.03088957
+pyfixest|i() with reference|ok|Feols, first SE 0.19886621
+pyfixest|CRV3 one-way, FE not nested|ok|Feols, first SE 0.05864875
+pyfixest|HC3 with FE|NO|VcovTypeNotSupportedError: The HC2 and HC3 variance estimators are not supported for models with fixed effects. Got vcov='HC3'. Use an available variance estimator such as HC1 if appropriate.
+pyfixest|logit with FE|ok|Felogit, first SE 0.03516871
+pyfixest|probit with FE|ok|Feprobit, first SE 0.02073605
+pyfixest|Poisson with offset|ok|Fepois, first SE 0.01267583
+pyfixest|CR2 with FE|NO|ValueError: A vcov dict must have exactly one key, one of ('CRV1', 'CRV3'); got {'CRV2': 'sid'}.
+pyfixest|Driscoll-Kraay|ok|Feols, first SE 0.01853125
+pyfixest|Conley|NO|ValueError: vcov_kwargs accepts the keys ('lag', 'time_id', 'panel_id'); got ['cutoff', 'lat', 'lon'].
+pyfixest|wild cluster bootstrap|ok|Series
+pyfixest|regression table|ok|NoneType
+pyfixest|fixed-effect values|ok|DataFrame
+pyfixest|polars input|ok|Feols, first SE 0.03342582
+fereg|two-way FE, default SE|ok|Feols, first SE 0.03342582
+fereg|interacted FE|ok|Feols, first SE 0.03882904
+fereg|varying slopes|ok|Feols, first SE 0.04425251
+fereg|csw0() in FE|ok|FixestMulti, first SE 0.02655126
+fereg|several outcomes|ok|FixestMulti, first SE 0.03342582
+fereg|split sample|ok|FixestMulti, first SE 0.03088957
+fereg|i() with reference|ok|Feols, first SE 0.19886621
+fereg|CRV3 one-way, FE not nested|ok|Feols, first SE 0.05864875
+fereg|HC3 with FE|ok|Feols, first SE 0.03868647
+fereg|logit with FE|ok|Felogit, first SE 0.03520672
+fereg|probit with FE|NO|NotImplementedError: probit is not supported by fereg.
+fereg|Poisson with offset|ok|Fepois, first SE 0.01267584
+fereg|CR2 with FE|NO|ValueError: vcov dict key must be CRV1 or CRV3
+fereg|Driscoll-Kraay|ok|Feols, first SE 0.01853125
+fereg|Conley|ok|Feols, first SE 0.04808745
+fereg|wild cluster bootstrap|ok|WildBootResult
+fereg|regression table|ok|NoneType
+fereg|fixed-effect values|ok|dict
+fereg|polars input|ok|Feols, first SE 0.03342582
+fereg|logit bias correction|ok|FelogitBiasCorr, first SE 0.03466586
+pyfixest|Gelbach decomposition|ok|GelbachDecomposition
+pyfixest|randomization inference|ok|Series
+hdfe-stream|two-way FE, default SE|ok|HDFEResult
+hdfe-stream|interacted FE|ok|HDFEResult
+hdfe-stream|varying slopes|ok|HDFEResult
+hdfe-stream|csw0() in FE|ok|HDFEMulti
+hdfe-stream|several outcomes|ok|HDFEMulti
+hdfe-stream|split sample|NO|TypeError: _StreamingBase.__init__() got an unexpected keyword argument 'split'
+hdfe-stream|i() with reference|ok|HDFEResult
+hdfe-stream|CRV3 one-way, FE not nested|NO|ValueError: CRV3 standard errors need every fixed effect to be nested within the clusters, and 'year' is not nested within 'sid'. With fixed effects that are not nested, only CRV1 is supported: the jackknife woul
+hdfe-stream|HC3 with FE|NO|ValueError: unsupported vcov 'HC3': use 'iid', 'hetero'/'HC1', {'CRV1': var} (multi-way: {'CRV1': 'a+b'}) or {'CRV3': var}
+hdfe-stream|logit with FE|ok|HDFEResult
+hdfe-stream|probit with FE|ok|HDFEResult
+hdfe-stream|Poisson with offset|ok|HDFEResult
+hdfe-stream|CRV3 one-way, nested FE only|ok|HDFEResult
+hdfe-stream|Driscoll-Kraay|NO|ValueError: unsupported vcov 'DK': use 'iid', 'hetero'/'HC1', {'CRV1': var} (multi-way: {'CRV1': 'a+b'}) or {'CRV3': var}
+hdfe-stream|wild cluster bootstrap, two-way FE|NO|ValueError: the wild cluster bootstrap needs every fixed effect to be nested within the clusters, and 'year' is not nested within 'sid': its levels span clusters, so each draw would have to re-estimate the fixed 
+hdfe-stream|wild cluster bootstrap, nested FE only|ok|dict
+hdfe-stream|regression table|ok|GT
+hdfe-stream|pandas input|NO|TypeError: Object does not have a .read() method.
+fasthdfe|two-way FE, default SE|ok|SimpleNamespace
+fasthdfe|interacted FE|ok|SimpleNamespace
+fasthdfe|fixed-effect values|ok|dict
+fasthdfe|polars input|NO|AttributeError: 'DataFrame' object has no attribute 'loc'
+linearmodels|PanelOLS two-way FE, default SE|ok|PanelEffectsResults, first SE 0.03342582
+linearmodels|PanelOLS Driscoll-Kraay|ok|PanelEffectsResults, first SE 0.01768494
+linearmodels|PanelOLS fixed-effect values|ok|DataFrame
+linearmodels|regression table (compare)|ok|PanelModelComparison, first SE 0.03342582
+linearmodels|AbsorbingLS varying slopes|ok|AbsorbingLSResults, first SE 0.03948704
+statsmodels|dummies, HC3|ok|RegressionResultsWrapper
+scripts/features.py:148: SingularMatrixWarning: The design matrix is rank-deficient. The model parameters are not uniquely determined.
+  show(P, "dummies, varying slopes", lambda: smf.ols("l_homicide ~ post + C(sid) * year + C(year)", c).fit())
+statsmodels|dummies, varying slopes|ok|RegressionResultsWrapper
+statsmodels|regression table (summary_col)|ok|Summary

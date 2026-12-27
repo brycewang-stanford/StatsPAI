@@ -1,0 +1,37 @@
+statspai headline .estimate .se .ci: 7.5065024835304826 1.7412584138684564 (np.float64(4.0936987045709685), np.float64(10.919306262489997))
+diff-diff headline .att .se .conf_int: 7.506502483530703 1.7412584138685268 (4.09369870457105, 10.919306262490355)
+rdrobust, printed object:
+Call: rdrobust
+
+Sharp RD estimates using local polynomial regression.
+
+Number of Observations:                  1297
+Polynomial Order Est. (p):                  1
+Polynomial Order Bias (q):                  2
+Kernel:                            Triangular
+Bandwidth Selection:                    mserd
+Var-Cov Estimator:                         NN
+
+                                Left      Right
+------------------------------------------------
+Number of Observations           595        702
+Number of Unique Obs.            595        665
+Number of Effective Obs.         360        323
+Bandwidth Estimation          17.754     17.754
+Bandwidth Bias                28.028     28.028
+rho (h/b)                      0.633      0.633
+
+Method             Coef.     S.E.   z-stat    P>|z|       95% CI      
+-------------------------------------------------------------------------
+Conventional       7.414    1.459    5.083   3.722e-07    [4.555, 10.273]
+Robust                 -        -    4.311   1.625e-05    [4.094, 10.919]
+rdhonest with missing y: ValueError: Insufficient unique values of running variable to compute ROT for M
+RDFlex: (array([7.00761493, 7.22176097, 7.22176097]), array([1.46022097, 1.46022097, 1.72221001]))
+RDFlex, cluster_cols: NotImplementedError: Clustered data is not supported for RDFlex yet.
+RDFlex, deriv=1: (array([0.65434526, 0.90548046, 0.90548046]), array([0.5250911, 0.5250911, 0.6957441]))
+rdhonest, cluster: 1.8617482643387353
+rdhonest, covariates: [6.740500551530825, 1.7241594122816972]
+rdhonest, fuzzy (rcp, h=10), default nn variance: TypeError: NumPy boolean array indexing assignment requires a 0 or 1-dimensional input, input has 2 dimensions
+rdhonest, fuzzy (rcp, h=10), se_method='EHW': [-0.08720289887269594, 0.06934123896414023]
+rdhte exists: [7.408510611708303, 5.053210099869712]
+rdrobust-rust with missing y: ValueError: y[27] must be finite

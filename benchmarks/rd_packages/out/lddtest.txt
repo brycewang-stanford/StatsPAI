@@ -1,0 +1,8 @@
+Density discontinuity (log difference)    -0.100895
+Density discontinuity (standard error)     0.116696
+z-statistic                               -0.864599
+p-value                                    0.387259
+Bandwidth                                 26.067621
+Bin size                                   1.840668
+Cutoff                                     0.000000
+Name: results, dtype: float64

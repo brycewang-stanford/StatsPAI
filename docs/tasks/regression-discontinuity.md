@@ -85,8 +85,9 @@ p = 0.38).
 
 The official `rdrobust` Python port (GPL-3.0) from the same authors covers
 estimation, bandwidth selection and plots. DoubleML's `RDFlex` adds
-machine-learning covariate adjustment. See the
-[library comparison](python-econometrics-libraries.md).
+machine-learning covariate adjustment. We ran nine packages on the same data in
+[regression discontinuity: which package?](rd-python-packages.md). For other
+methods, see the [library comparison](python-econometrics-libraries.md).
 
 **Learn the method.** [Chapter 21](https://brycewang-stanford.github.io/statspai-book/chapters/21-regression-discontinuity.html) of the free book
 *Causal Inference with AI Agents*, with code in Python, Stata and R.

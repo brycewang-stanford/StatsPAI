@@ -1,0 +1,7 @@
+VERSION doubleml 0.11.5
+VERSION econml 0.17.1
+VERSION scikit-learn 1.9.1
+RESULT just doubleml_pliv_b 0.131806772069
+RESULT just doubleml_pliv_se 0.0483627234914
+RESULT just econml_orthoiv_b 0.132138627206
+RESULT just econml_orthoiv_se 0.0485167144779

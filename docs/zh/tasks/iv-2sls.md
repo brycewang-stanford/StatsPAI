@@ -77,7 +77,7 @@ N 3,010 3,010
 
 ## 其他 Python 选择
 
-除 StatsPAI 之外，`linearmodels` 是 Python 生态里 IV 估计量和第一阶段诊断最全的（2SLS、LIML、GMM、CUE、Kleibergen–Paap）。`pyfixest` 支持带固定效应的 IV 和有效 F。见[各库对比](python-econometrics-libraries.md)。
+除 StatsPAI 之外，`linearmodels` 是 Python 生态里 IV 估计量和第一阶段诊断最全的（2SLS、LIML、GMM、CUE、Kleibergen–Paap）。`pyfixest` 支持带固定效应的 IV，但 0.70.1 版在既有控制变量又有多个工具变量时有效 F 算错（[已登记的 bug](https://github.com/py-econometrics/pyfixest/issues/1963)）。`hdfe-stream` 会打印整套弱工具变量统计量。七个包在同一份数据上的结果见[工具变量用哪个包](iv-python-packages.md)，其他方法见[各库对比](python-econometrics-libraries.md)。
 
 **系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 20 章](https://brycewang-stanford.github.io/statspai-book/zh/20-instrumental-variables.html)，配有 Python、Stata 和 R 代码。
 

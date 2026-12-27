@@ -1,0 +1,16 @@
+DoubleML 0.11.5 statspai 1.65.0 n 1108
+sp.rdrobust, no covariates, same rows: conv 6.7364 se 1.4735 robust 6.8149 se 1.7498
+sp.rdrobust(covs=), same rows: conv 6.8499 se 1.4067 robust 6.9884 se 1.6636
+statspai rd_flex, default learner (boost), seed 0: robust 8.0156 se 2.2235, out-of-sample R2 -0.0081, its own var_reduction -0.6148
+Method             Coef.     S.E.     t-stat       P>|t|           95% CI
+-------------------------------------------------------------------------
+Conventional      7.008     1.460     4.799    1.595e-06  [4.146, 9.870]
+Robust                 -        -     4.193    2.749e-05  [3.846, 10.597]
+Design Type:        Sharp
+Cutoff:             0
+First Stage Kernel: triangular
+Final Bandwidth:    [17.21289253]
+linear regression  DoubleML RDFlex   conv, se, robust, se: mean [6.8862 1.449  7.0726 1.7105] min [6.819  1.4322 6.9933 1.6907] max [7.0076 1.4618 7.2218 1.7273]
+linear regression  statspai rd_flex  conv, se, robust, se: mean [6.9302 1.5656 7.1238 1.8578] min [6.8349 1.5454 6.9854 1.8345] max [7.1292 1.6001 7.3961 1.8959]
+random forest      DoubleML RDFlex   conv, se, robust, se: mean [6.809  1.457  6.9587 1.7252] min [6.6627 1.4362 6.7755 1.7022] max [7.0287 1.4762 7.2359 1.7462]
+random forest      statspai rd_flex  conv, se, robust, se: mean [6.8244 1.6566 6.9449 1.9792] min [6.5433 1.6142 6.6445 1.9274] max [7.0961 1.7013 7.2292 2.0402]

@@ -1,0 +1,37 @@
+scripts/defaults.py:93: SingularMatrixWarning: The design matrix is rank-deficient. The model parameters are not uniquely determined.
+  line(b, "smf.ols, dummies", smf.ols("l_homicide ~ post + C(sid) + C(ry)", c).fit().bse["post"])
+block|run|SE|p-value
+1 plain call|sp.feols|0.03342582|0.038398
+1 plain call|pyfixest.feols|0.03342582|0.038398
+1 plain call|fereg.feols|0.03342582|0.038398
+1 plain call|hdfe_stream.feols_stream|0.03342582|0.038398
+1 plain call|PanelOLS.fit()|0.03342582|0.038398
+1 plain call|AbsorbingLS.fit()|0.03235331|0.031951
+1 plain call|smf.ols with C()|0.03342582|0.038398
+1 plain call|fasthdfe.reghdfe|no SE|setype default is 'none'
+2 clustered by state|sp.feols|0.05585964|0.220013
+2 clustered by state|pyfixest.feols|0.05585964|0.220013
+2 clustered by state|fereg.feols|0.05585964|0.220013
+2 clustered by state|hdfe_stream|0.05585964|0.220013
+2 clustered by state|fasthdfe.reghdfe|0.05585964|0.220013
+2 clustered by state|PanelOLS|0.05805545|0.232517
+2 clustered by state|PanelOLS group_debias=True|0.05859153|0.236812
+2 clustered by state|AbsorbingLS|0.05474143|0.204887
+2 clustered by state|AbsorbingLS debiased=True|0.05859153|0.236812
+2 clustered by state|smf.ols with C()|0.05859153|0.236237
+2 clustered by state|smf.ols with C(), use_t=True|0.05859153|0.241951
+2 clustered by state|sp.feols, ssc counts all FE (areg)|0.05859153|0.241951
+2 clustered by state|pyfixest, ssc(k_fixef='full')|0.05859153|0.241951
+2 clustered by state|fereg, ssc(k_fixef='full')|0.05859153|0.241951
+3 state + region^year, iid: redundant effects|sp.feols|0.03882904|0.138169
+3 state + region^year, iid: redundant effects|pyfixest.feols|0.03882904|0.138169
+3 state + region^year, iid: redundant effects|fereg.feols|0.03882904|0.138169
+3 state + region^year, iid: redundant effects|sp.hdfe_ols|0.03870194|0.136878
+3 state + region^year, iid: redundant effects|hdfe_stream, fe_dof='exact' (default)|0.03870194|0.136878
+3 state + region^year, iid: redundant effects|hdfe_stream, fe_dof='pyfixest'|0.03882904|0.138169
+3 state + region^year, iid: redundant effects|smf.ols, dummies|0.03870194|nan
+4 Poisson, clustered by state|sp.fepois|0.03958711|0.306379
+4 Poisson, clustered by state|pyfixest.fepois|0.03958711|0.306379
+4 Poisson, clustered by state|sp.ppmlhdfe|0.03918851|0.301485
+4 Poisson, clustered by state|fasthdfe.ppmlhdfe|0.03918851|0.301485
+4 Poisson, clustered by state|pyfixest, ssc(k_adj=False)|0.03918851|0.301485

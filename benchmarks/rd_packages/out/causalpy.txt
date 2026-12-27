@@ -1,0 +1,29 @@
+WORK/venv/lib/python3.12/site-packages/causalpy/experiments/base.py:198: UserWarning: LinearRegression had fit_intercept=True, but CausalPy requires fit_intercept=False because the intercept is already included in the design matrix by patsy. A cloned copy of the model with fit_intercept=False will be used; the original instance is unchanged.
+  adapter = make_model_adapter(
+Initializing NUTS using jitter+adapt_diag...
+Multiprocess sampling (2 chains in 2 jobs)
+NUTS: [beta, y_hat_sigma]
+CausalPy 0.9.0 pymc 5.28.5
+OLS, bandwidth = 17.75 -> [7.0858639]
+Sampling 2 chains for 1_000 tune and 1_000 draw iterations (2_000 + 2_000 draws total) took 1 seconds.
+We recommend running at least 4 chains for robust computation of convergence diagnostics
+Sampling: [beta, y_hat, y_hat_sigma]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+WORK/venv/lib/python3.12/site-packages/causalpy/experiments/base.py:198: UserWarning: LinearRegression had fit_intercept=True, but CausalPy requires fit_intercept=False because the intercept is already included in the design matrix by patsy. A cloned copy of the model with fit_intercept=False will be used; the original instance is unchanged.
+  adapter = make_model_adapter(
+Initializing NUTS using jitter+adapt_diag...
+Multiprocess sampling (2 chains in 2 jobs)
+NUTS: [beta, y_hat_sigma]
+PyMC, bandwidth = 17.75 -> mean 7.126046615660598 sd 1.3128816822731435 95% interval [4.48357416 9.62080379] draws 2000
+OLS, default bandwidth (all data) -> [6.04459114]
+Sampling 2 chains for 1_000 tune and 1_000 draw iterations (2_000 + 2_000 draws total) took 1 seconds.
+We recommend running at least 4 chains for robust computation of convergence diagnostics
+Sampling: [beta, y_hat, y_hat_sigma]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+PyMC, default bandwidth (all data) -> mean 6.054763053547436 sd 0.8877903231292112 95% interval [4.36928516 7.77478678] draws 2000

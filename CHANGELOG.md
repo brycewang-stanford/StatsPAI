@@ -58,6 +58,10 @@ All notable changes to StatsPAI will be documented in this file.
   output a test checks, and link notebooks that run in Colab.
 - The Chinese tutorial notebooks 01 to 13 have an "Open in Colab" button and
   install StatsPAI in the first code cell when it is missing.
+- Three new comparison pages, in English and Chinese: which Python package for
+  fixed effects, for instrumental variables, and for regression discontinuity.
+  Every package was run on the same data next to R; scripts and logs are in
+  `benchmarks/`.
 
 ## [1.65.1] — 2026-12-27
 

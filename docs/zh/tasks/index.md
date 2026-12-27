@@ -11,8 +11,11 @@ description: 按要做的分析找页面，包括双重差分、固定效应、�
 | 做交错 DID 和事件研究 | [Python 做双重差分（DID）](difference-in-differences.md) |
 | 比较 Python 里做交错 DID 的几个包（diff-diff、csdid、differences 等） | [Python 做交错 DID 用哪个包](staggered-did-python-packages.md) |
 | 吸收个体和年份固定效应，并用聚类标准误（`reghdfe`、`fixest`） | [固定效应与高维固定效应](fixed-effects.md) |
+| 比较 Python 里做固定效应回归的几个包（pyfixest、fereg、linearmodels 等） | [reghdfe 在 Python 里对应什么](fixed-effects-python-packages.md) |
 | 跑 2SLS 并检查工具变量强度 | [工具变量与 2SLS](iv-2sls.md) |
+| 比较 Python 里做工具变量和弱工具变量诊断的几个包（linearmodels、pyfixest、ivmodels 等） | [Python 做工具变量用哪个包](iv-python-packages.md) |
 | 用稳健偏差校正推断做断点回归 | [断点回归](regression-discontinuity.md) |
+| 比较 Python 里做断点回归的几个包（rdrobust、diff-diff、DoubleML 等） | [Python 做断点回归用哪个包](rd-python-packages.md) |
 | 只有一个处理个体时，用合成控制或合成双重差分估计效应 | [Python 做合成控制法](synthetic-control.md) |
 | 用机器学习处理控制变量来估计处理效应（DML） | [Python 做双重机器学习（DML）](double-machine-learning.md) |
 | 把回归结果表导出到 Word、Excel 或 LaTeX（`esttab`、`outreg2`） | [回归结果表](regression-tables.md) |

@@ -1,0 +1,8 @@
+default vcov of a plain feols call: IID 
+state + year, clustered, default ssc|0.05585964
+state + year, clustered, K.fixef = full|0.05859153
+state + region^year, iid, default ssc|0.03882904
+state + region^year, iid, K.exact = TRUE|0.03870194
+state + region^year, iid, lm() with dummies|0.03870194
+Poisson, clustered, default ssc|0.03958711
+Poisson, clustered, K.adj = FALSE|0.03918851

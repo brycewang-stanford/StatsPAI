@@ -1,0 +1,6 @@
+rdd 0.0.3 pandas 3.1.2
+IK bandwidth 7.549676665806005
+Estimation Equation:	 y ~ TREATED + x
+own IK bandwidth n 347 estimate 7.958584800016492 se 1.9898093579505518 terms ['Intercept', 'TREATED', 'x']
+Estimation Equation:	 y ~ TREATED + x
+h = 17.75 n 683 estimate 7.095669099746052 se 1.3817439380663779 terms ['Intercept', 'TREATED', 'x']

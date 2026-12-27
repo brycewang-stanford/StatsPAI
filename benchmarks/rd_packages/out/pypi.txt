@@ -1,0 +1,17 @@
+rdrobust 2.1.4 2026-12-23 | licence: GPL-3.0-only | https://pypi.org/project/rdrobust/
+rddensity 3.0.1 2026-12-26 | licence: GPL-3.0-only | https://pypi.org/project/rddensity/
+rdlocrand 3.0.1 2026-12-24 | licence: GPL-3.0-only | https://pypi.org/project/rdlocrand/
+rdpower 2.0.1 2026-12-25 | licence: GPL-3.0-only | https://pypi.org/project/rdpower/
+rdmulti 2.0.1 2026-12-26 | licence: GPL-3.0-only | https://pypi.org/project/rdmulti/
+rd2d 1.0.0 2026-05-27 | licence: GPL-3.0-only | https://pypi.org/project/rd2d/
+rdhte 0.1.0 2026-05-22 | licence: GPL-3.0-only | https://pypi.org/project/rdhte/
+rdhonest 0.0.1 2026-01-26 | licence: GPL-3.0 | https://pypi.org/project/rdhonest/
+rdd 0.0.3 2019-05-24 | licence: MIT | https://pypi.org/project/rdd/
+doubleml 0.11.5 2026-12-01 | licence: BSD 3-Clause License | https://pypi.org/project/doubleml/
+causalpy 0.9.0 2026-07-28 | licence: Apache License | https://pypi.org/project/causalpy/
+diff-diff 4.3.0 2026-12-25 | licence: MIT | https://pypi.org/project/diff-diff/
+rdrobust-rust 0.1.1 2026-10-18 | licence: GPL-3.0-only | https://pypi.org/project/rdrobust-rust/
+stataflow 1.4.0 2026-12-02 | licence: MIT | https://pypi.org/project/stataflow/
+insurance-rdd 0.1.1 2026-03-15 | licence: MIT | https://pypi.org/project/insurance-rdd/
+lddtest 0.1.2 2025-01-12 | licence:  | https://pypi.org/project/lddtest/
+statspai 1.65.0 2026-12-26 | licence: MIT | https://pypi.org/project/statspai/ (latest 1.65.0)

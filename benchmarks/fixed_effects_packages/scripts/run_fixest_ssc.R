@@ -1,0 +1,16 @@
+# How R itself counts absorbed effects. Usage: Rscript run_fixest_ssc.R DATADIR
+suppressMessages(library(fixest)); setFixest_nthreads(2); setFixest_notes(FALSE)
+d <- read.csv(file.path(commandArgs(TRUE)[1], "castle.csv"))
+p <- function(lab, x) cat(sprintf("%s|%.8f\n", lab, x))
+a <- feols(l_homicide ~ post | sid + year, d)
+cat("default vcov of a plain feols call:", attr(se(a), "vcov_type"), "\n")
+p("state + year, clustered, default ssc", se(a, vcov = ~sid))
+p("state + year, clustered, K.fixef = full", se(a, vcov = ~sid, ssc = ssc(K.fixef = "full")))
+b <- feols(l_homicide ~ post | sid + region^year, d)
+p("state + region^year, iid, default ssc", se(b, vcov = "iid"))
+p("state + region^year, iid, K.exact = TRUE", se(b, vcov = "iid", ssc = ssc(K.exact = TRUE)))
+p("state + region^year, iid, lm() with dummies",
+  summary(lm(l_homicide ~ post + factor(sid) + factor(paste(region, year)), d))$coefficients["post", 2])
+g <- fepois(homicide ~ post | sid + year, d, fixef.tol = 1e-11, glm.tol = 1e-12, glm.iter = 100)
+p("Poisson, clustered, default ssc", se(g, vcov = ~sid))
+p("Poisson, clustered, K.adj = FALSE", se(g, vcov = ~sid, ssc = ssc(K.adj = FALSE)))

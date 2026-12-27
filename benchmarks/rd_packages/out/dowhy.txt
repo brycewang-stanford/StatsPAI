@@ -1,0 +1,2 @@
+DoWhy 0.14 bandwidth 17.75 estimate 12.450262857381567 | cov(y, x) / cov(t, x) in the window 12.450262857381567
+DoWhy 0.14 bandwidth 5.0 estimate 7.20897410835431 | cov(y, x) / cov(t, x) in the window 7.20897410835431

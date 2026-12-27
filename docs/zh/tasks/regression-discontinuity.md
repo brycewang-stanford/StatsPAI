@@ -64,7 +64,7 @@ P-value: 0.381
 
 ## 其他 Python 选择
 
-同一批作者的官方 `rdrobust` Python 移植版（GPL-3.0）覆盖估计、带宽选择和作图。DoubleML 的 `RDFlex` 加入了机器学习协变量调整。见[各库对比](python-econometrics-libraries.md)。
+同一批作者的官方 `rdrobust` Python 移植版（GPL-3.0）覆盖估计、带宽选择和作图。DoubleML 的 `RDFlex` 加入了机器学习协变量调整。九个包在同一份数据上的结果见[断点回归用哪个包](rd-python-packages.md)，其他方法见[各库对比](python-econometrics-libraries.md)。
 
 **系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 21 章](https://brycewang-stanford.github.io/statspai-book/zh/21-regression-discontinuity.html)，配有 Python、Stata 和 R 代码。
 

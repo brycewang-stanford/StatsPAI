@@ -1,0 +1,21 @@
+VERSION statsmodels 0.15.0
+VERSION numpy 2.5.5
+VERSION scipy 1.18.1
+RESULT just b 0.132288840001
+RESULT just se_iid 0.04923323612
+RESULT just se_default 0.04923323612
+RESULT just hausman_chi2 1.54234844467
+ERROR just se_hc1 AttributeError: "'IV2SLS' object has no attribute 'pinv_wexog'"
+ERROR just se_hc1 AttributeError: "'IV2SLS' object has no attribute 'pinv_wexog'"
+RESULT over b 0.160848728367
+RESULT over se_iid 0.0486290882236
+RESULT over se_default 0.0486290882236
+RESULT over hausman_chi2 3.8738157719
+ERROR over se_hc1 AttributeError: "'IV2SLS' object has no attribute 'pinv_wexog'"
+ERROR over se_hc1 AttributeError: "'IV2SLS' object has no attribute 'pinv_wexog'"
+RESULT over gmm2_b 0.158827820499
+RESULT over gmm2_J 2.67597232149
+RESULT adh_u b -0.323858604695
+RESULT adh_u se_cl 0.339094440054
+RESULT adh_u se_cl_hand_projected_scores 0.118107484799
+RESULT adh_u se_cl_hand_raw_scores 0.339094440054

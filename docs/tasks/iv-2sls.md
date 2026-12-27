@@ -99,8 +99,13 @@ Stata's `estat firststage` does after `vce(robust)`.
 
 `linearmodels` has the most complete set of IV estimators and first-stage
 diagnostics in the Python ecosystem besides StatsPAI (2SLS, LIML, GMM, CUE,
-Kleibergen–Paap); `pyfixest` supports IV with fixed effects and an effective
-F. See the [library comparison](python-econometrics-libraries.md).
+Kleibergen–Paap). `pyfixest` supports IV with fixed effects. Its effective F is
+wrong in 0.70.1 when the model has controls and several instruments
+([open bug](https://github.com/py-econometrics/pyfixest/issues/1963)).
+`hdfe-stream` prints a full set of weak-instrument statistics. We ran seven
+packages on the same data in
+[IV and 2SLS: which package?](iv-python-packages.md). For other methods, see the
+[library comparison](python-econometrics-libraries.md).
 
 **Learn the method.** [Chapter 20](https://brycewang-stanford.github.io/statspai-book/chapters/20-instrumental-variables.html) of the free book
 *Causal Inference with AI Agents*, with code in Python, Stata and R.

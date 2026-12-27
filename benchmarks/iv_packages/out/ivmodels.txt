@@ -1,0 +1,33 @@
+VERSION ivmodels 0.10.0
+VERSION numpy 2.5.5
+VERSION scipy 1.18.1
+RESULT just b 0.13228884
+RESULT just liml_b 0.13228884
+RESULT just se_iid_from_wald 0.0492332361185
+RESULT just liml_se_iid_from_wald 0.0492332361185
+RESULT just F_iid 16.7175914365
+NOTE just AR chi2 [(0.03844001939108403+0j), (0.26110560698804103+0j)]
+RESULT just ar_ci_chi2.1 0.0384400193911
+RESULT just ar_ci_chi2.2 0.261105606988
+NOTE just AR f [(0.038398600766763755+0j), (0.2611836536338576+0j)]
+RESULT just ar_ci.1 0.0383986007668
+RESULT just ar_ci.2 0.261183653634
+RESULT just ar_F 6.8811083133
+NOTE just conditional_likelihood_ratio [(0.03844001939108403+0j), (0.26110560698804103+0j)]
+NOTE just lagrange_multiplier [(0.03844001939108403+0j), (0.26110560698804103+0j)]
+RESULT over b 0.160848728367
+RESULT over liml_b 0.17463797478
+RESULT over se_iid_from_wald 0.0486290882261
+RESULT over liml_se_iid_from_wald 0.0538256327658
+RESULT over F_iid 9.45268852708
+NOTE over AR chi2 [(0.0864186946318103+0j), (0.3163655448538081+0j)]
+RESULT over ar_ci_chi2.1 0.0864186946318
+RESULT over ar_ci_chi2.2 0.316365544854
+NOTE over AR f [(0.08634374436119727+0j), (0.3165590884121998+0j)]
+RESULT over ar_ci.1 0.0863437443612
+RESULT over ar_ci.2 0.316559088412
+RESULT over ar_F 7.1550188061
+ERROR over conditional_likelihood_ratio UFuncTypeError Cannot cast ufunc 'subtract' output from dtype('complex128') to dtype('float64') with casting rule 'same_kind'
+NOTE over lagrange_multiplier [-0.521392296609, -0.177117844537] U [0.074212806018, 0.350754380825]
+RESULT over J_tsls 2.64609723119
+RESULT over J_liml 2.57661163124

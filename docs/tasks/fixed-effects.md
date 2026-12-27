@@ -86,8 +86,9 @@ automatically where a wheel exists) speed up demeaning on large panels;
 
 `pyfixest` mirrors `fixest` closely and is a strong choice if HDFE regression
 is all you need. `linearmodels` offers `PanelOLS` (up to two effects),
-`AbsorbingLS` and random effects. See the
-[library comparison](python-econometrics-libraries.md).
+`AbsorbingLS` and random effects. We ran seven packages on the same data in
+[what is reghdfe in Python?](fixed-effects-python-packages.md). For other
+methods, see the [library comparison](python-econometrics-libraries.md).
 
 **Learn the method.** [Chapter 22](https://brycewang-stanford.github.io/statspai-book/chapters/22-panel-data.html) of the free book
 *Causal Inference with AI Agents*, with code in Python, Stata and R.

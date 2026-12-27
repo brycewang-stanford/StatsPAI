@@ -103,8 +103,11 @@ nav:
       - "Difference-in-differences in Python": tasks/difference-in-differences.md
       - "Staggered DiD in Python: which package?": tasks/staggered-did-python-packages.md
       - "Fixed effects and HDFE in Python": tasks/fixed-effects.md
+      - "What is reghdfe in Python?": tasks/fixed-effects-python-packages.md
       - "Instrumental variables and 2SLS in Python": tasks/iv-2sls.md
+      - "IV and 2SLS in Python: which package?": tasks/iv-python-packages.md
       - "Regression discontinuity in Python": tasks/regression-discontinuity.md
+      - "Regression discontinuity in Python: which package?": tasks/rd-python-packages.md
       - "Synthetic control in Python": tasks/synthetic-control.md
       - "Double machine learning in Python": tasks/double-machine-learning.md
       - "Regression tables (Word / Excel / LaTeX)": tasks/regression-tables.md
@@ -116,8 +119,11 @@ nav:
       - "Python 做双重差分（DID）": zh/tasks/difference-in-differences.md
       - "Python 做交错 DID 用哪个包": zh/tasks/staggered-did-python-packages.md
       - "Python 做固定效应回归": zh/tasks/fixed-effects.md
+      - "reghdfe 在 Python 里对应什么": zh/tasks/fixed-effects-python-packages.md
       - "Python 做工具变量（IV / 2SLS）": zh/tasks/iv-2sls.md
+      - "Python 做工具变量用哪个包": zh/tasks/iv-python-packages.md
       - "Python 做断点回归（RDD）": zh/tasks/regression-discontinuity.md
+      - "Python 做断点回归用哪个包": zh/tasks/rd-python-packages.md
       - "Python 做合成控制法": zh/tasks/synthetic-control.md
       - "Python 做双重机器学习（DML）": zh/tasks/double-machine-learning.md
       - "Python 导出回归结果表（三线表）": zh/tasks/regression-tables.md
