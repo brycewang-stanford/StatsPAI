@@ -88,7 +88,7 @@
    "result_sha256": "28e6141a40124e3863f6b172ece43c7431785afd1cb9acdf588557f683608ebb"
   },
   "02_iv": {
-   "seconds": 1.03,
+   "seconds": 0.99,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -122,8 +122,8 @@
     "src/statspai/diagnostics/weak_iv.py": "9548f0514d1dd12f23a2b9400d9804443c281e8b971f57d4f785d20b1e548aac",
     "src/statspai/exceptions.py": "6c655516d5024493f8a8e306dd5eb0b5b546f8c88e44aa3c9a187a2d3f1858d3",
     "src/statspai/iv/__init__.py": "8429b25644e9367449475da74265825dd808fef75bb509cf7c3121483790497f",
-    "src/statspai/iv/weak_identification.py": "afffded5d148548bab59146e3c9bd38c10ef5d5d0e58ede1cbd18e54fe0b1471",
-    "src/statspai/iv/weak_iv_ci.py": "5681a86271d70a1242fce721d410e8324034688647e2e5e865fc2280c802138c",
+    "src/statspai/iv/weak_identification.py": "8c666182fe85e0db19559461876cdaf47ae67f4cb6090a723ce57ad97d923312",
+    "src/statspai/iv/weak_iv_ci.py": "5470f8d98790cf80a8b693234560643e13df74c2dd156d6e4d00adddfd12c747",
     "src/statspai/output/_lineage.py": "dd26304447a9e8de446bdaf44ac57b876ec6afc025b18ebb1f9b9814c9cfffba",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "34f23039b53587a4d2aa6d916b168d98657b34658bf4856771461c32ff817f6e",

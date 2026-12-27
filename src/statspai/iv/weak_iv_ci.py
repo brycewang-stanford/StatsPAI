@@ -795,6 +795,10 @@ def _k_set(
         if suu <= 0 or svv <= 0:  # pragma: no cover - degenerate
             return 0.0
         S = Zs.T @ ustar / np.sqrt(suu)
+        if k == 1:
+            # (S T)^2 / T^2 = S^2: T cancels. Computed as a ratio it is 0/0
+            # where T = 0, and a guarded 0 there reads as "accepted".
+            return float(S @ S)
         d_perp = Dt - (suv / suu) * ustar
         sperp = max(svv - suv**2 / suu, 1e-12 * svv)
         T = Zs.T @ d_perp / np.sqrt(sperp)
@@ -836,7 +840,8 @@ def _k_piece_midpoints(
     ``t = g (W_yy - b W_yd) + a (b W_dd - W_yd)``. So ``K = crit`` is a
     quartic equation in ``b`` and the set has at most three pieces. The
     points returned lie between consecutive real roots; they keep a narrow
-    piece, or a narrow gap, from falling between two grid points.
+    piece, or a narrow gap, from falling between two grid points. With one
+    instrument ``t`` cancels and the equation is the quadratic ``s^2 = crit q``.
     """
     centre = 0.5 * float(beta_grid[0] + beta_grid[-1])
     half = 0.5 * float(beta_grid[-1] - beta_grid[0])
@@ -846,11 +851,15 @@ def _k_piece_midpoints(
     proj = Zs.T @ YD
     a, g = proj[:, 0], proj[:, 1]
     W = (YD.T @ YD - proj.T @ proj) / df_r
-    t0, t1 = g * W[0, 0] - a * W[0, 1], a * W[1, 1] - g * W[0, 1]
-    st = np.array([a @ t0, a @ t1 - g @ t0, -(g @ t1)])
     q = np.array([W[0, 0], -2.0 * W[0, 1], W[1, 1]])
-    tt = np.array([t0 @ t0, 2.0 * (t0 @ t1), t1 @ t1])
-    poly = np.convolve(st, st) - crit * np.convolve(q, tt)
+    if a.size == 1:
+        s = np.array([a[0], -g[0]])
+        poly = np.convolve(s, s) - crit * q
+    else:
+        t0, t1 = g * W[0, 0] - a * W[0, 1], a * W[1, 1] - g * W[0, 1]
+        st = np.array([a @ t0, a @ t1 - g @ t0, -(g @ t1)])
+        tt = np.array([t0 @ t0, 2.0 * (t0 @ t1), t1 @ t1])
+        poly = np.convolve(st, st) - crit * np.convolve(q, tt)
     if not np.isfinite(poly).all():  # pragma: no cover - degenerate
         return np.empty(0)
     roots = np.roots(poly[::-1])

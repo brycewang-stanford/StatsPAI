@@ -886,7 +886,8 @@ def conditional_lr_test(
     T = Zs.T @ d_perp / np.sqrt(sigma_perp)
 
     ar = float(S @ S)  # Anderson-Rubin
-    lm = float((S @ T) ** 2 / max(T @ T, 1e-12))
+    # with one instrument T cancels; as a ratio it would be 0/0 where T = 0
+    lm = ar if k == 1 else float((S @ T) ** 2 / max(T @ T, 1e-12))
     qt = float(T @ T)
 
     clr_stat = 0.5 * (

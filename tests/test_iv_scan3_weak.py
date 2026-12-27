@@ -465,6 +465,43 @@ class TestCLRAndKSets:
         assert ar.lower < k.lower < k.upper < ar.upper
         np.testing.assert_allclose([ar.lower, ar.upper], [k.lower, k.upper], rtol=5e-3)
 
+    @pytest.mark.parametrize("strength", [0.9, 0.05, 0.0])
+    def test_k_set_with_one_instrument_is_the_solution_of_a_quadratic(self, strength):
+        """With one instrument ``K(b) = (z'u)^2 / (z'z s_uu)``, ``u = y - b d``,
+        so ``K(b) <= c`` is a quadratic inequality with roots in closed form.
+
+        K is also ``(S T)^2 / T^2``, which is 0/0 where ``T = 0``. A guarded
+        zero there read as "accepted" and added a piece of no width to the
+        set, so the upper end was 6.44 instead of 1.03 on a third of the data
+        sets that differ from this one in the last digit.
+        """
+        crit = stats.chi2.ppf(0.95, 1)
+        for seed in range(12):
+            rng = np.random.default_rng(seed)
+            n = 200
+            z, u = rng.normal(size=(2, n))
+            d = strength * z + 0.6 * u + rng.normal(size=n)
+            y = 0.5 * d + u
+            M = np.column_stack([y, d, z])
+            M -= M.mean(axis=0)
+            cross = M.T @ M
+            szz = cross[2, 2]
+            a, g = cross[0, 2] / np.sqrt(szz), cross[1, 2] / np.sqrt(szz)
+            df = n - 2
+            syy, sdd = (cross[0, 0] - a * a) / df, (cross[1, 1] - g * g) / df
+            syd = (cross[0, 1] - a * g) / df
+            quad = [g * g - crit * sdd, -2 * (a * g - crit * syd), a * a - crit * syy]
+            roots = np.sort(np.roots(quad))
+            if np.iscomplexobj(roots):
+                expected = [(-np.inf, np.inf)]
+            elif quad[0] > 0:
+                expected = [tuple(roots)]
+            else:
+                expected = [(-np.inf, roots[0]), (roots[1], np.inf)]
+            got = k_test_ci(y, d, z).as_intervals()
+            assert len(got) == len(expected), (seed, got, expected)
+            np.testing.assert_allclose(got, expected, rtol=1e-8)
+
     def test_set_contains_exactly_the_points_the_test_does_not_reject(self):
         df = _data()
         cs = conditional_lr_ci("y", "d1", Z_COLS, exog=["x"], data=df)
