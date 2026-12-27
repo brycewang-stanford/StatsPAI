@@ -37,6 +37,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._collinear import drop_collinear_names, independent_columns
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -116,18 +117,53 @@ def _tsls(y: np.ndarray, Z: np.ndarray, X: np.ndarray) -> Dict[str, np.ndarray]:
             "endogenous regressor.",
         )
     Zhat = X @ np.linalg.lstsq(X, Z, rcond=None)[0]
-    A = Zhat.T @ Zhat
-    try:
-        bread = np.linalg.inv(A)
-    except np.linalg.LinAlgError as exc:
+    # a rank-deficient product does not make inv() fail, it returns noise
+    k = Zhat.shape[1]
+    if len(independent_columns(Zhat, [str(j) for j in range(k)])[0]) < k:
         raise MethodIncompatibility(
             "xtivreg: the regressors are collinear once projected on the "
             "instruments.",
             recovery_hint="Drop a regressor that is a combination of others "
             "or constant within panels (with method='fe').",
-        ) from exc
+        )
+    bread = np.linalg.inv(Zhat.T @ Zhat)
     d = bread @ (Zhat.T @ y)
     return {"d": d, "bread": bread, "e": y - Z @ d, "Zhat": Zhat}
+
+
+def _transformed_keep(
+    M: np.ndarray,
+    names: List[str],
+    keep: List[int],
+    endog: List[str],
+    method: str,
+    where: str,
+) -> List[int]:
+    """``keep`` without the exogenous columns of ``M`` that depend on others.
+
+    ``re`` only takes its ``sigma_e`` from the within regression, so nothing is
+    lost there; ``fe`` and ``fd`` leave the regressor out and say so.
+    """
+    labels = [names[j] for j in keep]
+    last = [j for j, v in enumerate(labels) if v in endog]
+    order = [j for j in range(len(keep)) if j not in last] + last
+    kept, omitted = independent_columns(M[:, keep], labels, order)
+    clash = [o["variable"] for o in omitted if o["variable"] in endog]
+    if clash:
+        raise MethodIncompatibility(
+            f"xtivreg: the endogenous regressor(s) {clash} are collinear with the "
+            f"other regressors {where}.",
+            recovery_hint="Drop one of them; the equation is not identified.",
+            diagnostics={"collinear": clash},
+        )
+    if omitted and method != "re":
+        warnings.warn(
+            f"xtivreg: {[o['variable'] for o in omitted]} omitted because of "
+            f"collinearity {where}.",
+            UserWarning,
+            stacklevel=4,
+        )
+    return [keep[j] for j in kept]
 
 
 def _re_within_unidentified(
@@ -490,6 +526,9 @@ def xtivreg(
     N = len(df)
     Ti = np.bincount(codes, minlength=n).astype(float)
     yv = df[y].to_numpy(dtype=float)
+    # Stata omits a dependent regressor; with it the bread was the inverse of a
+    # singular matrix (standard errors of 0 or 1e6, no message)
+    xs, _ = drop_collinear_names(df, xs, "xtivreg", stacklevel=3)
     Zn = en + xs  # Stata orders the endogenous regressors first
     Z = np.column_stack([df[v].to_numpy(dtype=float) for v in Zn] + [np.ones(N)])
     X = np.column_stack([df[v].to_numpy(dtype=float) for v in xs + iv] + [np.ones(N)])
@@ -521,6 +560,8 @@ def xtivreg(
             for j in range(Z.shape[1])
             if j == Z.shape[1] - 1 or np.ptp(Z[:, j] - Zbar[codes, j]) > 1e-12
         ]
+        # two regressors that differ by a panel constant are one within panels
+        keep = _transformed_keep(Zw, names, keep, en, m, "within panels")
         if m == "fe":
             dropped = [names[j] for j in range(len(names)) if j not in keep]
             Z, Zw, Zbar = Z[:, keep], Zw[:, keep], Zbar[:, keep]
@@ -631,6 +672,7 @@ def xtivreg(
         dZ[:, -1] = 1.0
         dX[:, -1] = 1.0
         keep = [j for j in range(K) if j == K - 1 or np.ptp(dZ[:, j]) > 1e-12]
+        keep = _transformed_keep(dZ, names, keep, en, m, "in first differences")
         dropped = [names[j] for j in range(K) if j not in keep]
         Z, dZ = Z[:, keep], dZ[:, keep]
         names = [names[j] for j in keep]
@@ -676,20 +718,9 @@ def xtivreg(
             s1_df = lambda k: float(Nd - k)  # noqa: E731
             s1_rows, s1_n = cur, Nd
     else:
-        # between 2SLS for sigma_mu, unweighted as method='be'. On a
-        # balanced panel Stata leaves out the excluded instruments that do
-        # not vary within panels (unless none is left), as checked against
-        # Stata 18 on a balanced panel.
+        # between 2SLS for sigma_mu, unweighted as method='be', with the panel
+        # means of every instrument, those constant within panels included
         Xb = Xbar
-        if balanced and iv:
-            n_x = len(xs)
-            drop = [
-                n_x + k
-                for k in range(len(iv))
-                if np.ptp(X[:, n_x + k] - Xbar[codes, n_x + k]) <= 1e-12
-            ]
-            if drop and len(drop) < len(iv):
-                Xb = np.delete(Xbar, drop, axis=1)
         if w_only:  # correlated with the panel effect: no between instrument
             single = [j for j, v in enumerate(xs + iv) if v in w_only]
             Xb = np.delete(Xbar, single, axis=1)

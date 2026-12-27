@@ -20,8 +20,10 @@ conventions of ``re`` (2026-10-20):
   ``sigma_e`` from the within regression without the endogenous regressors
   (it raised before);
 * on a balanced panel the ``K`` behind ``sigma_e`` counts only the
-  regressors the within regression uses, and the between regression behind
-  ``sigma_u`` leaves out the excluded instruments constant within panels.
+  regressors the within regression uses. (``zb`` is the panel mean of ``z1``,
+  so these cases say nothing about the instruments of the between regression
+  behind ``sigma_u``; ``test_opt27_panel_xtivreg_Stata_parity.py`` shows that
+  Stata keeps those constant within panels.)
 """
 
 import importlib.util

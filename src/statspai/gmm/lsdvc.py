@@ -48,7 +48,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._collinear import independent_columns
 from ..core.results import CausalResult
+from ..exceptions import IdentificationFailure
 from ._dynpanel._data import build_panel_arrays
 from ._dynpanel._spec import parse_terms, term_name
 
@@ -254,6 +256,16 @@ def xtlsdvc(
     if ui.size <= len(x_terms) + 2:
         raise ValueError("not enough usable observations for the LSDV regression.")
     design = np.column_stack([Ly[ui, ti]] + [g[ui, ti] for g in X_grids])
+    within = design - pd.DataFrame(design).groupby(ui).transform("mean").to_numpy()
+    labels = [f"L.{y}"] + [term_name(t) for t in x_terms]
+    dependent = independent_columns(within, labels)[1]
+    if dependent:
+        raise IdentificationFailure(
+            f"sp.xtlsdvc: {[o['variable'] for o in dependent]} collinear with the "
+            "other regressors within units, so the coefficients are not identified.",
+            recovery_hint="Drop the redundant regressor.",
+            diagnostics={"omitted": dependent},
+        )
     b_lsdv, within_resid, dof, Xd = _within_ols(Y[ui, ti], design, ui)
     k = design.shape[1]
 
