@@ -104,8 +104,10 @@ class IVDiagResult(ResultProtocolMixin):
         AR confidence set (grid-inverted). ``±inf`` flags a one-/two-
         sided unbounded set.
     clr_ci, k_ci : tuple[float, float] | None
-        Moreira (2003) CLR and Kleibergen (2002) K confidence sets.
-        ``None`` if not requested.
+        Hulls of the Moreira (2003) CLR and Kleibergen (2002) K confidence
+        sets. ``None`` if not requested.
+    clr_set, k_set : list of tuple | None
+        The intervals that make up those sets; a K set often has two.
     kp_rk_lm, kp_rk_lm_pvalue, kp_rk_f : float | None
         Kleibergen–Paap (2006) rk LM, p-value, Wald F.
     bootstrap_ci_analytic, bootstrap_ci_pairs, bootstrap_ci_wild
@@ -180,6 +182,8 @@ class IVDiagResult(ResultProtocolMixin):
 
     clr_ci: Optional[Tuple[float, float]] = None
     k_ci: Optional[Tuple[float, float]] = None
+    clr_set: Optional[List[Tuple[float, float]]] = None
+    k_set: Optional[List[Tuple[float, float]]] = None
 
     bootstrap_n: int = 0
     bootstrap_se_pairs: Optional[float] = None
@@ -390,6 +394,10 @@ class IVDiagResult(ResultProtocolMixin):
                 f"  Kleibergen K  {100 * (1 - d.alpha):.0f}% set   : "
                 f"[{lo:.4f}, {hi:.4f}]"
             )
+        for label, pieces in (("CLR", d.clr_set), ("K", d.k_set)):
+            if pieces and len(pieces) > 1:
+                parts = " U ".join(f"[{a:.4f}, {b:.4f}]" for a, b in pieces)
+                lines.append(f"  {label} set (the line above is its hull): {parts}")
         if d.ltz_ci is not None:
             lo, hi = d.ltz_ci
             lines.append("-" * 70)
@@ -1090,6 +1098,7 @@ def iv_diag(
 
     # ── Optional CLR / K confidence sets ──────────────────────────────
     clr_ci = k_ci = None
+    clr_set = k_set = None
     if include_clr_ci or include_k_ci:
         try:
             from .weak_iv_ci import _clr_set, _k_set
@@ -1120,11 +1129,13 @@ def iv_diag(
                     method="exact",
                 )
                 clr_ci = (float(clr_cs.lower), float(clr_cs.upper))
+                clr_set = clr_cs.as_intervals()
             if include_k_ci:
                 k_cs = _k_set(
                     _Yt, _Dt, _Zt, _kW, n, level=level, n_grid=grid_size, beta_grid=None
                 )
                 k_ci = (float(k_cs.lower), float(k_cs.upper))
+                k_set = k_cs.as_intervals()
         except Exception as exc:  # pragma: no cover
             from ..core._fallback import warn_fallback
 
@@ -1227,6 +1238,8 @@ def iv_diag(
         "kp_rk_f": kp_rk_f,
         "clr_ci": list(clr_ci) if clr_ci else None,
         "k_ci": list(k_ci) if k_ci else None,
+        "clr_set": [list(piece) for piece in clr_set] if clr_set else None,
+        "k_set": [list(piece) for piece in k_set] if k_set else None,
         "bootstrap_n": int(boot_used),
         "bootstrap_se_pairs": se_pairs,
         "bootstrap_ci_pairs": list(ci_pairs) if ci_pairs else None,
@@ -1267,6 +1280,8 @@ def iv_diag(
         kp_rk_f=kp_rk_f,
         clr_ci=clr_ci,
         k_ci=k_ci,
+        clr_set=clr_set,
+        k_set=k_set,
         bootstrap_n=boot_used,
         bootstrap_se_pairs=se_pairs,
         bootstrap_ci_pairs=ci_pairs,

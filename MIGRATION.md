@@ -11,6 +11,15 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.callaway_santanna` with covariates that separate a cohort from its comparison units | those cells leave the estimates and every aggregate, as in R `did`; `DataInsufficient` if none is left | none: no propensity score exists. Use fewer covariates, or `estimator="reg"` |
 
+## 1.65.1 → next: ⚠️ weak-instrument sets and `absorb=` diagnostics (2026-12-27)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.weakrobust`, `sp.iv.iv_diag`, `sp.iv.k_test_ci`, `sp.iv.conditional_lr_ci`, `sp.iv.anderson_rubin_ci` when the set reaches past ten standard errors from 2SLS | the endpoints; an unbounded side is `-inf` / `inf`, not the end of the grid | pass the old grid as `beta_grid=` to the three functions that take it |
+| the same when the set lies inside that range | nothing | |
+| `sp.iv`, `sp.ivreg` with `absorb=` | first-stage F, Hausman F, robust regression F, Basmann statistics: smaller, as in R `fixest` | none |
+| the same with `robust="hc0"`, `"hc2"`, `"hc3"` | standard errors | none; HC1 and `cluster=` do not change |
+
 ## 1.65.0 → 1.65.1: ⚠️ missing values in the two-step Heckman, small (g, t) cells, NB1 standard errors (2026-12-27)
 
 | Call | What changes | For the old numbers |

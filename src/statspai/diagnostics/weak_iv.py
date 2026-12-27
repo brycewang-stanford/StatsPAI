@@ -954,7 +954,10 @@ def anderson_rubin_test(
         ``'ar_stat'`` : AR F statistic at ``h0``.
         ``'ar_df'`` : Degrees of freedom ``(k_z, n - k_w - k_z)``.
         ``'ar_pvalue'`` : P-value of AR test at ``h0``.
-        ``'ar_ci'`` : ``(low, high)`` AR confidence set (grid-inverted).
+        ``'ar_ci'`` : ``(low, high)`` hull of the AR confidence set.
+        ``'ar_set'`` : the intervals that make up the set (two when it is
+            the outside of an interval; empty list when nothing is accepted).
+        ``'ar_ci_disjoint'`` : whether the set has more than one piece.
         ``'ar_vcov'`` : variance behind the AR statistic (``'classic'``,
             an ``'HC*'`` type, or ``'cluster'``).
         ``'beta_2sls'`` : 2SLS point estimate.
@@ -1176,9 +1179,28 @@ def anderson_rubin_test(
         # intervals (or the complement of one) -- report it rather than
         # silently returning the convex hull.
         ar_disjoint = bool(np.any(np.diff(idx) > 1))
+        ar_set = []
+        for run in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1):
+            i, j = int(run[0]), int(run[-1])
+            p_lo, p_hi = float(grid[i]), float(grid[j])
+            ar_set.append(
+                (
+                    (
+                        -np.inf
+                        if i == 0
+                        else _bisect_ar(_ar_f, f_crit, float(grid[i - 1]), p_lo)
+                    ),
+                    (
+                        np.inf
+                        if j == len(grid) - 1
+                        else _bisect_ar(_ar_f, f_crit, float(grid[j + 1]), p_hi)
+                    ),
+                )
+            )
     else:
         ar_ci = (np.nan, np.nan)
         ar_disjoint = False
+        ar_set = []
 
     # ── tF critical value (just-identified, alpha=0.05) ─────────────
     # Indexed by the effective F -- the first-stage Wald F under the same
@@ -1196,6 +1218,7 @@ def anderson_rubin_test(
         "ar_pvalue": ar_p,
         "ar_ci": ar_ci,
         "ar_ci_disjoint": ar_disjoint,
+        "ar_set": ar_set,
         "ar_vcov": "cluster" if cluster_frame is not None else ar_key,
         "beta_2sls": beta_2sls,
         "first_stage_F": f_first,
@@ -1471,6 +1494,13 @@ class WeakRobustResult(ResultProtocolMixin):
                 lines.append(
                     f"  K   {100 * (1 - self.alpha):.0f}% CI                  : "
                     f"[{d['k_ci'][0]:.4f}, {d['k_ci'][1]:.4f}]"
+                )
+        for test in ("ar", "clr", "k"):
+            pieces = d.get(f"{test}_set") or []
+            if len(pieces) > 1:
+                parts = " U ".join(f"[{a:.4f}, {b:.4f}]" for a, b in pieces)
+                lines.append(
+                    f"  {test.upper()} set (the CI above is its hull): {parts}"
                 )
         if d.get("tF_critical_value") is not None:
             lines.append(
@@ -1769,6 +1799,7 @@ def weakrobust(
         "ar_stat": ar["ar_stat"],
         "ar_pvalue": ar["ar_pvalue"],
         "ar_ci": ar["ar_ci"],
+        "ar_set": ar["ar_set"],
         "tF_critical_value": ar["tF_critical_value"],
         "n_instruments": ar["n_instruments"],
         "strength": ar["strength"],
@@ -1859,6 +1890,7 @@ def weakrobust(
                 )
                 lo, hi = float(clr_cs.lower), float(clr_cs.upper)
                 out["clr_ci"] = (lo, hi)
+                out["clr_set"] = clr_cs.as_intervals()
                 out["clr_is_empty"] = bool(clr_cs.is_empty)
                 out["clr_is_unbounded"] = bool(clr_cs.is_unbounded)
             if include_k:
@@ -1871,7 +1903,10 @@ def weakrobust(
                     level=level,
                     n_grid=grid_size,
                 )
+                # the hull; ``k_set`` lists the pieces (the K statistic is
+                # zero at the AR maximiser too, so there are often two)
                 out["k_ci"] = (float(k_cs.lower), float(k_cs.upper))
+                out["k_set"] = k_cs.as_intervals()
                 out["k_is_empty"] = bool(k_cs.is_empty)
                 out["k_is_unbounded"] = bool(k_cs.is_unbounded)
                 # K stat and p at h0 itself. Through 1.28.0 these were read

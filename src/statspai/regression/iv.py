@@ -55,6 +55,7 @@ from ..exceptions import (
     MethodIncompatibility,
     StatsPAIWarning,
 )
+from ._iv_absorbed import NO_BLOCK, AbsorbedBlock, absorbed_leverage
 from ._iv_hac import hac_meat, resolve_hac_options
 
 
@@ -104,6 +105,7 @@ def _k_class_fit(
     hac: Optional[Tuple[str, int]] = None,
     tall: Optional[TallGram] = None,
     psd_correct: bool = True,
+    absorbed: AbsorbedBlock = NO_BLOCK,
 ) -> Dict[str, Any]:
     """
     K-class IV estimator.
@@ -113,6 +115,9 @@ def _k_class_fit(
     ``hac = (kernel, lags)`` with ``robust='hac'`` gives the HAC variance
     (see :func:`_hac_cov`). ``tall`` is the factor of ``[X_exog, Z]`` when
     the caller has it; on a large design it carries every projection below.
+    ``absorbed`` describes a fixed-effect block already swept out of the
+    arrays: the diagnostics count it, the variance is rescaled by the caller
+    (:func:`_scale_vcov_for_fe_dof`).
     """
     n = len(y)
     k2 = X_endog.shape[1]
@@ -149,6 +154,7 @@ def _k_class_fit(
         cluster=cluster,
         hac=hac,
         tall=tall,
+        absorbed=absorbed,
     )
 
     # --- K-class second stage ---
@@ -220,7 +226,9 @@ def _k_class_fit(
     elif robust == "hac":
         var_cov = _hac_cov(AX, residuals, XAX_inv, hac, n, k)
     elif robust != "nonrobust":
-        var_cov = _robust_cov(AX, None, residuals, XAX_inv, robust, n, k)
+        var_cov = _robust_cov(
+            AX, None, residuals, XAX_inv, robust, n, k, absorbed.leverage
+        )
     else:
         sigma2 = np.sum(residuals**2) / (n - k)
         var_cov = sigma2 * XAX_inv
@@ -242,7 +250,7 @@ def _k_class_fit(
         y, X_actual, W, residuals, robust, cluster, hac=hac, k_exog=X_exog.shape[1]
     )
     # Durbin-Wu-Hausman endogeneity test
-    hausman = _hausman_test(y, X_exog, X_endog, W, tall)
+    hausman = _hausman_test(y, X_exog, X_endog, W, tall, absorbed.rank)
 
     return {
         "params": params,
@@ -525,6 +533,7 @@ def _gmm_fit(
     tol: float = 1e-10,
     max_iter: int = 300,
     psd_correct: bool = True,
+    absorbed: AbsorbedBlock = NO_BLOCK,
 ) -> Dict[str, Any]:
     """
     Efficient two-step GMM estimator for IV.
@@ -771,6 +780,7 @@ def _gmm_fit(
             else None
         ),
         tall=tall,
+        absorbed=absorbed,
     )
 
     # Hansen J test (GMM overidentification)
@@ -783,7 +793,7 @@ def _gmm_fit(
     else:
         hansen_j = None
 
-    hausman = _hausman_test(y, X_exog, X_endog, W, tall)
+    hausman = _hausman_test(y, X_exog, X_endog, W, tall, absorbed.rank)
 
     return {
         "params": params,
@@ -824,6 +834,7 @@ def _jive_fit(
     robust: str = "nonrobust",
     cluster: Optional[pd.Series] = None,
     psd_correct: bool = True,
+    absorbed: AbsorbedBlock = NO_BLOCK,
 ) -> Dict[str, Any]:
     """
     Jackknife IV Estimator (JIVE1).
@@ -921,10 +932,10 @@ def _jive_fit(
     rss = np.sum(residuals**2)
 
     first_stage_results = _first_stage_diagnostics(
-        X_exog, X_endog, W, n, m, robust=robust, cluster=cluster
+        X_exog, X_endog, W, n, m, robust=robust, cluster=cluster, absorbed=absorbed
     )
     sargan = _sargan_test(residuals, W, m, k2) if m > k2 else None
-    hausman = _hausman_test(y, X_exog, X_endog, W)
+    hausman = _hausman_test(y, X_exog, X_endog, W, absorbed_rank=absorbed.rank)
 
     return {
         "params": params,
@@ -967,6 +978,7 @@ def _first_stage_diagnostics(
     cluster: Any = None,
     hac: Optional[Tuple[str, int]] = None,
     tall: Optional[TallGram] = None,
+    absorbed: AbsorbedBlock = NO_BLOCK,
 ) -> List[Dict[str, Any]]:
     """First-stage F-statistic and partial R² for each endogenous variable.
 
@@ -979,6 +991,9 @@ def _first_stage_diagnostics(
     classical nested-RSS F. The classical statistic is always kept as
     ``f_statistic_nonrobust``: Stock-Yogo critical values are tabulated for
     it, not for the robust version.
+
+    ``absorbed`` is the fixed-effect block swept out of the arrays; its
+    dummies are first-stage regressors too and are counted as such.
     """
     k2 = X_endog.shape[1]
     kW = W.shape[1]
@@ -1009,7 +1024,7 @@ def _first_stage_diagnostics(
         rss_full = resid_full @ resid_full
         rss_restricted = resid_restricted @ resid_restricted
         df_num = m
-        df_denom = n - kW
+        df_denom = n - kW - absorbed.rank
 
         # An exact first stage leaves only rounding in rss_full, and the
         # ratio then prints as F = 1e33. Compare with the restricted RSS
@@ -1046,6 +1061,7 @@ def _first_stage_diagnostics(
             # Excluded instruments are the last ``m`` columns of W.
             if cluster is not None:
                 V = _cluster_cov(W, W, resid_full, WtW_inv, cluster)
+                V = V * ((n - kW) / max(n - kW - absorbed.charged, 1))
                 frame = _as_cluster_frame(cluster)
                 f_df_denom = (
                     min(int(frame.iloc[:, c].nunique()) for c in range(frame.shape[1]))
@@ -1054,7 +1070,16 @@ def _first_stage_diagnostics(
             elif robust == "hac":
                 V = _hac_cov(W, resid_full, WtW_inv, hac, n, kW)
             else:
-                V = _robust_cov(W, W, resid_full, WtW_inv, robust, n, kW)
+                V = _robust_cov(
+                    W,
+                    W,
+                    resid_full,
+                    WtW_inv,
+                    robust,
+                    n,
+                    kW + absorbed.charged,
+                    absorbed.leverage,
+                )
             g_z = gamma_j[-m:]
             V_zz = V[-m:, -m:]
             try:
@@ -1122,14 +1147,21 @@ def _robust_cov(
     robust_type: str,
     n: int,
     k: int,
+    fe_leverage: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """Heteroskedasticity-robust covariance (sandwich)."""
+    """Heteroskedasticity-robust covariance (sandwich).
+
+    ``fe_leverage`` is the leverage of the absorbed dummies, which adds to
+    that of the residualised regressors under HC2 / HC3.
+    """
     if robust_type == "hc0":
         weights = residuals**2
     elif robust_type == "hc1":
         weights = (n / (n - k)) * residuals**2
     elif robust_type in ("hc2", "hc3"):
         h = np.einsum("ij,jk,ik->i", X_hat, bread, X_hat)
+        if fe_leverage is not None:
+            h = h + fe_leverage
         h = np.clip(h, 0, 1 - 1e-8)
         if robust_type == "hc2":
             weights = residuals**2 / (1 - h)
@@ -1494,6 +1526,7 @@ def _hausman_test(
     X_endog: np.ndarray,
     W: np.ndarray,
     tall: Optional[TallGram] = None,
+    absorbed_rank: int = 0,
 ) -> Dict[str, float]:
     """Durbin-Wu-Hausman endogeneity test (regression-based)."""
     n = len(y)
@@ -1527,7 +1560,7 @@ def _hausman_test(
         assert original is not None  # X_endog has a column
         resid_orig = original.residualize(y)
         rss_aug = resid_aug @ resid_aug
-        df_denom = n - X_aug.shape[1]
+        df_denom = n - X_aug.shape[1] - absorbed_rank
         if rss_aug > 0 and df_denom > 0:
             f_stat = ((resid_orig @ resid_orig - rss_aug) / k2) / (rss_aug / df_denom)
             f_pvalue = stats.f.sf(f_stat, k2, df_denom)
@@ -1548,7 +1581,7 @@ def _hausman_test(
         rss_orig = resid_orig @ resid_orig
 
         df_num = k2
-        df_denom = n - X_aug.shape[1]
+        df_denom = n - X_aug.shape[1] - absorbed_rank
 
         if rss_aug > 0 and df_denom > 0:
             f_stat = ((rss_orig - rss_aug) / df_num) / (rss_aug / df_denom)
@@ -1568,6 +1601,7 @@ def _robust_endogeneity_tests(
     Z: np.ndarray,
     cluster: Optional[np.ndarray] = None,
     tall: Optional[TallGram] = None,
+    absorbed_dof: int = 0,
 ) -> Dict[str, float]:
     """Endogeneity tests that stay valid under heteroskedasticity or
     clustering: what Stata ``estat endogenous`` reports after
@@ -1611,14 +1645,14 @@ def _robust_endogeneity_tests(
             bread = np.linalg.inv(X_aug.T @ X_aug)
         scores = X_aug * resid[:, None]
         if cluster is None:
-            df_denom = n - ka
+            df_denom = n - ka - absorbed_dof
             meat = scores.T @ scores * (n / df_denom)
         else:
             codes, uniques = pd.factorize(np.asarray(cluster), sort=False)
             n_g = len(uniques)
             sums = _group_sums(scores, codes, n_g)
             df_denom = n_g - 1
-            meat = sums.T @ sums * (n_g / (n_g - 1) * (n - 1) / (n - ka))
+            meat = sums.T @ sums * (n_g / (n_g - 1) * (n - 1) / (n - ka - absorbed_dof))
         if df_denom <= 0:
             return out
         V = bread @ meat @ bread
@@ -1784,6 +1818,8 @@ class IVRegression(BaseModel):
         self._first_stage: List[Dict[str, float]] = []
         self._sargan: Optional[Dict[str, float]] = None
         self._hausman: Dict[str, float] = {}
+        # set by _iv_absorb_run when fixed effects were swept out beforehand
+        self._absorbed: AbsorbedBlock = NO_BLOCK
         self._instruments: List[str] = []
         self._raw_results: Dict[str, Any] = {}
         if formula is not None:
@@ -2414,6 +2450,7 @@ class IVRegression(BaseModel):
                 ),
                 tall=tall,
                 psd_correct=psd_correct,
+                absorbed=self._absorbed,
             )
 
         elif method == "gmm":
@@ -2438,6 +2475,7 @@ class IVRegression(BaseModel):
                 tol=gmm_tol,
                 max_iter=gmm_max_iter,
                 psd_correct=psd_correct,
+                absorbed=self._absorbed,
             )
 
         elif method == "jive":
@@ -2449,6 +2487,7 @@ class IVRegression(BaseModel):
                 robust=robust,
                 cluster=cluster_var,
                 psd_correct=psd_correct,
+                absorbed=self._absorbed,
             )
 
         if sw is not None:
@@ -2721,7 +2760,8 @@ class IVRegression(BaseModel):
         # after 2SLS, Anderson-Rubin and Basmann's F after LIML.
         sargan = results.get("sargan")
         n_obs = len(y_fit)
-        n_all = X_exog_fit.shape[1] + results["n_instruments"]
+        # an absorbed block is among the exogenous regressors
+        n_all = X_exog_fit.shape[1] + results["n_instruments"] + self._absorbed.rank
         if method in ("2sls", "liml") and sargan is not None and sargan["df"] > 0:
             q = int(sargan["df"])
             if method == "2sls":
@@ -2765,7 +2805,13 @@ class IVRegression(BaseModel):
                     _robust_endog_ok = False
             if _robust_endog_ok:
                 _re = _robust_endogeneity_tests(
-                    y_fit, X_exog_fit, X_endog_fit, Z_fit, cluster=_cl_vec, tall=tall
+                    y_fit,
+                    X_exog_fit,
+                    X_endog_fit,
+                    Z_fit,
+                    cluster=_cl_vec,
+                    tall=tall,
+                    absorbed_dof=self._absorbed.charged,
                 )
                 if "regression_F" in _re:
                     diagnostics["Robust regression F (endogeneity)"] = _re[
@@ -3377,6 +3423,25 @@ def _iv_absorb_run(
     # Inject cluster_df so fit()'s ``cluster_var = self.data[cluster]``
     # branch finds the kept-rows cluster series.
     model.data = cluster_df
+
+    # Fixed effects nested within a clustering dimension are redundant for
+    # cluster-robust inference and must not be charged against the residual
+    # DOF (reghdfe ``dofadjustments(clusters)``, fixest ``fixef.K="nested"``).
+    # The tests that assume i.i.d. errors count the whole block.
+    from ..inference._dof import absorbed_dof_charge
+
+    fe_args = (pre["fe_frame"], pre["absorb_terms"], pre["fe_cardinality"])
+    fe_dof_charged, nested_fe = absorbed_dof_charge(*fe_args, cluster_df)
+    hc = "nonrobust" if cluster_names else _normalize_robust(robust)
+    model._absorbed = AbsorbedBlock(
+        rank=absorbed_dof_charge(*fe_args, None)[0],
+        charged=fe_dof_charged,
+        leverage=(
+            absorbed_leverage(pre["fe_frame"], pre["weights"])
+            if hc in ("hc2", "hc3")
+            else None
+        ),
+    )
     result = model.fit(
         robust=robust,
         cluster=list(cluster_names) if cluster_names else None,
@@ -3384,22 +3449,14 @@ def _iv_absorb_run(
     )
 
     k_total = pre["X_exog"].shape[1] + pre["X_endog"].shape[1]
-    # Fixed effects nested within a clustering dimension are redundant for
-    # cluster-robust inference and must not be charged against the residual
-    # DOF (reghdfe ``dofadjustments(clusters)``, fixest ``fixef.K="nested"``).
-    from ..inference._dof import absorbed_dof_charge
-
-    fe_dof_charged, nested_fe = absorbed_dof_charge(
-        pre["fe_frame"],
-        pre["absorb_terms"],
-        pre["fe_cardinality"],
-        cluster_df,
-    )
     _scale_vcov_for_fe_dof(
         result,
         fe_dof=fe_dof_charged,
         n_kept=pre["n_kept"],
         k=k_total,
+        # HC0, HC2 and HC3 have no n / (n - k) factor to correct; the GMM
+        # variance has one whatever the residual weights
+        in_variance=hc in ("nonrobust", "hc1") or method == "gmm",
     )
 
     # Context the diagnostics layer needs to re-run column-name-based
@@ -3441,19 +3498,22 @@ def _scale_vcov_for_fe_dof(
     fe_dof: int,
     n_kept: int,
     k: int,
+    in_variance: bool = True,
 ) -> None:
     """Charge ``fe_dof`` against the residual DOF on a fitted IV result.
 
     Multiplies the variance matrix by ``(n - k) / (n - k - fe_dof)`` —
     correct for nonrobust, HC1, and CR1 because all three small-sample
-    factors contain ``1 / (n - k)`` in exactly that position. Updates
-    std_errors, t-stats, p-values, and ``df_resid`` to match.
+    factors contain ``1 / (n - k)`` in exactly that position. With
+    ``in_variance=False`` (HC0, HC2, HC3) the variance stays and only the
+    degrees of freedom of the t tests change. Updates std_errors, t-stats,
+    p-values, and ``df_resid`` to match.
     """
     df_resid_old = max(n_kept - k, 1)
     df_resid_new = max(n_kept - k - fe_dof, 1)
     if fe_dof <= 0 or df_resid_new == df_resid_old:
         return
-    factor = df_resid_old / df_resid_new
+    factor = df_resid_old / df_resid_new if in_variance else 1.0
     sqrt_factor = float(np.sqrt(factor))
     # ``EconometricResults`` stores SE as a Series and exposes the raw
     # var_cov via ``_var_cov`` (private). We touch both so any consumer

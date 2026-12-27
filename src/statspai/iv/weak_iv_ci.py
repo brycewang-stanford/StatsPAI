@@ -129,6 +129,10 @@ class WeakIVConfidenceSet:
     is_connected: bool
     is_unbounded: bool
     extra: dict
+    # The pieces of the set over the whole real line, found when the grid is
+    # the default one. ``None`` with a user's ``beta_grid``: the grid is then
+    # the range the user asked about, and the set is read off it.
+    pieces: Optional[List[Tuple[float, float]]] = None
 
     def __repr__(self) -> str:
         if self.is_empty:
@@ -138,7 +142,7 @@ class WeakIVConfidenceSet:
             if not self.is_connected:
                 body += ", disconnected"
             if self.is_unbounded:
-                body += ", may be unbounded"
+                body += ", unbounded" if self.pieces else ", may be unbounded"
         return (
             f"WeakIVConfidenceSet(method={self.method!r}, "
             f"level={self.level:g}, {body}, grid={len(self.beta_grid)} points)"
@@ -147,13 +151,16 @@ class WeakIVConfidenceSet:
     def as_intervals(self) -> List[Tuple[float, float]]:
         """Return the CI as a list of (lo, hi) intervals (handles disconnection).
 
-        The grid decides the pieces; the outermost two endpoints are the
-        root-found ``lower`` / ``upper`` (see :func:`_build_set`), so a
-        connected set reports exactly ``[(lower, upper)]``. Interior
-        boundaries of a disconnected set stay at grid resolution.
+        With the default grid every endpoint is root-found and an unbounded
+        side is ``-inf`` / ``inf``. With a user's ``beta_grid`` the grid
+        decides the pieces: the outermost two endpoints are root-found (see
+        :func:`_build_set`) and interior boundaries stay at grid resolution.
+        A connected set reports exactly ``[(lower, upper)]``.
         """
         if self.is_empty:
             return []
+        if self.pieces is not None:
+            return [(float(lo), float(hi)) for lo, hi in self.pieces]
         intervals = []
         in_set = self.in_set
         grid = self.beta_grid
@@ -205,7 +212,7 @@ class WeakIVConfidenceSet:
             "level": float(self.level),
             "lower": None if self.is_empty else _num(self.lower),
             "upper": None if self.is_empty else _num(self.upper),
-            "intervals": [[lo, hi] for lo, hi in self.as_intervals()],
+            "intervals": [[_num(lo), _num(hi)] for lo, hi in self.as_intervals()],
             "is_empty": bool(self.is_empty),
             "is_connected": bool(self.is_connected),
             "is_unbounded": bool(self.is_unbounded),
@@ -237,7 +244,7 @@ class WeakIVConfidenceSet:
         else:
             pieces = " ∪ ".join(f"[{lo:.3f}, {hi:.3f}]" for lo, hi in intervals)
             lines.append(f"  confidence set       : {pieces}   (disconnected!)")
-        if self.is_unbounded:
+        if self.is_unbounded and self.pieces is None:
             lines.append(
                 "  NOTE                 : CI touches grid boundary — may be unbounded."
             )
@@ -481,6 +488,7 @@ def anderson_rubin_ci(
     else:
         crit = stats.f.ppf(level, k, dfd)
 
+    whole_line = beta_grid is None
     if beta_grid is not None:
         beta_grid = _sorted_grid(beta_grid)
     if beta_grid is None:
@@ -531,6 +539,7 @@ def anderson_rubin_ci(
             "vcov": "cluster" if cl_codes is not None else "homoskedastic",
         },
         excess=lambda b0: _ar_stat(b0) - crit,
+        whole_line=whole_line,
     )
 
 
@@ -614,6 +623,7 @@ def _clr_set(
     # orthonormal once k >= 2 -- which mis-scaled every S / T statistic.
     Zs = np.linalg.solve(L, Zt.T).T
 
+    whole_line = beta_grid is None
     if beta_grid is None:
         beta_grid = _default_grid(Yt, Dt, Zt, n_grid)
     else:
@@ -706,6 +716,7 @@ def _clr_set(
         in_set,
         extra={"n_sim": n_sim if method == "simulate" else 0, "method": method},
         excess=_clr_excess,
+        whole_line=whole_line,
     )
 
 
@@ -762,6 +773,7 @@ def _k_set(
     # orthonormal once k >= 2 -- which mis-scaled every S / T statistic.
     Zs = np.linalg.solve(L, Zt.T).T
 
+    whole_line = beta_grid is None
     if beta_grid is None:
         beta_grid = _default_grid(Yt, Dt, Zt, n_grid)
     else:
@@ -803,7 +815,47 @@ def _k_set(
         in_set,
         extra={"df": 1},
         excess=lambda b0: _k_stat(b0) - crit,
+        whole_line=whole_line,
+        probes=_k_piece_midpoints(Yt, Dt, Zs, beta_grid, crit, df_r),
     )
+
+
+def _k_piece_midpoints(
+    Yt: np.ndarray,
+    Dt: np.ndarray,
+    Zs: np.ndarray,
+    beta_grid: np.ndarray,
+    crit: float,
+    df_r: int,
+) -> np.ndarray:
+    """One point inside every region where ``K - crit`` keeps its sign.
+
+    With ``a = Zs'y`` and ``g = Zs'd`` (``Zs`` orthonormal) and the reduced-
+    form covariance ``W`` of ``(y, d)``, ``K(b) = (s't)^2 / (q t't)`` where
+    ``s = a - b g``, ``q = W_yy - 2 b W_yd + b^2 W_dd`` and
+    ``t = g (W_yy - b W_yd) + a (b W_dd - W_yd)``. So ``K = crit`` is a
+    quartic equation in ``b`` and the set has at most three pieces. The
+    points returned lie between consecutive real roots; they keep a narrow
+    piece, or a narrow gap, from falling between two grid points.
+    """
+    centre = 0.5 * float(beta_grid[0] + beta_grid[-1])
+    half = 0.5 * float(beta_grid[-1] - beta_grid[0])
+    if not half > 0:
+        return np.empty(0)
+    YD = np.column_stack([Yt - centre * Dt, half * Dt])  # b = centre + half x
+    proj = Zs.T @ YD
+    a, g = proj[:, 0], proj[:, 1]
+    W = (YD.T @ YD - proj.T @ proj) / df_r
+    t0, t1 = g * W[0, 0] - a * W[0, 1], a * W[1, 1] - g * W[0, 1]
+    st = np.array([a @ t0, a @ t1 - g @ t0, -(g @ t1)])
+    q = np.array([W[0, 0], -2.0 * W[0, 1], W[1, 1]])
+    tt = np.array([t0 @ t0, 2.0 * (t0 @ t1), t1 @ t1])
+    poly = np.convolve(st, st) - crit * np.convolve(q, tt)
+    if not np.isfinite(poly).all():  # pragma: no cover - degenerate
+        return np.empty(0)
+    roots = np.roots(poly[::-1])
+    real = np.sort(roots.real[np.abs(roots.imag) <= 1e-9 * (1.0 + np.abs(roots))])
+    return centre + half * 0.5 * (real[1:] + real[:-1])
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -847,6 +899,39 @@ def _bisect_boundary(excess: Any, outside: float, inside: float) -> float:
     return float(0.5 * (a + b))
 
 
+def _whole_line_pieces(
+    beta_grid: np.ndarray,
+    in_set: np.ndarray,
+    excess: Any,
+    probes: Optional[np.ndarray],
+) -> List[Tuple[float, float]]:
+    """The maximal intervals of ``{b : excess(b) <= 0}`` on the real line."""
+    grid = np.asarray(beta_grid, dtype=float)
+    centre, half = 0.5 * (grid[0] + grid[-1]), 0.5 * (grid[-1] - grid[0])
+    reach = np.geomspace(1.0, 1e6, 121)[1:] * half
+    more = np.concatenate([centre - reach, centre + reach])
+    if probes is not None:
+        more = np.concatenate([more, np.asarray(probes, dtype=float)])
+    more = np.setdiff1d(more, grid)
+    points = np.concatenate([grid, more])
+    inside = np.concatenate(
+        [np.asarray(in_set, dtype=bool), [bool(excess(float(b)) <= 0) for b in more]]
+    )
+    order = np.argsort(points)
+    points, inside = points[order], inside[order]
+    # first and last accepted point of every run
+    change = np.diff(np.concatenate([[False], inside, [False]]).astype(int))
+    pieces = []
+    for i, j in zip(np.flatnonzero(change == 1), np.flatnonzero(change == -1) - 1):
+        lo = hi = np.inf
+        if i > 0:
+            lo = _bisect_boundary(excess, float(points[i - 1]), float(points[i]))
+        if j < len(points) - 1:
+            hi = _bisect_boundary(excess, float(points[j + 1]), float(points[j]))
+        pieces.append((-np.inf if i == 0 else lo, hi))
+    return pieces
+
+
 def _build_set(
     method: Any,
     level: Any,
@@ -856,6 +941,8 @@ def _build_set(
     in_set: Any,
     extra: dict,
     excess: Any = None,
+    whole_line: bool = False,
+    probes: Optional[np.ndarray] = None,
 ) -> WeakIVConfidenceSet:
     """Assemble the result, refining the two endpoints off the grid.
 
@@ -870,7 +957,34 @@ def _build_set(
 
     ``excess=None`` keeps the old grid-point behaviour, for callers that
     cannot cheaply re-evaluate the statistic at an arbitrary beta.
+
+    ``whole_line=True`` (the default grid) looks past the two ends of the
+    grid. The grid spans ten standard errors on each side of 2SLS, and a
+    K set or a weak-instrument set can be wider: through 1.65.1 the reported
+    endpoint was then the end of the grid, a number with no meaning. The
+    search goes on geometrically to a million half-widths; a side still
+    accepted there is reported as infinite. ``probes`` are further points to
+    evaluate, where the caller knows that the set may have a narrow piece.
     """
+    if whole_line and excess is not None and len(beta_grid) > 1:
+        pieces = _whole_line_pieces(beta_grid, in_set, excess, probes)
+        return WeakIVConfidenceSet(
+            method=method,
+            level=level,
+            beta_grid=np.asarray(beta_grid, dtype=float),
+            statistic=stat_arr.astype(float),
+            critical_value=crit_arr.astype(float),
+            in_set=in_set.astype(bool),
+            lower=pieces[0][0] if pieces else np.nan,
+            upper=pieces[-1][1] if pieces else np.nan,
+            is_empty=not pieces,
+            is_connected=len(pieces) == 1,
+            is_unbounded=bool(
+                pieces and (np.isinf(pieces[0][0]) or np.isinf(pieces[-1][1]))
+            ),
+            extra=extra,
+            pieces=pieces,
+        )
     if not in_set.any():
         lo = hi = np.nan
         is_empty = True

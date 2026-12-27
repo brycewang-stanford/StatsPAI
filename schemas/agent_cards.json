@@ -82145,6 +82145,7 @@
         "ci_analytic_2sls": "Tuple[float, float]",
         "ci_ols": "Tuple[float, float]",
         "clr_ci": "Optional[Tuple[float, float]]",
+        "clr_set": "Optional[List[Tuple[float, float]]]",
         "diagnostics": "Dict[str, Any]",
         "effective_F": "float",
         "endog": "str",
@@ -82152,6 +82153,7 @@
         "first_stage_F": "float",
         "instruments": "List[str]",
         "k_ci": "Optional[Tuple[float, float]]",
+        "k_set": "Optional[List[Tuple[float, float]]]",
         "kp_rk_f": "Optional[float]",
         "kp_rk_lm": "Optional[float]",
         "kp_rk_lm_pvalue": "Optional[float]",
@@ -181646,7 +181648,7 @@
     "reference": "anderson1949estimation",
     "returns": {
       "class": "dict",
-      "description": "dict: 'ar_stat' : AR F statistic at h0. 'ar_df' : Degrees of freedom (k_z, n - k_w - k_z). 'ar_pvalue' : P-value of AR test at h0. 'ar_ci' : (low, high) AR confidence set (grid-inverted).",
+      "description": "dict: 'ar_stat' : AR F statistic at h0. 'ar_df' : Degrees of freedom (k_z, n - k_w - k_z). 'ar_pvalue' : P-value of AR test at h0. 'ar_ci' : (low, high) hull of the AR confidence set.",
       "fields": {}
     },
     "signature": {
@@ -182448,10 +182450,10 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (aligned) vs R ivmodel::CLR 1.9.1; Stata weakiv 2.4.07 (md small) [R version 4.5.2 (2025-10-31), Stata 18 MP, ivmodel 1.9.1, weakiv 2.4.07]; tolerance CLR statistic and p-value vs ivmodel rel 1e-9 (observed 1.2e-11); CLR set vs ivmodel 5e-5 (observed 1.2e-5, ivmodel's uniroot default tolerance); CLR / K / AR vs Stata weakiv 1e-6 (observed 1.1e-7 / 1.1e-7 / 2.1e-8, not bisected further) -- tests/reference_parity/test_rd_iv_R_parity.py",
+      "tests/reference_parity/test_iv_absorb_diagnostics_parity.py",
       "tests/reference_parity/test_option_gaps_iv_Stata_parity.py",
       "tests/reference_parity/test_option_values_infer_R_parity.py",
-      "tests/reference_parity/test_tight_references_parity.py",
-      "tests/reference_parity/test_weakiv_stata.py"
+      "tests/reference_parity/test_tight_references_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -232812,6 +232814,7 @@
         "level": "float",
         "lower": "float",
         "method": "str",
+        "pieces": "Optional[List[Tuple[float, float]]]",
         "statistic": "np.ndarray",
         "upper": "float"
       }
@@ -233006,6 +233009,7 @@
         "level": "float",
         "lower": "float",
         "method": "str",
+        "pieces": "Optional[List[Tuple[float, float]]]",
         "statistic": "np.ndarray",
         "upper": "float"
       }

@@ -20243,6 +20243,7 @@
         "tests/external_parity/test_gow_ding_accounting.py",
         "tests/external_parity/test_published_replications.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
+        "tests/reference_parity/test_iv_absorb_diagnostics_parity.py",
         "tests/reference_parity/test_iv_first_stage_f_stata_parity.py",
         "tests/reference_parity/test_iv_parity.py",
         "tests/reference_parity/test_iv_se_parity.py",
@@ -43487,6 +43488,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_iv_absorb_diagnostics_parity.py",
         "tests/reference_parity/test_option_gaps_iv_Stata_parity.py",
         "tests/reference_parity/test_option_values_infer_R_parity.py",
         "tests/reference_parity/test_tight_references_parity.py",

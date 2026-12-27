@@ -17,6 +17,26 @@ All notable changes to StatsPAI will be documented in this file.
   (it was 0.0930). `estimator="reg"` is not affected. A cell where a treated unit's
   score reaches 0.999 without separation is still estimated, as in Stata `csdid`, now
   with a warning and listed in `model_info["low_overlap_cells"]`; R leaves it out.
+- `sp.weakrobust`, `sp.iv.iv_diag`, `sp.iv.k_test_ci`, `sp.iv.conditional_lr_ci` and
+  `sp.iv.anderson_rubin_ci` cut a confidence set at the end of the search grid, ten
+  standard errors from 2SLS, and flagged it as unbounded. On the Card data with two
+  instruments the Kleibergen K interval was printed as [-0.325, 0.351]; the set is
+  [-0.521, -0.177] and [0.074, 0.351], which leaves out 0, as the test at 0 does
+  (p = 0.0025). The default search now covers the real line, an unbounded side is
+  infinite, and the pieces are in `k_set`, `clr_set` and `ar_set`, printed when there
+  are two. Checked against ivmodels 0.10.0 on twelve designs; in three of them
+  ivmodels leaves out a piece that its own test accepts. A `beta_grid=` given by the
+  user works as before.
+- `sp.iv` / `sp.ivreg` with `absorb=`: the first-stage F, the Wu-Hausman F, the
+  robust endogeneity F and the Basmann statistics did not count the absorbed fixed
+  effects as regressors and were too large (17.22 where R `fixest` gives 17.10 on the
+  China shock data). They equal `fixest` to 1e-9 now, and the same model with
+  dummies. Coefficients, the default, HC1 and clustered standard errors, the
+  Kleibergen-Paap F and the effective F were right and stay.
+- The same call with `robust="hc0"`, `"hc2"` or `"hc3"`: the standard errors carried a
+  degrees-of-freedom factor that these estimators do not have, and HC2 / HC3 left out
+  the leverage of the fixed effects. They were off by up to 0.5% on those data, more
+  with many fixed effects, and equal the model with dummies now.
 
 ## [1.65.1] — 2026-12-27
 
