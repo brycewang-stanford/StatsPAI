@@ -1,0 +1,1048 @@
+{
+  "causal_survival_forest": {
+    "target=survival_probability": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_csf_psi_operator_parity.py::test_score_map_matches_grf"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 3.9e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "clusters": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 6.2e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "equalize_cluster_weights=True": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 5.2e-11,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "min_samples_leaf": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "max_samples": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "honest=False": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "honesty_fraction": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_honest_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "honesty_prune_leaves=False": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 3.6e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_honest_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "split_alpha": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "imbalance_penalty": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "stabilize_splits=False": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "ci_group_size": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 1.4e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "n_estimators": {
+      "status": "stochastic",
+      "reason": "The number of random trees; single trees and whole forests are compared for given rows."
+    },
+    "mtry": {
+      "status": "stochastic",
+      "reason": "The number of candidate variables drawn at random at each node; with all of them drawn the trees equal grf's."
+    },
+    "max_depth": {
+      "status": "known_truth",
+      "reason": "grf's causal_survival_forest has no depth limit; the tree is grf's own, cut at that depth.",
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_max_depth_cuts_the_grf_tree"
+    },
+    "propensity_bounds": {
+      "status": "known_truth",
+      "reason": "grf does not clip W.hat; checked against the average score with the clipped propensity.",
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_propensity_bounds_only_enter_the_average_score"
+    },
+    "failure_times": {
+      "status": "equals",
+      "reason": "Rounding the times down to that grid beforehand gives the same forest; the default grid holds every event time.",
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_failure_times_grid"
+    },
+    "W_hat": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 3.6e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    }
+  },
+  "causal_survival": {
+    "target=survival_probability": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_csf_psi_operator_parity.py::test_score_map_matches_grf"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 3.9e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "clusters": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 6.2e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "equalize_cluster_weights=True": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 5.2e-11,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "min_samples_leaf": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "max_samples": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "honest=False": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "honesty_fraction": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_honest_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "honesty_prune_leaves=False": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 3.6e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_honest_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "split_alpha": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "imbalance_penalty": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "stabilize_splits=False": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (tree by tree on the rows grf drew)",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf"
+    },
+    "ci_group_size": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 1.4e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    },
+    "n_estimators": {
+      "status": "stochastic",
+      "reason": "The number of random trees; single trees and whole forests are compared for given rows."
+    },
+    "mtry": {
+      "status": "stochastic",
+      "reason": "The number of candidate variables drawn at random at each node; with all of them drawn the trees equal grf's."
+    },
+    "max_depth": {
+      "status": "known_truth",
+      "reason": "grf's causal_survival_forest has no depth limit; the tree is grf's own, cut at that depth.",
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_max_depth_cuts_the_grf_tree"
+    },
+    "propensity_bounds": {
+      "status": "known_truth",
+      "reason": "grf does not clip W.hat; checked against the average score with the clipped propensity.",
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_propensity_bounds_only_enter_the_average_score"
+    },
+    "failure_times": {
+      "status": "equals",
+      "reason": "Rounding the times down to that grid beforehand gives the same forest; the default grid holds every event time.",
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_failure_times_grid"
+    },
+    "W_hat": {
+      "status": "compared",
+      "reference": "R grf 2.6.1 causal_survival_forest (its forest: effects, variances, scores, average effect, projection)",
+      "worst": 3.6e-10,
+      "evidence": "tests/reference_parity/test_opt27_csf_R_parity.py::test_trees_match_grf; tests/reference_parity/test_opt27_csf_R_parity.py::test_forest_output_matches_grf"
+    }
+  },
+  "mediate_mr": {
+    "effect=natural": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 mrmed",
+      "worst": 6.1e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_estimates_of_cmedr"
+    },
+    "effect=interventional": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 5.5e-13,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_cross_fitted_learners"
+    },
+    "confounder_learner": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 5.5e-13,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_cross_fitted_learners; tests/reference_parity/test_opt27_mediation_R_parity.py::test_learners_without_a_regression_to_fit_are_refused"
+    },
+    "nested_learner": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 2.9e-14,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_cross_fitted_learners; tests/reference_parity/test_opt27_mediation_R_parity.py::test_learners_without_a_regression_to_fit_are_refused"
+    },
+    "fold_indices": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 dmlmed (its folds)",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_cross_fitted_effects_of_cmedr"
+    },
+    "nested_folds": {
+      "status": "stochastic",
+      "reason": "The number of random inner folds; with nested_folds=1 (none) the numbers equal cmedR's."
+    },
+    "outcome_model=logit": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 1.1e-14,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_options"
+    },
+    "interaction=False": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 mrmed(interaction = FALSE)",
+      "worst": 6.1e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_estimates_of_cmedr"
+    },
+    "estimator=tmle": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 6.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_options"
+    },
+    "normalize=True": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 1.5e-14,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_options"
+    },
+    "propensity_bounds": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 6.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_options"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 mrmed and mrpath on repeated rows; composed for non-integer weights",
+      "worst": 6.1e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_estimates_of_cmedr; tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_options"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns cmedR's number where cmedR has the cell)",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_options; tests/reference_parity/test_opt27_mediation_R_parity.py::test_cross_fitted_effects_of_cmedr"
+    },
+    "inference=bootstrap": {
+      "status": "stochastic",
+      "reason": "Resampled rows; the estimate does not change."
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "The number of resamples."
+    }
+  },
+  "mediate_shift": {
+    "outcome_learner": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 4.4e-12,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    },
+    "treat_learner": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 4.4e-12,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    },
+    "nested_learner": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 4.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    },
+    "n_folds": {
+      "status": "stochastic",
+      "reason": "The number of random folds; with given folds (fold_indices) the numbers equal medshift's."
+    },
+    "nested_folds": {
+      "status": "stochastic",
+      "reason": "The number of random inner folds; compared with nested_folds=1."
+    },
+    "outcome_model=logit": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 8.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    },
+    "mediator_by_covariates=True": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 1.2e-14,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 4.4e-12,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
+      "worst": 4.4e-12,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+    }
+  },
+  "mediate_ipw": {
+    "effect=natural": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 ipwmed",
+      "worst": 1.1e-08,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_ipw"
+    },
+    "effect=interventional": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 ipwvent",
+      "worst": 1.9e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_ipw"
+    },
+    "density=mediator": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm densities, checked against cmedR ipwcde)",
+      "worst": 8.2e-14,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weights_from_the_mediator_density"
+    },
+    "interaction=False": {
+      "status": "compared",
+      "reference": "R, composed (lm / glm densities, checked against cmedR ipwcde)",
+      "worst": 8.2e-14,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weights_from_the_mediator_density"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 ipwmed, ipwpath, ipwcde, ipwvent; geex for the errors",
+      "worst": 1.3e-08,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_ipw; tests/reference_parity/test_opt27_mediation_R_parity.py::test_ipw_robust_standard_errors"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R geex 1.1.1 m_estimate on the stacked estimating equations (clusters; the factor G/(G-1) apart)",
+      "worst": 1.7e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_ipw_robust_standard_errors"
+    },
+    "inference=robust": {
+      "status": "compared",
+      "reference": "R geex 1.1.1 m_estimate on the stacked estimating equations",
+      "worst": 8.2e-12,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_ipw_robust_standard_errors"
+    }
+  },
+  "mediate_linear": {
+    "effect=interventional": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 rwrlite, and geex for the errors",
+      "worst": 6.1e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_linear_models; tests/reference_parity/test_opt27_mediation_R_parity.py::test_linear_interventional_standard_errors"
+    },
+    "confounder_models=logit": {
+      "status": "compared",
+      "reference": "R geex 1.1.1 m_estimate on the stacked estimating equations",
+      "worst": 5.6e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_linear_interventional_standard_errors"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R cmedR 0.1.1 linmed, linpath, rwrlite, and geex for the errors",
+      "worst": 6.1e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_linear_models; tests/reference_parity/test_opt27_mediation_R_parity.py::test_linear_interventional_standard_errors"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R geex 1.1.1 m_estimate on the stacked estimating equations (clusters; the factor G/(G-1) apart)",
+      "worst": 5.6e-11,
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_linear_interventional_standard_errors"
+    },
+    "inference=bootstrap": {
+      "status": "stochastic",
+      "reason": "Resampled rows; the estimate does not change."
+    },
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "The number of resamples."
+    }
+  },
+  "mr": {
+    "method=bayesian_model_averaging": {
+      "status": "equals",
+      "reason": "Runs sp.mr_bma, compared with the authors' R script summary_mvMR_BF.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=bma": {
+      "status": "equals",
+      "reason": "Runs sp.mr_bma, compared with the authors' R script summary_mvMR_BF.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=mr_bma": {
+      "status": "equals",
+      "reason": "Runs sp.mr_bma, compared with the authors' R script summary_mvMR_BF.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=mediation": {
+      "status": "equals",
+      "reason": "Runs sp.mr_mediation, compared with mr_ivw and mr_mvivw of R MendelianRandomization.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=mr_mediation": {
+      "status": "equals",
+      "reason": "Runs sp.mr_mediation, compared with mr_ivw and mr_mvivw of R MendelianRandomization.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=two_step": {
+      "status": "equals",
+      "reason": "Runs sp.mr_mediation, compared with mr_ivw and mr_mvivw of R MendelianRandomization.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=mr_multivariable": {
+      "status": "equals",
+      "reason": "Runs sp.mr_multivariable, compared with R mr_mvivw.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=multivariable": {
+      "status": "equals",
+      "reason": "Runs sp.mr_multivariable, compared with R mr_mvivw.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    },
+    "method=mvmr": {
+      "status": "equals",
+      "reason": "Runs sp.mr_multivariable, compared with R mr_mvivw.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_words_of_mr_run_the_function"
+    }
+  },
+  "mr_mediation": {
+    "beta_exposure": {
+      "status": "not_numeric",
+      "reason": "Name of a column; any assignment of the names gives the same numbers (test_mediation_columns_may_carry_the_default_names_of_other_roles)."
+    },
+    "se_exposure": {
+      "status": "not_numeric",
+      "reason": "Name of a column; any assignment of the names gives the same numbers (test_mediation_columns_may_carry_the_default_names_of_other_roles)."
+    },
+    "beta_mediator": {
+      "status": "not_numeric",
+      "reason": "Name of a column; any assignment of the names gives the same numbers (test_mediation_columns_may_carry_the_default_names_of_other_roles)."
+    },
+    "se_mediator": {
+      "status": "not_numeric",
+      "reason": "Name of a column; any assignment of the names gives the same numbers (test_mediation_columns_may_carry_the_default_names_of_other_roles)."
+    },
+    "beta_outcome": {
+      "status": "not_numeric",
+      "reason": "Name of a column; any assignment of the names gives the same numbers (test_mediation_columns_may_carry_the_default_names_of_other_roles)."
+    },
+    "se_outcome": {
+      "status": "not_numeric",
+      "reason": "Name of a column; any assignment of the names gives the same numbers (test_mediation_columns_may_carry_the_default_names_of_other_roles)."
+    },
+    "exposure_name": {
+      "status": "not_numeric",
+      "reason": "Label in the printed result."
+    },
+    "mediator_name": {
+      "status": "not_numeric",
+      "reason": "Label in the printed result."
+    },
+    "outcome_name": {
+      "status": "not_numeric",
+      "reason": "Label in the printed result."
+    }
+  },
+  "grapple": {
+    "k=l2": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring (k has no role with loss='l2'); numbers for k are compared for the Huber and Tukey losses in test_grapple_tuning_constant."
+    },
+    "beta_init": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    },
+    "tau2_init": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    }
+  },
+  "mr_raps": {
+    "tuning_c": {
+      "status": "compared",
+      "reference": "R mr.raps 0.4.3 mr.raps.overdispersed.robust(k = ), its routines at tight tolerances",
+      "worst": 9.3e-11,
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_raps_tuning_constant"
+    },
+    "niter": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    },
+    "beta_init": {
+      "status": "not_numeric",
+      "reason": "Deprecated and not used: the search has its own starts."
+    },
+    "tau2_init": {
+      "status": "not_numeric",
+      "reason": "Deprecated and not used: the search has its own starts."
+    }
+  },
+  "mr_bma": {
+    "outcome": {
+      "status": "not_numeric",
+      "reason": "Name of a column."
+    },
+    "outcome_se": {
+      "status": "not_numeric",
+      "reason": "Name of a column."
+    },
+    "prior_sd": {
+      "status": "compared",
+      "reference": "R, the authors' script summary_mvMR_BF(sigma = )",
+      "worst": 1.5e-14,
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_bma_prior_standard_deviation"
+    },
+    "max_model_size": {
+      "status": "known_truth",
+      "reason": "summary_mvMR_BF always takes every model; its posterior over the models up to that size, rescaled to one, is the answer.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_bma_with_a_largest_model"
+    }
+  },
+  "mr_clust": {
+    "junk_sd": {
+      "status": "compared",
+      "reference": "R mrclust 0.1.0 mr_clust_em(junk_sd = ), BIC per number of clusters",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_clust_junk_scale"
+    },
+    "include_null=False": {
+      "status": "known_truth",
+      "reason": "mrclust always has the null component; on data without null variants the fit with it, whose null weight is zero, gives the answer.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_clust_without_the_null_cluster"
+    }
+  },
+  "mr_cml": {
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "Stopping rule or starting value; the optimum is compared, and other values reach the same one (test_searches_end_at_the_same_point_from_any_start)."
+    }
+  },
+  "mr_lap": {
+    "threshold": {
+      "status": "reference_numerics",
+      "reference": "R MRlap 0.0.3.3 (its correction step at 5e-8, 1e-6 and 1e-5)",
+      "reason": "MRlap stops its search for the polygenicity short of the root: 3.5e-6 on the effect; at its own polygenicity 1e-12.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_selection_threshold"
+    },
+    "n_markers": {
+      "status": "known_truth",
+      "reason": "MRlap has 1,150,000 written in; the equation it solves is integrated numerically for other numbers.",
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_number_of_markers"
+    }
+  },
+  "mr_multivariable": {
+    "outcome": {
+      "status": "not_numeric",
+      "reason": "Name of a column."
+    },
+    "outcome_se": {
+      "status": "not_numeric",
+      "reason": "Name of a column."
+    }
+  },
+  "mr_heterogeneity": {
+    "se_exposure": {
+      "status": "not_numeric",
+      "reason": "Accepted and not used, as in R TwoSampleMR: Cochran's Q has the outcome's errors only."
+    }
+  },
+  "mr_presso": {
+    "sig_threshold": {
+      "status": "compared",
+      "reference": "R MRPRESSO 1.0 (SignifThreshold = ): the set of outliers and the estimates without it",
+      "worst": 3.5e-15,
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_presso_outlier_level; tests/reference_parity/test_opt27_mr_R_parity.py::test_presso_levels_select_different_sets"
+    }
+  },
+  "mr_radial": {
+    "snp_ids": {
+      "status": "not_numeric",
+      "reason": "Labels of the variants."
+    }
+  },
+  "noisy_covariates": {
+    "estimand=LATE": {
+      "status": "compared",
+      "reference": "R, composed (svd, MASS::ginv and the paper's cross-fitted score; no package has it)",
+      "worst": 1.9e-14,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_noisy_covariates_estimands; tests/test_noisy_covariates.py::test_late_and_partially_linear_known_truth"
+    },
+    "estimand=partially_linear": {
+      "status": "compared",
+      "reference": "R, composed (svd, MASS::ginv and the paper's cross-fitted score; no package has it)",
+      "worst": 2.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_noisy_covariates_estimands; tests/test_noisy_covariates.py::test_late_and_partially_linear_known_truth"
+    },
+    "estimand=elasticity": {
+      "status": "compared",
+      "reference": "R, composed (svd, MASS::ginv and the paper's cross-fitted score; no package has it)",
+      "worst": 4.1e-14,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_noisy_covariates_estimands; tests/test_noisy_covariates_functionals.py::test_elasticity_recovers_average_derivative"
+    },
+    "estimand=policy_effect": {
+      "status": "compared",
+      "reference": "R, composed (svd, MASS::ginv and the paper's cross-fitted score; no package has it)",
+      "worst": 2.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_noisy_covariates_estimands; tests/test_noisy_covariates_functionals.py::test_policy_effect_known_truth"
+    },
+    "add_constant=False": {
+      "status": "compared",
+      "reference": "R, composed (svd, MASS::ginv and the paper's cross-fitted score; no package has it)",
+      "worst": 4.1e-14,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_noisy_covariates_estimands"
+    },
+    "policy": {
+      "status": "compared",
+      "reference": "R, composed (svd, MASS::ginv and the paper's cross-fitted score; no package has it)",
+      "worst": 2.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_noisy_covariates_estimands"
+    },
+    "n_folds": {
+      "status": "stochastic",
+      "reason": "The number of random folds; three folds given by the caller are compared."
+    }
+  },
+  "cme": {
+    "covariates": {
+      "status": "compared",
+      "reference": "R, the joint likelihood with statmod nodes and numDeriv; the Gaussian one is lavaan's",
+      "worst": 1.3e-09,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_cme_covariates_of_the_latent_regressor"
+    },
+    "vce=oim": {
+      "status": "compared",
+      "reference": "R, the joint likelihood with statmod nodes and numDeriv; the Gaussian one is lavaan's",
+      "worst": 1.3e-09,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_cme_covariates_of_the_latent_regressor; tests/reference_parity/test_side_s3_choice_parity.py::test_cme_matches_lavaan_and_quadrature_in_r"
+    },
+    "vce=cluster": {
+      "status": "compared",
+      "reference": "R, the joint likelihood with statmod nodes and numDeriv; the Gaussian one is lavaan's",
+      "worst": 1.3e-09,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_cme_covariates_of_the_latent_regressor; tests/reference_parity/test_mismeasured_stata_parity.py::test_cme_matches_gsem"
+    },
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "Stopping rule; the optimum is compared, and tighter values change nothing (test_cme_search_ends_at_the_same_point)."
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "Stopping rule; the optimum is compared, and tighter values change nothing (test_cme_search_ends_at_the_same_point)."
+    }
+  },
+  "qvf": {
+    "vce=bootstrap": {
+      "status": "stochastic",
+      "reason": "Resampled rows, both steps repeated; the estimate does not change."
+    },
+    "vce=naive": {
+      "status": "compared",
+      "reference": "R glm on the fitted regressor of lm",
+      "worst": 7.2e-10,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_qvf_naive_errors; tests/reference_parity/test_opt27_measurement_R_parity.py::test_naive_errors_with_clusters_are_refused"
+    },
+    "reps": {
+      "status": "stochastic",
+      "reason": "The number of resamples."
+    }
+  },
+  "rcal": {
+    "vce=bootstrap": {
+      "status": "stochastic",
+      "reason": "Resampled rows; the errors agree with the compared sandwich in tests/test_measurement_error_glm.py::test_bootstrap_agrees_with_the_stacked_sandwich."
+    },
+    "reps": {
+      "status": "stochastic",
+      "reason": "The number of resamples."
+    }
+  },
+  "simex": {
+    "weights": {
+      "status": "compared",
+      "reference": "R simex 1.8 with weighted lm / glm fits, on the same simulated errors",
+      "worst": 1.6e-09,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_weights_and_robust_covariance; tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_zero_weight_is_the_same_as_leaving_the_row_out"
+    },
+    "vce=robust": {
+      "status": "compared",
+      "reference": "R, composed (sandwich HC0 in the loop of simex, which with vcov returns simex's numbers)",
+      "worst": 1.1e-09,
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_weights_and_robust_covariance"
+    }
+  },
+  "mestreg": {
+    "duration": {
+      "status": "equals",
+      "reason": "Names what the formula names; the formula call is compared with Stata mestreg.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_columns_instead_of_a_formula"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "Names what the formula names; the formula call is compared with Stata mestreg.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_columns_instead_of_a_formula"
+    },
+    "group=hospital": {
+      "status": "not_numeric",
+      "reason": "A column name used as an example in the docstring."
+    },
+    "group=patient": {
+      "status": "not_numeric",
+      "reason": "A column name used as an example in the docstring."
+    },
+    "group=region": {
+      "status": "not_numeric",
+      "reason": "A column name used as an example in the docstring."
+    },
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "Iteration limit; the optimum is compared, too few steps are reported (test_mestreg_search_stops_at_the_optimum_or_says_so)."
+    }
+  },
+  "discrete_hazard": {
+    "event": {
+      "status": "equals",
+      "reason": "Names what the formula names; the formula call is compared with Stata cloglog and pgmhaz8 in test_discrete_hazard_parity.py.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_discrete_hazard_columns_instead_of_a_formula"
+    },
+    "duration": {
+      "status": "equals",
+      "reason": "Names what the formula names; the formula call is compared with Stata cloglog and pgmhaz8 in test_discrete_hazard_parity.py.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_discrete_hazard_columns_instead_of_a_formula"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "Names what the formula names; the formula call is compared with Stata cloglog and pgmhaz8 in test_discrete_hazard_parity.py.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_discrete_hazard_columns_instead_of_a_formula"
+    }
+  },
+  "survreg": {
+    "frailty=lognormal": {
+      "status": "refused",
+      "reason": "Neither streg nor this function has it; the message names sp.mestreg.",
+      "evidence": "tests/reference_parity/test_survreg_streg_stata_parity.py::test_refusals"
+    },
+    "shared=llobs": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring: a field of the result, not a value of shared."
+    },
+    "shared=n_groups": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring: a field of the result, not a value of shared."
+    }
+  },
+  "cox": {
+    "robust=stata": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring: 'stata' is a value of ssc, which is compared; robust='stata' is refused."
+    },
+    "crit_dist=t": {
+      "status": "compared",
+      "reference": "Stata 18 svy: stcox",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_cox_design_matches_svy_stcox_and_svycoxph"
+    }
+  },
+  "cox_frailty": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "Stopping rule; the optimum is compared, too few steps are reported (test_cox_frailty_search_stops_at_the_optimum_or_says_so)."
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "Stopping rule; the optimum is compared, too few steps are reported (test_cox_frailty_search_stops_at_the_optimum_or_says_so)."
+    }
+  },
+  "kaplan_meier": {
+    "design=surv": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring; survey designs are compared with R svykm."
+    },
+    "crit_dist=t": {
+      "status": "known_truth",
+      "reason": "R svykm has normal limits only and Stata has no svy: sts; the compared limits with the t quantile of the design degrees of freedom.",
+      "evidence": "tests/reference_parity/test_intervals_misc_parity.py::test_kaplan_meier_design_limits_are_svykm"
+    }
+  },
+  "finegray": {
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "Iteration limit; the optimum is compared, too few steps are reported (test_finegray_search_stops_at_the_optimum_or_says_so)."
+    }
+  },
+  "stintreg": {
+    "epsilon": {
+      "status": "compared",
+      "reference": "Stata 18 stintreg, epsilon()",
+      "worst": 3.3e-07,
+      "evidence": "tests/reference_parity/test_opt27_survival_Stata_parity.py::test_stintreg_epsilon"
+    }
+  },
+  "mice": {
+    "method=logreg": {
+      "status": "compared",
+      "reference": "R glm: centre and covariance of the parameter draw, and the probabilities of the categories (the draws themselves are random)",
+      "worst": 3.2e-08,
+      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_model_of_the_draw; tests/reference_parity/test_opt27_mice_R_parity.py::test_categories_follow_the_probabilities"
+    },
+    "method=polyreg": {
+      "status": "compared",
+      "reference": "R VGAM multinomial: centre and covariance of the parameter draw, and the probabilities of the categories (the draws themselves are random)",
+      "worst": 4.8e-15,
+      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_model_of_the_draw; tests/reference_parity/test_opt27_mice_R_parity.py::test_categories_follow_the_probabilities"
+    },
+    "method=sample": {
+      "status": "stochastic",
+      "reason": "A random observed value; it reads no other column (test_sample_draws_observed_values_and_reads_no_other_column)."
+    },
+    "predictors": {
+      "status": "equals",
+      "reason": "The same draws as on a frame that holds only the named columns.",
+      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_predictors_are_the_only_columns_read"
+    }
+  },
+  "mediate_interventional": {
+    "confounder_models=linear": {
+      "status": "compared",
+      "reference": "R, the g-formula of the fitted models in closed form",
+      "worst": 5.7e-15,
+      "evidence": "tests/reference_parity/test_option_values_mediation_parity.py::test_mediate_interventional"
+    },
+    "confounder_models=logit": {
+      "status": "compared",
+      "reference": "R, the g-formula of the fitted models in closed form",
+      "worst": 5.7e-15,
+      "evidence": "tests/reference_parity/test_option_values_mediation_parity.py::test_mediate_interventional"
+    },
+    "pvalue_method=wald": {
+      "status": "known_truth",
+      "reason": "2 Phi(-|estimate / se|), the rule of the delta method; R mediation has the percentile p-value only with a bootstrap.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_wald_p_value_is_normal"
+    }
+  },
+  "mediate": {
+    "pvalue_method=wald": {
+      "status": "known_truth",
+      "reason": "2 Phi(-|estimate / se|), the rule of the delta method; R mediation has the percentile p-value only with a bootstrap.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_wald_p_value_is_normal"
+    },
+    "design=robust": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring; survey designs are compared in test_mediate_design_Stata_parity.py."
+    }
+  },
+  "mediation": {
+    "X": {
+      "status": "equals",
+      "reason": "The covariates of sp.mediate, compared with R mediation.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_mediation_x_are_the_covariates_of_mediate"
+    }
+  },
+  "iv_mediate": {
+    "vce=nonrobust": {
+      "status": "equals",
+      "reason": "The default, compared with Stata ivmediate (test_iv_mediate_stata_parity.py).",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_iv_mediate_nonrobust_is_the_default"
+    }
+  },
+  "attributable_risk": {
+    "prevalence=fixed": {
+      "status": "compared",
+      "reference": "Stata 18 punaf after glm, conditional variance",
+      "worst": 2.8e-09,
+      "evidence": "tests/test_epi_scan_oct2026_measures.py::test_paf_and_interval_match_stata_punaf"
+    },
+    "ddof=1": {
+      "status": "compared",
+      "reference": "Stata 18 punaf, vce(unconditional)",
+      "worst": 4.1e-08,
+      "evidence": "tests/reference_parity/test_parts_m1_misc_parity.py::test_paf_interval_with_estimated_exposure_matches_stata_punaf"
+    }
+  },
+  "diagnostic_test": {
+    "y_true": {
+      "status": "equals",
+      "reason": "The table of the labels; the call with the four counts is compared with R epiR and Stata diagti.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_labels_give_the_table_of_their_counts; tests/reference_parity/test_opt27_epi_equal_direct.py::test_predicted_probabilities_are_refused"
+    },
+    "y_pred": {
+      "status": "equals",
+      "reason": "The table of the labels; the call with the four counts is compared with R epiR and Stata diagti.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_labels_give_the_table_of_their_counts; tests/reference_parity/test_opt27_epi_equal_direct.py::test_predicted_probabilities_are_refused"
+    }
+  },
+  "sensitivity_specificity": {
+    "y_true": {
+      "status": "equals",
+      "reason": "The table of the labels; the call with the four counts is compared with R epiR and Stata diagti.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_labels_give_the_table_of_their_counts; tests/reference_parity/test_opt27_epi_equal_direct.py::test_predicted_probabilities_are_refused"
+    },
+    "y_pred": {
+      "status": "equals",
+      "reason": "The table of the labels; the call with the four counts is compared with R epiR and Stata diagti.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_labels_give_the_table_of_their_counts; tests/reference_parity/test_opt27_epi_equal_direct.py::test_predicted_probabilities_are_refused"
+    }
+  },
+  "interference_test": {
+    "adjacency=no_effect": {
+      "status": "not_numeric",
+      "reason": "A value of null= named in the text on adjacency, not of adjacency."
+    },
+    "adjacency=no_spillover": {
+      "status": "not_numeric",
+      "reason": "A value of null= named in the text on adjacency, not of adjacency."
+    }
+  },
+  "krippendorff_alpha": {
+    "min_alpha": {
+      "status": "stochastic",
+      "reason": "The thresholds of a share of bootstrap draws."
+    },
+    "draws": {
+      "status": "stochastic",
+      "reason": "The number of random pairs per bootstrap draw."
+    }
+  },
+  "odds_ratio": {
+    "correction=woolf": {
+      "status": "not_numeric",
+      "reason": "A value of method named in the text on correction; correction='haldane' is compared with R."
+    }
+  },
+  "prevalence_ratio": {
+    "correction": {
+      "status": "compared",
+      "reference": "R, the ratio and its log limits with 0.5 added",
+      "worst": 2.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_prevalence_ratio_correction_is_that_of_the_relative_risk"
+    }
+  },
+  "dnc_gnn_did": {
+    "embedding=network_features": {
+      "status": "not_numeric",
+      "reason": "A word of the docstring: a field of the diagnostics."
+    }
+  },
+  "long_term_from_short": {
+    "model": {
+      "status": "equals",
+      "reason": "A least-squares estimator gives the 'ols' chain, compared with R lm; another estimator is the caller's.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_outcome_model_least_squares_by_an_estimator; tests/reference_parity/test_dec20_graph2_parity.py::test_long_term_from_short_matches_chained_lm"
+    }
+  },
+  "spillover": {
+    "covariates": {
+      "status": "refused",
+      "evidence": "tests/test_spillover_estimands.py::test_covariates_and_unknown_exposure_raise"
+    }
+  },
+  "surrogate_index": {
+    "n_boot": {
+      "status": "stochastic",
+      "reason": "The number of resamples; the analytic error is compared."
+    }
+  },
+  "target_trial_emulate": {
+    "time_zero_filter": {
+      "status": "equals",
+      "reason": "The same numbers as the emulation on the rows it keeps.",
+      "evidence": "tests/reference_parity/test_opt27_epi_equal_direct.py::test_time_zero_filter_is_the_eligibility_rule"
+    }
+  },
+  "transport_generalize": {
+    "outcome": {
+      "status": "not_numeric",
+      "reason": "Name of a column."
+    }
+  }
+}

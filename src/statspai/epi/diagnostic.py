@@ -31,6 +31,7 @@ under a receiver operating characteristic (ROC) curve." *Radiology*,
 from __future__ import annotations
 
 import inspect as _inspect
+import warnings
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -40,7 +41,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
-from ..exceptions import MethodIncompatibility
+from ..exceptions import AssumptionWarning, MethodIncompatibility
 
 __all__ = [
     "DiagnosticTestResult",
@@ -112,6 +113,34 @@ class DiagnosticTestResult(ResultProtocolMixin):
         )
 
 
+def _label_pairs(y_true: Any, y_pred: Any) -> tuple[np.ndarray, np.ndarray]:
+    """The 0/1 labels of the complete pairs."""
+    a, b = pd.Series(np.asarray(y_true)), pd.Series(np.asarray(y_pred))
+    if len(a) != len(b):
+        raise MethodIncompatibility(
+            f"y_true has {len(a)} labels and y_pred has {len(b)}.",
+            recovery_hint="Pass one prediction per reference label.",
+        )
+    keep = a.notna() & b.notna()
+    a, b = a[keep], b[keep]
+    for name, v in (("y_true", a), ("y_pred", b)):
+        if not v.isin((0, 1)).all():
+            raise MethodIncompatibility(
+                f"{name} must be coded 0/1.",
+                recovery_hint="Recode the labels, and turn a predicted "
+                "probability into a label with a threshold, e.g. (p >= 0.5); "
+                "sp.roc_curve takes the scores themselves.",
+            )
+    if not keep.all():
+        warnings.warn(
+            f"sensitivity_specificity: {int((~keep).sum())} pair(s) with a "
+            "missing label are left out.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+    return a.to_numpy(dtype=int), b.to_numpy(dtype=int)
+
+
 def _wilson_ci(k: int, n: int, alpha: float = 0.05) -> tuple[float, float]:
     if n == 0:
         return (0.0, 1.0)
@@ -146,7 +175,9 @@ def sensitivity_specificity(
     Parameters
     ----------
     y_true, y_pred : array-like, optional
-        Reference and predicted binary labels (0/1).
+        Reference and predicted binary labels (0/1). Other values, such as
+        predicted probabilities, are refused; a pair with a missing label is
+        left out with a warning.
     tp, fn, fp, tn : int, optional
         Pre-computed confusion cells.  Use instead of ``y_true``/
         ``y_pred`` when you already have counts.
@@ -172,8 +203,7 @@ def sensitivity_specificity(
     [@altman1994statistics]
     """
     if y_true is not None and y_pred is not None:
-        y_true = np.asarray(y_true).astype(int)
-        y_pred = np.asarray(y_pred).astype(int)
+        y_true, y_pred = _label_pairs(y_true, y_pred)
         tp = int(np.sum((y_pred == 1) & (y_true == 1)))
         fn = int(np.sum((y_pred == 0) & (y_true == 1)))
         fp = int(np.sum((y_pred == 1) & (y_true == 0)))
@@ -358,7 +388,7 @@ def roc_curve(
         raise MethodIncompatibility(
             "se_method must be 'hanley', 'hanley-empirical' or 'delong'"
         )
-    y = np.asarray(y_true).astype(int)
+    y = np.asarray(y_true)
     s = np.asarray(scores, dtype=float)
     if y.shape != s.shape:
         raise ValueError("y_true and scores must have the same shape.")
@@ -366,6 +396,7 @@ def roc_curve(
         raise MethodIncompatibility(
             "y_true must be coded 0/1.", recovery_hint="Recode the outcome to 0/1."
         )
+    y = y.astype(int)
 
     n_pos = int(y.sum())
     n_neg = len(y) - n_pos

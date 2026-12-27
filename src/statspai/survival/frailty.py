@@ -339,6 +339,8 @@ def _fit_fixed_theta(
     coef = start.copy()
     ppl, ll, g, h = _obj(coef)
     converged = False
+    # steps are judged in standard deviations of x, free of the units of the data
+    scale = np.concatenate([X.std(axis=0), np.ones(n_groups)])
     for _ in range(maxiter):
         step = np.linalg.solve(h, g)
         new = coef - step
@@ -352,7 +354,7 @@ def _fit_fixed_theta(
             if halvings > 30:
                 break
         coef, ppl, ll, g, h = new, new_ppl, new_ll, new_g, new_h
-        if np.max(np.abs(step)) < tol:
+        if np.max(np.abs(step) * scale) < tol:
             converged = True
             break
     w = coef[p:]
@@ -466,12 +468,14 @@ def cox_frailty(
 
     # Ordinary Cox fit: the θ = 0 end point and the warm start.
     beta0 = np.zeros(k)
-    ll_cox = -np.inf
+    ll_cox, cox_ok = -np.inf, False
     for _ in range(maxiter):
         ll_cox, g, h = _cox_logpl_derivs(X, X @ beta0, T, E, ties)
         step = np.linalg.solve(h, g)
         beta0 = beta0 - step
-        if np.max(np.abs(step)) < tol:
+        # the step in standard deviations of x, free of the units of the data
+        if np.max(np.abs(step) * X.std(axis=0)) < tol:
+            cox_ok = True
             break
     ll_cox, _, h_cox = _cox_logpl_derivs(X, X @ beta0, T, E, ties)
 
@@ -506,23 +510,24 @@ def cox_frailty(
     if theta_hat > 0:
         c_ll = _profile(theta_hat)
         coef, _, h, ok = cache[theta_hat]
-        if not ok:
-            import warnings
-
-            warnings.warn(
-                "cox_frailty: penalised Newton-Raphson did not converge; "
-                "estimates may be unreliable.",
-                RuntimeWarning,
-                stacklevel=2,
-            )
         beta = coef[:k]
         w = coef[k:]
         cov = np.linalg.inv(-h)[:k, :k]
     else:
+        ok = cox_ok
         c_ll = ll_cox
         beta = beta0
         w = np.zeros(n_clusters)
         cov = np.linalg.inv(-h_cox)
+    if not ok:
+        import warnings
+
+        warnings.warn(
+            "cox_frailty: penalised Newton-Raphson did not converge; "
+            "estimates may be unreliable.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
     se = np.sqrt(np.clip(np.diag(cov), 0.0, None))
 
     from .models import _concordance_index
