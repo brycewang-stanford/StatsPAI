@@ -325,5 +325,738 @@
       "worst": 1e-15,
       "evidence": "tests/reference_parity/test_opt27_lmtp_R_parity.py::test_bound"
     }
+  },
+  "dml": {
+    "model_y=IV-type": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_y=iivm": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_y=irm": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_y=pliv": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_y=plr": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_d=IV-type": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_d=iivm": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_d=irm": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_d=pliv": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_d=plr": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "design=irm": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "ml_g=plr": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "ml_m=plr": {
+      "status": "not_numeric",
+      "reason": "docstring word (names a model for which the argument is used), not a value of the option"
+    },
+    "model_y=linear": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLPLR / IRM / PLIV / IIVM, lm and glm learners, same folds); the names give the same learner",
+      "worst": 4e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_linear_learners"
+    },
+    "model_y=ols": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLPLR / IRM / PLIV / IIVM, lm and glm learners, same folds); the names give the same learner",
+      "worst": 4e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_linear_learners"
+    },
+    "model_y=logistic": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLPLR / IRM / PLIV / IIVM, lm and glm learners, same folds); the names give the same learner",
+      "worst": 4e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_linear_learners"
+    },
+    "model_y=ridge": {
+      "status": "compared",
+      "reference": "R, composed: leave-one-out ridge by its closed form with lm.ridge's penalty grid, same folds",
+      "worst": 5e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
+    },
+    "model_y=lasso": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_y=gbm": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_y=lgbm": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_y=xgb": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_y=stack": {
+      "status": "equals",
+      "reason": "the default roster; equals dml_model_averaging, which is compared with Stata ddml's short stacking on given learners (test_side_s2_ml_parity.py::test_dml_model_averaging_ddml)",
+      "evidence": "tests/test_dml_short_stack.py::test_stack_alias_is_the_announced_default_roster"
+    },
+    "model_y=stacking": {
+      "status": "equals",
+      "reason": "the default roster; equals dml_model_averaging, which is compared with Stata ddml's short stacking on given learners (test_side_s2_ml_parity.py::test_dml_model_averaging_ddml)",
+      "evidence": "tests/test_dml_short_stack.py::test_stack_alias_is_the_announced_default_roster"
+    },
+    "model_d=linear": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLPLR / IRM / PLIV / IIVM, lm and glm learners, same folds); the names give the same learner",
+      "worst": 4e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_linear_learners"
+    },
+    "model_d=ols": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLPLR / IRM / PLIV / IIVM, lm and glm learners, same folds); the names give the same learner",
+      "worst": 4e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_linear_learners"
+    },
+    "model_d=logistic": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLPLR / IRM / PLIV / IIVM, lm and glm learners, same folds); the names give the same learner",
+      "worst": 4e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_linear_learners"
+    },
+    "model_d=ridge": {
+      "status": "compared",
+      "reference": "R, composed: leave-one-out ridge by its closed form with lm.ridge's penalty grid, same folds",
+      "worst": 5e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
+    },
+    "model_d=lasso": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_d=gbm": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_d=lgbm": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_d=xgb": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "model_d=stack": {
+      "status": "equals",
+      "reason": "the default roster; equals dml_model_averaging, which is compared with Stata ddml's short stacking on given learners (test_side_s2_ml_parity.py::test_dml_model_averaging_ddml)",
+      "evidence": "tests/test_dml_short_stack.py::test_stack_alias_is_the_announced_default_roster"
+    },
+    "model_d=stacking": {
+      "status": "equals",
+      "reason": "the default roster; equals dml_model_averaging, which is compared with Stata ddml's short stacking on given learners (test_side_s2_ml_parity.py::test_dml_model_averaging_ddml)",
+      "evidence": "tests/test_dml_short_stack.py::test_stack_alias_is_the_announced_default_roster"
+    },
+    "ml_g=ridge": {
+      "status": "compared",
+      "reference": "R, composed: leave-one-out ridge by its closed form, same folds",
+      "worst": 5e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
+    },
+    "ml_g=lasso": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "ml_g=rf": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "ml_g=lgbm": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "ml_g=xgb": {
+      "status": "equals",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+    },
+    "ml_g=stack": {
+      "status": "equals",
+      "reason": "the default roster; equals dml_model_averaging, which is compared with Stata ddml's short stacking on given learners (test_side_s2_ml_parity.py::test_dml_model_averaging_ddml)",
+      "evidence": "tests/test_dml_short_stack.py::test_stack_alias_is_the_announced_default_roster"
+    },
+    "ml_m=stack": {
+      "status": "equals",
+      "reason": "the default roster; equals dml_model_averaging, which is compared with Stata ddml's short stacking on given learners (test_side_s2_ml_parity.py::test_dml_model_averaging_ddml)",
+      "evidence": "tests/test_dml_short_stack.py::test_stack_alias_is_the_announced_default_roster"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLClusterData, the four models, on the cluster folds it draws)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_cluster"
+    },
+    "sample_weight": {
+      "status": "compared",
+      "reference": "R, composed (DoubleML 1.0.2 takes no weights in these models): weighted lm / glm by fold, fixest::feols and survey::svyratio, checked in the generator to equal DoubleML without weights",
+      "worst": 5e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_sample_weight"
+    }
+  },
+  "tmle": {
+    "fold_indices=cross_fitted": {
+      "status": "not_numeric",
+      "reason": "names of model_info entries in the docstring; fold_indices itself is compared in tests/reference_parity/test_opt27_tmle_R_parity.py::test_cross_fitted"
+    },
+    "fold_indices=n_cv_folds": {
+      "status": "not_numeric",
+      "reason": "names of model_info entries in the docstring; fold_indices itself is compared in tests/reference_parity/test_opt27_tmle_R_parity.py::test_cross_fitted"
+    },
+    "fold_indices=sl_outcome_weights_by_fold": {
+      "status": "not_numeric",
+      "reason": "names of model_info entries in the docstring; fold_indices itself is compared in tests/reference_parity/test_opt27_tmle_R_parity.py::test_cross_fitted"
+    },
+    "fold_indices=sl_propensity_weights_by_fold": {
+      "status": "not_numeric",
+      "reason": "names of model_info entries in the docstring; fold_indices itself is compared in tests/reference_parity/test_opt27_tmle_R_parity.py::test_cross_fitted"
+    },
+    "design=bootstrap": {
+      "status": "not_numeric",
+      "reason": "docstring word (design= with se_method='bootstrap' is described there)"
+    },
+    "se_method=bootstrap": {
+      "status": "compared",
+      "reference": "R tmle 2.1.1 (tmle, given Q and g1W, on the same resampled rows)",
+      "worst": 1.7e-08,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_bootstrap"
+    },
+    "n_boot": {
+      "status": "compared",
+      "reference": "R tmle 2.1.1 (tmle, given Q and g1W, on the same resampled rows)",
+      "worst": 1.7e-08,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_bootstrap"
+    },
+    "vce=bootstrap": {
+      "status": "compared",
+      "reference": "R tmle 2.1.1 (tmle, given Q and g1W, on the same resampled rows)",
+      "worst": 1.7e-08,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_bootstrap"
+    },
+    "vce=robust": {
+      "status": "equals",
+      "reason": "the influence-curve standard error, which is the default and is compared with R tmle",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_vce_robust_is_the_default"
+    },
+    "reference": {
+      "status": "compared",
+      "reference": "R tmle 2.1.1 (tmle on the two arms, given Q and g1W)",
+      "worst": 2.8e-13,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_reference_level"
+    }
+  },
+  "ctmle": {
+    "propensity_bounds": {
+      "status": "compared",
+      "reference": "R ctmle 0.1.2 (ctmleDiscrete, gbound / alpha, given Q)",
+      "worst": 1.9e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_bounds"
+    },
+    "q_bound": {
+      "status": "compared",
+      "reference": "R ctmle 0.1.2 (ctmleDiscrete, gbound / alpha, given Q)",
+      "worst": 1.9e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_bounds"
+    },
+    "outcome_library": {
+      "status": "compared",
+      "reference": "R ctmle 0.1.2 (ctmleDiscrete, Qform)",
+      "worst": 1.3e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_fits_the_library_it_is_given"
+    },
+    "n_folds": {
+      "status": "equals",
+      "reason": "with a library of one learner the folds do not matter; otherwise the number of random folds only",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_fits_the_library_it_is_given"
+    },
+    "se_method=bootstrap": {
+      "status": "equals",
+      "reason": "the whole procedure on the same resampled rows, written out as a loop over sp.ctmle",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_bootstrap_reruns_the_procedure"
+    },
+    "n_boot": {
+      "status": "equals",
+      "reason": "the whole procedure on the same resampled rows, written out as a loop over sp.ctmle",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_bootstrap_reruns_the_procedure"
+    },
+    "vce=bootstrap": {
+      "status": "equals",
+      "reason": "the whole procedure on the same resampled rows, written out as a loop over sp.ctmle",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_bootstrap_reruns_the_procedure"
+    },
+    "vce=robust": {
+      "status": "equals",
+      "reason": "the influence-curve standard error, which is the default and is compared with R",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_ctmle_bootstrap_reruns_the_procedure"
+    }
+  },
+  "hal_tmle": {
+    "variant=projection": {
+      "status": "refused",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_projection_is_refused"
+    },
+    "C_propensity": {
+      "status": "compared",
+      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
+    },
+    "propensity_bounds": {
+      "status": "compared",
+      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
+    },
+    "estimand=RR": {
+      "status": "compared",
+      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
+    },
+    "estimand=OR": {
+      "status": "compared",
+      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
+    },
+    "estimand=ATT": {
+      "status": "equals",
+      "reason": "sp.tmle on the two HAL fits; the ATT and ATC of sp.tmle are compared with R tmle elsewhere",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_effect_on_the_treated_is_tmle_on_the_hal_fits"
+    },
+    "estimand=ATC": {
+      "status": "equals",
+      "reason": "sp.tmle on the two HAL fits; the ATT and ATC of sp.tmle are compared with R tmle elsewhere",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_effect_on_the_treated_is_tmle_on_the_hal_fits"
+    },
+    "n_folds": {
+      "status": "equals",
+      "reason": "with one learner the folds do not matter",
+      "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_effect_on_the_treated_is_tmle_on_the_hal_fits"
+    }
+  },
+  "model_averaging_dml": {
+    "weight_rule=single_best": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "weight_rule=inverse_risk": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "sample_weight": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "weight_rule=equal": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "fold_indices": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "candidates": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "n_rep": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging; median over the repetitions, same folds",
+      "worst": 3e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_average_repetitions"
+    },
+    "n_folds": {
+      "status": "not_numeric",
+      "reason": "number of random folds; the estimate on given folds is compared (fold_indices)"
+    }
+  },
+  "dml_model_averaging": {
+    "weight_rule=single_best": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "weight_rule=inverse_risk": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "sample_weight": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_averages_over_candidates"
+    },
+    "n_rep": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold and sandwich::vcovCL for the joint covariance of the candidates (cluster: the cluster score of the paper), checked in the generator to equal DoubleML for one candidate; sp.model_averaging_dml is sp.dml_model_averaging; median over the repetitions, same folds",
+      "worst": 3e-15,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_average_repetitions"
+    }
+  },
+  "dml_did": {
+    "trimming_threshold": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLIRM, score ATTE, on the outcome change, same folds)",
+      "worst": 7e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_did_trimming_threshold"
+    },
+    "n_rep": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLIRM, score ATTE, on the outcome change, same folds)",
+      "worst": 5e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_did_repetitions"
+    },
+    "ml_g=linear": {
+      "status": "compared",
+      "reference": "R DoubleML 1.0.2 (DoubleMLIRM, score ATTE, on the outcome change, same folds)",
+      "worst": 2e-08,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_did_named_learners"
+    },
+    "ml_g=lasso": {
+      "status": "equals",
+      "reason": "the name gives the numbers of the estimator object it builds",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_did_named_learners"
+    },
+    "ml_g=rf": {
+      "status": "equals",
+      "reason": "the name gives the numbers of the estimator object it builds",
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_did_named_learners"
+    },
+    "ml_m=experimental": {
+      "status": "not_numeric",
+      "reason": "docstring word (score='experimental' does not use ml_m)"
+    },
+    "id": {
+      "status": "equals",
+      "reason": "a long two-period panel gives the numbers of its differenced rows, which are compared with DoubleML",
+      "evidence": "tests/reference_parity/test_dml_did_doubleml_parity.py::test_long_panel_equals_differenced_input"
+    },
+    "n_folds": {
+      "status": "not_numeric",
+      "reason": "number of random folds; the estimate on given folds is compared"
+    }
+  },
+  "dml_panel": {
+    "binary_treatment=True": {
+      "status": "compared",
+      "reference": "R, composed: fixest::demean, lm by fold, sandwich::vcovCL",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_panel_weights_and_binary_treatment"
+    },
+    "sample_weight": {
+      "status": "compared",
+      "reference": "R, composed: fixest::demean, lm by fold, sandwich::vcovCL",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_panel_weights_and_binary_treatment"
+    }
+  },
+  "dml_sensitivity": {
+    "q": {
+      "status": "compared",
+      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds",
+      "worst": 7e-09,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_sensitivity_share_to_explain_away"
+    },
+    "k_y": {
+      "status": "compared",
+      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds",
+      "worst": 3e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_sensitivity_multiples_of_a_covariate"
+    },
+    "k_d": {
+      "status": "compared",
+      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds",
+      "worst": 3e-16,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_sensitivity_multiples_of_a_covariate"
+    }
+  },
+  "rlasso_effect": {
+    "penalty": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassoEffect)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_effects"
+    },
+    "control": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassoEffect)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_effects"
+    },
+    "absorb=iteration": {
+      "status": "not_numeric",
+      "reason": "docstring word (the penalty iteration used with absorb=); the numbers under absorb are compared with Stata lassopack in tests/reference_parity/test_rlasso_fe_stata_parity.py"
+    },
+    "absorb=lassopack": {
+      "status": "not_numeric",
+      "reason": "docstring word (the penalty iteration used with absorb=); the numbers under absorb are compared with Stata lassopack in tests/reference_parity/test_rlasso_fe_stata_parity.py"
+    },
+    "vce=nonrobust": {
+      "status": "compared",
+      "reference": "R: lm on hdm 0.3.2's selected controls with vcov / sandwich::vcovHC",
+      "worst": 9e-16,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_variance_of_the_last_regression"
+    },
+    "vce=robust": {
+      "status": "compared",
+      "reference": "R: lm on hdm 0.3.2's selected controls with vcov / sandwich::vcovHC",
+      "worst": 9e-16,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_variance_of_the_last_regression"
+    }
+  },
+  "rlasso_effects": {
+    "penalty": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassoEffects)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_effects"
+    },
+    "control": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassoEffects)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_effects"
+    },
+    "robust=False": {
+      "status": "equals",
+      "reason": "one rlasso_effect fit per column with the same argument, which is compared",
+      "evidence": "tests/test_iv_options_equal_direct.py::test_rlasso_effects_vce"
+    },
+    "vce=cluster <column>": {
+      "status": "equals",
+      "reason": "one clustered rlasso_effect fit per column, which is compared with Stata pdslasso (test_cluster_lasso_stata.py)",
+      "evidence": "tests/test_iv_options_equal_direct.py::test_rlasso_effects_vce"
+    }
+  },
+  "rlasso": {
+    "absorb=lassopack": {
+      "status": "not_numeric",
+      "reason": "docstring word (the penalty iteration used with absorb=); the numbers under absorb are compared with Stata lassopack in tests/reference_parity/test_rlasso_fe_stata_parity.py"
+    }
+  },
+  "rlasso_iv": {
+    "penalty": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassoIV; with chosen instruments and fixed controls hdm's first stage and tsls, whose second stage keeps the constant)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_iv"
+    },
+    "control": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassoIV; with chosen instruments and fixed controls hdm's first stage and tsls, whose second stage keeps the constant)",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_iv"
+    },
+    "vce=nonrobust": {
+      "status": "equals",
+      "reason": "robust=False, which is compared with hdm in test_option_values_iv_R_parity.py::test_rlasso_iv",
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_iv_with_the_classical_variance"
+    }
+  },
+  "rlassologit": {
+    "control": {
+      "status": "compared",
+      "reference": "R hdm 0.3.2 (rlassologit; its glmnet step at a tight threshold)",
+      "worst": 6e-09,
+      "evidence": "tests/reference_parity/test_opt27_rlasso_R_parity.py::test_logit"
+    }
+  },
+  "qte": {
+    "se=bootstrap": {
+      "status": "compared",
+      "reference": "R, composed: order statistics of the glm-weighted samples (within 6e-3 of qte 2.1.0's unc_qte, which reads a table) and quantreg::rq, on the same resampled rows",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_qte_R_parity.py::test_bootstrap_of_the_quantile_effects"
+    }
+  },
+  "qte_hd_panel": {
+    "n_boot": {
+      "status": "compared",
+      "reference": "R, composed: fixest::feols and quantreg::rq on the same resampled units",
+      "worst": 7e-15,
+      "evidence": "tests/reference_parity/test_opt27_qte_R_parity.py::test_bootstrap_of_the_panel_effects"
+    }
+  },
+  "dist_iv": {
+    "se=analytic": {
+      "status": "known_truth",
+      "reason": "Stata ivqte prints a variance for its own plug-in only; the truth is the closed-form large-sample variance of a normal design, 200,000 rows, within 3 percent (kernel density)",
+      "evidence": "tests/reference_parity/test_opt27_qte_R_parity.py::test_analytic_se_of_the_complier_effects"
+    },
+    "n_boot": {
+      "status": "compared",
+      "reference": "R, composed: glm and the kappa-weighted distribution functions on the same resampled rows",
+      "worst": 9e-16,
+      "evidence": "tests/reference_parity/test_opt27_qte_R_parity.py::test_bootstrap_of_the_complier_effects"
+    }
+  },
+  "distributional_te": {
+    "n_grid": {
+      "status": "compared",
+      "reference": "R, composed: glm, stats::ecdf, spatstat.univar::ewcdf on grids of 7 and 400 points",
+      "worst": 4e-14,
+      "evidence": "tests/reference_parity/test_opt27_qte_R_parity.py::test_grid_of_the_distribution_functions"
+    }
+  },
+  "sl_screener": {
+    "method=coefs": {
+      "status": "compared",
+      "reference": "R sl3 1.4.5 (Lrnr_screener_coefs) and glmnet",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_screener_on_coefficients"
+    },
+    "method=importance": {
+      "status": "compared",
+      "reference": "R rpart 4.1.24 (variable.importance), top columns as in sl3's Lrnr_screener_importance",
+      "worst": 4e-15,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_screener_on_the_importance_of_a_tree"
+    },
+    "learner=coefs": {
+      "status": "not_numeric",
+      "reason": "docstring word (the methods that use learner=)"
+    },
+    "learner=importance": {
+      "status": "not_numeric",
+      "reason": "docstring word (the methods that use learner=)"
+    },
+    "min_keep": {
+      "status": "compared",
+      "reference": "R SuperLearner 2.0.40 (screen.corP, minscreen): the same columns",
+      "worst": 0,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_screener_keeps_what_it_must"
+    },
+    "always": {
+      "status": "compared",
+      "reference": "R sl3 1.4.5 (Lrnr_screener_augment): the same columns",
+      "worst": 0,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_screener_keeps_what_it_must"
+    }
+  },
+  "sl_importance": {
+    "metric=ratio": {
+      "status": "compared",
+      "reference": "R sl3 1.4.5 (importance, type = 'remove')",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_importance_by_removal"
+    },
+    "groups": {
+      "status": "compared",
+      "reference": "R sl3 1.4.5 (importance, type = 'remove')",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_importance_by_removal"
+    },
+    "loss=log": {
+      "status": "compared",
+      "reference": "R sl3 1.4.5 (importance, type = 'remove', loss_loglik_binomial)",
+      "worst": 6e-08,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_importance_in_log_loss"
+    },
+    "sample_weight": {
+      "status": "compared",
+      "reference": "R, composed: weighted lm by fold and nnls::nnls, checked in the generator to equal sl3 1.4.5 without weights; sl3's own ensemble weights ignore the observation weights",
+      "worst": 3e-13,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_importance_by_removal"
+    },
+    "n_repeats": {
+      "status": "compared",
+      "reference": "R, composed: lm by fold on the same permutations",
+      "worst": 6e-14,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_importance_by_the_same_permutations"
+    }
+  },
+  "super_learner": {
+    "n_folds": {
+      "status": "equals",
+      "reason": "only draws the folds; the ensemble on given folds is compared with sl3 in test_sl_tools_parity.py",
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_number_of_folds_is_the_ensemble_on_those_folds"
+    }
+  },
+  "longitudinal_analyze": {
+    "regime=static": {
+      "status": "not_numeric",
+      "reason": "docstring word (a kind of regime); its values are regimes such as 'always_treat'"
+    },
+    "trim": {
+      "status": "compared",
+      "reference": "R, composed: glm, bounded scores, weighted lm, sandwich HC0",
+      "worst": 5e-16,
+      "evidence": "tests/reference_parity/test_opt27_sl_R_parity.py::test_bound_on_the_treatment_probability"
+    }
+  },
+  "cv_folds": {
+    "strata=kfold": {
+      "status": "not_numeric",
+      "reason": "docstring word (the scheme that uses strata=)"
+    }
   }
 }

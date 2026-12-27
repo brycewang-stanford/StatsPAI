@@ -18,3 +18,10 @@
 ### Treatment effects, matching, sensitivity, designs
 
 - `store_oof=True` 现在也支持 IIVM（第 14 条已改）。表里有 `g0/g1/r0/r1/m` 预测、残差、`psi_y`、`psi_d`、`psi`，由它们可以逐位（1e-12）重建估计和标准误。
+
+## 选项对照（2026-12-27）
+
+- **权重先除以均值再进学习器**：`sp.dml` / `dml_model_averaging` / `dml_panel` 的 `sample_weight` 归一到均值 1。带惩罚的 sklearn 学习器把权重之和当样本量，权重整体乘常数以前会改变估计。不要改回原值传入。
+- **`ml_m='lasso'` 的截距不受惩罚**（`core/_unit_learners.py::LassoLogitCV`，同 glmnet）。liblinear 会惩罚截距，`LogisticRegressionCV` 的 refit 又会丢掉 `intercept_scaling`，所以自己 refit 并在支撑集上做 Newton。惩罚仍按准确率选（sklearn 默认），稀有处理下会选到最强惩罚；改用 deviance 是默认值变更，等 Bryce 定。
+- **`sp.dist_iv(se='analytic')` 的影响函数**：`pi` 是估计量（没有协变量时是 Z=1 的份额），密度用带符号的 kappa（`kernel_density_at(signed=True)`）。只取正 kappa 得到的是含 always-taker 的混合密度。
+- R `qte` 2.1.0 的 `unc_qte` 从表里读分位数，离样本次序统计量最多 6e-3；对照用加权次序统计量。`sl3` 1.4.5 的 `Lrnr_nnls` 不用观测权重。

@@ -597,6 +597,7 @@ def _run_ipw(
 
     # Fit baseline propensity score
     ps = _logit_fit_predict(X, a)
+    bounded = float(np.mean((ps < trim) | (ps > 1 - trim)))
     ps = np.clip(ps, trim, 1 - trim)
     w = np.where(a == 1, 1 / ps, 1 / (1 - ps))
 
@@ -621,7 +622,7 @@ def _run_ipw(
         "weight_mean": float(np.mean(w)),
         "weight_min": float(np.min(w)),
         "weight_max": float(np.max(w)),
-        "weight_trimmed_frac": float(trim * 2),
+        "weight_trimmed_frac": bounded,
     }
     return LongitudinalResult(
         method="ipw",
