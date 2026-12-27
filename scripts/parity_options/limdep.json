@@ -1,0 +1,717 @@
+{
+  "cpoisson": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "dist=famoye": {
+      "status": "compared",
+      "reference": "Stata 18 ml on the published right-censored probability function (composed)",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_option_values_counts_Stata_parity.py::test_right_censored_counts;tests/reference_parity/test_opt27_limdep_R_parity.py::test_count_reg_famoye_with_right_censoring_is_cpoisson"
+    },
+    "exposure": {
+      "status": "compared",
+      "reference": "Stata 18 cpoisson",
+      "worst": 6.9e-12,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted"
+    },
+    "offset": {
+      "status": "compared",
+      "reference": "Stata 18 cpoisson",
+      "worst": 6.9e-12,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted"
+    }
+  },
+  "gnbreg": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "exposure": {
+      "status": "compared",
+      "reference": "Stata 18 gnbreg; R glmmTMB 1.1.14 nbinom2 with dispformula",
+      "worst": 1.7e-07,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted;tests/reference_parity/test_opt27_limdep_R_parity.py::test_counts_with_an_ancillary_equation_match_glmmtmb"
+    },
+    "offset": {
+      "status": "compared",
+      "reference": "Stata 18 gnbreg; R glmmTMB 1.1.14 nbinom2 with dispformula",
+      "worst": 1.7e-07,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted;tests/reference_parity/test_opt27_limdep_R_parity.py::test_counts_with_an_ancillary_equation_match_glmmtmb"
+    }
+  },
+  "gpoisson": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "offset": {
+      "status": "compared",
+      "reference": "R glmmTMB 1.1.14 genpois (finished with Newton steps on its own gradient)",
+      "worst": 1.8e-12,
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_counts_with_an_ancillary_equation_match_glmmtmb"
+    }
+  },
+  "qcount": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "exposure": {
+      "status": "known_truth",
+      "reason": "SSC qcount has neither option and R's quantreg/lqmm jittering none for a count offset. With the same uniform draws an offset of 0.3 x1 must take exactly 0.3 from that coefficient and leave its standard error.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_qcount_offset_shifts_the_index"
+    },
+    "offset": {
+      "status": "known_truth",
+      "reason": "SSC qcount has neither option and R's quantreg/lqmm jittering none for a count offset. With the same uniform draws an offset of 0.3 x1 must take exactly 0.3 from that coefficient and leave its standard error.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_qcount_offset_shifts_the_index"
+    }
+  },
+  "hevlogit": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "ordinal_model": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "rologit": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "slogit": {
+    "y": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "A column name; y= and x= give the formula's fit.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
+    },
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "gologit": {
+    "formula": {
+      "status": "equals",
+      "reason": "The formula gives the fit of y= and x=, which is compared with Stata.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_a_collinear_regressor_is_omitted"
+    }
+  },
+  "hetprobit": {
+    "formula": {
+      "status": "equals",
+      "reason": "The formula gives the fit of y= and x=, which is compared with Stata.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted"
+    }
+  },
+  "tpoisson": {
+    "formula": {
+      "status": "equals",
+      "reason": "The formula gives the fit of y= and x=, which is compared with Stata.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted"
+    }
+  },
+  "count_reg": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "bivariate_count": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "vce=oim": {
+      "status": "equals",
+      "reason": "The default.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_bivariate_count_words_and_factors;tests/reference_parity/test_option_values_counts_Stata_parity.py::test_copula_variances"
+    },
+    "vce=cluster": {
+      "status": "equals",
+      "reason": "With cluster= the fit of vce='cluster g', compared with Stata in test_common_shock and test_copula_variances.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_bivariate_count_words_and_factors;tests/reference_parity/test_option_values_counts_Stata_parity.py::test_copula_variances"
+    },
+    "vce=hc0": {
+      "status": "equals",
+      "reason": "The robust variance compared with Stata, without N / (N - 1).",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_bivariate_count_words_and_factors;tests/reference_parity/test_option_values_counts_Stata_parity.py::test_copula_variances"
+    },
+    "vce=hc1": {
+      "status": "equals",
+      "reason": "The robust variance compared with Stata, with N / (N - k) for N / (N - 1).",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_bivariate_count_words_and_factors;tests/reference_parity/test_option_values_counts_Stata_parity.py::test_copula_variances"
+    }
+  },
+  "bipoisson": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "ppmlhdfe": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "robust=hc1": {
+      "status": "equals",
+      "reason": "The word for vce='robust', which is compared with Stata's ppmlhdfe and R fixest.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_ppmlhdfe_hc1_and_one_way_clusters;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_ppmlhdfe;tests/reference_parity/test_option_values_models_parity.py::test_ppmlhdfe_words_are_fixest_cells"
+    },
+    "cluster=a": {
+      "status": "compared",
+      "reference": "Stata ppmlhdfe (SSC), vce(cluster a b), one-way and two-way, with weights and missing labels",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_ppmlhdfe"
+    },
+    "cluster=b": {
+      "status": "compared",
+      "reference": "Stata ppmlhdfe (SSC), vce(cluster a b), one-way and two-way, with weights and missing labels",
+      "worst": 4.7e-09,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_ppmlhdfe"
+    },
+    "wild_reps": {
+      "status": "compared",
+      "reference": "Stata boottest after poisson with the dummies (10 clusters: both enumerate the 1,024 sign vectors)",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_ppmlhdfe_wild_bootstrap_matches_boottest"
+    },
+    "wild_weight_type=webb": {
+      "status": "stochastic",
+      "reason": "Webb weights are drawn, not enumerated: with 99,999 draws the p-value is within four simulation errors of Stata boottest's 999,999 (test_ppmlhdfe_wild_bootstrap_matches_boottest); the statistic is the one compared exactly under Rademacher weights."
+    }
+  },
+  "zip_model": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "tol": {
+      "status": "equals",
+      "reason": "Stopping rule: 1e-5 and 1e-12 end at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_tolerance_does_not_move_the_optimum"
+    },
+    "robust=HC0": {
+      "status": "compared",
+      "reference": "Stata 18 zip, vce(robust), rescaled to the factor of the word (composed)",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_ldv2_options_parity.py::test_hc0_and_hc1_are_statas_robust_with_another_factor;tests/reference_parity/test_option_values_vce_words_parity.py::test_small_sample_factors_of_the_sandwich"
+    },
+    "robust=HC1": {
+      "status": "compared",
+      "reference": "Stata 18 zip, vce(robust), rescaled to the factor of the word (composed)",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_ldv2_options_parity.py::test_hc0_and_hc1_are_statas_robust_with_another_factor;tests/reference_parity/test_option_values_vce_words_parity.py::test_small_sample_factors_of_the_sandwich"
+    }
+  },
+  "zinb": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "tol": {
+      "status": "equals",
+      "reason": "Stopping rule: 1e-5 and 1e-12 end at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_tolerance_does_not_move_the_optimum"
+    }
+  },
+  "hurdle": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "gsem": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "family=mlogit": {
+      "status": "compared",
+      "reference": "Stata 18 gsem, mlogit",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_option_values_latent_Stata_parity.py::test_gsem_multinomial"
+    },
+    "vce=oim": {
+      "status": "equals",
+      "reason": "The default, compared with Stata.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_gsem_oim_is_the_default;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_gsem_frequency_weights_are_the_sample_size"
+    }
+  },
+  "mvprobit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "tol": {
+      "status": "equals",
+      "reason": "Stopping rule: 1e-5 and 1e-12 end at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_tolerance_does_not_move_the_optimum"
+    },
+    "start": {
+      "status": "equals",
+      "reason": "Starting values: from half the estimates the search ends at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_mvprobit_starting_values_do_not_move_the_optimum"
+    }
+  },
+  "biprobit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "ologit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "oprobit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "mlogit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "robust=HC1": {
+      "status": "equals",
+      "reason": "Stata's vce(robust), compared, with N / (N - k) for N / (N - 1).",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_mlogit_hc1_is_robust_with_another_factor;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted"
+    }
+  },
+  "pglm": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "weights_as=sampling": {
+      "status": "reference_numerics",
+      "reference": "Stata 18 gmm [pw=]",
+      "reason": "Estimates agree to 1e-6. gmm differentiates the moments numerically, which moves its standard errors by up to 3.4e-6; the second test reproduces that error.",
+      "evidence": "tests/reference_parity/test_cost_regressions_parity.py::test_pglm_matches_gmm;tests/reference_parity/test_cost_regressions_parity.py::test_gmm_standard_errors_carry_its_numerical_derivatives"
+    },
+    "weights_as=frequency": {
+      "status": "equals",
+      "reason": "The fit on the repeated rows, whose unweighted form is compared with the Stata Journal's pglm.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_frequency_weights_add_up_to_the_sample_size;tests/reference_parity/test_cost_regressions_parity.py::test_pglm_matches_the_stata_journal_program"
+    }
+  },
+  "gengam": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "etregress": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "tol": {
+      "status": "equals",
+      "reason": "Stopping rule: 1e-5 and 1e-12 end at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_tolerance_does_not_move_the_optimum"
+    }
+  },
+  "xtheckman": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "tol": {
+      "status": "equals",
+      "reason": "Stopping rule: 1e-5 and 1e-12 end at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_tolerance_does_not_move_the_optimum"
+    }
+  },
+  "mtreatreg": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "eregress": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "eprobit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "eoprobit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "eintreg": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "clogit": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "rreg": {
+    "maxiter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    }
+  },
+  "fmm": {
+    "max_iter": {
+      "status": "equals",
+      "reason": "Stopping rule: a larger limit gives the same optimum (1e-12), one iteration gives it too or is reported as not converged.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_iteration_limit_does_not_move_the_optimum"
+    },
+    "em_iter": {
+      "status": "equals",
+      "reason": "EM steps only start Newton-Raphson: 1, 30 and 100 of them end at the same optimum.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_fmm_em_iterations_only_start_newton"
+    },
+    "class_order=none": {
+      "status": "equals",
+      "reason": "Only the labels of the classes change: same log likelihood and fitted means.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_fmm_class_order_none_only_relabels"
+    },
+    "metric=ph": {
+      "status": "equals",
+      "reason": "The default metric, compared with Stata fmm: streg, distribution(weibull).",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_fmm_proportional_hazard_metric_is_the_default;tests/reference_parity/test_fmm_families_stata_parity.py::test_loglik_coefficients_and_se"
+    },
+    "base_value=mlogit": {
+      "status": "not_numeric",
+      "reason": "mlogit is a word of the docstring (the family base_value applies to). A base category is compared with Stata in test_fmm_families_stata_parity.py, case mlogit_base1."
+    }
+  },
+  "mle": {
+    "tol": {
+      "status": "equals",
+      "reason": "Stopping rule: 1e-6 and 1e-12 both give Stata's tpoisson estimates.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_generic_maximum_likelihood_with_clusters"
+    },
+    "cluster=cluster": {
+      "status": "compared",
+      "reference": "Stata 18 tpoisson, vce(cluster g); the likelihood written by the user in Python",
+      "worst": 1.7878365454748746e-11,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_generic_maximum_likelihood_with_clusters"
+    }
+  },
+  "three_sls": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "Documented as not used: the estimator is the two-step 3SLS of reg3."
+    }
+  },
+  "xtnbreg": {
+    "robust=fe": {
+      "status": "refused",
+      "reason": "A value of model=, not a variance. Each model is compared under model=.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    },
+    "robust=normal_re": {
+      "status": "refused",
+      "reason": "A value of model=, not a variance. Each model is compared under model=.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    },
+    "robust=pooled": {
+      "status": "refused",
+      "reason": "A value of model=, not a variance. Each model is compared under model=.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    },
+    "robust=re": {
+      "status": "refused",
+      "reason": "A value of model=, not a variance. Each model is compared under model=.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    },
+    "robust=ufe": {
+      "status": "refused",
+      "reason": "A value of model=, not a variance. Each model is compared under model=.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    },
+    "weights": {
+      "status": "equals",
+      "reason": "Pooled model: the fit of nbreg with the same weights, compared with Stata; the fixed and random effects models refuse weights.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_xtnbreg_weights;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_rows_of_weight_zero_are_not_counted"
+    }
+  },
+  "mlogtest": {
+    "test=iia": {
+      "status": "equals",
+      "reason": "The words for hausman, suest and smhsiao together, which are compared with Stata.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_mlogtest_iia_and_the_choice_of_regressors;tests/reference_parity/test_discrete_choice_parity.py::test_iia_tests_match_stata_hausman_and_suest;tests/reference_parity/test_discrete_choice_parity.py::test_small_hsiao_matches_smhsiao_on_its_split"
+    },
+    "variables=lr": {
+      "status": "not_numeric",
+      "reason": "A value of test=; variables= takes column names and selects rows of the table (tested)."
+    },
+    "variables=wald": {
+      "status": "not_numeric",
+      "reason": "A value of test=; variables= takes column names and selects rows of the table (tested)."
+    },
+    "split=smhsiao": {
+      "status": "not_numeric",
+      "reason": "A value of test=; split= takes the halves and is compared with SPost's smhsiao in test_discrete_choice_parity.py."
+    }
+  },
+  "mixlogit": {
+    "halton_seed": {
+      "status": "stochastic",
+      "reason": "Seeds the random shift of the Halton points. With halton_shift=False the seed has no effect (test_mixlogit_seed_moves_only_the_random_shift), and that sequence is the one compared with gmnl and apollo."
+    },
+    "vce=nonrobust": {
+      "status": "compared",
+      "reference": "Stata mixlogit (Hole) on the same Halton draws",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_panel_mixlogit_parity.py::test_matches_stata_mixlogit"
+    },
+    "vce=robust": {
+      "status": "compared",
+      "reference": "Stata mixlogit (Hole) on the same Halton draws",
+      "worst": 1e-06,
+      "evidence": "tests/reference_parity/test_panel_mixlogit_parity.py::test_matches_stata_mixlogit"
+    }
+  },
+  "logit": {
+    "robust=hc2": {
+      "status": "compared",
+      "reference": "R sandwich vcovHC(type = \"HC2\") after glm, also with prior and frequency weights",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_binary_hc_parity.py::test_leverage_adjusted_covariance;tests/reference_parity/test_binary_hc_parity.py::test_weights"
+    },
+    "robust=hc3": {
+      "status": "compared",
+      "reference": "R sandwich vcovHC(type = \"HC3\") after glm, also with prior and frequency weights",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_binary_hc_parity.py::test_leverage_adjusted_covariance;tests/reference_parity/test_binary_hc_parity.py::test_weights"
+    }
+  },
+  "probit": {
+    "robust=hc2": {
+      "status": "compared",
+      "reference": "R sandwich vcovHC(type = \"HC2\") after glm, also with prior and frequency weights",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_binary_hc_parity.py::test_leverage_adjusted_covariance;tests/reference_parity/test_binary_hc_parity.py::test_weights"
+    },
+    "robust=hc3": {
+      "status": "compared",
+      "reference": "R sandwich vcovHC(type = \"HC3\") after glm, also with prior and frequency weights",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_binary_hc_parity.py::test_leverage_adjusted_covariance;tests/reference_parity/test_binary_hc_parity.py::test_weights"
+    }
+  },
+  "cloglog": {
+    "robust=hc2": {
+      "status": "compared",
+      "reference": "R sandwich vcovHC(type = \"HC2\") after glm, also with prior and frequency weights",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_binary_hc_parity.py::test_leverage_adjusted_covariance;tests/reference_parity/test_binary_hc_parity.py::test_weights"
+    },
+    "robust=hc3": {
+      "status": "compared",
+      "reference": "R sandwich vcovHC(type = \"HC3\") after glm, also with prior and frequency weights",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_binary_hc_parity.py::test_leverage_adjusted_covariance;tests/reference_parity/test_binary_hc_parity.py::test_weights"
+    }
+  },
+  "custom_family": {
+    "deviance": {
+      "status": "compared",
+      "reference": "R glm with Gamma(\"log\") and MASS::negative.binomial(2)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_custom_family_with_its_deviance_matches_glm"
+    },
+    "default_link=power": {
+      "status": "compared",
+      "reference": "R glm, family power(0.5) and quasi(link = power(0.3))",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_custom_family_with_a_power_link_matches_glm;tests/reference_parity/test_option_values_models_parity.py::test_custom_family_default_link"
+    }
+  },
+  "heckman": {
+    "vce=cluster firm": {
+      "status": "compared",
+      "reference": "Stata 18 heckman, vce(cluster fir2)",
+      "worst": 1.7e-12,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_selection_models_weighted_and_clustered"
+    },
+    "vce=ml": {
+      "status": "refused",
+      "reason": "ml is a value of method=.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    }
+  },
+  "heckprobit": {
+    "vce=cluster firm": {
+      "status": "compared",
+      "reference": "Stata 18 heckprobit, vce(cluster fir2)",
+      "worst": 1.2e-12,
+      "evidence": "tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_unweighted;tests/reference_parity/test_opt27_limdep_Stata_parity.py::test_selection_models_weighted_and_clustered"
+    },
+    "vce=firm": {
+      "status": "refused",
+      "reason": "A column alone is not a variance; 'cluster firm' is.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_a_column_is_not_a_variance"
+    }
+  },
+  "check_zeroinflation": {
+    "tolerance": {
+      "status": "compared",
+      "reference": "R performance::check_zeroinflation(tolerance = .01, .05, .1, .4) on three outcomes: counts equal, same verdict",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_zero_inflation_verdict_at_a_tolerance"
+    }
+  },
+  "liml": {
+    "robust=manyweak": {
+      "status": "known_truth",
+      "reason": "Alias of many_weak. R ivmodel 1.9.1 (manyweakSE) puts the regressors' leverages where the paper has the instruments'; no program computes the published formula, which is checked by its identities, ivmodel's variant and coverage.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_liml_manyweak_is_many_weak;tests/test_liml_many_weak_se.py::test_ivmodel_many_weak_se_is_the_regressor_leverage_variant"
+    }
+  },
+  "prais": {
+    "time": {
+      "status": "equals",
+      "reason": "Sorts the rows: shuffled data give the fit of the ordered data, which is compared with Stata prais.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_prais_time_orders_the_rows;tests/reference_parity/test_textbook_methods_stata_parity.py::test_prais"
+    }
+  },
+  "score_test": {
+    "alt": {
+      "status": "equals",
+      "reason": "Names the alternatives that clogit(alt=) had not been given: the same statistic, compared with R mlogit::scoretest.",
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_score_test_alternative_identifier;tests/reference_parity/test_choice_models_parity.py::test_score_tests_after_clogit_match_mlogit"
+    }
+  },
+  "standardize": {
+    "binary=none": {
+      "status": "compared",
+      "reference": "R arm::standardize(unchanged = ), 1.15.4",
+      "worst": 1e-11,
+      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_standardize_leaves_a_binary_input_alone"
+    }
+  }
+}
