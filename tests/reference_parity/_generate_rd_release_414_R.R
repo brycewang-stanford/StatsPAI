@@ -26,3 +26,11 @@ for (v in names(set)) {
 r <- do.call(rbind, out)
 for (k in names(r)[-1]) r[[k]] <- sprintf("%.16g", r[[k]])
 write.csv(r, a[2], row.names = FALSE, quote = FALSE)
+# CR2 with h > b in other units of x: a standard error in units of y must not
+# move, and R's does. Written beside the main file.
+u <- do.call(rbind, lapply(c(0.01, 1, 3, 100), function(k) {
+  m <- suppressWarnings(rdrobust(d$y, d$x * k, h = 50 * k, b = 20 * k, vce = "cr2",
+                                 cluster = d$state_id))
+  data.frame(scale = k, se_cl = sprintf("%.16g", m$se[1]), se_rb = sprintf("%.16g", m$se[3]))
+}))
+write.csv(u, sub("[.]csv$", "_cr2_units.csv", a[2]), row.names = FALSE, quote = FALSE)

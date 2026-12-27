@@ -1,0 +1,121 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "rdrobust::rdbwselect",
+      "version": "rdrobust 4.1.4",
+      "evidence": [
+        "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rd_release_414_R.csv",
+        "tests/reference_parity/_fixtures/rd_senate_covs.csv"
+      ],
+      "generator": "tests/reference_parity/_generate_rd_release_414_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "rdbwselect",
+      "version": "rdrobust 11.1.3 (21dec2026), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rd_release_414_Stata.csv",
+        "tests/reference_parity/_fixtures/rd_senate_covs.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rd_release_414_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths",
+    "std_error": "none: a bandwidth has no standard error",
+    "interval": "none: a bandwidth has no interval",
+    "p_value": "none: a bandwidth has no test"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[hc1_auto-R]": {
+        "n": 2,
+        "worst": 4.3971685164971714e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[hc1_auto-Stata]": {
+        "n": 2,
+        "worst": 3.4952500100966897e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[hc2_auto-R]": {
+        "n": 2,
+        "worst": 6.941218177024719e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[hc2_auto-Stata]": {
+        "n": 2,
+        "worst": 1.1156430669981078e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[nn_auto-R]": {
+        "n": 2,
+        "worst": 1.864962761736971e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[nn_auto-Stata]": {
+        "n": 2,
+        "worst": 9.404855128930208e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[nn_covs-R]": {
+        "n": 2,
+        "worst": 4.5137782056507897e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_bandwidths[nn_covs-Stata]": {
+        "n": 2,
+        "worst": 1.7170250518920786e-13,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "covs": "<list>",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "vce": "'hc1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "vce": "'hc2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_rd_release_414_Stata.do": "9b3e46e5ac7efa473cf8f981e1e20492693f45bc7bdbfd6ecc799e441d0a1093",
+      "tests/reference_parity/_fixtures/rd_release_414_R.csv": "04e11f46062a9288afd6a512f203c9dbf22802e6782e22601b5c8537387b4179",
+      "tests/reference_parity/_fixtures/rd_release_414_Stata.csv": "8e13128787f60e0212d985581bf4928ec35e09ba189545038c4aeb1d7447e284",
+      "tests/reference_parity/_fixtures/rd_senate_covs.csv": "b2508d624430ad4d159a1b1795242d3386556fa2d55e180b1c4bed2954a7108c",
+      "tests/reference_parity/_generate_rd_release_414_R.R": "c40f2bd60a1ff0677c243493749d67700f02421b9881e9f9edc30cf13a6e98a2",
+      "tests/reference_parity/test_rd_release_414_R_parity.py": "4eabfb3509148b920003055abdbbcb1189254ca6571ed0947d868926f1b79bc8"
+    }
+  }
+}

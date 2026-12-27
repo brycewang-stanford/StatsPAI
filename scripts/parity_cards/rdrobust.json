@@ -1,0 +1,589 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "rdrobust::rdrobust",
+      "version": "rdrobust 4.1.4",
+      "evidence": [
+        "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rd_release_414_R.csv",
+        "tests/reference_parity/_fixtures/rd_senate_covs.csv"
+      ],
+      "generator": "tests/reference_parity/_generate_rd_release_414_R.R",
+      "exceptions": [
+        {
+          "kind": "reference_numerics",
+          "quantity": "robust standard error under vce='cr2' with h > b",
+          "reason": "The references have no single value there: R 4.1.4, Stata 11.1.3 and Python 2.1.4 differ from each other by up to 5e-4, and R's changes by up to 2.6e-4 when x is given in another unit. Ours lies between R and Stata and does not depend on the unit. The gap is as old as vce='cr2' and has nothing to do with this option.",
+          "evidence": [
+            "tests/reference_parity/test_rd_release_414_R_parity.py::test_cr2_with_h_above_b_is_free_of_the_units_and_the_references_are_not"
+          ]
+        }
+      ]
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "rdrobust",
+      "version": "rdrobust 11.1.3 (21dec2026), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rd_release_414_Stata.csv",
+        "tests/reference_parity/_fixtures/rd_senate_covs.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rd_release_414_Stata.do",
+      "exceptions": [
+        {
+          "kind": "reference_numerics",
+          "quantity": "robust standard error under vce='cr2' with h > b",
+          "reason": "The references have no single value there: R 4.1.4, Stata 11.1.3 and Python 2.1.4 differ from each other by up to 5e-4, and R's changes by up to 2.6e-4 when x is given in another unit. Ours lies between R and Stata and does not depend on the unit. The gap is as old as vce='cr2' and has nothing to do with this option.",
+          "evidence": [
+            "tests/reference_parity/test_rd_release_414_R_parity.py::test_cr2_with_h_above_b_is_free_of_the_units_and_the_references_are_not"
+          ]
+        }
+      ]
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r",
+    "std_error": "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r",
+    "interval": "none: a fixed function of the compared estimate and standard error",
+    "p_value": "none: a fixed function of the compared estimate and standard error"
+  },
+  "options_not_compared": {
+    "rdrobust_version=hc1": "not a value of the option: a word of its description, which names vce='hc1'"
+  },
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_cr2_with_h_above_b_is_free_of_the_units_and_the_references_are_not": {
+        "n": 4,
+        "worst": 4.6014914506077384e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr1_auto]": {
+        "n": 4,
+        "worst": 4.731021747800171e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr1_covs]": {
+        "n": 4,
+        "worst": 7.781265614685859e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr1_h50b20]": {
+        "n": 4,
+        "worst": 1.5468292646459792e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr1_h5b50]": {
+        "n": 4,
+        "worst": 1.4331421619612985e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr1_p2uni]": {
+        "n": 4,
+        "worst": 1.6479261323885969e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr2_auto]": {
+        "n": 4,
+        "worst": 2.408630875673383e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr2_covs]": {
+        "n": 4,
+        "worst": 1.143331643485795e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr2_h50b20]": {
+        "n": 3,
+        "worst": 1.5468292646459792e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr2_h5b50]": {
+        "n": 4,
+        "worst": 1.4331421619612985e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[cr2_p2uni]": {
+        "n": 4,
+        "worst": 1.0257138639420404e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc1_auto]": {
+        "n": 4,
+        "worst": 1.863082179648256e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc1_covs]": {
+        "n": 4,
+        "worst": 1.8057750177838182e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc1_h50b20]": {
+        "n": 4,
+        "worst": 1.5468292646459792e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc1_h5b50]": {
+        "n": 4,
+        "worst": 1.4331421619612985e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc1_p2uni]": {
+        "n": 4,
+        "worst": 2.013979138020123e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc2_auto]": {
+        "n": 4,
+        "worst": 3.0661400838366e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc2_covs]": {
+        "n": 4,
+        "worst": 1.875855594958357e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc2_h50b20]": {
+        "n": 4,
+        "worst": 1.5468292646459792e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc2_h5b50]": {
+        "n": 4,
+        "worst": 1.4331421619612985e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[hc2_p2uni]": {
+        "n": 4,
+        "worst": 9.898774110480309e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[nn_auto]": {
+        "n": 4,
+        "worst": 8.174171925967005e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[nn_covs]": {
+        "n": 4,
+        "worst": 1.5516185321410041e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[nn_h50b20]": {
+        "n": 4,
+        "worst": 1.5468292646459792e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[nn_h5b50]": {
+        "n": 4,
+        "worst": 1.4331421619612985e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_r[nn_p2uni]": {
+        "n": 4,
+        "worst": 2.4939809235559486e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr1_auto]": {
+        "n": 4,
+        "worst": 3.218999823096994e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr1_covs]": {
+        "n": 4,
+        "worst": 9.749681672602782e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr1_h50b20]": {
+        "n": 4,
+        "worst": 7.377453410685582e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr1_h5b50]": {
+        "n": 4,
+        "worst": 6.3695207198279424e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr1_p2uni]": {
+        "n": 4,
+        "worst": 4.8579186490531136e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr2_auto]": {
+        "n": 4,
+        "worst": 1.7231307762457856e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr2_covs]": {
+        "n": 4,
+        "worst": 4.628811297374723e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr2_h50b20]": {
+        "n": 3,
+        "worst": 7.377453410685582e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr2_h5b50]": {
+        "n": 4,
+        "worst": 6.3695207198279424e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[cr2_p2uni]": {
+        "n": 4,
+        "worst": 8.066334874356403e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc1_auto]": {
+        "n": 4,
+        "worst": 1.477092886311725e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc1_covs]": {
+        "n": 4,
+        "worst": 4.042947097161686e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc1_h50b20]": {
+        "n": 4,
+        "worst": 7.377453410685582e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc1_h5b50]": {
+        "n": 4,
+        "worst": 6.3695207198279424e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc1_p2uni]": {
+        "n": 4,
+        "worst": 2.404792842564517e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc2_auto]": {
+        "n": 4,
+        "worst": 5.0849352875509e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc2_covs]": {
+        "n": 4,
+        "worst": 5.850039174581003e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc2_h50b20]": {
+        "n": 4,
+        "worst": 7.377453410685582e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc2_h5b50]": {
+        "n": 4,
+        "worst": 6.3695207198279424e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[hc2_p2uni]": {
+        "n": 4,
+        "worst": 5.763530810926273e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[nn_auto]": {
+        "n": 4,
+        "worst": 4.246916140307047e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[nn_covs]": {
+        "n": 4,
+        "worst": 6.298024357316415e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[nn_h50b20]": {
+        "n": 4,
+        "worst": 7.377453410685582e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[nn_h5b50]": {
+        "n": 4,
+        "worst": 6.3695207198279424e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rd_release_414_R_parity.py::test_matches_stata[nn_p2uni]": {
+        "n": 4,
+        "worst": 1.3208540082945946e-13,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "cluster": "'state_id'",
+        "vce": "'cr1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "covs": "<list>",
+        "cluster": "'state_id'",
+        "vce": "'cr1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "covs": "<list>",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "covs": "<list>",
+        "vce": "'hc1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "covs": "<list>",
+        "vce": "'hc2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "covs": "<list>",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "0.5",
+        "b": "0.2",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "150.0",
+        "b": "60.0",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "5",
+        "b": "50",
+        "cluster": "'state_id'",
+        "vce": "'cr1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "5",
+        "b": "50",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "5",
+        "b": "50",
+        "vce": "'hc1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "5",
+        "b": "50",
+        "vce": "'hc2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "5",
+        "b": "50",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "50",
+        "b": "20",
+        "cluster": "'state_id'",
+        "vce": "'cr1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "50",
+        "b": "20",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "50",
+        "b": "20",
+        "vce": "'hc1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "50",
+        "b": "20",
+        "vce": "'hc2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "50",
+        "b": "20",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "50.0",
+        "b": "20.0",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "h": "5000.0",
+        "b": "2000.0",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "p": "2",
+        "kernel": "'uniform'",
+        "cluster": "'state_id'",
+        "vce": "'cr1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "p": "2",
+        "kernel": "'uniform'",
+        "cluster": "'state_id'",
+        "vce": "'cr2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "p": "2",
+        "kernel": "'uniform'",
+        "vce": "'hc1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "p": "2",
+        "kernel": "'uniform'",
+        "vce": "'hc2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "p": "2",
+        "kernel": "'uniform'",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "vce": "'hc1'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "vce": "'hc2'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "vce": "'nn'",
+        "rdrobust_version": "'4.1.4'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_rd_release_414_Stata.do": "9b3e46e5ac7efa473cf8f981e1e20492693f45bc7bdbfd6ecc799e441d0a1093",
+      "tests/reference_parity/_fixtures/rd_release_414_R.csv": "04e11f46062a9288afd6a512f203c9dbf22802e6782e22601b5c8537387b4179",
+      "tests/reference_parity/_fixtures/rd_release_414_Stata.csv": "8e13128787f60e0212d985581bf4928ec35e09ba189545038c4aeb1d7447e284",
+      "tests/reference_parity/_fixtures/rd_senate_covs.csv": "b2508d624430ad4d159a1b1795242d3386556fa2d55e180b1c4bed2954a7108c",
+      "tests/reference_parity/_generate_rd_release_414_R.R": "c40f2bd60a1ff0677c243493749d67700f02421b9881e9f9edc30cf13a6e98a2",
+      "tests/reference_parity/test_rd_release_414_R_parity.py": "4eabfb3509148b920003055abdbbcb1189254ca6571ed0947d868926f1b79bc8"
+    }
+  }
+}

@@ -1,6 +1,7 @@
-"""``rdrobust_version="4.1.4"`` against R rdrobust 4.1.4 on the Senate data.
+"""``rdrobust_version="4.1.4"`` against R 4.1.4 and Stata 11.1.3 (Senate data).
 
-Fixture: ``_generate_rd_release_414_R.R``. The release of 21 December 2026
+Fixtures: ``_generate_rd_release_414_R.R`` and
+``_fixtures/_generate_rd_release_414_Stata.do``. The release of 21 December 2026
 counts the observations within ``h`` in the hc1 / CR1 factor of the
 conventional variance; the releases before it counted those within the
 larger of ``h`` and ``b``.
@@ -18,6 +19,10 @@ import statspai as sp
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 _REF = pd.read_csv(_FIX / "rd_release_414_R.csv").set_index("id")
+_STATA = pd.read_csv(_FIX / "rd_release_414_Stata.csv").set_index("id")
+_UNITS = pd.read_csv(_FIX / "rd_release_414_R_cr2_units.csv")
+# CR2 with h > b: the two programs disagree there, see the last test.
+_CR2_WIDE = "cr2_h50b20"
 _COVS = ["class", "termshouse", "termssenate"]
 _CASE = {
     "auto": {},
@@ -50,24 +55,32 @@ def _fit(data, name, release):
     return fit.model_info["conventional"], fit.model_info["robust"]
 
 
-@pytest.mark.parametrize("name", list(_REF.index))
-def test_estimates_and_standard_errors(senate, name):
-    ref = _REF.loc[name]
+def _compare(senate, name, ref):
     conventional, robust = _fit(senate, name, "4.1.4")
     assert conventional["estimate"] == pytest.approx(ref["coef_cl"], rel=1e-10)
     assert conventional["se"] == pytest.approx(ref["se_cl"], rel=1e-10)
     assert robust["estimate"] == pytest.approx(ref["coef_bc"], rel=1e-10)
-    # CR2 with h > b: open since the first CR2 round, see docs/dev/modules/rd.md
-    tol = 3e-4 if name == "cr2_h50b20" else 1e-10
-    assert robust["se"] == pytest.approx(ref["se_rb"], rel=tol)
+    if name != _CR2_WIDE:
+        assert robust["se"] == pytest.approx(ref["se_rb"], rel=1e-10)
 
 
+@pytest.mark.parametrize("name", list(_REF.index))
+def test_matches_r(senate, name):
+    _compare(senate, name, _REF.loc[name])
+
+
+@pytest.mark.parametrize("name", list(_STATA.index))
+def test_matches_stata(senate, name):
+    _compare(senate, name, _STATA.loc[name])
+
+
+@pytest.mark.parametrize("ref", [_REF, _STATA], ids=["R", "Stata"])
 @pytest.mark.parametrize("name", ["nn_auto", "hc1_auto", "hc2_auto", "nn_covs"])
-def test_bandwidths(senate, name):
+def test_bandwidths(senate, name, ref):
     kw = _options(name)
     row = sp.rdbwselect(senate, y="y", x="x", rdrobust_version="4.1.4", **kw).iloc[0]
-    assert row["h_left"] == pytest.approx(_REF.loc[name, "h"], rel=1e-10)
-    assert row["b_left"] == pytest.approx(_REF.loc[name, "b"], rel=1e-10)
+    assert row["h_left"] == pytest.approx(ref.loc[name, "h"], rel=1e-10)
+    assert row["b_left"] == pytest.approx(ref.loc[name, "b"], rel=1e-10)
 
 
 @pytest.mark.parametrize("vce", ["hc1", "cr1"])
@@ -89,3 +102,31 @@ def test_only_the_conventional_factor_changed(senate, vce):
 def test_python_release_numbers_are_accepted(senate):
     a = _fit(senate, "hc1_h5b50", "2.1.4")
     assert a == _fit(senate, "hc1_h5b50", "4.1.4")
+
+
+def test_cr2_with_h_above_b_is_free_of_the_units_and_the_references_are_not(senate):
+    """The robust CR2 standard error is in units of y, whatever the unit of x."""
+    r = _UNITS.set_index("scale")["se_rb"]
+    ours = {}
+    for scale in r.index:
+        data = senate.assign(x=senate["x"] * scale)
+        fit = sp.rdrobust(
+            data,
+            y="y",
+            x="x",
+            h=50 * scale,
+            b=20 * scale,
+            vce="cr2",
+            cluster="state_id",
+            rdrobust_version="4.1.4",
+        )
+        ours[scale] = fit.model_info["robust"]["se"]
+    # ours does not move; R's does, by up to 2.6e-4 (relative), and Stata's
+    # differs from R's by 3.5e-4
+    assert list(ours.values()) == pytest.approx([ours[1.0]] * len(ours), rel=1e-10)
+    assert (r / r[1.0] - 1).abs().max() > 2e-4
+    gap = _STATA.loc[_CR2_WIDE, "se_rb"] / _REF.loc[_CR2_WIDE, "se_rb"] - 1
+    assert abs(gap) > 3e-4
+    # and ours lies between the two programs
+    lo, hi = sorted([_STATA.loc[_CR2_WIDE, "se_rb"], _REF.loc[_CR2_WIDE, "se_rb"]])
+    assert lo < ours[1.0] < hi
