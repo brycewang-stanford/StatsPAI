@@ -219,7 +219,12 @@ def goes_left(node: Node, v: np.ndarray) -> np.ndarray:
 
 def set_complexity(nodes: List[Node]) -> None:
     """Penalty per leaf at which each split is cut away: repeated weakest-link
-    pruning, so that a node never outlives its parent."""
+    pruning, so that a node never outlives its parent.
+
+    A branch can raise the risk when the criterion charges for variance
+    (:func:`statspai.causal_tree`). Such links are cut one at a time from the
+    most negative, so that a useful split is not lost with a harmful one
+    below it; their penalty is recorded as zero."""
     parent = np.full(len(nodes), -1)
     risk = np.array([d.risk for d in nodes])
     gain = np.zeros(len(nodes))  # risk removed by the branch
@@ -232,14 +237,14 @@ def set_complexity(nodes: List[Node]) -> None:
         leaves[i] = leaves[a] + leaves[b]
         gain[i] = risk[i] - (risk[a] - gain[a]) - (risk[b] - gain[b])
     live = set(inner)
-    floor = 0.0
+    floor = -np.inf
     while live:
         ids = np.array(sorted(live))
         g = gain[ids] / (leaves[ids] - 1)
         low = max(float(g.min()), floor)
         floor = low
         for i in sorted(
-            ids[g <= low * (1 + _TIE) + 1e-300],
+            ids[g <= low + abs(low) * _TIE + 1e-300],
             key=lambda i: nodes[i].number.bit_length(),
         ):
             if i not in live:
@@ -249,7 +254,7 @@ def set_complexity(nodes: List[Node]) -> None:
                 t = branch.pop()
                 if t in live:
                     live.discard(t)
-                    nodes[t].complexity = low
+                    nodes[t].complexity = max(low, 0.0)
                     branch += [nodes[t].left, nodes[t].right]
             drop_gain, drop_leaves = gain[i], leaves[i] - 1
             t = int(parent[i])

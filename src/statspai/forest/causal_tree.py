@@ -398,7 +398,13 @@ def causal_tree(
     FALSE`` there); a category is divided in all possible ways up to ten
     levels.
 
+    With ``propensity`` the effects and variances are those of weighted means
+    and ``n_l`` stays the number of rows; ``causalTree`` with case weights
+    counts the weights instead and can choose other leaves.
+
     The tree is cut back by cost-complexity pruning on the same criterion.
+    A split that lowers it is removed on its own (until 1.66 the splits above
+    it could go with it).
     The cross-validated criterion is computed with the effects and variances
     of the held-out rows, for the honest version without reference to the
     training effects; a leaf that has not two treated and two control rows
