@@ -286,29 +286,30 @@ def modularity_from_array(
 def _label_propagation(
     A: np.ndarray, rng: np.random.Generator, max_iter: int = 1000
 ) -> np.ndarray:
+    """Asynchronous label propagation. A node takes the label most of its
+    neighbours carry, ties at random; the sweeps stop as soon as every node
+    has a label that is among the most frequent of its neighbours (Raghavan
+    et al. 2007), whether or not the last sweep moved a tied node."""
     n = A.shape[0]
     labels = np.arange(n)
+    linked: List[int] = np.flatnonzero((A > 0).any(axis=1)).tolist()
+    neighbours = {i: np.flatnonzero(A[i] > 0) for i in linked}
+
+    def winners(i: int) -> np.ndarray:
+        near = neighbours[i]
+        found, at = np.unique(labels[near], return_inverse=True)
+        votes = np.bincount(at, weights=A[i, near])
+        return np.asarray(found[votes >= votes.max() - 1e-12])
+
     for _ in range(max_iter):
         order = np.arange(n)
         rng.shuffle(order)
-        changed = False
-        for i in order:
-            neigh = np.flatnonzero(A[i] > 0)
-            if neigh.size == 0:
+        for i in order.tolist():
+            if i not in neighbours:
                 continue
-            # weighted vote
-            votes: Dict[int, float] = {}
-            for j in neigh:
-                votes[labels[j]] = votes.get(labels[j], 0.0) + A[i, j]
-            best = max(votes.values())
-            winners = sorted(c for c, v in votes.items() if v >= best - 1e-12)
-            new = (
-                winners[rng.integers(len(winners))] if len(winners) > 1 else winners[0]
-            )
-            if new != labels[i]:
-                labels[i] = new
-                changed = True
-        if not changed:
+            best = winners(i)
+            labels[i] = best[rng.integers(len(best))] if len(best) > 1 else best[0]
+        if all(labels[i] in winners(i) for i in linked):
             break
     _, labels = np.unique(labels, return_inverse=True)
     return labels
@@ -381,7 +382,9 @@ def community_detection(
     method : {"louvain", "greedy", "label_prop"}, default "louvain"
         ``"louvain"`` — multi-level modularity optimisation (Blondel 2008);
         ``"greedy"`` — agglomerative modularity (Clauset-Newman-Moore 2004);
-        ``"label_prop"`` — label propagation (Raghavan 2007).
+        ``"label_prop"`` — label propagation (Raghavan 2007), stopped as
+        soon as every node carries a label most frequent among its
+        neighbours, as in igraph's ``cluster_label_prop``.
     resolution : float, default 1.0
         Modularity resolution ``gamma`` (Louvain / greedy).  Higher values
         yield more, smaller communities.

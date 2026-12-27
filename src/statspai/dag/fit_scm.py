@@ -46,6 +46,7 @@ from ..exceptions import (
     MethodIncompatibility,
 )
 from ._mechanisms import (
+    NUMERIC_KINDS,
     Additive,
     Classifier,
     _Linear,
@@ -811,6 +812,14 @@ def fit_scm(
             f"fit_scm: mechanisms= names {extra}, not in the graph.",
             recovery_hint=f"The variables are {order}.",
             diagnostics={"unknown": extra},
+        )
+    if isinstance(regressor, str) and regressor not in NUMERIC_KINDS:
+        raise MethodIncompatibility(
+            f"fit_scm: regressor={regressor!r} is not the name of a regressor.",
+            recovery_hint=f"Use one of {list(NUMERIC_KINDS)} or a scikit-learn "
+            "regressor. A label is modelled by 'logit' without being asked; "
+            "for one variable use mechanisms={name: 'logit'}.",
+            diagnostics={"regressor": regressor, "allowed": list(NUMERIC_KINDS)},
         )
     frame = _clean(data, order, "fit_scm")
     dropped = len(data) - len(frame)
