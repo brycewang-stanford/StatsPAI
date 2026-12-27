@@ -237,7 +237,7 @@ def target(
     at = d.risk[:, :m] & (d.code == arm)[:, None]
     r, c = np.nonzero(at)
     n, w = len(d.w), d.w
-    solved = False
+    solved, last = False, np.inf
 
     def clever() -> Tuple[List[np.ndarray], List[np.ndarray]]:
         S, F = _curves(hz)
@@ -254,9 +254,13 @@ def target(
         psi = float(np.mean(w * F[j][:, -1]))
         ic = w * (score.sum(axis=1) + F[j][:, -1] - psi)
         gap = abs(float(np.mean(w * score.sum(axis=1))))
-        solved = gap <= 1e-9 + 1e-6 * float(np.std(ic)) / np.sqrt(n)
-        if solved or not targeted or it == max_iter:
+        noise = float(np.std(ic)) / np.sqrt(n)
+        solved = gap <= 1e-9 + 1e-6 * noise
+        # solved is good enough to report; go on while a step still helps
+        done = gap <= 1e-11 * noise or (solved and gap > 0.5 * last)
+        if done or not targeted or it == max_iter:
             break
+        last = gap
         for q in range(d.L):
             if conditional and d.L > 1:
                 room = np.clip(1 - sum(hz) + hz[q], 1e-12, 1.0)

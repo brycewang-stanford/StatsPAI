@@ -162,21 +162,29 @@ class _Rule:
         _, b = self._best(s.V[rows], s.W[rows])
         w = s.w[rows] / s.w[rows].sum()
         kappa = float(s.budget or 0.0)
-        if w[b > 0].sum() <= kappa:
+        # shares of a sample are compared up to rounding: 90 of 360 is 0.25
+        eps = 1e-10
+        if w[b > 0].sum() <= kappa + eps:
             return
+        # tau = inf{t: P(gain > t) <= kappa}
         order = np.argsort(-b, kind="stable")
         cum = np.cumsum(w[order])
-        at = min(int(np.searchsorted(cum, kappa, side="left")), len(b) - 1)
+        at = min(int(np.searchsorted(cum, kappa + eps, side="right")), len(b) - 1)
         self.tau = float(b[order][at])
-        tied = b == self.tau
-        self.share = float((kappa - w[b > self.tau].sum()) / w[tied].sum())
+        tied = self._tied(b)
+        left = kappa - w[(b > self.tau) & ~tied].sum()
+        self.share = 0.0 if left <= eps else float(left / w[tied].sum())
+
+    def _tied(self, b: np.ndarray) -> np.ndarray:
+        """Gains at the threshold; equal covariates may differ by rounding."""
+        return np.asarray(np.abs(b - self.tau) <= 1e-12 * abs(self.tau))
 
     def probabilities(self, V: np.ndarray, W: np.ndarray) -> np.ndarray:
         """``P(arm | V)``: zero or one, or a share at a budget's margin."""
         arm, b = self._best(V, W)
         take = (b > self.tau).astype(float)
         if self.s.budget is not None and self.tau > 0:
-            take[b == self.tau] = self.share
+            take[self._tied(b)] = self.share
         P = np.zeros((len(V), self.s.K))
         P[np.arange(len(V)), arm] = take
         P[:, self.s.ref] += 1 - take
@@ -510,6 +518,9 @@ def optimal_rule(
     value, ic = _value(s, Q, g, P, estimator)
     if budget is not None:
         ic = ic - s.sign * tau * s.w * ((1 - P[:, s.ref]) - budget)
+        # out of fold the treated share is not exactly the budget; clusters of
+        # unequal size need a mean of zero
+        ic = ic - ic.mean()
     fixed = [_value(s, Q, g, np.eye(s.K)[np.full(n, k)], estimator) for k in range(s.K)]
     mean = float(np.average(y_raw, weights=s.w))
     rows = [("E[Y(rule)]", value, ic)]

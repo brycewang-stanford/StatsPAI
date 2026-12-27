@@ -245,22 +245,26 @@ def _fit_policy(
     Qn = np.zeros((n, K + 1))
     Qp = np.zeros((n, K + 1))
     Qn[:, K] = Qp[:, K] = ys
-    pseudo = ys.copy()
-    eps_all: List[float] = []
-    for t in reversed(range(K)):
-        Xn, Xp = design(t, False), design(t, True)
-        if estimator == "sdr" and t < K - 1:
-            pseudo = Qp[:, t + 1].copy()
-            for k in range(t + 1, K):
-                pseudo += np.prod(ratios[:, t + 1 : k + 1], axis=1) * (
-                    Qp[:, k + 1] - Qn[:, k]
-                )
-        qn: np.ndarray = np.zeros(n)
-        qp: np.ndarray = np.zeros(n)
-        binary_t = last_binary and t == K - 1
-        for tr, te in splits:
+    eps_all: List[List[float]] = []
+    # the whole recursion runs inside each training fold: a pseudo-outcome made
+    # from out-of-fold predictions would bring the held-out rows back in
+    for tr, te in splits:
+        qn_f, qp_f = Qn.copy(), Qp.copy()
+        pseudo = ys.copy()
+        eps_fold: List[float] = []
+        for t in reversed(range(K)):
+            Xn, Xp = design(t, False), design(t, True)
+            if estimator == "sdr" and t < K - 1:
+                pseudo = qp_f[:, t + 1].copy()
+                for k in range(t + 1, K):
+                    pseudo += np.prod(ratios[:, t + 1 : k + 1], axis=1) * (
+                        qp_f[:, k + 1] - qn_f[:, k]
+                    )
+            qn: np.ndarray = np.zeros(n)
+            qp: np.ndarray = np.zeros(n)
+            binary_t = last_binary and t == K - 1
             fit = tr[observed[t][tr]]
-            pred = te[atrisk[t][te]]
+            pred = np.flatnonzero(atrisk[t])
             if outcome_learner is None:
                 m = _Logistic() if binary_t else _Linear()
                 m.fit(Xn[fit], pseudo[fit])
@@ -293,21 +297,25 @@ def _fit_policy(
                 m = _clone(outcome_learner).fit(Xn[fit][:, 1:], pseudo[fit])
                 qn[pred] = m.predict(Xn[pred][:, 1:])
                 qp[pred] = m.predict(Xp[pred][:, 1:])
-        if estimator == "sdr":
-            Qn[:, t], Qp[:, t] = qn, qp
-            continue
-        qn = np.clip(qn, bound, 1 - bound)
-        qp = np.clip(qp, bound, 1 - bound)
-        o = observed[t]
-        eps = float(
-            _logit_fit(
-                np.ones((int(o.sum()), 1)), pseudo[o], w=cum[o, t], off=logit(qn[o])
-            )[0]
-        )
-        eps_all.append(eps)
-        Qn[:, t] = expit(logit(qn) + eps)
-        Qp[:, t] = expit(logit(qp) + eps)
-        pseudo = Qp[:, t]
+            if estimator == "sdr":
+                qn_f[:, t], qp_f[:, t] = qn, qp
+                continue
+            qn = np.clip(qn, bound, 1 - bound)
+            qp = np.clip(qp, bound, 1 - bound)
+            eps = float(
+                _logit_fit(
+                    np.ones((len(fit), 1)),
+                    pseudo[fit],
+                    w=cum[fit, t],
+                    off=logit(qn[fit]),
+                )[0]
+            )
+            eps_fold.append(eps)
+            qn_f[:, t] = expit(logit(qn) + eps)
+            qp_f[:, t] = expit(logit(qp) + eps)
+            pseudo = qp_f[:, t]
+        Qn[te, :K], Qp[te, :K] = qn_f[te, :K], qp_f[te, :K]
+        eps_all.append(eps_fold)
 
     eif_s = Qp[:, 0].copy()
     for t in range(K):
@@ -320,7 +328,7 @@ def _fit_policy(
         "ratios": ratios,
         "cap": cap,
         "cum": cum,
-        "eps": eps_all[::-1],
+        "eps": eps_all[0] if len(splits) == 1 else eps_all,
     }
 
 
@@ -367,10 +375,12 @@ def lmtp(
     outcome_type : {'auto', 'continuous', 'binary'}, default 'auto'
     bounds : (float, float), optional
         Range used to scale a continuous outcome to ``[0, 1]``; default the
-        observed range.
+        observed range. It must contain every observed outcome.
     folds : int, default 1
-        Cross-fitting folds for the nuisance models (``1`` = fit and
-        predict on the full sample, the setting the R comparison uses).
+        Cross-fitting folds (``1`` = fit and predict on the full sample).
+        The outcome regressions of a fold, their pseudo-outcomes and the
+        targeting step use its training rows only, as in R ``lmtp``; the
+        folds themselves are drawn from ``random_state``.
     trim : float, default 0.999
         Density ratios above this quantile of all ratios are set to it.
     bound : float, default 1e-5
@@ -506,6 +516,13 @@ def lmtp(
         )
         if not hi > lo:
             raise MethodIncompatibility("lmtp: the outcome bounds are degenerate.")
+        if Yo.min() < lo or Yo.max() > hi:
+            raise MethodIncompatibility(
+                f"lmtp: bounds=({lo:g}, {hi:g}) exclude observed outcomes, which "
+                f"run from {Yo.min():g} to {Yo.max():g}.",
+                recovery_hint="Bounds are the possible range of the outcome: "
+                "widen them, or winsorize the outcome first.",
+            )
     ys = np.where(
         observed[-1], np.clip((np.nan_to_num(Y) - lo) / (hi - lo), 0.0, 1.0), 0.0
     )
@@ -568,7 +585,7 @@ def lmtp(
         "n_ratios_trimmed": int((raw > cap).sum()),
         "max_cumulative_ratio": float(cum.max()),
         "influence_function": eif,
-        "epsilons": eps_all[::-1],
+        "epsilons": eps_all,
         "folds": int(max(folds, 1)),
         "outcome_type": outcome_type,
         "K": K,

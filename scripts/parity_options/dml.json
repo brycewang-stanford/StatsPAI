@@ -1,0 +1,329 @@
+{
+  "tmle_shift": {
+    "shift": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "shift_type=additive": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "shift_type=multiplicative": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "estimator=tmle": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "estimator=onestep": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "fluctuation=weighted": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "fluctuation=standard": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "outcome_learner=linear": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "density_method=location_scale": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "density_learner=linear": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (txshift, given densities and outcome predictions)",
+      "worst": 2e-10,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_against_txshift"
+    },
+    "bounds": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_options_txshift_lacks"
+    },
+    "scale_learner": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_options_txshift_lacks"
+    },
+    "trim": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_options_txshift_lacks"
+    },
+    "fold_indices": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_options_txshift_lacks"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_options_txshift_lacks"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply",
+      "worst": 2e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_options_txshift_lacks"
+    },
+    "density_method=hazard": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply; the hazard density itself is compared with haldensify",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_hazard_density"
+    },
+    "n_bins": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm(quasibinomial, offset) / survey::svymean, checked in the generator to equal txshift 0.4.0 where both apply; the hazard density itself is compared with haldensify",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_hazard_density"
+    },
+    "msm_weights=identity": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (msm_vimshift, given its own means and influence functions)",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_line_through_the_shifts"
+    },
+    "msm_weights=variance": {
+      "status": "compared",
+      "reference": "R txshift 0.4.0 (msm_vimshift, given its own means and influence functions)",
+      "worst": 3e-14,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_line_through_the_shifts"
+    },
+    "n_folds": {
+      "status": "equals",
+      "reason": "draws the folds; equals fold_indices with the same folds, and 1 equals no folds",
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_n_folds_only_draws_the_folds"
+    }
+  },
+  "conditional_density": {
+    "scale_learner=location_scale": {
+      "status": "not_numeric",
+      "reason": "docstring word (scale_learner is used by method='location_scale'); the scale learner is compared in tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_densities"
+    },
+    "bins=equal_range": {
+      "status": "compared",
+      "reference": "R, composed: haldensify's pooled hazard (glm on the long data) and lm + stats::density",
+      "worst": 7e-15,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_densities"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R, composed: haldensify's pooled hazard (glm on the long data) and lm + stats::density",
+      "worst": 7e-15,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_densities"
+    },
+    "n_folds": {
+      "status": "compared",
+      "reference": "R, composed: haldensify's pooled hazard (glm on the long data) and lm + stats::density, same folds",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_tmle_shift_R_parity.py::test_cross_validated_number_of_bins"
+    }
+  },
+  "survival_tmle": {
+    "times": {
+      "status": "compared",
+      "reference": "R, composed: glm hazards, iterated glm(binomial, offset) and survey::svymean, checked in the generator to equal survtmle 1.1.3.9000 at two horizons",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_one_event_type"
+    },
+    "reference": {
+      "status": "compared",
+      "reference": "R, composed: glm hazards, iterated glm(binomial, offset) and survey::svymean, checked in the generator to equal survtmle 1.1.3.9000 at two horizons",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_one_event_type"
+    },
+    "estimator=onestep": {
+      "status": "compared",
+      "reference": "R, composed: glm hazards, iterated glm(binomial, offset) and survey::svymean, checked in the generator to equal survtmle 1.1.3.9000 at two horizons",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_one_event_type"
+    },
+    "fold_indices": {
+      "status": "compared",
+      "reference": "R, composed: glm hazards, iterated glm(binomial, offset) and survey::svymean, checked in the generator to equal survtmle 1.1.3.9000 at two horizons",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_one_event_type"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R, composed: glm hazards, iterated glm(binomial, offset) and survey::svymean, checked in the generator to equal survtmle 1.1.3.9000 at two horizons",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_one_event_type"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed: glm hazards, iterated glm(binomial, offset) and survey::svymean, checked in the generator to equal survtmle 1.1.3.9000 at two horizons",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_one_event_type"
+    },
+    "cause": {
+      "status": "compared",
+      "reference": "R survtmle 1.1.3.9000 (survtmle, two event types)",
+      "worst": 1e-07,
+      "evidence": "tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_cause_picks_the_headline"
+    },
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared (30 and 300 agree, 0 warns: tests/reference_parity/test_opt27_survival_tmle_R_parity.py::test_max_iter_is_a_stopping_rule)"
+    }
+  },
+  "optimal_rule": {
+    "maximize=False": {
+      "status": "compared",
+      "reference": "R polle 1.6.7 (policy_learn type='blip', policy_eval)",
+      "worst": 4e-13,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_polle"
+    },
+    "min_propensity": {
+      "status": "compared",
+      "reference": "R polle 1.6.7 (policy_learn type='blip', policy_eval)",
+      "worst": 4e-13,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_polle"
+    },
+    "propensity": {
+      "status": "compared",
+      "reference": "R polle 1.6.7 (policy_learn type='blip', policy_eval)",
+      "worst": 4e-13,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_polle"
+    },
+    "budget": {
+      "status": "compared",
+      "reference": "R polle 1.6.7 (policy_learn type='blip', policy_eval): value and treated share; its variance leaves the budget out, so the SE is composed from the influence function with survey::svymean",
+      "worst": 4e-15,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_polle"
+    },
+    "reference": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm / survey::svymean, checked in the generator to equal polle 1.6.7 where both apply",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_cross_fitted"
+    },
+    "weights": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm / survey::svymean, checked in the generator to equal polle 1.6.7 where both apply",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_cross_fitted"
+    },
+    "cluster": {
+      "status": "compared",
+      "reference": "R, composed: lm / glm / survey::svymean, checked in the generator to equal polle 1.6.7 where both apply",
+      "worst": 6e-15,
+      "evidence": "tests/reference_parity/test_opt27_optimal_rule_R_parity.py::test_cross_fitted"
+    }
+  },
+  "ltmle": {
+    "regime_treated=0": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits)",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_ltmle_one_period"
+    },
+    "regime_treated=1": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits)",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_ltmle_one_period"
+    },
+    "regime_control=0": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits)",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_ltmle_one_period"
+    },
+    "regime_control=1": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits)",
+      "worst": 2e-11,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_ltmle_one_period"
+    },
+    "propensity_bounds": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits)",
+      "worst": 3e-10,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_ltmle_bounds"
+    },
+    "g_learner=classification": {
+      "status": "not_numeric",
+      "reason": "docstring word (the kind of learner); g_learner takes an estimator"
+    }
+  },
+  "ltmle_survival": {
+    "regime_treated": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits, survivalOutcome = TRUE)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_survival_regimes"
+    },
+    "regime_control": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmle, glm fits, survivalOutcome = TRUE)",
+      "worst": 1e-08,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_survival_regimes"
+    }
+  },
+  "ltmle_msm": {
+    "propensity_bounds": {
+      "status": "compared",
+      "reference": "R ltmle 1.3.0 (ltmleMSM, glm fits)",
+      "worst": 1e-10,
+      "evidence": "tests/reference_parity/test_opt27_ltmle_R_parity.py::test_msm_bounds"
+    }
+  },
+  "lmtp": {
+    "bounds": {
+      "status": "compared",
+      "reference": "R lmtp 1.5.4 (lmtp_tmle, lmtp_sdr)",
+      "worst": 3e-13,
+      "evidence": "tests/reference_parity/test_opt27_lmtp_R_parity.py::test_bounds"
+    },
+    "trim": {
+      "status": "compared",
+      "reference": "R lmtp 1.5.4 (lmtp_tmle, lmtp_sdr)",
+      "worst": 2e-07,
+      "evidence": "tests/reference_parity/test_opt27_lmtp_R_parity.py::test_trim_and_folds"
+    },
+    "folds": {
+      "status": "compared",
+      "reference": "R lmtp 1.5.4 (lmtp_tmle, lmtp_sdr), on lmtp's own folds",
+      "worst": 2e-07,
+      "evidence": "tests/reference_parity/test_opt27_lmtp_R_parity.py::test_trim_and_folds"
+    },
+    "bound": {
+      "status": "compared",
+      "reference": "R, composed: glm, quantile and glm(quasibinomial, offset), checked in the generator to equal lmtp 1.5.4 at the default bound; lmtp's own .bound has no effect at any value",
+      "worst": 1e-15,
+      "evidence": "tests/reference_parity/test_opt27_lmtp_R_parity.py::test_bound"
+    }
+  }
+}

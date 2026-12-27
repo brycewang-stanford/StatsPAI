@@ -28,7 +28,7 @@ from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from . import _fluctuation as fl
 from ._targeting import cluster_se
-from .density import check_density_options, fit_density
+from .density import ROUNDING, check_density_options, fit_density
 
 __all__ = ["tmle_shift"]
 
@@ -36,11 +36,17 @@ _FN = "tmle_shift"
 
 
 class _Policy:
-    """``a -> a + delta`` or ``a * delta``, inside ``[lower, upper]``."""
+    """``a -> a + delta`` or ``a * delta``, inside ``[lower, upper]``.
 
-    def __init__(self, delta: float, scale: str, lower: float, upper: float) -> None:
+    ``tiny`` widens the bounds by rounding error: on a treatment recorded in
+    tenths, 1.1 - 0.3 is inside a lower bound of 0.8.
+    """
+
+    def __init__(
+        self, delta: float, scale: str, lower: float, upper: float, tiny: float = 0.0
+    ) -> None:
         self.delta, self.scale = delta, scale
-        self.lower, self.upper = lower, upper
+        self.lower, self.upper = lower - tiny, upper + tiny
 
     def _raw(self, a: np.ndarray) -> np.ndarray:
         return a + self.delta if self.scale == "additive" else a * self.delta
@@ -61,13 +67,17 @@ class _Policy:
         return 1.0 if self.scale == "additive" else 1.0 / self.delta
 
 
-def clever_covariate(policy: _Policy, a: np.ndarray, density: Any) -> np.ndarray:
+def clever_covariate(
+    policy: _Policy, a: np.ndarray, density: Any, source: Optional[np.ndarray] = None
+) -> np.ndarray:
     """Density of the shifted over the natural treatment at ``a``.
 
     ``density(list of vectors) -> list of vectors`` evaluates ``g(. | W)`` row
-    by row.
+    by row. ``source`` is the value that the shift sends to ``a`` where it is
+    known: undoing the shift would return it with a rounding error, which on a
+    tied treatment can land in the next bin of a hazard density.
     """
-    g, back = density([a, policy.source(a)])
+    g, back = density([a, policy.source(a) if source is None else source])
     inside = (a <= policy.upper) & (a >= policy.lower)
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = np.where(back > 0, policy.jacobian * back / g, 0.0)
@@ -289,7 +299,8 @@ def tmle_shift(
     lower, upper = (None, None) if bounds is None else tuple(bounds)
     lo = float(A.min()) if bounds is None else -np.inf if lower is None else lower
     hi = float(A.max()) if bounds is None else np.inf if upper is None else upper
-    policies = [_Policy(v, shift_type, lo, hi) for v in shifts]
+    tiny = ROUNDING * float(np.ptp(A))
+    policies = [_Policy(v, shift_type, lo, hi, tiny) for v in shifts]
     for p, v in zip(policies, shifts):
         if not (p(A) != A).any():
             raise MethodIncompatibility(
@@ -342,7 +353,8 @@ def tmle_shift(
             to = p(A[te])
             q_to[te, j] = q(np.column_stack([to, W[te]]))
             h_at[te, j] = clever_covariate(p, A[te], g)
-            h_to[te, j] = clever_covariate(p, to, g)
+            src = np.where(p.moves(A[te]), A[te], p.source(to))
+            h_to[te, j] = clever_covariate(p, to, g, src)
     stats_h = _trim(h_at, h_to, trim, shifts)
 
     psi, ic = np.empty(len(shifts)), np.empty((n, len(shifts)))

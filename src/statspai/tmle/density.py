@@ -28,6 +28,10 @@ __all__ = ["conditional_density", "ConditionalDensity"]
 _FN = "conditional_density"
 
 
+# two numbers closer than this share of the range are the same number
+ROUNDING = 1e-10
+
+
 class _Hazards:
     """``f(a | x)`` as a product of discrete hazards on fixed bins."""
 
@@ -44,7 +48,8 @@ class _Hazards:
         self.breaks, self.smooth = breaks, smooth
         K = len(breaks) - 1
         self.K = K
-        cell = np.clip(np.searchsorted(breaks, a, side="right") - 1, 0, K - 1)
+        self.tiny = ROUNDING * float(breaks[-1] - breaks[0])
+        cell = self._cell(a)
         # unit i is at risk in bins 0..cell[i]; the last bin has hazard one
         stay = np.minimum(cell + 1, K - 1)
         unit = np.repeat(np.arange(len(a)), stay)
@@ -65,6 +70,11 @@ class _Hazards:
             fold_indices=None if folds is None else folds[unit],
         )
 
+    def _cell(self, a: np.ndarray) -> np.ndarray:
+        """Bin of ``a``; a value at a limit up to rounding is at the limit."""
+        at = np.searchsorted(self.breaks, a + self.tiny, side="right") - 1
+        return np.asarray(np.clip(at, 0, self.K - 1))
+
     def _design(self, X: np.ndarray, bins: np.ndarray) -> np.ndarray:
         """Bin as a number (for trees), as indicators (for a logit), and x."""
         hot = (bins[:, None] == np.arange(1, self.K - 1)).astype(float)
@@ -81,7 +91,7 @@ class _Hazards:
 
     def density(self, X: np.ndarray, at: Sequence[np.ndarray]) -> List[np.ndarray]:
         P = self.masses(X)
-        K, b, rows = self.K, self.breaks, np.arange(len(X))
+        b, rows = self.breaks, np.arange(len(X))
         slope = P / np.diff(b)
         if self.smooth:
             from scipy.interpolate import PchipInterpolator
@@ -90,8 +100,8 @@ class _Hazards:
             curve = PchipInterpolator(b, cdf, axis=1).derivative().c
         out = []
         for a in at:
-            j = np.clip(np.searchsorted(b, a, side="right") - 1, 0, K - 1)
-            inside = (a >= b[0]) & (a <= b[-1])
+            j = self._cell(a)
+            inside = (a >= b[0] - self.tiny) & (a <= b[-1] + self.tiny)
             if self.smooth:
                 t = a - b[j]
                 f = (curve[0, j, rows] * t + curve[1, j, rows]) * t + curve[2, j, rows]
