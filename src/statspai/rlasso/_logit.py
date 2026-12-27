@@ -58,6 +58,7 @@ from scipy import stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ._core import _known_keys
 
 # ═══════════════════════════════════════════════════════════════════════
 #  glmnet binomial lasso at a single lambda
@@ -207,7 +208,7 @@ def _rlassologit_lambda(
         gamma = 0.1 / np.log(n)
         lam_start = None
     else:
-        user = dict(penalty)
+        user = _known_keys(penalty, ("c", "gamma", "lambda"), "penalty")
         if "c" in user:
             c = user["c"]
         else:
@@ -370,7 +371,7 @@ def rlassologit(
 
     if colnames is None:
         colnames = [f"V{j + 1}" for j in range(p)]
-    ctrl = dict(control) if control else {}
+    ctrl = _known_keys(control, ("threshold",), "control")
     threshold = ctrl.get("threshold", None)
 
     lambda0, lam = _rlassologit_lambda(n, p, post, penalty)

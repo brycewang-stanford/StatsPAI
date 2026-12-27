@@ -68,6 +68,29 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 # ═══════════════════════════════════════════════════════════════════════
 
 
+_PENALTY_KEYS = (
+    "homoscedastic",
+    "X.dependent.lambda",
+    "lambda.start",
+    "c",
+    "gamma",
+    "numSim",
+)
+_CONTROL_KEYS = ("numIter", "tol", "threshold", "tolzero", "lassopsi", "iteration")
+
+
+def _known_keys(user: Any, known: Tuple[str, ...], argument: str) -> Dict[str, Any]:
+    """``user`` as a dict; a key that nothing reads is refused, not dropped."""
+    user = dict(user) if user else {}
+    unknown = [k for k in user if k not in known]
+    if unknown:
+        raise MethodIncompatibility(
+            f"{argument} has no entry {', '.join(map(repr, unknown))}.",
+            recovery_hint=f"Use {', '.join(map(repr, known))}.",
+        )
+    return user
+
+
 def _default_penalty(
     n: int,
     post: bool,
@@ -82,7 +105,7 @@ def _default_penalty(
     When ``post`` is ``FALSE`` and the user did not set ``c`` (or passed
     the bare default), hdm switches to ``c = 0.5``.
     """
-    user = dict(user) if user else {}
+    user = _known_keys(user, _PENALTY_KEYS, "penalty")
     pen: Dict[str, Any] = {
         "homoscedastic": user.get("homoscedastic", False),
         "X.dependent.lambda": user.get("X.dependent.lambda", False),
@@ -175,7 +198,7 @@ def _default_control(
     two Lasso fits, and standardised Lasso coefficients below ``1e-4`` are
     set to zero. ``tolzero`` is ``None`` (no such rounding) under ``"hdm"``.
     """
-    user = dict(user) if user else {}
+    user = _known_keys(user, _CONTROL_KEYS, "control")
     iteration = user.get("iteration", iteration)
     if iteration not in _ITERATIONS:
         raise MethodIncompatibility(
