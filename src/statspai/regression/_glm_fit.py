@@ -41,16 +41,40 @@ _POSITIVE_MEAN = (
 _MAX_HALVINGS = 30
 
 
-def _mu_in_support(family: Any, mu: np.ndarray) -> bool:
-    """Mean inside the family's support (R ``family$validmu``). The
-    binomial mean is left to the clamp below, as it always was."""
+def _can_leave_unit(link: Any) -> bool:
+    """Links whose inverse is not confined to probabilities."""
+    return link.name in ("log", "identity", "power") or link.name.startswith("power(")
+
+
+def _mu_in_support(family: Any, mu: np.ndarray, link: Any = None) -> bool:
+    """Mean inside the family's support (R ``family$validmu``).
+
+    A logit probability can round to 0 or 1, which the clamp below handles,
+    so with those links the binomial mean always counts as inside. Under a
+    log, identity or power link the predictor can leave (0, 1)."""
     if not np.all(np.isfinite(mu)):
         return False
     if hasattr(family, "mean_ok"):  # sp.custom_family(bounds=)
         return bool(family.mean_ok(mu))
     if family.name in _POSITIVE_MEAN:
         return bool(np.all(mu > 0))
+    if family.name == "binomial" and link is not None:
+        if _can_leave_unit(link):
+            return bool(np.all((mu > 0) & (mu < 1)))
     return True
+
+
+def _at_edge(family: Any, mu: np.ndarray, link: Any) -> bool:
+    """A fitted mean that touches the edge of the support although the link
+    does not lead there on its own: the likelihood has no interior maximum."""
+    if family.name == "binomial" and _can_leave_unit(link):
+        low = link.name != "log" and float(np.min(mu)) < 1e-7
+        return bool(low or float(np.max(mu)) > 1 - 1e-7)
+    if family.name in _POSITIVE_MEAN and (
+        link.name == "identity" or link.name.startswith("power")
+    ):
+        return bool(float(np.min(mu)) < 1e-7 * float(np.mean(mu)))
+    return False
 
 
 def _clamp_mu(family: Any, mu: np.ndarray) -> np.ndarray:
@@ -75,9 +99,10 @@ def irls(
 ) -> Dict[str, Any]:
     """IRLS for fixed family parameters (the NB ``alpha`` is not touched).
 
-    Returns ``params``, the clamped ``mu``, ``converged``, ``n_iter``, and
-    the last two deviances. A fit whose steps never leave the domain takes
-    exactly the steps of the loop this replaces.
+    Returns ``params``, the clamped ``mu``, ``converged``, ``boundary`` (no
+    maximum inside the support), ``n_iter``, and the last two deviances. A
+    fit whose steps never leave the domain and never circle takes plain
+    Fisher scoring steps.
     """
     if start is None:
         mu = family.initialize_mu(y)
@@ -91,9 +116,11 @@ def irls(
     dev_old = np.inf
     dev_new = np.inf
     converged = False
+    boundary = False
     params = params_old
     iteration = 0
     canonical = link.name == family.canonical_link
+    last_move: Optional[np.ndarray] = None
 
     for iteration in range(maxiter):
         V = family.variance(mu)
@@ -112,24 +139,36 @@ def irls(
             warnings.warn("Singular matrix in IRLS; using pseudo-inverse")
             params = np.linalg.lstsq(Xw, zw, rcond=None)[0]
 
+        if params_old is not None:
+            # Fisher scoring with a non-canonical link can overshoot and
+            # circle the maximum for ever, each step undoing the last.
+            # Halfway between the two is close to it.
+            move = params - params_old
+            if (
+                last_move is not None
+                and float(move @ last_move) < 0
+                and np.linalg.norm(move) > 0.7 * np.linalg.norm(last_move)
+            ):
+                params = params_old + 0.5 * move
+            last_move = params - params_old
+
         eta = X @ params + offset
         mu_raw = link.inverse(eta)
-        if not (link.valid_eta(eta) and _mu_in_support(family, mu_raw)):
+        if not (link.valid_eta(eta) and _mu_in_support(family, mu_raw, link)):
             # back towards the last valid coefficients; on the first step,
             # towards the intercept-only fit (R stops there and asks for
             # starting values; Stata's ML finds the maximum)
             anchor = params_old
             if anchor is None:
                 anchor = _intercept_start(y, X, family, link, weights, offset)
-            params, eta, mu_raw = _halve(
-                X,
-                offset,
-                link,
-                params,
-                anchor,
-                "outside the domain",
-                lambda e, m: link.valid_eta(e) and _mu_in_support(family, m),
+            params, eta, mu_raw = _halve_inside(
+                y, X, family, link, weights, offset, params, anchor
             )
+            if params_old is not None and np.array_equal(params, anchor):
+                # no way up from here that stays inside: the maximum is on
+                # the edge of the support, and the score is not zero there
+                boundary = True
+                break
         mu = _clamp_mu(family, mu_raw)
         dev_new = family.deviance(y, mu, weights)
         if (
@@ -179,10 +218,12 @@ def irls(
         dev_old = dev_new
         params_old = params.copy()
 
+    boundary = boundary or _at_edge(family, mu, link)
     return {
         "params": params,
         "mu": mu,
-        "converged": converged,
+        "converged": converged and not boundary,
+        "boundary": boundary,
         "n_iter": iteration + 1,
         "dev_new": dev_new,
         "dev_old": dev_old,
@@ -206,7 +247,7 @@ def _intercept_start(
             np.asarray(link.link(np.array([np.average(y, weights=weights)])))[0]
         )
         eta = X @ start + offset
-        if link.valid_eta(eta) and _mu_in_support(family, link.inverse(eta)):
+        if link.valid_eta(eta) and _mu_in_support(family, link.inverse(eta), link):
             return start
     raise ConvergenceFailure(
         "glm: the first IRLS step leaves the domain of the link and there "
@@ -216,6 +257,49 @@ def _intercept_start(
         ),
         diagnostics={"link": link.name, "family": family.name},
     )
+
+
+def _halve_inside(
+    y: np.ndarray,
+    X: np.ndarray,
+    family: Any,
+    link: Any,
+    weights: np.ndarray,
+    offset: np.ndarray,
+    params: np.ndarray,
+    anchor: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Halve a step that left the domain, until it is inside *and* its
+    deviance is no higher than at ``anchor``.
+
+    The first point inside can lie so close to the edge that one weight
+    ``1 / mu^2`` dwarfs the others. Every later step is then a move of
+    ``1e-6`` along the edge and the fit stops there, far below the maximum
+    (gamma with an identity link: x1 0.350 where the maximum has 0.476).
+    From a valid point Fisher scoring always has a step that lowers the
+    deviance; from the intercept-only start the first step, which was
+    computed elsewhere, may have none, and the start itself is returned.
+    """
+
+    def valid(e: np.ndarray, m: np.ndarray) -> bool:
+        return bool(link.valid_eta(e) and _mu_in_support(family, m, link))
+
+    def deviance(m: np.ndarray) -> float:
+        return float(family.deviance(y, _clamp_mu(family, m), weights))
+
+    eta = X @ anchor + offset
+    mu = link.inverse(eta)
+    limit = deviance(mu) if getattr(family, "deviance_exists", True) else np.nan
+    if not (np.isfinite(limit) and valid(eta, mu)):
+        return _halve(X, offset, link, params, anchor, "outside the domain", valid)
+    trial = params
+    for _ in range(_MAX_HALVINGS):
+        trial = 0.5 * (trial + anchor)
+        eta_t = X @ trial + offset
+        mu_t = link.inverse(eta_t)
+        if valid(eta_t, mu_t) and deviance(mu_t) <= limit:
+            return trial, eta_t, mu_t
+    return anchor.copy(), eta, mu
 
 
 def _halve(

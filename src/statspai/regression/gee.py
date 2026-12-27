@@ -40,6 +40,7 @@ from ..exceptions import (
     StatsPAIWarning,
 )
 from ..exceptions import warn as _sp_warn
+from ._glm_fit import _mu_in_support, irls
 from .glm import (
     FAMILIES,
     IdentityLink,
@@ -741,20 +742,46 @@ def gee(
     mu = fam.initialize_mu(y)
     eta = lnk.link(mu)
     beta: np.ndarray = np.zeros(p)
+    done = False
+
+    def inside(b: np.ndarray) -> bool:
+        e = X @ b + off
+        return bool(lnk.valid_eta(e) and _mu_in_support(fam, lnk.inverse(e), lnk))
+
     for _ in range(200):
         gp = lnk.deriv(mu)
         w = 1.0 / (fam.variance(mu) * gp**2)
         z = eta + (y - mu) * gp
         XtW = X.T * w
-        beta_new = np.linalg.solve(XtW @ X, XtW @ (z - off))
+        try:
+            beta_new = np.linalg.solve(XtW @ X, XtW @ (z - off))
+        except np.linalg.LinAlgError:
+            break
         done = np.max(np.abs(beta_new - beta)) <= 1e-12 * max(
             1.0, float(np.max(np.abs(beta_new)))
         )
         beta = beta_new
+        if not inside(beta):  # a step too long: sp.glm's loop shortens it
+            done = False
+            break
         eta = X @ beta + off
         mu = lnk.inverse(eta)
         if done:
             break
+    # a separated binomial outcome has no finite coefficients; it is
+    # announced below, and its iterations are left where they stopped
+    if not done and not (fam_key == "binomial" and inside(beta)):
+        pooled = irls(y, X, fam, lnk, np.ones(n), off, 500, 1e-12)
+        if not pooled["converged"]:
+            raise ConvergenceFailure(
+                f"gee: the pooled {fam_key} fit with the {lnk.name} link, where "
+                "the iterations start, has no maximum with every fitted mean "
+                "inside the range of the family.",
+                recovery_hint="Use a link that keeps the mean in range, "
+                "link='log' for a positive outcome.",
+                diagnostics={"family": fam_key, "link": lnk.name},
+            )
+        beta = np.asarray(pooled["params"], dtype=float)
     beta_glm = beta.copy()  # the independence fit, for the QIC penalty
 
     def moments(b: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, Any]:
@@ -823,6 +850,18 @@ def gee(
             _check_alpha(kind, a_hat, patterns)
             bread, score, _ = pieces(beta, a_hat, with_meat=False)
             step = np.linalg.solve(bread, score)
+            for _ in range(30):  # keep every fitted mean in range
+                if inside(beta + step):
+                    break
+                step = 0.5 * step
+            else:
+                raise ConvergenceFailure(
+                    f"gee: every step takes a fitted mean out of the range of "
+                    f"the {fam_key} family.",
+                    recovery_hint="Use a link that keeps the mean in range, "
+                    "link='log' for a positive outcome.",
+                    diagnostics={"family": fam_key, "link": lnk.name},
+                )
             beta = np.asarray(beta + step, dtype=float)
             _, _, _, phi, a_hat = moments(beta)
             if np.max(np.abs(step)) <= tol * max(1.0, float(np.max(np.abs(beta)))):

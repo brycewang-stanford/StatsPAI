@@ -29,7 +29,12 @@ from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
 from ..core.utils import _coerce_string_extension_dtypes, create_design_matrices
-from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ..exceptions import (
+    ColumnNotFound,
+    ConvergenceWarning,
+    DataInsufficient,
+    MethodIncompatibility,
+)
 from ..output._lineage import records_provenance
 from ._design_rows import design_frame, design_rows
 from ._glm_fit import glm_log_likelihood, irls, nb_alpha_newton, null_mean, opg_glm_cov
@@ -355,16 +360,22 @@ class PowerLink(LinkFunction):
     def link(self, mu: np.ndarray) -> np.ndarray:
         if self.power == 0:
             return _as_float_array(np.log(np.clip(mu, 1e-20, None)))
+        if self.power == 1:  # the identity, negative values included
+            return _as_float_array(np.asarray(mu, dtype=float))
         return _as_float_array(np.clip(mu, 1e-20, None) ** self.power)
 
     def inverse(self, eta: np.ndarray) -> np.ndarray:
         if self.power == 0:
             return _as_float_array(np.exp(np.clip(eta, -500, 500)))
+        if self.power == 1:
+            return _as_float_array(np.asarray(eta, dtype=float))
         return _as_float_array(np.clip(eta, 1e-20, None) ** (1.0 / self.power))
 
     def deriv(self, mu: np.ndarray) -> np.ndarray:
         if self.power == 0:
             return _as_float_array(1.0 / np.clip(mu, 1e-20, None))
+        if self.power == 1:
+            return np.ones_like(np.asarray(mu, dtype=float))
         return _as_float_array(
             self.power * np.clip(mu, 1e-20, None) ** (self.power - 1)
         )
@@ -1189,7 +1200,17 @@ class GLMEstimator(BaseEstimator):
         iteration = fit["n_iter"] - 1
         dev_new, dev_old = fit["dev_new"], fit["dev_old"]
 
-        if not converged:
+        if fit["boundary"]:
+            warnings.warn(
+                f"glm: the {family.name} likelihood with the {link.name} link "
+                "has no maximum with every fitted mean inside the range of the "
+                "family. The fit stopped at the edge; its coefficients are not "
+                "maximum likelihood estimates and its standard errors do not "
+                "apply. Use a link that keeps the mean in range (logit, or a "
+                "Poisson model with robust errors for a risk ratio).",
+                ConvergenceWarning,
+            )
+        elif not converged:
             warnings.warn(
                 f"IRLS did not converge after {maxiter} iterations. "
                 f"Last deviance change: {np.abs(dev_new - dev_old):.2e}"
@@ -2774,6 +2795,12 @@ def glm(
     and listed in ``result.model_info["omitted"]``. With a binary outcome
     a ``ConvergenceWarning`` is raised when the outcome is separated by
     the linear index.
+
+    The identity, power and (for a binary outcome) log links let a fitted
+    mean leave the range of the family. Steps are shortened to stay inside.
+    When the likelihood rises up to the edge there is no maximum to report:
+    a ``ConvergenceWarning`` says so, and the numbers returned are only the
+    last point inside.
 
     References
     ----------
