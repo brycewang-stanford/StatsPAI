@@ -45,10 +45,25 @@ def test_single_att_period_absent_returns_inf():
 
 def test_single_att_too_few_relevant_returns_inf():
     y_wide = _wide(6)
-    # only 4 units in the treated/control universe -> n_rel < 5
-    ui = pd.DataFrame({"g": [4, 0, 0, 0, 99, 99]}, index=range(6))
+    y_wide[2] += [0.5, -0.25, 0.0, 0.75, 0.0, 0.0]
+    # one treated and one comparison unit: no standard error, so no estimate
+    two = pd.DataFrame({"g": [4, 0, 99, 99, 99, 99]}, index=range(6))
     att, se, inf = _estimate_single_att(
-        y_wide, ui, 4, 2, 1, "g", None, "dr", "nevertreated", 6
+        y_wide, two, 4, 2, 1, "g", None, "dr", "nevertreated", 6
+    )
+    assert att == 0.0 and np.isinf(se)
+    # four units: estimated without covariates (as R did), the difference in
+    # mean changes 1.5 - (0.75 + 1.0 + 1.75) / 3; not with a covariate
+    four = pd.DataFrame(
+        {"g": [4, 0, 0, 0, 99, 99], "x": np.arange(6.0) % 4}, index=range(6)
+    )
+    att, se, inf = _estimate_single_att(
+        y_wide, four, 4, 2, 1, "g", None, "dr", "nevertreated", 6
+    )
+    assert att == pytest.approx(1.5 - 3.5 / 3)
+    assert np.isfinite(se) and se > 0
+    att, se, inf = _estimate_single_att(
+        y_wide, four, 4, 2, 1, "g", ["x"], "dr", "nevertreated", 6
     )
     assert att == 0.0 and np.isinf(se)
 
