@@ -38,6 +38,7 @@ from scipy.optimize import minimize
 from scipy.special import logsumexp
 
 from ..core._call_record import records_call
+from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
 from . import _core as _fc
 from .sfa import FrontierResult
@@ -366,6 +367,9 @@ def _fit_ti_tvd(
         [id_col] + ([time_col] if time_col is not None else [])
     ).reset_index(drop=True)
 
+    # As in sp.frontier: a dependent regressor leaves the likelihood flat, and
+    # its standard errors were missing or rounding noise.
+    x, _ = drop_collinear_names(df, x, "sp.xtfrontier", stacklevel=4)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     group_idx, time_vec, counts, unique_ids = _fc.group_panel(
         df, id_col=id_col, time_col=time_col
@@ -972,6 +976,9 @@ def _fit_tre(
         [id_col] + ([time_col] if time_col is not None else [])
     ).reset_index(drop=True)
 
+    # As in sp.frontier: a dependent regressor leaves the likelihood flat, and
+    # its standard errors were missing or rounding noise.
+    x, _ = drop_collinear_names(df, x, "sp.xtfrontier", stacklevel=4)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     group_idx, _, counts, unique_ids = _fc.group_panel(df, id_col, time_col)
     N = len(unique_ids)

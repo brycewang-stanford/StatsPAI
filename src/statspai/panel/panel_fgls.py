@@ -23,6 +23,7 @@ from typing import List
 import numpy as np
 import pandas as pd
 
+from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
 from ..core.results import EconometricResults
 
@@ -134,7 +135,8 @@ def panel_fgls(
     ``sqrt(1 - rho_i^2)`` does not exist and that one observation is
     dropped, as in Stata; an ``AssumptionWarning`` reports it. Under
     ``panels='correlated'`` that period is then left out of ``Sigma`` for
-    every panel (the divisor stays ``T``).
+    every panel (the divisor stays ``T``). A unit with one observation
+    leaves the sample under ``corr='ar1'`` / ``'psar1'``, as in Stata.
 
     With ``panels='correlated'`` and fewer periods than panels ``Sigma``
     is singular. Stata then uses a generalized inverse; this function uses
@@ -189,6 +191,21 @@ def panel_fgls(
     # as xtgls: rows with a missing value leave the sample (the input check
     # has already reported them)
     df = data.dropna(subset=[y, *x, id, time]).sort_values([id, time])
+    # xtgls omits a dependent regressor; with it X'X was inverted all the same
+    # and the slopes came with standard errors of 1e5
+    if corr != "independent":
+        # a unit seen once says nothing about rho: xtgls drops it, where a rho
+        # of zero entered the common one
+        once = df.groupby(id)[id].transform("size") == 1
+        if once.any() and not once.all():
+            warnings.warn(
+                f"panel_fgls: {int(once.sum())} unit(s) with a single observation "
+                f"dropped: corr={corr!r} needs two periods (as Stata xtgls).",
+                AssumptionWarning,
+                stacklevel=3,
+            )
+            df = df[~once]
+    x, _ = drop_collinear_names(df, x, "panel_fgls", stacklevel=3)
     unit_codes, units = pd.factorize(df[id], sort=False)
     time_codes, times = pd.factorize(df[time], sort=True)
     N = len(units)

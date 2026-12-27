@@ -32,11 +32,12 @@ import numpy as np
 import pandas as pd
 
 from ..core._call_record import records_call
+from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
 from ..core.results import EconometricResults
-from ..exceptions import MethodIncompatibility
+from ..exceptions import DataInsufficient, MethodIncompatibility
 
 
 @records_call("interactive_fe")
@@ -153,7 +154,17 @@ def interactive_fe(
         )
     if dof not in ("exact", "regife"):
         raise MethodIncompatibility(f"dof must be 'exact' or 'regife'; got {dof!r}")
-    df = data.copy()
+    df = data[data[id].notna() & data[time].notna()].copy()
+    repeated = df.duplicated([id, time])
+    if repeated.any():
+        # the matrix of outcomes has one cell per unit and period: the last
+        # of two rows used to overwrite the first one in silence
+        raise MethodIncompatibility(
+            f"interactive_fe: {int(repeated.sum())} rows repeat a "
+            f"({id}, {time}) pair; the estimator needs one row per unit and "
+            "period.",
+            recovery_hint="Aggregate or drop the repeated rows first.",
+        )
     units = df[id].unique()
     times = df[time].unique()
     N = len(units)
@@ -199,6 +210,20 @@ def interactive_fe(
         Y_mat = Y_mat[valid]
         X_mats = [xm[valid] for xm in X_mats]
         N = Y_mat.shape[0]
+    if N * T - k - r * (N + T - r) <= 0 or r >= min(N, T):
+        raise DataInsufficient(
+            f"interactive_fe: {r} factors leave no residual degrees of freedom "
+            f"in a panel of {N} units and {T} periods with {k} regressor(s).",
+            recovery_hint="Use fewer factors, or more units and periods.",
+        )
+    if k > 1:
+        _, x, _, kept = drop_collinear(
+            np.column_stack([xm.ravel() for xm in X_mats]),
+            x,
+            "interactive_fe",
+        )
+        X_mats = [X_mats[j] for j in kept]
+        k = len(x)
 
     def _factors(beta_: Any) -> Any:
         E_ = Y_mat.copy()

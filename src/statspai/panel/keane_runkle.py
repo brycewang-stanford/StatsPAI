@@ -328,6 +328,14 @@ def keane_runkle(
     Z = _independent(
         np.column_stack([col[v] for v in x_names] + one + [col[v] for v in z_names])
     )
+    Q_z = np.linalg.qr(Z)[0]
+    if min(_independent(M).shape[1] for M in (W, Q_z @ (Q_z.T @ W))) < k:
+        raise IdentificationFailure(
+            f"{_FN}: the {k} coefficients are rank deficient: the regressors are "
+            "collinear, or the instruments do not move them independently.",
+            recovery_hint="Drop the redundant regressor, or add instruments.",
+            diagnostics={"regressors": names, "n_instruments": Z.shape[1]},
+        )
     b1, e1, _ = _tsls(yv, W, Z)
 
     rows = np.split(np.arange(n), np.flatnonzero(np.diff(codes)) + 1)

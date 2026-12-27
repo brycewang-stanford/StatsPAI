@@ -37,6 +37,7 @@ from scipy import stats
 from scipy.optimize import minimize
 
 from ..core._call_record import records_call
+from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
 from ..exceptions import ConvergenceFailure
 from . import _core as _fc
@@ -157,6 +158,9 @@ def zisf(
         required = required + [cluster]
     df = data[list(dict.fromkeys(required))].dropna().copy()
     n = len(df)
+    x, _ = drop_collinear_names(df, x, "sp.zisf", stacklevel=3)
+    if zprob:
+        zprob, _ = drop_collinear_names(df, zprob, "sp.zisf", stacklevel=3)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     Z_mat, zprob_names = _fc.build_optional_design(
         df, zprob, include_constant=True, prefix="p_"
@@ -450,6 +454,9 @@ def lcsf(
         required = required + [cluster]
     df = data[list(dict.fromkeys(required))].dropna().copy()
     n = len(df)
+    x, _ = drop_collinear_names(df, x, "sp.lcsf", stacklevel=3)
+    if z_class:
+        z_class, _ = drop_collinear_names(df, z_class, "sp.lcsf", stacklevel=3)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     Z_mat, z_class_names = _fc.build_optional_design(
         df, z_class, include_constant=True, prefix="pi_"

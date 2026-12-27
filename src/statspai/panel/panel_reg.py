@@ -3219,7 +3219,24 @@ def _fit_cre(
     # import lazily here without masking a broken install as optional.
     from statsmodels.tools import add_constant
 
-    df = data.copy()
+    # The unit means are those of the estimation sample. Means that also took
+    # in the rows a missing outcome (or another regressor) removes left the
+    # slopes different from the within estimates they are equal to.
+    needed = [dep_var, *indep_vars, entity, time]
+    needed += [c for c in (cluster, weights) if isinstance(c, str) and c in data]
+    df = data.dropna(subset=list(dict.fromkeys(needed))).copy()
+
+    kept, omitted = _drop_absorbed_regressors(
+        df, dep_var, list(indep_vars), entity, time, "pooled"
+    )
+    if omitted:
+        warnings.warn(
+            f"sp.panel(method={cre_method!r}): {omitted} omitted because of "
+            "collinearity with the constant and the other regressors.",
+            UserWarning,
+            stacklevel=4,
+        )
+        indep_vars = kept
 
     if cre_method == "mundlak":
         # Mundlak: add entity-level means of each X

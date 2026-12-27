@@ -1298,6 +1298,11 @@ def frontier(
     from ..core._collinear import drop_collinear_names
 
     x, omitted_collinear = drop_collinear_names(df, x, "sp.frontier", stacklevel=3)
+    # the same for the equations of the two scales and of the mean
+    usigma, vsigma, emean = (
+        drop_collinear_names(df, cols, "sp.frontier", stacklevel=4)[0] if cols else cols
+        for cols in (usigma, vsigma, emean)
+    )
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     W_mat, w_names = _fc.build_optional_design(df, usigma, True, prefix="u_")
     R_mat, r_names = _fc.build_optional_design(df, vsigma, True, prefix="v_")

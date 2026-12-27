@@ -68,8 +68,12 @@ def _add_mundlak_means(
     y: str,
     x: List[str],
     id_col: str,
+    cluster: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, List[str], List[str]]:
     """Add within-unit means as additional regressors (Mundlak device).
+
+    The means are those of the rows the likelihood uses: a row that a missing
+    outcome or regressor removes does not enter them.
 
     Returns the data, the means that enter the model and the means left out.
     The mean of a regressor that is constant within units is the regressor
@@ -79,7 +83,10 @@ def _add_mundlak_means(
     """
     from .panel_reg import _independent_columns
 
-    df = data.copy()
+    needed = [id_col, y, *x]
+    if isinstance(cluster, str) and cluster in data:
+        needed.append(cluster)
+    df = data.dropna(subset=list(dict.fromkeys(needed))).copy()
     mean_names = [f"{v}_mean" for v in x]
     means = df.groupby(id_col)[x].transform("mean")
     if isinstance(means, pd.Series):
@@ -96,6 +103,30 @@ def _add_mundlak_means(
     independent = set(_independent_columns(design, ["_cons"] + x + mean_names))
     kept = [m for m in mean_names if m in independent]
     return df, kept, [m for m in mean_names if m not in independent]
+
+
+def _omit_dependent(
+    data: pd.DataFrame,
+    y: str,
+    x: List[str],
+    id_col: str,
+    cluster: Optional[str],
+    func: str,
+) -> List[str]:
+    """``x`` without the columns that are collinear in the estimation sample.
+
+    The information matrix was inverted with them: slopes were one of many
+    solutions and their standard errors 1e5 or missing.
+    """
+    from ..core._collinear import drop_collinear_names
+
+    needed = [id_col, y, *x]
+    if isinstance(cluster, str) and cluster in data:
+        needed.append(cluster)
+    used = data[list(dict.fromkeys(needed))].dropna()
+    if len(used) == 0:
+        return list(x)
+    return drop_collinear_names(used, x, func, stacklevel=4)[0]
 
 
 # --------------- Conditional FE logit (Chamberlain 1980) ---------------
@@ -624,8 +655,10 @@ def panel_logit(
             ),
         )
 
+    if method != "fe":
+        x_vars = _omit_dependent(data, y, x_vars, id_col, se_req.cluster, "panel_logit")
     if method == "cre":
-        data, mn, mn_out = _add_mundlak_means(data, y, x_vars, id_col)
+        data, mn, mn_out = _add_mundlak_means(data, y, x_vars, id_col, se_req.cluster)
         return _wrap_re_result(
             data,
             y,
@@ -704,6 +737,20 @@ def panel_logit(
             {"variable": v, "reason": "no within-unit variation"} for v in flat
         ]
         x_vars = [v for v in x_vars if v not in flat]
+    if len(x_vars) > 1 and varies.any():
+        # collinear within units: the conditional likelihood sees no more of a
+        # regressor than its deviations from the unit mean
+        from ..core._collinear import drop_collinear
+
+        inside = used.loc[varies]
+        within = inside[x_vars] - inside.groupby(id_col)[x_vars].transform("mean")
+        _, x_vars, dependent, _ = drop_collinear(
+            within.to_numpy(dtype=float),
+            x_vars,
+            "panel_logit(method='fe')",
+            stacklevel=3,
+        )
+        omitted_info += dependent
     beta, se, ll, n_obs, n_units, n_dropped, vcov, ok = _fit_fe_logit(
         data, y, x_vars, id_col, maxiter, tol
     )
@@ -914,8 +961,12 @@ def panel_probit(
         supported=("nonrobust", "robust", "cluster"),
     )
 
+    if extra is None:  # a formula has omitted them already
+        x_vars = _omit_dependent(
+            data, y, x_vars, id_col, se_req.cluster, "panel_probit"
+        )
     if method == "cre":
-        data, mn, mn_out = _add_mundlak_means(data, y, x_vars, id_col)
+        data, mn, mn_out = _add_mundlak_means(data, y, x_vars, id_col, se_req.cluster)
         res = _wrap_re_result(
             data,
             y,
