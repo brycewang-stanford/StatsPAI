@@ -306,7 +306,8 @@ class Explorer:
         # mass and its second moments
         delta = np.full(len(z), 1.0)
         delta[1:] = np.exp(0.5 * d * f * f) / ((len(z) - 1) * (f * f - 1.0))
-        w = delta * np.exp(lp - lp.max())
+        # the half axes are stretched by their own factors, as on the grid
+        w = delta * np.exp(lp - lp.max()) * _half_axes(hg, z)
         hg.points, hg.log_post = hg.to_theta(z), lp
         hg.weights = w / w.sum()
         hg.log_marginal = float(
