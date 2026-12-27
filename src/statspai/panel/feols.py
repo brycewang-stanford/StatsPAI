@@ -72,7 +72,13 @@ from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from .hdfe import Absorber, SlopeSpec, _factorize_multi, absorb_ols
+from .hdfe import (
+    Absorber,
+    SlopeSpec,
+    _factorize_multi,
+    _reghdfe_kept_columns,
+    absorb_ols,
+)
 
 
 @dataclass
@@ -1067,7 +1073,7 @@ def feols(
         vce = None
     _HC_VCE = {"robust": True, "hc_robust": True, "hc1": True, "hc0": False}
     _BR_VCE = {"cr2": 0.5, "cr3": 1.0, "jackknife": 1.0}
-    _vce = vce.lower() if isinstance(vce, str) else None
+    _vce = _asked = vce.lower() if isinstance(vce, str) else None
     if _vce in ("wild", "wildbootstrap", "wild_cluster", "wcr", "boottest"):
         wild = True
         _vce = None
@@ -1135,7 +1141,7 @@ def feols(
             _agree = {_implied}
         elif _vce in _BR_VCE:
             _agree = {_implied, _vce}
-        _as_vce = _vce is not None and str(se_type).lower() == _vce
+        _as_vce = _asked is not None and str(se_type).lower() == _asked
         if se_type not in _agree and not _as_vce:
             # se_type is a label, not a switch: the variance is chosen by
             # cluster= / wild= / vce=
@@ -1220,52 +1226,32 @@ def feols(
         cols.append(weights)
         w_col = weights
 
-    df = data[list(dict.fromkeys(cols))].dropna().copy()
+    raw_w = None
+    frame = data[list(dict.fromkeys(cols))]
+    if weights is not None and w_col is None:
+        raw_w = np.asarray(weights, dtype=np.float64).ravel()
+        if raw_w.size == len(data):
+            # by position, and a missing weight drops the row like a missing
+            # value of a weight column
+            w_col = "_statspai_weights"
+            frame = frame.assign(**{w_col: raw_w})
+    df = frame.dropna().copy()
     if len(df) == 0:
         raise ValueError(
             "No non-missing rows remaining after dropna."
         )  # pragma: no cover
-    for _c in cluster_names:
-        if df[_c].nunique() < 2:
-            # the cluster score sums to zero by the normal equations: the
-            # "variance" is rounding error (SEs of 5e-16, NaN p-values)
-            raise DataInsufficient(
-                f"hdfe_ols: cluster column {_c!r} has a single value in the "
-                "estimation sample; a cluster-robust variance needs at "
-                "least two clusters.",
-                recovery_hint="Cluster on a variable with more than one "
-                "value, or drop cluster=.",
-                diagnostics={"cluster": _c, "n_clusters": int(df[_c].nunique())},
-            )
-
-    y_arr = df[lhs].to_numpy(dtype=np.float64)
-    if not x_terms:
-        # Pure absorption (predict y from FE only) — trivial. Fit a constant.
-        X_arr = np.ones((len(df), 1))
-        x_names = ["_const"]
-    else:
-        X_arr, x_names = _materialize_rhs(df, x_terms)
 
     w_arr = None
     if w_col is not None:
         w_arr = df[w_col].to_numpy(dtype=np.float64)
-    elif weights is not None:
-        raw_w = np.asarray(weights, dtype=np.float64).ravel()
-        if raw_w.size == len(data):
-            w_arr = (
-                pd.Series(raw_w, index=data.index)
-                .loc[df.index]
-                .to_numpy(dtype=np.float64)
-            )
-        elif raw_w.size == len(df):
-            w_arr = raw_w
-        else:
+    elif raw_w is not None:
+        if raw_w.size != len(df):
             raise ValueError(
                 "weights array length must match the input data or the "
                 f"post-dropna sample; got {raw_w.size}, expected {len(data)} "
                 f"or {len(df)}."
             )
-
+        w_arr = raw_w
     if w_arr is not None and (not np.isfinite(w_arr).all() or (w_arr < 0).any()):
         # with absorbed effects a negative weight used to surface as "every
         # regressor is collinear with the fixed effects"
@@ -1274,6 +1260,24 @@ def feols(
             recovery_hint="Drop or fix the rows with a negative or infinite " "weight.",
             diagnostics={"n_negative": int((w_arr < 0).sum())},
         )
+    if w_arr is not None and (w_arr == 0).any():
+        # A row of weight zero is not in the sample (Stata, fixest); counting
+        # it made N, the degrees of freedom and the cluster count too large.
+        if not (w_arr > 0).any():
+            raise MethodIncompatibility(
+                "hdfe_ols: every weight is zero.",
+                recovery_hint="Pass weights with positive total mass.",
+            )
+        df, w_arr = df[w_arr > 0].copy(), w_arr[w_arr > 0]
+    _require_two_clusters(df, cluster_names)
+
+    y_arr = df[lhs].to_numpy(dtype=np.float64)
+    if not x_terms:
+        # Pure absorption (predict y from FE only) — trivial. Fit a constant.
+        X_arr = np.ones((len(df), 1))
+        x_names = ["_const"]
+    else:
+        X_arr, x_names = _materialize_rhs(df, x_terms)
 
     if fe_terms:
         fe_mat, slope_specs, fe_vars = _materialize_fe(df, fe_terms)
@@ -1414,8 +1418,12 @@ def feols(
         rmse = float(np.sqrt(rss / df_r_fit))
     else:
         r2_a = r2_a_within = rmse = float("nan")
+    n_clusters = []
     if cluster_names:
-        n_clusters = [int(pd.Series(df[c]).nunique()) for c in cluster_names]
+        # reghdfe, fixest: a cluster whose rows were all singletons is gone
+        df_kept = df.iloc[result["absorber"].keep_mask]
+        _require_two_clusters(df_kept, cluster_names)
+        n_clusters = [int(df_kept[c].nunique()) for c in cluster_names]
         df_cluster = float(min(min(n_clusters) - 1, n_kept - p_kept - df_a))
     else:
         df_cluster = float(df_resid)
@@ -1444,7 +1452,7 @@ def feols(
         ]
         cluster_info = {
             "cluster": cluster_names,
-            "n_clusters": [int(pd.Series(df[c]).nunique()) for c in cluster_names],
+            "n_clusters": n_clusters,
             "dof_fe_cluster": int(result.get("dof_fe_cluster", result["dof_fe"])),
             "nested_fe": nested_fe,
         }
@@ -1454,7 +1462,7 @@ def feols(
             from ..core._agent_summary import warn_if_clusters_unequal
 
             cluster_info["n_clusters_effective"] = warn_if_clusters_unequal(
-                df[cluster_names[0]], cluster_names[0]
+                df_kept[cluster_names[0]], cluster_names[0]
             )
             if len(X_arr) == len(df):
                 from ..core._agent_summary import warn_if_few_ever_treated
@@ -1541,6 +1549,9 @@ def feols(
         Xw = ab.demean(
             _materialize_rhs(df_sub, x_terms)[0], copy=True, already_masked=True
         )
+        # the omitted regressors would make the bread singular
+        kept_x = [j for j, nm in enumerate(x_names) if nm not in omitted]
+        Xw = Xw[:, kept_x]
         n_w, k_w = Xw.shape
 
         if _vce in _HC_VCE:
@@ -1672,6 +1683,10 @@ def feols(
                 else f"Conley spatial HAC (acreg planar, {conley_cutoff} km)"
             )
             df_infer = n_w - k_w
+        if omitted:
+            full = np.full((len(x_names), len(x_names)), np.nan)
+            full[np.ix_(kept_x, kept_x)] = vcov
+            vcov = full
         if df_inference is not None:
             df_infer = _resolve_df_inference(df_inference, df_infer, df_infer)
         df_t = float(df_infer)
@@ -1680,11 +1695,12 @@ def feols(
             # Kernel-weighted HAC is not PSD by construction; a negative
             # variance is estimator failure, not rounding, so it must not be
             # clamped to 0 (see inference/_psd.py).
+            kept_v = vcov[np.ix_(kept_x, kept_x)]
             se = pd.Series(
-                se_from_vcov(vcov, list(x_names), estimator=se_type),
-                index=x_names,
+                se_from_vcov(kept_v, [x_names[j] for j in kept_x], estimator=se_type),
+                index=[x_names[j] for j in kept_x],
                 name="std_err",
-            )
+            ).reindex(x_names)
         else:
             se = pd.Series(
                 np.sqrt(np.maximum(np.diag(vcov), 0)), index=x_names, name="std_err"
@@ -1695,6 +1711,7 @@ def feols(
             2 * stats.t.sf(np.abs(t_stats.fillna(0)), df_infer),
             index=x_names,
         )
+        pvals[coef.isna()] = np.nan
         ci_lo = coef - t_crit * se
         ci_hi = coef + t_crit * se
 
@@ -1790,6 +1807,24 @@ def feols(
     return out
 
 
+def _require_two_clusters(df: pd.DataFrame, cluster_names: List[str]) -> None:
+    """Refuse a cluster column with one value in the estimation sample.
+
+    The cluster score then sums to zero by the normal equations and the
+    "variance" is rounding error (standard errors of 5e-16, missing p-values).
+    """
+    for c in cluster_names:
+        if df[c].nunique() < 2:
+            raise DataInsufficient(
+                f"hdfe_ols: cluster column {c!r} has a single value in the "
+                "estimation sample; a cluster-robust variance needs at "
+                "least two clusters.",
+                recovery_hint="Cluster on a variable with more than one "
+                "value, or drop cluster=.",
+                diagnostics={"cluster": c, "n_clusters": int(df[c].nunique())},
+            )
+
+
 def _resolve_df_inference(
     spec: Optional[Union[str, float]], default: float, resid: float
 ) -> float:
@@ -1832,9 +1867,8 @@ def _ols_no_fe(
 ) -> FEOLSResult:
     """Plain OLS/WLS with intercept when no FE is absorbed."""
     y = df[lhs].to_numpy(dtype=np.float64)
-    X = np.column_stack([np.ones(len(df)), X_arr])
-    names = ["_const"] + list(x_names)
-    n, k = X.shape
+    names_full = ["_const"] + list(x_names)
+    n = len(df)
 
     w = None if weights is None else np.asarray(weights, dtype=np.float64).ravel()
     if w is not None:
@@ -1845,18 +1879,32 @@ def _ols_no_fe(
         if float(w.sum()) <= 0:
             raise ValueError("weights must have positive total mass.")
 
+    # Collinear regressors are omitted in formula order, as with absorbed
+    # effects; solving with them in returned rounding noise as coefficients.
+    ones = np.ones((n, 1))
+    centred = X_arr - np.average(X_arr, axis=0, weights=w)
+    kept_x = _reghdfe_kept_columns(X_arr, centred, w, 1e-8)
+    omitted = [x_names[j] for j in range(len(x_names)) if j not in set(kept_x)]
+    if omitted:
+        warnings.warn(
+            "hdfe_ols: omitted because of collinearity with the constant or "
+            f"other regressors: {omitted} (their coefficients are reported "
+            "as NaN).",
+            UserWarning,
+            stacklevel=3,
+        )
+    X = np.column_stack([ones, X_arr[:, kept_x]])
+    names = ["_const"] + [x_names[j] for j in kept_x]
+    k = X.shape[1]
+
     if w is None:
         XtX = X.T @ X
         Xty = X.T @ y
     else:
         XtX = X.T @ (X * w[:, None])
         Xty = X.T @ (y * w)
-    try:
-        XtX_inv = np.linalg.inv(XtX)
-        coef = XtX_inv @ Xty
-    except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(XtX)
-        coef = XtX_inv @ Xty
+    XtX_inv = np.linalg.inv(XtX)
+    coef = XtX_inv @ Xty
     resid = y - X @ coef
     df_resid = n - k
     ss_res_w = float((resid**2).sum()) if w is None else float((w * resid**2).sum())
@@ -1923,14 +1971,19 @@ def _ols_no_fe(
 
     ab = _Identity()
 
+    def _full(v: np.ndarray) -> pd.Series:
+        return pd.Series(v, index=names).reindex(names_full)
+
     return FEOLSResult(
-        params=pd.Series(coef, index=names),
-        std_errors=pd.Series(se, index=names),
-        vcov=vcov,
-        tvalues=pd.Series(t_stats, index=names).fillna(0.0),
-        pvalues=pd.Series(pvals, index=names),
-        conf_int_lower=pd.Series(coef - t_crit * se, index=names),
-        conf_int_upper=pd.Series(coef + t_crit * se, index=names),
+        params=_full(coef),
+        std_errors=_full(se),
+        vcov=pd.DataFrame(vcov, index=names, columns=names)
+        .reindex(index=names_full, columns=names_full)
+        .to_numpy(),
+        tvalues=_full(t_stats).fillna(0.0),
+        pvalues=_full(pvals),
+        conf_int_lower=_full(coef - t_crit * se),
+        conf_int_upper=_full(coef + t_crit * se),
         residuals=resid,
         fitted_within=X @ coef,
         n_obs=n,

@@ -1218,6 +1218,26 @@ def absorb_ols(
             recovery_hint="Pass cluster_df='per_term' or cluster_df='min'.",
         )
 
+    # A row of weight zero is not in the sample (reghdfe, fixest): counted, it
+    # made N, the degrees of freedom and the cluster count too large.
+    positive = None
+    if weights is not None:
+        weights = np.asarray(weights, dtype=np.float64).ravel()
+        if (weights == 0).any() and (weights > 0).any():
+            positive = weights > 0
+            y, X, weights = y[positive], X[positive], weights[positive]
+            if fe is not None:
+                fe = fe[positive] if hasattr(fe, "iloc") else np.asarray(fe)[positive]
+            slopes = [
+                s._replace(
+                    group=np.asarray(s.group)[positive], x=np.asarray(s.x)[positive]
+                )
+                for s in slopes or ()
+            ]
+            if isinstance(cluster, list):
+                cluster = [np.asarray(c)[positive] for c in cluster]
+            elif cluster is not None:
+                cluster = np.asarray(cluster)[positive]
     ab = Absorber(
         fe,
         weights=weights,
@@ -1226,7 +1246,7 @@ def absorb_ols(
         maxiter=maxiter,
         solver=solver,
         slopes=slopes,
-        n_obs=n,
+        n_obs=len(y),
     )
     # One call, so that when the direct solve has to finish any column it
     # finishes y and X alike (see Absorber._finish_unconverged).
@@ -1358,6 +1378,10 @@ def absorb_ols(
         "n_slope_degenerate": [op.n_degenerate for op in ab.slope_ops],
     }
     if return_absorber:
+        if positive is not None:
+            full = np.zeros(n, dtype=bool)
+            full[np.flatnonzero(positive)[ab.keep_mask]] = True
+            ab.keep_mask = full
         out["absorber"] = ab
     return out
 
@@ -1399,7 +1423,9 @@ def _reghdfe_kept_columns(
 
     1. Collinear with the FEs: the within sum of squares is at most
        ``min(1e-6, tol / 10)`` of the column's centred sum of squares
-       (``reghdfe``'s ``collinear_tol``).
+       (``reghdfe``'s ``collinear_tol``, which divides by the sum of squares
+       about zero: with a mean far above the spread reghdfe omits a regressor
+       that ``fixest`` and this function still estimate).
     2. Collinear with earlier regressors after partialling out the FEs
        (``_rmcoll`` / ``invsym``): dropped in formula order.
     """
