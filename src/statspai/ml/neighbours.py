@@ -229,7 +229,8 @@ def knn(
     Distances are Euclidean. Rows as far away as the ``k``-th neighbour all
     count, as in ``class::knn(use.all = TRUE)``. Tied votes go to the class
     whose neighbours are closer on average, where R draws one at random.
-    Scaling uses the rows of the training set only, in every fold.
+    Every fold is scaled by its own training rows. ``loo=True`` scales once,
+    by all rows, which is ``knn.cv`` or ``knn.reg`` on ``scale(X)`` in R.
 
     Examples
     --------
