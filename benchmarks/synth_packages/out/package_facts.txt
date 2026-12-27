@@ -1,0 +1,23 @@
+fetched 2026-12-27
+PyPI   StatsPAI | first 0.1.0 on 2025-07-26 | latest 1.65.1 on 2026-12-27 | 134 releases | licence MIT
+PyPI   pysyncon | first 0.1.0 on 2023-01-08 | latest 1.7.1 on 2026-12-20 | 13 releases | licence MIT License
+PyPI   scpi-pkg | first 0.1 on 2022-02-19 | latest 4.0.0 on 2026-06-02 | 28 releases | licence GPL-3.0-only
+PyPI   mlsynth | first 1.0.0 on 2026-06-20 | latest 1.0.0 on 2026-06-20 | 1 releases | licence MIT
+PyPI   diff-diff | first 0.1.0 on 2026-01-02 | latest 4.3.0 on 2026-12-25 | 90 releases | licence MIT
+PyPI   CausalPy | first 0.0.1 on 2022-11-01 | latest 0.9.0 on 2026-07-28 | 31 releases | licence Apache Software License | newer pre-release 1.0.0rc2 on 2026-12-22
+PyPI   SyntheticControlMethods | first 1.0.0 on 2020-11-14 | latest 1.1.17 on 2021-10-07 | 19 releases | licence Apache Software License
+PyPI   augsynth-py | first 0.3.0 on 2026-08-04 | latest 0.6.0 on 2026-10-12 | 5 releases | licence MIT License
+PyPI   synthdid | first 0.1 on 2023-04-17 | latest 0.10.1 on 2024-06-27 | 12 releases | licence Apache Software License
+PyPI   synthdid-py | first 0.1.0 on 2026-07-26 | latest 0.1.0 on 2026-07-26 | 1 releases | licence BSD-3-Clause
+PyPI   azcausal | first 0.1.0 on 2023-08-03 | latest 0.2.5 on 2026-04-30 | 9 releases | licence Apache Software License
+PyPI   sdid | first 0.1.0 on 2025-12-16 | latest 0.5.1 on 2026-11-25 | 12 releases | licence MIT License
+PyPI   causaltensor | first 0.1.4 on 2023-01-01 | latest 0.2.0 on 2026-12-19 | 10 releases | licence Apache Software License
+PyPI   synthetic-control | first 0.0.5 on 2023-12-14 | latest 0.0.5 on 2023-12-14 | 1 releases | licence MIT License
+PyPI   syncontrol | first 0.1 on 2024-07-01 | latest 0.2 on 2024-07-04 | 2 releases | licence MIT License
+PyPI   treebased-synthetic-controls | first 0.0.1 on 2021-09-27 | latest 0.1.12 on 2021-11-01 | 22 releases | licence MIT License
+PyPI   geolift | first 1.0.1 on 2026-12-17 | latest 1.0.1 on 2026-12-17 | 1 releases | licence none stated
+GitHub microsoft/SparseSC | created 2018-10-01 | last push 2024-03-26 | licence MIT | archived False
+GitHub MasaAsami/pysynthdid | created 2022-02-17 | last push 2024-04-04 | licence Apache-2.0 | archived False
+GitHub OscarEngelbrektson/SyntheticControlMethods | created 2020-06-27 | last push 2024-01-25 | licence Apache-2.0 | archived False
+GitHub jgreathouse9/mlsynth | created 2024-04-26 | last push 2026-12-26 | licence NOASSERTION | archived False
+GitHub d2cml-ai/synthdid.py | created 2023-02-20 | last push 2026-03-25 | licence MIT | archived False

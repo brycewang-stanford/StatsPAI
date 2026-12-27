@@ -1,0 +1,77 @@
+SEED pension DoubleML_plr_lasso 0 5978.7203 1521.6998
+SEED pension DoubleML_plr_lasso 1 5853.2603 1531.0339
+SEED pension DoubleML_plr_lasso 2 5836.8356 1541.8631
+SEED pension DoubleML_plr_lasso 3 5820.8476 1528.4678
+SEED pension DoubleML_plr_lasso 4 5925.004 1525.7362
+SEED pension DoubleML_plr_lasso 5 5844.1321 1531.0957
+SEED pension DoubleML_plr_lasso 6 5951.2212 1533.8417
+SEED pension DoubleML_plr_lasso 7 5959.121 1528.1659
+SEED pension DoubleML_plr_lasso 8 5737.2654 1550.3756
+SEED pension DoubleML_plr_lasso 9 5874.0856 1531.6356
+SUMMARY pension DoubleML_plr_lasso n=10 mean=5878.05 min=5737.27 max=5978.72 mean_se=1532.39 range_over_se=0.158
+SEED pension DoubleML_plr_rf 0 8812.9923 1325.1733
+SEED pension DoubleML_plr_rf 1 8566.5208 1354.557
+SEED pension DoubleML_plr_rf 2 8880.945 1346.1633
+SEED pension DoubleML_plr_rf 3 8610.9005 1358.4482
+SEED pension DoubleML_plr_rf 4 8872.2218 1355.0188
+SEED pension DoubleML_plr_rf 5 8665.6283 1340.2632
+SEED pension DoubleML_plr_rf 6 8999.1792 1339.9362
+SEED pension DoubleML_plr_rf 7 8957.8716 1336.7109
+SEED pension DoubleML_plr_rf 8 8723.7814 1363.1911
+SEED pension DoubleML_plr_rf 9 8709.4415 1343.4353
+SUMMARY pension DoubleML_plr_rf n=10 mean=8779.95 min=8566.52 max=8999.18 mean_se=1346.29 range_over_se=0.321
+SEED pension DoubleML_plr_rf_10_repeats 0 8812.4917 1334.1548
+SEED pension DoubleML_plr_rf_10_repeats 1 8843.692 1351.3015
+SEED pension DoubleML_plr_rf_10_repeats 2 8802.2381 1345.2111
+SEED pension DoubleML_plr_rf_10_repeats 3 8762.0838 1347.8723
+SEED pension DoubleML_plr_rf_10_repeats 4 8606.6185 1335.905
+SEED pension DoubleML_plr_rf_10_repeats 5 8713.543 1354.5734
+SEED pension DoubleML_plr_rf_10_repeats 6 8818.5337 1343.8101
+SEED pension DoubleML_plr_rf_10_repeats 7 8816.2867 1340.1527
+SEED pension DoubleML_plr_rf_10_repeats 8 8737.275 1352.4373
+SEED pension DoubleML_plr_rf_10_repeats 9 8758.1252 1343.7491
+SUMMARY pension DoubleML_plr_rf_10_repeats n=10 mean=8767.09 min=8606.62 max=8843.69 mean_se=1344.92 range_over_se=0.176
+SEED pension DoubleML_irm_rf 0 7821.5533 1170.3458
+SEED pension DoubleML_irm_rf 1 7797.5542 1173.8084
+SEED pension DoubleML_irm_rf 2 7812.5169 1158.9267
+SEED pension DoubleML_irm_rf 3 7809.6115 1210.7302
+SEED pension DoubleML_irm_rf 4 8061.9575 1154.5735
+SEED pension DoubleML_irm_rf 5 7855.6916 1158.0854
+SEED pension DoubleML_irm_rf 6 7764.991 1167.1549
+SEED pension DoubleML_irm_rf 7 7852.7091 1150.1194
+SEED pension DoubleML_irm_rf 8 7773.8633 1160.3454
+SEED pension DoubleML_irm_rf 9 7780.4491 1170.6278
+SUMMARY pension DoubleML_irm_rf n=10 mean=7833.09 min=7764.99 max=8061.96 mean_se=1167.47 range_over_se=0.254
+SEED sim DoubleML_plr_lasso 0 0.9873056 0.059050211
+SEED sim DoubleML_plr_lasso 1 0.98243588 0.059073254
+SEED sim DoubleML_plr_lasso 2 0.98860238 0.058972934
+SEED sim DoubleML_plr_lasso 3 0.98478321 0.058995298
+SEED sim DoubleML_plr_lasso 4 0.98812989 0.059219542
+SEED sim DoubleML_plr_lasso 5 0.98984725 0.058860905
+SEED sim DoubleML_plr_lasso 6 0.98549691 0.059064292
+SEED sim DoubleML_plr_lasso 7 0.98599243 0.059037772
+SEED sim DoubleML_plr_lasso 8 0.98624079 0.059109323
+SEED sim DoubleML_plr_lasso 9 0.98356982 0.058857445
+SUMMARY sim DoubleML_plr_lasso n=10 mean=0.98624 min=0.982436 max=0.989847 mean_se=0.0590241 range_over_se=0.126
+SEED sim DoubleML_plr_rf 0 1.0238928 0.051392289
+SEED sim DoubleML_plr_rf 1 1.0145984 0.050666807
+SEED sim DoubleML_plr_rf 2 1.0254585 0.051154342
+SEED sim DoubleML_plr_rf 3 1.0173309 0.051016858
+SEED sim DoubleML_plr_rf 4 1.0336367 0.051129666
+SEED sim DoubleML_plr_rf 5 1.0069627 0.050907385
+SEED sim DoubleML_plr_rf 6 1.0229124 0.051311138
+SEED sim DoubleML_plr_rf 7 1.0150086 0.05100565
+SEED sim DoubleML_plr_rf 8 1.0187578 0.051519843
+SEED sim DoubleML_plr_rf 9 1.0202878 0.051058024
+SUMMARY sim DoubleML_plr_rf n=10 mean=1.01988 min=1.00696 max=1.03364 mean_se=0.0511162 range_over_se=0.522
+SEED sim DoubleML_irm_rf 0 1.0560266 0.058210513
+SEED sim DoubleML_irm_rf 1 1.0745068 0.058597834
+SEED sim DoubleML_irm_rf 2 1.0469077 0.060151351
+SEED sim DoubleML_irm_rf 3 1.0769375 0.058762671
+SEED sim DoubleML_irm_rf 4 1.0620375 0.059326774
+SEED sim DoubleML_irm_rf 5 1.0651764 0.059690472
+SEED sim DoubleML_irm_rf 6 1.0601574 0.057906834
+SEED sim DoubleML_irm_rf 7 1.0532335 0.060579349
+SEED sim DoubleML_irm_rf 8 1.0703705 0.059066065
+SEED sim DoubleML_irm_rf 9 1.0501652 0.062445628
+SUMMARY sim DoubleML_irm_rf n=10 mean=1.06155 min=1.04691 max=1.07694 mean_se=0.0594737 range_over_se=0.505

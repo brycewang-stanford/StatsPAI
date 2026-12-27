@@ -1,0 +1,5 @@
+exact weights: SDID -15.605398 | unit objective 9.357864422 | time objective 77.349358479
+R algorithm : SDID -15.603828 | unit objective 9.373915018 | time objective 77.349358479
+causaltensor: SDID -15.614310 from its weights -15.604230 | unit objective 9.357866071 | time objective 77.349358498
+all 38 placebos, placebo state removed from the donors: sd 9.3684 (n), 9.4942 (n-1)
+all 38 placebos, placebo state left among the donors  : sd 7.3029 (n), 7.4010 (n-1)

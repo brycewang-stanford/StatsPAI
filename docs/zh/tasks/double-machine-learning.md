@@ -93,13 +93,13 @@ bounds if the confounder explains 3%: [0.068, 0.080]
 - `sp.parity_status("dml")` 显示，使用线性学习器和共享折时，部分线性模型与 R `DoubleML::DoubleMLPLR` 1.0.2 完全一致（估计值和标准误的相对差都为 0），见跨语言模块 `tests/r_parity/08_dml.py`。该模块用的是与 Card 数据列相同的复制品，不是真实抽样。
 - 模块 `71_dml_family` 对 `"irm"`、`"pliv"` 和 `"iivm"` 做同样的比较，参照 `DoubleMLIRM`、`DoubleMLPLIV` 和 `DoubleMLIIVM`，数据为模拟数据（PLIV 在 1e-6 以内，两个使用 logistic 倾向得分的模型在 1e-4 以内）。
 - 第 1 节和第 3 节引用的真实 Card 抽样上的 R 数字，是 2026-12-18 手动运行的（R 4.5.2，DoubleML 1.0.2）。它们与 `sp.dml` 的差距约为 1e-15，但不在自动化测试之内。
-- 与 Python `doubleml` 包相比，使用相同的 scikit-learn 学习器和种子时，PLR 和 PLIV 一致到机器精度（`tests/external_parity/test_dml_python_parity.py`，见 [sp.dml and DoubleML](../../guides/sp_dml_vs_doubleml.md)，英文）。IRM 和 IIVM 两者相差约十分之一个标准误。
+- 与 Python `doubleml` 包相比，使用相同的 scikit-learn 学习器和种子时，PLR 和 PLIV 一致到机器精度（`tests/external_parity/test_dml_python_parity.py`，见 [sp.dml and DoubleML](../../guides/sp_dml_vs_doubleml.md)，英文）。IRM 和 IIVM 在两边使用同一折分时也一致到机器精度。只设相同种子则不会，因为 StatsPAI 对这两个模型做分层折分，两边的折不同，估计值相差约十分之一个标准误。
 
 ## 报告前要检查
 
 - **学习器**。报告用了哪些学习器，并至少比较两种（比如 lasso 和随机森林）。差别很大说明冗余模型的拟合在起实际作用，值得仔细检查。
 - **样本划分**。用灵活的学习器时，`n_rep` 取 5 或更大。只划分一次，估计值可能移动其标准误的一个明显比例。
-- **重叠**。用 `model="irm"` 时要检查倾向得分。StatsPAI 默认在 0.01 处截尾，DoubleML 用的是 1e-12（`trimming_threshold=`）。
+- **重叠**。用 `model="irm"` 时要检查倾向得分。StatsPAI 默认在 0.01 处截尾（`trimming_threshold=`），与 Python 版 DoubleML 相同，R 版用的是 1e-12。
 - **聚类**。同一个体有重复观测时，传入 `cluster=`，让分折和标准误都按聚类处理。
 - **混杂**。报告 `sp.dml_sensitivity`。交叉拟合防不住你没有测量的变量。
 
@@ -123,7 +123,7 @@ bounds if the confounder explains 3%: [0.068, 0.080]
 | [EconML](https://www.pywhy.org/EconML/) | 0.17.1 (2026-11-18) | MIT | 异质性效应，包括 `LinearDML`、`SparseLinearDML`、`CausalForestDML`、`NonParamDML`、`KernelDML`、双重稳健学习器、元学习器、DML 和 DR IV、`DynamicDML`、策略树，以及与 DoWhy 的集成。 |
 | [CausalML](https://github.com/uber/causalml) | 0.18.0 (2026-10-12) | Apache-2.0 | 增益（uplift）建模和元学习器，包括 R-learner。 |
 
-StatsPAI 的 `sp.dml` 就是以 DoubleML 为参照核对的，DoubleML 覆盖的 DML 模型也比 `sp.dml` 多。如果目标是随协变量变化的效应，EconML 是更合适的选择。StatsPAI 的长处是 DML 与流程的其余部分（回归、IV、DiD、结果表）在同一个 API 里，并有上面的核对。另见[各库对比](python-econometrics-libraries.md)。
+StatsPAI 的 `sp.dml` 就是以 DoubleML 为参照核对的，DoubleML 覆盖的 DML 模型也比 `sp.dml` 多。如果目标是随协变量变化的效应，EconML 是更合适的选择。StatsPAI 的长处是 DML 与流程的其余部分（回归、IV、DiD、结果表）在同一个 API 里，并有上面的核对。五个包在同一份数据上的实测见[Python 做双重机器学习用哪个包](dml-python-packages.md)。另见[各库对比](python-econometrics-libraries.md)。
 
 **系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 17 章](https://brycewang-stanford.github.io/statspai-book/zh/17-double-ml.html)，配有 Python、Stata 和 R 代码。
 

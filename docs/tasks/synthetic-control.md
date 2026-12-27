@@ -143,6 +143,10 @@ error is random (200 placebo draws), so it changes a little with `seed`.
   Stata `synth` can stop at different local optima, so their donor weights
   differ even on the same data. StatsPAI records these cases rather than
   claiming agreement (see the [synthetic control guide](../guides/synth.md)).
+  Pass `v_search="global"` with predictors. It found the same best fit as R
+  `MSCMT` on the California, Basque and German data, while the default search
+  stopped early on the first two
+  ([comparison](synthetic-control-python-packages.md)).
 
 ## Check before you report
 
@@ -178,19 +182,21 @@ are those the package's own documentation lists.
 
 | Package | Version (date) | Licence | What its documentation lists |
 | --- | --- | --- | --- |
-| [pysyncon](https://github.com/sdfordham/pysyncon) | 1.7.0 (2026-09-13) | MIT | Synth, robust, augmented and penalized SC; placebo tests and confidence intervals. Aims to reconcile with R `Synth` and `augsynth`, with notebooks reproducing published examples. |
+| [pysyncon](https://github.com/sdfordham/pysyncon) | 1.7.1 (2026-12-20) | MIT | Synth, robust, augmented and penalized SC; placebo tests and confidence intervals. Aims to reconcile with R `Synth` and `augsynth`, with notebooks reproducing published examples. |
 | [scpi_pkg](https://nppackages.github.io/scpi/) | 4.0.0 (2026-06-02) | GPL-3.0 | Estimation and prediction intervals for SC with one or many treated units and staggered adoption, from the authors of the method. Same package exists for R and Stata. |
 | [mlsynth](https://github.com/jgreathouse9/mlsynth) | 1.0.0 (2026-06-20) | MIT | 46 estimator classes (vanilla SC, panel data approaches, factor models, SDID, proximal SC, experimental design) behind one config interface. The README recommends installing from GitHub. |
 | [CausalPy](https://github.com/pymc-labs/CausalPy) | 0.9.0 (2026-07-28) | Apache-2.0 | Bayesian synthetic control through PyMC, alongside DiD, RD and interrupted time series. |
 | [synthdid](https://github.com/d2cml-ai/synthdid.py) | 0.10.1 (2024-06-27) | MIT (licence field) | SDID with placebo, bootstrap and jackknife SEs, covariates and staggered adoption, following the R and Stata code. |
 | [azcausal](https://github.com/amazon-science/azcausal) | 0.2.5 (2026-04-30) | Apache-2.0 | DiD and SDID, with placebo, bootstrap and jackknife errors. |
-| [SyntheticControlMethods](https://github.com/OscarEngelbrektson/SyntheticControlMethods) | 1.1.17 (2021-10-07) | MIT (licence field) | Classic and penalized SC, in-time and in-space placebos, plots. No release since 2021. |
+| [SyntheticControlMethods](https://github.com/OscarEngelbrektson/SyntheticControlMethods) | 1.1.17 (2021-10-07) | Apache-2.0 | Classic and penalized SC, in-time and in-space placebos, plots. No release since 2021. |
 
-pysyncon and scpi_pkg are the closest to reference implementations of their
-methods, and scpi_pkg's inference is the authors' own. StatsPAI's case is
+scpi_pkg comes from the authors of its method. pysyncon stays close to R
+`Synth` and `augsynth` in what it computes, but its default predictor search
+often stops early. StatsPAI's case is
 breadth and one interface: SC, SDID, augmented SC, prediction intervals and
 the rest share one result object, and the checks above say which numbers
-agree with R or Stata. See also the
+agree with R or Stata. We ran the packages on the same data in
+[synthetic control: which package?](synthetic-control-python-packages.md). See also the
 [library comparison](python-econometrics-libraries.md).
 
 **Learn the method.** [Chapter 25](https://brycewang-stanford.github.io/statspai-book/chapters/25-synthetic-control.html) of the free book

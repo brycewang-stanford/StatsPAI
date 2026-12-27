@@ -1,0 +1,12 @@
+VERSION paneldml 0.1.2
+VERSION numpy 2.5.5
+VERSION scikit-learn 1.10.0
+RESULT pension irm_ate_linear 1874.44539376 3593.49174873
+RESULT pension irm_ate_linear_normalized 1993.60442227 3496.27727558
+RESULT pension irm_att_linear -950.513922006 8932.67887518
+RESULT bonus irm_ate_linear -0.0700730475575 0.0357496135002
+RESULT bonus irm_ate_linear_normalized -0.070087527728 0.0355581023824
+RESULT bonus irm_att_linear -0.0751460676235 0.0357452078643
+RESULT sim irm_ate_linear 0.973857583655 0.0709283112747
+RESULT sim irm_ate_linear_normalized 0.97653624222 0.0699320068741
+RESULT sim irm_att_linear 0.947901499079 0.0919666942313

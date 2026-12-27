@@ -1,0 +1,15 @@
+VERSION causalis 1.2.0
+VERSION numpy 2.5.5
+VERSION scikit-learn 1.10.0
+RESULT pension irm_ate_linear 1874.44539376 3593.49174873
+RESULT pension irm_att_linear -950.513922006 8932.9342378
+RESULT pension irm_ate_linear_normalized 1993.60442227 3489.22355126
+RESULT pension irm_ate_rf 7963.9112083 1160.32725815
+RESULT pension irm_att_rf 10557.9668391 1650.91072252
+RESULT bonus irm_ate_linear -0.0700730475575 0.0357496135002
+RESULT bonus irm_att_linear -0.0751460676235 0.035718171595
+RESULT bonus irm_ate_linear_normalized -0.070087527728 0.0355580387241
+RESULT bonus irm_ate_rf -0.0757681481318 0.0357308610075
+RESULT bonus irm_att_rf -0.0796265550938 0.035635115491
+RESULT pension iivm_linear_folds_zd_pooled 5286.72001333 4447.83483545
+RESULT pension iivm_linear_folds_zd 3727.77014449 4587.45592484

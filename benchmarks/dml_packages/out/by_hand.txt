@@ -1,0 +1,42 @@
+RESULT pension plr_dml2_hc0 5905.18584509 1533.2016616
+RESULT pension plr_dml2_n_over_n_minus_1 5905.18584509 1533.27898472
+RESULT pension plr_intercept_hc1 5905.17665961 1533.29749347
+RESULT pension plr_dml1 5905.3741258
+RESULT pension ate_divide_by_n 1874.44539376 3593.31052925
+RESULT pension ate_divide_by_n_minus_1 1874.44539376 3593.49174873
+RESULT pension propensity_min_max 0.0883096791041 0.977674861655
+RESULT pension propensity_clipped_rows 0
+RESULT pension att_share_full_sample -950.513922006 8932.48375068
+RESULT pension att_share_full_sample_plain_mean -950.513922006 8932.48375068
+RESULT pension att_share_test_fold -955.609545931 8936.96941631
+RESULT pension att_share_test_fold_plain_mean -955.609545931 8936.96941631
+RESULT pension att_share_training_folds -949.239584223 8931.36203032
+RESULT pension att_share_training_folds_plain_mean -949.239715515 8931.36326569
+RESULT bonus plr_dml2_hc0 -0.0723101998492 0.0353473354251
+RESULT bonus plr_dml2_n_over_n_minus_1 -0.0723101998492 0.0353508020397
+RESULT bonus plr_intercept_hc1 -0.0723097793211 0.035354189652
+RESULT bonus plr_dml1 -0.0723195091232
+RESULT bonus ate_divide_by_n -0.0700730475575 0.0357461077768
+RESULT bonus ate_divide_by_n_minus_1 -0.0700730475575 0.0357496135002
+RESULT bonus propensity_min_max 0.201752840646 0.597232103602
+RESULT bonus propensity_clipped_rows 0
+RESULT bonus att_share_full_sample -0.0751460676235 0.035714668955
+RESULT bonus att_share_full_sample_plain_mean -0.0751460676235 0.035714668955
+RESULT bonus att_share_test_fold -0.0751472276059 0.0357148092032
+RESULT bonus att_share_test_fold_plain_mean -0.0751472276059 0.0357148092032
+RESULT bonus att_share_training_folds -0.0751457776279 0.0357146347388
+RESULT bonus att_share_training_folds_plain_mean -0.0751457776279 0.0357146347388
+RESULT sim plr_dml2_hc0 0.990121832027 0.0592069739605
+RESULT sim plr_dml2_n_over_n_minus_1 0.990121832027 0.0592217812569
+RESULT sim plr_intercept_hc1 0.990119193814 0.0592431797959
+RESULT sim plr_dml1 0.989358711408
+RESULT sim ate_divide_by_n 0.973857583655 0.0709105769798
+RESULT sim ate_divide_by_n_minus_1 0.973857583655 0.0709283112747
+RESULT sim propensity_min_max 0.0328504992218 0.968264042014
+RESULT sim propensity_clipped_rows 0
+RESULT sim att_share_full_sample 0.947901499079 0.088243124762
+RESULT sim att_share_full_sample_plain_mean 0.947901499079 0.088243124762
+RESULT sim att_share_test_fold 0.948786873706 0.0889836551808
+RESULT sim att_share_test_fold_plain_mean 0.948786873706 0.0889836551808
+RESULT sim att_share_training_folds 0.947665303124 0.0880655128233
+RESULT sim att_share_training_folds_plain_mean 0.948033576865 0.088099154341

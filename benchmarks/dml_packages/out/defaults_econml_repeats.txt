@@ -1,0 +1,6 @@
+SEED pension EconML_LinearDML_cv5_mc_iters5 0 8372.6829 1473.0862
+SEED pension EconML_LinearDML_cv5_mc_iters5 1 9108.0838 1439.7767
+SEED pension EconML_LinearDML_cv5_mc_iters5 2 8193.2628 1369.032
+SEED pension EconML_LinearDML_cv5_mc_iters5 3 8561.2514 1429.4585
+SEED pension EconML_LinearDML_cv5_mc_iters5 4 6692.1645 1530.2301
+SUMMARY pension EconML_LinearDML_cv5_mc_iters5 n=5 mean=8185.49 min=6692.16 max=9108.08 mean_se=1448.32 range_over_se=1.668

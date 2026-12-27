@@ -1,0 +1,34 @@
+OK   doubleml | two instruments, PLIV | [1.00018598]
+OK   doubleml | two-way clusters, PLR | [0.07113492]
+OK   doubleml | three-arm treatment, APOS | [-0.01178095 0.04947282]
+OK   doubleml | external predictions, PLR | [2.08039665]
+OK   doubleml | joint confidence bands, two treatments | (2, 2)
+OK   doubleml | quantile effects, QTE | [0.9927834]
+OK   doubleml | GATE from IRM | [0.9343511034554166, 0.9942972619658281]
+OK   doubleml | stacked learners through scikit-learn | [1.00859099]
+OK   doubleml | sensitivity benchmark | {'cf_y': {'d': 0.6487}, 'cf_d': {'d': 0.1289}, 'rho': {'d': 1.0}, 'delta_theta': {'d': 0.7277}}
+NO   doubleml | sensitivity analysis, IIVM | NotImplementedError Sensitivity analysis is not implemented for this model.
+OK   econml | two instruments, OrthoIV with projection | 0.9967427426163553
+OK   econml | three-arm treatment, LinearDRLearner | [np.float64(-0.009081716797423759), np.float64(0.07242947427076872)]
+NO   econml | clustered covariance option | ValueError Unsupported cov_type; must be one of 'nonrobust', 'HC0', 'HC1'
+OK   econml | repeated cross-fitting, mc_iters | 0.9865077327804713
+OK   econml | sample weights | 0.9636083321313131
+OK   econml | effect varies with X | [-0.05465091]
+OK   causalis | one-way clusters, IRM | cluster
+NO   causalis | repeated cross-fitting, n_rep=5 | NotImplementedError IRM currently supports n_rep=1 only.
+OK   causalis | sensitivity analysis | ================== Bias-aware Interval ================== ------------------ Scenario ------------------ Significance Level: alpha=0.05 Null Hypothesi
+NO   causalml | user-supplied folds | ValueError The number of folds must be of Integral type. [(array([ 1, 2, 3, ..., 1997, 1998, 1999], shape=(1600,)), array([ 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135,
+NO   causalml | continuous treatment | AssertionError Control group level 0 not found in treatment vector.
+OK   causalml | three-arm treatment | [-0.02496007 0.07208914]
+NO   statspai | two instruments, PLIV | MethodIncompatibility dml.pliv: model='pliv' accepts a single scalar instrument; got 2: ['z1', 'z2']. For multiple excluded instruments, use sp.scalar_iv_projection(data, treat=..., instruments=['z1', 'z2'], covariates=...) to build a scalar first-stag
+OK   statspai | fold_indices, IRM | 0.9738575836551018
+OK   statspai | two-way clusters, PLR | 0.07164833236126719
+NO   statspai | three-arm treatment in sp.dml | MethodIncompatibility model='irm' requires binary treatment (0/1). -> recovery: Use model='plr' for continuous treatment, or sp.multi_treatment for multi-valued treatments.
+OK   statspai | three-arm treatment, sp.multi_treatment | -0.016779761643193725
+OK   statspai | survey weights, PLR | 0.9633554573037674
+OK   statspai | IV-type score, PLR | 0.989347450600774
+OK   statspai | stacked learners, PLR | dict_keys(['rule', 'ml_g', 'ml_m'])
+NO   statspai | stacked learners, IRM | MethodIncompatibility dml.irm: ml_g asks for short stacking, which is implemented for the ml_g and ml_m nuisances of model='plr' only. -> recovery: Pass one learner for ml_g.
+OK   statspai | out-of-fold predictions kept | ['rep', 'row_id', 'input_position', 'fold_id', 'y', 'd', 'l_hat', 'm_hat', 'y_resid', 'd_resid', 'psi']
+OK   statspai | sensitivity benchmark | variable k_y k_d ... bias_bound adjusted_low adjusted_high 0 x1 1.0 1.0 ... 0.82101 0.168338 1.810357 [1 rows x 10 columns]
+OK   statspai | panel PLR with fixed effects, sp.dml_panel | Long-panel Double/Debiased ML ==============================

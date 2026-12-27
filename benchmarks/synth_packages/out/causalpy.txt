@@ -1,0 +1,38 @@
+package CausalPy 0.9.0 python 3.12.11
+JSON {"package": "CausalPy", "version": "0.9.0", "call": "WeightedProportion (least squares)", "spec": "smoking_out", "att": -19.51362853713856, "w": {"Colorado": 0.014820467765840381, "Connecticut": 0.10910339335967714, "Montana": 0.23184354529970497, "Nevada": 0.2049367557264222, "New Hampshire": 0.045413518316647035, "Utah": 0.39388231953117886}, "minutes_or_seconds": "seconds", "warnings": ["UserWarning: Control units ['Alabama' (r=-0.148), 'Arkansas' (r=-0.363), 'Georgia' (r=-0.240), 'Tennessee' (r=-0.460)] have pre-treatment correlation below 0.0 or undefined with treated unit 'California'. Consider excluding them from the donor pool. Use"]}
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (2 chains in 1 job)
+NUTS: [beta, y_hat_sigma]
+Sampling 2 chains for 1_000 tune and 1_000 draw iterations (2_000 + 2_000 draws total).
+We recommend running at least 4 chains for robust computation of convergence diagnostics
+Sampling: [beta, y_hat, y_hat_sigma]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+JSON {"package": "CausalPy", "version": "0.9.0", "call": "WeightedSumFitter (posterior mean)", "spec": "smoking_out", "att": -26.255015791127736, "w": {"Alabama": 0.010896867977459892, "Arkansas": 0.009096058823159161, "Colorado": 0.036668869127656094, "Connecticut": 0.024284732479440164, "Delaware": 0.015697459943321418, "Georgia": 0.010474996483923056, "Idaho": 0.05165105627056351, "Illinois": 0.019549031755147613, "Indiana": 0.013715290356945808, "Iowa": 0.01958992967733061, "Kansas": 0.015300147417145433, "Kentucky": 0.00610723023252566, "Louisiana": 0.012720604779837157, "Maine": 0.015390979239231932, "Minnesota": 0.018240346088164404, "Mississippi": 0.012427987207055718, "Missouri": 0.011771898814784208, "Montana": 0.04374593764917313, "Nebraska": 0.0239926222587439, "Nevada": 0.07535480909113663, "New Hampshire": 0.026258179988987697, "New Mexico": 0.052830640568595474, "North Carolina": 0.023722523483748044, "North Dakota": 0.017770257183085964, "Ohio": 0.012741180775748836, "Oklahoma": 0.011679564111203777, "Pennsylvania": 0.014064514868706348, "Rhode Island": 0.010758927551258271, "South Carolina": 0.010307588094221283, "South Dakota": 0.018633994765174442, "Tennessee": 0.00872624904509975, "Texas": 0.014893514774215131, "Utah": 0.2549707188377969, "Vermont": 0.009256530373004074, "Virginia": 0.011354648921804995, "West Virginia": 0.02053666406373145, "Wisconsin": 0.020257644260462598, "Wyoming": 0.014559802660409144}, "att_sd": 1.770430818195255, "att_95": [-29.96321860185491, -23.122306413021366], "max_rhat": 1.004181965939057, "divergences": 0.0, "minutes_or_seconds": "seconds", "warnings": ["UserWarning: Control units ['Alabama' (r=-0.148), 'Arkansas' (r=-0.363), 'Georgia' (r=-0.240), 'Tennessee' (r=-0.460)] have pre-treatment correlation below 0.0 or undefined with treated unit 'California'. Consider excluding them from the donor pool. Use"]}
+JSON {"package": "CausalPy", "version": "0.9.0", "call": "WeightedProportion (least squares)", "spec": "basque_out", "att": -0.894483947574244, "w": {"Baleares (Islas)": 0.31101231745928243, "Madrid (Comunidad De)": 0.4831638584991948, "Rioja (La)": 0.20582382404152272}, "minutes_or_seconds": "seconds", "warnings": []}
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (2 chains in 1 job)
+NUTS: [beta, y_hat_sigma]
+Sampling 2 chains for 1_000 tune and 1_000 draw iterations (2_000 + 2_000 draws total).
+There were 2 divergences after tuning. Increase `target_accept` or reparameterize.
+We recommend running at least 4 chains for robust computation of convergence diagnostics
+Sampling: [beta, y_hat, y_hat_sigma]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+JSON {"package": "CausalPy", "version": "0.9.0", "call": "WeightedSumFitter (posterior mean)", "spec": "basque_out", "att": -0.6287391078754425, "w": {"Andalucia": 0.010174462276865167, "Aragon": 0.017228405015089262, "Baleares (Islas)": 0.23838419426228072, "Canarias": 0.012746707012930132, "Cantabria": 0.018309409952916102, "Castilla Y Leon": 0.011810374944881238, "Castilla-La Mancha": 0.009653718336228252, "Cataluna": 0.0650444862381455, "Comunidad Valenciana": 0.016703315798738797, "Extremadura": 0.008043282631760521, "Galicia": 0.010408411354926787, "Madrid (Comunidad De)": 0.5110349426995277, "Murcia (Region de)": 0.012671361950374396, "Navarra (Comunidad Foral De)": 0.02115776341089697, "Principado De Asturias": 0.01761910071567785, "Rioja (La)": 0.01901006339876018}, "att_sd": 0.1490802506427188, "att_95": [-0.8690064597928592, -0.26689637036856906], "max_rhat": 1.0035901874130153, "divergences": 2.0, "minutes_or_seconds": "seconds", "warnings": []}
+JSON {"package": "CausalPy", "version": "0.9.0", "call": "WeightedProportion (least squares)", "spec": "germany_out", "att": -1.6644896787278134, "w": {"Austria": 0.2892834546203789, "France": 0.03163313895808108, "Italy": 0.19273323155003846, "Netherlands": 0.1318784181131628, "Switzerland": 0.08181805358034716, "USA": 0.27265370317799154}, "minutes_or_seconds": "seconds", "warnings": []}
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (2 chains in 1 job)
+NUTS: [beta, y_hat_sigma]
+Sampling 2 chains for 1_000 tune and 1_000 draw iterations (2_000 + 2_000 draws total).
+We recommend running at least 4 chains for robust computation of convergence diagnostics
+Sampling: [beta, y_hat, y_hat_sigma]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+Sampling: [y_hat]
+JSON {"package": "CausalPy", "version": "0.9.0", "call": "WeightedSumFitter (posterior mean)", "spec": "germany_out", "att": -1.6600739195074001, "w": {"Australia": 0.014196469419975561, "Austria": 0.24633768706545786, "Belgium": 0.06317628045292605, "Denmark": 0.017713680691560506, "France": 0.04743941373607399, "Greece": 0.01354760955806509, "Italy": 0.05041332261669932, "Japan": 0.03147546439871335, "Netherlands": 0.042419713831114404, "New Zealand": 0.008436576083890682, "Norway": 0.03619567224667854, "Portugal": 0.009680469402397746, "Spain": 0.010751292591378952, "Switzerland": 0.10902937686427931, "UK": 0.013970848229485473, "USA": 0.28521612281130254}, "att_sd": 0.16161541188785505, "att_95": [-1.9790554113941294, -1.3474762387464922], "max_rhat": 1.0023012129653586, "divergences": 0.0, "minutes_or_seconds": "seconds", "warnings": []}

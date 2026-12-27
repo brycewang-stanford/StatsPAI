@@ -1,0 +1,44 @@
+SEED pension EconML_LinearDML_default 0 8215.2853 1389.257
+SEED pension EconML_LinearDML_default 1 5370.6067 1483.7055
+SEED pension EconML_LinearDML_default 2 7917.0871 1445.965
+SEED pension EconML_LinearDML_default 3 6688.512 1519.5646
+SEED pension EconML_LinearDML_default 4 6167.0943 1526.055
+SEED pension EconML_LinearDML_default 5 7721.4218 1460.4931
+SEED pension EconML_LinearDML_default 6 7019.7843 1534.9176
+SEED pension EconML_LinearDML_default 7 8386.8189 1420.8426
+SEED pension EconML_LinearDML_default 8 7316.0571 1436.0475
+SEED pension EconML_LinearDML_default 9 8599.7804 1435.1141
+SUMMARY pension EconML_LinearDML_default n=10 mean=7340.24 min=5370.61 max=8599.78 mean_se=1465.2 range_over_se=2.204
+SEED pension EconML_LinearDRLearner_default 0 -180.19037 5479.8226
+SEED pension EconML_LinearDRLearner_default 1 2459.1612 3481.7188
+SEED pension EconML_LinearDRLearner_default 2 4907.0341 4081.9957
+SEED pension EconML_LinearDRLearner_default 3 1784.7069 5175.8674
+SEED pension EconML_LinearDRLearner_default 4 -7725.0785 12552.681
+SEED pension EconML_LinearDRLearner_default 5 8143.8639 1948.909
+SEED pension EconML_LinearDRLearner_default 6 3594.4054 3855.8378
+SEED pension EconML_LinearDRLearner_default 7 6104.4277 3078.1736
+SEED pension EconML_LinearDRLearner_default 8 -5557.8412 15588.655
+SEED pension EconML_LinearDRLearner_default 9 8160.9372 3878.2332
+SUMMARY pension EconML_LinearDRLearner_default n=10 mean=2169.14 min=-7725.08 max=8160.94 mean_se=5912.19 range_over_se=2.687
+SEED sim EconML_LinearDML_default 0 1.0402478 0.052704382
+SEED sim EconML_LinearDML_default 1 0.98396864 0.051402702
+SEED sim EconML_LinearDML_default 2 0.98448782 0.051416378
+SEED sim EconML_LinearDML_default 3 1.0248683 0.052870834
+SEED sim EconML_LinearDML_default 4 0.97594359 0.051959088
+SEED sim EconML_LinearDML_default 5 0.98477489 0.052048713
+SEED sim EconML_LinearDML_default 6 1.0039755 0.053206885
+SEED sim EconML_LinearDML_default 7 1.0277741 0.053385841
+SEED sim EconML_LinearDML_default 8 1.0133695 0.054043062
+SEED sim EconML_LinearDML_default 9 1.0236392 0.052724256
+SUMMARY sim EconML_LinearDML_default n=10 mean=1.0063 min=0.975944 max=1.04025 mean_se=0.0525762 range_over_se=1.223
+SEED sim EconML_LinearDRLearner_default 0 1.0278015 0.054025168
+SEED sim EconML_LinearDRLearner_default 1 1.0030594 0.046311092
+SEED sim EconML_LinearDRLearner_default 2 0.99041195 0.046130989
+SEED sim EconML_LinearDRLearner_default 3 1.0350239 0.055761119
+SEED sim EconML_LinearDRLearner_default 4 1.0018211 0.04693323
+SEED sim EconML_LinearDRLearner_default 5 0.99608527 0.046694244
+SEED sim EconML_LinearDRLearner_default 6 1.0228945 0.057704751
+SEED sim EconML_LinearDRLearner_default 7 1.0567618 0.059441199
+SEED sim EconML_LinearDRLearner_default 8 1.0363643 0.058924248
+SEED sim EconML_LinearDRLearner_default 9 1.040514 0.057622288
+SUMMARY sim EconML_LinearDRLearner_default n=10 mean=1.02107 min=0.990412 max=1.05676 mean_se=0.0529548 range_over_se=1.253

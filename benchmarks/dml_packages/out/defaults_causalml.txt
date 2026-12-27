@@ -1,0 +1,22 @@
+SEED pension CausalML_XGBRRegressor_default 0 6452.2386 14.502079
+SEED pension CausalML_XGBRRegressor_default 1 7246.2163 14.236225
+SEED pension CausalML_XGBRRegressor_default 2 5890.3097 14.440933
+SEED pension CausalML_XGBRRegressor_default 3 7977.502 13.734678
+SEED pension CausalML_XGBRRegressor_default 4 8210.3992 14.498425
+SEED pension CausalML_XGBRRegressor_default 5 6054.9402 14.67319
+SEED pension CausalML_XGBRRegressor_default 6 5536.5943 14.215412
+SEED pension CausalML_XGBRRegressor_default 7 6321.2742 14.526105
+SEED pension CausalML_XGBRRegressor_default 8 7615.5835 14.408601
+SEED pension CausalML_XGBRRegressor_default 9 8840.5299 13.961035
+SUMMARY pension CausalML_XGBRRegressor_default n=10 mean=7014.56 min=5536.59 max=8840.53 mean_se=14.3197 range_over_se=230.727
+SEED sim CausalML_XGBRRegressor_default 0 1.0197232 0.0011761157
+SEED sim CausalML_XGBRRegressor_default 1 1.0098658 0.001200027
+SEED sim CausalML_XGBRRegressor_default 2 0.98878405 0.0011796617
+SEED sim CausalML_XGBRRegressor_default 3 1.0241066 0.0011735055
+SEED sim CausalML_XGBRRegressor_default 4 1.0229873 0.0011715206
+SEED sim CausalML_XGBRRegressor_default 5 1.0076181 0.0011824038
+SEED sim CausalML_XGBRRegressor_default 6 0.96432979 0.001202014
+SEED sim CausalML_XGBRRegressor_default 7 0.97718535 0.0011701435
+SEED sim CausalML_XGBRRegressor_default 8 1.0564342 0.0011664237
+SEED sim CausalML_XGBRRegressor_default 9 1.0197774 0.0012078863
+SUMMARY sim CausalML_XGBRRegressor_default n=10 mean=1.00908 min=0.96433 max=1.05643 mean_se=0.00118297 range_over_se=77.859

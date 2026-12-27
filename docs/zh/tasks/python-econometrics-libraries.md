@@ -29,7 +29,7 @@ description: 公平对比 Python 计量经济学与因果推断库，包括 stat
 
 核对的版本为 diff-diff 4.1.0（2026-12-18 补入，见[交错 DID 各包对比](staggered-did-python-packages.md)）、statsmodels 0.15.0、linearmodels 7.1、pyfixest 0.70.0、doubleml 0.11.4、econml 0.17.0、dowhy 0.14、causalml 0.18.0、rdrobust 2.1.1、csdid 0.4.5、differences 0.3.0、pysyncon 1.7.0、StatsPAI 1.43.1。许可证方面，rdrobust、differences 和 Python 版 `marginaleffects` 是 GPL-3.0，表中其他库是 MIT、BSD、Apache-2.0 或 NCSA。
 
-2026-12-27 又用更新的版本在同一份数据上实跑了三个主题，见[固定效应](fixed-effects-python-packages.md)、[工具变量](iv-python-packages.md)和[断点回归](rd-python-packages.md)。
+2026-12-27 又用更新的版本在同一份数据上实跑了五个主题，见[固定效应](fixed-effects-python-packages.md)、[工具变量](iv-python-packages.md)、[断点回归](rd-python-packages.md)、[合成控制](synthetic-control-python-packages.md)和[双重机器学习](dml-python-packages.md)。
 
 ## StatsPAI 一栏的依据
 

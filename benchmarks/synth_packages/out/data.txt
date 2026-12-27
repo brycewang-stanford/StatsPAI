@@ -1,0 +1,6 @@
+smoking.csv rows 1209 units 39 years 1970 2000 treated from 1989 sha256 68863d270abd5bd04feef30fd613c5195946197766111ca461034e5d1483ba53
+  columns ['state', 'year', 'cigsale', 'lnincome', 'beer', 'age15to24', 'retprice', 'treated']
+basque.csv rows 731 units 17 years 1955 1997 treated from 1970 sha256 17d7a07e1c0434acf0aa6ef2f7318537e4bae894480152dcc2ce13e1982885a0
+  columns ['region', 'year', 'gdpcap', 'sec.agriculture', 'sec.energy', 'sec.industry', 'sec.construction', 'sec.services.venta', 'sec.services.nonventa', 'school.illit', 'school.prim', 'school.med', 'school.high', 'school.post.high', 'popdens', 'invest', 'treated']
+germany.csv rows 748 units 17 years 1960 2003 treated from 1991 sha256 775ea2c17b2eed307d165fc14e3bbadcbc89c1d90139fe84e18057435ab9ee1e
+  columns ['country', 'year', 'gdp', 'infrate', 'trade', 'schooling', 'industry', 'treated']

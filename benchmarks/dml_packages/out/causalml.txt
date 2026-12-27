@@ -1,0 +1,21 @@
+VERSION causalml 0.18.0
+VERSION numpy 2.5.5
+VERSION scikit-learn 1.9.1
+ERROR pension plr_linear AssertionError: 'The values of p should lie within the (0, 1) interval.'
+RESULT pension plr_logit 6103.3636123 12.4960729827
+RESULT pension plr_rf 8889.73311881 12.3141118268
+RESULT bonus plr_linear -0.0723101998492 0.000496029826649
+RESULT bonus plr_logit -0.0722660706667 0.000496029826649
+RESULT bonus plr_rf -0.0782483575292 0.000495819225552
+RESULT mc r_learner_coverage_of_95pct_interval 0.055
+RESULT mc sd_of_estimates_vs_mean_reported_se 0.0656467213259 0.00201852392587
+DR three arms, seed 0: default propensities -0.025 0.072; p given -0.030 0.062
+DR three arms, seed 1: default propensities 1.996 0.029; p given -0.009 0.035
+DR three arms, seed 2: default propensities 0.648 0.354; p given -0.009 0.051
+DR three arms, seed 3: default propensities -1.658 -0.937; p given -0.007 0.044
+DR three arms, seed 4: default propensities -2.033 -1.221; p given -0.020 0.063
+DR three arms, seed 5: default propensities 0.000 -1.731; p given -0.007 0.037
+DR three arms, seed 6: default propensities 0.022 0.335; p given -0.008 0.058
+DR three arms, seed 7: default propensities 0.609 0.368; p given -0.027 0.061
+DR three arms, seed 8: default propensities -0.011 4.818; p given -0.010 0.056
+DR three arms, seed 9: default propensities -0.008 -0.650; p given -0.011 0.040

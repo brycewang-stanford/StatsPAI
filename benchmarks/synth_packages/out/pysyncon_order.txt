@@ -1,0 +1,8 @@
+pysyncon 1.7.1 numpy 1.26.4 scipy 1.17.1
+notebook donor list              RMSPE 1960-1969 0.0942  ATT 1970-1997 -0.5799  Cataluna 0.851, Madrid (Comunidad De) 0.149
+same donors, alphabetical        RMSPE 1960-1969 0.0942  ATT 1970-1997 -0.5799  Cataluna 0.851, Madrid (Comunidad De) 0.149
+Spain dropped, notebook order    RMSPE 1960-1969 0.1990  ATT 1970-1997 -0.4580  Cataluna 0.917, Cantabria 0.053, Madrid (Comunidad De) 0.029
+Spain dropped, alphabetical      RMSPE 1960-1969 0.1990  ATT 1970-1997 -0.4580  Cataluna 0.917, Cantabria 0.053, Madrid (Comunidad De) 0.029
+same donors, shuffled 1          RMSPE 1960-1969 0.0942  ATT 1970-1997 -0.5799  Cataluna 0.851, Madrid (Comunidad De) 0.149
+same donors, shuffled 2          RMSPE 1960-1969 0.0942  ATT 1970-1997 -0.5799  Cataluna 0.851, Madrid (Comunidad De) 0.149
+same donors, shuffled 3          RMSPE 1960-1969 0.0942  ATT 1970-1997 -0.5799  Cataluna 0.851, Madrid (Comunidad De) 0.149

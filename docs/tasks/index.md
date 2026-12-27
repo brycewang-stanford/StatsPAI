@@ -20,7 +20,9 @@ the test suite, so the numbers shown are the numbers you will get.
 | estimate a regression discontinuity with robust bias-corrected inference | [Regression discontinuity](regression-discontinuity.md) |
 | compare Python packages for regression discontinuity (rdrobust, diff-diff, DoubleML, ...) | [Regression discontinuity in Python: which package?](rd-python-packages.md) |
 | estimate the effect on one treated unit with synthetic control or synthetic DiD | [Synthetic control in Python](synthetic-control.md) |
+| compare Python packages for synthetic control (pysyncon, scpi_pkg, mlsynth, ...) | [Synthetic control in Python: which package?](synthetic-control-python-packages.md) |
 | estimate a treatment effect with machine-learning controls (DML) | [Double machine learning in Python](double-machine-learning.md) |
+| compare Python packages for double machine learning (DoubleML, EconML, ...) | [Double machine learning in Python: which package?](dml-python-packages.md) |
 | export regression tables to Word, Excel or LaTeX (`esttab`, `outreg2`) | [Regression tables](regression-tables.md) |
 | move a Stata do-file workflow to Python | [From Stata to Python](stata-to-python.md) |
 | pick the right Python library for my analysis | [Choosing a Python library](python-econometrics-libraries.md) |

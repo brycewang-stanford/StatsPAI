@@ -1,0 +1,66 @@
+SEED pension StatsPAI_plr_default 0 8635.5469 1378.3264
+SEED pension StatsPAI_plr_default 1 8470.8817 1478.9104
+SEED pension StatsPAI_plr_default 2 8952.1398 1369.5771
+SEED pension StatsPAI_plr_default 3 8618.8778 1427.2983
+SEED pension StatsPAI_plr_default 4 8404.1158 1447.352
+SEED pension StatsPAI_plr_default 5 8362.2105 1458.6454
+SEED pension StatsPAI_plr_default 6 8374.541 1483.4125
+SEED pension StatsPAI_plr_default 7 8576.7682 1393.073
+SEED pension StatsPAI_plr_default 8 8694.2406 1402.0554
+SEED pension StatsPAI_plr_default 9 8699.1087 1344.93
+SUMMARY pension StatsPAI_plr_default n=10 mean=8578.84 min=8362.21 max=8952.14 mean_se=1418.36 range_over_se=0.416
+SEED pension StatsPAI_irm_default 0 7455.6909 1345.816
+SEED pension StatsPAI_irm_default 1 7816.6115 1513.489
+SEED pension StatsPAI_irm_default 2 7729.472 1255.3551
+SEED pension StatsPAI_irm_default 3 8193.5764 1216.1423
+SEED pension StatsPAI_irm_default 4 9656.4818 1511.6963
+SEED pension StatsPAI_irm_default 5 8275.4314 1262.0539
+SEED pension StatsPAI_irm_default 6 9371.8848 1462.6095
+SEED pension StatsPAI_irm_default 7 8801.7268 1600.5414
+SEED pension StatsPAI_irm_default 8 8804.6097 1420.8886
+SEED pension StatsPAI_irm_default 9 8045.4561 1303.0694
+SUMMARY pension StatsPAI_irm_default n=10 mean=8415.09 min=7455.69 max=9656.48 mean_se=1389.17 range_over_se=1.584
+SEED pension StatsPAI_plr_rf 0 8812.9923 1325.1733
+SEED pension StatsPAI_plr_rf 1 8566.5208 1354.557
+SEED pension StatsPAI_plr_rf 2 8880.945 1346.1633
+SEED pension StatsPAI_plr_rf 3 8610.9005 1358.4482
+SEED pension StatsPAI_plr_rf 4 8872.2218 1355.0188
+SEED pension StatsPAI_plr_rf 5 8665.6283 1340.2632
+SEED pension StatsPAI_plr_rf 6 8999.1792 1339.9362
+SEED pension StatsPAI_plr_rf 7 8957.8716 1336.7109
+SEED pension StatsPAI_plr_rf 8 8723.7814 1363.1911
+SEED pension StatsPAI_plr_rf 9 8709.4415 1343.4353
+SUMMARY pension StatsPAI_plr_rf n=10 mean=8779.95 min=8566.52 max=8999.18 mean_se=1346.29 range_over_se=0.321
+SEED sim StatsPAI_plr_default 0 1.0207637 0.051085025
+SEED sim StatsPAI_plr_default 1 1.0215209 0.05135569
+SEED sim StatsPAI_plr_default 2 1.0178959 0.050840286
+SEED sim StatsPAI_plr_default 3 1.0301682 0.051427563
+SEED sim StatsPAI_plr_default 4 1.0256363 0.050901709
+SEED sim StatsPAI_plr_default 5 1.0131144 0.050843572
+SEED sim StatsPAI_plr_default 6 1.0238389 0.050970329
+SEED sim StatsPAI_plr_default 7 1.011119 0.050536186
+SEED sim StatsPAI_plr_default 8 1.0085682 0.051323976
+SEED sim StatsPAI_plr_default 9 1.0186378 0.051464391
+SUMMARY sim StatsPAI_plr_default n=10 mean=1.01913 min=1.00857 max=1.03017 mean_se=0.0510749 range_over_se=0.423
+SEED sim StatsPAI_irm_default 0 1.0349789 0.063956987
+SEED sim StatsPAI_irm_default 1 1.005677 0.06212245
+SEED sim StatsPAI_irm_default 2 0.96395837 0.06680492
+SEED sim StatsPAI_irm_default 3 1.0220163 0.060224103
+SEED sim StatsPAI_irm_default 4 0.99495648 0.061728354
+SEED sim StatsPAI_irm_default 5 1.0298502 0.064402307
+SEED sim StatsPAI_irm_default 6 0.96784783 0.063115791
+SEED sim StatsPAI_irm_default 7 1.0121975 0.063797164
+SEED sim StatsPAI_irm_default 8 1.0525621 0.06173656
+SEED sim StatsPAI_irm_default 9 0.96774763 0.063547427
+SUMMARY sim StatsPAI_irm_default n=10 mean=1.00518 min=0.963958 max=1.05256 mean_se=0.0631436 range_over_se=1.403
+SEED sim StatsPAI_plr_rf 0 1.0238928 0.051392289
+SEED sim StatsPAI_plr_rf 1 1.0145984 0.050666807
+SEED sim StatsPAI_plr_rf 2 1.0254585 0.051154342
+SEED sim StatsPAI_plr_rf 3 1.0173309 0.051016858
+SEED sim StatsPAI_plr_rf 4 1.0336367 0.051129666
+SEED sim StatsPAI_plr_rf 5 1.0069627 0.050907385
+SEED sim StatsPAI_plr_rf 6 1.0229124 0.051311138
+SEED sim StatsPAI_plr_rf 7 1.0150086 0.05100565
+SEED sim StatsPAI_plr_rf 8 1.0187578 0.051519843
+SEED sim StatsPAI_plr_rf 9 1.0202878 0.051058024
+SUMMARY sim StatsPAI_plr_rf n=10 mean=1.01988 min=1.00696 max=1.03364 mean_se=0.0511162 range_over_se=0.522

@@ -1,0 +1,40 @@
+One outcome and one treatment time found. Running single_augsynth.
+ASCM augsynth 0.2.0 | lambda by CV | lambda 429.837583 | ATT -15.952577 | sum of |negative weights| 0.2809
+One outcome and one treatment time found. Running single_augsynth.
+ASCM augsynth 0.2.0 | lambda = 100 | lambda 100.000000 | ATT -14.343350 | sum of |negative weights| 0.4874
+One outcome and one treatment time found. Running single_augsynth.
+ASCM augsynth 0.2.0 | lambda = 1000 | lambda 1000.000000 | ATT -16.755845 | sum of |negative weights| 0.1913
+One outcome and one treatment time found. Running single_augsynth.
+ASCM augsynth 0.2.0 | lambda = 1000, unit intercept | lambda 1000.000000 | ATT -10.892602 | sum of |negative weights| 0.1097
+One outcome and one treatment time found. Running single_augsynth.
+ASCM augsynth 0.2.0 | lambda = 1000, four covariates | lambda 1000.000000 | ATT -12.442847 | sum of |negative weights| 0.4978
+
+PI scpi 4.0.1 | seed 1 | effect 1991 [-0.7191, 1.3240] | effect 2003 [-5.3372, -1.1530] | mean width 3.3484 | rho 0.077380, donors with weight above 1e-6 7, Norway 2.0e-06 | out-of-sample variance 1991 0.029158, 1995 0.059037, 2001 0.056296, 2003 0.00059322
+
+PI scpi 4.0.1 | seed 2 | effect 1991 [-0.7136, 1.3434] | effect 2003 [-5.3538, -1.1010] | mean width 3.3710 | rho 0.077380, donors with weight above 1e-6 7, Norway 2.0e-06 | out-of-sample variance 1991 0.029158, 1995 0.059037, 2001 0.056296, 2003 0.00059322
+
+PI scpi 4.0.1 | seed 3 | effect 1991 [-0.6921, 1.3000] | effect 2003 [-5.3179, -1.1369] | mean width 3.3173 | rho 0.077380, donors with weight above 1e-6 7, Norway 2.0e-06 | out-of-sample variance 1991 0.029158, 1995 0.059037, 2001 0.056296, 2003 0.00059322
+FACTOR gsynth 1.4.0 (fect 2.4.1) | r = 1, two-way | ATT -13.891223
+FACTOR gsynth 1.4.0 (fect 2.4.1) | r = 2, two-way | ATT -0.404207
+FACTOR gsynth 1.4.0 (fect 2.4.1) | r = 3, two-way | ATT -1.872775
+Cross-validating ...
+
+Criterion: Mean Squared Prediction Error
+
+Interactive fixed effects model...
+
+Cross-validating ...
+r = 0; sigma2 = 141.44440; IC = 5.36011; PC = 133.27952; MSPE = 337.15379
+r = 1; sigma2 = 39.35816; IC = 4.47711; PC = 54.87172; MSPE = 100.09119
+*
+r = 2; sigma2 = 28.86966; IC = 4.55139; PC = 53.34392; MSPE = 309.18145
+r = 3; sigma2 = 18.61568; IC = 4.48479; PC = 42.87256; MSPE = 269.97507
+r = 4; sigma2 = 11.78780; IC = 4.38804; PC = 32.53451; MSPE = 81.10409
+*
+r = 5; sigma2 = 9.07504; IC = 4.47467; PC = 29.20980; MSPE = 201.35229
+  [cv.rule = 1se] r.cv adjusted from 4 to 1 (1-SE band)
+
+ r* = 1
+
+
+FACTOR gsynth 1.4.0 | r by cross-validation = 1, two-way | ATT -13.891223

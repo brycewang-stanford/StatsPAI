@@ -73,10 +73,19 @@ All notable changes to StatsPAI will be documented in this file.
   output a test checks, and link notebooks that run in Colab.
 - The Chinese tutorial notebooks 01 to 13 have an "Open in Colab" button and
   install StatsPAI in the first code cell when it is missing.
-- Three new comparison pages, in English and Chinese: which Python package for
-  fixed effects, for instrumental variables, and for regression discontinuity.
+- Five new comparison pages, in English and Chinese: which Python package for
+  fixed effects, for instrumental variables, for regression discontinuity, for
+  synthetic control, and for double machine learning.
   Every package was run on the same data next to R; scripts and logs are in
   `benchmarks/`.
+
+- The guide on `sp.dml` and DoubleML said that the interactive models of the two
+  packages differ by a tenth of a standard error because the scores are built
+  differently. They differ because the folds do. With the same folds the
+  estimates and standard errors agree to 1e-16. The list of limitations is updated.
+- The 401(k) case study used total wealth and other financial assets as
+  controls, which contain part of the outcome. They are gone, and the numbers
+  were run again: 5,887 (standard error 1,528), not 8,228 (566).
 
 ## [1.65.1] — 2026-12-27
 

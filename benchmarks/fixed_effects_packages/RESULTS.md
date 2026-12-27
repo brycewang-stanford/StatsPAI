@@ -183,7 +183,8 @@ A first run beside other jobs gave times up to twice as long, so repeat it on an
 | Seconds | castle, 550 rows, 2 effects | jobs, 7,184 rows, 3 effects | big, 1M rows, 2 effects | big, Poisson | akm, 1M rows, 3 effects | akmhard, 1M rows, 3 effects |
 |---|---|---|---|---|---|---|
 | R fixest | 0.0050 | 0.0080 | 0.15 | 0.53 | 2.21 | 23 |
-| StatsPAI (own engine) | 0.0034 | 0.0061 | 0.11 | 0.37 | 2.74 | 22 |
+| StatsPAI 1.65.0 (own engine) | 0.0034 | 0.0061 | 0.11 | 0.37 | 2.74 | 22 |
+| StatsPAI, commit 494613179, unreleased | 0.0034 | 0.0059 | 0.10 | 0.37 | 0.44 | 1.19 |
 | StatsPAI, `backend="pyfixest"` | 0.0094 | 0.0153 | 0.17 | 1.58 | 0.69 | 0.79 |
 | pyfixest | 0.0060 | 0.0101 | 0.11 | 0.90 | 0.65 | 0.76 |
 | pyfixest, `MapDemeaner` | 0.0059 | 0.0100 | 0.12 | 0.54 | 19 | no convergence |
@@ -200,9 +201,13 @@ hdfe-stream 0.95, pyfixest 1.10.
 
 - fereg was the fastest in every column.
 - On the balanced panel StatsPAI, pyfixest and fixest are close.
-- On worker-firm data pyfixest is several times faster than StatsPAI's own engine, and about 30 times
+- On worker-firm data pyfixest is several times faster than the engine of StatsPAI 1.65, and about 30 times
   on the chain. StatsPAI runs alternating projections first and falls back to a sparse direct solve
   when they do not converge. `sp.feols(..., backend="pyfixest")` gives pyfixest's speed.
+- Commit 494613179 (after 1.65.1) solves the normal equations of the fixed effects on such data by
+  conjugate gradients, or by factorising them on the chain. `out/timing_494613179.txt` has that build with
+  R fixest and pyfixest rerun beside it: pyfixest 0.71 and 0.80, fixest 2.28 and 26. The slope and the
+  standard error are those of 1.65.0 to all printed digits.
 - On the chain, fixest at default tolerance stops at a slope of 0.500689; the converged packages give 0.500687.
 - fasthdfe and pyfixest's `MapDemeaner` also use alternating projections. On the chain both
   stopped with a message that demeaning did not converge.

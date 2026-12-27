@@ -41,7 +41,7 @@ sp.parity_status("ivreg")                 # matches R AER::ivreg within 1e-6
 | I want to… | Start here |
 | --- | --- |
 | run a staggered difference-in-differences and event study | [Difference-in-differences](tasks/difference-in-differences.md) |
-| compare Python packages on the same data | [Staggered DiD](tasks/staggered-did-python-packages.md) · [fixed effects](tasks/fixed-effects-python-packages.md) · [IV](tasks/iv-python-packages.md) · [RD](tasks/rd-python-packages.md) |
+| compare Python packages on the same data | [Staggered DiD](tasks/staggered-did-python-packages.md) · [fixed effects](tasks/fixed-effects-python-packages.md) · [IV](tasks/iv-python-packages.md) · [RD](tasks/rd-python-packages.md) · [synthetic control](tasks/synthetic-control-python-packages.md) · [double machine learning](tasks/dml-python-packages.md) |
 | absorb fixed effects with clustered SEs (`reghdfe`, `fixest`) | [Fixed effects](tasks/fixed-effects.md) |
 | run 2SLS and check instrument strength | [IV / 2SLS](tasks/iv-2sls.md) |
 | estimate a regression discontinuity | [Regression discontinuity](tasks/regression-discontinuity.md) |

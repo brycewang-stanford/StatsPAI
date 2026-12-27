@@ -1,0 +1,1 @@
+mlsynth 1.0.0 | distinct placebo effects in 200 draws: 38 | equal (1e-3) to placebos without the state in its own donor pool: 1 | equal to placebos with it left in: 38

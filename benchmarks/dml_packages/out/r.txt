@@ -1,0 +1,41 @@
+VERSION DoubleML 1.0.3 
+VERSION ddml 1.0.0 
+VERSION mlr3 1.6.0 
+VERSION mlr3learners 0.14.0 
+VERSION R 4.5.2 
+RESULT pension plr_linear 5905.18584509  1533.2016616 
+RESULT pension plr_logit  6103.3636123  1472.4191018 
+RESULT pension plr_linear_dml1  5905.3741258 1533.20171924 
+RESULT pension irm_ate_linear 1874.44539376 3593.31052925 
+RESULT pension irm_ate_linear_default_trimming 1874.44539376 3593.31052925 
+RESULT pension irm_att_linear -955.609545928  8936.9694163 
+RESULT bonus plr_linear -0.0723101998492 0.0353473354251 
+RESULT bonus plr_logit -0.0722660706667 0.0353449553471 
+RESULT bonus plr_linear_dml1 -0.0723195091232 0.035347335675 
+RESULT bonus irm_ate_linear -0.0700730475575 0.0357461077768 
+RESULT bonus irm_ate_linear_default_trimming -0.0700730475575 0.0357461077768 
+RESULT bonus irm_att_linear -0.0751472276059 0.0357148092032 
+RESULT sim plr_linear 0.990121832027 0.0592069739605 
+RESULT sim plr_logit 0.995195430913 0.0593814202874 
+RESULT sim plr_linear_dml1 0.989358711408 0.0592071248332 
+RESULT sim irm_ate_linear 0.973857583655 0.0709105769798 
+RESULT sim irm_ate_linear_default_trimming 0.973857583655 0.0709105769798 
+RESULT sim irm_att_linear 0.948786873706 0.0889836551808 
+RESULT pension pliv_linear 8514.50009297  2206.6796196 
+RESULT pension iivm_linear 2721.68902382 5216.73593217 
+Set treatment variable d to d1.
+Set treatment variable d to d1.
+Set treatment variable d to d2.
+RESULT cluster two_treatments_d1 0.468925518927 0.0227518642087 
+RESULT cluster two_treatments_d2 -0.204472709171 0.0252666654914 
+RESULT pension ddml_plr_linear 5905.17665961 1533.29749347 
+RESULT pension ddml_irm_ate_linear 1874.44539376 3593.49174873 
+RESULT pension ddml_irm_att_linear -949.239584219 8931.81246087 
+RESULT bonus ddml_plr_linear -0.0723097793211 0.035354189652 
+RESULT bonus ddml_irm_ate_linear -0.0700730475575 0.0357496135001 
+RESULT bonus ddml_irm_att_linear -0.0751457776279 0.0357181373754 
+RESULT sim ddml_plr_linear 0.990119193814 0.0592431797959 
+RESULT sim ddml_irm_ate_linear 0.973857584214 0.0709283110853 
+RESULT sim ddml_irm_att_linear 0.947665304611 0.088087537034 
+RESULT pension ddml_pliv_linear 8514.48689357 2206.81654032 
+RESULT pension ddml_iivm_linear 2721.68902382 5216.99902499 

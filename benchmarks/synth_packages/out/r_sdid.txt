@@ -1,0 +1,12 @@
+synthdid 0.0.9 
+POINT sdid -15.6038278560 
+POINT sc -19.6196634649 
+POINT did -27.3491110819 
+UNIT WEIGHTS | Nevada 0.124489 | New Hampshire 0.105048 | Connecticut 0.078287 | Delaware 0.070368 | Colorado 0.057513 | Illinois 0.053388
+TIME WEIGHTS | 1986 0.366471 | 1987 0.206453 | 1988 0.427076
+PLACEBO SE seed 1 200 replications 10.0532 
+PLACEBO SE seed 2 200 replications 9.4941 
+PLACEBO SE seed 3 200 replications 9.6521 
+PLACEBO SE seed 4 200 replications 9.4645 
+PLACEBO SE seed 5 200 replications 9.4486 
+ALL 38 PLACEBOS sd (n) 9.368828  sd (n-1) 9.494590 

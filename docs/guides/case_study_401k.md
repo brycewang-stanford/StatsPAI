@@ -21,8 +21,15 @@ from doubleml.datasets import fetch_401K
 df = fetch_401K(return_type="DataFrame")     # 9,915 households, 14 columns
 # outcome: net_tfa (net financial assets)
 # treatment: e401  (eligible for a 401(k))
-# controls: age, inc, educ, fsize, marr, twoearn, db, pira, hown, nifa, tw
+# controls: age, inc, educ, fsize, marr, twoearn, db, pira, hown
+df = df.astype(float)                        # the file stores single precision
 ```
+
+The file also has `nifa` (non-401(k) financial assets) and `tw` (total wealth).
+They are not controls. Both contain part of the outcome, and `nifa` has a
+correlation of 0.94 with it. Until December 2026 this page included them, which
+gave an estimate near 8,300 with a standard error near 520 that was far too
+precise.
 
 `fetch_401K` requires `doubleml` (`pip install doubleml`); it is **not**
 a runtime dependency of StatsPAI. The extract originates from the 1991
@@ -35,13 +42,13 @@ import statspai as sp
 
 y, d = "net_tfa", "e401"
 covs = ["age", "inc", "educ", "fsize", "marr", "twoearn",
-        "db", "pira", "hown", "nifa", "tw"]
+        "db", "pira", "hown"]
 
 # Partially linear model (lasso nuisances)
 plr = sp.dml(data=df, y=y, treat=d, covariates=covs,
              model="plr", ml_g="lasso", ml_m="lasso",
              n_folds=5, random_state=42)
-print(plr.summary())          # estimate ~ $8,200, se ~ $570
+print(plr.summary())          # estimate 5,887, se 1,528
 
 # Interactive (AIPW) model — ATE
 irm = sp.dml(data=df, y=y, treat=d, covariates=covs,
@@ -54,52 +61,50 @@ plr_hdm = sp.dml(data=df, y=y, treat=d, covariates=covs,
                  n_folds=5, random_state=42)
 ```
 
-## Results — `sp.dml` vs `doubleml-for-py`
+## Results
 
-Run on the fetched data (StatsPAI 1.20.0, `doubleml-for-py` 0.11.3,
-scikit-learn nuisances, `n_folds=5`, seed 42):
+StatsPAI 1.65.1, `n_folds=5`, seed 42, run on 2026-12-27:
 
-| Model | `sp.dml` estimate (se) | `doubleml-for-py` estimate (se) |
-| --- | --- | --- |
-| **PLR** (lasso) | **8 227.7** (566.3) | 8 166.9 (574.6) |
-| **IRM** ATE (lasso + logistic) | 8 644.5 (1 742.6) | 8 156.5 (1 488.4) |
-| **PLR**, rigorous-Lasso (`hdm`) nuisances | 8 302.8 (469.3) | — |
+| Model | Estimate (se), dollars |
+| --- | --- |
+| **PLR** (lasso) | 5,887 (1,528) |
+| **IRM** ATE (lasso + logistic) | 2,274 (3,297) |
+| **PLR**, rigorous-Lasso (`hdm`) nuisances | 5,934 (1,540) |
 
-The `doubleml-for-py` numbers come from running its own
-`DoubleMLPLR` / `DoubleMLIRM` on the identical `DataFrame`:
+The next table gives `sp.dml` and `doubleml-for-py` 0.11.5 the same folds and the
+same scikit-learn learners (`LassoCV`, and `LogisticRegressionCV` for the
+propensity score, both on standardised controls):
 
 ```python
+import numpy as np
 import doubleml as dml
-from sklearn.linear_model import LassoCV, LogisticRegressionCV
+from sklearn.linear_model import LassoCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
-dd = dml.DoubleMLData(df, y_col=y, d_cols=d, x_cols=covs)
-dml.DoubleMLPLR(dd, ml_l=LassoCV(), ml_m=LassoCV(), n_folds=5).fit()
-dml.DoubleMLIRM(dd, ml_g=LassoCV(), ml_m=LogisticRegressionCV(), n_folds=5).fit()
+folds = np.arange(len(df)) % 5
+splits = [(np.flatnonzero(folds != k), np.flatnonzero(folds == k)) for k in range(5)]
+lasso = make_pipeline(StandardScaler(), LassoCV())
+
+theirs = dml.DoubleMLPLR(dml.DoubleMLData(df, y, d, covs), lasso, lasso)
+theirs.set_sample_splitting([splits])
+theirs.fit()
+ours = sp.dml(data=df, y=y, treat=d, covariates=covs, model="plr",
+              ml_g=lasso, ml_m=lasso, fold_indices=folds)
 ```
 
-**Reading the table.** All paths estimate a positive effect of roughly
-**\$8,000–\$8,700** of net financial assets attributable to 401(k)
-eligibility — the well-known magnitude reported throughout the DoubleML
-and `hdm` literature. The PLR estimates agree to within \$60 (≈ 0.1 of a
-standard error). The IRM estimates differ by ≈ \$490 — about **0.3 of a
-standard error**, i.e. statistically indistinguishable — because the
-AIPW score leaves fold-conditional construction details unspecified and
-the two engines draw independent cross-fitting partitions here. The
-rigorous-Lasso path (`ml_g='rlasso'`), which uses `hdm`'s theory-driven
-plug-in penalty instead of cross-validation, lands in the same place.
+| Model, shared folds | `sp.dml` | `doubleml-for-py` |
+| --- | --- | --- |
+| PLR | 5,921.02 (1,532.31) | 5,921.02 (1,532.31) |
+| IRM, ATE | 1,949.75 (3,610.11) | 1,949.75 (3,610.11) |
 
-## Why the small differences — and where parity is exact
-
-These residuals are **fold randomization**, not a method discrepancy.
-When `sp.dml` and `doubleml-for-py` are given the *same* scikit-learn
-learners on the *same* fold partition under a fixed seed, the
-partialling-out models (PLR, PLIV) agree to **machine precision**
-(|Δ| at the last float64 unit), and the AIPW models (IRM, IIVM) agree up
-to the small score-construction term. That bit-for-bit equivalence is
-pinned offline (no network) in
-[`tests/external_parity/test_dml_python_parity.py`](https://github.com/brycewang-stanford/StatsPAI/blob/main/tests/external_parity/test_dml_python_parity.py)
-and explained in detail in
-[`sp.dml` and the DoubleML reference implementation](sp_dml_vs_doubleml.md).
+**Reading the tables.** The two packages agree to rounding. The partially linear
+model finds a positive effect of about 5,900 dollars. The interactive model
+with a linear outcome learner says little: its standard error is above 3,000,
+and the estimate moves by hundreds of dollars with the split. The learner matters
+a great deal on these data. With random forests the same two models give 8,890 and 7,964 dollars, with standard errors of 1,338 and
+1,160 ([package comparison](../tasks/dml-python-packages.md)). Report more
+than one learner.
 
 For the rigorous-Lasso (`hdm`) side of the same workflow — `sp.rlasso`,
 `rlasso_effect`, `rlasso_iv`, `rlassologit`, all pinned to `hdm` to

@@ -87,7 +87,7 @@ did -27.35
 
 - `sp.sdid` 在这个面板上的结果是 −15.6038278727，来自 R `synthdid::synthdid_estimate`（synthdid 0.0.9，用它自带的 `california_prop99` 数据），相对误差在 1e-8 以内一致。时间安慰剂（−1.667）在 1e-6 以内一致（`tests/reference_parity/test_oct2026_fourth_pass.py`）。在一份教材日志里，Stata `sdid` 对 `method(sdid)`、`method(sc)` 和 `method(did)` 分别打印 −15.60383、−19.61966 和 −27.34911，StatsPAI 会重放这份日志（`tests/external_parity/test_clarke_microeconometrics_logs.py`）。
 - `sp.synth` 使用默认（只基于结果变量）的权重时，在测试套件用到的 Basque 面板上，估计值与 R `Synth` 的差距在 1e-9 以内，16 个安慰剂效应一致到 R 求解器能达到的精度，安慰剂标准差在 1e-6 以内（`tests/reference_parity/test_synth_basque_equal_v_parity.py`）。那个面板是模拟复制品，所以这里检验的是求解器，不是某个已发表的数字。其余证据见 `sp.parity_status("synth")`。
-- 加入预测变量（`special_predictors=`）时，经典估计量要在预测变量权重上搜索，这是一个非凸问题。StatsPAI、R `Synth` 和 Stata `synth` 可能停在不同的局部最优，所以即使数据相同，对照池权重也会不同。StatsPAI 会记录这类情形，而不是声称一致（见[合成控制指南](../../guides/synth.md)，英文）。
+- 加入预测变量（`special_predictors=`）时，经典估计量要在预测变量权重上搜索，这是一个非凸问题。StatsPAI、R `Synth` 和 Stata `synth` 可能停在不同的局部最优，所以即使数据相同，对照池权重也会不同。StatsPAI 会记录这类情形，而不是声称一致（见[合成控制指南](../../guides/synth.md)，英文）。用预测变量时请传 `v_search="global"`。在加州、巴斯克和两德统一数据上，它找到的最优拟合与 R `MSCMT` 相同，默认搜索则在前两份数据上提前停了（见[实测对比](synthetic-control-python-packages.md)）。
 
 ## 报告前要检查
 
@@ -114,15 +114,15 @@ did -27.35
 
 | 包 | 版本（日期） | 许可证 | 文档中列出的功能 |
 | --- | --- | --- | --- |
-| [pysyncon](https://github.com/sdfordham/pysyncon) | 1.7.0 (2026-09-13) | MIT | Synth、robust、augmented 和 penalized 合成控制，安慰剂检验和置信区间。目标是与 R `Synth` 和 `augsynth` 结果一致，并有复现已发表例子的 notebook。 |
+| [pysyncon](https://github.com/sdfordham/pysyncon) | 1.7.1 (2026-12-20) | MIT | Synth、robust、augmented 和 penalized 合成控制，安慰剂检验和置信区间。目标是与 R `Synth` 和 `augsynth` 结果一致，并有复现已发表例子的 notebook。 |
 | [scpi_pkg](https://nppackages.github.io/scpi/) | 4.0.0 (2026-06-02) | GPL-3.0 | 合成控制的估计和预测区间，支持一个或多个处理个体以及交错处理，出自该方法的作者。R 和 Stata 也有同名的包。 |
 | [mlsynth](https://github.com/jgreathouse9/mlsynth) | 1.0.0 (2026-06-20) | MIT | 46 个估计量类（经典合成控制、面板数据方法、因子模型、SDID、proximal SC、实验设计），通过统一的配置接口调用。README 建议从 GitHub 安装。 |
 | [CausalPy](https://github.com/pymc-labs/CausalPy) | 0.9.0 (2026-07-28) | Apache-2.0 | 基于 PyMC 的贝叶斯合成控制，另有 DiD、RD 和中断时间序列。 |
 | [synthdid](https://github.com/d2cml-ai/synthdid.py) | 0.10.1 (2024-06-27) | MIT（licence 字段） | SDID，提供安慰剂、bootstrap 和 jackknife 标准误，支持协变量和交错处理，沿用 R 和 Stata 的代码。 |
 | [azcausal](https://github.com/amazon-science/azcausal) | 0.2.5 (2026-04-30) | Apache-2.0 | DiD 和 SDID，提供安慰剂、bootstrap 和 jackknife 误差。 |
-| [SyntheticControlMethods](https://github.com/OscarEngelbrektson/SyntheticControlMethods) | 1.1.17 (2021-10-07) | MIT（licence 字段） | 经典和 penalized 合成控制，时间和空间安慰剂，作图。2021 年以后没有新版本。 |
+| [SyntheticControlMethods](https://github.com/OscarEngelbrektson/SyntheticControlMethods) | 1.1.17 (2021-10-07) | Apache-2.0 | 经典和 penalized 合成控制，时间和空间安慰剂，作图。2021 年以后没有新版本。 |
 
-pysyncon 和 scpi_pkg 最接近各自方法的参考实现，scpi_pkg 的推断出自方法作者本人。StatsPAI 的长处是覆盖面和统一接口。合成控制、SDID、增强合成控制、预测区间等共用一个结果对象，上面的核对说明了哪些数字与 R 或 Stata 一致。另见[各库对比](python-econometrics-libraries.md)。
+scpi_pkg 出自方法作者本人。pysyncon 的算法接近 R `Synth` 和 `augsynth`，但它默认的预测变量权重搜索常常提前停下。StatsPAI 的长处是覆盖面和统一接口。合成控制、SDID、增强合成控制、预测区间等共用一个结果对象，上面的核对说明了哪些数字与 R 或 Stata 一致。各包在同一份数据上的实测见[Python 做合成控制用哪个包](synthetic-control-python-packages.md)。另见[各库对比](python-econometrics-libraries.md)。
 
 **系统学习。** 免费在线教材《用 AI 智能体做因果推断》[第 25 章](https://brycewang-stanford.github.io/statspai-book/zh/25-synthetic-control.html)，配有 Python、Stata 和 R 代码。
 

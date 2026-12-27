@@ -109,7 +109,9 @@ nav:
       - "Regression discontinuity in Python": tasks/regression-discontinuity.md
       - "Regression discontinuity in Python: which package?": tasks/rd-python-packages.md
       - "Synthetic control in Python": tasks/synthetic-control.md
+      - "Synthetic control in Python: which package?": tasks/synthetic-control-python-packages.md
       - "Double machine learning in Python": tasks/double-machine-learning.md
+      - "Double machine learning in Python: which package?": tasks/dml-python-packages.md
       - "Regression tables (Word / Excel / LaTeX)": tasks/regression-tables.md
       - "From Stata to Python": tasks/stata-to-python.md
       - "Choosing a Python econometrics library": tasks/python-econometrics-libraries.md
@@ -125,7 +127,9 @@ nav:
       - "Python 做断点回归（RDD）": zh/tasks/regression-discontinuity.md
       - "Python 做断点回归用哪个包": zh/tasks/rd-python-packages.md
       - "Python 做合成控制法": zh/tasks/synthetic-control.md
+      - "Python 做合成控制用哪个包": zh/tasks/synthetic-control-python-packages.md
       - "Python 做双重机器学习（DML）": zh/tasks/double-machine-learning.md
+      - "Python 做双重机器学习用哪个包": zh/tasks/dml-python-packages.md
       - "Python 导出回归结果表（三线表）": zh/tasks/regression-tables.md
       - "从 Stata 转到 Python": zh/tasks/stata-to-python.md
       - "Python 计量与因果推断库怎么选": zh/tasks/python-econometrics-libraries.md

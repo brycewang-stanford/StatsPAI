@@ -1,0 +1,22 @@
+SEED pension Causalis_IRM_default 0 9075.7296 1451.0352
+SEED pension Causalis_IRM_default 1 10595.922 1863.111
+SEED pension Causalis_IRM_default 2 9424.621 1326.0503
+SEED pension Causalis_IRM_default 3 8437.916 1534.4966
+SEED pension Causalis_IRM_default 4 10519.631 1935.9872
+SEED pension Causalis_IRM_default 5 10029.236 1580.5613
+SEED pension Causalis_IRM_default 6 8322.9889 1340.5064
+SEED pension Causalis_IRM_default 7 8745.524 1290.51
+SEED pension Causalis_IRM_default 8 8329.7797 1555.8885
+SEED pension Causalis_IRM_default 9 8876.4938 1618.3314
+SUMMARY pension Causalis_IRM_default n=10 mean=9235.78 min=8322.99 max=10595.9 mean_se=1549.65 range_over_se=1.467
+SEED sim Causalis_IRM_default 0 0.87108013 0.12493995
+SEED sim Causalis_IRM_default 1 0.83808733 0.10518932
+SEED sim Causalis_IRM_default 2 0.9722875 0.072446627
+SEED sim Causalis_IRM_default 3 1.0032227 0.067657694
+SEED sim Causalis_IRM_default 4 0.8965691 0.081054931
+SEED sim Causalis_IRM_default 5 1.0077654 0.06737016
+SEED sim Causalis_IRM_default 6 0.85658963 0.096660507
+SEED sim Causalis_IRM_default 7 0.96979693 0.074812605
+SEED sim Causalis_IRM_default 8 0.96016738 0.070730304
+SEED sim Causalis_IRM_default 9 1.0156253 0.076856057
+SUMMARY sim Causalis_IRM_default n=10 mean=0.939119 min=0.838087 max=1.01563 mean_se=0.0837718 range_over_se=2.119

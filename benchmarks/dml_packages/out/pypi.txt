@@ -1,0 +1,19 @@
+Fetched from pypi.org on 2026-12-27
+name | version | first release | last release | licence | Python | summary
+doubleml | 0.11.5 | 2020-12-04 | 2026-12-01 | BSD License | >=3.10 | Double Machine Learning in Python
+econml | 0.17.1 | 2019-03-06 | 2026-11-18 | MIT | >=3.9 | This package contains several methods for calculating Conditional Average Treatment Effects
+causalml | 0.18.0 | 2019-08-12 | 2026-10-12 | Apache Software License | >=3.11 | Python Package for Uplift Modeling and Causal Inference with Machine Learning Algorithms
+dowhy | 0.14 | 2019-07-15 | 2025-11-08 | MIT License | <3.14,>=3.9 | DoWhy is a Python library for causal inference that supports explicit modeling and testing of causal
+statspai | 1.65.1 | 2025-07-26 | 2026-12-27 | MIT | >=3.10 | Open-source, agent-native Python toolkit for econometrics and causal inference: an AI agent runs the
+causalis | 1.2.0 | 2025-10-14 | 2026-12-05 | MIT License | <3.15,>=3.10 | A Python toolkit for causal inference and experimentation
+paneldml | 0.1.2 | 2026-12-20 | 2026-12-25 | Apache Software License | >=3.9 | Panel-Native Double/Debiased Machine Learning with HDFE, Interactive Fixed Effects, Multi-Way Cluste
+moderndid | 0.4.1 | 2025-08-02 | 2026-10-25 | MIT License | >=3.12 | Modern difference-in-differences estimators.
+doubleml-pipeline | 0.2.7 | 2026-07-07 | 2026-12-12 | not stated | >=3.10 | A causal inference pipeline utilizing DoubleML and FLAML
+xcausal | 0.9.0 | 2026-10-21 | 2026-10-28 | MIT | >=3.11 | Cross-framework causal-ML ensembles for ATE and CATE with full-pipeline bootstrap inference
+dynamicDML | 0.2.0 | 2025-06-24 | 2025-06-24 | MIT License | None | A Python implementation of dynamic Double Machine Learning (DML).
+calibrated-dml | 0.1.0 | 2026-12-12 | 2026-12-12 | BSD-3-Clause | >=3.10 | Calibrated doubly robust (DML/AIPW) estimators of average treatment effects under unbalanced treatme
+insurance-causal | 0.6.3 | 2026-03-09 | 2026-04-04 | MIT | >=3.10 | Causal inference for insurance pricing: double machine learning, price elasticity, heterogeneous tre
+logistic-dml | 1.1.0 | 2023-07-08 | 2023-07-16 | not stated |  | Python implementation of Logistic Double ML
+double-debias | 0.0.5 | 2020-12-07 | 2021-02-11 | MIT License | >=3.6 | Implements Double Debias Estimator
+ddml | 0.0.1a1 | 2026-12-21 | 2026-12-21 | BSD-3-Clause OR Apache-2.0 | >=3.10 | Datadog ML Python package (ddml).
+pyfixest | 0.70.1 | 2023-04-27 | 2026-12-03 | MIT License | >=3.11 | Fast high dimensional fixed effect estimation following syntax of the fixest R package.

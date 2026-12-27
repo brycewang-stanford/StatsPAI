@@ -1,0 +1,11 @@
+GitHub API, 2026-12-27
+uber/causalml issue | 1071 | closed | opened | 2026-11-22 | closed | 2026-11-25 | Incorrect standard error calculation in `BaseRLearner.estimate_ate()`
+uber/causalml issue | 1107 | closed | opened | 2026-12-10 | closed | 2026-12-13 | causalml cannot be imported with scikit-learn 1.10: LogisticRegressionCV no longer accepts penalty
+uber/causalml issue | 1109 | closed | opened | 2026-12-11 | closed | 2026-12-14 | BaseDRLearner.estimate_ate understates the ATE standard error under confounding
+uber/causalml issue | 1115 | open | opened | 2026-12-13 | closed | - | BaseDRLearner returns unstable ATEs when p is not given: estimated propensities reach the 1e-3 clip
+DoubleML/doubleml-for-py pull | 493 | closed | merged | 2026-12-18 | Fix reversed standard errors for sensitivity bounds
+DoubleML/doubleml-for-py | stars | 814 | last push | 2026-12-18
+py-why/EconML | stars | 4891 | last push | 2026-12-21
+uber/causalml | stars | 6071 | last push | 2026-12-26
+py-why/dowhy | stars | 8461 | last push | 2026-12-26
+brycewang-stanford/StatsPAI | stars | 400 | last push | 2026-12-27

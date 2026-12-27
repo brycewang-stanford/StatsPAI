@@ -71,14 +71,11 @@ are pinned against `doubleml-for-py`.
   to within 7% relative.
 
 - **IRM**: All three implementations land statistically at zero (the
-  truth for this DGP). `sp.dml` and `doubleml-for-py` differ by
-  0.0076 absolute — about one-tenth of a standard error — owing to
-  internal differences in how the two AIPW scores are constructed. This
-  residual is verified *not* to come from propensity trimming (matching
-  the clip thresholds leaves it unchanged) nor from IPW normalization
-  (toggling `doubleml-for-py`'s `normalize_ipw` leaves it unchanged). The
-  external parity test tolerates 0.05 absolute deviation, which is
-  roughly two-thirds of one SE on this fixture.
+  truth for this DGP). The table uses the same seed but not the same folds:
+  `sp.dml` stratifies the folds of a binary-treatment model by treatment and
+  `doubleml-for-py` does not. The estimates differ by 0.0076, about one-tenth
+  of a standard error. Give both the same folds (`fold_indices=` here,
+  `set_sample_splitting` there) and the difference is zero.
 
 - **PLIV**: Like PLR, the partially linear IV estimator residualises
   `y`, `d`, and the instrument `z_c` on `X` and evaluates the same
@@ -86,12 +83,17 @@ are pinned against `doubleml-for-py`.
   `doubleml-for-py` agree to **machine precision** on both the
   coefficient (|Δ| = 0) and the standard error (|Δ| ~ 3 × 10⁻¹⁷).
 
-- **IIVM**: The interactive-IV LATE estimator behaves like IRM — its
-  AIPW-style score leaves fold-conditional construction details
-  unspecified, so `sp.dml` and `doubleml-for-py` agree to ~1.2 × 10⁻²
-  (≈ 0.13 SE) rather than to machine precision. Both land near the true
-  LATE of 0.5 (0.549 vs 0.562). The external parity test tolerates 0.05
-  absolute, matching the IRM discipline.
+- **IIVM**: The same holds for the interactive-IV LATE estimator. With each
+  package's own folds the estimates are about 0.012 apart (0.13 SE, 0.549
+  against 0.562, true LATE 0.5). With shared folds they agree to rounding.
+
+**Shared folds, checked on 2026-12-27** with StatsPAI 1.65.1 and
+`doubleml-for-py` 0.11.5 on the two fixtures above: IRM with
+`score='ATE'` and `'ATTE'`, IIVM, each with and without `normalize_ipw`, and PLR
+with `score='IV-type'`. The largest difference in an estimate or a standard error
+was 6 × 10⁻¹⁷. Earlier versions of this page put the gap down to the way the
+scores are built. That was wrong: it is the folds. The
+[package comparison](../tasks/dml-python-packages.md) has more models and data.
 
 All four pins were re-verified on 2026-06-12 with StatsPAI 1.17.0
 against `doubleml-for-py` 0.11.3 / scikit-learn 1.7.2 (4/4 passing,
@@ -114,13 +116,13 @@ estimate bit-for-bit** (so upgrading never moves a default result):
 
 Each option is pinned against `doubleml-for-py` 0.11.5 in
 [`tests/external_parity/test_dml_python_parity.py`](https://github.com/brycewang-stanford/StatsPAI/blob/main/tests/external_parity/test_dml_python_parity.py),
-with same-seed agreement (the residual is fold-construction noise, the
-same source as the IRM/IIVM pins):
+with the same seed. The gaps below come from different folds and vanish with
+shared ones:
 
 | Option path | `sp.dml` vs `doubleml-for-py` |
 | --- | --- |
 | PLR `score='partialling out'` (default) | machine precision (\|Δ\| = 0) |
-| PLR `score='IV-type'` | ≈ 0.011 (fold construction; not fold-invariant) |
+| PLR `score='IV-type'` | ≈ 0.011 |
 | IRM `score='ATE'` (default) | ≈ 6 × 10⁻⁴ |
 | IRM `score='ATTE'` | ≈ 0.011 |
 | IRM / IIVM `normalize_ipw=True` | tracks DoubleML's shift (≤ 0.01) |
@@ -129,9 +131,7 @@ Two implementation notes worth stating for an auditor:
 
 - **PLR `'IV-type'`** swaps the moment denominator from `Σ v̂²` to
   `Σ v̂·D` (`v̂ = D − m̂(X)`), reusing the same `E[Y|X]` outcome
-  nuisance — no extra learner. Unlike partialling-out it is *not*
-  fold-invariant, hence the ≈ 0.011 fold gap rather than machine
-  precision.
+  nuisance — no extra learner.
 - **`normalize_ipw`** normalizes the inverse-propensity weights within the
   arms whose propensity is fitted: the treatment `D` for the IRM, the
   instrument `Z` for the **IIVM**. DoubleML 0.11.3 and earlier (and
@@ -167,33 +167,23 @@ The two agree to rounding.
 
 ## When to expect divergence
 
-`sp.dml` deviates from `doubleml-for-py` only in implementation
-details that the original Chernozhukov et al. (2018) score leaves
-unspecified:
+With the same learners, the same folds and columns in double precision, the
+estimates and standard errors of the four models above agree to rounding. What
+can still differ:
 
-1. **Propensity trimming**: `sp.dml` clips propensities to
-   `[0.01, 0.99]`; `doubleml-for-py`'s IRM/IIVM default is *identical* —
-   `trimming_rule='truncate'`, `trimming_threshold=0.01` — so the clip is
-   *not* a source of divergence (and both are now adjustable via
-   `trimming_threshold=`). On this fixture few propensities approach the
-   boundary, so the clip is *not* what drives the small IRM gap. Trimming
-   matters only when the estimated propensity has mass near 0 or 1, where
-   the AIPW score is numerically unstable.
-2. **Repeated cross-fitting aggregation**: `n_rep > 1` aggregates by
-   median in both. With `n_rep=1` the seed fully determines folds.
-3. **Convenience defaults**: `sp.dml`'s string aliases
-   (`ml_g='rf'`, etc.) map to specific scikit-learn configurations
-   (e.g. `RandomForestRegressor(n_estimators=200)`). Passing an
-   explicit sklearn estimator removes this layer.
+1. **Folds.** The same seed gives the same folds for PLR and PLIV with a single
+   split. For IRM and IIVM `sp.dml` stratifies by treatment or instrument, so
+   pass the folds explicitly to compare.
+2. **Precision of the data.** `fetch_401K` returns single-precision columns.
+   StatsPAI converts them to double. On that data the estimates differed by 0.03
+   dollars until the data frame was converted before both calls.
+3. **Convenience defaults**: `sp.dml`'s string aliases (`ml_g='rf'`, etc.) map
+   to specific scikit-learn configurations. Passing an explicit estimator
+   removes this layer.
 
-For audit-grade numerical equivalence, supply the same
-`sklearn`-compatible estimators to both libraries (as the external
-parity test does): the partialling-out models (PLR, PLIV) then agree
-with `doubleml-for-py` to machine precision under a fixed seed
-(verified above), and the AIPW models (IRM, IIVM) agree up to the small
-score-construction difference noted above (≈ 0.10–0.13 SE). All four
-DoubleML model classes are pinned numerically against `doubleml-for-py`
-in `tests/external_parity/test_dml_python_parity.py`.
+Propensity trimming is not a source of divergence: both clip to
+`[0.01, 0.99]` by default (`trimming_threshold=`). `n_rep > 1` aggregates by
+the median in both.
 
 ## Estimation procedure and nuisance learners
 
@@ -268,12 +258,12 @@ never silently.
    can pass as the instrument. Native vector-`Z` support (stacked
    moment + Cragg–Donald style first-stage diagnostics) is a tracked
    deferral — see `docs/ROADMAP.md` item 2.
-2. **One treatment column per call.** `doubleml-for-py` accepts
-   multiple `d_cols` on one `DoubleMLData` and offers multiplier-
-   bootstrap simultaneous confidence bands across them; `sp.dml`
-   estimates one treatment per call. For several treatments, call
-   `sp.dml` per treatment and adjust with `sp.romano_wolf` /
-   `sp.adjust_pvalues` if simultaneous inference is needed.
+2. **Several treatments for PLR only.** `treat=["d1", "d2"]` fits one partially
+   linear model per treatment on the same folds, with the other treatments as
+   controls and the joint covariance, as DoubleML does for several `d_cols`.
+   It does not combine with clusters, sample weights, `n_rep > 1` or the
+   IV-type score, and other models take one treatment. DoubleML also offers
+   simultaneous bands by the multiplier bootstrap.
 3. **Named scores, not arbitrary callables.** Both PLR scores
    (`'partialling out'`, `'IV-type'`) and both IRM scores (`'ATE'`,
    `'ATTE'`) are exposed via `score=` (see *DoubleML-compatible score
@@ -284,19 +274,14 @@ never silently.
 4. **DML2 only.** The pooled-moment DML2 procedure (both libraries'
    default) is the only one implemented; per-fold DML1 is not exposed
    (see [Estimation procedure](#estimation-procedure-and-nuisance-learners)).
-5. **`fold_indices` is PLR-only.** Explicit fold assignments (for
-   audit-grade fold reproduction) currently work for `model='plr'`;
-   other models raise `NotImplementedError`.
-6. **Cluster-robust DML standard errors are panel-only.** The four
-   cross-sectional models report the heteroskedasticity-robust sandwich
-   variance of the orthogonal score, as in Chernozhukov et al. (2018).
-   `doubleml-for-py` additionally supports clustered data via
-   `DoubleMLClusterData`; in StatsPAI, cluster-robust DML inference is
-   available through `sp.dml_panel` (unit-level Liang–Zeger SEs for
-   panel PLR with fixed effects), not through `sp.dml` itself.
+5. **No DML for staggered adoption or for quantile effects, and no learner
+   tuning.** DoubleML has all three.
 
-One earlier limitation is **resolved** and worth stating explicitly
-because older notes still mention it: `sample_weight=` (survey /
+Limits that older notes mention and that no longer hold: `fold_indices=` works
+for all four models, and `cluster=` gives one-way and two-way
+cluster-robust standard errors for all four, as `DoubleMLClusterData` does.
+
+Likewise `sample_weight=` (survey /
 probability weights) is supported for **all four** models
 (`plr`, `irm`, `pliv`, `iivm`), with weighted nuisance fits and a
 weighted-moment sandwich variance.

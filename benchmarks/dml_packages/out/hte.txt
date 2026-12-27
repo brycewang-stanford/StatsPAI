@@ -1,0 +1,17 @@
+NOTE columns ['coef', 'se', 't', 'p', 'ci_lower', 'ci_upper'] rows ['Intercept', 'inc10k']
+RESULT pension StatsPAI_blp_income_HC0 -9890.45566888 10745.28833
+RESULT pension StatsPAI_blp_income_HC1 -9890.45566888 10745.830296
+RESULT pension StatsPAI_blp_income_HC3 -9890.45566888 10815.69784
+NOTE keys ['alpha', 'cate_source', 'ci_high', 'ci_low', 'effective_sample_size', 'estimand', 'estimate', 'method', 'n', 'n_clusters', 'pscore_max', 'pscore_min', 'se', 'target_sample']
+RESULT pension StatsPAI_causal_forest_ate_seed0 7912.87469928 1127.67079234
+RESULT pension StatsPAI_causal_forest_ate_seed1 7853.58303458 1131.83923919
+RESULT pension StatsPAI_causal_forest_ate_seed2 8014.2021466 1126.53064608
+VERSION grf 2.6.1 
+RESULT pension R_grf_causal_forest_ate_seed0 7896.7462 1140.8115 
+RESULT pension R_grf_causal_forest_ate_seed1 7895.6135 1140.1643 
+RESULT pension R_grf_causal_forest_ate_seed2 7898.1419 1139.1399 
+RESULT pension DoubleML_blp_income_default -9890.45566888 10744.746446
+RESULT pension EconML_blp_income_HC1 -9890.45566888 10745.830296
+RESULT pension EconML_CausalForestDML_ate_seed0 5381.13750465 4018.10492728
+RESULT pension EconML_CausalForestDML_ate_seed1 2594.8503472 3450.96757536
+RESULT pension EconML_CausalForestDML_ate_seed2 4903.41552724 4289.47576845

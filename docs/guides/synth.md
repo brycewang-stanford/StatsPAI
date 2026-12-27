@@ -106,6 +106,12 @@ the nested search of R `Synth`, which is slower (about two minutes here with
 the 38 placebos; `n_jobs=-1` fits them in parallel) and reaches the weights
 of the published paper.
 
+The nested search can stop at a local optimum. On the real Basque data it gives
+an effect of −0.745 with a pre-treatment RMSPE of 0.0816, where the best fit has
+−0.876 and 0.0759. `v_search="global"` finds that fit, as R `MSCMT` does. Use it
+when you pass predictors
+([same data, several packages](../tasks/synthetic-control-python-packages.md)).
+
 ### One treated series: `sp.causal_impact`
 
 `sp.causal_impact` takes one series and its control series in long form

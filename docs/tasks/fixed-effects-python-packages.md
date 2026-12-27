@@ -14,8 +14,9 @@ every model they can fit. Standard errors agree among the packages that follow
 the `fixest` rules, and differ by up to 9% in those that do not. **fereg** was
 the fastest in our timings, but its first release was in October 2026. **hdfe-stream**
 handles data larger than memory. **linearmodels** and **statsmodels** work, with
-other small-sample rules. StatsPAI's own engine is clearly slower than pyfixest on
-worker-firm data, and it relies on pyfixest for a few formula features.
+other small-sample rules. StatsPAI relies on pyfixest for a few formula features.
+Up to release 1.65.1 its own engine is also clearly slower than pyfixest on
+worker-firm data. The next release closes most of that gap.
 
 StatsPAI is our own package, so check what matters to you with the scripts below.
 
@@ -157,7 +158,8 @@ other numbers.
 | R `fixest` | 0.005 | 0.15 | 0.53 | 2.2 | 23 |
 | fereg | 0.001 | 0.03 | 0.13 | 0.13 | 0.12 |
 | pyfixest | 0.006 | 0.11 | 0.90 | 0.65 | 0.76 |
-| StatsPAI | 0.003 | 0.11 | 0.37 | 2.7 | 22 |
+| StatsPAI 1.65 | 0.003 | 0.11 | 0.37 | 2.7 | 22 |
+| StatsPAI, next release (commit `494613179`) | 0.003 | 0.10 | 0.37 | 0.44 | 1.2 |
 | hdfe-stream (from Parquet) | 0.025 | 0.56 | 1.4 | 0.78 | 2.5 |
 | fasthdfe | 0.005 | 0.27 | 1.4 | 3.9 | did not converge |
 | linearmodels `PanelOLS` | 0.012 | 0.96 | — | — | — |
@@ -166,9 +168,12 @@ other numbers.
 
 On a balanced firm-year panel, any of the first four is fast enough. The last two
 columns are the matched employer-employee case, where few workers change firms.
-There pyfixest took 0.65 seconds and StatsPAI's engine 2.7, and in the badly
-connected network 0.76 against 22. `sp.feols(..., backend="pyfixest")` closes that
-gap. For `AbsorbingLS` these two columns use `method="lsmr"`. Its default method
+There pyfixest took 0.65 seconds and the engine of StatsPAI 1.65 took 2.7, and in the
+badly connected network 0.76 against 22. `sp.feols(..., backend="pyfixest")` closes that
+gap. After this comparison we gave StatsPAI another solver for such data. The code
+is on the main branch and not in a release yet. We timed it the same afternoon, with
+R `fixest` and pyfixest again beside it: 0.44 and 1.2 seconds, against 0.71 and 0.80
+for pyfixest. fereg stays well ahead of both. For `AbsorbingLS` these two columns use `method="lsmr"`. Its default method
 did not finish in 150 seconds.
 
 ## Evidence, licence and agent support

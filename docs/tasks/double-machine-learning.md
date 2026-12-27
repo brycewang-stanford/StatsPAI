@@ -140,8 +140,10 @@ package.
 - Against the Python `doubleml` package, PLR and PLIV agree to machine
   precision with the same scikit-learn learners and seed
   (`tests/external_parity/test_dml_python_parity.py`, see
-  [sp.dml and DoubleML](../guides/sp_dml_vs_doubleml.md)). For IRM and IIVM
-  the two differ by about a tenth of a standard error.
+  [sp.dml and DoubleML](../guides/sp_dml_vs_doubleml.md)). IRM and IIVM agree
+  to machine precision too when both get the same folds. With the same seed they
+  do not, because StatsPAI stratifies the folds of these two models, and the
+  estimates then differ by about a tenth of a standard error.
 
 ## Check before you report
 
@@ -151,7 +153,8 @@ package.
 - **Splits.** Use `n_rep` of 5 or more with flexible learners. A single
   split can move the estimate by a noticeable fraction of its SE.
 - **Overlap.** With `model="irm"`, check the propensity scores; StatsPAI
-  trims at 0.01 by default where DoubleML uses 1e-12 (`trimming_threshold=`).
+  trims at 0.01 by default (`trimming_threshold=`), as the Python DoubleML
+  does. The R version uses 1e-12.
 - **Clustering.** With repeated observations per unit, pass `cluster=` so
   folds and standard errors respect the clusters.
 - **Confounding.** Report `sp.dml_sensitivity`. Cross-fitting does not
@@ -181,7 +184,9 @@ DoubleML is the implementation StatsPAI's `sp.dml` is checked against, and
 it covers more DML models than `sp.dml` does. EconML is the stronger choice
 when the goal is effects that vary with covariates. StatsPAI's case is that
 DML sits next to the rest of the workflow (regression, IV, DiD, tables) in
-one API, with the checks above. See also the
+one API, with the checks above. We ran five
+packages on the same data in
+[double machine learning: which package?](dml-python-packages.md). See also the
 [library comparison](python-econometrics-libraries.md).
 
 **Learn the method.** [Chapter 17](https://brycewang-stanford.github.io/statspai-book/chapters/17-double-ml.html) of the free book

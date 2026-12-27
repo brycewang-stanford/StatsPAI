@@ -1,0 +1,9 @@
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (2 chains in 1 job)
+NUTS: [omega_raw, omega0, sigma_omega, lam_raw, lambda0, sigma_lambda]
+Sampling 2 chains for 1_000 tune and 1_000 draw iterations (2_000 + 2_000 draws total).
+There were 54 divergences after tuning. Increase `target_accept` or reparameterize.
+We recommend running at least 4 chains for robust computation of convergence diagnostics
+Sampling: [lam_raw, lambda0, lambda_match, omega0, omega_match, omega_raw, sigma_lambda, sigma_omega]
+Sampling: [lambda_match, omega_match]
+SDID CausalPy 0.9.0 | SyntheticDifferenceInDifferences | posterior mean -14.6802 sd 2.1926 central 95% [-19.465, -10.134] draws 2000
