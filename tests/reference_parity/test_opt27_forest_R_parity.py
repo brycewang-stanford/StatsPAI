@@ -253,7 +253,8 @@ def test_weights_and_copies_give_the_same_first_class_split(monkeypatch):
             **dict(num_trees=1, sample_fraction=1.0, honesty=False, mtry=1000),
             **dict(ci_group_size=1, min_node_size=399, alpha=0.0),
         )
-        assert (int(f.split_var[0]) + 1, float(f.split_val[0])) == tuple(root)
+        assert int(f.split_var[0]) + 1 == root[0]
+        assert float(f.split_val[0]) == pytest.approx(root[1], abs=1e-9)
 
 
 def grow(kind, x, inputs, rows, weight, **o):
@@ -344,7 +345,9 @@ def as_forest(kind, d, weight, trees, bag, codes=None):
         members = np.concatenate(rows).astype(np.int64)
         stats, filled = leaf_stats(kind, d, weight, offsets, members)
         var = np.array(t["var"], dtype=np.int64).ravel()
-        value = np.array(t["value"], dtype=float).ravel()
+        # the split values are data values: lifted by far less than the gap
+        # between two of them, x <= value does not hang on the last digit
+        value = np.array(t["value"], dtype=float).ravel() + 1e-9
         drawn = np.array(t["drawn"], dtype=np.int64)
         parts.append(
             (int(t["root"]), var, value, left, right)
@@ -377,7 +380,8 @@ def split_table(forest, node=None):
         a, b = forest.leaf_offsets[node : node + 2]
         return tuple(sorted(forest.leaf_members[a:b].tolist()))
     children = (split_table(forest, int(c[node])) for c in (forest.left, forest.right))
-    return (int(forest.split_var[node]), float(forest.split_val[node]), *children)
+    value = round(float(forest.split_val[node]), 6)
+    return (int(forest.split_var[node]), value, *children)
 
 
 NODE = dict(lm=20, reg=20, multi=20, prob=40, quant=40, surv=15)

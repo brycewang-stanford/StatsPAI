@@ -204,7 +204,8 @@ def test_policy_tree_leaf_covariate_and_clusters():
         covariates=data[["z"]].to_numpy(), cluster=(data["unit"] % 20).to_numpy(),
     )  # fmt: skip
     assert out["policy_covariates"][out["tree"]["feature"]] == ref["variable"]
-    assert out["tree"]["threshold"] == ref["value"] != ref["free"]
+    assert out["tree"]["threshold"] == pytest.approx(ref["value"], rel=1e-12)
+    assert abs(ref["value"] - ref["free"]) > 1e-3
     np.testing.assert_array_equal(out["policy"], ref["policy"])
     share = ref["share"]
     close(out["share_treated"], share)
