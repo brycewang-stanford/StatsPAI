@@ -73,11 +73,13 @@ class DemeanInfo:
     converged : list of bool
         Whether each column hit the tolerance threshold within max_iter.
     max_dx : list of float
-        Final ``max|dx|`` per column (post-stop).
+        Final ``max|dx|`` per column (post-stop); with backend ``"cg"`` or
+        ``"direct"``, the largest group mean left in the column.
     keep_mask : ndarray of bool, shape (n,)
         True for rows that survived singleton pruning (input alignment).
     backend : str
-        ``"rust"`` or ``"numpy"``.
+        ``"rust"`` or ``"numpy"``; ``"cg"`` (conjugate gradients) or
+        ``"direct"`` (sparse factorisation) on worker-firm shaped data.
     accel : str
         ``"aitken"`` or ``"none"``.
     n_fe : list of int
@@ -378,7 +380,9 @@ def demean(
     drop_singletons : bool
         If True, iteratively remove rows whose FE level appears once.
     backend : {"auto", "rust", "numpy"}
-        Force a specific kernel; "auto" prefers Rust if available.
+        Force a specific kernel; "auto" prefers Rust if available, and
+        solves the normal equations by conjugate gradients instead when
+        projections would converge slowly (worker-firm shaped data).
 
     Returns
     -------
@@ -551,6 +555,14 @@ def _demean_core(
             [0.0] * X_dem.shape[1],
             "jax",
         )
+
+    if backend == "auto" and accelerate and len(fe_codes) >= 2:
+        # Worker-firm shaped data, on which projections crawl.
+        from ._fe_cg import residualise_cg
+
+        cg = residualise_cg(X, fe_codes)
+        if cg is not None:
+            return X, cg.iters, cg.converged, cg.max_mean, cg.method
 
     use_rust = _HAS_RUST and (backend in ("auto", "rust"))
     if backend == "rust" and not _HAS_RUST:

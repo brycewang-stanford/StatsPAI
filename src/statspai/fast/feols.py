@@ -83,7 +83,8 @@ class FeolsResult(ResultProtocolMixin):
     #: Kish effective sizes of a weighted fit (``None`` without weights)
     weight_info: Optional[Dict[str, Any]] = None
     #: Kernel that residualised on the fixed effects: ``"rust"``,
-    #: ``"numpy"`` or ``"none"`` (no fixed effects)
+    #: ``"numpy"``, ``"cg"`` / ``"direct"`` (worker-firm shaped data, see
+    #: ``fast/_fe_cg.py``) or ``"none"`` (no fixed effects)
     fe_kernel: str = "none"
     #: Clusters behind ``vcov='cr1'`` (the smaller dimension when two-way);
     #: ``None`` without clustering
@@ -512,6 +513,8 @@ def _feols_fit(
 
     # ---------- FE residualisation path ----------
     if fe_terms:
+        from ._fe_cg import SOLVER_LABEL
+
         if w_full is None:
             # Unweighted: the demean kernel (Rust when installed), run in
             # place on an owned column-major copy of the kept rows of
@@ -554,7 +557,7 @@ def _feols_fit(
                 accel_period=5,
                 backend="auto",
             )
-            fe_solver = _finish_unconverged(
+            fe_solver = SOLVER_LABEL.get(fe_kernel) or _finish_unconverged(
                 work, fe_codes_list, None, fe_conv, fe_maxiter
             )
             y_dem = work[:, 0]
@@ -613,27 +616,35 @@ def _feols_fit(
             X_kept = X[keep_mask]
             w_kept = w_full[keep_mask]
             stacked = np.column_stack([y_kept, X_kept])
-            stacked_dem, _, w_conv = _weighted_ap_demean(
-                stacked,
-                fe_codes_kept,
-                counts_list,
-                w_kept,
-                max_iter=fe_maxiter,
-                tol=fe_tol,
-            )
-            fe_solver = _finish_unconverged(
-                stacked_dem,
-                fe_codes_kept,
-                w_kept,
-                [bool(w_conv)] * stacked_dem.shape[1],
-                fe_maxiter,
-            )
+            from ._fe_cg import residualise_cg
+
+            stacked_dem = np.asfortranarray(stacked)
+            cg = residualise_cg(stacked_dem, fe_codes_kept, w_kept)
+            if cg is not None:
+                fe_kernel = cg.method
+                fe_solver = SOLVER_LABEL[fe_kernel]
+            else:
+                stacked_dem, _, w_conv = _weighted_ap_demean(
+                    stacked,
+                    fe_codes_kept,
+                    counts_list,
+                    w_kept,
+                    max_iter=fe_maxiter,
+                    tol=fe_tol,
+                )
+                fe_solver = _finish_unconverged(
+                    stacked_dem,
+                    fe_codes_kept,
+                    w_kept,
+                    [bool(w_conv)] * stacked_dem.shape[1],
+                    fe_maxiter,
+                )
+                fe_kernel = "rust" if _has_rust and len(fe_terms) >= 2 else "numpy"
             y_dem = stacked_dem[:, 0]
             X_dem = stacked_dem[:, 1:]
             y_raw_kept, X_raw_kept = y_kept, X_kept
             fe_card = weighted_fe_card
             fe_codes_list = fe_codes_kept
-            fe_kernel = "rust" if _has_rust and len(fe_terms) >= 2 else "numpy"
         fe_dof_statspai = _statspai_fe_dof(fe_card)
     else:
         keep_mask = np.ones(n_obs, dtype=bool)

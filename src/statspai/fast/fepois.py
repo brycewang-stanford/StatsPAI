@@ -394,6 +394,7 @@ def _weighted_ap_demean(
     tol: float = 1e-10,
     accelerate: bool = True,
     accel_period: int = 5,
+    state: Optional[Dict[str, Any]] = None,
 ) -> Tuple[np.ndarray, int, bool]:
     """Dispatcher: Rust weighted kernel when available, NumPy otherwise.
 
@@ -404,12 +405,25 @@ def _weighted_ap_demean(
       cross-tabulation of the two largest FEs, in parallel over columns.
     - Rust unavailable: ``_weighted_ap_demean_numpy`` (the NumPy
       reference).
+    - Worker-firm shaped data, on which projections crawl: conjugate
+      gradients on the normal equations (``_fe_cg``), with or without Rust.
+      ``state`` is a dict an IRLS loop passes to every call so that work
+      carries over between iterations.
 
     The two paths solve the same weighted projection with different
     iterations, so they agree to within the stopping tolerance, not bit
     for bit (``test_rust_weighted_demean_matches_numpy_kernel``).
     """
     K = len(fe_codes_list)
+    if K >= 2 and accelerate:
+        from ._fe_cg import residualise_cg
+
+        block = np.array(
+            arr.reshape(-1, 1) if arr.ndim == 1 else arr, dtype=np.float64, order="F"
+        )
+        cg = residualise_cg(block, fe_codes_list, weights, state=state)
+        if cg is not None:
+            return (block.ravel() if arr.ndim == 1 else block), max(cg.iters), True
     if not _HAS_RUST_HDFE or K < 2:
         return _weighted_ap_demean_numpy(
             arr,
@@ -862,8 +876,16 @@ def _fepois_fit(
     converged = False
     iters_used = 0
 
+    # Worker-firm shaped data: the compiled loop residualises by projections,
+    # which crawl there, so the loop below runs with ``_fe_cg`` instead.
+    from ._fe_cg import suits
+
+    slow_graph = suits(fe_codes)
     use_native_rust_irls = (
-        _HAS_RUST_HDFE and hasattr(_rust_hdfe, "fepois_irls") and len(fe_codes) >= 1
+        _HAS_RUST_HDFE
+        and hasattr(_rust_hdfe, "fepois_irls")
+        and len(fe_codes) >= 1
+        and not slow_graph
     )
 
     if use_native_rust_irls:
@@ -934,6 +956,8 @@ def _fepois_fit(
     else:
         if not fe_codes:
             fe_kernel = "none"
+        elif slow_graph:
+            fe_kernel = "cg"
         else:
             fe_kernel = "rust" if (_HAS_RUST_HDFE and len(fe_codes) >= 2) else "numpy"
         # Python IRLS fallback (Phase A / B0 dispatcher path).
@@ -942,31 +966,26 @@ def _fepois_fit(
         # previous iteration's FE component f. Starting the alternating
         # projections from z - f instead of z leaves the fixed point
         # unchanged and cuts the sweeps as IRLS converges.
-        z_fe_prev: Optional[np.ndarray] = None
-        X_fe_prev: Optional[np.ndarray] = None
+        fe_prev: Optional[np.ndarray] = None
+        fe_ok = True
+        fe_state: Dict[str, Any] = {"suits": slow_graph}
         for it in range(maxiter):
             z = eta + (y - mu) / mu
             w = mu * obs_weights
 
             # Weighted within-transform of z and X by FE
-            z_tilde, _, _ = _weighted_ap_demean(
-                z if z_fe_prev is None else z - z_fe_prev,
+            zX = np.column_stack([z, X])
+            zX_tilde, _, fe_ok = _weighted_ap_demean(
+                zX if fe_prev is None else zX - fe_prev,
                 fe_codes,
                 counts_list,
                 w,
                 max_iter=fe_maxiter,
                 tol=fe_tol,
+                state=fe_state,
             )
-            X_tilde, _, _ = _weighted_ap_demean(
-                X if X_fe_prev is None else X - X_fe_prev,
-                fe_codes,
-                counts_list,
-                w,
-                max_iter=fe_maxiter,
-                tol=fe_tol,
-            )
-            z_fe_prev = z - z_tilde
-            X_fe_prev = X - X_tilde
+            fe_prev = zX - zX_tilde
+            z_tilde, X_tilde = zX_tilde[:, 0], zX_tilde[:, 1:]
 
             # WLS on demeaned:
             # (X_tilde' W X_tilde) beta = X_tilde' W z_tilde.
@@ -1021,6 +1040,14 @@ def _fepois_fit(
             if rel < tol:
                 converged = True
                 break
+        if not fe_ok:
+            warnings.warn(
+                "fepois: the fixed-effect residualisation did not converge "
+                f"within fe_maxiter={fe_maxiter} sweeps in the last IRLS "
+                "iteration; the estimates may be inaccurate.",
+                ConvergenceWarning,
+                stacklevel=2,
+            )
 
     # An absorbed regressor comes back from the residualisation as rounding
     # noise, which the linear solve does not catch; check explicitly.

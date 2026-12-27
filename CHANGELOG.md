@@ -50,6 +50,19 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Changed
 
+- Fixed effects on worker-firm data are much faster in `sp.feols`, `sp.fepois`,
+  `sp.feglm`, `sp.hdfe_ols` and `sp.demean`. When projections are found to converge
+  slowly, the normal equations of the fixed effects are now solved by conjugate
+  gradients, or factorised when the firms are badly connected. With one million rows
+  and worker, firm and year effects, `sp.feols` goes from about 2.7 to 0.4 seconds,
+  from 22 to 1.1 when workers move between neighbouring firms only, and
+  `sp.fepois`, which had not finished after 100 seconds, takes 5 and 13. Balanced
+  panels, trade data and other well connected data keep the old solver.
+  Estimates move only within the old stopping tolerance: the new
+  residuals are within 1e-11 of the exact projection, where the old ones were within
+  1e-7 on the test data. `model_info["fe_kernel"]` and `["fe_solver"]` say which solver ran.
+- `sp.fepois` without the compiled kernels now warns, as with them, when the
+  residualisation of the last iteration did not converge.
 - The docstring of `sp.rd_flex` said that the adjustment shortens the interval in
   practice. It can widen it: on the Senate data the robust standard error is 2.22
   against 1.75 without covariates. The text now says when to expect which.

@@ -162,8 +162,11 @@ def feglm_fit(
     ]
     n, p = X.shape
 
+    from ._fe_cg import suits
+
+    slow_graph = suits(codes)  # projections crawl: ``_fe_cg`` in the Python loop
     rust = _rust_kernels()
-    if fe and rust is not None and hasattr(rust, "feglm_irls"):
+    if fe and rust is not None and hasattr(rust, "feglm_irls") and not slow_graph:
         res = rust.feglm_irls(
             np.ascontiguousarray(y),
             np.asfortranarray(X),
@@ -213,9 +216,12 @@ def feglm_fit(
         beta, Xt, W, eta, deviance, it, converged = _irls_python(
             family, y, X, w, fe, codes, counts, names, tol, maxiter, fe_tol, fe_maxiter
         )
-        kernel = (
-            ("rust" if _rust_loaded() and len(fe) >= 2 else "numpy") if fe else "none"
-        )
+        if slow_graph:
+            kernel = "cg"
+        elif fe:
+            kernel = "rust" if _rust_loaded() and len(fe) >= 2 else "numpy"
+        else:
+            kernel = "none"
     if converged:
         start = (beta, Xt, W, eta, deviance)
         beta, Xt, W, eta, deviance = _newton_finish(
@@ -289,7 +295,8 @@ def _irls_python(
     clip = 30.0 if family == "logit" else 8.0
     deviance = np.inf
     converged = False
-    z_fe = X_fe = None
+    zX_fe = None
+    fe_state: Dict[str, Any] = {}
     beta = np.zeros(p)
     it = 0
     for it in range(1, maxiter + 1):
@@ -298,30 +305,25 @@ def _irls_python(
         W = w * dmu * dmu / var
         z = eta + (y - mu) / np.where(dmu > 0, dmu, 1e-300)
         if fe:
-            zt, _, ok_z = _weighted_ap_demean(
-                z if z_fe is None else z - z_fe,
+            zX = np.column_stack([z, X])
+            zXt, _, ok = _weighted_ap_demean(
+                zX if zX_fe is None else zX - zX_fe,
                 codes,
                 counts,
                 W,
                 max_iter=fe_maxiter,
                 tol=fe_tol,
+                state=fe_state,
             )
-            Xt, _, ok_x = _weighted_ap_demean(
-                X if X_fe is None else X - X_fe,
-                codes,
-                counts,
-                W,
-                max_iter=fe_maxiter,
-                tol=fe_tol,
-            )
-            if not (ok_z and ok_x):
+            if not ok:
                 warnings.warn(
                     "feglm: the fixed-effect residualisation did not converge "
                     f"within {fe_maxiter} sweeps; the estimates may be inaccurate.",
                     ConvergenceWarning,
                     stacklevel=3,
                 )
-            z_fe, X_fe = z - zt, X - Xt
+            zX_fe = zX - zXt
+            zt, Xt = zXt[:, 0], zXt[:, 1:]
         else:
             zt, Xt = z, X
         XtW = Xt.T * W

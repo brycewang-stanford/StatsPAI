@@ -660,8 +660,10 @@ class Absorber:
         self._iters = 0
         self._seen = False
         #: Kernel of the last multi-FE sweep: ``"rust"`` (the optional
-        #: ``statspai_hdfe`` extension) or ``"native"`` (Numba / NumPy).
+        #: ``statspai_hdfe`` extension), ``"native"`` (Numba / NumPy), or
+        #: ``"cg"`` / ``"direct"`` on worker-firm shaped data.
         self.fe_kernel = "native"
+        #: ``"conjugate gradients"`` on worker-firm shaped data,
         #: ``"sparse direct"`` once a column was finished by the direct
         #: solve because the iterations stopped short of the tolerance.
         self.fe_solver = "iterative"
@@ -768,6 +770,19 @@ class Absorber:
                 flags.append(bool(converged))
             self._finish_unconverged(x, flags)
             return x.ravel() if squeeze else x
+
+        # Worker-firm shaped data, on which the projections below crawl:
+        # conjugate gradients on the normal equations (``fast/_fe_cg.py``).
+        if accelerate and not slope_ops:
+            from ..fast._fe_cg import SOLVER_LABEL, residualise_cg
+
+            cg = residualise_cg(x, fe_codes, weights)
+            if cg is not None:
+                self._iters = max(self._iters, *cg.iters)
+                self.fe_kernel = cg.method
+                self.fe_solver = SOLVER_LABEL[cg.method]
+                self._note_converged(True)
+                return x.ravel() if squeeze else x
 
         # Plain FEs with the optional Rust kernels: the same weighted
         # projection solved in the space of the FE coefficients, in parallel
