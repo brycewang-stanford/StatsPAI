@@ -263,6 +263,28 @@ def bootstrap_stat(
     return arr
 
 
+def usable_draws(boot: np.ndarray, n_boot: int, function: str) -> Optional[np.ndarray]:
+    """The finite replications, or None when ten or fewer are left. It warns
+    in both cases: the standard errors use fewer draws, or there are none."""
+    finite = np.asarray(boot[np.isfinite(boot).all(axis=1)])
+    enough = len(finite) > 10
+    if enough and len(finite) == len(boot):
+        return finite
+    warnings.warn(
+        f"{function}: {len(finite)} of {n_boot} bootstrap replications have a "
+        "finite result; "
+        + (
+            "the standard errors use these."
+            if enough
+            else "standard errors need more than 10 and are not computed "
+            "(se is None)."
+        ),
+        RuntimeWarning,
+        stacklevel=3,
+    )
+    return finite if enough else None
+
+
 def wild_bootstrap_stat(
     stat_fn: Callable[[np.ndarray], Union[float, np.ndarray]],
     resid: np.ndarray,

@@ -45,6 +45,7 @@ from ._common import (
     logit_fit,
     logit_predict,
     prepare_frame,
+    usable_draws,
     wls,
 )
 from ._results import DecompResultMixin
@@ -258,6 +259,9 @@ def gap_closing(
         - 0: shift Group B's to match Group A's
     trim : float — propensity trim
     inference : {'analytical', 'bootstrap', 'none'}
+        Only ``'bootstrap'`` (resampled within each group) gives standard
+        errors. There is no analytical formula yet: with ``'analytical'``,
+        the default, ``se`` and ``ci`` are None, as with ``'none'``.
 
     Examples
     --------
@@ -310,20 +314,15 @@ def gap_closing(
         n = len(df)
 
         def stat_fn(idx: np.ndarray) -> np.ndarray:
-            try:
-                g_i = g[idx]
-                y_i = y_vec[idx]
-                X_i = X[idx]
-                if (g_i == 0).sum() < 10 or (g_i == 1).sum() < 10:
-                    return np.array([np.nan, np.nan, np.nan])  # pragma: no cover
-                o, c = _gap_closing_core(y_i, g_i, X_i, method, trim, target_dist)
-                return np.array([o, c, o - c])
-            except Exception:  # noqa: BLE001  # pragma: no cover
-                return np.array([np.nan, np.nan, np.nan])
+            # a resample that cannot be fitted is counted by bootstrap_stat
+            o, c = _gap_closing_core(
+                y_vec[idx], g[idx], X[idx], method, trim, target_dist
+            )
+            return np.array([o, c, o - c])
 
-        boot = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng, strata=g)
-        boot = boot[~np.isnan(boot).any(axis=1)]
-        if len(boot) > 10:
+        draws = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng, strata=g)
+        boot = usable_draws(draws, n_boot, "gap_closing")
+        if boot is not None:
             point = np.array([obs, cf, closed])
             se_vec, lo, hi = bootstrap_ci(boot, point, alpha=alpha)
             se = {

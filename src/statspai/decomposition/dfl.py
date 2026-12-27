@@ -37,6 +37,7 @@ from ._common import (
     rescale_share_weights,
 )
 from ._common import statistic_value as _statistic_value
+from ._common import usable_draws
 from ._results import DecompResultMixin
 
 # ════════════════════════════════════════════════════════════════════════
@@ -266,6 +267,9 @@ def dfl_decompose(
     weights : str, array or None — sample weights
     trim : float — clip propensity scores to [trim, 1-trim]
     inference : {'none', 'bootstrap', 'analytical'}
+        Only ``'bootstrap'`` (resampled within each group) gives standard
+        errors. There is no analytical formula yet: with ``'analytical'``,
+        the default, ``se`` and ``ci`` are None, as with ``'none'``.
     n_boot : int — bootstrap replications
     alpha : float — CI level
     quantile_grid : sequence of τ ∈ (0, 1) or None
@@ -365,29 +369,25 @@ def dfl_decompose(
             w_i = w[idx]
             m_a = g_i == 0
             m_b = g_i == 1
-            if m_a.sum() < 5 or m_b.sum() < 5:
-                return np.array([np.nan, np.nan, np.nan])  # pragma: no cover
-            try:
-                _g, _c, _s, *_ = _dfl_core(
-                    y_i[m_a],
-                    X_i[m_a],
-                    w_i[m_a],
-                    y_i[m_b],
-                    X_i[m_b],
-                    w_i[m_b],
-                    stat,
-                    tau,
-                    reference,
-                    trim=trim,
-                    convention=stat_convention,
-                )
-                return np.array([_g, _c, _s])
-            except Exception:  # noqa: BLE001  # pragma: no cover
-                return np.array([np.nan, np.nan, np.nan])
+            # a resample that cannot be fitted is counted by bootstrap_stat
+            _g, _c, _s, *_ = _dfl_core(
+                y_i[m_a],
+                X_i[m_a],
+                w_i[m_a],
+                y_i[m_b],
+                X_i[m_b],
+                w_i[m_b],
+                stat,
+                tau,
+                reference,
+                trim=trim,
+                convention=stat_convention,
+            )
+            return np.array([_g, _c, _s])
 
-        boot = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng, strata=strata)
-        boot = boot[~np.isnan(boot).any(axis=1)]
-        if len(boot) > 10:
+        draws = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng, strata=strata)
+        boot = usable_draws(draws, n_boot, "dfl_decompose")
+        if boot is not None:
             point = np.array([gap, comp, struct])
             se_vec, lo, hi = bootstrap_ci(boot, point, alpha=alpha, method="percentile")
             se = {

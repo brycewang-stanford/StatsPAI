@@ -23,7 +23,7 @@ import pytest
 
 import statspai as sp
 import statspai.decomposition.yu_elwert as ye
-from statspai.decomposition._common import add_constant
+from statspai.decomposition._common import add_constant, logit_predict
 from statspai.decomposition.causal import _gap_closing_core, gap_closing
 from statspai.decomposition.yu_elwert import (
     _fit_within_cell_outcome,
@@ -389,7 +389,9 @@ def test_fit_within_cell_outcome_fallback_uses_group_mean_when_cell_empty():
 
 
 def test_fit_within_group_propensity_fallback():
-    """Lines 267-269: tiny group -> constant propensity = group treat rate."""
+    """Tiny group -> constant propensity = group treat rate. The coefficients
+    are read by ``logit_predict``: a rate stored as it is came out as
+    ``1 / (1 + exp(-rate))``, 0.622 for one treated of two."""
     rng = np.random.default_rng(SEED + 3)
     n = 24
     X = add_constant(rng.normal(size=(n, 2)))  # k = 3
@@ -399,8 +401,11 @@ def test_fit_within_group_propensity_fallback():
     t[0] = 1  # group-1 treat rate = 0.5
     p_coef = _fit_within_group_propensity(t, X, r)
     fb = p_coef[1]
-    assert fb[0] == pytest.approx(0.5, abs=1e-12)
     assert np.allclose(fb[1:], 0.0)
+    assert logit_predict(fb, X[r == 1]) == pytest.approx([0.5, 0.5], abs=1e-12)
+    t[1] = 1  # a rate of one stays finite
+    fb = _fit_within_group_propensity(t, X, r)[1]
+    assert logit_predict(fb, X[:1])[0] == pytest.approx(1.0, abs=2e-6)
 
 
 # ════════════════════════════════════════════════════════════════════════

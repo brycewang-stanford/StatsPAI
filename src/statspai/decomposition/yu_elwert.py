@@ -51,6 +51,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._critical import level_label
+from ..exceptions import DataInsufficient
 from ._common import (
     add_constant,
     bootstrap_ci,
@@ -308,7 +309,9 @@ def _fit_within_group_propensity(
         mask = r == r_val
         if mask.sum() < X.shape[1] + 1:
             out[r_val] = np.zeros(X.shape[1])
-            out[r_val][0] = float(t[mask].mean()) if mask.any() else 0.5
+            share = float(t[mask].mean()) if mask.any() else 0.5
+            share = min(max(share, 1e-6), 1.0 - 1e-6)
+            out[r_val][0] = float(np.log(share / (1.0 - share)))  # an index
             continue
         beta, _ = logit_fit(t[mask], X[mask], warn_on_nonconvergence=False)
         out[r_val] = beta
@@ -588,7 +591,9 @@ def yu_elwert_decompose(
             "needs method='efficient'; use inference='bootstrap' for 'plugin'."
         )
 
-    cols = [y, treatment, group] + list(x) + ([cluster] if cluster else [])
+    # the cluster may be one of the covariates (a year, a region number)
+    extra = [cluster] if cluster and cluster not in x else []
+    cols = [y, treatment, group] + list(x) + extra
     df = data[cols].dropna().copy()
     if df.empty:
         raise ValueError("No complete observations after dropping NA.")
@@ -610,6 +615,11 @@ def yu_elwert_decompose(
             y_, t_, r_, X_ = y_arr, t_arr, r_arr, X
         else:
             y_, t_, r_, X_ = y_arr[idx], t_arr[idx], r_arr[idx], X[idx]
+        if r_.min() == r_.max():
+            raise DataInsufficient(
+                f"yu_elwert_decompose: only one group of {group!r} in the sample.",
+                recovery_hint="A gap needs rows with 0 and rows with 1.",
+            )
         m_coef, fb = _fit_within_cell_outcome(y_, X_, t_, r_)
         fallback_total[0] += fb
         p_coef = _fit_within_group_propensity(t_, X_, r_)

@@ -46,7 +46,7 @@ from ._common import (
     rescale_share_weights,
 )
 from ._common import statistic_value as _statistic_value
-from ._common import wls
+from ._common import usable_draws, wls
 from ._results import DecompResultMixin
 
 # ════════════════════════════════════════════════════════════════════════
@@ -262,6 +262,9 @@ def ffl_decompose(
     weights : str, array or None
     trim : float — propensity trim
     inference : {'analytical', 'bootstrap', 'none'}
+        Only ``'bootstrap'`` (resampled within each group) gives standard
+        errors. There is no analytical formula yet: with ``'analytical'``,
+        the default, ``se`` and ``ci`` are None, as with ``'none'``.
     n_boot : int
     alpha : float
     seed : int or None
@@ -419,41 +422,36 @@ def ffl_decompose(
         strata = np.where(mask_a, 0, 1)
 
         def stat_fn(idx: np.ndarray) -> np.ndarray:
-            try:
-                sub = df.iloc[idx].reset_index(drop=True)
-                g_i = g[idx]
-                if (g_i == 0).sum() < 10 or (g_i == 1).sum() < 10:
-                    return np.array([np.nan] * 4)  # pragma: no cover
-                # Propagate per-row weights into the recursive call so
-                # weighted inference survives resampling.
-                tmp_res = ffl_decompose(
-                    sub,
-                    y=y,
-                    group=group,
-                    x=x,
-                    stat=stat,
-                    tau=tau,
-                    reference=reference,
-                    weights=w[idx],
-                    trim=trim,
-                    inference="none",
-                    seed=None,
-                    quantile_convention=quantile_convention,
-                )
-                return np.array(
-                    [
-                        tmp_res.gap,
-                        tmp_res.composition,
-                        tmp_res.structure,
-                        tmp_res.spec_error,
-                    ]
-                )
-            except Exception:  # noqa: BLE001  # pragma: no cover
-                return np.array([np.nan] * 4)
+            sub = df.iloc[idx].reset_index(drop=True)
+            # Propagate per-row weights into the recursive call so
+            # weighted inference survives resampling. A resample that cannot
+            # be fitted is counted by bootstrap_stat.
+            tmp_res = ffl_decompose(
+                sub,
+                y=y,
+                group=group,
+                x=x,
+                stat=stat,
+                tau=tau,
+                reference=reference,
+                weights=w[idx],
+                trim=trim,
+                inference="none",
+                seed=None,
+                quantile_convention=quantile_convention,
+            )
+            return np.array(
+                [
+                    tmp_res.gap,
+                    tmp_res.composition,
+                    tmp_res.structure,
+                    tmp_res.spec_error,
+                ]
+            )
 
-        boot = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng, strata=strata)
-        boot = boot[~np.isnan(boot).any(axis=1)]
-        if len(boot) > 10:
+        draws = bootstrap_stat(stat_fn, n, n_boot=n_boot, rng=rng, strata=strata)
+        boot = usable_draws(draws, n_boot, "ffl_decompose")
+        if boot is not None:
             point = np.array([gap, composition, structure, spec_error])
             se_vec, lo, hi = bootstrap_ci(boot, point, alpha=alpha)
             se = {
