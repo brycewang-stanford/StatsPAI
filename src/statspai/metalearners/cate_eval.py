@@ -217,9 +217,9 @@ def _toc_inference(
     absolute t-ratio over the grid, simulated from the correlation of the
     influence functions; a band built with it covers the whole curve.
     """
-    from ..forest.forest_inference import _tie_averaged_sorted
+    from ..forest.forest_inference import _influence_with_ties, _tie_averaged_sorted
 
-    s, _ = _tie_averaged_sorted(
+    s, order = _tie_averaged_sorted(
         np.asarray(scores, dtype=np.float64),
         np.asarray(priorities, dtype=np.float64),
     )
@@ -239,9 +239,9 @@ def _toc_inference(
         toc_k = cum0[k] / k - ate
         lo, hi = max(k - half, 0), min(k + half, n)
         at_threshold = (cum0[hi] - cum0[lo]) / (hi - lo)
-        infl[j] = (
-            (s - ate) * (top / p - 1.0) - toc_k - (at_threshold - ate) / p * (top - p)
-        )
+        lever = top / p - 1.0
+        phi = (s - ate) * lever - toc_k - (at_threshold - ate) / p * (top - p)
+        infl[j] = _influence_with_ties(phi, lever, scores, priorities, order)
     se = np.sqrt(np.einsum("ij,ij->i", infl, infl, dtype=float)) / n
     live = se > 1e-12
     crit = float(stats.norm.ppf(1 - alpha / 2))

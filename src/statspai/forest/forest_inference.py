@@ -679,6 +679,38 @@ def _tie_averaged_sorted(
     return avg[codes[order]], order
 
 
+def _influence_with_ties(
+    phi: np.ndarray,
+    lever: np.ndarray,
+    scores: np.ndarray,
+    priorities: np.ndarray,
+    order: np.ndarray,
+    mass: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """Influence values of a rank-weighted mean when priorities repeat.
+
+    ``phi`` was computed, in the order of ``order``, from scores averaged
+    within tie groups. That is right for the estimate and leaves two things
+    out of its variance: a score still moves the estimate by its own distance
+    from the mean of the group, times the weight ``lever`` the group gets; and
+    the place of a unit inside its group is arbitrary, so its influence is the
+    group's average, not that of the place. Without ties nothing changes.
+    """
+    keyed = _priority_order(priorities)[1][order]
+    start = np.concatenate([[True], keyed[1:] != keyed[:-1]])
+    if start.all():
+        return phi
+    group = np.cumsum(start) - 1
+    m = np.ones(len(phi)) if mass is None else mass
+    total = np.bincount(group, weights=m)
+
+    def averaged(v: np.ndarray) -> np.ndarray:
+        return np.asarray((np.bincount(group, weights=m * v) / total)[group])
+
+    raw = np.asarray(scores, dtype=np.float64)[order]
+    return np.asarray(averaged(phi) + (raw - averaged(raw)) * averaged(lever))
+
+
 def rate_rank_weights(priorities: np.ndarray, target: str) -> np.ndarray:
     r"""Weights ``a`` with ``RATE = a' scores``, given the prioritisation.
 
@@ -943,7 +975,9 @@ def _weighted_rate_influence_se(
         a = s_sorted.copy()
     share_at_or_below = 1.0 - u + p
     rank_term = np.cumsum(p * a) - float(np.sum(p * a * share_at_or_below))
-    phi = s_sorted * (omega - c) + rank_term
+    phi = _influence_with_ties(
+        s_sorted * (omega - c) + rank_term, omega - c, s, priorities, order, p
+    )
     centred = p * (phi - float(np.sum(p * phi)))
     if clusters is None:
         return float(np.sqrt(np.sum(centred**2) * n / (n - 1)))
@@ -964,7 +998,8 @@ def _rate_influence_phi(
     influence function has two parts: the score term
     :math:`\Gamma_i\{w(U_i) - c\} - \theta` and the rank term
     :math:`E_j[\Gamma_j\,(-w'(U_j))\,(\mathbf 1\{S_i \le S_j\} - F(S_j))]`
-    from estimating :math:`F`.
+    from estimating :math:`F`.  Tied priorities share the weight of their
+    group (:func:`_influence_with_ties`).
 
     Returns ``(phi, order)``: ``phi`` in descending-priority order and the
     permutation ``order`` mapping it back to units (``phi[k]`` belongs to
@@ -988,7 +1023,8 @@ def _rate_influence_phi(
     phi_score = s_sorted * (w - c)
     share_at_or_below = (n - r + 1.0) / n  # empirical F(S_j), ties broken by order
     rank_term = (np.cumsum(a) - float(np.sum(a * share_at_or_below))) / n
-    return phi_score + rank_term, order
+    phi = _influence_with_ties(phi_score + rank_term, w - c, scores, priorities, order)
+    return phi, order
 
 
 def _rate_influence_se(
@@ -1161,6 +1197,12 @@ def rate(
     (``tests/reliability/forest_split_evaluation.py``).  A warning fires on
     this path;
     passing ``priorities=`` from a rule fitted elsewhere also silences it.
+
+    .. versionchanged:: 1.67.0
+       ``se_method='influence'`` keeps the spread of the scores inside groups
+       of equal priority. It used the group means before, so the standard
+       error was too small with ties (by a third where half of the
+       priorities were shared). Without ties nothing changes.
 
     .. versionchanged:: 1.31.0
        Forests with fixed effects are supported (they previously raised);

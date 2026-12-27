@@ -837,6 +837,24 @@ class _Halves:
         return int(np.unique(np.asarray(keys)[mask]).size)
 
 
+def _rows_of(value: Any, mask: np.ndarray, numeric: bool = False) -> Any:
+    """An argument with one entry per training row, on the rows of a half.
+
+    Keywords (``'dyadic'``, ``'auto'``) and lists of column names pass through
+    unchanged; so does an array of another length, which is refused with its
+    name further down.
+    """
+    if value is None or isinstance(value, str):
+        return value
+    arr = np.asarray(value)
+    if numeric and arr.dtype.kind in "OUS":  # names of covariates
+        try:
+            arr = arr.astype(float)
+        except (TypeError, ValueError):
+            return value
+    return arr[mask] if arr.ndim and arr.shape[0] == mask.size else value
+
+
 def _vein(
     per_split: List[Dict[str, float]], alpha: float, n_splits: int
 ) -> Dict[str, Any]:
@@ -1148,13 +1166,14 @@ def _rate_split_once(
         alpha=alpha,
         q_grid=q_grid,
         se_method=se_method,
-        covariates=covariates,
+        covariates=_rows_of(covariates, in_eval, numeric=True),
     )
     if gi.is_fe_forest(forest):
-        kwargs.update(variance=variance, cluster=cluster)
+        kwargs.update(variance=variance, cluster=_rows_of(cluster, in_eval))
         if members is not None:
-            mem = np.asarray(members)
-            kwargs.update(cluster="dyadic", members=mem[in_eval])
+            kwargs["members"] = np.asarray(members)[in_eval]
+            if cluster is None:
+                kwargs["cluster"] = "dyadic"
     try:
         out = dict(_rate(evaluate, **kwargs))
     except (DataInsufficient, NumericalInstability) as exc:
@@ -1270,7 +1289,9 @@ def rate_split(
         result), because a flow between a training and an evaluation country
         belongs to neither.
     alpha, variance, cluster, covariates, se_method, q_grid
-        Passed to :func:`statspai.rate` on the evaluation half.
+        Passed to :func:`statspai.rate` on the evaluation half. Arrays have
+        one entry per training row; the rows of the half are taken from them.
+        With ``members=`` the default ``cluster`` is ``'dyadic'``.
 
     Returns
     -------
@@ -1584,23 +1605,25 @@ def _forest_policy_tree_once(
         names = [f"x{k}" for k in cols]
     policy_names = [names[c] if c < len(names) else f"x{c}" for c in cols]
 
+    covariates_eval = _rows_of(covariates, halves.in_eval, numeric=True)
     common = dict(
         cost=float(cost),
         variance=variance,
-        cluster=cluster,
-        covariates=covariates,
+        cluster=_rows_of(cluster, halves.in_eval),
+        covariates=covariates_eval,
         alpha=float(alpha),
         context=context,
     )
-    mem_train = None if members is None else np.asarray(members)[halves.in_train]
     mem_eval = None if members is None else np.asarray(members)[halves.in_eval]
 
     # Fit on the training half's scores.
-    design_tr = fi.imputation_design(halves.train, context, covariates)
+    design_tr = fi.imputation_design(
+        halves.train, context, _rows_of(covariates, halves.in_train, numeric=True)
+    )
     rows_tr = np.flatnonzero(design_tr.target)
     scores_tr = design_tr.gamma[rows_tr] - float(cost)
     x_tr = x_all[halves.in_train][:, cols][rows_tr]
-    design_ev = fi.imputation_design(halves.evaluate, context, covariates)
+    design_ev = fi.imputation_design(halves.evaluate, context, covariates_eval)
     rows_ev = np.flatnonzero(design_ev.target)
     x_ev = x_all[halves.in_eval][:, cols][rows_ev]
     leaf = (
@@ -1659,7 +1682,6 @@ def _forest_policy_tree_once(
             AssumptionWarning,
             stacklevel=2,
         )
-    del mem_train
     return {
         "rules": rules,
         "tree": tree,
@@ -1782,6 +1804,7 @@ def forest_policy_tree(
     alpha, variance, cluster, covariates
         As :func:`statspai.forest_group_effects`. ``variance`` defaults to
         ``'bjs'`` here for the reason it does in :func:`statspai.rate`.
+        Arrays have one entry per training row; each half takes its own.
 
     Returns
     -------
