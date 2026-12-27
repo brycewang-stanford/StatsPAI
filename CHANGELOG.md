@@ -4,6 +4,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.65.1] — 2026-12-27
+
+Three corrections found by running Stata and R commands on new random data:
+the sample of the two-step `sp.heckman` when selected rows have missing values,
+ATT(g, t) cells of three and four units in `sp.callaway_santanna`, and the
+standard errors of `sp.nbreg(dispersion="constant")`. Upgrade if you use one of
+them; `MIGRATION.md` says which results change.
+
 ### ⚠️ Correctness fixes
 
 - `sp.heckman(method="twostep")` kept selected rows without the outcome or an

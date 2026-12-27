@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.65.0 → next: ⚠️ missing values in the two-step Heckman, small (g, t) cells, NB1 standard errors (2026-12-27)
+## 1.65.0 → 1.65.1: ⚠️ missing values in the two-step Heckman, small (g, t) cells, NB1 standard errors (2026-12-27)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
