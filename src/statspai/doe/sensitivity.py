@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from .._input_validation import require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -555,6 +556,12 @@ def morris_screening(
     ----------
     morris1991factorial; campolongo2007effective
     """
+    require_choice(
+        pass_as,
+        ("frame", "array", "rows"),
+        argument="pass_as",
+        function="morris_screening",
+    )
     names, spec = _inputs(factors)
     if any(hasattr(s, "ppf") for s in spec):
         raise MethodIncompatibility(

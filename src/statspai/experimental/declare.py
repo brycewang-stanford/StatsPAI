@@ -477,6 +477,11 @@ default "population"
                 f"targets= uses unknown names {sorted(odd)}.",
                 "Keys are estimator names, values are inquiry names.",
             )
+    if isinstance(term, Mapping) and set(term) - set(estimators):
+        raise _refuse(
+            f"term= uses unknown estimators {sorted(set(term) - set(estimators))}.",
+            f"Its keys are estimator names: {list(estimators)}.",
+        )
     return ResearchDesign(
         model=model,
         inquiry=inquiries,
