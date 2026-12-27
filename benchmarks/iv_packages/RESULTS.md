@@ -2,7 +2,7 @@
 
 Run on 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`.
-Timings are separate (`scripts/time_all.sh`) and were taken on a machine that was not idle.
+Timings are separate (`scripts/time_all.sh`) and were taken with no other job of ours running.
 
 ## 1. Environment
 
@@ -181,22 +181,22 @@ In StatsPAI the stand-alone functions `sp.effective_f_test`, `sp.anderson_rubin_
 
 ## 7. Timing
 
-`out/timing.txt`, 2 threads, load average about 4 while it ran, so read these as rough. Median, in milliseconds, imports and
+`out/timing.txt`, 2 threads, one package at a time with no other job of ours running (load average about 3). Median, in milliseconds, imports and
 data loading excluded. `card`: 3,010 rows, HC1. `big`: 500,000 simulated rows, five controls, two instruments, HC1.
 `bigfe`: the same with two absorbed fixed effects (10,000 and 50 levels), clustered.
 
 | Package | card | big | bigfe |
 |---|---|---|---|
-| ivmodels (coefficient only) | 1.3 | 77 | not offered |
-| statsmodels (classical SE only) | 1.3 | 130 | not offered |
-| crabbymetrics | 1.5 | 336 | not run |
-| spreg | 4.1 | not run | not offered |
-| StatsPAI, diagnostics off / `sp.feols` | 4.3 | 164 | 210 |
-| StatsPAI `sp.ivreg`, all diagnostics | 6.7 | 219 | 535 |
-| linearmodels | 6.9 | 507 | not offered |
-| pyfixest | 8.0 (first call 794) | 104 | 453 |
-| hdfe-stream, all diagnostics | 153 (first call 916) | 502 | 802 |
-| R fixest, for scale | 7.9 | 236 | 267 |
+| ivmodels (coefficient only) | 1.1 | 51 | not offered |
+| statsmodels (classical SE only) | 1.1 | 95 | not offered |
+| crabbymetrics | 1.2 | 236 | not run |
+| spreg | 3.4 | not run | not offered |
+| StatsPAI, diagnostics off / `sp.feols` | 3.9 | 131 | 160 |
+| StatsPAI `sp.ivreg`, all diagnostics | 5.3 | 171 | 394 |
+| linearmodels | 5.7 | 387 | not offered |
+| pyfixest | 6.9 (first call 842) | 90 | 391 |
+| hdfe-stream, all diagnostics | 138 (first call 1,005) | 539 | 738 |
+| R fixest, for scale | 6.6 | 186 | 198 |
 
 The calls do not do the same work. StatsPAI's and hdfe-stream's default fits also compute the weak-instrument statistics.
 hdfe-stream is built for files that do not fit in memory, which this test does not exercise.

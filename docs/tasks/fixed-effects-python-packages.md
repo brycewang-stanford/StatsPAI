@@ -149,25 +149,25 @@ is an optional install (`pip install "statspai[fixest]"`). Two of our 21 models,
 ## Speed
 
 Seconds per fit with clustered errors and two threads, median of three calls (one
-call in the last column). The machine was running other jobs, so treat these as
-orders of magnitude.
+call in the last column). One package ran at a time. Your machine will give
+other numbers.
 
 | | 550 rows, 2 sets | 1M rows, firm + year | 1M rows, firm + year, Poisson | 1M rows, worker + firm + year | the same, badly connected |
 | --- | --- | --- | --- | --- | --- |
-| R `fixest` | 0.005 | 0.17 | 0.58 | 2.5 | 37 |
-| fereg | 0.001 | 0.04 | 0.16 | 0.30 | 0.35 |
-| pyfixest | 0.006 | 0.13 | 1.1 | 1.2 | 1.3 |
-| StatsPAI | 0.005 | 0.11 | 0.48 | 5.0 | 38 |
-| hdfe-stream (from Parquet) | 0.030 | 0.55 | 1.5 | 1.3 | 5.4 |
-| fasthdfe | 0.005 | 0.32 | 1.6 | 7.2 | did not converge |
-| linearmodels `PanelOLS` | 0.013 | 1.0 | — | — | — |
-| linearmodels `AbsorbingLS` | 0.004 | 1.0 | — | 5.1 | 78 |
-| statsmodels with dummies | 0.005 | — | — | — | — |
+| R `fixest` | 0.005 | 0.15 | 0.53 | 2.2 | 23 |
+| fereg | 0.001 | 0.03 | 0.13 | 0.13 | 0.12 |
+| pyfixest | 0.006 | 0.11 | 0.90 | 0.65 | 0.76 |
+| StatsPAI | 0.003 | 0.11 | 0.37 | 2.7 | 22 |
+| hdfe-stream (from Parquet) | 0.025 | 0.56 | 1.4 | 0.78 | 2.5 |
+| fasthdfe | 0.005 | 0.27 | 1.4 | 3.9 | did not converge |
+| linearmodels `PanelOLS` | 0.012 | 0.96 | — | — | — |
+| linearmodels `AbsorbingLS` | 0.005 | 0.94 | — | 5.1 | 69 |
+| statsmodels with dummies | 0.004 | — | — | — | — |
 
 On a balanced firm-year panel, any of the first four is fast enough. The last two
 columns are the matched employer-employee case, where few workers change firms.
-There pyfixest took 1.2 seconds and StatsPAI's engine 5, and in the badly
-connected network 1.3 against 38. `sp.feols(..., backend="pyfixest")` closes that
+There pyfixest took 0.65 seconds and StatsPAI's engine 2.7, and in the badly
+connected network 0.76 against 22. `sp.feols(..., backend="pyfixest")` closes that
 gap. For `AbsorbingLS` these two columns use `method="lsmr"`. Its default method
 did not finish in 150 seconds.
 

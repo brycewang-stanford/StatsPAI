@@ -174,30 +174,29 @@ prints the engine of each.
 
 ## 7. Timing
 
-`scripts/time_all.sh`, raw output `out/timing.txt`. **The machine was not idle** (load average 4 to 7
-from other jobs), so read these as orders of magnitude. Seconds, median of 3 calls after a warm-up on
+`scripts/time_all.sh`, raw output `out/timing.txt`. One package at a time, with no
+other job of ours running (load average 2 to 3). Seconds, median of 3 calls after a warm-up on
 small data (1 call for the last column). Clustered by firm (state for castle). Data in memory, except
-hdfe-stream, which reads Parquet from disk by design. `PanelOLS` covers two effects only. The
-`method="lsmr"` row comes from a second run on the same day; fixest took 2.2 s and 25 s on the last two
-data sets in that run, against 2.5 s and 37 s in the first, which shows how much the load matters.
+hdfe-stream, which reads Parquet from disk by design. `PanelOLS` covers two effects only.
+A first run beside other jobs gave times up to twice as long, so repeat it on an idle machine.
 
 | Seconds | castle, 550 rows, 2 effects | jobs, 7,184 rows, 3 effects | big, 1M rows, 2 effects | big, Poisson | akm, 1M rows, 3 effects | akmhard, 1M rows, 3 effects |
 |---|---|---|---|---|---|---|
-| R fixest | 0.0050 | 0.0090 | 0.17 | 0.58 | 2.52 | 37 |
-| StatsPAI (own engine) | 0.0045 | 0.0068 | 0.11 | 0.48 | 4.98 | 38 |
-| StatsPAI, `backend="pyfixest"` | 0.0102 | 0.0158 | 0.17 | 1.96 | 1.30 | 1.28 |
-| pyfixest | 0.0064 | 0.0120 | 0.13 | 1.13 | 1.16 | 1.28 |
-| pyfixest, `MapDemeaner` | 0.0066 | 0.0122 | 0.14 | 0.66 | 30 | over 150 |
-| fereg | 0.0009 | 0.0023 | 0.0382 | 0.16 | 0.30 | 0.35 |
-| hdfe-stream | 0.0301 | 0.0440 | 0.55 | 1.49 | 1.28 | 5.45 |
-| fasthdfe | 0.0049 | 0.0130 | 0.32 | 1.63 | 7.19 | no convergence |
-| linearmodels `PanelOLS` | 0.0128 | — | 1.04 | — | — | — |
-| linearmodels `AbsorbingLS` | 0.0043 | 0.0345 | 1.04 | — | over 150 | over 150 |
-| linearmodels `AbsorbingLS`, `method="lsmr"` | 0.0041 | 0.0166 | 0.69 | — | 5.15 | 78 |
-| statsmodels, dummies | 0.0045 | 0.90 | — | — | — | — |
+| R fixest | 0.0050 | 0.0080 | 0.15 | 0.53 | 2.21 | 23 |
+| StatsPAI (own engine) | 0.0034 | 0.0061 | 0.11 | 0.37 | 2.74 | 22 |
+| StatsPAI, `backend="pyfixest"` | 0.0094 | 0.0153 | 0.17 | 1.58 | 0.69 | 0.79 |
+| pyfixest | 0.0060 | 0.0101 | 0.11 | 0.90 | 0.65 | 0.76 |
+| pyfixest, `MapDemeaner` | 0.0059 | 0.0100 | 0.12 | 0.54 | 19 | no convergence |
+| fereg | 0.0009 | 0.0018 | 0.0262 | 0.13 | 0.13 | 0.12 |
+| hdfe-stream | 0.0247 | 0.0346 | 0.56 | 1.40 | 0.78 | 2.51 |
+| fasthdfe | 0.0047 | 0.0129 | 0.27 | 1.41 | 3.93 | no convergence |
+| linearmodels `PanelOLS` | 0.0121 | — | 0.96 | — | — | — |
+| linearmodels `AbsorbingLS` | 0.0052 | 0.0322 | 0.94 | — | over 150 | over 150 |
+| linearmodels `AbsorbingLS`, `method="lsmr"` | 0.0037 | 0.0156 | 0.72 | — | 5.14 | 69 |
+| statsmodels, dummies | 0.0041 | 0.85 | — | — | — | — |
 
-Peak memory of the process on `akm`, data included: fereg 0.38 GB, StatsPAI 0.76, fasthdfe 0.77,
-hdfe-stream 0.96, pyfixest 1.13.
+Peak memory of the process on `akm`, data included: fereg 0.37 GB, StatsPAI 0.75, fasthdfe 0.77,
+hdfe-stream 0.95, pyfixest 1.10.
 
 - fereg was the fastest in every column.
 - On the balanced panel StatsPAI, pyfixest and fixest are close.
@@ -205,8 +204,8 @@ hdfe-stream 0.96, pyfixest 1.13.
   on the chain. StatsPAI runs alternating projections first and falls back to a sparse direct solve
   when they do not converge. `sp.feols(..., backend="pyfixest")` gives pyfixest's speed.
 - On the chain, fixest at default tolerance stops at a slope of 0.500689; the converged packages give 0.500687.
-- fasthdfe and pyfixest's `MapDemeaner` also use alternating projections. On the chain fasthdfe stopped
-  with "demeaning did not converge" and `MapDemeaner` hit the time limit.
+- fasthdfe and pyfixest's `MapDemeaner` also use alternating projections. On the chain both
+  stopped with a message that demeaning did not converge.
 
 ## 8. Evidence of agreement with R or Stata
 

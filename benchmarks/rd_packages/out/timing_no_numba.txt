@@ -1,5 +1,2 @@
-# rdrobust 2.1.4 without the numba extra, separate run of 2026-12-27, machine not idle (python -I scripts/time_py.py <data> rdrobust in an environment without numba)
-TIME {"package": "rdrobust", "task": "sharp, Senate (n = 1,297)", "first_ms": 21.83, "median_ms": 20.87, "reps": 20}
-TIME {"package": "rdrobust", "task": "density test, Senate", "first_ms": 6.26, "median_ms": 4.87, "reps": 10}
-TIME {"package": "rdrobust", "task": "sharp, simulated (n = 100,000)", "first_ms": 997.61, "median_ms": 1005.9, "reps": 3}
-TIME {"package": "rdrobust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 143141.45, "median_ms": 154108.64, "reps": 3}
+# rdrobust 2.1.4 without the numba extra, 2026-12-27, one fit, one package at a time (load average about 2)
+TIME {"package": "rdrobust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 128603.69, "reps": 1}

@@ -113,14 +113,14 @@ linearmodels 结果里的 `anderson_rubin` 是 LIML 的过度识别检验，不�
 
 | | StatsPAI | linearmodels | pyfixest | hdfe-stream | ivmodels | statsmodels | spreg |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Card，3,010 行（毫秒） | 7 | 7 | 8 | 153 | 1 | 1 | 4 |
-| 50 万行（毫秒） | 219 | 507 | 104 | 502 | 77 | 130 | 未测 |
-| 50 万行加两组固定效应（毫秒） | 535（`sp.feols` 为 210） | — | 453 | 802 | — | — | — |
+| Card，3,010 行（毫秒） | 5 | 6 | 7 | 138 | 1 | 1 | 3 |
+| 50 万行（毫秒） | 171 | 387 | 90 | 539 | 51 | 95 | 未测 |
+| 50 万行加两组固定效应（毫秒） | 394（`sp.feols` 为 160） | — | 391 | 738 | — | — | — |
 | 与参照一致的证据 | 存档的 R 和 Stata 结果 | 测试里有 Stata 和 R 的数值 | 测试直接调用 R 的 `fixest` 和 `ivDiag` | 测试对照 pyfixest 和逐式手算 | 测试对照 linearmodels | GMM 测试对照 Stata `ivreg2` | 测试对照存档数值 |
 | 智能体支持 | MCP 服务器、函数 schema、`llms.txt` | — | `llms.txt`、agent skill | — | — | — | — |
 | 许可证 | MIT | NCSA | MIT | MIT | BSD-3 | BSD-3 | BSD-3 |
 
-时间是两线程下的中位数，测的时候机器并不空闲，只能看个大概。各包做的事也不一样多。StatsPAI 和 hdfe-stream 在拟合时就算好了弱工具变量统计量，ivmodels 只算了系数，statsmodels 只算了经典标准误。pyfixest 和 hdfe-stream 每次启动后的第一次调用要将近一秒。50 万行的数据是模拟的。
+时间是两线程下的中位数，每次只跑一个包。换一台机器，数字会不同。各包做的事也不一样多。StatsPAI 和 hdfe-stream 在拟合时就算好了弱工具变量统计量，ivmodels 只算了系数，statsmodels 只算了经典标准误。pyfixest 和 hdfe-stream 每次启动后的第一次调用要将近一秒。50 万行的数据是模拟的。
 
 ## 需要手动设置的默认值
 

@@ -153,15 +153,15 @@ DoubleML gives 0.1318 and EconML 0.1321, next to 0.1323 for 2SLS. See
 
 | | StatsPAI | linearmodels | pyfixest | hdfe-stream | ivmodels | statsmodels | spreg |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Card, 3,010 rows, ms | 7 | 7 | 8 | 153 | 1 | 1 | 4 |
-| 500,000 rows, ms | 219 | 507 | 104 | 502 | 77 | 130 | not run |
-| 500,000 rows, two fixed effects, ms | 535 (`sp.feols` 210) | — | 453 | 802 | — | — | — |
+| Card, 3,010 rows, ms | 5 | 6 | 7 | 138 | 1 | 1 | 3 |
+| 500,000 rows, ms | 171 | 387 | 90 | 539 | 51 | 95 | not run |
+| 500,000 rows, two fixed effects, ms | 394 (`sp.feols` 160) | — | 391 | 738 | — | — | — |
 | How agreement is evidenced | stored R and Stata results | tests with Stata and R numbers | tests that call R `fixest` and `ivDiag` | tests against pyfixest and dense formulas | tests against linearmodels | GMM tests against Stata `ivreg2` | tests with stored numbers |
 | Agent support | MCP server, function schemas, `llms.txt` | — | `llms.txt`, agent skill | — | — | — | — |
 | Licence | MIT | NCSA | MIT | MIT | BSD-3 | BSD-3 | BSD-3 |
 
-Times are medians with two threads, on a machine that was not idle, so treat
-them as rough. The calls do not do equal work. StatsPAI and hdfe-stream compute
+Times are medians with two threads, one package at a time. Your machine will
+give other numbers, and the calls do not do equal work. StatsPAI and hdfe-stream compute
 the weak-instrument statistics inside the fit. The ivmodels time is for the
 coefficient alone, and the statsmodels time is for classical errors. The first
 pyfixest or hdfe-stream call in a session took close to a second. The

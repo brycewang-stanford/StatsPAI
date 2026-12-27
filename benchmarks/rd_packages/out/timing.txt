@@ -1,69 +1,69 @@
-Sun Dec 27 11:03:44 CST 2026
-11:03  up 7 days, 22:11, 1 user, load averages: 4.88 4.51 4.03
+Sun Dec 27 12:21:33 CST 2026
+12:21  up 7 days, 23:29, 1 user, load averages: 2.29 3.60 4.22
 run 1
-TIME {"package": "rdrobust", "task": "sharp, Senate (n = 1,297)", "first_ms": 111.59, "median_ms": 3.38, "reps": 20}
-TIME {"package": "rdrobust", "task": "density test, Senate", "first_ms": 5.76, "median_ms": 4.89, "reps": 10}
-TIME {"package": "rdrobust", "task": "sharp, simulated (n = 100,000)", "first_ms": 71.08, "median_ms": 67.46, "reps": 3}
+TIME {"package": "rdrobust", "task": "sharp, Senate (n = 1,297)", "first_ms": 170.79, "median_ms": 2.89, "reps": 20}
+TIME {"package": "rdrobust", "task": "density test, Senate", "first_ms": 7.26, "median_ms": 4.17, "reps": 10}
+TIME {"package": "rdrobust", "task": "sharp, simulated (n = 100,000)", "first_ms": 60.62, "median_ms": 57.46, "reps": 3}
 Mass points detected in the running variable.
 Mass points detected in the running variable.
 Mass points detected in the running variable.
 Mass points detected in the running variable.
-TIME {"package": "rdrobust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 1963.12, "median_ms": 2336.09, "reps": 3}
-TIME {"package": "statspai", "task": "sharp, Senate (n = 1,297)", "first_ms": 18.45, "median_ms": 17.63, "reps": 20}
-TIME {"package": "statspai", "task": "density test, Senate", "first_ms": 9.54, "median_ms": 10.96, "reps": 10}
-TIME {"package": "statspai", "task": "sharp, simulated (n = 100,000)", "first_ms": 256.86, "median_ms": 262.11, "reps": 3}
-TIME {"package": "statspai", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 282.88, "median_ms": 261.42, "reps": 3}
-TIME {"package": "statspai-no-density", "task": "sharp, Senate (n = 1,297)", "first_ms": 11.38, "median_ms": 6.79, "reps": 20}
-TIME {"package": "statspai-no-density", "task": "density test, Senate", "first_ms": 10.35, "median_ms": 5.42, "reps": 10}
-TIME {"package": "statspai-no-density", "task": "sharp, simulated (n = 100,000)", "first_ms": 155.93, "median_ms": 153.34, "reps": 3}
-TIME {"package": "statspai-no-density", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 148.46, "median_ms": 154.1, "reps": 3}
-TIME {"package": "diff-diff", "task": "sharp, Senate (n = 1,297)", "first_ms": 47.95, "median_ms": 39.61, "reps": 20}
-TIME {"package": "diff-diff", "task": "density test, Senate", "first_ms": 2.32, "median_ms": 1.75, "reps": 10}
-TIME {"package": "diff-diff", "task": "sharp, simulated (n = 100,000)", "first_ms": 2586.14, "median_ms": 2529.87, "reps": 3}
-TIME {"package": "diff-diff", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 5105.65, "median_ms": 5160.8, "reps": 3}
-TIME {"package": "rdrobust-no-numba", "task": "sharp, Senate (n = 1,297)", "first_ms": 33.62, "median_ms": 32.18, "reps": 20}
-TIME {"package": "rdrobust-no-numba", "task": "density test, Senate", "first_ms": 8.57, "median_ms": 10.62, "reps": 10}
-TIME {"package": "rdrobust-no-numba", "task": "sharp, simulated (n = 100,000)", "first_ms": 1444.32, "median_ms": 1434.53, "reps": 3}
-TIME {"package": "rdrobust-rust", "task": "sharp, Senate (n = 1,297)", "first_ms": 2.39, "median_ms": 0.98, "reps": 20}
-TIME {"package": "rdrobust-rust", "task": "sharp, simulated (n = 100,000)", "first_ms": 80.77, "median_ms": 78.23, "reps": 3}
-TIME {"package": "rdrobust-rust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 3990.54, "median_ms": 3791.52, "reps": 3}
-TIME {"package": "stataflow", "task": "sharp, Senate (n = 1,297)", "first_ms": 68.81, "median_ms": 65.69, "reps": 20}
-TIME {"package": "stataflow", "task": "sharp, simulated (n = 100,000)", "first_ms": 3273.06, "median_ms": 3247.91, "reps": 3}
-TIME {"package": "R", "task": "sharp, Senate (n = 1,297)", "first_ms": 29.0, "median_ms": 23.0, "reps": 20}
-TIME {"package": "R", "task": "density test, Senate", "first_ms": 9.0, "median_ms": 4.0, "reps": 10}
-TIME {"package": "R", "task": "sharp, simulated (n = 100,000)", "first_ms": 1228.0, "median_ms": 1208.0, "reps": 3}
-TIME {"package": "R", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 13036.0, "median_ms": 12496.0, "reps": 3}
+TIME {"package": "rdrobust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 1715.03, "median_ms": 1712.98, "reps": 3}
+TIME {"package": "statspai", "task": "sharp, Senate (n = 1,297)", "first_ms": 11.21, "median_ms": 7.43, "reps": 20}
+TIME {"package": "statspai", "task": "density test, Senate", "first_ms": 3.87, "median_ms": 3.79, "reps": 10}
+TIME {"package": "statspai", "task": "sharp, simulated (n = 100,000)", "first_ms": 150.29, "median_ms": 148.37, "reps": 3}
+TIME {"package": "statspai", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 151.13, "median_ms": 148.58, "reps": 3}
+TIME {"package": "statspai-no-density", "task": "sharp, Senate (n = 1,297)", "first_ms": 5.17, "median_ms": 3.47, "reps": 20}
+TIME {"package": "statspai-no-density", "task": "density test, Senate", "first_ms": 4.4, "median_ms": 3.86, "reps": 10}
+TIME {"package": "statspai-no-density", "task": "sharp, simulated (n = 100,000)", "first_ms": 103.07, "median_ms": 101.4, "reps": 3}
+TIME {"package": "statspai-no-density", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 86.93, "median_ms": 85.85, "reps": 3}
+TIME {"package": "diff-diff", "task": "sharp, Senate (n = 1,297)", "first_ms": 24.27, "median_ms": 23.28, "reps": 20}
+TIME {"package": "diff-diff", "task": "density test, Senate", "first_ms": 1.28, "median_ms": 0.99, "reps": 10}
+TIME {"package": "diff-diff", "task": "sharp, simulated (n = 100,000)", "first_ms": 1434.16, "median_ms": 1441.97, "reps": 3}
+TIME {"package": "diff-diff", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 2601.06, "median_ms": 2582.2, "reps": 3}
+TIME {"package": "rdrobust-no-numba", "task": "sharp, Senate (n = 1,297)", "first_ms": 22.7, "median_ms": 17.76, "reps": 20}
+TIME {"package": "rdrobust-no-numba", "task": "density test, Senate", "first_ms": 6.82, "median_ms": 4.14, "reps": 10}
+TIME {"package": "rdrobust-no-numba", "task": "sharp, simulated (n = 100,000)", "first_ms": 888.2, "median_ms": 885.73, "reps": 3}
+TIME {"package": "rdrobust-rust", "task": "sharp, Senate (n = 1,297)", "first_ms": 1.6, "median_ms": 0.68, "reps": 20}
+TIME {"package": "rdrobust-rust", "task": "sharp, simulated (n = 100,000)", "first_ms": 48.24, "median_ms": 47.27, "reps": 3}
+TIME {"package": "rdrobust-rust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 2552.2, "median_ms": 2565.66, "reps": 3}
+TIME {"package": "stataflow", "task": "sharp, Senate (n = 1,297)", "first_ms": 42.51, "median_ms": 37.77, "reps": 20}
+TIME {"package": "stataflow", "task": "sharp, simulated (n = 100,000)", "first_ms": 1962.19, "median_ms": 1950.02, "reps": 3}
+TIME {"package": "R", "task": "sharp, Senate (n = 1,297)", "first_ms": 34.0, "median_ms": 13.0, "reps": 20}
+TIME {"package": "R", "task": "density test, Senate", "first_ms": 6.0, "median_ms": 2.0, "reps": 10}
+TIME {"package": "R", "task": "sharp, simulated (n = 100,000)", "first_ms": 663.0, "median_ms": 657.0, "reps": 3}
+TIME {"package": "R", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 8028.0, "median_ms": 7384.0, "reps": 3}
 run 2
-TIME {"package": "rdrobust", "task": "sharp, Senate (n = 1,297)", "first_ms": 161.54, "median_ms": 6.51, "reps": 20}
-TIME {"package": "rdrobust", "task": "density test, Senate", "first_ms": 13.45, "median_ms": 6.4, "reps": 10}
-TIME {"package": "rdrobust", "task": "sharp, simulated (n = 100,000)", "first_ms": 101.36, "median_ms": 95.7, "reps": 3}
+TIME {"package": "rdrobust", "task": "sharp, Senate (n = 1,297)", "first_ms": 81.44, "median_ms": 2.98, "reps": 20}
+TIME {"package": "rdrobust", "task": "density test, Senate", "first_ms": 5.23, "median_ms": 4.35, "reps": 10}
+TIME {"package": "rdrobust", "task": "sharp, simulated (n = 100,000)", "first_ms": 59.57, "median_ms": 58.3, "reps": 3}
 Mass points detected in the running variable.
 Mass points detected in the running variable.
 Mass points detected in the running variable.
 Mass points detected in the running variable.
-TIME {"package": "rdrobust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 2676.28, "median_ms": 2723.31, "reps": 3}
-TIME {"package": "statspai", "task": "sharp, Senate (n = 1,297)", "first_ms": 24.28, "median_ms": 16.14, "reps": 20}
-TIME {"package": "statspai", "task": "density test, Senate", "first_ms": 7.07, "median_ms": 7.35, "reps": 10}
-TIME {"package": "statspai", "task": "sharp, simulated (n = 100,000)", "first_ms": 258.33, "median_ms": 268.3, "reps": 3}
-TIME {"package": "statspai", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 274.93, "median_ms": 281.56, "reps": 3}
-TIME {"package": "statspai-no-density", "task": "sharp, Senate (n = 1,297)", "first_ms": 10.74, "median_ms": 6.64, "reps": 20}
-TIME {"package": "statspai-no-density", "task": "density test, Senate", "first_ms": 7.14, "median_ms": 7.05, "reps": 10}
-TIME {"package": "statspai-no-density", "task": "sharp, simulated (n = 100,000)", "first_ms": 171.12, "median_ms": 177.57, "reps": 3}
-TIME {"package": "statspai-no-density", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 192.48, "median_ms": 186.15, "reps": 3}
-TIME {"package": "diff-diff", "task": "sharp, Senate (n = 1,297)", "first_ms": 49.93, "median_ms": 41.13, "reps": 20}
-TIME {"package": "diff-diff", "task": "density test, Senate", "first_ms": 2.01, "median_ms": 2.43, "reps": 10}
-TIME {"package": "diff-diff", "task": "sharp, simulated (n = 100,000)", "first_ms": 2540.98, "median_ms": 2528.09, "reps": 3}
-TIME {"package": "diff-diff", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 4866.71, "median_ms": 4786.63, "reps": 3}
-TIME {"package": "rdrobust-no-numba", "task": "sharp, Senate (n = 1,297)", "first_ms": 39.46, "median_ms": 34.04, "reps": 20}
-TIME {"package": "rdrobust-no-numba", "task": "density test, Senate", "first_ms": 11.33, "median_ms": 7.35, "reps": 10}
-TIME {"package": "rdrobust-no-numba", "task": "sharp, simulated (n = 100,000)", "first_ms": 1498.29, "median_ms": 1520.66, "reps": 3}
-TIME {"package": "rdrobust-rust", "task": "sharp, Senate (n = 1,297)", "first_ms": 2.2, "median_ms": 1.03, "reps": 20}
-TIME {"package": "rdrobust-rust", "task": "sharp, simulated (n = 100,000)", "first_ms": 83.53, "median_ms": 81.46, "reps": 3}
-TIME {"package": "rdrobust-rust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 4085.51, "median_ms": 3978.71, "reps": 3}
-TIME {"package": "stataflow", "task": "sharp, Senate (n = 1,297)", "first_ms": 69.95, "median_ms": 67.18, "reps": 20}
-TIME {"package": "stataflow", "task": "sharp, simulated (n = 100,000)", "first_ms": 3408.93, "median_ms": 3382.72, "reps": 3}
-TIME {"package": "R", "task": "sharp, Senate (n = 1,297)", "first_ms": 42.0, "median_ms": 22.0, "reps": 20}
-TIME {"package": "R", "task": "density test, Senate", "first_ms": 11.0, "median_ms": 4.0, "reps": 10}
-TIME {"package": "R", "task": "sharp, simulated (n = 100,000)", "first_ms": 1230.0, "median_ms": 1231.0, "reps": 3}
-TIME {"package": "R", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 12788.0, "median_ms": 13071.0, "reps": 3}
-11:09  up 7 days, 22:17, 1 user, load averages: 7.77 7.15 5.56
+TIME {"package": "rdrobust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 1721.91, "median_ms": 1729.09, "reps": 3}
+TIME {"package": "statspai", "task": "sharp, Senate (n = 1,297)", "first_ms": 9.56, "median_ms": 7.47, "reps": 20}
+TIME {"package": "statspai", "task": "density test, Senate", "first_ms": 3.88, "median_ms": 3.82, "reps": 10}
+TIME {"package": "statspai", "task": "sharp, simulated (n = 100,000)", "first_ms": 176.48, "median_ms": 149.27, "reps": 3}
+TIME {"package": "statspai", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 148.5, "median_ms": 148.23, "reps": 3}
+TIME {"package": "statspai-no-density", "task": "sharp, Senate (n = 1,297)", "first_ms": 5.29, "median_ms": 3.51, "reps": 20}
+TIME {"package": "statspai-no-density", "task": "density test, Senate", "first_ms": 4.45, "median_ms": 3.87, "reps": 10}
+TIME {"package": "statspai-no-density", "task": "sharp, simulated (n = 100,000)", "first_ms": 104.4, "median_ms": 103.69, "reps": 3}
+TIME {"package": "statspai-no-density", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 90.1, "median_ms": 86.34, "reps": 3}
+TIME {"package": "diff-diff", "task": "sharp, Senate (n = 1,297)", "first_ms": 24.35, "median_ms": 24.31, "reps": 20}
+TIME {"package": "diff-diff", "task": "density test, Senate", "first_ms": 1.25, "median_ms": 0.96, "reps": 10}
+TIME {"package": "diff-diff", "task": "sharp, simulated (n = 100,000)", "first_ms": 1474.97, "median_ms": 1491.76, "reps": 3}
+TIME {"package": "diff-diff", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 2663.97, "median_ms": 2648.35, "reps": 3}
+TIME {"package": "rdrobust-no-numba", "task": "sharp, Senate (n = 1,297)", "first_ms": 19.03, "median_ms": 17.65, "reps": 20}
+TIME {"package": "rdrobust-no-numba", "task": "density test, Senate", "first_ms": 4.85, "median_ms": 4.11, "reps": 10}
+TIME {"package": "rdrobust-no-numba", "task": "sharp, simulated (n = 100,000)", "first_ms": 882.04, "median_ms": 876.65, "reps": 3}
+TIME {"package": "rdrobust-rust", "task": "sharp, Senate (n = 1,297)", "first_ms": 0.94, "median_ms": 0.69, "reps": 20}
+TIME {"package": "rdrobust-rust", "task": "sharp, simulated (n = 100,000)", "first_ms": 47.77, "median_ms": 47.16, "reps": 3}
+TIME {"package": "rdrobust-rust", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 2573.56, "median_ms": 2561.08, "reps": 3}
+TIME {"package": "stataflow", "task": "sharp, Senate (n = 1,297)", "first_ms": 39.43, "median_ms": 37.98, "reps": 20}
+TIME {"package": "stataflow", "task": "sharp, simulated (n = 100,000)", "first_ms": 1938.02, "median_ms": 1953.7, "reps": 3}
+TIME {"package": "R", "task": "sharp, Senate (n = 1,297)", "first_ms": 17.0, "median_ms": 13.0, "reps": 20}
+TIME {"package": "R", "task": "density test, Senate", "first_ms": 4.0, "median_ms": 2.0, "reps": 10}
+TIME {"package": "R", "task": "sharp, simulated (n = 100,000)", "first_ms": 711.0, "median_ms": 667.0, "reps": 3}
+TIME {"package": "R", "task": "fuzzy, mortgages (n = 214,144, 84 distinct x)", "first_ms": 7310.0, "median_ms": 7645.0, "reps": 3}
+12:24  up 7 days, 23:32, 1 user, load averages: 3.44 3.48 4.03

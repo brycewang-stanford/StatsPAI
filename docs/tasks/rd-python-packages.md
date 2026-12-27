@@ -154,22 +154,22 @@ general use.
 
 ## Speed
 
-Median time in milliseconds, two runs. **The machine was not idle**, so read
-these as orders of magnitude.
+Median time in milliseconds, one package at a time, two threads. Two runs
+agreed within 5%. Your machine will give other numbers.
 
 | | Senate, sharp (1,297 rows) | Simulated, sharp (100,000 rows) | Mortgages, fuzzy (214,144 rows, 84 distinct scores) |
 | --- | --- | --- | --- |
-| rdrobust with numba | 3–7 | 68–96 | 2,300–2,700 |
-| rdrobust without numba | 32–34 | 1,400–1,500 | about 150,000 |
-| rdrobust-rust | 1 | 78–82 | 3,800–4,000 |
-| StatsPAI, default call | 16–18 | 260–270 | 260–280 |
-| StatsPAI, `manipulation_test=False` | 7 | 150–180 | 150–190 |
-| diff-diff | 40–41 | 2,500 | 4,800–5,200 |
-| StataFlow | 66–67 | 3,300–3,400 | — |
-| R `rdrobust` 4.1.4 | 22–23 | 1,200 | 13,000 |
+| rdrobust with numba | 3 | 58 | 1,700 |
+| rdrobust without numba | 18 | 880 | 130,000 |
+| rdrobust-rust | 0.7 | 47 | 2,600 |
+| StatsPAI, default call | 7.5 | 150 | 150 |
+| StatsPAI, `manipulation_test=False` | 3.5 | 100 | 86 |
+| diff-diff | 24 | 1,500 | 2,600 |
+| StataFlow | 38 | 1,950 | — |
+| R `rdrobust` 4.1.4 | 13 | 660 | 7,500 |
 
 `pip install rdrobust` does not install numba. Use
-`pip install "rdrobust[speed]"`. The first call then takes about 0.1 seconds
+`pip install "rdrobust[speed]"`. The first call then takes about 0.2 seconds
 longer while it compiles. StatsPAI runs a density test inside every default
 `sp.rdrobust` call, which costs part of its time. It is slower than rdrobust
 with numba and rdrobust-rust on a continuous score, and faster when the score

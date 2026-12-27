@@ -183,17 +183,17 @@ RDFlex is the better tool here.
 
 `scripts/time_all.sh` writes `out/timing.txt` and `out/timing.md`. Median of 20
 (Senate), 10 (density) or 3 (large files) calls after a first call, imports and
-file reading excluded, two threads. Two runs. The load average was between 5
-and 8 while these ran, so repeat them on an idle machine before quoting.
+file reading excluded, two threads. Two runs, one package at a time, with no
+other job of ours running (load average about 3).
 
 | Task, ms (run 1 / run 2) | rdrobust + numba | rdrobust, no numba | rdrobust-rust | StatsPAI | StatsPAI, no density test | diff-diff | StataFlow | R 4.1.4 |
 |---|---|---|---|---|---|---|---|---|
-| Senate, sharp | 3.4 / 6.5 | 32 / 34 | 1.0 / 1.0 | 18 / 16 | 6.8 / 6.6 | 40 / 41 | 66 / 67 | 23 / 22 |
-| Density test | 4.9 / 6.4 | 11 / 7.4 | — | 11 / 7.4 | same function | 1.8 / 2.4 | — | 4 / 4 |
-| Simulated, n = 100,000 | 68 / 96 | 1,430 / 1,520 | 78 / 82 | 262 / 268 | 153 / 178 | 2,530 / 2,530 | 3,250 / 3,380 | 1,210 / 1,230 |
-| Mortgages, fuzzy, n = 214,144 | 2,340 / 2,720 | about 154,000 (`out/timing_no_numba.txt`) | 3,790 / 3,980 | 261 / 282 | 154 / 186 | 5,160 / 4,790 | needs h | 12,500 / 13,100 |
+| Senate, sharp | 2.9 / 3.0 | 18 / 18 | 0.68 / 0.69 | 7.4 / 7.5 | 3.5 / 3.5 | 23 / 24 | 38 / 38 | 13 / 13 |
+| Density test | 4.2 / 4.4 | 4.1 / 4.1 | — | 3.8 / 3.8 | same function | 1.0 / 1.0 | — | 2 / 2 |
+| Simulated, n = 100,000 | 58 / 58 | 886 / 877 | 47 / 47 | 148 / 149 | 101 / 104 | 1,440 / 1,490 | 1,950 / 1,950 | 657 / 667 |
+| Mortgages, fuzzy, n = 214,144 | 1,710 / 1,730 | 128,600, one fit (`out/timing_no_numba.txt`) | 2,570 / 2,560 | 149 / 148 | 86 / 86 | 2,580 / 2,650 | needs h | 7,380 / 7,640 |
 
-The first rdrobust call with numba took 112 ms on Senate, because it compiles.
+The first rdrobust call with numba took 171 ms on Senate, because it compiles.
 
 ## 7. Feature facts and where they come from (pages read on 2026-12-27)
 

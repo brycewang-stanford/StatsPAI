@@ -91,20 +91,20 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 
 ## 速度
 
-中位耗时，单位毫秒，跑了两轮。**测试时机器并不空闲**，这些数字只看量级。
+中位耗时，单位毫秒，每次只跑一个包，两个线程。两轮结果相差不到 5%。换一台机器，数字会不同。
 
 | | 参议院，精确断点（1,297 行） | 模拟数据，精确断点（100,000 行） | 住房贷款，模糊断点（214,144 行，驱动变量只有 84 个取值） |
 | --- | --- | --- | --- |
-| rdrobust，装了 numba | 3–7 | 68–96 | 2,300–2,700 |
-| rdrobust，没装 numba | 32–34 | 1,400–1,500 | 约 150,000 |
-| rdrobust-rust | 1 | 78–82 | 3,800–4,000 |
-| StatsPAI，默认调用 | 16–18 | 260–270 | 260–280 |
-| StatsPAI，`manipulation_test=False` | 7 | 150–180 | 150–190 |
-| diff-diff | 40–41 | 2,500 | 4,800–5,200 |
-| StataFlow | 66–67 | 3,300–3,400 | — |
-| R `rdrobust` 4.1.4 | 22–23 | 1,200 | 13,000 |
+| rdrobust，装了 numba | 3 | 58 | 1,700 |
+| rdrobust，没装 numba | 18 | 880 | 130,000 |
+| rdrobust-rust | 0.7 | 47 | 2,600 |
+| StatsPAI，默认调用 | 7.5 | 150 | 150 |
+| StatsPAI，`manipulation_test=False` | 3.5 | 100 | 86 |
+| diff-diff | 24 | 1,500 | 2,600 |
+| StataFlow | 38 | 1,950 | — |
+| R `rdrobust` 4.1.4 | 13 | 660 | 7,500 |
 
-`pip install rdrobust` 不会装 numba，建议用 `pip install "rdrobust[speed]"`，代价是首次调用要多花约 0.1 秒编译。StatsPAI 每次默认调用 `sp.rdrobust` 都会顺带做一次密度检验，这占了一部分时间。驱动变量连续时，StatsPAI 比装了 numba 的 rdrobust 和 rdrobust-rust 慢；驱动变量有大量重复取值时，它更快。
+`pip install rdrobust` 不会装 numba，建议用 `pip install "rdrobust[speed]"`，代价是首次调用要多花约 0.2 秒编译。StatsPAI 每次默认调用 `sp.rdrobust` 都会顺带做一次密度检验，这占了一部分时间。驱动变量连续时，StatsPAI 比装了 numba 的 rdrobust 和 rdrobust-rust 慢；驱动变量有大量重复取值时，它更快。
 
 ## 对齐证据、智能体支持和许可证
 
