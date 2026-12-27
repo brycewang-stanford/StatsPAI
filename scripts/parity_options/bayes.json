@@ -1,0 +1,2512 @@
+{
+ "semiparametric_bayes": {
+  "model=student_t": {
+   "status": "known_truth",
+   "reason": "the pieces of the model equal the authors' own program run in Octave, 1e-12 or better; neither R nor Stata has the method",
+   "evidence": "tests/reference_parity/test_semiparametric_bayes_Octave.py::test_student_t_partial_regression_pieces_match_authors_code; tests/reference_parity/test_semiparametric_bayes_Octave.py::test_student_t_efficient_estimate_matches_authors_code"
+  },
+  "model=weibull": {
+   "status": "known_truth",
+   "reason": "the pieces of the model equal the authors' own program run in Octave; neither R nor Stata has the method",
+   "evidence": "tests/reference_parity/test_semiparametric_bayes_Octave.py::test_weibull_model_pieces_match_authors_code"
+  },
+  "model=custom": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "interest": {
+   "status": "known_truth",
+   "reason": "a subset of coefficients is reported in the units of the full regression",
+   "evidence": "tests/reference_parity/test_semiparametric_bayes_Octave.py::test_student_t_efficient_estimate_matches_authors_code; tests/test_semiparametric_bayes.py::test_interest_subset_reports_original_coefficients"
+  },
+  "prior_sd": {
+   "status": "known_truth",
+   "reason": "the draws follow a sharp prior: its sd is the sd of the posterior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_prior_scale_of_the_semiparametric_model"
+  },
+  "delta_prior_sd": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature on a grid",
+   "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py::test_sampler_matches_exact_posterior"
+  },
+  "loglik=custom": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "score=custom": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "efficient_score=custom": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "simulate=custom": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "log_prior=custom": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "theta_start": {
+   "status": "known_truth",
+   "reason": "written as a location model, whose one-step estimate is the sample mean",
+   "evidence": "tests/test_semiparametric_bayes.py::test_custom_location_model_one_step_is_the_sample_mean"
+  },
+  "param_names": {
+   "status": "not_numeric",
+   "reason": "labels of the parameters"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "burnin": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "baseline=True": {
+   "status": "known_truth",
+   "reason": "the parametric posterior next to it follows the same sharp prior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_prior_scale_of_the_semiparametric_model"
+  },
+  "baseline=False": {
+   "status": "not_numeric",
+   "reason": "does not compute the parametric posterior reported for comparison"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  },
+  "keep_burnin=False": {
+   "status": "not_numeric",
+   "reason": "the default: the burn-in is not reported"
+  }
+ },
+ "bayes_custom": {
+  "param_names": {
+   "status": "not_numeric",
+   "reason": "labels of the parameters"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "scale of the Metropolis proposal; it changes the acceptance rate, not the target"
+  },
+  "adapt=False": {
+   "status": "stochastic",
+   "reason": "keeps the proposal scale of tune=; it changes the acceptance rate, not the target"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  },
+  "priors": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "bounds": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "sampler=nuts": {
+   "status": "stochastic",
+   "reason": "no-U-turn draws; the density it samples is the one compared with R",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_custom_samplers_on_a_known_posterior; tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "sampler=hmc": {
+   "status": "stochastic",
+   "reason": "Hamiltonian draws; the density it samples is the one compared with R",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_custom_samplers_on_a_known_posterior; tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "sampler=griddy": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "grad=hmc": {
+   "status": "not_numeric",
+   "reason": "not a value of grad=: the samplers that use the gradient; see sampler=hmc"
+  },
+  "grad=nuts": {
+   "status": "not_numeric",
+   "reason": "not a value of grad=: the samplers that use the gradient; see sampler=nuts"
+  },
+  "grid": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "grid_points": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_priors_and_bounds_of_a_written_density"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the step size of nuts and hmc"
+  },
+  "max_treedepth": {
+   "status": "stochastic",
+   "reason": "longest trajectory of a no-U-turn step; the target does not depend on it"
+  }
+ },
+ "bayes_did": {
+  "unit": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "time": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "covariates": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "cohort": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "prior_ate": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "prior_unit_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "prior_time_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "prior_covariate_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_did_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_its": {
+  "time": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4.9e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "intervention": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4.9e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "prior_level": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4.9e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "prior_slope_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4.9e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "prior_trend_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4.9e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4.9e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "inference=pathfinder": {
+   "status": "stochastic",
+   "reason": "full-rank normal approximation found by stochastic gradients (labelled a stand-in for Pathfinder)",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "inference=smc": {
+   "status": "stochastic",
+   "reason": "sequential Monte Carlo on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_its_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_hte_iv": {
+  "covariates": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_late": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_hte_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_coef_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_mixlogit": {
+  "constants=fixed": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_choice_models"
+  },
+  "constants=random": {
+   "status": "equals",
+   "reason": "the constants are random coefficients of dummies: the same draws",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_random_constants_are_random_coefficients_of_dummies"
+  },
+  "base": {
+   "status": "equals",
+   "reason": "the same draws as dummies written for every alternative but the base",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_random_constants_are_random_coefficients_of_dummies"
+  },
+  "alpha_prior": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_in_the_models_built_on_the_mixture"
+  },
+  "prior_mean": {
+   "status": "stochastic",
+   "reason": "hierarchical prior of a sampler; R bayesm::rhierMnlRwMixture agrees within simulation error",
+   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm"
+  },
+  "learn_base=True": {
+   "status": "stochastic",
+   "reason": "hyperprior of the base measure of a sampled Dirichlet process; the result does not depend on the units",
+   "evidence": "tests/test_bayes_choice.py::test_mixture_does_not_depend_on_the_units"
+  },
+  "delta_prior": {
+   "status": "stochastic",
+   "reason": "hierarchical prior of a sampler; R bayesm::rhierMnlRwMixture agrees within simulation error",
+   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm"
+  },
+  "fixed_prior": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_choice_models"
+  },
+  "max_components": {
+   "status": "known_truth",
+   "reason": "no draw has more occupied clusters; the law under the cap is checked by enumeration in the mixtures that share the kernel",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_in_the_models_built_on_the_mixture; tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_of_the_multivariate_mixture"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "keep_units=True": {
+   "status": "equals",
+   "reason": "storage only: the same draws",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_more_of_a_fit_does_not_change_it"
+  },
+  "keep_units=False": {
+   "status": "equals",
+   "reason": "storage only: the same draws",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_more_of_a_fit_does_not_change_it"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bart_causal": {
+  "estimand=ATC": {
+   "status": "known_truth",
+   "reason": "the average of the unit effects over the controls",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_target_group_and_effect_scale_of_the_causal_forest"
+  },
+  "propensity=bart": {
+   "status": "stochastic",
+   "reason": "propensity score from sampled trees, a regressor of the outcome model"
+  },
+  "propensity=bcf": {
+   "status": "not_numeric",
+   "reason": "not a value of propensity=: the method it belongs to"
+  },
+  "propensity=none": {
+   "status": "stochastic",
+   "reason": "leaves the score out of the regressors of the sampled trees"
+  },
+  "thin": {
+   "status": "stochastic",
+   "reason": "keeps every k-th sweep; the target is the same"
+  },
+  "sd_control": {
+   "status": "stochastic",
+   "reason": "prior scale of the sampled control trees; idle with method='bart', where it is refused",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_an_option_the_model_would_not_read_is_refused"
+  },
+  "sd_moderate": {
+   "status": "known_truth",
+   "reason": "a very small scale shrinks every effect to one number",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_target_group_and_effect_scale_of_the_causal_forest"
+  },
+  "numcut": {
+   "status": "stochastic",
+   "reason": "number of cutpoints the sampled trees choose from; checked on the ensemble that shares the kernel",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_size_limits_of_the_trees"
+  },
+  "cut_grid=uniform": {
+   "status": "stochastic",
+   "reason": "cutpoints evenly spaced over the range instead of at quantiles, as in R BART (usequants=FALSE); the trees are sampled"
+  },
+  "inits": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_inits_are_refused_where_the_state_is_not_a_parameter_vector",
+   "reason": "the state is an ensemble of trees or a partition, not a parameter vector"
+  },
+  "continue_from=continued": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "continue_from=exact": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "bayes_mixed": {
+  "family=t": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "random_intercept=False": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  },
+  "trials=logit": {
+   "status": "known_truth",
+   "reason": "posterior of the grouped binomial model by quadrature",
+   "evidence": "tests/reference_parity/test_bayes_mixed_families_exact_posterior.py::test_grouped_binomial_random_intercept"
+  },
+  "group_variance_prior": {
+   "status": "known_truth",
+   "reason": "a sharp prior of the group variances is their posterior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_group_variances_under_a_sharp_prior"
+  },
+  "dof": {
+   "status": "known_truth",
+   "reason": "large values give normal errors",
+   "evidence": "tests/test_bayes_mixed_extensions.py::test_t_errors_approach_normal_errors_and_resist_outliers"
+  },
+  "sampler=collapsed": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior; the same posterior as the default sampler",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior; tests/test_bayes_mixed_extensions.py::test_collapsed_normal_sampler_shares_the_posterior"
+  },
+  "keep_random=True": {
+   "status": "equals",
+   "reason": "storage only: the same draws",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_more_of_a_fit_does_not_change_it"
+  },
+  "keep_random=False": {
+   "status": "equals",
+   "reason": "storage only: the same draws",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_more_of_a_fit_does_not_change_it"
+  }
+ },
+ "bayes_arima": {
+  "constant=True": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_arima_with_a_written_prior"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "scale of the Metropolis proposal; it changes the acceptance rate, not the target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from=continued": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "continue_from=exact": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  },
+  "log_prior=ar.L1": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_arima_with_a_written_prior"
+  },
+  "log_prior=const": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_arima_with_a_written_prior"
+  },
+  "log_prior=sigma2": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_arima_with_a_written_prior"
+  }
+ },
+ "bayes_recurrent": {
+  "timescale=calendar": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_repeated_events_without_frailty"
+  },
+  "baseline=exponential": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_repeated_events_without_frailty"
+  },
+  "baseline=piecewise": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_repeated_events_without_frailty"
+  },
+  "cuts": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_repeated_events_without_frailty"
+  },
+  "frailty=False": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_repeated_events_without_frailty"
+  },
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_cox": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "coef_prior": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_proportional_hazards_kernels"
+  },
+  "constraints": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_proportional_hazards_kernels"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "scale of the Metropolis proposal; it changes the acceptance rate, not the target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_mixture": {
+  "components": {
+   "status": "known_truth",
+   "reason": "law of the clusters by enumeration of every partition",
+   "evidence": "tests/reference_parity/test_bayes_latent_exact_posterior.py::test_finite_mixture_by_enumeration; tests/reference_parity/test_bayes_latent_exact_posterior.py::test_dirichlet_process_mixture_by_enumeration"
+  },
+  "alpha_prior": {
+   "status": "known_truth",
+   "reason": "law of the clusters by enumeration of every partition",
+   "evidence": "tests/reference_parity/test_bayes_latent_exact_posterior.py::test_dirichlet_process_concentration_by_enumeration"
+  },
+  "max_components": {
+   "status": "known_truth",
+   "reason": "law of the clusters by enumeration of every partition with at most that many clusters",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_the_cap_of_the_mixture_is_the_most_clusters_a_draw_has"
+  },
+  "grid": {
+   "status": "equals",
+   "reason": "points at which the density of the same draws is reported",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_grid_of_the_predictive_density"
+  },
+  "thin": {
+   "status": "stochastic",
+   "reason": "keeps every k-th sweep; the target is the same"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_inits_are_refused_where_the_state_is_not_a_parameter_vector",
+   "reason": "the state is an ensemble of trees or a partition, not a parameter vector"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "bayes_mnprobit": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_probit_systems"
+  },
+  "prior_var": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior; posterior by importance integration at a weak prior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_probit_systems; tests/reference_parity/test_bayes_latent_exact_posterior.py::test_mnprobit_against_importance_sampling"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  },
+  "constants=False": {
+   "status": "stochastic",
+   "reason": "posterior of a sampler; R bayesm::rmnpGibbs agrees within simulation error",
+   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_multinomial_probit_with_attributes_against_rmnpgibbs"
+  }
+ },
+ "bma": {
+  "link=identity": {
+   "status": "equals",
+   "reason": "names the link the family has anyway; another one is refused",
+   "evidence": "tests/reference_parity/test_opt27_bma_R_parity.py::test_naming_the_default_link"
+  },
+  "link=logit": {
+   "status": "equals",
+   "reason": "names the link the family has anyway; another one is refused",
+   "evidence": "tests/reference_parity/test_opt27_bma_R_parity.py::test_naming_the_default_link"
+  },
+  "link=probit": {
+   "status": "compared",
+   "reference": "R BMA::bic.glm and stats::glm (composed for the average over every model)",
+   "worst": 5.3e-09,
+   "evidence": "tests/reference_parity/test_opt27_bma_R_parity.py::test_probit_models_in_occams_window; tests/reference_parity/test_opt27_bma_R_parity.py::test_probit_average_over_every_model"
+  },
+  "link=inverse": {
+   "status": "equals",
+   "reason": "names the link the family has anyway; another one is refused",
+   "evidence": "tests/reference_parity/test_opt27_bma_R_parity.py::test_naming_the_default_link"
+  },
+  "search=enumerate": {
+   "status": "equals",
+   "reason": "every model, which is the default up to twenty terms",
+   "evidence": "tests/reference_parity/test_opt27_bma_R_parity.py::test_enumeration_is_the_default_up_to_twenty_terms"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the Metropolis search over models"
+  },
+  "burnin": {
+   "status": "stochastic",
+   "reason": "burn-in of the Metropolis search over models"
+  },
+  "max_nodes": {
+   "status": "not_numeric",
+   "reason": "budget of the branch-and-bound search; past it the call raises, it never truncates"
+  }
+ },
+ "importance_sampling": {
+  "bounds": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt and loo::psis (composed: weights, moments and marginal likelihood on the same draws)",
+   "worst": 8.4e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_importance_sampling_on_given_draws"
+  },
+  "param_names": {
+   "status": "equals",
+   "reason": "labels only",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_parameter_names_of_importance_sampling_are_labels"
+  },
+  "proposal": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt and loo::psis (composed: weights, moments and marginal likelihood on the same draws)",
+   "worst": 8.4e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_importance_sampling_on_given_draws"
+  },
+  "dof": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt and loo::psis (composed: weights, moments and marginal likelihood on the same draws)",
+   "worst": 8.4e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_importance_sampling_on_given_draws"
+  },
+  "inflate": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt and loo::psis (composed: weights, moments and marginal likelihood on the same draws)",
+   "worst": 8.4e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_importance_sampling_on_given_draws"
+  },
+  "adapt": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt and loo::psis (composed: weights, moments and marginal likelihood on the same draws)",
+   "worst": 8.4e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_importance_sampling_on_given_draws"
+  },
+  "smooth=True": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt and loo::psis (composed: weights, moments and marginal likelihood on the same draws)",
+   "worst": 8.4e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_importance_sampling_on_given_draws"
+  }
+ },
+ "bayes_clogit": {
+  "base": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature with the constants of the alternatives left out or written as dummies",
+   "evidence": "tests/test_bayes_choice.py::test_clogit_posterior_equals_quadrature"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_mvn_mixture": {
+  "columns": {
+   "status": "not_numeric",
+   "reason": "names the variables"
+  },
+  "alpha_prior": {
+   "status": "known_truth",
+   "reason": "law of the clusters by enumeration of every partition",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_of_the_multivariate_mixture"
+  },
+  "max_components": {
+   "status": "known_truth",
+   "reason": "law of the clusters by enumeration of every partition with at most that many clusters",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_of_the_multivariate_mixture"
+  },
+  "thin": {
+   "status": "stochastic",
+   "reason": "keeps every k-th sweep; the target is the same"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_sur": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "betel": {
+  "prior_df": {
+   "status": "known_truth",
+   "reason": "with a sharp prior on the scale the t prior is the posterior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_prior_degrees_of_freedom_of_the_moment_model"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "ppc": {
+  "stat=max": {
+   "status": "compared",
+   "reference": "R max, median, min, var and a composed skewness on the same draws",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_predictive_check_statistics"
+  },
+  "stat=median": {
+   "status": "compared",
+   "reference": "R max, median, min, var and a composed skewness on the same draws",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_predictive_check_statistics"
+  },
+  "stat=min": {
+   "status": "compared",
+   "reference": "R max, median, min, var and a composed skewness on the same draws",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_predictive_check_statistics"
+  },
+  "stat=skew": {
+   "status": "compared",
+   "reference": "R max, median, min, var and a composed skewness on the same draws",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_predictive_check_statistics"
+  },
+  "stat=var": {
+   "status": "compared",
+   "reference": "R max, median, min, var and a composed skewness on the same draws",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_predictive_check_statistics"
+  }
+ },
+ "bayes_method_comparison": {
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_factor": {
+  "names": {
+   "status": "not_numeric",
+   "reason": "labels of the models"
+  },
+  "method=exact": {
+   "status": "compared",
+   "reference": "R mvtnorm::dmvt (composed: the marginal likelihood of the conjugate regression)",
+   "worst": 4.8e-14,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_bayes_factor_of_exact_marginal_likelihoods"
+  },
+  "method=gelfand-dey": {
+   "status": "equals",
+   "reason": "takes that estimator of each marginal likelihood",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_bayes_factor_by_gelfand_dey_reads_that_estimator"
+  }
+ },
+ "particle_filter": {
+  "prior_mean": {
+   "status": "stochastic",
+   "reason": "a particle filter: R pomp agrees within simulation error over many seeds",
+   "evidence": "tests/reference_parity/test_particle_filter_pomp_equivalence.py::test_filtered_distribution_is_equivalent_to_pomp; tests/reference_parity/test_particle_filter_pomp_equivalence.py::test_log_likelihood_estimates_are_equivalent_to_pomp"
+  },
+  "prior_var": {
+   "status": "stochastic",
+   "reason": "a particle filter: R pomp agrees within simulation error over many seeds",
+   "evidence": "tests/reference_parity/test_particle_filter_pomp_equivalence.py::test_filtered_distribution_is_equivalent_to_pomp; tests/reference_parity/test_particle_filter_pomp_equivalence.py::test_log_likelihood_estimates_are_equivalent_to_pomp"
+  },
+  "process_sd": {
+   "status": "stochastic",
+   "reason": "a particle filter: R pomp agrees within simulation error over many seeds",
+   "evidence": "tests/reference_parity/test_particle_filter_pomp_equivalence.py::test_filtered_distribution_is_equivalent_to_pomp; tests/reference_parity/test_particle_filter_pomp_equivalence.py::test_log_likelihood_estimates_are_equivalent_to_pomp"
+  }
+ },
+ "bcf": {
+  "n_bootstrap": {
+   "status": "refused",
+   "evidence": "tests/test_owner_decisions_oct20.py::test_bcf_refuses_the_options_of_the_old_approximation",
+   "reason": "an option of the approximation replaced by the sampled forest"
+  },
+  "n_folds": {
+   "status": "refused",
+   "evidence": "tests/test_owner_decisions_oct20.py::test_bcf_refuses_the_options_of_the_old_approximation",
+   "reason": "an option of the approximation replaced by the sampled forest"
+  }
+ },
+ "bf_anova": {
+  "scale_random": {
+   "status": "compared",
+   "reference": "R integrate (composed: the marginal likelihood under the two-scale g prior; BayesFactor is not installed)",
+   "worst": 3.7e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_anova_scale_of_the_random_effects"
+  }
+ },
+ "bf_contingency": {
+  "y": {
+   "status": "equals",
+   "reason": "two columns are the table they count",
+   "evidence": "tests/test_bayes_factor_tests.py::test_contingency_from_columns_and_transpose"
+  }
+ },
+ "dirichlet_mle": {
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared with R sirt and DirichletReg"
+  }
+ },
+ "gp_regress": {
+  "ard=False": {
+   "status": "compared",
+   "reference": "R optim and mvtnorm::dmvnorm (composed: the likelihood with one length scale)",
+   "worst": 1.8e-09,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_one_length_scale_for_all_regressors"
+  }
+ },
+ "loo": {
+  "save_weights=False": {
+   "status": "equals",
+   "reason": "storage only",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_loo_without_the_weights_is_the_same_loo"
+  }
+ },
+ "mcmc_summary": {
+  "hpd": {
+   "status": "compared",
+   "reference": "R coda::HPDinterval, on the same draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_highest_density_columns_of_the_summary"
+  }
+ },
+ "bayes_mte": {
+  "covariates": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "first_stage=plugin": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "first_stage=joint": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "mte_method=polynomial": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "mte_method=hv_latent": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "mte_method=bivariate_normal": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "selection=normal": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "selection=uniform": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "u_grid": {
+   "status": "compared",
+   "reference": "R (composed: polynomials and qnorm on the grid, averaged)",
+   "worst": 7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_curve_on_a_stated_grid"
+  },
+  "poly_u": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "prior_coef_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "prior_mte_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.7e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_marginal_treatment_effect_models"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_regress": {
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "scale of the Metropolis proposal; it changes the acceptance rate, not the target"
+  },
+  "scale": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "upper": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "cut_prior_var": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_cutpoint_priors"
+  },
+  "trials=logit": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_bayes_chains.py::test_continued_metropolis_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_bayes_chains.py::test_kept_burnin_is_the_start_of_the_chain"
+  },
+  "coef_prior=conjugate": {
+   "status": "not_numeric",
+   "reason": "not a value of the option: a word of its description; the values are compared under their own names"
+  },
+  "coef_prior=x1": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "coef_prior=x2": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "variance_prior=flat": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "variance_prior=z": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "ma": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_regression_kernels"
+  },
+  "cut_prior=acat": {
+   "status": "not_numeric",
+   "reason": "not a value of cut_prior=: the model it is described for; its cutpoint priors are compared under cut1 and cut2"
+  },
+  "cut_prior=cut1": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_cutpoint_priors"
+  },
+  "cut_prior=cut2": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_cutpoint_priors"
+  },
+  "cut_prior=gap": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_cutpoint_priors"
+  },
+  "subsample": {
+   "status": "stochastic",
+   "reason": "likelihood estimated on random subsets; the draws reproduce the posterior of the full data",
+   "evidence": "tests/reference_parity/test_bayes_extensions_exact_posterior.py::test_subsampling_reproduces_the_full_data_posterior"
+  }
+ },
+ "bayes_fuzzy_rd": {
+  "cutoff": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "bandwidth": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "poly": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "prior_late": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "regularize_late=True": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "regularize_late=False": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "prior_slope_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_iv": {
+  "covariates": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "per_instrument=True": {
+   "status": "equals",
+   "reason": "each row is the model with that instrument alone, which is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_each_instrument_alone_is_the_model_with_one_instrument; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "per_instrument=False": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_late": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_first_stage_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_coef_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 1.5e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_instrument_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_rd": {
+  "cutoff": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "bandwidth": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "poly": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "prior_tau": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "prior_slope_sigma": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 4e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_discontinuity_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bayes_synth": {
+  "donors": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "prior_weights_alpha": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "prior_noise": {
+   "status": "compared",
+   "reference": "R 4.x dnorm and extraDistr::dhnorm (composed: the log joint density of the model at a stated point)",
+   "worst": 2.3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "rope": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "hdi_prob": {
+   "status": "compared",
+   "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+  },
+  "inference=advi": {
+   "status": "stochastic",
+   "reason": "mean-field normal approximation found by stochastic gradients on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "inference=nuts": {
+   "status": "stochastic",
+   "reason": "NUTS on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "inference=pathfinder": {
+   "status": "stochastic",
+   "reason": "full-rank normal approximation found by stochastic gradients (labelled a stand-in for Pathfinder)",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "inference=smc": {
+   "status": "stochastic",
+   "reason": "sequential Monte Carlo on the density that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_synthetic_control_priors"
+  },
+  "advi_iterations": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "target_accept": {
+   "status": "stochastic",
+   "reason": "tuning target of the NUTS step size"
+  }
+ },
+ "bart": {
+  "family=binary": {
+   "status": "known_truth",
+   "reason": "posterior of a one-tree probit by enumeration and quadrature",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_probit_tree_against_its_exact_posterior"
+  },
+  "k": {
+   "status": "known_truth",
+   "reason": "posterior by enumeration of the trees",
+   "evidence": "tests/reference_parity/test_bayes_nonparametric_exact.py::test_single_tree_posterior_by_enumeration; tests/reference_parity/test_opt27_bayes_limits.py::test_probit_tree_against_its_exact_posterior"
+  },
+  "base": {
+   "status": "known_truth",
+   "reason": "posterior by enumeration of the trees",
+   "evidence": "tests/reference_parity/test_bayes_nonparametric_exact.py::test_single_tree_posterior_by_enumeration; tests/reference_parity/test_opt27_bayes_limits.py::test_probit_tree_against_its_exact_posterior"
+  },
+  "power": {
+   "status": "known_truth",
+   "reason": "posterior by enumeration of the trees",
+   "evidence": "tests/reference_parity/test_bayes_nonparametric_exact.py::test_single_tree_posterior_by_enumeration"
+  },
+  "q": {
+   "status": "known_truth",
+   "reason": "a sharp prior of the error variance is its posterior, at the stated quantile",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_error_variance_prior_of_the_trees"
+  },
+  "numcut": {
+   "status": "known_truth",
+   "reason": "with one cutpoint the fit takes two values",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_size_limits_of_the_trees"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "trees of depth one have two leaves",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_size_limits_of_the_trees"
+  },
+  "thin": {
+   "status": "stochastic",
+   "reason": "keeps every k-th sweep; the target is the same"
+  },
+  "inits": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_inits_are_refused_where_the_state_is_not_a_parameter_vector",
+   "reason": "the state is an ensemble of trees or a partition, not a parameter vector"
+  },
+  "continue_from=continued": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "continue_from=exact": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_keeps_the_draws_and_is_reproducible"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "bayes_gam": {
+  "family=nbinomial": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_families"
+  },
+  "trials": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_families"
+  },
+  "exposure": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_families"
+  },
+  "offset": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_families"
+  },
+  "k": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_priors"
+  },
+  "prior_scale": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_priors"
+  },
+  "smooth_prior": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_priors"
+  },
+  "family_prior": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 4e-12,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_additive_model_priors"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_apc": {
+  "cohort": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "covariates": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "order=1": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "drift=period": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "overdispersion=True": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "trials": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "prior_var": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_age_period_cohort_priors"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_nl": {
+  "errors=t": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_nonlinear_regression_with_t_errors"
+  },
+  "dof": {
+   "status": "compared",
+   "reference": "R (composed: the log density of the sampler's target from base R density functions, at stated points)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_kernels_R_parity.py::test_nonlinear_regression_with_t_errors"
+  },
+  "start": {
+   "status": "stochastic",
+   "reason": "where the search for the starting state begins"
+  },
+  "sampler=nuts": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_samplers_of_a_nonlinear_model_have_one_target"
+  },
+  "sampler=hmc": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_samplers_of_a_nonlinear_model_have_one_target"
+  },
+  "sampler=griddy": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_samplers_of_a_nonlinear_model_have_one_target"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_shrink": {
+  "prior=ssvs": {
+   "status": "known_truth",
+   "reason": "posterior by summing over the inclusion indicators",
+   "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py::test_ssvs_gibbs_and_inclusion_probabilities"
+  },
+  "lam": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature at a stated penalty",
+   "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py::test_bayesian_lasso_gibbs"
+  },
+  "spike_sd": {
+   "status": "known_truth",
+   "reason": "posterior by summing over the inclusion indicators",
+   "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py::test_ssvs_gibbs_and_inclusion_probabilities"
+  },
+  "slab_sd": {
+   "status": "known_truth",
+   "reason": "posterior by summing over the inclusion indicators",
+   "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py::test_ssvs_gibbs_and_inclusion_probabilities"
+  },
+  "standardize=False": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature in the units of the data",
+   "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py::test_bayesian_lasso_gibbs"
+  },
+  "thin": {
+   "status": "stochastic",
+   "reason": "keeps every k-th sweep; the target is the same"
+  },
+  "slab_df": {
+   "status": "known_truth",
+   "reason": "posterior by quadrature",
+   "evidence": "tests/reference_parity/test_bayes_workflow_exact_posterior.py::test_regularized_horseshoe_posterior_with_one_regressor"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "stochvol": {
+  "sigma_prior": {
+   "status": "known_truth",
+   "reason": "the draws follow the half-normal prior where the data say little: its value is a variance",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_scale_prior_of_the_volatility_is_a_variance"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from=volatility": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  },
+  "beta_prior": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_priors_of_the_volatility_model_in_the_mean"
+  },
+  "in_mean=True": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_priors_of_the_volatility_model_in_the_mean"
+  },
+  "in_mean_prior": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_priors_of_the_volatility_model_in_the_mean"
+  }
+ },
+ "bayes_mvprobit": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_probit_systems"
+  },
+  "prior_var": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_probit_systems"
+  },
+  "sigma_prior": {
+   "status": "known_truth",
+   "reason": "held at the identity by a million degrees of freedom; posterior by importance integration at a weak prior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_probit_systems; tests/reference_parity/test_bayes_latent_exact_posterior.py::test_mvprobit_against_importance_sampling"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "bayes_heckman": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_selection_model"
+  },
+  "select_prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_selection_model"
+  },
+  "rho_prior_var": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_selection_model"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_ivreg": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  },
+  "alpha_prior": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_in_the_models_built_on_the_mixture"
+  },
+  "max_components": {
+   "status": "known_truth",
+   "reason": "no draw has more occupied clusters; the law under the cap is checked by enumeration in the mixture that shares the kernel",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_in_the_models_built_on_the_mixture; tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_of_the_multivariate_mixture"
+  }
+ },
+ "smc_filter": {
+  "method=auxiliary": {
+   "status": "stochastic",
+   "reason": "random particles; the filter tracks the exact Kalman filter within simulation error",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_particle_filter_tracks_the_kalman_filter"
+  },
+  "look_ahead=auxiliary": {
+   "status": "stochastic",
+   "reason": "point at which the auxiliary filter looks ahead; random particles",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_particle_filter_tracks_the_kalman_filter"
+  },
+  "resampling=stratified": {
+   "status": "stochastic",
+   "reason": "stratified resampling of random particles; the likelihood estimate is unbiased for the exact one",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_particle_likelihood_is_unbiased"
+  },
+  "resampling=residual": {
+   "status": "stochastic",
+   "reason": "residual resampling of random particles; the likelihood estimate is unbiased for the exact one",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_particle_likelihood_is_unbiased"
+  },
+  "resampling=multinomial": {
+   "status": "stochastic",
+   "reason": "multinomial resampling of random particles; the likelihood estimate is unbiased for the exact one",
+   "evidence": "tests/reference_parity/test_bayes_integration_exact.py::test_particle_likelihood_is_unbiased"
+  },
+  "state_names": {
+   "status": "equals",
+   "reason": "labels of the states",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_labels_and_paths_of_the_particle_filter"
+  },
+  "keep_paths=True": {
+   "status": "equals",
+   "reason": "storage only: the same filter",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_labels_and_paths_of_the_particle_filter"
+  }
+ },
+ "bayes_ordered_treatment": {
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "tune": {
+   "status": "stochastic",
+   "reason": "scale of the Metropolis proposal; it changes the acceptance rate, not the target"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "bayes_bootstrap": {
+  "draws": {
+   "status": "stochastic",
+   "reason": "length of the simulation; the draws are random and the posterior they come from does not depend on it"
+  },
+  "concentration": {
+   "status": "known_truth",
+   "reason": "closed-form variance of a Dirichlet-weighted mean",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_concentration_of_the_bayesian_bootstrap"
+  },
+  "inits": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_samplers_without_a_chain_refuse_the_chain_arguments",
+   "reason": "independent draws: there is no chain to start, extend or burn in"
+  },
+  "continue_from": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_samplers_without_a_chain_refuse_the_chain_arguments",
+   "reason": "independent draws: there is no chain to start, extend or burn in"
+  },
+  "keep_burnin=True": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_samplers_without_a_chain_refuse_the_chain_arguments",
+   "reason": "independent draws: there is no chain to start, extend or burn in"
+  }
+ },
+ "bayes_mvn": {
+  "prior_mean": {
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior: mean and sd of the draws are the prior's; no other program is needed for the parametrisation",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_sharp_prior_is_the_posterior"
+  },
+  "thin": {
+   "status": "equals",
+   "reason": "thin = k keeps every k-th draw of the same chain",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_thinning_keeps_every_kth_draw"
+  },
+  "chains": {
+   "status": "stochastic",
+   "reason": "number of independent chains; each has the same target"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_a_continued_chain_goes_on_from_the_first"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_keeping_the_burnin_and_a_second_chain_leave_the_first_alone"
+  }
+ },
+ "inla": {
+  "weights": {
+   "status": "compared",
+   "reference": "R integrate over the precisions of the Gaussian posterior (composed); two grid steps extrapolated to step zero",
+   "worst": 1.1e-07,
+   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_gaussian_posterior_on_the_grid"
+  },
+  "prior_mean": {
+   "status": "compared",
+   "reference": "R integrate over the precisions of the Gaussian posterior (composed); two grid steps extrapolated to step zero",
+   "worst": 1.1e-07,
+   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_gaussian_posterior_on_the_grid"
+  },
+  "integration=grid": {
+   "status": "compared",
+   "reference": "R integrate over the precisions of the Gaussian posterior (composed); two grid steps extrapolated to step zero",
+   "worst": 1.1e-07,
+   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_gaussian_posterior_on_the_grid"
+  },
+  "integration=ccd": {
+   "status": "known_truth",
+   "reason": "fifteen to thirty points in place of a grid: its weights integrate a Gaussian exactly, and it is close to the dense grid that is compared with R",
+   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_central_composite_design_weighs_its_points_by_volume"
+  },
+  "laplace_effects=True": {
+   "status": "known_truth",
+   "reason": "the distance to the exact integral (R integrate, composed) falls from more than 0.1 to less than 0.025 posterior sd; R-INLA is not installed",
+   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_laplace_effects_against_exact_integration"
+  }
+ },
+ "abc": {
+  "inits": {
+   "status": "stochastic",
+   "reason": "starting state of the chain; it is forgotten during the burn-in"
+  },
+  "continue_from=rejection": {
+   "status": "refused",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_samplers_without_a_chain_refuse_the_chain_arguments",
+   "reason": "independent draws: there is no chain to start, extend or burn in"
+  },
+  "continue_from=synthetic": {
+   "status": "equals",
+   "reason": "extends the chains of the earlier fit: its draws come first, unchanged; the result is one long chain",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_continued_chain_equals_one_long_chain"
+  },
+  "keep_burnin=True": {
+   "status": "equals",
+   "reason": "the kept burn-in is a second table; the draws are the same",
+   "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
+  }
+ },
+ "bayes_dml": {
+  "model=irm": {
+   "status": "equals",
+   "reason": "the normal update of the estimate of sp.dml(model='irm')",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_bayes_dml_updates_the_estimate_of_that_model"
+  },
+  "model=pliv": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_bayes_dml_updates_the_estimate_of_that_model",
+   "reason": "the function has no instrument argument"
+  },
+  "n_samples": {
+   "status": "stochastic",
+   "reason": "number of draws from the closed-form posterior",
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_bayes_dml_updates_the_estimate_of_that_model"
+  }
+ },
+ "bayes_quadrature": {
+  "bounds": {
+   "status": "compared",
+   "reference": "R integrate and closed forms (composed)",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_quadrature_with_a_bounded_parameter"
+  },
+  "param_names": {
+   "status": "not_numeric",
+   "reason": "labels of the parameters"
+  },
+  "max_eval": {
+   "status": "not_numeric",
+   "reason": "budget of the quadrature; the integral is compared"
+  }
+ },
+ "bayes_changepoint": {
+  "model=normal": {
+   "status": "compared",
+   "reference": "R (composed: marginal likelihoods of the segments, summed over the change points)",
+   "worst": 3.4e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_change_point_of_normal_and_grouped_binomial_series"
+  },
+  "trials": {
+   "status": "compared",
+   "reference": "R (composed: marginal likelihoods of the segments, summed over the change points)",
+   "worst": 3.4e-13,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_change_point_of_normal_and_grouped_binomial_series"
+  }
+ },
+ "policy_weight_marginal": {
+  "u_star": {
+   "status": "known_truth",
+   "reason": "weights of a stated cell: they integrate to one",
+   "evidence": "tests/test_policy_weights_contract.py::test_policy_weight_builders_return_expected_masks_and_shapes; tests/test_policy_weights_contract.py::test_marginal_cells_tile_the_grid_and_integrate_to_one"
+  },
+  "bandwidth": {
+   "status": "known_truth",
+   "reason": "weights of a stated cell: they integrate to one",
+   "evidence": "tests/test_policy_weights_contract.py::test_policy_weight_builders_return_expected_masks_and_shapes; tests/test_policy_weights_contract.py::test_marginal_cells_tile_the_grid_and_integrate_to_one"
+  }
+ },
+ "bf_ttest": {
+  "group": {
+   "status": "equals",
+   "reason": "a column of two groups is the two samples; the same number as the one-factor analysis of variance",
+   "evidence": "tests/test_bayes_factor_tests.py::test_anova_with_one_two_level_factor_is_the_two_sample_ttest"
+  }
+ },
+ "dirichlet_multinomial": {
+  "names": {
+   "status": "not_numeric",
+   "reason": "labels of the categories"
+  }
+ },
+ "kfold": {
+  "folds": {
+   "status": "compared",
+   "reference": "R lm and dnorm under the same folds (composed)",
+   "worst": 2.2e-15,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_kfold_with_stated_folds"
+  }
+ },
+ "mad_sd": {
+  "axis": {
+   "status": "compared",
+   "reference": "R apply(x, margin, mad)",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_median_absolute_deviation_along_each_axis"
+  }
+ }
+}
