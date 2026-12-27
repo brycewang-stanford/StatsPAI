@@ -51,6 +51,9 @@ The notebooks in `notebooks/` are numbered in a suggested reading order:
 DML reproduction, 13 figure editing, and 14 the live comparison that needs
 a local Stata.
 
+Every notebook except 14 has an "Open in Colab" button at the top. In Colab, or
+in any environment without StatsPAI, its first code cell installs the package.
+
 ## 5-minute tutorial for Stata users (offline, in Chinese)
 
 - `notebooks/01-statspai_vs_stata_5min.ipynb` - a first-contact tutorial that puts

@@ -52,6 +52,13 @@ All notable changes to StatsPAI will be documented in this file.
   the leverage of the fixed effects. They were off by up to 0.5% on those data, more
   with many fixed effects, and equal the model with dummies now.
 
+### Documentation
+
+- README and README_CN open with a one-minute staggered DiD example whose
+  output a test checks, and link notebooks that run in Colab.
+- The Chinese tutorial notebooks 01 to 13 have an "Open in Colab" button and
+  install StatsPAI in the first code cell when it is missing.
+
 ## [1.65.1] — 2026-12-27
 
 Three corrections found by running Stata and R commands on new random data:

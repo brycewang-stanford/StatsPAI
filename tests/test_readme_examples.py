@@ -255,3 +255,13 @@ def test_readme_house_style_aliases_are_the_same_call():
     assert (a.estimate, a.se) == (b.estimate, b.se)
     with pytest.raises(TypeError, match="did you mean 'running'"):
         sp.rdrobust(data=sp.datasets.lee_2008_senate(), y="y", runing="x", cutoff=0)
+
+
+@pytest.mark.parametrize("readme", READMES, ids=lambda p: p.name)
+def test_one_minute_example_prints_what_it_shows(readme, capsys):
+    text = readme.read_text(encoding="utf-8")
+    code = re.findall(r"```python\n(.*?)\n```", text, flags=re.DOTALL)[0]
+    assert "castle_doctrine" in code
+    exec(compile(code, readme.name, "exec"), {})  # noqa: S102 - our own docs
+    live = capsys.readouterr().out
+    _assert_lines_in_order(_block(readme, "did::att_gt"), live, readme.name)

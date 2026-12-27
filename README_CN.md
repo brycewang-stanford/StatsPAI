@@ -27,6 +27,42 @@
 
 StatsPAI 是写给实证研究者、面向 Agent 设计的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字：每个函数都用机器可读的 schema 说明自己，随包的 MCP 服务让 Agent 直接调用。
 
+## 一分钟试用
+
+`pip install statspai`，然后在真实数据上跑一个交错 DID：
+
+```python
+import statspai as sp
+
+df = sp.datasets.castle_doctrine(event_time=True)      # 美国 50 个州，2000-2010 年
+cs = sp.callaway_santanna(df, y="l_homicide", g="gvar", t="year", i="sid",
+                          control_group="nevertreated", base_period="varying")
+att = sp.aggte(cs, type="simple")
+print(f"ATT {att.estimate:.4f}  SE {att.se:.4f}")
+print(sp.parity_status("callaway_santanna")["reference"])
+```
+
+```text
+ATT 0.1104  SE 0.0387
+did::att_gt + aggte
+```
+
+R 的 `did` 包在这份数据上给出同样的估计值和标准误。最后一行写的是这个函数对照的参考实现。
+
+**不想装环境？** 下面的中文教程可以在 Google Colab 里直接打开，第一个代码格会自动安装。
+
+[5 分钟上手（Stata 用户）](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/01-statspai_vs_stata_5min.ipynb) ·
+[回归与标准误](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/02-tutorial_regression_se.ipynb) ·
+[匹配与加权](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/04-tutorial_matching_lalonde.ipynb) ·
+[工具变量](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/05-tutorial_iv_card.ipynb) ·
+[断点回归](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/06-tutorial_rd_senate.ipynb) ·
+[固定效应](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/07-tutorial_panel_fe.ipynb) ·
+[交错 DID](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/08-tutorial_did_staggered.ipynb) ·
+[合成控制](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/09-tutorial_synth_prop99.ipynb) ·
+[因果森林](https://colab.research.google.com/github/brycewang-stanford/StatsPAI/blob/main/examples/notebooks/11-tutorial_hte_causal_forest.ipynb)
+
+每个常见任务另有[一页可运行的例子](https://brycewang-stanford.github.io/StatsPAI/zh/tasks/)。
+
 **想系统学方法？** 可以读免费在线教材[《用 AI 智能体做因果推断》](https://brycewang-stanford.github.io/statspai-book/zh/)，中英双语，方法配有 Python、Stata 和 R 代码。
 
 ## 让 Agent 做实证，也能查它做了什么

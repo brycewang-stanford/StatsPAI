@@ -35,6 +35,42 @@ functions and get the same numbers: every function describes itself in a
 machine-readable schema, and the bundled MCP server lets an agent call it
 directly.
 
+## Try it in one minute
+
+`pip install statspai`, then run a staggered difference-in-differences on real
+data:
+
+```python
+import statspai as sp
+
+df = sp.datasets.castle_doctrine(event_time=True)      # 50 U.S. states, 2000-2010
+cs = sp.callaway_santanna(df, y="l_homicide", g="gvar", t="year", i="sid",
+                          control_group="nevertreated", base_period="varying")
+att = sp.aggte(cs, type="simple")
+print(f"ATT {att.estimate:.4f}  SE {att.se:.4f}")
+print(sp.parity_status("callaway_santanna")["reference"])
+```
+
+```text
+ATT 0.1104  SE 0.0387
+did::att_gt + aggte
+```
+
+R's `did` package gives the same estimate and standard error on this data. The
+last line names the reference that the function is checked against.
+
+**Nothing to install.** Open a chapter notebook of our free book in Google
+Colab. The install line is in its first code cell; uncomment it.
+
+[First analysis](https://colab.research.google.com/github/brycewang-stanford/statspai-book/blob/gh-pages/notebooks/03-first-analysis.ipynb) ·
+[Double ML](https://colab.research.google.com/github/brycewang-stanford/statspai-book/blob/gh-pages/notebooks/17-double-ml.ipynb) ·
+[IV](https://colab.research.google.com/github/brycewang-stanford/statspai-book/blob/gh-pages/notebooks/20-instrumental-variables.ipynb) ·
+[RD](https://colab.research.google.com/github/brycewang-stanford/statspai-book/blob/gh-pages/notebooks/21-regression-discontinuity.ipynb) ·
+[Staggered DiD](https://colab.research.google.com/github/brycewang-stanford/statspai-book/blob/gh-pages/notebooks/24-staggered-did.ipynb) ·
+[Synthetic control](https://colab.research.google.com/github/brycewang-stanford/statspai-book/blob/gh-pages/notebooks/25-synthetic-control.ipynb)
+
+Each everyday task also has [one page with runnable code](https://brycewang-stanford.github.io/StatsPAI/tasks/).
+
 **New to the methods?** Read the free online book
 [*Causal Inference with AI Agents*](https://brycewang-stanford.github.io/statspai-book/),
 in English and [Chinese](https://brycewang-stanford.github.io/statspai-book/zh/), with

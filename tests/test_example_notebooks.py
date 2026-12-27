@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -61,6 +62,32 @@ def test_committed_tutorial_is_executed_and_clean(path):
         assert leak not in text
     # One import, the documented alias.
     assert "import statspai as sp" in text
+
+
+# Notebook 14 drives a local Stata, so it has no Colab button.
+COLAB = [p for p in sorted(NB_DIR.glob("*.ipynb")) if not p.name.startswith("14")]
+
+
+@pytest.mark.parametrize("path", COLAB, ids=[p.stem for p in COLAB])
+def test_notebook_opens_in_colab_and_installs_itself(path):
+    nb = _load(path)
+    assert nb["metadata"]["kernelspec"]["name"] == "python3"
+    assert nb["metadata"]["language_info"]["name"] == "python"
+    url = (
+        "https://colab.research.google.com/github/brycewang-stanford/StatsPAI/"
+        f"blob/main/examples/notebooks/{path.name}"
+    )
+    assert url in "".join(nb["cells"][0]["source"])
+    first = next(c for c in nb["cells"] if c["cell_type"] == "code")
+    assert "%pip install -q statspai" in "".join(first["source"])
+
+
+def test_colab_links_in_the_readmes_point_at_existing_notebooks():
+    text = (ROOT / "README_CN.md").read_text(encoding="utf-8")
+    names = re.findall(r"StatsPAI/blob/main/examples/notebooks/([\w-]+\.ipynb)", text)
+    assert len(names) >= 9
+    for name in names:
+        assert (NB_DIR / name).exists(), name
 
 
 @pytest.mark.parametrize("path", TUTORIALS, ids=IDS)
