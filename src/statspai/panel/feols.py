@@ -1881,8 +1881,8 @@ def _ols_no_fe(
 
     # Collinear regressors are omitted in formula order, as with absorbed
     # effects; solving with them in returned rounding noise as coefficients.
-    ones = np.ones((n, 1))
-    centred = X_arr - np.average(X_arr, axis=0, weights=w)
+    centre = np.average(X_arr, axis=0, weights=w)
+    centred = X_arr - centre
     kept_x = _reghdfe_kept_columns(X_arr, centred, w, 1e-8)
     omitted = [x_names[j] for j in range(len(x_names)) if j not in set(kept_x)]
     if omitted:
@@ -1893,7 +1893,10 @@ def _ols_no_fe(
             UserWarning,
             stacklevel=3,
         )
-    X = np.column_stack([ones, X_arr[:, kept_x]])
+    # The regression is solved on deviations from the means and its intercept
+    # moved back at the end: with a mean of 1e5 and a spread of 1 the raw
+    # cross-product left five digits of the slopes.
+    X = np.column_stack([np.ones(n), centred[:, kept_x]])
     names = ["_const"] + [x_names[j] for j in kept_x]
     k = X.shape[1]
 
@@ -1938,6 +1941,9 @@ def _ols_no_fe(
         vcov = sigma2 * XtX_inv
         se_type = "iid"
 
+    back = np.eye(k)
+    back[0, 1:] = -centre[kept_x]
+    fitted, coef, vcov = X @ coef, back @ coef, back @ vcov @ back.T
     se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
     t_stats = coef / np.where(se > 0, se, np.nan)
     if cluster_names:
@@ -1952,11 +1958,11 @@ def _ols_no_fe(
 
     if w is None:
         y_bar = y.mean()
-        ss_res = float(((y - X @ coef) ** 2).sum())
+        ss_res = float((resid**2).sum())
         ss_tot = float(((y - y_bar) ** 2).sum())
     else:
         y_bar = float(np.average(y, weights=w))
-        ss_res = float((w * (y - X @ coef) ** 2).sum())
+        ss_res = float((w * resid**2).sum())
         ss_tot = float((w * (y - y_bar) ** 2).sum())
     r2 = 1 - ss_res / ss_tot if ss_tot > 0 else np.nan
     r2_a = 1 - (ss_res / df_resid) / (ss_tot / (n - 1)) if ss_tot > 0 else np.nan
@@ -1985,7 +1991,7 @@ def _ols_no_fe(
         conf_int_lower=_full(coef - t_crit * se),
         conf_int_upper=_full(coef + t_crit * se),
         residuals=resid,
-        fitted_within=X @ coef,
+        fitted_within=fitted,
         n_obs=n,
         n_singletons_dropped=0,
         n_fe=[],

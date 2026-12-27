@@ -1300,8 +1300,14 @@ def frontier(
     x, omitted_collinear = drop_collinear_names(df, x, "sp.frontier", stacklevel=3)
     # the same for the equations of the two scales and of the mean
     usigma, vsigma, emean = (
-        drop_collinear_names(df, cols, "sp.frontier", stacklevel=4)[0] if cols else cols
-        for cols in (usigma, vsigma, emean)
+        (
+            drop_collinear_names(
+                df, cols, f"sp.frontier ({eq}= equation)", stacklevel=4
+            )[0]
+            if cols
+            else cols
+        )
+        for eq, cols in (("usigma", usigma), ("vsigma", vsigma), ("emean", emean))
     )
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     W_mat, w_names = _fc.build_optional_design(df, usigma, True, prefix="u_")

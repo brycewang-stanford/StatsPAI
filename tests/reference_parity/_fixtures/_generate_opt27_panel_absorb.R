@@ -27,6 +27,12 @@ out$fits <- list(
   zero_cluster = fit(one, vcov = ~region, weights = ~w0),
   linear_iid = fit(lin, vcov = "iid"), linear_cluster = fit(lin, vcov = ~region),
   linear_zero = fit(lin, vcov = ~region, weights = ~w0))
+# a regressor with mean 1e5 and spread 1: its slopes are those of e, which
+# feols estimates without the loss of digits
+out$fits$far_cluster <- fit(y ~ x1 + x2 + e, vcov = ~region)
+d$far <- 1e5 + d$e
+m <- summary(lm(y ~ x1 + x2 + far, d))$coefficients
+out$far <- list(b = unname(m[, 1]), se = unname(m[, 2]))
 # CR2 / CR3 of the regression without the collinear column, singletons removed
 k <- d[complete.cases(d[, c("y", "x1", "x2")]) & !d$firm %in% c(998, 999), ]
 l <- lm(y ~ x1 + x2 + factor(firm) + factor(year), k)

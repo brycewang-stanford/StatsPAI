@@ -13,7 +13,8 @@ What was wrong before these comparisons:
   coefficients returned were rounding noise;
 * a cluster whose only rows were dropped as singletons still counted in the
   degrees of freedom of the p-values and intervals;
-* rows of weight zero counted as observations.
+* rows of weight zero counted as observations;
+* without fixed effects a regressor with mean 1e5 and spread 1 lost its digits.
 """
 
 import json
@@ -74,6 +75,21 @@ def test_fixed_effects_and_their_variances(d, key):
         _same(sp.hdfe_ols(formula, d, tol=1e-12, se_type=label, **how), key)
         with pytest.raises(sp.MethodIncompatibility, match="se_type"):
             sp.hdfe_ols(formula, d, se_type="conley", **how)
+
+
+def test_a_regressor_with_a_mean_far_above_its_spread(d):
+    """Without fixed effects the raw cross-product left five digits."""
+    d = d.assign(far=1e5 + d.e)
+    names = ["_const", "x1", "x2", "far"]
+    fit = sp.hdfe_ols("y ~ x1 + x2 + far", d)
+    np.testing.assert_allclose(fit.params[names], R["far"]["b"], rtol=1e-8)
+    np.testing.assert_allclose(fit.std_errors[names], R["far"]["se"], rtol=1e-8)
+    fit = sp.hdfe_ols("y ~ x1 + x2 + far", d, cluster="region")
+    ref = pd.DataFrame(R["fits"]["far_cluster"]).set_index("term")
+    ref = ref.rename(index={"e": "far"}).loc[names[1:]]
+    np.testing.assert_allclose(fit.params[ref.index], ref["b"], rtol=1e-8)
+    np.testing.assert_allclose(fit.std_errors[ref.index], ref["se"], rtol=1e-8)
+    np.testing.assert_allclose(fit.pvalues[ref.index], ref["p"], rtol=1e-8)
 
 
 @pytest.mark.parametrize("key", ["w_iid", "w_cluster", "zero_cluster"])
