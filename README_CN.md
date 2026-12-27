@@ -201,7 +201,7 @@ StatsPAI 想做的是一个覆盖面广的 Stata/R 风格实证工作台。下�
 
 | 包 | 专注于什么 | 与 StatsPAI 的关系 |
 | --- | --- | --- |
-| [`pyfixest`](https://github.com/py-econometrics/pyfixest) | fixest 风格的高维固定效应 OLS / IV / GLM、事件研究 DiD、wild bootstrap、表格 | StatsPAI 有自己的 `sp.feols`（与 R `fixest` 对照过），并把 pyfixest 作为可选封装和交叉验证引擎。工人-企业数据上 pyfixest 比 StatsPAI 1.65 快几倍，主分支已补上大部分差距。见[并排实测](https://brycewang-stanford.github.io/StatsPAI/zh/tasks/fixed-effects-python-packages/)。 |
+| [`pyfixest`](https://github.com/py-econometrics/pyfixest) | fixest 风格的高维固定效应 OLS / IV / GLM、事件研究 DiD、wild bootstrap、表格 | StatsPAI 有自己的 `sp.feols`（与 R `fixest` 对照过），并把 pyfixest 作为可选封装和交叉验证引擎。工人-企业数据上 pyfixest 比 StatsPAI 1.65 快几倍，1.66 版补上了大部分差距。见[并排实测](https://brycewang-stanford.github.io/StatsPAI/zh/tasks/fixed-effects-python-packages/)。 |
 | [`linearmodels`](https://github.com/bashtage/linearmodels) | 面板模型、IV / GMM、系统估计 | StatsPAI 面板模块的部分功能依赖它（核心依赖），也是 `sp.cross_validate` 的独立引擎之一。见[工具变量并排实测](https://brycewang-stanford.github.io/StatsPAI/zh/tasks/iv-python-packages/)。 |
 | [`DoubleML`](https://github.com/DoubleML/doubleml-for-py) | 双重/去偏机器学习（PLR、PLIV、IRM、IIVM），有 R 孪生包 | `sp.dml` 在相同学习器和折分下与 DoubleML 对照过。见[并排实测](https://brycewang-stanford.github.io/StatsPAI/zh/tasks/dml-python-packages/)。 |
 | [`EconML`](https://github.com/py-why/EconML) | 异质处理效应：DML、因果森林、DR learner、IV、策略学习 | `sp.metalearner` 与 EconML 的 S/T/X learner 对照过。 |

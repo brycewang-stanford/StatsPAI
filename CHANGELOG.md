@@ -4,6 +4,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.66.0] — 2026-12-27
+
+`sp.synth` with predictors now searches for the global optimum of the predictor
+weights by default, so its estimates can change; `v_search="multistart"` keeps the
+old search. Fixed effects on worker-firm data are 6 to 18 times faster on our test
+data. Weak-instrument confidence sets are no longer cut at the end of a grid, and
+`sp.callaway_santanna` leaves out cells that have no propensity score. `MIGRATION.md`
+says which results change.
+
 ### ⚠️ Correctness fixes
 
 - `sp.synth` with `covariates=` or `special_predictors=` now looks for the global
@@ -17,8 +26,8 @@ All notable changes to StatsPAI will be documented in this file.
   or `perfect_fit="legacy"`. The new search takes longer: 82 seconds against 52 for
   California with 38 placebos in one process, and minutes per fit with more than 15
   predictors, which it says before it starts. `sp.synth_loo`, `sp.synth_time_placebo`
-  and the other checks follow the same default and take proportionally longer. Fits without predictors, with
-  `v_method="regression"` or with `custom_v=` do not change.
+  and the other checks follow the same default and take proportionally longer. Fits
+  without predictors, with `v_method="regression"` or with `custom_v=` do not change.
 - `sp.synth(v_search="global")` and `perfect_fit="exact_balance"` raised
   `ValueError: expected square matrix` when the predictors could be balanced exactly
   and some of the balance conditions followed from the others, as with more predictors

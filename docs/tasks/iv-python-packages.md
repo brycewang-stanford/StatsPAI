@@ -185,11 +185,11 @@ pyfixest or hdfe-stream call in a session took close to a second. The
 - **StatsPAI with `absorb=`.** Read the rows "KP rk Wald F" and "Olea-Pflueger
   effective F". They match `fixest`. In 1.65.0 the row "First-stage F" does not
   count the absorbed effects and comes out slightly higher, 17.22 instead of
-  17.10 here. We found this while making the page, and it is fixed in the
-  release after 1.65.1.
+  17.10 here. We found this while making the page, and it is fixed in
+  1.66.0.
 - **StatsPAI's Kleibergen K interval.** Pass `test_vcov="classic"` or
   `"robust"` to `sp.weakrobust` if you need it. The default call in 1.65.0
-  reports a K interval cut off by its search grid. The release after 1.65.1
+  reports a K interval cut off by its search grid. Release 1.66.0
   searches the whole line and lists every piece in `k_set`. The AR and CLR
   intervals on this page are not affected.
 

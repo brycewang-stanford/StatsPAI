@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.65.1 → next: ⚠️ `sp.synth` with predictors searches for the global optimum (2026-12-27)
+## 1.65.1 → 1.66.0: ⚠️ `sp.synth` with predictors searches for the global optimum (2026-12-27)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
@@ -13,13 +13,13 @@ Internal version-to-version migrations are at the top; the long-form
 | the same with a ridge penalty, `n_random_starts=`, `standardize_predictors=False` or `perfect_fit="legacy"` | nothing: these options belong to the old search and select it | |
 | fits without predictors, `v_method="regression"`, `custom_v=` | nothing | |
 
-## 1.65.1 → next: ⚠️ separated (g, t) cells in `sp.callaway_santanna` (2026-12-27)
+## 1.65.1 → 1.66.0: ⚠️ separated (g, t) cells in `sp.callaway_santanna` (2026-12-27)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
 | `sp.callaway_santanna` with covariates that separate a cohort from its comparison units | those cells leave the estimates and every aggregate, as in R `did`; `DataInsufficient` if none is left | none: no propensity score exists. Use fewer covariates, or `estimator="reg"` |
 
-## 1.65.1 → next: ⚠️ weak-instrument sets and `absorb=` diagnostics (2026-12-27)
+## 1.65.1 → 1.66.0: ⚠️ weak-instrument sets and `absorb=` diagnostics (2026-12-27)
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |

@@ -184,7 +184,7 @@ A first run beside other jobs gave times up to twice as long, so repeat it on an
 |---|---|---|---|---|---|---|
 | R fixest | 0.0050 | 0.0080 | 0.15 | 0.53 | 2.21 | 23 |
 | StatsPAI 1.65.0 (own engine) | 0.0034 | 0.0061 | 0.11 | 0.37 | 2.74 | 22 |
-| StatsPAI, commit 494613179, unreleased | 0.0034 | 0.0059 | 0.10 | 0.37 | 0.44 | 1.19 |
+| StatsPAI, commit 494613179 (released as 1.66.0) | 0.0034 | 0.0059 | 0.10 | 0.37 | 0.44 | 1.19 |
 | StatsPAI, `backend="pyfixest"` | 0.0094 | 0.0153 | 0.17 | 1.58 | 0.69 | 0.79 |
 | pyfixest | 0.0060 | 0.0101 | 0.11 | 0.90 | 0.65 | 0.76 |
 | pyfixest, `MapDemeaner` | 0.0059 | 0.0100 | 0.12 | 0.54 | 19 | no convergence |

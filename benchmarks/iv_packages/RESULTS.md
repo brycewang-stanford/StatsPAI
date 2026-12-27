@@ -126,13 +126,13 @@ gives 0.1321 (0.0485). 2SLS with HC1 errors gives 0.1323 (0.0486).
 4. **StatsPAI 1.65.0, `sp.weakrobust` K set, default call.** The default single-regressor path inverts K on a fixed grid. Here it reports
    one interval [-0.3249, 0.3508] and flags it unbounded. The true set is two bounded pieces (table above). The printed
    interval contains 0 while the K test of 0 in the same output has p = 0.0025. `test_vcov="classic"` or `"robust"`
-   gives the correct pieces. AR and CLR are not affected. Fixed in the release after 1.65.1.
+   gives the correct pieces. AR and CLR are not affected. Fixed in 1.66.0.
 5. **StatsPAI 1.65.0, first-stage F with `absorb=`.** In the fixed-effects case the row "First-stage F" is 48.7288
    (17.2214 unweighted). The rows "KP rk Wald F" and "Olea-Pflueger effective F" are 48.3909 (17.1020), which is what
    fixest, pyfixest, linearmodels and hdfe-stream report, and what StatsPAI itself reports when the fixed effects enter
    as dummies. The "First-stage F" and Hausman rows do not charge the absorbed fixed effects as degrees of freedom:
    the classical F is 596.678 against 592.540, a ratio of exactly 1442/1432, and the Hausman F is 73.358 against 72.849.
-   Fixed in the release after 1.65.1.
+   Fixed in 1.66.0.
 6. **AR intervals differ in the third decimal by convention.** Classical F with n - k (R ivmodel, StatsPAI,
    ivmodels with `critical_values="f"`): [0.0863, 0.3166]. Chi-squared critical values (ivmodels default):
    [0.0864, 0.3164]. hdfe-stream: [0.0866, 0.3159]. Robust versions: StatsPAI [0.0850, 0.3136], ivDiag [0.0851, 0.3133],

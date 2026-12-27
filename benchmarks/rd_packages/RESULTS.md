@@ -112,7 +112,7 @@ R printed 12 digits, so gaps near 1e-12 are bounded by the printout.
   robust standard error and interval are unchanged. StatsPAI 1.65.0 has the
   older rule under both values of `rdrobust_version`; so has rdrobust-rust
   0.1.1. In the HC1 run with h = b the two rules agree. Added after these runs:
-  the StatsPAI release after 1.65.1 accepts `rdrobust_version="4.1.4"`, checked
+  StatsPAI 1.66.0 accepts `rdrobust_version="4.1.4"`, checked
   against R 4.1.4 in `tests/reference_parity/test_rd_release_414_R_parity.py`.
 - **StataFlow.** Clustered (`vce="cluster"`): bandwidth and conventional
   standard error match R 4.0.0, the robust standard error is 1.79393 against

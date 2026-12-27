@@ -4,7 +4,7 @@ description: reghdfe 在 Python 里对应什么？我们把 pyfixest、fereg、h
 
 # reghdfe 在 Python 里对应什么？固定效应回归包实测对比
 
-**简短回答。** Python 里最接近 `fixest` 的是 **pyfixest**，公式写法和默认设置都很接近，也是专做这件事的包里最成熟的一个。习惯 `reghdfe` 的用户可以用 **StatsPAI** 的 `sp.feols` 和 `sp.hdfe_ols`，也可以直接用 `sp.from_stata("reghdfe ...")` 翻译 Stata 命令。我们在 2026-12-27 实跑了七个包，以 R `fixest` 为参照。只要能估计的模型，系数都与 R 相同。标准误方面，沿用 `fixest` 规则的包彼此一致，不沿用的最多差 9%。**fereg** 在我们的计时中最快，但它 2026 年 10 月才首次发布。**hdfe-stream** 能处理超过内存的数据。**linearmodels** 和 **statsmodels** 也能用，只是小样本调整的规则不同。StatsPAI 有几种公式写法要靠 pyfixest 来算。到 1.65.1 版为止，它自己的引擎在工人-企业数据上也明显比 pyfixest 慢，下一版会补上大部分差距。
+**简短回答。** Python 里最接近 `fixest` 的是 **pyfixest**，公式写法和默认设置都很接近，也是专做这件事的包里最成熟的一个。习惯 `reghdfe` 的用户可以用 **StatsPAI** 的 `sp.feols` 和 `sp.hdfe_ols`，也可以直接用 `sp.from_stata("reghdfe ...")` 翻译 Stata 命令。我们在 2026-12-27 实跑了七个包，以 R `fixest` 为参照。只要能估计的模型，系数都与 R 相同。标准误方面，沿用 `fixest` 规则的包彼此一致，不沿用的最多差 9%。**fereg** 在我们的计时中最快，但它 2026 年 10 月才首次发布。**hdfe-stream** 能处理超过内存的数据。**linearmodels** 和 **statsmodels** 也能用，只是小样本调整的规则不同。StatsPAI 有几种公式写法要靠 pyfixest 来算。到 1.65.1 版为止，它自己的引擎在工人-企业数据上也明显比 pyfixest 慢，1.66.0 版补上了大部分差距。
 
 StatsPAI 是我们自己的包，你在意的结论请用下面的脚本自行核对。
 
@@ -116,14 +116,14 @@ reghdfe(["l_homicide"], ["post"], ["sid", "year"], df,                     # fas
 | fereg | 0.001 | 0.03 | 0.13 | 0.13 | 0.12 |
 | pyfixest | 0.006 | 0.11 | 0.90 | 0.65 | 0.76 |
 | StatsPAI 1.65 | 0.003 | 0.11 | 0.37 | 2.7 | 22 |
-| StatsPAI 下一版（提交 `494613179`） | 0.003 | 0.10 | 0.37 | 0.44 | 1.2 |
+| StatsPAI 1.66（计时用提交 `494613179`） | 0.003 | 0.10 | 0.37 | 0.44 | 1.2 |
 | hdfe-stream（读 Parquet） | 0.025 | 0.56 | 1.4 | 0.78 | 2.5 |
 | fasthdfe | 0.005 | 0.27 | 1.4 | 3.9 | 未收敛 |
 | linearmodels `PanelOLS` | 0.012 | 0.96 | — | — | — |
 | linearmodels `AbsorbingLS` | 0.005 | 0.94 | — | 5.1 | 69 |
 | statsmodels 加虚拟变量 | 0.004 | — | — | — | — |
 
-平衡的企业-年份面板上，前四个都够快。最后两列是雇主-雇员匹配数据，换企业的工人很少。pyfixest 用 0.65 秒，StatsPAI 1.65 的引擎要 2.7 秒。连通性很差时，两者是 0.76 秒和 22 秒。写成 `sp.feols(..., backend="pyfixest")` 就能补上这个差距。做完这次对比后，我们为这类数据换了一种解法，代码已在主分支，还没有发布。当天下午用同样的办法计时，并把 R `fixest` 和 pyfixest 一起重跑，两列分别是 0.44 秒和 1.2 秒，pyfixest 是 0.71 秒和 0.80 秒。fereg 仍然比两者快得多。`AbsorbingLS` 在这两列用的是 `method="lsmr"`，它的默认方法 150 秒内没有算完。
+平衡的企业-年份面板上，前四个都够快。最后两列是雇主-雇员匹配数据，换企业的工人很少。pyfixest 用 0.65 秒，StatsPAI 1.65 的引擎要 2.7 秒。连通性很差时，两者是 0.76 秒和 22 秒。写成 `sp.feols(..., backend="pyfixest")` 就能补上这个差距。做完这次对比后，我们为这类数据换了一种解法，已随 1.66.0 版发布。当天下午用同样的办法计时，并把 R `fixest` 和 pyfixest 一起重跑，两列分别是 0.44 秒和 1.2 秒，pyfixest 是 0.71 秒和 0.80 秒。fereg 仍然比两者快得多。`AbsorbingLS` 在这两列用的是 `method="lsmr"`，它的默认方法 150 秒内没有算完。
 
 ## 对齐证据、许可证和智能体支持
 

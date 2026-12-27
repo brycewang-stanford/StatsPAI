@@ -55,7 +55,7 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 
 ## 哪些地方数字不一样
 
-- **聚类标准误和 HC1 标准误**。rdrobust 在 2026-12-21 发布的版本（R 4.1.4、Python 2.1.3）修正了常规标准误。偏差带宽比主带宽宽时，`vce="hc1"` 和聚类两种情况都会受影响。参议院数据按州聚类，rdrobust 2.1.4 是 1.5347，StatsPAI 和 rdrobust-rust 是 1.5339。稳健标准误三家都是 1.7959，所以稳健区间不变。StatsPAI 在 1.65.1 之后的版本加入了修正后的规则，传 `rdrobust_version="4.1.4"` 即可。
+- **聚类标准误和 HC1 标准误**。rdrobust 在 2026-12-21 发布的版本（R 4.1.4、Python 2.1.3）修正了常规标准误。偏差带宽比主带宽宽时，`vce="hc1"` 和聚类两种情况都会受影响。参议院数据按州聚类，rdrobust 2.1.4 是 1.5347，StatsPAI 和 rdrobust-rust 是 1.5339。稳健标准误三家都是 1.7959，所以稳健区间不变。StatsPAI 1.66.0 加入了修正后的规则，传 `rdrobust_version="4.1.4"` 即可。
 - **StataFlow** 用 `vce="cluster"` 得到的稳健标准误是 1.7939，R 是 1.7959。加协变量时，它选的带宽从第五位数字开始与 R 不同。这些差距在它自己的文档里都有说明。
 - **诚实置信区间**。R `RDHonest` 给出 8.030，95% 区间 [3.820, 12.240]，StatsPAI 的 `sp.rd_honest` 与它相同。Python 的 rdhonest 0.0.1 给出 8.026 和 [3.815, 12.236]，因为它选的带宽是 9.863，而不是 9.844。带宽相同时三家一致。rdhonest 0.0.1 做模糊断点时，默认方差会直接报错，改用 `se_method="EHW"` 可以跑通。
 - **机器学习协变量调整**。1,108 场有三个协变量的参议院选举里，不加协变量的稳健标准误是 1.75，用 `rdrobust` 做线性调整是 1.66。换成随机森林，对十次样本划分取平均，DoubleML 是 1.73，StatsPAI 的 `sp.rd_flex` 是 1.98，用它默认的梯度提升则是 2.22。RDFlex 只在断点附近拟合学习器，`sp.rd_flex` 用全部数据拟合，在这份数据上反而比不调整的区间更宽。
@@ -122,7 +122,7 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 ## 需要手动设置的默认值
 
 - **报告哪个估计值**。`rdrobust` 打印常规估计（7.41）加稳健区间。StatsPAI 的 `.estimate` 和 diff-diff 的 `.att` 放的是偏差校正后的估计（7.51）。两个包也都存了另一个数。
-- **StatsPAI** 默认跟 R 4.0.0。要用新的带宽规则，传 `rdrobust_version="4.1.1"`。从 1.65.1 之后的版本起，传 `rdrobust_version="4.1.4"` 还会包含 2026 年 12 月对常规 HC1 和聚类标准误的修正。
+- **StatsPAI** 默认跟 R 4.0.0。要用新的带宽规则，传 `rdrobust_version="4.1.1"`。从 1.66.0 版起，传 `rdrobust_version="4.1.4"` 还会包含 2026 年 12 月对常规 HC1 和聚类标准误的修正。
 - **缺失值**。rdrobust、StatsPAI、diff-diff 和 StataFlow 会删掉 93 场没有结果变量的选举，其中 StatsPAI 和 diff-diff 会发警告说明。rdrobust-rust 和 rdhonest 直接报错。
 - **CausalPy** 要自己设 `bandwidth=`。想让两侧斜率不同，公式里要写 `x:treated`。
 - **rdd** 要用 `equation=` 才能让两侧斜率不同。

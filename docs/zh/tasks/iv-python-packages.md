@@ -128,8 +128,8 @@ linearmodels 结果里的 `anderson_rubin` 是 LIML 的过度识别检验，不�
 - **第一阶段 F**。用稳健标准误时，linearmodels 报告的是卡方统计量，这里是 19.49。要先除以工具变量个数，才能和 F 的临界值比较。ivmodels 打印的 18.91 也是同样的道理。
 - **Anderson–Rubin 临界值**。ivmodels 默认用卡方分布，传 `critical_values="f"` 才和 R `ivmodel` 一致。
 - **ivmodels 与 NumPy 版本**。在 NumPy 2.5.5 下，两个工具变量的 CLR 区间会报错。换成 NumPy 2.3.5 就能运行，结果和 R 一致。
-- **StatsPAI 的 `absorb=`**。请看「KP rk Wald F」和「Olea-Pflueger effective F」两行，它们和 `fixest` 一致。1.65.0 的「First-stage F」一行没有扣除被吸收的固定效应，数值略高，这里是 17.22，应为 17.10。这个问题是做本页时发现的，1.65.1 之后的版本已修复。
-- **StatsPAI 的 Kleibergen K 区间**。需要它时，给 `sp.weakrobust` 传 `test_vcov="classic"` 或 `"robust"`。1.65.0 的默认调用会让 K 区间在搜索网格的边界处被截断。1.65.1 之后的版本会在整条实数轴上搜索，并在 `k_set` 里列出每一段。本页的 AR 和 CLR 区间不受影响。
+- **StatsPAI 的 `absorb=`**。请看「KP rk Wald F」和「Olea-Pflueger effective F」两行，它们和 `fixest` 一致。1.65.0 的「First-stage F」一行没有扣除被吸收的固定效应，数值略高，这里是 17.22，应为 17.10。这个问题是做本页时发现的，1.66.0 版已修复。
+- **StatsPAI 的 Kleibergen K 区间**。需要它时，给 `sp.weakrobust` 传 `test_vcov="classic"` 或 `"robust"`。1.65.0 的默认调用会让 K 区间在搜索网格的边界处被截断。1.66.0 版起会在整条实数轴上搜索，并在 `k_set` 里列出每一段。本页的 AR 和 CLR 区间不受影响。
 
 ## 怎么选
 

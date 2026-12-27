@@ -92,8 +92,8 @@ rddensity, diff-diff and R `rddensity` 3.0 give the same density test.
   for `vce="hc1"` and for clustering when the bias bandwidth is wider than the
   main one. On Senate, clustered by state, it is 1.5347 in rdrobust 2.1.4 and
   1.5339 in StatsPAI and rdrobust-rust. The robust standard error is 1.7959 in
-  all of them, so the robust interval does not change. The StatsPAI release
-  after 1.65.1 adds the corrected rule as `rdrobust_version="4.1.4"`.
+  all of them, so the robust interval does not change. StatsPAI
+  1.66.0 adds the corrected rule as `rdrobust_version="4.1.4"`.
 - **StataFlow** gives a robust standard error of 1.7939 with
   `vce="cluster"`, where R has 1.7959. With covariates its bandwidth
   differs from R in the fifth digit. Its documentation lists these gaps.
@@ -194,7 +194,7 @@ has many ties.
   (7.41) with the robust interval. StatsPAI `.estimate` and diff-diff `.att`
   hold the bias-corrected one (7.51). Both packages store the other as well.
 - **StatsPAI** follows R 4.0.0. Pass `rdrobust_version="4.1.1"` for the newer
-  bandwidth rule. From the release after 1.65.1, `rdrobust_version="4.1.4"`
+  bandwidth rule. From release 1.66.0, `rdrobust_version="4.1.4"`
   also has the December 2026 change to conventional HC1 and clustered standard
   errors.
 - **Missing values.** rdrobust, StatsPAI, diff-diff and StataFlow drop the 93
