@@ -100,7 +100,8 @@ def select_pci_proxies(
         All variables that could plausibly serve as proxies.
     covariates : list of str, optional
     top_k : int, default 2
-        Number of top candidates to recommend per side.
+        Number of top candidates to recommend per side. A candidate
+        recommended for Z is not recommended for W again.
 
     Returns
     -------
@@ -242,9 +243,11 @@ def select_pci_proxies(
         .reset_index(drop=True)
     )
     rec_z = z_df.head(top_k)["name"].tolist()
-    rec_w = w_df.head(top_k)["name"].tolist()
-    # Avoid recommending same variable for both roles
-    rec_w = [c for c in rec_w if c not in rec_z][:top_k]
+    # One variable cannot play both roles: the next best takes the place of a
+    # candidate already recommended for Z. Through 1.66.0 the overlap was only
+    # taken out of the first ``top_k``, so the list could be empty while
+    # unused candidates were left.
+    rec_w = [c for c in w_df["name"] if c not in rec_z][:top_k]
 
     return ProxyScoreResult(
         z_candidates=z_df,

@@ -193,6 +193,106 @@ def test_normal_outcome_without_the_exclusion_restriction():
     )
 
 
+@pytest.mark.parametrize("exclusion", ["never", "always"])
+def test_one_exclusion_restriction(exclusion):
+    """The restriction for one stratum only, with two thinned chains and the
+    burn-in kept: neither changes the posterior."""
+    d = experiment(200, 1)
+    rng = np.random.default_rng(2)
+    free = 2 if exclusion == "never" else 1  # the stratum with its own effect
+    eta = -0.5 + 0.4 * d["x"] + 1.3 * d["w"] * (d["g"] == 0)
+    eta += 1.5 * d["z"] * (d["g"] == free)
+    d["y"] = (rng.random(200) < special.expit(eta)).astype(int)
+    fit = sp.bayes_principal_strat(
+        d,
+        "y",
+        "w",
+        "z",
+        covariates=["x"],
+        outcome="binary",
+        exclusion=exclusion,
+        prior_sd=1.5,
+        draws=1500,
+        burnin=300,
+        thin=2,
+        chains=2,
+        keep_burnin=True,
+        seed=3,
+    )
+    assert len(fit.draws) == 3000 and len(fit.burnin_draws) == 600
+    X = np.column_stack([np.ones(200), (d["x"] - d["x"].mean()) / d["x"].std(ddof=0)])
+    y, z, w = (d[c].to_numpy() for c in ("y", "z", "w"))
+    names = ["y_complier0", "y_complier1"]
+    names += ["y_never", "y_always0", "y_always1"][: 5 if free == 2 else 0]
+    names += ["y_never0", "y_never1", "y_always"][: 5 if free == 1 else 0]
+    at = {nm: 4 + 2 * k for k, nm in enumerate(names)}
+
+    def index(th, stratum, arm):
+        """Linear index of a stratum in an arm, restricted or not."""
+        nm = f"y_{stratum}{arm}"
+        k = at[nm if nm in at else f"y_{stratum}"]
+        return th[:, k : k + 2] @ X.T
+
+    def log_post(th):
+        eta = np.zeros((len(th), 200, 3))
+        eta[:, :, 1], eta[:, :, 2] = th[:, :2] @ X.T, th[:, 2:4] @ X.T
+        ls = eta - special.logsumexp(eta, axis=2, keepdims=True)
+
+        def f(stratum, arm, k):
+            e = index(th, stratum, arm)
+            return ls[:, :, k] + np.where(y == 1, e, 0) - np.logaddexp(0, e)
+
+        out = np.logaddexp(f("complier", 0, 0), f("never", 0, 1))
+        total = out[:, (z == 0) & (w == 0)].sum(axis=1)
+        out = np.logaddexp(f("complier", 1, 0), f("always", 1, 2))
+        total += out[:, (z == 1) & (w == 1)].sum(axis=1)
+        total += f("always", 0, 2)[:, (z == 0) & (w == 1)].sum(axis=1)
+        total += f("never", 1, 1)[:, (z == 1) & (w == 0)].sum(axis=1)
+        return total - 0.5 * (th**2).sum(axis=1) / 1.5**2
+
+    th, q = importance(log_post, np.zeros(14), 20000, 5)
+    label = {1: "never", 2: "always"}[free]
+    eta = np.zeros((len(th), 200, 3))
+    eta[:, :, 1], eta[:, :, 2] = th[:, :2] @ X.T, th[:, 2:4] @ X.T
+    share = np.exp(eta[:, :, free] - special.logsumexp(eta, axis=2))
+    gain = special.expit(index(th, label, 1)) - special.expit(index(th, label, 0))
+    check(
+        fit,
+        [f"itt_{label}_super", f"y_{label}0:Intercept", f"y_{label}1:Intercept"]
+        + ["y_complier0:Intercept", "never:Intercept"],
+        [(share * gain).sum(axis=1) / share.sum(axis=1), th[:, at[f"y_{label}0"]]]
+        + [th[:, at[f"y_{label}1"]], th[:, 4], th[:, 0]],
+        q,
+    )
+
+
+def test_exclusion_restriction_of_an_empty_stratum():
+    """Without always-takers their restriction has nothing to restrict."""
+    d = experiment(100, 1, always=0.0)
+    d["y"] = np.random.default_rng(2).normal(size=100) + d["w"]
+    kw = dict(covariates=["x"], draws=60, burnin=20, seed=3)
+    fits = {
+        e: sp.bayes_principal_strat(d, "y", "w", "z", exclusion=e, **kw).draws
+        for e in ("both", "never", "always", "none")
+    }
+    pd.testing.assert_frame_equal(fits["both"], fits["never"])
+    pd.testing.assert_frame_equal(fits["always"], fits["none"])
+
+
+def test_sigma_prior_that_fixes_the_residual_variance():
+    """An inverse gamma of shape 1e9 and rate 4e9 is a point mass at 4, in
+    units of the outcome's variance."""
+    d = experiment(100, 1)
+    d["y"] = np.random.default_rng(2).normal(size=100) + d["w"]
+    fit = sp.bayes_principal_strat(
+        d, "y", "w", "z", draws=60, burnin=20, seed=3, sigma_prior=(1e9, 4e9)
+    )
+    sig = fit.table.loc[[k for k in fit.table.index if k.startswith("sigma")], "mean"]
+    assert len(sig) == 4
+    # the prior sd of a variance is 4 / sqrt(1e9), 6e-5 of the sd after the root
+    assert sig.to_numpy() == pytest.approx(2 * d["y"].std(ddof=0), rel=2e-4)
+
+
 def test_agrees_with_two_stage_least_squares_in_a_large_sample():
     """Strata with the same outcome distribution apart from the effect: the
     likelihood adds little and the posterior sits at the Wald estimate."""
