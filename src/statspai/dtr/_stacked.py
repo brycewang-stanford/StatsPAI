@@ -27,8 +27,12 @@ def _solve(bread: np.ndarray, rows: np.ndarray) -> np.ndarray:
 
 
 def solve_blip(H: np.ndarray, A: np.ndarray, pi: np.ndarray, u: np.ndarray) -> Any:
-    """``psi`` of ``sum (A - pi) H (u - A H'psi) = 0``.
+    """``psi`` of ``sum (A - pi) H (u - b - A H'psi) = 0`` with ``b`` the mean
+    of ``u - A H'psi``.
 
+    The intercept ``b`` drops out while ``pi`` solves the score equations of a
+    logistic regression on ``H``. With propensities cut off at bounds it does
+    not, and without it ``psi`` would depend on the origin of the outcome.
     Repeated columns of ``H`` leave ``psi`` undetermined but not the blip
     ``H psi``: the minimum-norm solution is returned, with a warning. A stage
     at which everyone gets the same action says nothing about the blip.
@@ -44,8 +48,9 @@ def solve_blip(H: np.ndarray, A: np.ndarray, pi: np.ndarray, u: np.ndarray) -> A
     norms = np.linalg.norm(H, axis=0)
     Hs = H / np.where(norms > 0, norms, 1.0)
     w = A - pi
-    lhs = (Hs * (w * A)[:, None]).T @ Hs
-    rhs = Hs.T @ (w * u)
+    AH = Hs * A[:, None]
+    lhs = (Hs * w[:, None]).T @ (AH - AH.mean(axis=0))
+    rhs = Hs.T @ (w * (u - u.mean()))
     psi, _, rank, _ = np.linalg.lstsq(lhs, rhs, rcond=1e-12)
     if rank < H.shape[1]:
         warnings.warn(

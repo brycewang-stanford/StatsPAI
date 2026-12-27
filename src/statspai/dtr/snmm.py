@@ -130,9 +130,14 @@ def snmm(
     -----
     Each stage's propensity is an unpenalised logistic regression on the
     stage's history; the blip-to-zero outcome ``Y - A H'psi`` is carried
-    back. With unclipped propensities the estimates are those of R
-    ``DTRreg::DTRreg(method="gest", weight="none", dtr=FALSE)`` with an
-    intercept-only treatment-free model.
+    back. The equations have an intercept for the outcome without
+    treatment. With propensities inside ``propensity_bounds`` the estimates
+    are those of R ``DTRreg::DTRreg(method="gest", weight="none",
+    dtr=FALSE)`` with an intercept-only treatment-free model.
+
+    .. versionchanged:: 1.67.0
+        The equations had no intercept, so the blip depended on the origin
+        of the outcome where ``propensity_bounds`` cut some propensities off.
 
     Examples
     --------

@@ -22,12 +22,10 @@ What is compared
 
 Conventions the numbers depend on
 ---------------------------------
-StatsPAI solves ``sum (A - pi) H (Y - A H'psi) = 0`` with no treatment-free
-model. DTRreg always fits at least an intercept; with a logistic treatment
-model on the same history ``H`` its score equation gives ``sum (A - pi) H =
-0``, so the intercept drops out of the blip equation and the two solve the
-same system. This holds only while the propensity bounds (0.05, 0.95) do not
-bind, which the fixture's fitted range confirms. Neither side reports a
+Both solve ``sum (A - pi) H (Y - b - A H'psi) = 0`` with an intercept ``b``
+as the treatment-free model. DTRreg does not cut the propensities off; the
+fixture's fitted range confirms that the bounds (0.05, 0.95) do not bind
+either. ``test_opt27_ml_misc_parity.py`` compares bounds that do. Neither side reports a
 standard error for these calls, so none is compared.
 
 Tolerance: 1e-9 relative. Both sides are closed-form linear solves after a

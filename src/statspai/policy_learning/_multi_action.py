@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._exact_tree import ExactSearch, _RankIndex, _same_leaf
+from ._exact_tree import ExactSearch, _RankIndex, _same_leaf, split_values
 from ._ties import first_best, tie_report, tie_tolerance
 
 TreeNode = Dict[str, Any]
@@ -60,14 +60,14 @@ def _depth1(
     SC: np.ndarray,
     tot: np.ndarray,
     n: int,
-    cand: np.ndarray,
+    index: _RankIndex,
     m: int,
     tol: float = 0.0,
 ) -> Tuple[float, Optional[Tuple[int, int]]]:
     if n < m:
         return _NEG, None
     leaf = float(tot.max())
-    ok = cand & (SC >= m) & ((n - SC) >= m)
+    ok = index.admissible(SC, n, m)
     if not ok.any():
         return leaf, None
     val = SA.max(axis=2) + (tot[None, None, :] - SA).max(axis=2)
@@ -142,7 +142,7 @@ def search_exact_multi_tree(
     SA_tot = np.cumsum(S_tot, axis=1)
     SC_tot = np.cumsum(C_tot, axis=1)
     tot = R.sum(axis=0)
-    best_value, root = _depth1(SA_tot, SC_tot, tot, n, index.cand, m, tol)
+    best_value, root = _depth1(SA_tot, SC_tot, tot, n, index, m, tol)
     best_tree = _node(X, R, index, rows_all, root, tol)
     if max_depth == 1:
         return ExactSearch(best_tree, index, best_value, None, tol)
@@ -150,6 +150,7 @@ def search_exact_multi_tree(
     totals = np.full((p, index.U), _NEG)
     same_leaf = np.zeros((p, index.U), dtype=bool)
     running = best_value
+    root_ok = index.admissible(SC_tot, n, m)
     for j in range(p):
         order = np.argsort(index.ranks[:, j], kind="stable")
         rank_j = index.ranks[order, j]
@@ -170,18 +171,18 @@ def search_exact_multi_tree(
                 np.add.at(C[k], gr[:, k], 1)
             tot_left += R[grp].sum(axis=0)
             n_left += grp.size
-            if not index.cand[j, r] or n_left < m or n - n_left < m:
+            if not root_ok[j, r]:
                 continue
             SA = np.cumsum(S, axis=1)
             SC = np.cumsum(C, axis=1)
-            lv, _ = _depth1(SA, SC, tot_left, n_left, index.cand, m)
+            lv, _ = _depth1(SA, SC, tot_left, n_left, index, m)
             rv, _ = _depth1(
-                SA_tot - SA, SC_tot - SC, tot - tot_left, n - n_left, index.cand, m
+                SA_tot - SA, SC_tot - SC, tot - tot_left, n - n_left, index, m
             )
             totals[j, r] = lv + rv
             if lv + rv >= running - tol:
                 running = max(running, lv + rv)
-                same_leaf[j, r] = _same_leaf(SA, SC, SA_tot, SC_tot, index.cand, m, tol)
+                same_leaf[j, r] = _same_leaf(SA, SC, SA_tot, SC_tot, index, m, tol)
     if totals.max() <= best_value + tol:
         return ExactSearch(best_tree, index, best_value, totals, tol, same_leaf)
     j, r = (int(v) for v in np.unravel_index(first_best(totals, tol), totals.shape))
@@ -196,7 +197,7 @@ def search_exact_multi_tree(
             np.cumsum(C, axis=1),
             R[rows].sum(axis=0),
             int(rows.size),
-            index.cand,
+            index,
             m,
             tol,
         )
@@ -229,8 +230,7 @@ def greedy_multi_action_tree(
         return _leaf(R, tol)
     best, best_split = -np.inf, None
     for j in range(X.shape[1]):
-        vals = np.unique(X[:, j])
-        for thr in vals[: len(vals) - 1 : split_step]:
+        for thr in split_values(X[:, j], m, split_step):
             left = X[:, j] <= thr
             nl = int(left.sum())
             if nl < m or n - nl < m:

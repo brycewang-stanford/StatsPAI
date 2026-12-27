@@ -63,6 +63,14 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 
+try:  # numba is a core dependency; the fallback keeps imports safe.
+    from numba import njit  # type: ignore[import-untyped]
+except ImportError:  # pragma: no cover - numba missing
+
+    def njit(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
+        return lambda fn: fn
+
+
 from ._ties import first_best, only_leaf, tie_tolerance
 
 TreeNode = Dict[str, Any]
@@ -104,6 +112,29 @@ def _leaf(scores: np.ndarray, tol: float = 0.0) -> TreeNode:
     }
 
 
+@njit(cache=True)
+def _thin(ok: np.ndarray, SC: np.ndarray, step: int) -> np.ndarray:
+    """``policytree``'s ``split.step``: going up a covariate, look at the first
+    split that has at least ``step`` rows between it and the last one looked at
+    (or the start). Found from the trees ``policytree`` returns."""
+    out = np.zeros_like(ok)
+    for k in range(ok.shape[0]):
+        last = 0
+        for r in range(ok.shape[1]):
+            if ok[k, r] and SC[k, r] - last >= step:
+                out[k, r] = True
+                last = SC[k, r]
+    return out
+
+
+def split_values(x: np.ndarray, min_leaf: int, step: int) -> np.ndarray:
+    """Thresholds of one covariate that a node with values ``x`` looks at."""
+    u, count = np.unique(x, return_counts=True)
+    left = np.cumsum(count)
+    ok = (left >= min_leaf) & (len(x) - left >= max(min_leaf, 1))
+    return np.asarray(u[_thin(ok[None], left[None], step)[0]] if step > 1 else u[ok])
+
+
 class _RankIndex:
     """Per-feature distinct values, ranks, and the candidate-split mask.
 
@@ -131,14 +162,23 @@ class _RankIndex:
         # Candidate mask over the padded (p, U) grid.  Rank r is a usable
         # split only if a strictly larger value exists (r <= len(u) - 2);
         # padded columns beyond a feature's distinct-value count are never
-        # candidates.  ``split_step`` thins the grid the same way
-        # ``policytree``'s ``split.step`` does.
+        # candidates.  ``split_step`` counts rows of a node, see
+        # :meth:`admissible`.
         cand = np.zeros((p, self.U), dtype=bool)
         for k in range(p):
             n_splits = len(uvals[k]) - 1
             if n_splits > 0:
-                cand[k, np.arange(0, n_splits, split_step)] = True
+                cand[k, :n_splits] = True
         self.cand = cand
+        self.split_step = int(split_step)
+
+    def admissible(self, SC: np.ndarray, n: int, min_leaf: int) -> np.ndarray:
+        """Splits to look at in a node of ``n`` rows, ``SC`` of them on the
+        left of each grid position."""
+        ok = self.cand & (SC >= min_leaf) & ((n - SC) >= min_leaf)
+        if self.split_step > 1:
+            ok = _thin(ok, SC, self.split_step)
+        return np.asarray(ok)
 
     def accumulate(
         self, scores: np.ndarray, rows: Optional[np.ndarray] = None
@@ -161,7 +201,7 @@ def _depth1_best(
     SC: np.ndarray,
     tot_a: float,
     tot_c: int,
-    cand: np.ndarray,
+    index: _RankIndex,
     min_leaf: int,
     tol: float = 0.0,
 ) -> Tuple[float, Optional[Tuple[int, int]]]:
@@ -180,7 +220,7 @@ def _depth1_best(
     # A split is admissible only when *both* terminal nodes are large
     # enough.  Padded grid positions satisfy SC == tot_c, hence
     # tot_c - SC == 0 < min_leaf, and drop out automatically.
-    ok = cand & (SC >= min_leaf) & ((tot_c - SC) >= min_leaf)
+    ok = index.admissible(SC, tot_c, min_leaf)
     if not ok.any():
         return leaf_value, None
 
@@ -201,7 +241,7 @@ def _same_leaf(
     SC: np.ndarray,
     SA_all: np.ndarray,
     SC_all: np.ndarray,
-    cand: np.ndarray,
+    index: _RankIndex,
     m: int,
     tol: float,
 ) -> bool:
@@ -212,7 +252,7 @@ def _same_leaf(
     actions = []
     for S, C in ((SA, SC), (SA_all - SA, SC_all - SC)):
         n = int(C[0, -1])
-        ok = cand & (C >= m) & ((n - C) >= m)
+        ok = index.admissible(C, n, m)
         rewards = S if multi else np.stack([np.zeros_like(S), S], axis=2)
         actions.append(only_leaf(rewards, rewards[0, -1], ok, tol))
     return actions[0] is not None and actions[0] == actions[1]
@@ -266,8 +306,8 @@ def exact_policy_tree(
         Smallest permitted terminal node, matching ``policytree``'s
         ``min.node.size``.
     split_step : int, default 1
-        Consider only every ``split_step``-th distinct value of each
-        covariate.  ``1`` searches the complete grid.
+        Rows between two splits that are looked at, as ``split.step`` of
+        ``policytree``.  ``1`` searches the complete grid.
 
     Returns
     -------
@@ -314,7 +354,7 @@ def search_exact_tree(
 
     # Depth-1 (and, implicitly, depth-0) optimum over the whole sample.
     best_value, root_split = _depth1_best(
-        SA_tot, SC_tot, tot_a, n, index.cand, min_leaf, tol
+        SA_tot, SC_tot, tot_a, n, index, min_leaf, tol
     )
     best_tree = _materialise_depth1(X, scores, index, rows_all, root_split, tol)
     if max_depth == 1:
@@ -328,6 +368,7 @@ def search_exact_tree(
     totals = np.full((p, index.U), _NEG_INF)
     same_leaf = np.zeros((p, index.U), dtype=bool)
     running = best_value
+    root_ok = index.admissible(SC_tot, n, min_leaf)
     for j in range(p):
         order = np.argsort(index.ranks[:, j], kind="stable")
         rank_j = index.ranks[order, j]
@@ -353,22 +394,20 @@ def search_exact_tree(
             tot_a_left += float(np.sum(scores[grp]))
             tot_c_left += int(grp.size)
 
-            if not index.cand[j, r]:
-                continue
-            if tot_c_left < min_leaf or (n - tot_c_left) < min_leaf:
+            if not root_ok[j, r]:
                 continue
 
             SA = np.cumsum(A, axis=1)
             SC = np.cumsum(C, axis=1)
             left_value, _ = _depth1_best(
-                SA, SC, tot_a_left, tot_c_left, index.cand, min_leaf
+                SA, SC, tot_a_left, tot_c_left, index, min_leaf
             )
             right_value, _ = _depth1_best(
                 SA_tot - SA,
                 SC_tot - SC,
                 tot_a - tot_a_left,
                 n - tot_c_left,
-                index.cand,
+                index,
                 min_leaf,
             )
             total = left_value + right_value
@@ -376,7 +415,7 @@ def search_exact_tree(
             if total >= running - tol:  # may be among the tied roots
                 running = max(running, total)
                 same_leaf[j, r] = _same_leaf(
-                    SA, SC, SA_tot, SC_tot, index.cand, min_leaf, tol
+                    SA, SC, SA_tot, SC_tot, index, min_leaf, tol
                 )
 
     if totals.max() <= best_value + tol:
@@ -395,7 +434,7 @@ def search_exact_tree(
             np.cumsum(C, axis=1),
             float(np.sum(scores[rows])),
             int(rows.size),
-            index.cand,
+            index,
             min_leaf,
             tol,
         )

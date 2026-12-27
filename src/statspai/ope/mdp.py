@@ -171,6 +171,43 @@ def _transitions(
     return df, nxt
 
 
+def _check_periods(
+    df: pd.DataFrame, trajectory: Optional[str], time: Optional[str], who: str
+) -> None:
+    """Rows that follow each other are read as consecutive periods: refuse a
+    period that occurs twice, and say so when whole periods are absent."""
+    if time is None:
+        return
+    keys = [k for k in (trajectory, time) if k is not None]
+    twice = int(df.duplicated(keys).sum())
+    if twice:
+        raise MethodIncompatibility(
+            f"{who}: {twice} row(s) repeat a value of {time!r}"
+            + (" within a trajectory." if trajectory is not None else "."),
+            recovery_hint=(
+                "Keep one row per trajectory and period."
+                if trajectory is not None
+                else "Name the column that tells the trajectories apart in "
+                "trajectory=."
+            ),
+            diagnostics={"time": time, "duplicates": twice},
+        )
+    if not pd.api.types.is_integer_dtype(df[time]):
+        return
+    by = df[trajectory] if trajectory is not None else np.zeros(len(df), dtype=int)
+    step = df[time].groupby(np.asarray(by), sort=False).diff().dropna()
+    if len(step) and step.min() != step.max():
+        usual = step.mode().iloc[0]
+        warnings.warn(
+            f"{who}: {int((step != usual).sum())} step(s) of {time!r} are not "
+            f"{usual:g}, the usual one. Rows that follow each other are read "
+            "as consecutive periods; if periods are missing there, split the "
+            "trajectory at the gap with trajectory=.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+
+
 def _target_actions(
     policy: PolicyLike, states: pd.DataFrame, df: pd.DataFrame
 ) -> np.ndarray:
@@ -339,7 +376,9 @@ def mdp_policy_value(
         Column identifying trajectories; transitions are not formed
         across them.
     time : str, optional
-        Column to sort by within a trajectory.
+        Column to sort by within a trajectory. A value may occur once per
+        trajectory. Rows that follow each other are read as consecutive
+        periods; an integer column with uneven steps gives a warning.
     alpha : float, default 0.05
 
     Returns
@@ -435,6 +474,7 @@ def mdp_policy_value(
         trajectory,
         time,
     )
+    _check_periods(df, trajectory, time, "mdp_policy_value")
     cur = np.flatnonzero(nxt >= 0)
     if cur.size < 20:
         raise DataInsufficient("at least twenty transitions are needed")
@@ -671,7 +711,8 @@ def marginal_policy_effect(
         Probability of treatment given the covariates: a column or one
         number. If omitted, a logistic regression on the covariates.
     trajectory, time : str, optional
-        Trajectory identifier and time column.
+        Trajectory identifier and time column, as in
+        :func:`mdp_policy_value`.
     hac_lags : int, optional
         Lags of the Bartlett kernel for the standard error. Defaults to
         ``horizon`` plus ``floor(4 (T / 100) ** (2 / 9))``. Must be at
@@ -765,6 +806,7 @@ def marginal_policy_effect(
         ordered, list(dict.fromkeys(cols)), trajectory, "marginal_policy_effect"
     )
     df = (df.sort_values(keys, kind="stable") if keys else df).reset_index(drop=True)
+    _check_periods(df, trajectory, time, "marginal_policy_effect")
     wv = df[treat].to_numpy(dtype=float)
     if not np.isin(wv, (0.0, 1.0)).all():
         raise MethodIncompatibility(f"{treat!r} must be coded 0/1")

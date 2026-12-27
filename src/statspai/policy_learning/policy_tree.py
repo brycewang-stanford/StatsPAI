@@ -37,6 +37,7 @@ from ._exact_tree import (
     _leaf,
     exact_search_is_affordable,
     search_exact_tree,
+    split_values,
     warn_greedy_fallback,
 )
 from ._ties import tie_report, tie_tolerance
@@ -507,11 +508,10 @@ def policy_tree(
         cost budget, in which case it warns and falls back to greedy.
         Depth ``>= 3`` is always greedy.
     split_step : int, default 1
-        Consider only every ``split_step``-th distinct value of each
-        policy covariate. ``1`` searches the complete grid. An
-        approximation in the spirit of ``policytree``'s ``split.step``,
-        which thins by sample rather than by distinct value, so the two
-        agree only at 1.
+        Going up a policy covariate, look only at the first split that has at
+        least this many rows of the node between it and the last one looked
+        at. ``1`` searches the complete grid. Same splits, and in the exact
+        search the same tree value, as ``split.step`` of R ``policytree``.
     value_evaluation : {'cross_fit', 'in_sample'}, default 'cross_fit'
         How ``value_policy`` / ``value_gain`` and their standard errors are
         computed. ``'cross_fit'`` splits the rows into ``n_folds`` folds,
@@ -1341,12 +1341,7 @@ class PolicyTree:
             # explicit ``split_step`` knob. (Before v1.21 this path
             # silently subsampled to <= 50 quantiles per feature, so it
             # did not return the greedy optimum over the full grid.)
-            vals = np.unique(X[:, j])
-            if len(vals) < 2:
-                continue
-            thresholds = vals[: len(vals) - 1 : self.split_step]
-
-            for threshold in thresholds:
+            for threshold in split_values(X[:, j], self.min_leaf_size, self.split_step):
                 left_mask = X[:, j] <= threshold
                 right_mask = ~left_mask
 

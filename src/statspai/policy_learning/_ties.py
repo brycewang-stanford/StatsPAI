@@ -99,7 +99,7 @@ def _subtree_options(
         for a in range(n_act):
             S[k, :, a] = np.bincount(rk, weights=R[rows, a], minlength=index.U)
     S, C = np.cumsum(S, axis=1), np.cumsum(C, axis=1)
-    ok = index.cand & (C >= m) & ((n_rows - C) >= m)
+    ok = index.admissible(C, n_rows, m)
     if not ok.any():
         return leaves
     right = tot[None, None, :] - S

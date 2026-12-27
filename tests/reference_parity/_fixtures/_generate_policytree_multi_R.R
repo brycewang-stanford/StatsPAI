@@ -3,9 +3,8 @@
 # Run from this folder:  Rscript _generate_policytree_multi_R.R
 # policytree is MIT. policytree_multi.csv was written by numpy
 # (default_rng(20261019), n = 400; x4 rounded to 0.1 and x3 integer so
-# ties are exercised). split.step > 1 is not compared: policytree thins
-# the split grid by sample, sp.policy_tree by distinct value, so the two
-# approximations differ (they agree at split.step = 1).
+# ties are exercised). split.step > 1 is compared in
+# _generate_opt27_ml_misc_R.R.
 suppressPackageStartupMessages({ library(policytree); library(jsonlite) })
 d <- read.csv("policytree_multi.csv")
 X <- as.matrix(d[, c("x1", "x2", "x3", "x4")])

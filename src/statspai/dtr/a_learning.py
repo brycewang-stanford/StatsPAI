@@ -123,7 +123,9 @@ def a_learning(
         Covariates observed just before stage k's decision.
     baseline : sequence of str, optional
     propensity_bounds : (float, float), default (0.05, 0.95)
-        Clip propensity to avoid division blow-up.
+        Limits of the fitted propensities. ``(0, 1)`` leaves them as
+        fitted; tighter limits leave out most of what rows with a nearly
+        certain action say about the blip.
 
     Returns
     -------
@@ -133,13 +135,20 @@ def a_learning(
     -----
     The propensity of each stage is an unpenalised logistic regression on
     the stage's history, and the blip parameters solve
-    ``sum (A - pi) H (Y - A H'psi) = 0`` with no treatment-free model. With
-    unclipped propensities this is R ``DTRreg::DTRreg(method="gest",
-    weight="none")`` with an intercept-only treatment-free model. The outcome
+    ``sum (A - pi) H (Y - b - A H'psi) = 0`` with an intercept ``b`` for the
+    treatment-free outcome. With propensities inside ``propensity_bounds``
+    this is R ``DTRreg::DTRreg(method="gest", weight="none")`` with an
+    intercept-only treatment-free model. The outcome
     carried back to an earlier stage adds each later stage's regret evaluated
     at the observed history. With three or more stages DTRreg instead decides
     a later recommendation with the intermediate actions replaced by their
     recommended values, so its earliest-stage estimates can differ.
+
+    .. versionchanged:: 1.67.0
+        The equation had no intercept. That is harmless with the fitted
+        propensities, but where ``propensity_bounds`` cut some off the blip
+        depended on the origin of the outcome and could be far off when its
+        mean is large against its spread.
 
     Examples
     --------

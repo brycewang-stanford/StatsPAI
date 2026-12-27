@@ -859,8 +859,13 @@ def fairness_audit(
     labels : str, optional
         If present, adds equalized-odds diagnostic.
     predictor, scm_intervention, alternative_values
-        If ``predictor`` and ``scm_intervention`` are both supplied, also
-        runs counterfactual-fairness.
+        As in :func:`counterfactual_fairness`. With ``predictor`` and
+        ``scm_intervention`` the audit includes that measure; one without
+        the other is refused.
+    threshold : float, default 0.1
+        Largest gap that passes. The counterfactual measure uses half of
+        it, so that both keep the defaults of the separate functions (0.1
+        and 0.05).
 
     Examples
     --------
@@ -887,6 +892,16 @@ def fairness_audit(
     if labels is not None:
         labels = _require_column_name(labels, argument="labels")
     threshold = _require_threshold(threshold)
+    if (predictor is None) != (scm_intervention is None) or (
+        predictor is None and alternative_values is not None
+    ):
+        raise MethodIncompatibility(
+            "fairness_audit: the counterfactual measure needs both "
+            "`predictor` and `scm_intervention`.",
+            recovery_hint="Pass both, or leave out all of predictor, "
+            "scm_intervention and alternative_values.",
+            diagnostics={"function": "fairness_audit"},
+        )
     dp = demographic_parity(
         data,
         predictions=predictions,
