@@ -1,0 +1,823 @@
+{
+ "hdfe_ols": {
+  "se_type=CR2": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_bias_reduced_variance_without_the_collinear_column"
+  },
+  "se_type=CR3": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_bias_reduced_variance_without_the_collinear_column"
+  },
+  "se_type=jackknife": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_bias_reduced_variance_without_the_collinear_column"
+  },
+  "se_type=cluster": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_fixed_effects_and_their_variances"
+  },
+  "se_type=multiway_cluster": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_fixed_effects_and_their_variances"
+  },
+  "se_type=hc_robust": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_fixed_effects_and_their_variances"
+  },
+  "se_type=conley": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_conley_without_the_collinear_column"
+  },
+  "se_type=hc0": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_a_label_never_changes_the_variance"
+  },
+  "se_type=hc1": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_a_label_never_changes_the_variance"
+  },
+  "se_type=robust": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_a_label_never_changes_the_variance"
+  },
+  "se_type=wild": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_a_label_never_changes_the_variance"
+  },
+  "se_type=wild_cluster": {
+   "status": "equals",
+   "reason": "a label that has to agree with vce= / cluster= / wild=, never a switch; the variance it names is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_a_label_never_changes_the_variance"
+  },
+  "vce=cluster": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 feols(vcov = ~region), with a collinear regressor, singletons and zero weights",
+   "worst": 1.5e-13,
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_fixed_effects_and_their_variances"
+  },
+  "wild_weight_type=mammen": {
+   "status": "stochastic",
+   "reason": "Mammen draws of the wild cluster bootstrap. With 99,999 draws Stata boottest weight(mammen) gave p = .5491, .5495, .5509 and we .5490, .5524, .5489 (Monte Carlo standard error .0016); the statistic itself is compared"
+  },
+  "conley_lat=conley": {
+   "status": "not_numeric",
+   "reason": "conley_lat= names the latitude column; 'conley' is a word of its description. The Conley variance is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_conley_without_the_collinear_column"
+  },
+  "conley_lon=conley": {
+   "status": "not_numeric",
+   "reason": "conley_lon= names the longitude column; 'conley' is a word of its description. The Conley variance is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_conley_without_the_collinear_column"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_an_iteration_limit_does_not_move_the_answer"
+  }
+ },
+ "demean": {
+  "weights": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 demean(weights =)",
+   "worst": 2.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_demean"
+  },
+  "solver=lsmr": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 demean()",
+   "worst": 2.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_demean"
+  },
+  "solver=lsqr": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 demean()",
+   "worst": 2.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_demean"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_an_iteration_limit_does_not_move_the_answer"
+  }
+ },
+ "absorb_ols": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_an_iteration_limit_does_not_move_the_answer"
+  },
+  "return_absorber=True": {
+   "status": "equals",
+   "reason": "adds the absorber to the output; it reproduces the residuals of the compared fit on the full-length data",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_R_parity.py::test_absorb_ols"
+  },
+  "collinear_tol": {
+   "status": "compared",
+   "reference": "Stata reghdfe 6 (collinear_tol, b and se on both sides of the threshold min(1e-6, tol/10)), regressors with mean zero",
+   "worst": 7.7e-12,
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_Stata_parity.py::test_collinearity_screen",
+   "reason": "reghdfe divides the within sum of squares by the sum of squares about zero, we by the one about the mean (as fixest keeps such a column): with a mean far above the spread reghdfe omits a regressor we estimate"
+  }
+ },
+ "spatial_treatment": {
+  "location_coords": {
+   "status": "compared",
+   "reference": "composed in R from s2 distances and weighted.mean over the pairs of the ring estimator (the author's code has 0/1 rings and Euclidean distances only)",
+   "worst": 9.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_spatial_treatment_R_parity.py::test_ring_means"
+  },
+  "kernel=triangular": {
+   "status": "compared",
+   "reference": "composed in R from s2 distances and weighted.mean over the pairs of the ring estimator (the author's code has 0/1 rings and Euclidean distances only)",
+   "worst": 9.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_spatial_treatment_R_parity.py::test_ring_means"
+  },
+  "location_weights=True": {
+   "status": "compared",
+   "reference": "composed in R from s2 distances and weighted.mean over the pairs of the ring estimator (the author's code has 0/1 rings and Euclidean distances only)",
+   "worst": 9.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_spatial_treatment_R_parity.py::test_ring_means"
+  },
+  "metric=haversine": {
+   "status": "compared",
+   "reference": "composed in R from s2 distances and weighted.mean over the pairs of the ring estimator (the author's code has 0/1 rings and Euclidean distances only)",
+   "worst": 9.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_spatial_treatment_R_parity.py::test_ring_means"
+  },
+  "distance_unit=mi": {
+   "status": "compared",
+   "reference": "composed in R from s2 distances and weighted.mean over the pairs of the ring estimator (the author's code has 0/1 rings and Euclidean distances only)",
+   "worst": 9.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_spatial_treatment_R_parity.py::test_ring_means"
+  },
+  "distances": {
+   "status": "equals",
+   "reason": "the matrix the function builds itself, handed over",
+   "evidence": "tests/test_spatial_treatment.py::test_precomputed_distances_and_haversine"
+  },
+  "method=nearest": {
+   "status": "known_truth",
+   "reason": "the author's R code has the ring estimator only, and no other R or Stata program was found; estimate against the paper's formula by loop, variance against every assignment enumerated",
+   "evidence": "tests/test_spatial_treatment_nearest_dml.py::test_nearest_estimate_matches_appendix_formula_by_loop; tests/test_spatial_treatment_nearest_dml.py::test_nearest_variance_is_exact_up_to_the_young_bound"
+  },
+  "method=dml": {
+   "status": "known_truth",
+   "reason": "the author's R code has the ring estimator only, and no other R or Stata program was found; with the control mean as first step it is the compared ring estimator; with confounded locations it recovers a known effect",
+   "evidence": "tests/test_spatial_treatment_nearest_dml.py::test_dml_with_control_mean_as_first_step_is_the_ring_estimator; tests/test_spatial_treatment_nearest_dml.py::test_dml_recovers_effect_when_locations_are_confounded"
+  },
+  "covariates": {
+   "status": "known_truth",
+   "reason": "the author's R code has the ring estimator only, and no other R or Stata program was found; the known effect is recovered with the unit covariates of the first step",
+   "evidence": "tests/test_spatial_treatment_nearest_dml.py::test_dml_recovers_effect_when_locations_are_confounded"
+  },
+  "location_covariates": {
+   "status": "known_truth",
+   "reason": "the author's R code has the ring estimator only, and no other R or Stata program was found; the known effect is recovered with the location covariates of the propensity",
+   "evidence": "tests/test_spatial_treatment_nearest_dml.py::test_dml_recovers_effect_when_locations_are_confounded"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "number of random folds of the cross-fitting; the folds are drawn"
+  },
+  "learner=post_lasso": {
+   "status": "known_truth",
+   "reason": "the author's R code has the ring estimator only, and no other R or Stata program was found; with every column selected it is the least-squares path; it recovers a known effect where least squares breaks",
+   "evidence": "tests/test_spatial_treatment_post_lasso.py::test_post_lasso_selecting_every_column_is_the_ols_path; tests/test_spatial_treatment_post_lasso.py::test_post_lasso_recovers_the_effect_where_ols_breaks"
+  }
+ },
+ "meglm": {
+  "group=cluster": {
+   "status": "not_numeric",
+   "reason": "group= names a column; 'cluster' is an example name"
+  },
+  "group=mom": {
+   "status": "not_numeric",
+   "reason": "group= names a column; 'mom' is an example name"
+  },
+  "x_random": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 (x | id), Laplace, with an offset",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "cov_type=diagonal": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 diag(x | id)",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "cov_type=identity": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 homdiag(x | id)",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "offset": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 offset(lexp), Laplace",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "link=logit": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 binomial(\"logit\")",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "crossed=True": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 (1 | rater) + (1 | id)",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "noconstant=True": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 (0 + x | id)",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_laplace_with_an_offset"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_the_search_limits_do_not_move_the_optimum"
+  },
+  "curvature=expected": {
+   "status": "compared",
+   "reference": "R lme4 2.0.1 glmer.nb with nAGQ > 1",
+   "worst": 7.3e-07,
+   "evidence": "tests/reference_parity/test_panel_glmm_parity.py::test_expected_curvature_matches_glmer_nb"
+  }
+ },
+ "megamma": {
+  "offset": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 Gamma(log), offset, Laplace; Stata 18 meglm, family(gamma) offset() at 30 points",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_the_named_commands; tests/reference_parity/test_opt27_me_Stata_parity.py::test_thirty_points_with_an_offset"
+  }
+ },
+ "menbreg": {
+  "offset": {
+   "status": "compared",
+   "reference": "R glmmTMB 1.1.14 nbinom2, offset, Laplace; Stata 18 menbreg, offset() at 30 points",
+   "worst": 3.7e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_the_named_commands; tests/reference_parity/test_opt27_me_Stata_parity.py::test_thirty_points_with_an_offset"
+  }
+ },
+ "meologit": {
+  "offset": {
+   "status": "compared",
+   "reference": "Stata 18 meologit, offset() intmethod(mcaghermite) intpoints(30)",
+   "worst": 7e-09,
+   "evidence": "tests/reference_parity/test_opt27_me_Stata_parity.py::test_ordered_outcome_with_an_offset"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared (the search is that of sp.meglm); estimates with tol=1e-12 and the default are both compared",
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_the_search_limits_do_not_move_the_optimum"
+  },
+  "curvature=expected": {
+   "status": "compared",
+   "reference": "Stata 18 meologit at 30 points, where the scaling of the nodes no longer matters",
+   "worst": 7e-09,
+   "evidence": "tests/reference_parity/test_opt27_me_Stata_parity.py::test_ordered_outcome_with_an_offset"
+  },
+  "crossed=True": {
+   "status": "reference_numerics",
+   "reference": "Stata 18 meologit || _all: R.rater || id:, intmethod(laplace); R ordinal 2025.12.29 clmm",
+   "reason": "estimates within 1e-6; the standard errors of Stata are up to 3.5e-4 off: the Laplace likelihood written out and differentiated twice gives ours. clmm stops at a gradient of 2e-4, below our likelihood",
+   "evidence": "tests/reference_parity/test_opt27_me_Stata_parity.py::test_ordered_outcome_with_crossed_factors; tests/reference_parity/test_opt27_me_Stata_parity.py::test_standard_errors_of_the_crossed_ordinal_model; tests/reference_parity/test_opt27_me_R_parity.py::test_ordered_outcomes"
+  }
+ },
+ "mixed": {
+  "group=class": {
+   "status": "not_numeric",
+   "reason": "group= names a column; 'class' is an example name"
+  },
+  "group=school": {
+   "status": "not_numeric",
+   "reason": "group= names a column; 'school' is an example name"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "vce=cluster": {
+   "status": "compared",
+   "reference": "Stata 18 mixed, vce(cluster state), with a random slope and with residual variances by arm",
+   "worst": 7.3e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_Stata_parity.py::test_random_slope_with_clustered_errors; tests/reference_parity/test_opt27_me_Stata_parity.py::test_residual_variances_by_arm"
+  },
+  "residuals_by=independent": {
+   "status": "compared",
+   "reference": "R nlme 3.1.168 lme(weights = varIdent(~ 1 | arm)); Stata 18 mixed, residuals(independent, by(arm)) (residuals='independent' with residuals_by='arm')",
+   "worst": 8.9e-07,
+   "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_a_residual_variance_for_each_arm; tests/reference_parity/test_opt27_me_Stata_parity.py::test_residual_variances_by_arm"
+  }
+ },
+ "mgwr": {
+  "bw_init": {
+   "status": "known_truth",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
+  },
+  "criterion=AIC": {
+   "status": "known_truth",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
+  },
+  "bw_max": {
+   "status": "known_truth",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
+  },
+  "bws_same_times": {
+   "status": "known_truth",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
+  },
+  "search_tol": {
+   "status": "known_truth",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
+  },
+  "search_max_iter": {
+   "status": "known_truth",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
+  }
+ },
+ "interactive_fe": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "vce=nonrobust": {
+   "status": "compared",
+   "reference": "Stata regife (homoskedastic, dof='regife')",
+   "worst": 3.4e-15,
+   "evidence": "tests/reference_parity/test_panel_ife_parity.py::test_homoskedastic_se_matches_regife_with_its_dof"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "Stata regife, vce(cluster unit) (dof='regife')",
+   "worst": 2.5e-13,
+   "evidence": "tests/reference_parity/test_panel_ife_parity.py::test_cluster_se_matches_regife_with_its_dof"
+  }
+ },
+ "panel": {
+  "robust=classical": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"
+  },
+  "robust=iid": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"
+  },
+  "lags": {
+   "status": "compared",
+   "reference": "Stata 18 xtabond, lags(2)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_dynpanel_abdata_parity.py::TestDifferenceGMMBaseline::test_ar2_onestep_robust"
+  },
+  "gmm_lags": {
+   "status": "compared",
+   "reference": "Stata 18 xtabond, maxldep(3); xtabond2 gmm(L.n, lag(2 .))",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_dynpanel_abdata_parity.py::TestInstrumentWindow::test_capped_depth_matches_maxldep; tests/reference_parity/test_dynpanel_abdata_parity.py::TestInstrumentWindow::test_deeper_minimum_lag"
+  }
+ },
+ "panel_logit": {
+  "robust=cre": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"
+  },
+  "robust=re": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_binary_Stata_parity.py::test_the_iteration_settings_do_not_move_the_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_binary_Stata_parity.py::test_the_iteration_settings_do_not_move_the_optimum"
+  }
+ },
+ "panel_probit": {
+  "robust=cre": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"
+  },
+  "robust=re": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_binary_Stata_parity.py::test_the_iteration_settings_do_not_move_the_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_binary_Stata_parity.py::test_the_iteration_settings_do_not_move_the_optimum"
+  }
+ },
+ "sem_gmm": {
+  "vce=nonrobust": {
+   "status": "compared",
+   "reference": "R spatialreg 1.4.3 GMerrorsar(legacy = TRUE)",
+   "worst": 2.6e-08,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sem_gmm",
+   "reason": "slopes, their standard errors and lambda. legacy = FALSE takes another residual sum. The standard error of lambda of GMerrorsar is twice the spread of its own estimates (600 samples), ours is held to that spread; method='sphet' has the one of sphet"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "composed in R: lm on the variables filtered at the lambda of GMerrorsar, sandwich vcovHC(\"HC0\")",
+   "worst": 2.5e-08,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sem_gmm"
+  },
+  "robust=gs2sls": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_other_words_are_refused"
+  },
+  "robust=kp": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_other_words_are_refused"
+  }
+ },
+ "sar_gmm": {
+  "vce=nonrobust": {
+   "status": "compared",
+   "reference": "R spatialreg 1.4.3 stsls(sig2n_k = FALSE)",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sar_gmm"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "R spatialreg 1.4.3 stsls(robust = TRUE, HC = \"HC0\", legacy = FALSE)",
+   "worst": 4.6e-15,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sar_gmm"
+  }
+ },
+ "sarar_gmm": {
+  "sig2n_k=True": {
+   "status": "compared",
+   "reference": "R spatialreg 1.4.3 gstsls(sig2n_k = TRUE)",
+   "worst": 3e-09,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sarar_gmm"
+  },
+  "vce=nonrobust": {
+   "status": "compared",
+   "reference": "R spatialreg 1.4.3 gstsls(sig2n_k = FALSE)",
+   "worst": 3e-09,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sarar_gmm"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "R spatialreg 1.4.3 gstsls(robust = TRUE, legacy = FALSE)",
+   "worst": 3e-09,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_sarar_gmm"
+  }
+ },
+ "spatial_iv": {
+  "include_WY=False": {
+   "status": "compared",
+   "reference": "R AER 1.2.16 ivreg with the spatial lags as instruments, sandwich 3.1.1 vcovHC(\"HC0\")",
+   "worst": 2.8e-15,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_2sls_without_the_spatial_lag"
+  }
+ },
+ "gwr_bandwidth": {
+  "criterion=AIC": {
+   "status": "compared",
+   "reference": "composed in R: the golden section of GWmodel 2.4.1 (gold) on the AIC / BIC of gwr.basic",
+   "worst": 2.4e-16,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_gwr_criteria_and_the_bandwidth_they_choose"
+  },
+  "criterion=BIC": {
+   "status": "compared",
+   "reference": "composed in R: the golden section of GWmodel 2.4.1 (gold) on the AIC / BIC of gwr.basic",
+   "worst": 2.4e-16,
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_gwr_criteria_and_the_bandwidth_they_choose"
+  }
+ },
+ "portfolio_sort": {
+  "breakpoint_sample=True": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_a_breakpoint_sample_is_a_mask_not_a_switch"
+  },
+  "breakpoint_sample=False": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_a_breakpoint_sample_is_a_mask_not_a_switch"
+  },
+  "method=sas": {
+   "status": "equals",
+   "reason": "another name of method='stata', compared with Stata xtile",
+   "evidence": "tests/reference_parity/test_option_values_panel_parity.py::test_sas_is_the_quantile_definition_of_xtile; tests/reference_parity/test_portfolio_sort_parity.py::test_assignment_matches_xtile"
+  },
+  "id": {
+   "status": "not_numeric",
+   "reason": "a column that only serves to refuse a unit that is twice in a period"
+  }
+ },
+ "assign_portfolios": {
+  "breakpoint_sample=True": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_a_breakpoint_sample_is_a_mask_not_a_switch"
+  },
+  "breakpoint_sample=False": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_a_breakpoint_sample_is_a_mask_not_a_switch"
+  }
+ },
+ "eb_rates": {
+  "w=local": {
+   "status": "not_numeric",
+   "reason": "w= takes the neighbours; 'local' is a value of method=, compared with spdep EBlocal",
+   "evidence": "tests/reference_parity/test_spatial_rates_esda_R_parity.py::test_local_rates_match_EBlocal"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_lognormal_rates_settings"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_lognormal_rates_settings"
+  }
+ },
+ "frontier": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "start": {
+   "status": "not_numeric",
+   "reason": "starting values of the search; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_starting_values_do_not_move_the_frontier"
+  }
+ },
+ "xtfrontier": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  }
+ },
+ "zisf": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  }
+ },
+ "lcsf": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  }
+ },
+ "xtpoisson": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_search_settings_reach_the_same_optimum"
+  }
+ },
+ "keane_runkle": {
+  "x=D.x": {
+   "status": "not_numeric",
+   "reason": "x= names regressors with lag and difference operators; the specification in differences is compared with Stata xtkr",
+   "evidence": "tests/reference_parity/test_keane_runkle_parity.py::test_against_xtkr"
+  },
+  "vce=nonrobust": {
+   "status": "compared",
+   "reference": "composed in R: AER 1.2.16 ivreg on the data filtered with the Cholesky factor of the first-step covariance, vcov(m) / sigma^2",
+   "worst": 2.8e-15,
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_keane_runkle_variances",
+   "reason": "the inverse of the filtered cross-product. Stata xtkr multiplies it by one scalar near one (0.998 to 1.007), reproduced in test_against_xtkr"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "composed in R: AER 1.2.16 ivreg on the data filtered with the Cholesky factor of the first-step covariance, sandwich 3.1.1 vcovCL(HC0) times G / (G - 1); Stata xtkr has no robust variance",
+   "worst": 2.8e-15,
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_keane_runkle_variances"
+  }
+ },
+ "panel_system": {
+  "sigma_e=fe": {
+   "status": "not_numeric",
+   "reason": "sigma_e= is a matrix; 'fe' is a value of model=. Known components are compared with plm",
+   "evidence": "tests/reference_parity/test_panel_system_parity.py::test_panel_system_matches_plm_at_its_components"
+  },
+  "sigma_u=fe": {
+   "status": "not_numeric",
+   "reason": "sigma_u= is a matrix; 'fe' is a value of model=. Known components are compared with plm",
+   "evidence": "tests/reference_parity/test_panel_system_parity.py::test_panel_system_matches_plm_at_its_components"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_iterated_system_settings"
+  }
+ },
+ "spatial_did": {
+  "lat": {
+   "status": "equals",
+   "reason": "the first name of coords=, compared with conleyreg",
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_spatial_did_coordinates_by_name"
+  },
+  "lon": {
+   "status": "equals",
+   "reason": "the second name of coords=, compared with conleyreg",
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_spatial_did_coordinates_by_name"
+  },
+  "crit_dist=t": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 feols: p-values and limits",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_parts_m2_did_parity.py::test_spatial_did_parity_is_the_default_of_feols"
+  }
+ },
+ "spatial_panel": {
+  "W_error=gls": {
+   "status": "not_numeric",
+   "reason": "W_error= takes a weights matrix (compared with splm); 'gls' is a word of its description, a value of vce=",
+   "evidence": "tests/reference_parity/test_option_values_spatial_R_parity.py::test_spatial_panel_error_weights"
+  },
+  "W_error=pooled": {
+   "status": "not_numeric",
+   "reason": "W_error= takes a weights matrix (compared with splm); 'pooled' is a word of its description, a value of effects=",
+   "evidence": "tests/reference_parity/test_option_values_spatial_R_parity.py::test_spatial_panel_error_weights"
+  },
+  "W_error=re": {
+   "status": "not_numeric",
+   "reason": "W_error= takes a weights matrix (compared with splm); 're' is a word of its description, a value of effects=",
+   "evidence": "tests/reference_parity/test_option_values_spatial_R_parity.py::test_spatial_panel_error_weights"
+  }
+ },
+ "akm": {
+  "variance=homoskedastic": {
+   "status": "compared",
+   "reference": "composed in R: dense least squares with worker and firm dummies and the trace correction",
+   "worst": 1.8e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_multi_parity.py::test_akm_with_time_effects_and_the_homoskedastic_correction"
+  },
+  "cluster": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 feols(y ~ x + i(year) | worker + firm, cluster =)",
+   "worst": 8.6e-09,
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_worker_firm_covariates_with_clustered_errors"
+  }
+ },
+ "dea": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "names the column that labels the units in the output"
+  }
+ },
+ "dea_boot": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "names the column that labels the units in the output"
+  }
+ },
+ "dea_optimal": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "names the column that labels the units in the output"
+  }
+ },
+ "icc": {
+  "n_boot": {
+   "status": "stochastic",
+   "reason": "number of parametric bootstrap draws behind the interval; the estimate does not depend on it",
+   "evidence": "tests/reference_parity/test_icc_parity.py::test_icc_is_exact_varcomp_transform"
+  }
+ },
+ "metafrontier": {
+  "lp_tol": {
+   "status": "not_numeric",
+   "reason": "feasibility tolerance of the linear program; the optimum is compared",
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_metafrontier_feasibility_tolerance"
+  }
+ },
+ "moran": {
+  "population": {
+   "status": "stochastic",
+   "reason": "the null moments are simulated under a constant risk: 20,000 draws agree with 20,000 of R (recipe of Bivand, Pebesma and Gomez-Rubio with spdep moran) within Monte Carlo error; the statistic is that of spdep",
+   "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_moran_under_a_constant_risk"
+  }
+ },
+ "panel_lm_test": {
+  "test=slm": {
+   "status": "compared",
+   "reference": "composed in R: lm and dense traces (exact mean and variance of the ratio of quadratic forms); no R or Stata command has these tests",
+   "worst": 4.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_standardised_lm_tests"
+  }
+ },
+ "panel_unitroot": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "names the unit column; the tests are compared"
+  }
+ },
+ "pcdtest": {
+  "variable=resid": {
+   "status": "not_numeric",
+   "reason": "variable= names the column of residuals; 'resid' is an example name",
+   "evidence": "tests/reference_parity/test_pcdtest_cips_parity.py::test_pcdtest_series"
+  }
+ },
+ "ripley": {
+  "keep_simulations=True": {
+   "status": "not_numeric",
+   "reason": "keeps the simulated curves in the result; no number changes"
+  }
+ },
+ "rwtest": {
+  "permute=units": {
+   "status": "stochastic",
+   "reason": "which relabellings the permutation test draws; the p-value is checked against every relabelling of six units, the observed statistic is the local CD statistic of plm",
+   "evidence": "tests/test_spatial_panel_serial.py::test_rwtest_units_against_every_relabelling"
+  }
+ },
+ "sar": {
+  "weights": {
+   "status": "refused",
+   "evidence": "tests/test_weights_options.py::test_causal_impact_and_sar_refuse_weights"
+  }
+ },
+ "xtoverid": {
+  "vce=cluster <column>": {
+   "status": "compared",
+   "reference": "Stata xtoverid after xtreg, re cluster(g)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_panel_xt_tools_stata_parity.py::test_xtoverid_matches_stata"
+  }
+ },
+ "xttobit_fe": {
+  "vce=bootstrap": {
+   "status": "stochastic",
+   "reason": "resampled units; the estimates are compared with plm::pldv of R and the analytic variance with a sandwich composed in R",
+   "evidence": "tests/reference_parity/test_option_values_panel_parity.py::test_trimmed_least_squares_sandwich"
+  }
+ }
+}

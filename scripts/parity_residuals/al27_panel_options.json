@@ -1,0 +1,44 @@
+[
+ {
+  "functions": [
+   "meologit",
+   "meoprobit"
+  ],
+  "topic": "standard errors with crossed factors, Laplace approximation",
+  "kind": "reference_numerics",
+  "worst": 0.00035,
+  "reason": "Stata 18 differentiates numerically here: the Laplace likelihood written out with a dense design and differentiated twice (Richardson) gives our standard errors within 1e-6 and leaves those of Stata 1e-5 to 3.5e-4 away. Its estimates agree within 1e-6, at a likelihood 3e-11 below ours.",
+  "evidence": "tests/reference_parity/test_opt27_me_Stata_parity.py::test_standard_errors_of_the_crossed_ordinal_model; tests/reference_parity/test_opt27_me_Stata_parity.py::test_ordered_outcome_with_crossed_factors"
+ },
+ {
+  "functions": [
+   "meologit",
+   "meoprobit"
+  ],
+  "topic": "Laplace estimates against ordinal::clmm",
+  "kind": "reference_numerics",
+  "worst": 2e-05,
+  "reason": "clmm stops at a gradient of 1e-4 to 1e-3 whatever its tolerances (recorded in the fixture); our likelihood is at least its own in the three fits. Stata at the same fits agrees within 1e-6.",
+  "evidence": "tests/reference_parity/test_opt27_me_R_parity.py::test_ordered_outcomes; tests/reference_parity/test_opt27_me_Stata_parity.py::test_ordered_outcome_with_an_offset"
+ },
+ {
+  "functions": [
+   "sem_gmm"
+  ],
+  "topic": "standard error of lambda, homoskedastic moments",
+  "kind": "reference_numerics",
+  "worst": 1.3,
+  "reason": "The lambda.se of spatialreg::GMerrorsar is twice the spread of its own estimates: 600 samples drawn in R have standard deviation 0.112 and a mean reported error of 0.245. Ours averages 0.10 on the same design, near that of the likelihood fit; method='sphet' gives the number of sphet::spreg. Slopes, their errors and lambda agree.",
+  "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_the_standard_error_of_lambda_is_its_spread; tests/reference_parity/test_opt27_spatial_R_parity.py::test_sem_gmm"
+ },
+ {
+  "functions": [
+   "moran"
+  ],
+  "topic": "null moments under a constant risk (population=)",
+  "kind": "stochastic",
+  "worst": 0.03,
+  "reason": "Both sides simulate 20,000 sets of Poisson counts; mean, variance and p-value agree within four Monte Carlo standard errors, the statistic exactly.",
+  "evidence": "tests/reference_parity/test_opt27_spatial_R_parity.py::test_moran_under_a_constant_risk"
+ }
+]
