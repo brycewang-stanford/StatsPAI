@@ -22,6 +22,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core.results import CausalResult
+from ..exceptions import MethodIncompatibility
 
 __all__ = ["ancova", "negd"]
 
@@ -70,7 +71,9 @@ def _encode_treatment(
         else:
             ordered = sorted(uniques, key=lambda v: str(v))
             control_level, treated_level = ordered[0], ordered[1]
-    treated = (col == treated_level).astype(float)
+    # a missing group stays missing, so the regression drops the row: compared
+    # with the treated level it would be False, i.e. a control
+    treated = (col == treated_level).astype(float).where(col.notna())
     return treated, control_level, treated_level
 
 
@@ -106,6 +109,14 @@ def _fit_adjusted(
         function="sp.ancova",
     )
 
+    if str(robust).strip().lower() == "conley":
+        raise MethodIncompatibility(
+            "robust='conley' needs coordinate columns, which sp.ancova and "
+            "sp.negd do not take.",
+            recovery_hint="Fit the same regression with sp.regress(..., "
+            "vce='conley', conley_lat=, conley_lon=, conley_cutoff=).",
+            alternative_functions=["sp.regress"],
+        )
     treated, control_level, treated_level = _encode_treatment(data, group, group_value)
     work = data.copy()
     tcol = _unique_col(work, "_sp_treated")
@@ -193,7 +204,10 @@ def ancova(
         Adjustment covariates. Non-numeric covariates enter as categorical
         (``C(col)``).
     robust : str, default 'hc1'
-        Heteroskedasticity-robust SE type forwarded to :func:`sp.regress`.
+        Variance of :func:`sp.regress`: ``'nonrobust'``, ``'hc0'`` ...
+        ``'hc4'``, ``'robust'`` (HC1), ``'hac'``, ``'ewc'``, or with
+        ``cluster=`` ``'cluster'``, ``'cr0'``, ``'cr2'``, ``'cr3'``,
+        ``'jackknife'``, ``'wild'``. ``'conley'`` is refused.
     cluster : str, optional
         Cluster-robust SE column.
     alpha : float, default 0.05

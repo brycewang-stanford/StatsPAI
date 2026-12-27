@@ -12,6 +12,7 @@ textbook transformations (reciprocal, log, none). The profile is that of R
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -21,7 +22,7 @@ from scipy import optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core.utils import create_design_matrices
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
 
 def boxcox_transform(y: Any, lam: float) -> np.ndarray:
@@ -173,7 +174,8 @@ def boxcox(
     (lambda - 1) sum(log y)`` up to a constant; the second term is the
     Jacobian that makes fits at different powers comparable. An interval
     endpoint equal to a bound means the likelihood had not dropped far
-    enough there; widen ``bounds``.
+    enough there; widen ``bounds``. An estimate at a bound is not the maximum
+    likelihood estimate, and a ``ConvergenceWarning`` says so.
 
     The outcome must be strictly positive. The coefficients in ``params``
     are conditional on ``lambda_``: standard errors from refitting
@@ -279,6 +281,15 @@ def boxcox(
     ll_hat = float(-opt.fun)
     if vals[j] > ll_hat:
         lam_hat, ll_hat = float(scan[j]), float(vals[j])
+    if min(lam_hat - lo, hi - lam_hat) <= 1e-6 * (hi - lo):
+        warnings.warn(
+            f"boxcox: the profile likelihood is highest at the end of bounds="
+            f"({lo:g}, {hi:g}), so lambda = {lam_hat:.6g} is that end and not the "
+            "maximum likelihood estimate; the interval and the tests are not "
+            "valid either. Widen bounds=.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
 
     cut = ll_hat - 0.5 * stats.chi2.ppf(1 - alpha, 1)
 

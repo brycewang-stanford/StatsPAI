@@ -1,0 +1,13 @@
+[
+  {
+    "functions": [
+      "interflex"
+    ],
+    "topic": "average effect of estimator='kernel'",
+    "kind": "convention",
+    "worst": 0.0011,
+    "reason": "The curve agrees with R interflex to 1e-12. sp averages the curve over the treated observations, interpolated between the grid points. The package follows, for each observation, the local line of the two nearest grid points and averages the two. Rebuilt from the same local fits, its rule gives the average it prints. Refitting at every observation gives a number close to the interpolated curve (0.57569, sp 0.57571, R 0.57506).",
+    "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_interflex_kernel_average_differs_by_the_interpolation",
+    "switch": null
+  }
+]

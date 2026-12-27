@@ -15,6 +15,7 @@ Both are pinned to ``metafor`` on the same data in
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, List, Mapping, Optional, Sequence, Tuple, Union, cast
 
@@ -23,7 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _meta_core as _core
 from .basic_tests import _check_alpha
 from .meta_analysis import MetaAnalysisResult, meta_analysis
@@ -868,6 +869,14 @@ def trim_and_fill(
         if new == k0:
             break
         k0 = new
+    else:
+        warnings.warn(
+            f"{who}: the number of trimmed studies did not settle in "
+            f"{int(maxiter)} iterations (last {k0}); the filled estimate is not "
+            "a fixed point of the algorithm.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
     centre = pooled(yo[: k - k0], so[: k - k0])
     fill_y = sign * (2.0 * centre - yo[k - k0 :]) if k0 else np.empty(0)
     fill_s = so[k - k0 :] if k0 else np.empty(0)

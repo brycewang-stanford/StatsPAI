@@ -1383,6 +1383,14 @@ def _absorbed_ols_stat_factory(
     k = Q.shape[1] + 1
     # sorted codes: the permutation loop hands over values in np.unique order
     cl_codes = None if clusters is None else np.unique(clusters, return_inverse=True)[1]
+    if absorber is not None:  # the absorbed effects count, as in sp.hdfe_ols
+        from ..panel.hdfe import _absorbed_total_dof, _cluster_effective_fe_dof
+
+        counts, codes = list(absorber.n_fe), list(absorber.fe_codes)
+        if cl_codes is None:
+            k += _absorbed_total_dof(counts, (), fe_codes=codes)
+        else:
+            k += _cluster_effective_fe_dof(codes, counts, cl_codes)[0]
     y_raw = df[y].to_numpy(dtype=float)
     key = None
     if cl_codes is not None:

@@ -60,7 +60,11 @@ __all__ = ["interflex", "interflex_plot"]
 
 
 def r_density(
-    x: np.ndarray, n_user: int = 512, cut: float = 3.0, bw: Optional[float] = None
+    x: np.ndarray,
+    n_user: int = 512,
+    cut: float = 3.0,
+    bw: Optional[float] = None,
+    weights: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray, float]:
     """Gaussian kernel density of ``x`` on ``n_user`` equispaced points.
 
@@ -69,13 +73,21 @@ def r_density(
     ``[min(x) - cut*bw, max(x) + cut*bw]``. This is the density that R
     ``interflex`` uses for its adaptive bandwidth (R's default ``density()``
     call); the agreement with R is checked as a black box in
-    ``tests/reference_parity/test_binned_kde_blackbox.py``.
+    ``tests/reference_parity/test_binned_kde_blackbox.py``. ``weights`` are the
+    observation weights of the fit: they are scaled to sum to one and enter
+    the density but not its bandwidth, as in ``interflex(weights = )``.
 
     Returns
     -------
     (points, density, bw)
     """
-    return binned_gaussian_kde(np.asarray(x, dtype=float), bw=bw, n=n_user, cut=cut)
+    mass = None
+    if weights is not None:
+        mass = np.asarray(weights, dtype=float)
+        mass = mass / mass.sum()
+    return binned_gaussian_kde(
+        np.asarray(x, dtype=float), weights=mass, bw=bw, n=n_user, cut=cut
+    )
 
 
 def l_kurtosis(x: np.ndarray) -> float:
@@ -220,7 +232,7 @@ def _kernel_cv(
 
     def _fold_error(bw: float, train: np.ndarray, test: np.ndarray):
         Xt, Yt, Dt, Zt, Wt = X[train], Y[train], D[train], Z[train], W[train]
-        xd, yd, _ = r_density(Xt)
+        xd, yd, _ = r_density(Xt, weights=Wt)
         dens_mean = float(np.exp(np.mean(np.log(yd[yd > 0]))))
         rows = []
         for x0 in x_eval:
@@ -715,7 +727,7 @@ def interflex(
                 np.random.default_rng(random_state),
             )
             bw = cv_info["selected"]
-        xd, yd, bw_dens = r_density(X)
+        xd, yd, bw_dens = r_density(X, weights=W)
         dens_mean = float(np.exp(np.mean(np.log(yd[yd > 0]))))
 
         def _local_fit(Yv, Dv, Xv, Zv, wv, x_pt):

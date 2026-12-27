@@ -1,0 +1,937 @@
+{
+  "feols": {
+    "ssc=G_adj": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=G_df": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=k_adj": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=k_fixef": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=conventional": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=min": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=full": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=none": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=nonnested": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 feols(vcov, ssc = ssc(...))",
+      "worst": 2.1e-07,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=areg": {
+      "status": "compared",
+      "reference": "Stata 18 areg (written ssc=sp.ssc('areg'))",
+      "worst": 4.5e-16,
+      "evidence": "tests/reference_parity/test_ssc_presets_Stata_parity.py::test_preset_matches_stata"
+    },
+    "ssc=reghdfe": {
+      "status": "compared",
+      "reference": "Stata 18 reghdfe 6 (written ssc=sp.ssc('reghdfe'))",
+      "worst": 1.2e-16,
+      "evidence": "tests/reference_parity/test_ssc_presets_Stata_parity.py::test_preset_matches_stata"
+    },
+    "ssc=xtreg": {
+      "status": "compared",
+      "reference": "Stata 18 xtreg, fe (written ssc=sp.ssc('xtreg'))",
+      "worst": 2.3e-16,
+      "evidence": "tests/reference_parity/test_ssc_presets_Stata_parity.py::test_preset_matches_stata"
+    },
+    "ssc=ivregress": {
+      "status": "compared",
+      "reference": "Stata 18 ivregress 2sls, small and regress (written ssc=sp.ssc('ivregress'))",
+      "worst": 1.8e-15,
+      "evidence": "tests/reference_parity/test_ssc_presets_Stata_parity.py::test_preset_matches_stata"
+    },
+    "conley_lat=conley": {
+      "status": "not_numeric",
+      "reason": "name of a coordinate column, not a value: 'conley' is the example word of the docstring; the Conley errors are compared with acreg in tests/reference_parity/test_opt27_fixest_R_parity.py::test_least_squares_spatial_errors_with_missing_rows_match_acreg"
+    },
+    "conley_lon=conley": {
+      "status": "not_numeric",
+      "reason": "name of a coordinate column, not a value: 'conley' is the example word of the docstring; see conley_lat"
+    }
+  },
+  "fepois": {
+    "ssc=G_adj": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=G_df": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=k_adj": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=k_fixef": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=conventional": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=min": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=full": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=none": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=nonnested": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 fepois(vcov, ssc = ssc(...))",
+      "worst": 9.8e-08,
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_every_ssc_switch_matches_fixest"
+    },
+    "ssc=iid": {
+      "status": "not_numeric",
+      "reason": "word of the docstring about vcov='iid'; ssc='iid' raises"
+    },
+    "ssc=xtpoisson": {
+      "status": "compared",
+      "reference": "Stata 18 xtpoisson, fe vce(robust)",
+      "worst": 4.5e-09,
+      "evidence": "tests/reference_parity/test_stata_default_options_parity.py::test_xtpoisson_fe"
+    },
+    "iwls_maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value; a limit that bites is reported (tests/reference_parity/test_opt27_linear_R_parity.py::test_stopping_rules_do_not_choose_the_answer, test_an_iteration_limit_that_bites_is_reported)"
+    },
+    "wild_reps": {
+      "status": "compared",
+      "reference": "Stata boottest 4.5.3 after poisson; from 2^G draws on the sign vectors are enumerated",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_feglm_wild_boottest_parity.py::test_fepois_wild_bit_exact_vs_boottest; tests/reference_parity/test_opt27_fixest_R_parity.py::test_score_bootstrap_without_effects_matches_boottest"
+    },
+    "wild_weight_type=webb": {
+      "status": "stochastic",
+      "reason": "Webb weights are drawn at random in both programs; the p-values agree with boottest within four Monte Carlo standard errors",
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_score_bootstrap_without_effects_matches_boottest"
+    }
+  },
+  "feglm": {
+    "family=theta": {
+      "status": "not_numeric",
+      "reason": "name of a result field in the docstring; family='theta' raises"
+    },
+    "family=theta_se": {
+      "status": "not_numeric",
+      "reason": "name of a result field in the docstring; family='theta_se' raises"
+    },
+    "wild_reps": {
+      "status": "compared",
+      "reference": "Stata boottest 4.5.3 after logit; from 2^G draws on the sign vectors are enumerated",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_feglm_wild_boottest_parity.py::test_feglm_logit_wild_bit_exact_vs_boottest; tests/reference_parity/test_opt27_fixest_R_parity.py::test_score_bootstrap_without_effects_matches_boottest"
+    },
+    "wild_weight_type=webb": {
+      "status": "stochastic",
+      "reason": "Webb weights are drawn at random in both programs; the p-values agree with boottest within four Monte Carlo standard errors",
+      "evidence": "tests/reference_parity/test_opt27_fixest_R_parity.py::test_score_bootstrap_without_effects_matches_boottest"
+    }
+  },
+  "ancova": {
+    "robust=cluster": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=cr0": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=cr2": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=cr3": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=hc4": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=robust": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=conley": {
+      "status": "refused",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_refuses_spatial_errors"
+    },
+    "robust=ewc": {
+      "status": "equals",
+      "reason": "handed to sp.regress, whose errors of this kind are compared with R and Stata",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_passes_the_other_covariances_to_regress"
+    },
+    "robust=hac": {
+      "status": "equals",
+      "reason": "handed to sp.regress, whose errors of this kind are compared with R and Stata",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_passes_the_other_covariances_to_regress"
+    },
+    "robust=jackknife": {
+      "status": "equals",
+      "reason": "handed to sp.regress, whose errors of this kind are compared with R and Stata",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_passes_the_other_covariances_to_regress"
+    },
+    "robust=wild": {
+      "status": "equals",
+      "reason": "handed to sp.regress; the estimate and the standard error are equal, the p-value is a bootstrap draw",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_wild_bootstrap_is_regress"
+    }
+  },
+  "negd": {
+    "robust=cluster": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=cr0": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=cr2": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 1.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=cr3": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 1.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=hc4": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 1.8e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=robust": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL and clubSandwich 0.6.2 vcovCR on lm()",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    },
+    "robust=conley": {
+      "status": "refused",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_refuses_spatial_errors"
+    },
+    "robust=ewc": {
+      "status": "equals",
+      "reason": "handed to sp.regress, whose errors of this kind are compared with R and Stata",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_passes_the_other_covariances_to_regress"
+    },
+    "robust=hac": {
+      "status": "equals",
+      "reason": "handed to sp.regress, whose errors of this kind are compared with R and Stata",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_passes_the_other_covariances_to_regress"
+    },
+    "robust=jackknife": {
+      "status": "equals",
+      "reason": "handed to sp.regress, whose errors of this kind are compared with R and Stata",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_passes_the_other_covariances_to_regress"
+    },
+    "robust=wild": {
+      "status": "equals",
+      "reason": "handed to sp.regress; the estimate and the standard error are equal, the p-value is a bootstrap draw",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_wild_bootstrap_is_regress"
+    },
+    "group_value": {
+      "status": "compared",
+      "reference": "R lm() on the 0/1 contrast, rows without a group dropped",
+      "worst": 2.7e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_group_contrast_covariances"
+    }
+  },
+  "estat": {
+    "test=abond2": {
+      "status": "not_numeric",
+      "reason": "alias of test='abond'"
+    },
+    "test=dif": {
+      "status": "not_numeric",
+      "reason": "alias of test='diffinhansen'"
+    },
+    "test=diffhansen": {
+      "status": "not_numeric",
+      "reason": "alias of test='diffinhansen'"
+    },
+    "test=difference_in_hansen": {
+      "status": "not_numeric",
+      "reason": "alias of test='diffinhansen'"
+    },
+    "test=frequency": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "test=poisson": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "test=table": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "test=test": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "test=varwle": {
+      "status": "compared",
+      "reference": "Stata 18 varwle",
+      "worst": 6.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_estat_varwle_and_vecstable"
+    },
+    "test=vecstable": {
+      "status": "compared",
+      "reference": "Stata 18 vecstable",
+      "worst": 6.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_estat_varwle_and_vecstable"
+    }
+  },
+  "ipw": {
+    "propensity": {
+      "status": "compared",
+      "reference": "R lm(weights = 1/p) with sandwich 3.1 vcovHC(type = 'HC0') (composed)",
+      "worst": 8.9e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_ipw_known_propensity_is_a_weighted_regression"
+    },
+    "design=sandwich": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+    },
+    "ps_learner=classification": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value of ps_learner="
+    },
+    "ps_learner=sandwich": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value of ps_learner="
+    },
+    "cross_fit=False": {
+      "status": "compared",
+      "reference": "R glm(binomial) and weighted means (composed)",
+      "worst": 8.9e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_ipw_learner_folds"
+    },
+    "n_folds": {
+      "status": "compared",
+      "reference": "R glm(binomial) fold by fold on the same folds, weighted means (composed)",
+      "worst": 2.8e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_ipw_learner_folds"
+    },
+    "vce=bootstrap": {
+      "status": "stochastic",
+      "reason": "bootstrap standard error; the estimate does not depend on it"
+    },
+    "vce=robust": {
+      "status": "compared",
+      "reference": "R lm(weights = 1/p) with sandwich 3.1 vcovHC(type = 'HC0') (composed); with a fitted propensity see Stata teffects ipw in test_teffects_design_stata_parity.py",
+      "worst": 8.9e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_ipw_known_propensity_is_a_weighted_regression"
+    }
+  },
+  "aipw": {
+    "propensity": {
+      "status": "compared",
+      "reference": "R AIPW 0.6.9.3 with the known scores and the same folds",
+      "worst": 6.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_aipw_cross_fitting_matches_the_aipw_package; tests/reference_parity/test_opt27_linear_R_parity.py::test_aipw_known_propensity_without_cross_fitting"
+    },
+    "design=fold_unit": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+    },
+    "design=psu": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+    },
+    "design=sandwich": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+    },
+    "ps_learner=classification": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value of ps_learner="
+    },
+    "outcome_learner=sandwich": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value of outcome_learner="
+    },
+    "vce=robust": {
+      "status": "compared",
+      "reference": "R AIPW 0.6.9.3 on the same folds",
+      "worst": 4.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_aipw_vce_robust_is_the_influence_function"
+    }
+  },
+  "regress": {
+    "vcov=CRV1": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL on lm()",
+      "worst": 1.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_regress_vcov_spellings"
+    },
+    "vcov=HC0": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL on lm()",
+      "worst": 1.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_regress_vcov_spellings"
+    },
+    "vcov=HC3": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL on lm()",
+      "worst": 1.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_regress_vcov_spellings"
+    },
+    "vcov=iid": {
+      "status": "compared",
+      "reference": "R sandwich 3.1 vcovHC / vcovCL on lm()",
+      "worst": 1.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_regress_vcov_spellings"
+    },
+    "vcov=firm": {
+      "status": "not_numeric",
+      "reason": "a column in the example vcov={'CRV1': 'firm'}; vcov='firm' raises"
+    },
+    "conley_lat=conley": {
+      "status": "not_numeric",
+      "reason": "name of a coordinate column, not a value: 'conley' is the example word of the docstring; the errors are compared with acreg in tests/reference_parity/test_vce_menu_parity.py::test_regress_conley_matches_acreg"
+    },
+    "conley_lon=conley": {
+      "status": "not_numeric",
+      "reason": "name of a coordinate column, not a value: 'conley' is the example word of the docstring; see conley_lat"
+    }
+  },
+  "robreg": {
+    "method=lts": {
+      "status": "equals",
+      "reason": "sp.ltsreg on the same formula, compared with R robustbase and Stata robreg lts",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_robreg_lts_is_ltsreg"
+    },
+    "scale=lad": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "scale=m": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "n_resample": {
+      "status": "not_numeric",
+      "reason": "size of the random search for the start; the minimum found is the same and is compared (tests/reference_parity/test_opt27_linear_R_parity.py::test_robust_search_options_find_the_same_minimum)"
+    },
+    "n_keep": {
+      "status": "not_numeric",
+      "reason": "size of the random search for the start; the minimum found is the same and is compared (tests/reference_parity/test_opt27_linear_R_parity.py::test_robust_search_options_find_the_same_minimum)"
+    },
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value"
+    }
+  },
+  "ltsreg": {
+    "n_keep": {
+      "status": "not_numeric",
+      "reason": "size of the random search for the start; the minimum found is the same and is compared (tests/reference_parity/test_opt27_linear_R_parity.py::test_robust_search_options_find_the_same_minimum)"
+    }
+  },
+  "ri_test": {
+    "absorb": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 refitted on every permutation of the same draws (composed)",
+      "worst": 7.7e-14,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_ri_absorbed_effects_are_fixest_refits"
+    },
+    "interact=ols": {
+      "status": "not_numeric",
+      "reason": "value of stat= quoted in the text of interact=, which takes a column"
+    },
+    "interact=ols_t": {
+      "status": "not_numeric",
+      "reason": "value of stat= quoted in the text of interact=, which takes a column"
+    },
+    "prob=ht": {
+      "status": "not_numeric",
+      "reason": "value of stat= quoted in the text of prob=, which takes a column"
+    },
+    "prob=ipw": {
+      "status": "not_numeric",
+      "reason": "value of stat= quoted in the text of prob=, which takes a column"
+    }
+  },
+  "weakrobust": {
+    "include_k=False": {
+      "status": "not_numeric",
+      "reason": "leaves the K rows out of the table; the other rows do not change"
+    },
+    "clr_simulations": {
+      "status": "stochastic",
+      "reason": "number of draws of clr_method='simulate'",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_weak_iv_simulated_clr_law"
+    },
+    "clr_method=simulate": {
+      "status": "stochastic",
+      "reason": "simulates the conditional law that 'exact' integrates; within Monte Carlo error of the exact p-value, which is compared with Stata weakiv",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_weak_iv_simulated_clr_law"
+    },
+    "grid_size": {
+      "status": "not_numeric",
+      "reason": "resolution of the scan for the confidence sets; their ends are then located and do not move (tests/reference_parity/test_opt27_linear_R_parity.py::test_weak_iv_sets_do_not_depend_on_the_grid)"
+    },
+    "cluster=cluster": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; cluster= takes a column, compared with Stata weakiv in tests/reference_parity/test_weakiv_stata.py"
+    }
+  },
+  "rosenbaum_gamma": {
+    "y": {
+      "status": "equals",
+      "reason": "names a column of the long format; equal to the two vectors compared with R",
+      "evidence": "tests/reference_parity/test_inference_sens_R_parity.py::test_rosenbaum_gamma_alias_and_long_format_agree"
+    },
+    "treat": {
+      "status": "equals",
+      "reason": "names a column of the long format; equal to the two vectors compared with R",
+      "evidence": "tests/reference_parity/test_inference_sens_R_parity.py::test_rosenbaum_gamma_alias_and_long_format_agree"
+    },
+    "pair_id": {
+      "status": "equals",
+      "reason": "names a column of the long format; equal to the two vectors compared with R",
+      "evidence": "tests/reference_parity/test_inference_sens_R_parity.py::test_rosenbaum_gamma_alias_and_long_format_agree"
+    },
+    "zero_method=wilcox": {
+      "status": "equals",
+      "reason": "the default on the pairs that differ, which is compared with R DOS2 senwilcox; R rbounds psens prints four decimals and they agree",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_wilcox_zero_method_drops_the_tied_pairs; tests/reference_parity/test_inference_sens_R_parity.py::test_rosenbaum_wilcox_zero_method_matches_rbounds_psens"
+    }
+  },
+  "boxcox": {
+    "y": {
+      "status": "equals",
+      "reason": "names the outcome column; equal to the formula call",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_boxcox_formula_columns_and_bounds"
+    },
+    "x": {
+      "status": "equals",
+      "reason": "names the regressor columns; equal to the formula call",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_boxcox_formula_columns_and_bounds"
+    },
+    "bounds": {
+      "status": "not_numeric",
+      "reason": "search interval for lambda; the optimum inside does not depend on it, and an optimum at an end warns (tests/reference_parity/test_opt27_linear_R_parity.py::test_boxcox_formula_columns_and_bounds)"
+    }
+  },
+  "glm": {
+    "family=normal": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; not a value, raises"
+    },
+    "family=x2": {
+      "status": "not_numeric",
+      "reason": "a regressor in an example formula; raises"
+    },
+    "crit_dist=normal": {
+      "status": "compared",
+      "reference": "Stata 18 glm, which prints z for every family (p-value from its b and se)",
+      "worst": 2.5e-07,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_glm_identity_link_reaches_the_maximum"
+    }
+  },
+  "iv_wild_bootstrap": {
+    "weight_type=mammen": {
+      "status": "stochastic",
+      "reason": "the weights are drawn at random in both programs; the p-values agree with Stata boottest within Monte Carlo error",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_wild_weights_agree_with_boottest_within_simulation_error"
+    },
+    "weight_type=webb": {
+      "status": "stochastic",
+      "reason": "the weights are drawn at random in both programs; the p-values agree with Stata boottest within Monte Carlo error",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_wild_weights_agree_with_boottest_within_simulation_error"
+    },
+    "ci_step": {
+      "status": "not_numeric",
+      "reason": "step of the scan for the ends of the interval; the ends are then located as jumps of the p-value (tests/reference_parity/test_regcmd_stata_r_parity.py::test_wre_bounds_are_the_jumps_of_the_p_value)"
+    }
+  },
+  "subcluster_wild_bootstrap": {
+    "weight_type=mammen": {
+      "status": "stochastic",
+      "reason": "the weights are drawn at random in both programs; the p-values agree with Stata boottest within Monte Carlo error",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_wild_weights_agree_with_boottest_within_simulation_error"
+    }
+  },
+  "wild_cluster_ci_inv": {
+    "weight_type=mammen": {
+      "status": "stochastic",
+      "reason": "the weights are drawn at random in both programs; the p-values agree with Stata boottest within Monte Carlo error (same weight generator as subcluster_wild_bootstrap)",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_wild_weights_agree_with_boottest_within_simulation_error"
+    },
+    "grid_size": {
+      "status": "not_numeric",
+      "reason": "resolution of the scan; the ends are located exactly and do not move (tests/reference_parity/test_opt27_linear_R_parity.py::test_inverted_wild_interval_does_not_depend_on_the_scan)"
+    },
+    "grid_span": {
+      "status": "not_numeric",
+      "reason": "width of the scan; the ends do not move (tests/reference_parity/test_opt27_linear_R_parity.py::test_inverted_wild_interval_does_not_depend_on_the_scan)"
+    }
+  },
+  "nlsur": {
+    "start": {
+      "status": "compared",
+      "reference": "Stata 18 nlsur, ifgnls",
+      "worst": 1.4e-07,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_nlsur_from_other_starting_values"
+    },
+    "tol": {
+      "status": "compared",
+      "reference": "Stata 18 nlsur, ifgnls",
+      "worst": 1.4e-07,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_nlsur_from_other_starting_values"
+    },
+    "maxiter": {
+      "status": "compared",
+      "reference": "Stata 18 nlsur, ifgnls",
+      "worst": 1.4e-07,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_nlsur_from_other_starting_values"
+    }
+  },
+  "unified_sensitivity": {
+    "include_oster=False": {
+      "status": "not_numeric",
+      "reason": "leaves a block out of the report; the other blocks do not change (tests/reference_parity/test_opt27_linear_R_parity.py::test_unified_sensitivity_switches_leave_the_other_blocks_alone)"
+    },
+    "include_rosenbaum=False": {
+      "status": "not_numeric",
+      "reason": "leaves a block out of the report; the other blocks do not change (tests/reference_parity/test_opt27_linear_R_parity.py::test_unified_sensitivity_switches_leave_the_other_blocks_alone)"
+    },
+    "include_sensemakr=False": {
+      "status": "not_numeric",
+      "reason": "leaves a block out of the report; the other blocks do not change (tests/reference_parity/test_opt27_linear_R_parity.py::test_unified_sensitivity_switches_leave_the_other_blocks_alone)"
+    }
+  },
+  "weighted_rank_power": {
+    "treat": {
+      "status": "equals",
+      "reason": "the long format of the wide matrix that is compared with R weightedRank in test_rosenbaum_itos_parity.py",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_weighted_rank_power_long_format"
+    },
+    "block": {
+      "status": "equals",
+      "reason": "the long format of the wide matrix that is compared with R weightedRank in test_rosenbaum_itos_parity.py",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_weighted_rank_power_long_format"
+    },
+    "treated": {
+      "status": "equals",
+      "reason": "the long format of the wide matrix that is compared with R weightedRank in test_rosenbaum_itos_parity.py",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_weighted_rank_power_long_format"
+    }
+  },
+  "bootstrap": {
+    "block": {
+      "status": "equals",
+      "reason": "another name for cluster=: the same draws, and both equal the resampling done by hand",
+      "evidence": "tests/test_inference_scan3_resampling.py::TestBootstrap::test_cluster_draws_keep_clusters_whole"
+    },
+    "null_value": {
+      "status": "known_truth",
+      "reason": "no reference takes it (R boot and Stata bootstrap give no test of another null); the p-value is counted by hand on the draws",
+      "evidence": "tests/test_inference_scan3_resampling.py::TestBootstrap::test_p_value_counts_centred_draws_beyond_the_distance_to_the_null"
+    }
+  },
+  "difference_in_means": {
+    "blocks=Hybrid blocked": {
+      "status": "not_numeric",
+      "reason": "label of the design in the result; blocks= takes a column"
+    },
+    "blocks=design": {
+      "status": "not_numeric",
+      "reason": "word of the docstring; blocks= takes a column"
+    }
+  },
+  "gam": {
+    "link=power": {
+      "status": "compared",
+      "reference": "R mgcv gam(link = power())",
+      "worst": 1.4e-10,
+      "evidence": "tests/reference_parity/test_option_values_models_parity.py::test_gam_links_and_basis_dimension"
+    },
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value; a limit that bites raises ConvergenceFailure"
+    }
+  },
+  "intreg": {
+    "vce=cluster firm": {
+      "status": "compared",
+      "reference": "Stata 18 intreg, vce(cluster g)",
+      "worst": 4.3e-13,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_clustered_likelihood_models_match_stata; tests/reference_parity/test_opt27_linear_R_parity.py::test_cluster_inside_vce"
+    },
+    "vce=firm": {
+      "status": "not_numeric",
+      "reason": "the column of the example 'cluster firm'; vce='firm' raises"
+    }
+  },
+  "tobit": {
+    "vce=cluster firm": {
+      "status": "compared",
+      "reference": "Stata 18 tobit, vce(cluster g)",
+      "worst": 2.5e-13,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_clustered_likelihood_models_match_stata; tests/reference_parity/test_opt27_linear_R_parity.py::test_cluster_inside_vce"
+    }
+  },
+  "truncreg": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value (tests/reference_parity/test_opt27_linear_R_parity.py::test_stopping_rules_do_not_choose_the_answer); compared with R truncreg and Stata in Track A module 62"
+    },
+    "tol": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value (tests/reference_parity/test_opt27_linear_R_parity.py::test_stopping_rules_do_not_choose_the_answer); compared with R truncreg and Stata in Track A module 62"
+    }
+  },
+  "betareg": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value (tests/reference_parity/test_opt27_linear_R_parity.py::test_stopping_rules_do_not_choose_the_answer); compared with R betareg and Stata in Track A module 61"
+    }
+  },
+  "fracreg": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value (tests/reference_parity/test_opt27_linear_R_parity.py::test_stopping_rules_do_not_choose_the_answer)"
+    }
+  },
+  "nls": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value (tests/reference_parity/test_opt27_linear_R_parity.py::test_stopping_rules_do_not_choose_the_answer); a limit that bites is reported; compared with R nls and Stata nl"
+    }
+  },
+  "sureg": {
+    "tol": {
+      "status": "compared",
+      "reference": "Stata 18 sureg, isure tolerance(1e-14)",
+      "worst": 1.6e-13,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_sureg_iterated_to_the_end"
+    }
+  },
+  "anova": {
+    "test=F": {
+      "status": "equals",
+      "reason": "the default for least squares, compared with R anova()",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_anova_f_is_the_default_comparison; tests/reference_parity/test_model_tools_r_parity.py::test_linear_models"
+    }
+  },
+  "calibrate_confounding_strength": {
+    "target_estimate": {
+      "status": "compared",
+      "reference": "R sensemakr 0.1.6 ovb_bounds: adjusted estimates and limits on the grid, and the first strength past the target",
+      "worst": 4e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_confounding_strength_to_a_target"
+    }
+  },
+  "cmtest": {
+    "test=exponential": {
+      "status": "known_truth",
+      "reason": "the same moment test in Stata needs hand-written code; rejection rate under the truth",
+      "evidence": "tests/test_cmtest_extra.py::test_size_of_the_duration_tests_with_censoring"
+    }
+  },
+  "fisher_exact": {
+    "controls": {
+      "status": "compared",
+      "reference": "R lm() residuals and the permutation distribution on the same draws (composed)",
+      "worst": 4.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_fisher_exact_on_residualised_outcomes"
+    }
+  },
+  "g_computation": {
+    "estimand=dose_response": {
+      "status": "compared",
+      "reference": "R lm() with predict() averaged over the sample (composed)",
+      "worst": 1.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_dose_response_curve"
+    }
+  },
+  "gee": {
+    "link=power": {
+      "status": "compared",
+      "reference": "Stata 18 xtgee, link(power 0.3)",
+      "worst": 4.2e-14,
+      "evidence": "tests/reference_parity/test_option_values_models_parity.py::test_gee_families_and_links"
+    }
+  },
+  "huber_location": {
+    "max_iter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value; a limit that bites raises (tests/reference_parity/test_opt27_linear_R_parity.py::test_huber_location_limit); compared with R MASS::huber in tests/reference_parity/test_huber_location_parity.py"
+    }
+  },
+  "ibragimov_mueller": {
+    "min_group_size": {
+      "status": "compared",
+      "reference": "R lm() group by group and t.test() (composed)",
+      "worst": 8.9e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_ibragimov_mueller_group_size"
+    }
+  },
+  "interflex": {
+    "weights": {
+      "status": "compared",
+      "reference": "R interflex 1.4.0 interflex(weights = ), linear, binning and kernel",
+      "worst": 5.7e-10,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_interflex_weights"
+    }
+  },
+  "ksmirnov": {
+    "cdf=pnorm": {
+      "status": "not_numeric",
+      "reason": "the R name quoted in the text; cdf='pnorm' raises, cdf='norm' is the value"
+    }
+  },
+  "meta_regression": {
+    "names": {
+      "status": "not_numeric",
+      "reason": "labels of the moderators"
+    }
+  },
+  "model_average": {
+    "names": {
+      "status": "not_numeric",
+      "reason": "labels of the candidate models"
+    }
+  },
+  "mhbounds": {
+    "support=support": {
+      "status": "compared",
+      "reference": "Stata rmhbounds (SSC)",
+      "worst": 3.9e-09,
+      "evidence": "tests/reference_parity/test_mhbounds_parity.py::test_mhbounds_matches_rmhbounds"
+    }
+  },
+  "pate": {
+    "trim": {
+      "status": "compared",
+      "reference": "R glm(binomial) with clipped scores and weighted means (composed)",
+      "worst": 1.5e-15,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_pate_clips_the_participation_probability"
+    }
+  },
+  "qreg": {
+    "vce=cluster": {
+      "status": "compared",
+      "reference": "Stata qreg2 (SSC), cluster()",
+      "worst": 6.3e-14,
+      "evidence": "tests/reference_parity/test_qreg_cluster_stata_parity.py::test_matches_qreg2; tests/reference_parity/test_qreg_cluster_stata_parity.py::test_stata_vce_grammar"
+    }
+  },
+  "sdtest": {
+    "mean": {
+      "status": "not_numeric",
+      "reason": "reported next to the test; the variance test does not use it"
+    }
+  },
+  "spec_curve": {
+    "y_transforms": {
+      "status": "compared",
+      "reference": "R lm() on the transformed outcome with sandwich 3.1 vcovHC",
+      "worst": 6.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_spec_curve_outcome_transforms"
+    }
+  },
+  "suest": {
+    "vce=robust": {
+      "status": "equals",
+      "reason": "the default, compared with Stata suest, vce(robust)",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_suest_vce_robust_is_the_default; tests/reference_parity/test_suest_Stata_parity.py::test_matches_stata_suest"
+    }
+  },
+  "trim_and_fill": {
+    "maxiter": {
+      "status": "not_numeric",
+      "reason": "stopping rule; the optimum is compared and does not move between a loose and a tight value; a limit that bites warns (tests/reference_parity/test_opt27_linear_R_parity.py::test_trim_and_fill_limit_is_reported); compared with R metafor in its own test"
+    }
+  }
+}
