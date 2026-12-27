@@ -173,8 +173,8 @@ def test_power_refuses_the_arguments_of_the_other_mode(function):
 
 def test_design_mode_sample_size_uses_each_side():
     """The variance of a side is 0.35 s^2 / (n h) (docstring); the sample size
-    is the smallest that reaches the target. R rdsampsi() needs a pilot
-    sample for it."""
+    is the smallest that reaches the target. R rdsampsi() gives the same
+    numbers: test_opt27_rd_power_R_parity.py."""
     design = dict(var_left=2.0, var_right=0.5, h_left=0.3, h_right=0.8)
     n = sp.rdsampsi(tau=0.25, target_power=0.9, ratio=1.4, **design).n_left
 

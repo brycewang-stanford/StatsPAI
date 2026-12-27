@@ -209,6 +209,31 @@ def test_randinf_with_covariates(cell):
         _close(abs(fit.estimate / fit.se), _z(ref["asy"]))
 
 
+EDGE = json.loads((FX / "opt27_rd_edge_R.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("cell", EDGE["cells"], ids=lambda q: f"{q['kernel']}-{q['p']}")
+def test_randinf_units_on_the_ends_of_the_window(cell):
+    """Under a triangular or Epanechnikov kernel a unit at the end of the
+    window has weight zero, so the fit and its HC2 standard error do not
+    depend on it. Ours do not. R's standard error does: it comes from
+    sandwich::vcovHC(), which stops short of the zero-weight rows of a
+    weighted lm() ("longer object length is not a multiple of shorter object
+    length"). Without those rows R prints our number."""
+    d = pd.read_csv(FX / "opt27_rd_rd2d_lattice.csv")
+    ends = d.x1.isin([-0.5, 0.75])
+    assert ends.sum() == EDGE["n_ends"] > 0
+    options = dict(wl=-0.5, wr=0.75, p=cell["p"], vce="hc2", n_perms=20)
+    options["kernel"] = SHORT.get(cell["kernel"], cell["kernel"])
+    ref, plain = cell["with_ends"], cell["without_ends"]
+    for rows in (d, d[~ends]):
+        fit = sp.rdrandinf(rows, y="y", x="x1", **options)
+        _close(fit.estimate, ref["stat"])
+        _close(abs(fit.estimate / fit.se), _z(plain["pvalue"]))
+    _close(plain["stat"], ref["stat"])
+    assert abs(_z(ref["pvalue"]) / _z(plain["pvalue"]) - 1) > 1e-3
+
+
 def test_randinf_interval_flag():
     # ci=True asks for the default grid: the call without ci=
     where = dict(y="y", x="x", c=C, wl=-0.15, wr=0.4, n_perms=200, seed=3)

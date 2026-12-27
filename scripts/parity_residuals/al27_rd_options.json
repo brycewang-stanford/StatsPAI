@@ -18,5 +18,15 @@
   "worst": 0.15,
   "reason": "rd2d 1.0.0 takes the variances of the outcome and take-up jumps from the widened window and their covariance from the bandwidth before widening (equal to 1e-12 and 1e-9 to its own runs with fitmethod='joint' and with bwcheck = NULL). Ours is the sandwich of the fit both programs run. Estimates and bandwidths agree; so do the standard errors when no window is widened.",
   "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_fuzzy_separate_covariance_of_the_reference_uses_another_window"
+ },
+ {
+  "functions": [
+   "rdrandinf"
+  ],
+  "topic": "asymptotic standard error with p > 0 and a triangular or Epanechnikov kernel, units exactly on the ends of the window",
+  "kind": "reference_numerics",
+  "worst": 0.04,
+  "reason": "Such units have weight zero. rdlocrand 2.0 takes its HC2 standard error from sandwich 3.1.1 vcovHC(), which recycles the residuals over the leverages of a weighted lm() with zero-weight rows ('longer object length is not a multiple of shorter object length'). Without those rows R prints our number; ours is the same with and without them.",
+  "evidence": "tests/reference_parity/test_opt27_rd_local_R_parity.py::test_randinf_units_on_the_ends_of_the_window"
  }
 ]

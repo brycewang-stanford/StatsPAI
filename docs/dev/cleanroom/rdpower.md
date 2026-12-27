@@ -43,8 +43,11 @@ standard error). **BB**: R `rdpower(data=)` reports `se.rbc` equal to
 `rdrobust`'s robust standard error and `power.rbc = power(tau)` with that `s`
 (fixture cells `power_*`, rel 1e-9). The result reports `n_left` / `n_right`
 as the side sample sizes `N-` / `N+` (old behaviour), and the minimum detectable
-effect `mde = (z + Phi^-1(target_power)) * s` (old behaviour; one-tail
-approximation, `target_power` defaults to 0.8).
+effect, the root `tau` of `power(tau) = target_power` (default 0.8) at that `s`.
+**BB (2026-12-28)**: R `rdmde()` returns this root on seven cells
+(`opt27_rd_power_R.json`, 4e-12). Until 1.66.0 the one-tail approximation
+`(z + Phi^-1(target_power)) * s` was reported, 1.2e-6 too large at 0.8 and 10%
+too large at `alpha = 0.2`, `target_power = 0.3`.
 
 R's conventional power (`power.conv`) is not offered. **BB**: R adds the two
 estimated side biases (`h+^(1+p) bias.r + h-^(1+p) bias.l`) where the paper's
@@ -87,7 +90,12 @@ primitive does not reproduce (`donut`, `bootstrap`, `scalepar != 1`, ...) are
 refused; the sum `v- + v+` is checked against `rdrobust`'s robust variance
 (rel 1e-6) and a mismatch raises instead of returning a number.
 
-## Design mode (StatsPAI's own calculator; no R counterpart)
+## Design mode (StatsPAI's own calculator)
+
+**BB (2026-12-28)**: R `rdsampsi()` does run without data, if `init.cond=` is
+given with `variance=`, `samph=`, `nsamples=` and `bias=`; its `sampsi.tot` with
+`variance = 0.35 (var_left, var_right / ratio)` is `n_left` here, exactly
+(`opt27_rd_power_R.json`). R `rdpower()` and `rdmde()` 3.0 stop without data.
 
 Arguments: outcome variances `var_left`, `var_right`, side sizes `n_left`,
 `n_right`, bandwidths `h_left`, `h_right`. **BB** (old function):

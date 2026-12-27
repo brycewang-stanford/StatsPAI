@@ -123,8 +123,9 @@ def test_design_mode_power_formula():
     se = math.sqrt(0.35 * (2.0 / (300 * 0.4) + 0.5 / (700 * 0.8)))
     assert r.se == pytest.approx(se, rel=1e-15)
     assert r.power == pytest.approx(_power(0.2, se, 0.1), rel=1e-14)
-    z = stats.norm.ppf(0.95) + stats.norm.ppf(0.8)
-    assert r.mde == pytest.approx(z * se, rel=1e-14)
+    # the effect with that power, both tails counted (R rdmde:
+    # test_opt27_rd_power_R_parity.py)
+    assert _power(r.mde, se, 0.1) == pytest.approx(0.8, rel=1e-12)
 
 
 @pytest.mark.parametrize("ratio", [0.33, 0.7, 1.0, 1.5])

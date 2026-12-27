@@ -115,7 +115,7 @@ sp.rd_multi_extrapolate(df, y='y', x='x', cutoff_var='cut')
 ## Power analysis
 
 ```python
-sp.rdpower(df, y='y', x='x', c=0, tau=1.5)
+sp.rdpower(tau=1.5, data=df, y='y', x='x', c=0)
 sp.rdsampsi(tau=1.5, target_power=0.80)   # design-stage: no data needed
 ```
 

@@ -112,7 +112,7 @@ sp.rdplacebo(df, y='y', x='running_var',
 sp.rdbwsensitivity(df, y='y', x='running_var', c=0.0)
 
 # 5. Power
-sp.rdpower(df, y='y', x='running_var', c=0.0, tau=[0.1, 0.5, 1.0])
+sp.rdpower(tau=0.5, data=df, y='y', x='running_var', c=0.0)
 ```
 
 Without data (rdpower's no-data mode), `sp.power_rd` takes the robust

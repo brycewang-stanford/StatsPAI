@@ -78,11 +78,13 @@ class RDPowerResult(ResultProtocolMixin):
     n_right: int
     se: float
     tau: float
+    target_power: float = 0.80
 
     _citation_keys: ClassVar[Tuple[str, ...]] = ("cattaneo2019power",)
 
     def summary(self) -> str:
         """Plain-text table of the calculation."""
+        label = f"MDE (at {100 * self.target_power:.4g}%)"
         lines = [
             "RD Power Calculation",
             "-" * 40,
@@ -90,7 +92,7 @@ class RDPowerResult(ResultProtocolMixin):
             f"SE(τ̂)         : {self.se: .4f}",
             f"Alpha          : {self.alpha}",
             f"Power          : {self.power: .4f}",
-            f"MDE (at 80%)   : {self.mde: .4f}",
+            f"{label:<15}: {self.mde: .4f}",
             f"n (left)       : {self.n_left}",
             f"n (right)      : {self.n_right}",
         ]
@@ -177,10 +179,20 @@ def _power(tau: float, se: float, alpha: float) -> float:
 
 
 def _mde(se: float, alpha: float, target_power: float) -> float:
-    """Minimum detectable effect, one-tail approximation ``(z_a + z_b) se``."""
-    return float(
-        (sp_stats.norm.ppf(1.0 - alpha / 2.0) + sp_stats.norm.ppf(target_power)) * se
-    )
+    """Minimum detectable effect: the root in ``tau`` of the two-sided power.
+
+    ``(z_a + z_b) se`` leaves out the other tail, so it is an upper bound,
+    and a loose one for a target near ``alpha``.
+    """
+    upper = sp_stats.norm.ppf(1.0 - alpha / 2.0) + sp_stats.norm.ppf(target_power)
+    eps = 4 * np.finfo(float).eps
+
+    def gap(t: float) -> float:
+        return _power(t, 1.0, alpha) - target_power
+
+    if gap(float(upper)) <= 0.0:  # the other tail is below rounding
+        return float(upper) * se
+    return float(brentq(gap, 0.0, float(upper), xtol=1e-14, rtol=eps)) * se
 
 
 def _root_of_power(
@@ -335,8 +347,8 @@ def rdpower(
     Power is ``1 - Phi(tau/se + z) + Phi(tau/se - z)`` with
     ``z = Phi^-1(1 - alpha/2)``. Design mode uses
     ``se^2 = 0.35 (var_left/(n_left h_left) + var_right/(n_right h_right))``,
-    a planning heuristic. ``mde = (z + Phi^-1(target_power)) se``. In data
-    mode the design-stage arguments are not used.
+    a planning heuristic. ``mde`` is the effect at which that power equals
+    ``target_power`` (both tails), as R ``rdmde``.
 
     Examples
     --------
@@ -364,6 +376,8 @@ def rdpower(
         h_left=(h_left, 0.5),
         h_right=(h_right, 0.5),
     )
+    if not data_mode and c != 0:
+        rdrobust_kwargs = {"c": c, **rdrobust_kwargs}
     _one_mode("rdpower", data_mode, design, rdrobust_kwargs)
     if data_mode:
         assert y is not None and x is not None  # _data_columns checked them
@@ -394,6 +408,7 @@ def rdpower(
         n_right=nr,
         se=se,
         tau=tau,
+        target_power=target,
     )
 
 
@@ -493,6 +508,8 @@ def rdsampsi(
         h_right=(h_right, 0.5),
         ratio=(ratio, 1.0),
     )
+    if not data_mode and c != 0:
+        rdrobust_kwargs = {"c": c, **rdrobust_kwargs}
     _one_mode("rdsampsi", data_mode, design, rdrobust_kwargs)
     if data_mode:
         assert y is not None and x is not None  # _data_columns checked them

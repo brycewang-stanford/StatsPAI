@@ -36,20 +36,20 @@
     "bwselect=cerrd": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwselect=certwo": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwselect=icertwo": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwselect=imserd": {
       "status": "compared",
@@ -83,14 +83,14 @@
     "deriv": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "tangvec": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "kernel_type=rad": {
       "status": "reference_numerics",
@@ -125,14 +125,14 @@
     "fuzzy": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "fitmethod=separate": {
       "status": "compared",
-      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
+      "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary(); with fuzzy= and a binding bwcheck window R's standard error mixes two windows, see scripts/parity_residuals/al27_rd_options.json",
       "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwparam=itt": {
       "status": "compared",
@@ -149,14 +149,14 @@
     "masspoints=adjust": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "masspoints=off": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwcheck=adjust": {
       "status": "not_numeric",
@@ -171,20 +171,20 @@
     "stdvars=False": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "kink_unknown=True": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "kink_position": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "cqt": {
       "status": "compared",
@@ -418,8 +418,8 @@
     "masspoints=off": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
-      "worst": 4e-10,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+      "worst": 8e-10,
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_effects"
     },
     "bwcheck=adjust": {
       "status": "not_numeric",
@@ -474,13 +474,13 @@
       "status": "compared",
       "reference": "R rd2d 1.0.0 rdbw2d() / rdbw2d.distance()",
       "worst": 8e-12,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_bandwidths"
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_bandwidths"
     },
     "kink_position": {
       "status": "compared",
       "reference": "R rd2d 1.0.0 rdbw2d() / rdbw2d.distance()",
       "worst": 8e-12,
-      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_bandwidths"
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_lattice_R_parity.py::test_bandwidths"
     },
     "distance": {
       "status": "compared",
@@ -564,24 +564,28 @@
   },
   "rdsampsi": {
     "var_left": {
-      "status": "known_truth",
-      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
-      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+      "status": "compared",
+      "reference": "R rdpower 3.0 rdsampsi(variance = 0.35 (var_left, var_right / ratio), samph = , init.cond = ) without data; 0.35 is StatsPAI's planning constant",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_rd_power_R_parity.py::test_design_mode_sample_size"
     },
     "var_right": {
-      "status": "known_truth",
-      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
-      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+      "status": "compared",
+      "reference": "R rdpower 3.0 rdsampsi(variance = 0.35 (var_left, var_right / ratio), samph = , init.cond = ) without data; 0.35 is StatsPAI's planning constant",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_rd_power_R_parity.py::test_design_mode_sample_size"
     },
     "h_left": {
-      "status": "known_truth",
-      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
-      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+      "status": "compared",
+      "reference": "R rdpower 3.0 rdsampsi(variance = 0.35 (var_left, var_right / ratio), samph = , init.cond = ) without data; 0.35 is StatsPAI's planning constant",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_rd_power_R_parity.py::test_design_mode_sample_size"
     },
     "h_right": {
-      "status": "known_truth",
-      "reason": "the design-mode formula of the docstring recomputed. R rdsampsi() of rdpower 3.0 stops when given the variances and sample sizes in place of data (object 'Y' not found)",
-      "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_design_mode_sample_size_uses_each_side"
+      "status": "compared",
+      "reference": "R rdpower 3.0 rdsampsi(variance = 0.35 (var_left, var_right / ratio), samph = , init.cond = ) without data; 0.35 is StatsPAI's planning constant",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_rd_power_R_parity.py::test_design_mode_sample_size"
     }
   },
   "kink_unified": {
@@ -863,9 +867,10 @@
   },
   "rdpower": {
     "target_power": {
-      "status": "known_truth",
-      "reason": "only the reported minimum detectable effect depends on it, (z_{1-a/2} + z_power) se with the se compared with R rdpower 3.0, which reports none",
-      "evidence": "tests/reference_parity/test_rdpower_R_parity.py::test_design_mode_power_formula"
+      "status": "compared",
+      "reference": "R rdpower 3.0 rdmde(beta = )",
+      "worst": 5e-12,
+      "evidence": "tests/reference_parity/test_opt27_rd_power_R_parity.py::test_minimum_detectable_effect"
     }
   },
   "rdrbounds": {

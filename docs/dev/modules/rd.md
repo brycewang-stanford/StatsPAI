@@ -67,8 +67,11 @@
 ## 逐选项对照（2026-12-27，`scripts/parity_options/rd.json`）
 
 - **`sp.rd2d` / `rd2d_bw` 的距离法，折点选项与 CER 规则同用（⚠️）**：折点的收缩率只乘在 MSE 带宽上，再与 CER 带宽取较小者；以前两个因子连乘，带宽窄约 21%。八个选择器都与 R `rd2d` 1.0.0 一致。
+- **`sp.rd2d` 在有并列得分时（⚠️，2026-12-28）**：CER 规则与折点收缩率里的样本量是不同位置数（位置法）或到该点的不同距离数（距离法，逐点不同），只有 `masspoints="off"` 才数行。另外三处一并改正：`stdvars=False` 时拟合用的 `bwcheck` 窗口仍以标准差计；偏差带宽不小于 `bwcheck` 窗口；`fuzzy=` 加导数时选带宽用导数之比。细则在 `docs/dev/cleanroom/rd2d.md`。
+- **`sp.rdpower` 的最小可检测效应（⚠️，2026-12-28）**：双侧功效等于 `target_power` 的精确根，与 R `rdmde()` 一致；不要改回 `(z_a + z_b) se`。R `rdsampsi()` 给出 `init.cond=` 就能不带数据运行，设计模式的样本量与它逐一相等。
 - **`approach="pooled"` 就是有向距离上的一次 `sp.rdrobust`**，它的选项全部原样传过去；某个 approach 用不到的选项一律报错，不要再静默忽略。
 - **`sp.rdplot` 的阴影带（⚠️）**：先丢掉核权重为 0 的行，得分居中并缩放后再取幂；均匀核用经典方差，其他核用 HC1 夹心，有聚类用 CR1。参考是 `lm` 加 `sandwich`，R 的 `rdplot` 不画这条带。
 - **`sp.rdmc(cutoffs=)` 不接受 `sp.rdrobust` 的选项**：以前 `h=`、`cluster=`、拼错的名字都被悄悄丢掉。共用得分又要这些选项时用 `sp.rdms(x1, cutoff1=[...])`。`sp.rdpower` / `rdsampsi` 的设计模式与数据模式、`sp.rd_interference` 的简化形式、`sp.rd_discrete` 的两个类同理。
 - **`sp.rkd` 默认 `p = 1`，R 与 Stata 的 `rdrobust(deriv = 1)` 默认 `p = 2`**：对照时要写明阶数。`sp.rdrobust(deriv=1)` 跟 R，默认 2。
 - **缺失值**：`rd_lasso` / `rd_forest` / `rd_boost` 在带宽内丢掉不完整的行并告警计数。
+- **R `rdrandinf` 在窗口端点恰有观测时（2026-12-28）**：`p > 0` 且核在端点权重为 0 时，R 2.0 的标准误来自 `sandwich::vcovHC()`，后者对权重为 0 的行按错位循环取残差并给出 R 警告。去掉这些行后 R 与我们一致，我们的数不受影响，不要去凑。
