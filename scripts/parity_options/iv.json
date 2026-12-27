@@ -1,0 +1,940 @@
+{
+ "iv": {
+  "formula": {
+   "status": "not_numeric",
+   "reason": "the model formula, not an option"
+  },
+  "method=2sls": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress 2sls; estimatr 2.0.0 iv_robust in R",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivregress_variances;tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust"
+  },
+  "method=liml": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress liml; Stata ivreg2 4.1.12, liml",
+   "worst": 1.3e-13,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivregress_variances;tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2"
+  },
+  "method=fuller": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, fuller()",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2;tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_fuller_robust"
+  },
+  "method=gmm": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm; Stata ivreg2 4.1.12, gmm2s",
+   "worst": 2.3e-13,
+   "evidence": "tests/reference_parity/test_inference_conventions_stata_parity.py::test_estimates_standard_errors_and_joint_test_match_stata;tests/reference_parity/test_iv_gmm_twoway_parity.py::test_two_way_gmm_is_ivreg2"
+  },
+  "method=igmm": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm, igmm",
+   "worst": 5.7e-14,
+   "evidence": "tests/reference_parity/test_linear_engine_stata_parity.py::test_iterated_gmm_matches_ivregress_igmm"
+  },
+  "method=jive": {
+   "status": "equals",
+   "reason": "JIVE1 of sp.jive, compared with Stata jive (st0108) in test_rd_iv_R_parity.py::test_jive_matches_stata",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_jive_through_sp_iv;tests/reference_parity/test_rd_iv_R_parity.py::test_jive_matches_stata"
+  },
+  "method=jive1": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=ujive": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=ijive": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=rjive": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=jive_mw": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=many_weak_ar": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=lasso": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=rlasso": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=post_lasso": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=mte": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=ivmte_bounds": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=plausibly_exog_ltz": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=plausibly_exog_uci": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=npiv": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=kernel": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=ivdml": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=deepiv": {
+   "status": "stochastic",
+   "reason": "mixture density and response networks trained by stochastic gradients (torch extra); every number depends on the draw of the weights and batches"
+  },
+  "method=ivqreg": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=bayes": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=continuous_late": {
+   "status": "equals",
+   "reason": "route to an engine that has its own rows; the routed call returns every number of the direct call, bit for bit",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_route_returns_the_numbers_of_its_engine"
+  },
+  "method=shift_share": {
+   "status": "equals",
+   "reason": "route to sp.bartik, compared in test_did_synth_shiftshare_parity.py",
+   "evidence": "tests/reference_parity/test_option_values_iv_parity.py::test_shift_share_route_is_bartik"
+  },
+  "augmented_diagnostics=True": {
+   "status": "equals",
+   "reason": "adds weak-instrument statistics to the diagnostics; the coefficients and standard errors are those of the compared fit. The statistics are compared in test_gaps_econ_parity.py",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_augmented_diagnostics_leave_the_fit_alone;tests/reference_parity/test_gaps_econ_parity.py::test_ivreg_rank_statistics_and_effective_f_match_stata"
+  },
+  "augmented_diagnostics=False": {
+   "status": "equals",
+   "reason": "adds weak-instrument statistics to the diagnostics; the coefficients and standard errors are those of the compared fit. The statistics are compared in test_gaps_econ_parity.py",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_augmented_diagnostics_leave_the_fit_alone;tests/reference_parity/test_gaps_econ_parity.py::test_ivreg_rank_statistics_and_effective_f_match_stata"
+  },
+  "weights": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(weights =); Stata 18 ivregress [pw=] / [aw=]",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust;tests/reference_parity/test_iv_weights_stata_parity.py::test_weighted_iv_matches_stata"
+  },
+  "weights_as=analytic": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm [aw=]; ivreghdfe [aw=]",
+   "worst": 5.3e-11,
+   "evidence": "tests/reference_parity/test_linear_engine_stata_parity.py::test_iterated_gmm_matches_ivregress_igmm;tests/reference_parity/test_linear_engine_stata_parity.py::test_weighted_absorption_matches_ivreghdfe"
+  },
+  "weights_as=sampling": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm [pw=]",
+   "worst": 6.6e-15,
+   "evidence": "tests/reference_parity/test_linear_engine_stata_parity.py::test_iterated_gmm_matches_ivregress_igmm;tests/reference_parity/test_option_values_iv_parity.py::test_weight_words_match_ivregress"
+  },
+  "small=True": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, small",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivregress_variances;tests/reference_parity/test_linear_engine_stata_parity.py::test_iterated_gmm_matches_ivregress_igmm"
+  },
+  "small=False": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress without small; Stata ivreg2 4.1.12",
+   "worst": 1.3e-13,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivregress_variances;tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2"
+  },
+  "robust=nonrobust": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(se_type = \"classical\"), with and without weights",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust"
+  },
+  "robust=hc0": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(se_type = \"HC0\"), with and without weights",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust"
+  },
+  "robust=hc1": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(se_type = \"HC1\"), with and without weights",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust"
+  },
+  "robust=hc2": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(se_type = \"HC2\"), with and without weights",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust"
+  },
+  "robust=hc3": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(se_type = \"HC3\"), with and without weights",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust"
+  },
+  "robust=hac": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  },
+  "cluster": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(cluster g); Stata ivreg2 4.1.12, cluster(g t); fixest for two ways",
+   "worst": 1.7e-13,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivregress_variances;tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2;tests/reference_parity/test_iv_twoway_conventions_parity.py::test_fixest"
+  },
+  "psd_correct=True": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0, two-way cluster with vcov_fix = TRUE",
+   "worst": 5.9e-13,
+   "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_fixest;tests/reference_parity/test_iv_twoway_conventions_parity.py::test_negative_raw_variances"
+  },
+  "psd_correct=False": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, cluster(g yr): the raw two-way matrix",
+   "worst": 1.3e-13,
+   "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2;tests/reference_parity/test_convention_switches_parity.py::test_raw_twoway_matrix_is_ivreg2"
+  },
+  "crit_dist=t": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, small; fixest 0.14.0",
+   "worst": 1.7e-13,
+   "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_weighted_ivreg2;tests/reference_parity/test_iv_twoway_conventions_parity.py::test_fixest"
+  },
+  "crit_dist=normal": {
+   "status": "equals",
+   "reason": "the normal quantile and tail in place of t on the compared standard errors; the distribution ivregress uses without small",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_critical_values_from_the_normal"
+  },
+  "fuller_alpha": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, fuller(1) and fuller(4)",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_iv_twoway_conventions_parity.py::test_ivreg2"
+  },
+  "wmatrix=robust": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm, wmatrix(robust)",
+   "worst": 2e-14,
+   "evidence": "tests/reference_parity/test_inference_conventions_stata_parity.py::test_estimates_standard_errors_and_joint_test_match_stata"
+  },
+  "wmatrix=unadjusted": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm, wmatrix(unadjusted)",
+   "worst": 2e-14,
+   "evidence": "tests/reference_parity/test_inference_conventions_stata_parity.py::test_estimates_standard_errors_and_joint_test_match_stata;tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_gmm_weight_matrices"
+  },
+  "wmatrix=cluster": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm, wmatrix(cluster c)",
+   "worst": 5.7e-14,
+   "evidence": "tests/reference_parity/test_linear_engine_stata_parity.py::test_the_command_itself_translates;tests/reference_parity/test_linear_engine_stata_parity.py::test_iterated_gmm_matches_ivregress_igmm"
+  },
+  "wmatrix=hac": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm, wmatrix(hac kernel 3)",
+   "worst": 9.8e-16,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_gmm_weight_matrices"
+  },
+  "gmm_vcov=sandwich": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm (its vce follows the weight matrix unless vce(unadjusted) is asked)",
+   "worst": 2e-14,
+   "evidence": "tests/reference_parity/test_inference_conventions_stata_parity.py::test_estimates_standard_errors_and_joint_test_match_stata"
+  },
+  "gmm_vcov=efficient": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress gmm, vce(unadjusted); Stata ivreg2 4.1.12, gmm2s",
+   "worst": 1.6e-13,
+   "evidence": "tests/reference_parity/test_inference_conventions_stata_parity.py::test_estimates_standard_errors_and_joint_test_match_stata;tests/reference_parity/test_iv_gmm_twoway_parity.py::test_two_way_gmm_is_ivreg2"
+  },
+  "hac_lags": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels;tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_gmm_weight_matrices"
+  },
+  "hac_kernel=bartlett": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  },
+  "hac_kernel=parzen": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  },
+  "hac_kernel=quadraticspectral": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  },
+  "gmm_tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared, and a tight and a loose value give the same optimum (tests/reference_parity/test_opt27_iv_options.py::test_iterated_gmm_stopping_rules)"
+  },
+  "gmm_max_iter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared, and a tight and a loose value give the same optimum (tests/reference_parity/test_opt27_iv_options.py::test_iterated_gmm_stopping_rules)"
+  }
+ },
+ "ivreg": {
+  "robust=cluster": {
+   "status": "compared",
+   "reference": "R clubSandwich 0.6.2 vcovCR(AER::ivreg, type = \"CR1S\")",
+   "worst": 8.1e-15,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_ivreg_clustered_covariances_match_clubsandwich"
+  },
+  "robust=conley": {
+   "status": "compared",
+   "reference": "Stata acreg 1.1.0, spatial latitude() longitude() dist(100)",
+   "worst": 1.8e-14,
+   "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_ivreg_conley_matches_acreg"
+  },
+  "robust=cr2": {
+   "status": "compared",
+   "reference": "R clubSandwich 0.6.2 vcovCR(AER::ivreg, type = \"CR2\")",
+   "worst": 8.1e-15,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_ivreg_clustered_covariances_match_clubsandwich"
+  },
+  "robust=hac": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  },
+  "robust=robust": {
+   "status": "compared",
+   "reference": "R estimatr 2.0.0 iv_robust(se_type = \"HC1\")",
+   "worst": 9.3e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_variances_match_iv_robust;tests/reference_parity/test_opt27_iv_options.py::test_words_that_name_a_covariance"
+  },
+  "vcov=CRV1": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_words_that_name_a_covariance"
+  },
+  "vcov=firm": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_words_that_name_a_covariance"
+  },
+  "vcov=hetero": {
+   "status": "equals",
+   "reason": "fixest's word for robust=\"hc1\"",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_words_that_name_a_covariance"
+  },
+  "wild_weight_type=wild": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_words_that_name_a_covariance"
+  },
+  "conley_lat=conley": {
+   "status": "not_numeric",
+   "reason": "a column name; the scan read a word of the docstring"
+  },
+  "conley_lon=conley": {
+   "status": "not_numeric",
+   "reason": "a column name; the scan read a word of the docstring"
+  },
+  "hac_kernel=parzen": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  },
+  "hac_kernel=quadraticspectral": {
+   "status": "compared",
+   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "worst": 1.4e-14,
+   "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
+  }
+ },
+ "ivqreg": {
+  "refine=False": {
+   "status": "known_truth",
+   "reason": "returns the best point of the grid instead of the solved root, which no program offers; it lies within one grid step of the refined estimate",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_without_refinement_stays_on_the_grid"
+  },
+  "add_constant=False": {
+   "status": "equals",
+   "reason": "with a column of ones among the regressors it returns the default fit",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_without_constant_takes_a_column_of_ones"
+  },
+  "kernel=epanechnikov": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, kernel(epan2)), covariance at Stata's estimate",
+   "worst": 2.4e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=gaussian": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, kernel(gaussian)), covariance at Stata's estimate",
+   "worst": 2.4e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=biweight": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, kernel(biweight)), covariance at Stata's estimate",
+   "worst": 2.4e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=triangular": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, kernel(triangle)), covariance at Stata's estimate",
+   "worst": 2.4e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=uniform": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, kernel(rectangle)), covariance at Stata's estimate",
+   "worst": 2.4e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=parzen": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, kernel(parzen)), covariance at Stata's estimate",
+   "worst": 2.4e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_kernels_of_the_analytic_covariance;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=triweight": {
+   "status": "known_truth",
+   "reason": "neither Stata's ivqregress nor an R package offers it; the density is (35/32)(1 - u^2)^3, and it enters the covariance compared with ivqregress for six other kernels",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_density_kernels_integrate_to_one;tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_kernel_reaches_the_compared_covariance"
+  },
+  "kernel=cosine": {
+   "status": "different",
+   "reference": "Stata 18 ivqregress, kernel(cosine)",
+   "reason": "Stata's cosine kernel is 1 + cos(2 pi u) on [-1/2, 1/2], ours (pi/4) cos(pi u / 2) on [-1, 1], the 'optcosine' kernel of R density(); ours is checked in tests/reference_parity/test_opt27_iv_options.py::test_ivqreg_density_kernels_integrate_to_one"
+  },
+  "bwidth=hsheather": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, bwidth())",
+   "worst": 2.2e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_bandwidths_of_the_analytic_covariance"
+  },
+  "bwidth=bofinger": {
+   "status": "compared",
+   "reference": "Stata 18 ivqregress iqr, vce(robust, bwidth())",
+   "worst": 2.2e-14,
+   "evidence": "tests/reference_parity/test_parts_m1_ivqreg_parity.py::test_bandwidths_of_the_analytic_covariance"
+  }
+ },
+ "bayes_principal_strat": {
+  "exclusion=never": {
+   "status": "known_truth",
+   "reason": "no program has the model with this option (PStrata has the exclusion restrictions but no closed answer); the posterior is computed by importance sampling from the likelihood with the strata summed out",
+   "evidence": "tests/test_bayes_principal_strat.py::test_one_exclusion_restriction;tests/test_bayes_principal_strat.py::test_exclusion_restriction_of_an_empty_stratum"
+  },
+  "exclusion=always": {
+   "status": "known_truth",
+   "reason": "no program has the model with this option (PStrata has the exclusion restrictions but no closed answer); the posterior is computed by importance sampling from the likelihood with the strata summed out",
+   "evidence": "tests/test_bayes_principal_strat.py::test_one_exclusion_restriction;tests/test_bayes_principal_strat.py::test_exclusion_restriction_of_an_empty_stratum"
+  },
+  "exclusion=none": {
+   "status": "known_truth",
+   "reason": "no program has the model with this option (PStrata has the exclusion restrictions but no closed answer); the posterior is computed by importance sampling from the likelihood with the strata summed out",
+   "evidence": "tests/test_bayes_principal_strat.py::test_normal_outcome_without_the_exclusion_restriction"
+  },
+  "slopes=common": {
+   "status": "known_truth",
+   "reason": "no program has the model with this option (PStrata has the exclusion restrictions but no closed answer); the posterior is computed by importance sampling from the likelihood with the strata summed out",
+   "evidence": "tests/test_bayes_principal_strat.py::test_normal_outcome_without_the_exclusion_restriction"
+  },
+  "prior_sd": {
+   "status": "known_truth",
+   "reason": "no program has the model with this option (PStrata has the exclusion restrictions but no closed answer); the posterior is computed by importance sampling from the likelihood with the strata summed out",
+   "evidence": "tests/test_bayes_principal_strat.py::test_binary_outcome_two_sided"
+  },
+  "prior_obs": {
+   "status": "known_truth",
+   "reason": "no program has the model with this option (PStrata has the exclusion restrictions but no closed answer); the posterior is computed by importance sampling from the likelihood with the strata summed out",
+   "evidence": "tests/test_bayes_principal_strat.py::test_binary_outcome_two_sided"
+  },
+  "sigma_prior": {
+   "status": "known_truth",
+   "reason": "no program has this prior on this model; a prior concentrated at a point must return that point, and the default prior is in the importance-sampling check",
+   "evidence": "tests/test_bayes_principal_strat.py::test_sigma_prior_that_fixes_the_residual_variance;tests/test_bayes_principal_strat.py::test_normal_outcome_without_the_exclusion_restriction"
+  },
+  "thin": {
+   "status": "known_truth",
+   "reason": "how the draws are taken and kept; two thinned chains with the burn-in kept have the posterior computed by importance sampling",
+   "evidence": "tests/test_bayes_principal_strat.py::test_one_exclusion_restriction"
+  },
+  "chains": {
+   "status": "known_truth",
+   "reason": "how the draws are taken and kept; two thinned chains with the burn-in kept have the posterior computed by importance sampling",
+   "evidence": "tests/test_bayes_principal_strat.py::test_one_exclusion_restriction"
+  },
+  "continue_from": {
+   "status": "equals",
+   "reason": "an interrupted and continued chain has the draws of the uninterrupted one",
+   "evidence": "tests/test_bayes_principal_strat.py::test_units_of_measurement_and_continuation"
+  },
+  "keep_burnin=True": {
+   "status": "known_truth",
+   "reason": "how the draws are taken and kept; two thinned chains with the burn-in kept have the posterior computed by importance sampling",
+   "evidence": "tests/test_bayes_principal_strat.py::test_one_exclusion_restriction"
+  }
+ },
+ "iv_diag": {
+  "h0": {
+   "status": "equals",
+   "reason": "the null of the Anderson-Rubin test; equals sp.anderson_rubin_test(h0=), and at an end of the set the p-value is the level",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_iv_diag_null_moves_the_anderson_rubin_statistic"
+  },
+  "vcov=HC0": {
+   "status": "compared",
+   "reference": "R sandwich 3.1.1 vcovHC(AER::ivreg, type = \"HC0\")",
+   "worst": 1e-15,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_diag_variances_match_sandwich"
+  },
+  "vcov=classic": {
+   "status": "compared",
+   "reference": "R AER 1.2.16 ivreg, vcov()",
+   "worst": 1e-15,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_diag_variances_match_sandwich"
+  },
+  "boot_methods": {
+   "status": "stochastic",
+   "reason": "names the bootstrap intervals to report; each is a function of random resamples"
+  },
+  "include_clr_ci=True": {
+   "status": "compared",
+   "reference": "Stata weakiv 2.4.07, cluster(): ends of the 95% sets by bisection on its p-value (i.i.d. sets: R ivmodel through sp.weakrobust)",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_iv_Stata_parity.py::test_iv_diag_clustered_clr_and_k_sets;tests/reference_parity/test_opt27_iv_options.py::test_iv_diag_sets_equal_the_functions_behind_them"
+  },
+  "include_k_ci=True": {
+   "status": "compared",
+   "reference": "Stata weakiv 2.4.07, cluster(): ends of the 95% sets by bisection on its p-value (i.i.d. sets: R ivmodel through sp.weakrobust)",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_iv_Stata_parity.py::test_iv_diag_clustered_clr_and_k_sets;tests/reference_parity/test_opt27_iv_options.py::test_iv_diag_sets_equal_the_functions_behind_them"
+  },
+  "grid_size": {
+   "status": "not_numeric",
+   "reason": "only locates the ends of the sets, which are solved for; tests/reference_parity/test_opt27_iv_options.py::test_grid_size_of_iv_diag"
+  },
+  "ltz_gamma_sd": {
+   "status": "compared",
+   "reference": "R ivDiag 1.0.6 ltz(prior = c(0, .1)), with and without FE= and cl=",
+   "worst": 7.3e-15,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_diag_ltz_matches_ivdiag"
+  }
+ },
+ "local_iv": {
+  "x": {
+   "status": "compared",
+   "reference": "R 4.5.2 (composed): probit and lm of the normal model, the curve at the covariate values with the standard errors of the stacked influence functions",
+   "worst": 1.5e-10,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_local_iv_at_covariate_values"
+  },
+  "u_grid": {
+   "status": "compared",
+   "reference": "R 4.5.2 (composed): probit and lm of the normal model, the curve at the covariate values with the standard errors of the stacked influence functions",
+   "worst": 1.5e-10,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_local_iv_at_covariate_values"
+  },
+  "x_points": {
+   "status": "different",
+   "reference": "Stata mtefe (20190513), gridpoints()",
+   "reason": "mtefe gives each row the value of the closest point, ours interpolates between points; in Stata 18 the option also stops with r(111). With 500 points the curve is the default one, which is compared: tests/test_local_iv.py::test_semiparametric_options"
+  },
+  "vce=iid": {
+   "status": "compared",
+   "reference": "R 4.5.2 (composed): probit and lm of the normal model, vcov(); Stata mtefe default",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_local_iv;tests/reference_parity/test_local_iv_parity.py::test_the_gap_is_statas_first_stage_and_its_single_precision_grid"
+  },
+  "vce=cluster": {
+   "status": "reference_numerics",
+   "reference": "Stata mtefe (20190513), vce(cluster g)",
+   "reason": "3.4e-6 apart because Stata's probit stops at its default tolerance, about 1e-7 short in the propensity score; with that first stage put into our code the standard errors agree to 6.2e-12",
+   "evidence": "tests/reference_parity/test_local_iv_parity.py::test_the_gap_is_statas_first_stage_and_its_single_precision_grid;tests/reference_parity/test_local_iv_parity.py::test_estimates_and_standard_errors"
+  },
+  "bootstrap": {
+   "status": "stochastic",
+   "reason": "number of random bootstrap replications"
+  }
+ },
+ "xtabond": {
+  "iter_tol": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared, and a tight and a loose value give the same optimum (tests/reference_parity/test_opt27_iv_options.py::test_xtabond_stopping_rules)"
+  },
+  "iter_maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared, and a tight and a loose value give the same optimum (tests/reference_parity/test_opt27_iv_options.py::test_xtabond_stopping_rules)"
+  },
+  "vce=cluster <column>": {
+   "status": "equals",
+   "reason": "with the panel unit it is the compared robust variance (Stata xtabond, vce(robust))",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_dynamic_panel_covariance_words;tests/reference_parity/test_xtabond_options_parity.py::test_against_stata"
+  },
+  "vce=nonrobust": {
+   "status": "equals",
+   "reason": "the words for robust=False / True, compared with Stata xtabond and xtabond2",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_dynamic_panel_covariance_words;tests/reference_parity/test_xtabond_options_parity.py::test_against_stata"
+  },
+  "vce=robust": {
+   "status": "equals",
+   "reason": "the words for robust=False / True, compared with Stata xtabond and xtabond2",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_dynamic_panel_covariance_words;tests/reference_parity/test_xtabond_options_parity.py::test_against_stata"
+  }
+ },
+ "breakdown_frontier": {
+  "assumption=exclusion_restriction": {
+   "status": "not_numeric",
+   "reason": "a label of the estimate mode: the identified set is estimate +/- violation for each of them; tests/reference_parity/test_opt27_iv_options.py::test_breakdown_frontier_arithmetic"
+  },
+  "assumption=selection_on_observables": {
+   "status": "not_numeric",
+   "reason": "a label of the estimate mode: the identified set is estimate +/- violation for each of them; tests/reference_parity/test_opt27_iv_options.py::test_breakdown_frontier_arithmetic"
+  },
+  "max_violation": {
+   "status": "not_numeric",
+   "reason": "range and number of points of the reported grid; tests/reference_parity/test_opt27_iv_options.py::test_breakdown_frontier_arithmetic. The breakdown point does not depend on them and is compared with regsensitivity in test_dmp_regsens_parity.py"
+  },
+  "n_grid": {
+   "status": "not_numeric",
+   "reason": "range and number of points of the reported grid; tests/reference_parity/test_opt27_iv_options.py::test_breakdown_frontier_arithmetic. The breakdown point does not depend on them and is compared with regsensitivity in test_dmp_regsens_parity.py"
+  }
+ },
+ "iv_redundancy": {
+  "vce=cluster": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, cluster(g) redundant()",
+   "worst": 6.1e-13,
+   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant;tests/reference_parity/test_opt27_iv_options.py::test_iv_redundancy_cluster_word"
+  },
+  "vce=iid": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, redundant(), without and with robust",
+   "worst": 2.8e-13,
+   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, redundant(), without and with robust",
+   "worst": 2.8e-13,
+   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant"
+  },
+  "cluster": {
+   "status": "compared",
+   "reference": "Stata ivreg2 4.1.12, cluster(g) redundant()",
+   "worst": 6.1e-13,
+   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant;tests/reference_parity/test_opt27_iv_options.py::test_iv_redundancy_cluster_word"
+  }
+ },
+ "ivprobit": {
+  "vce=cluster firm": {
+   "status": "equals",
+   "reason": "Stata's word for vce=\"cluster\", cluster=, compared with ivprobit, vce(cluster g)",
+   "evidence": "tests/reference_parity/test_option_values_vce_words_parity.py::test_words_for_the_same_matrix;tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivprobit"
+  },
+  "vce=firm": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_limited_models_refuse_unknown_covariance_words"
+  },
+  "vce=mle": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_limited_models_refuse_unknown_covariance_words"
+  }
+ },
+ "principal_strat": {
+  "covariates": {
+   "status": "compared",
+   "reference": "R 4.5.2 (composed): glm logits by arm and the principal-score weights written out; no R package or Stata command returns these effects",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_principal_score_weighting"
+  },
+  "method=principal_score": {
+   "status": "compared",
+   "reference": "R 4.5.2 (composed): glm logits by arm and the principal-score weights written out; no R package or Stata command returns these effects",
+   "worst": 1.2e-13,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_principal_score_weighting"
+  },
+  "trimming=exact": {
+   "status": "equals",
+   "reason": "the bounds of sp.lee_bounds(trimming=\"exact\"), checked against exact rational arithmetic and Stata leebounds",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_selection_bounds_exact_trimming_is_the_exact_lee_rule;tests/reference_parity/test_lee_bounds_exact_threshold.py::test_exact_bounds_on_rational_design"
+  }
+ },
+ "recentered_iv": {
+  "expected=expected_draw_gap": {
+   "status": "not_numeric",
+   "reason": "the name of a diagnostic in the docstring, not a value; expected= takes a column, compared in test_recentered_iv_stata.py"
+  },
+  "conley_lat=conley": {
+   "status": "not_numeric",
+   "reason": "a column name; the scan read a word of the docstring"
+  },
+  "conley_lon=conley": {
+   "status": "not_numeric",
+   "reason": "a column name; the scan read a word of the docstring"
+  }
+ },
+ "twostep_weakiv": {
+  "vce=iid": {
+   "status": "compared",
+   "reference": "Stata weakiv 2.4.07, md: AR and K at two nulls, with and without small",
+   "worst": 5e-09,
+   "evidence": "tests/reference_parity/test_opt27_iv_Stata_parity.py::test_twostep_weakiv_iid_statistics;tests/reference_parity/test_opt27_iv_options.py::test_twostep_weakiv_iid_wald_and_recommendation"
+  },
+  "vce=cluster": {
+   "status": "compared",
+   "reference": "Stata twostepweakiv 1.0.02, cluster()",
+   "worst": 1.9e-14,
+   "evidence": "tests/reference_parity/test_twostep_weakiv_parity.py::test_ar_and_k_statistics"
+  },
+  "distortion": {
+   "status": "not_numeric",
+   "reason": "the threshold gamma_hat is compared with to fill the recommendation; it changes no estimate, set or cutoff (tests/reference_parity/test_opt27_iv_options.py::test_twostep_weakiv_iid_wald_and_recommendation)"
+  }
+ },
+ "xtdpdsys": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "a column name"
+  },
+  "vce=nonrobust": {
+   "status": "equals",
+   "reason": "the words for robust=False / True, compared with Stata xtdpdsys",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_dynamic_panel_covariance_words;tests/reference_parity/test_option_values_panel_parity.py::test_xtdpdsys_variances"
+  },
+  "vce=robust": {
+   "status": "equals",
+   "reason": "the words for robust=False / True, compared with Stata xtdpdsys",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_dynamic_panel_covariance_words;tests/reference_parity/test_option_values_panel_parity.py::test_xtdpdsys_variances"
+  }
+ },
+ "bidirectional_pci": {
+  "n_boot": {
+   "status": "stochastic",
+   "reason": "number of random bootstrap replications"
+  },
+  "nonlinear=interaction": {
+   "status": "equals",
+   "reason": "the default with covariates, compared with R BiTSLS",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_bidirectional_interaction_is_the_default_with_covariates;tests/reference_parity/test_dec20b_proximal_bridges_parity.py::test_bidirectional_pci_matches_bitsls"
+  }
+ },
+ "fortified_pci": {
+  "n_boot": {
+   "status": "stochastic",
+   "reason": "number of random bootstrap replications"
+  },
+  "by_arm=both": {
+   "status": "compared",
+   "reference": "R 4.5.2 (composed): the estimating equations of the paper solved by nleqslv 3.3.7, standard errors by geex 1.1.1; no package has the estimator",
+   "worst": 6.3e-11,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_fortified_pci_with_both_bridges_by_arm"
+  }
+ },
+ "iv_compare": {
+  "methods": {
+   "status": "equals",
+   "reason": "each row is the sp.iv fit of that method",
+   "evidence": "tests/test_iv_options_equal_direct.py::test_iv_compare_rows_are_iv_fits;tests/reference_parity/test_iv_compare_parity.py::test_jive_row_matches_stata_jive"
+  },
+  "endog_name": {
+   "status": "not_numeric",
+   "reason": "which coefficient of the fits is shown"
+  }
+ },
+ "ivtobit": {
+  "vce=cluster firm": {
+   "status": "equals",
+   "reason": "Stata's word for vce=\"cluster\", cluster=, compared with ivtobit, vce(cluster g)",
+   "evidence": "tests/reference_parity/test_option_values_vce_words_parity.py::test_words_for_the_same_matrix;tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_ivtobit"
+  },
+  "vce=mle": {
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_limited_models_refuse_unknown_covariance_words"
+  }
+ },
+ "oster_delta": {
+  "delta_range": {
+   "status": "compared",
+   "reference": "Stata psacalc 2.1 beta, delta(.5 1 2) rmax(1.3 R2)",
+   "worst": 1.1e-14,
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_oster_delta_grid_is_the_psacalc_solution"
+  },
+  "n_grid": {
+   "status": "compared",
+   "reference": "Stata psacalc 2.1 beta, delta(.5 1 2) rmax(1.3 R2)",
+   "worst": 1.1e-14,
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_oster_delta_grid_is_the_psacalc_solution"
+  }
+ },
+ "rotemberg_summary": {
+  "top": {
+   "status": "not_numeric",
+   "reason": "number of industries shown; tests/reference_parity/test_opt27_iv_options.py::test_rotemberg_grid_ends_straddle_the_level"
+  },
+  "ci_grid": {
+   "status": "equals",
+   "reason": "the interval is the accepted part of the grid: at its ends the p-value of sp.regress crosses the level. The default grid is compared with the authors' Stata code",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_rotemberg_grid_ends_straddle_the_level;tests/reference_parity/test_rotemberg_summary_Stata_parity.py::test_panels"
+  }
+ },
+ "shift_share_political_panel": {
+  "covariates": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 feols(y ~ w | fe | x ~ Z) with ssc(adj = FALSE, cluster.adj = FALSE)",
+   "worst": 1.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_shift_share_political_panel"
+  },
+  "fe=none": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 feols(y ~ w | fe | x ~ Z) with ssc(adj = FALSE, cluster.adj = FALSE)",
+   "worst": 1.4e-12,
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_shift_share_political_panel"
+  }
+ },
+ "anderson_rubin_ci": {
+  "n_grid": {
+   "status": "not_numeric",
+   "reason": "only locates the ends of the set, which are solved for; tests/reference_parity/test_opt27_iv_options.py::test_grid_only_locates_the_ends_of_the_set"
+  }
+ },
+ "bartik": {
+  "leave_one_out=True": {
+   "status": "compared",
+   "reference": "R AER ivreg on leave-one-out shocks",
+   "worst": 1.2e-14,
+   "evidence": "tests/reference_parity/test_parts_m2_te_parity.py::test_bartik_leave_one_out_matches_ivreg;tests/reference_parity/test_opt27_iv_options.py::test_bartik_leave_one_out_is_the_default_with_regional_shocks"
+  }
+ },
+ "conditional_lr_ci": {
+  "n_grid": {
+   "status": "not_numeric",
+   "reason": "only locates the ends of the set, which are solved for; tests/reference_parity/test_opt27_iv_options.py::test_grid_only_locates_the_ends_of_the_set"
+  }
+ },
+ "cumby_huizinga": {
+  "kernel=quadratic-spectral": {
+   "status": "equals",
+   "reason": "the long name of kernel=\"qs\", compared with Stata actest, kernel(qs)",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_cumby_huizinga_long_name_of_the_quadratic_spectral_kernel;tests/reference_parity/test_ivdiag_stata_parity.py::test_cumby_huizinga_matches_actest_lutkepohl"
+  }
+ },
+ "gmm": {
+  "W=unadjusted": {
+   "status": "not_numeric",
+   "reason": "W is a matrix; the scan read the se='unadjusted' of the docstring"
+  }
+ },
+ "gmm_system": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared, and a tight and a loose value give the same optimum (tests/reference_parity/test_opt27_iv_options.py::test_gmm_system_iteration_cap)"
+  }
+ },
+ "ivmte_bounds": {
+  "policy_prob=prte": {
+   "status": "compared",
+   "reference": "R ivmte 1.4.0 with the policy as custom weights (policy_prob is an array; 'prte' is the target that reads it)",
+   "worst": 1.5e-11,
+   "evidence": "tests/reference_parity/test_parts_m2_misc_parity.py::test_ivmte_bounds_prte_is_ivmte_with_custom_weights"
+  }
+ },
+ "ivpoisson": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "stopping rule; the optimum is compared, and a tight and a loose value give the same optimum (tests/reference_parity/test_opt27_iv_options.py::test_ivpoisson_iteration_cap)"
+  }
+ },
+ "manski_bounds": {
+  "ci_method=imbens_manski": {
+   "status": "known_truth",
+   "reason": "Stata tebounds and R have no such interval for these bounds, whose standard errors are bootstrapped; the critical value solves the equation of Imbens and Manski, and Stata leebounds uses the same value for the Lee bounds",
+   "evidence": "tests/test_attrition_double_sampling.py::test_manski_bounds_imbens_manski_interval;tests/reference_parity/test_teffects_R_parity.py::test_lee_bounds_imbens_manski_ci_matches_on_leebounds_grid"
+  }
+ },
+ "partial_identification": {
+  "assumptions": {
+   "status": "not_numeric",
+   "reason": "a reserved argument that no method reads; passing it warns that it is ignored and names the arguments that do the work"
+  }
+ },
+ "proximal": {
+  "n_boot": {
+   "status": "stochastic",
+   "reason": "number of random bootstrap replications"
+  }
+ },
+ "proximal_regression": {
+  "propensity_bounds": {
+   "status": "not_numeric",
+   "reason": "deprecated since the estimator has no propensity to clip; passing it warns and changes nothing"
+  }
+ },
+ "select_pci_proxies": {
+  "top_k": {
+   "status": "not_numeric",
+   "reason": "how many names of the ranked table are recommended; tests/reference_parity/test_opt27_iv_options.py::test_proxy_recommendations_fill_both_sides"
+  }
+ },
+ "selection_bounds": {
+  "trimming=exact": {
+   "status": "equals",
+   "reason": "the bounds of sp.lee_bounds(trimming=\"exact\"), checked against exact rational arithmetic and Stata leebounds",
+   "evidence": "tests/reference_parity/test_opt27_iv_options.py::test_selection_bounds_exact_trimming_is_the_exact_lee_rule;tests/reference_parity/test_lee_bounds_exact_threshold.py::test_exact_bounds_on_rational_design"
+  }
+ },
+ "shift_share_political": {
+  "leave_one_out=True": {
+   "status": "refused",
+   "evidence": "tests/test_shift_share_political.py::test_leave_one_out_is_refused_with_a_hint_that_can_be_followed"
+  }
+ },
+ "xtlsdvc": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "a column name"
+  }
+ }
+}

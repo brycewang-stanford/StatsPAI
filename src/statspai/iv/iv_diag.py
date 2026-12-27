@@ -884,12 +884,19 @@ def iv_diag(
     include_clr_ci, include_k_ci : bool
         Optionally invert CLR / K tests on a grid for the matching
         confidence set (slower; CLR critical values are the exact
-        conditional quantiles).
+        conditional quantiles). With ``cluster`` the tests are the
+        cluster-robust ones of Stata ``weakiv``, as in
+        ``sp.weakrobust(cluster=)``; without it they assume homoskedastic
+        errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds
+        for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')``
+        and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.
     grid_size : int
         Resolution of the AR / CLR / K grid inversion.
     ltz_gamma_sd : float, optional
         If supplied, run Conley–Hansen–Rossi LTZ sensitivity with prior
-        ``γ ~ N(0, ltz_gamma_sd**2)``. Otherwise, LTZ is skipped.
+        ``γ ~ N(0, ltz_gamma_sd**2)``, independent across instruments, on
+        top of the variance chosen by ``vcov`` / ``cluster`` (R
+        ``ivDiag::ltz``). Otherwise, LTZ is skipped.
     random_state : int, optional
         Seed for bootstrap and CLR Monte-Carlo.
 
@@ -1114,7 +1121,35 @@ def iv_diag(
             _Dt = _partial_out(D.reshape(-1, 1), W).ravel()
             _Zt = _partial_out(Z, W)
             _kW = W.shape[1] + fe_rank
-            if include_clr_ci:
+            if cluster_arr is not None:
+                # Clustered: the LM forms of Stata weakiv, as
+                # ``sp.weakrobust(cluster=)`` reports them. Through 1.66.0
+                # these two sets ignored the clusters while the
+                # Anderson-Rubin set above used them.
+                from ..diagnostics._weakiv_lm import WeakIVLM, invert_pvalues
+
+                _lm = WeakIVLM(
+                    _Yt,
+                    _Dt,
+                    _Zt,
+                    vcov="cluster",
+                    cluster_codes=pd.factorize(np.asarray(cluster_arr))[0],
+                )
+                _keys = ["clr_p"] * include_clr_ci + ["k_p"] * include_k_ci
+                _sets = invert_pvalues(
+                    lambda b: _lm.at([b], clr_alpha=alpha),
+                    _keys,
+                    alpha,
+                    beta_2sls,
+                    se_2sls,
+                )
+                _hull = {
+                    q: (v[0][0], v[-1][1]) if v else (np.nan, np.nan)
+                    for q, v in _sets.items()
+                }
+                clr_set, clr_ci = _sets.get("clr_p"), _hull.get("clr_p")
+                k_set, k_ci = _sets.get("k_p"), _hull.get("k_p")
+            elif include_clr_ci:
                 clr_cs = _clr_set(
                     _Yt,
                     _Dt,
@@ -1130,7 +1165,7 @@ def iv_diag(
                 )
                 clr_ci = (float(clr_cs.lower), float(clr_cs.upper))
                 clr_set = clr_cs.as_intervals()
-            if include_k_ci:
+            if include_k_ci and cluster_arr is None:
                 k_cs = _k_set(
                     _Yt, _Dt, _Zt, _kW, n, level=level, n_grid=grid_size, beta_grid=None
                 )
@@ -1178,36 +1213,33 @@ def iv_diag(
     ltz_ci = None
     ltz_warning = None
     if ltz_gamma_sd is not None:
-        try:
-            from .plausibly_exogenous import plausibly_exogenous_ltz
-
-            ltz = plausibly_exogenous_ltz(
-                y=y,
-                endog=endog,
-                instruments=instruments,
-                exog=exog_l or None,
-                data=df_clean,
-                gamma_mean=0.0,
-                gamma_var=float(ltz_gamma_sd) ** 2,
-                ci_level=1.0 - alpha,
-            )
-            ltz_ci = (float(ltz.ci_lower), float(ltz.ci_upper))
-            # CHR (2012) tipping-point: how large would |γ| need to be
-            # in standard-deviation units of the prior before the LTZ
-            # confidence set crosses 0?  Approximated by |β̂| / σ_γ.
-            tip_sigmas = (
-                abs(beta_2sls) / float(ltz_gamma_sd)
-                if float(ltz_gamma_sd) > 0
-                else float("inf")
-            )
-            ltz_warning = (
-                f"Sensitivity prior γ ~ N(0, {float(ltz_gamma_sd):g}^2). "
-                f"|β̂_2SLS| = {abs(beta_2sls):.4f} = "
-                f"{tip_sigmas:.1f} × σ_γ — i.e. an exclusion-restriction "
-                f"violation of that magnitude would zero out the IV estimate."
-            )
-        except Exception as exc:  # pragma: no cover
-            ltz_warning = f"LTZ failed: {exc}"
+        # Conley-Hansen-Rossi (2012): the prior variance, carried into the
+        # coefficient by the 2SLS projection (``_load``), is added to the
+        # variance reported above. The interval keeps the vcov, the clusters
+        # and the absorbed effects of the bundle, as R ``ivDiag::ltz``.
+        # Through 1.66.0 it came from a classical 2SLS without any of them.
+        _Dr = _partial_out(D.reshape(-1, 1), W)
+        _Zr = _partial_out(Z, W)
+        _Dfit = (_Zr @ np.linalg.lstsq(_Zr, _Dr, rcond=None)[0]).ravel()
+        _load = _Dfit @ _Zr / float(_Dfit @ _Dr.ravel())
+        _sd = float(ltz_gamma_sd)
+        _size = float(np.linalg.norm(_load))
+        se_ltz = float(np.hypot(se_2sls, _sd * _size))
+        ltz_ci = (
+            float(beta_2sls - z_crit * se_ltz),
+            float(beta_2sls + z_crit * se_ltz),
+        )
+        # Tipping point: the smallest |γ| with β̂ - load'γ = 0. Through
+        # 1.66.0 |β̂| / σ_γ, which left the projection out and so depended
+        # on the units of the instrument.
+        gamma_tip = abs(beta_2sls) / _size
+        tip_sigmas = gamma_tip / _sd if _sd > 0 else float("inf")
+        ltz_warning = (
+            f"Sensitivity prior γ ~ N(0, {_sd:g}^2). A direct effect of the "
+            f"instrument(s) on the outcome of size |γ| = {gamma_tip:.4f} "
+            f"({tip_sigmas:.1f} × σ_γ) would zero out the 2SLS estimate "
+            f"{beta_2sls:.4f}."
+        )
 
     # ── TSLS-as-LATE caveat ───────────────────────────────────────────
     tsls_caveat = _check_tsls_late_caveat(df_clean, endog, exog_l, instruments)
