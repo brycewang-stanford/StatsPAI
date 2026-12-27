@@ -1,0 +1,12 @@
+[
+ {
+  "functions": [
+   "mr_lap"
+  ],
+  "topic": "other selection thresholds, method='mrlap'",
+  "kind": "reference_numerics",
+  "worst": 3.5e-06,
+  "reason": "MRlap stops the search for the polygenicity about 1e-5 of its value short of the root of its own equation. At MRlap's polygenicity the corrected effect agrees to 1e-12, and ours is the root.",
+  "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_selection_threshold; tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_number_of_markers"
+ }
+]

@@ -536,18 +536,16 @@ def mr_mediation(
     total_se = float(_tot["se"])
 
     # Direct effect via MVMR on [β_X, β_M]
-    mvmr_df = df[[beta_outcome, se_outcome, beta_exposure, beta_mediator]].rename(
-        columns={
-            beta_exposure: "beta_x",
-            beta_mediator: "beta_m",
+    # (a new frame: the caller's columns may carry these names themselves)
+    mvmr_df = pd.DataFrame(
+        {
+            "beta_x": bX,
+            "beta_m": df[beta_mediator].to_numpy(dtype=float),
+            "beta_y": bY,
+            "se_y": seY,
         }
     )
-    mv = mr_multivariable(
-        mvmr_df,
-        outcome=beta_outcome,
-        outcome_se=se_outcome,
-        exposures=["beta_x", "beta_m"],
-    )
+    mv = mr_multivariable(mvmr_df, exposures=["beta_x", "beta_m"])
     direct = float(
         mv.direct_effect.loc[
             mv.direct_effect["exposure"] == "beta_x",
