@@ -80,7 +80,8 @@ so you can report both numbers side-by-side.
 
 `cluster='unit'` / `'time'` are CR0 cluster-robust SEs (fixest with
 `ssc(adj=FALSE, cluster.adj=FALSE)`); `'twoway'` is Cameron-Gelbach-Miller
-two-way clustering by unit and time.
+two-way clustering by unit and time, with negative eigenvalues of the
+covariance set to zero and a warning (as fixest).
 
 ## 4. Fixed-effects choices
 

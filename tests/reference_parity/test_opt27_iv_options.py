@@ -77,6 +77,40 @@ def test_iv_diag_sets_equal_the_functions_behind_them(full):
         close(np.ravel(getattr(out, name)), np.ravel(ref.get(name)), 1e-9)
 
 
+@pytest.mark.parametrize("absorb", [None, "firm"])
+def test_ltz_with_several_instruments(full, absorb):
+    """R ``ivDiag::ltz`` stops with more than one instrument, so the loading is
+    read off the estimate itself: adding ``z_j`` to the outcome moves 2SLS by
+    the ``j``-th loading, and the prior adds ``sd^2`` times their squared sum."""
+    names, kw = ["z1", "z2", "z3"], dict(absorb=absorb, cluster="firm")
+    f = "y ~ (d ~ z1 + z2 + z3) + x1 + x2"
+    b = sp.iv(f, data=full, **kw).params["d"]
+    load = [
+        sp.iv(f, data=full.assign(y=full["y"] + full[z]), **kw).params["d"] - b
+        for z in names
+    ]
+    out = sp.iv.iv_diag(
+        full, "y", "d", names, ["x1", "x2"], n_boot=0, ltz_gamma_sd=0.1, **kw
+    )
+    half = 1.959963984540054 * np.sqrt(out.se_2sls**2 + 0.01 * np.sum(np.square(load)))
+    close(out.ltz_ci, [b - half, b + half], 1e-9)
+    if absorb is None:
+        out = sp.iv.iv_diag(
+            full,
+            "y",
+            "d",
+            names,
+            ["x1", "x2"],
+            n_boot=0,
+            ltz_gamma_sd=0.1,
+            vcov="classic",
+        )
+        ref = sp.iv.plausibly_exogenous_ltz(
+            "y", "d", names, gamma_var=0.01, exog=["x1", "x2"], data=full
+        )
+        close(out.ltz_ci, [ref.ci_lower, ref.ci_upper], 1e-9)
+
+
 def test_iv_diag_null_moves_the_anderson_rubin_statistic(full):
     """``h0`` is the null of the reported test: at an end of the set its
     p-value is the level, and it equals the free function."""
@@ -204,6 +238,22 @@ def test_ivqreg_without_refinement_stays_on_the_grid(full):
     ols = sp.iv("y ~ (d ~ z1) + x1", data=full, robust="hc1")
     step = 40 * ols.std_errors["d"] / 200
     assert abs(grid.params["d"] - fine.params["d"]) < step
+
+
+# ---------------------------------------------------------------- local_iv
+def test_local_iv_x_points_converges_to_every_row():
+    """``x_points`` interpolates the covariate regressions between that many
+    points: the default, which evaluates every row, is the limit."""
+    d = pd.read_csv(FX / "local_iv_mte.csv")
+
+    def curve(**kw):
+        r = sp.local_iv(d, "y", "d", "z", ["x", "w"], method="semiparametric", **kw)
+        return r.mte["mte"].to_numpy()
+
+    exact = curve()
+    gap = [np.abs(curve(x_points=m) - exact).max() for m in (50, 500, 50000)]
+    assert gap[0] > 30 * gap[1] > 30 * gap[2]
+    assert gap[2] < 1e-7
 
 
 # ----------------------------------------------------------- stopping rules

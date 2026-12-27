@@ -159,6 +159,20 @@ def test_local_iv_at_covariate_values():
     close(out.mte["mte"], ref["mte"], 1e-7)
     close(out.mte["se"], ref["se"], 1e-7)
     close(out.effects.loc["ATE", ["estimate", "se"]], [ref["ate"], ref["ate_se"]], 1e-7)
+    # the two-stage scores summed over 40 clusters
+    out = sp.local_iv(
+        pd.read_csv(FX / "local_iv_mte.csv"),
+        "y",
+        "d",
+        "z",
+        ["x", "w"],
+        x=dict(zip(["x", "w"], ref["x"])),
+        u_grid=ref["u"],
+        vce="cluster",
+        cluster="g",
+    )
+    close(out.mte["se"], ref["se_cl"], 1e-7)
+    close(out.effects.loc["ATE", "se"], ref["ate_se_cl"], 1e-7)
 
 
 # -------------------------------------------------- political shift-share
@@ -167,9 +181,12 @@ def test_shift_share_political_panel(key):
     data, fe, covariate, cluster = key.split("|")
     shares = pd.read_csv(FX / "synth_rest_ss_shares.csv").set_index("unit")
     shocks = pd.read_csv(FX / "synth_rest_ss_shocks.csv").set_index("time")
-    name = "synth_rest_ss_panel" + ("_unbal" if data == "unb" else "")
+    name = "synth_rest_ss_panel" + ("" if data == "pan" else "_unbal")
+    panel = pd.read_csv(FX / f"{name}.csv")
+    if data == "late":
+        panel = panel[panel["time"] >= 3]
     out = sp.shift_share_political_panel(
-        pd.read_csv(FX / f"{name}.csv"),
+        panel,
         unit="unit",
         time="time",
         outcome="y",
@@ -181,6 +198,36 @@ def test_shift_share_political_panel(key):
         fe=fe,
     )
     close([out.estimate, out.se], R["panel"][key])
+
+
+def test_political_panel_two_way_covariance_with_a_negative_eigenvalue():
+    """Three periods. Through 1.66.0 the raw difference was reported, and a
+    negative variance as a standard error of 0. ``fixest`` sets the negative
+    eigenvalues to zero (its numbers are the ``late`` cells above)."""
+    panel = pd.read_csv(FX / "synth_rest_ss_panel_unbal.csv")
+    kw = dict(
+        unit="unit",
+        time="time",
+        outcome="y",
+        endog="x",
+        shares=pd.read_csv(FX / "synth_rest_ss_shares.csv").set_index("unit"),
+        shocks=pd.read_csv(FX / "synth_rest_ss_shocks.csv").set_index("time"),
+        cluster="twoway",
+    )
+    with pytest.warns(RuntimeWarning, match="negative eigenvalue"):
+        out = sp.shift_share_political_panel(
+            panel[panel["time"] >= 3], covariates=["w1"], fe="time", **kw
+        )
+    assert out.diagnostics["n_negative_eigenvalues"] == 1
+    close(out.se, R["panel"]["late|time|w1|twoway"][1])
+    # one coefficient with a negative variance: nothing is left to report
+    from statspai.bartik.political import _two_way_psd
+
+    with pytest.warns(RuntimeWarning, match="NaN"):
+        fixed, count = _two_way_psd(np.array([[-0.2]]))
+    assert np.isnan(fixed).all() and count == 1
+    whole = sp.shift_share_political_panel(panel, fe="unit", **kw)
+    assert whole.diagnostics["n_negative_eigenvalues"] == 0
 
 
 # -------------------------------------------------------- principal_strat

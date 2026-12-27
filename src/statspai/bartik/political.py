@@ -26,7 +26,7 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass, field
 from numbers import Real
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -947,6 +947,35 @@ def _build_bartik_panel(
     return out
 
 
+def _two_way_psd(vcov: np.ndarray) -> Tuple[np.ndarray, int]:
+    """``V_unit + V_time - V_cell`` with its negative eigenvalues set to zero.
+
+    The difference is not positive semi-definite by construction. Cameron,
+    Gelbach and Miller (2011) replace the negative eigenvalues by zero, as
+    ``fixest`` and ``sp.iv`` do. A matrix with no positive eigenvalue says
+    nothing about the precision: its variances come back as NaN, not zero.
+    """
+    from ..inference.jackknife import psd_adjust
+
+    fixed, n_negative = psd_adjust(vcov)
+    if not n_negative:
+        return np.asarray(fixed), 0
+    if float(np.linalg.eigvalsh(0.5 * (vcov + vcov.T)).max()) <= 0.0:
+        fixed = np.full_like(vcov, np.nan)
+        what = "no variance is left and the standard error is NaN"
+    else:
+        what = "they were set to zero, as R's fixest does"
+    warnings.warn(
+        "shift_share_political_panel: the two-way cluster covariance has "
+        f"{n_negative} negative eigenvalue(s); {what}. This happens when one "
+        "clustering dimension has few clusters. cluster='unit' does not have "
+        "the problem.",
+        RuntimeWarning,
+        stacklevel=3,
+    )
+    return np.asarray(fixed), n_negative
+
+
 @accepts_aliases(id="unit", y="outcome")
 def shift_share_political_panel(
     data: pd.DataFrame,
@@ -986,7 +1015,9 @@ def shift_share_political_panel(
         SE type. ``'unit'`` / ``'time'``: one-way cluster-robust (CR0, no
         small-sample factor; ``fixest`` with ``ssc(adj = FALSE,
         cluster.adj = FALSE)``). ``'twoway'``: Cameron-Gelbach-Miller
-        two-way clustering by unit and time (CR0 components). ``'shock'``:
+        two-way clustering by unit and time (CR0 components), with negative
+        eigenvalues of the covariance set to zero and a warning, as
+        ``fixest``. ``'shock'``:
         AKM shock-level SE (= ``ShiftShareSE::ivreg_ss`` with the FE as
         controls; shock clusters are industries if the shocks are constant
         over time, industry x period otherwise).
@@ -1181,6 +1212,7 @@ def shift_share_political_panel(
 
     # --- Standard errors --------------------------------------------------
     akm0_ci = None
+    n_negative = 0
     if cluster == "shock":
         # Adao-Kolesar-Morales (2019) shock-level SE via the shared kernel
         # (= R ShiftShareSE::ivreg_ss with the FE as controls). The FE are
@@ -1257,7 +1289,12 @@ def shift_share_political_panel(
             )[0]
             meat = _meat(unit_codes) + _meat(time_codes) - _meat(cell)
         vcov = bread @ meat @ bread
-        se = float(np.sqrt(max(vcov[1, 1], 0.0)))
+        if fe != "none":
+            # the constant is spanned by the fixed effects
+            vcov = vcov[1:, 1:]
+        if cluster == "twoway":
+            vcov, n_negative = _two_way_psd(vcov)
+        se = float(np.sqrt(vcov[1, 1] if fe == "none" else vcov[0, 0]))
         akm_se = None
         cluster_label = cluster
     from scipy.stats import norm as _norm
@@ -1388,6 +1425,7 @@ def shift_share_political_panel(
             "akm0_ci": akm0_ci,
             "n_obs": int(len(df_iv)),
             "balanced": bool(balanced),
+            "n_negative_eigenvalues": n_negative,
             "first_stage_F": float(first_stage_F),
         },
         model_info={

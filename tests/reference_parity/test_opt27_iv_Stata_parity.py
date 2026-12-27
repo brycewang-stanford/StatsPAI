@@ -74,3 +74,22 @@ def test_twostep_weakiv_iid_statistics(full, null, small, estimator):
     key = f"md{'small' if small else ''}.{null}"
     assert out.joint["ar"] == pytest.approx(S[f"{key}.ar"], rel=1e-8)
     assert out.joint["k"] == pytest.approx(S[f"{key}.k"], rel=1e-8)
+
+
+@pytest.mark.parametrize(
+    "vce, stub", [("iid", "iid"), ("robust", "rob"), ("cluster", "cl")]
+)
+@pytest.mark.parametrize("fitted", [{}, {"robust": "hc1"}, {"cluster": "g"}])
+def test_iv_redundancy_vce_overrides_the_fit(vce, stub, fitted):
+    """``ivreg2, redundant()`` without, with ``robust`` and with ``cluster()``
+    (fixture of ``test_ivdiag_stata_parity.py``, where the variance comes from
+    the fit). Here ``vce=`` asks for it, whatever the fit used."""
+    d = pd.read_csv(FX / "ivdiag_syn.csv")
+    ref = pd.read_csv(FX / "ivdiag_Stata.csv", index_col="key")["value"]
+    fit = sp.iv("y ~ x1 + x2 + (d1 ~ z1 + z2 + z3 + z4)", data=d, **fitted)
+    kw = {"cluster": "g", "data": d} if vce == "cluster" else {}
+    out = sp.iv_redundancy(fit, "z3", vce=vce, **kw)
+    assert out["statistic"] == pytest.approx(
+        float(ref[f"red_f1_{stub}_z3_stat"]), rel=1e-9
+    )
+    assert out["pvalue"] == pytest.approx(float(ref[f"red_f1_{stub}_z3_p"]), rel=1e-9)

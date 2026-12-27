@@ -215,7 +215,7 @@
   },
   "robust=hac": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   },
@@ -292,25 +292,25 @@
   },
   "hac_lags": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels;tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_gmm_weight_matrices"
   },
   "hac_kernel=bartlett": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   },
   "hac_kernel=parzen": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   },
   "hac_kernel=quadraticspectral": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   },
@@ -344,7 +344,7 @@
   },
   "robust=hac": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   },
@@ -381,13 +381,13 @@
   },
   "hac_kernel=parzen": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   },
   "hac_kernel=quadraticspectral": {
    "status": "compared",
-   "reference": "Stata 18 ivregress, vce(hac kernel 3)",
+   "reference": "Stata ivreg2 4.1.12, robust kernel() bw(4)",
    "worst": 1.4e-14,
    "evidence": "tests/reference_parity/test_option_gaps_iv_Stata_parity.py::test_hac_kernels"
   }
@@ -561,7 +561,7 @@
    "status": "compared",
    "reference": "R ivDiag 1.0.6 ltz(prior = c(0, .1)), with and without FE= and cl=",
    "worst": 7.3e-15,
-   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_diag_ltz_matches_ivdiag"
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_iv_diag_ltz_matches_ivdiag;tests/reference_parity/test_opt27_iv_options.py::test_ltz_with_several_instruments"
   }
  },
  "local_iv": {
@@ -580,19 +580,19 @@
   "x_points": {
    "status": "different",
    "reference": "Stata mtefe (20190513), gridpoints()",
-   "reason": "mtefe gives each row the value of the closest point, ours interpolates between points; in Stata 18 the option also stops with r(111). With 500 points the curve is the default one, which is compared: tests/test_local_iv.py::test_semiparametric_options"
+   "reason": "mtefe gives each row the value of the closest point, ours interpolates between points; in Stata 18 the option also stops with r(111) (50 and 500 points). Ours goes to the default curve, which is compared, as the points grow: tests/reference_parity/test_opt27_iv_options.py::test_local_iv_x_points_converges_to_every_row"
   },
   "vce=iid": {
    "status": "compared",
    "reference": "R 4.5.2 (composed): probit and lm of the normal model, vcov(); Stata mtefe default",
-   "worst": 1e-07,
+   "worst": 9.3e-12,
    "evidence": "tests/reference_parity/test_side_s2_classic_R_parity.py::test_local_iv;tests/reference_parity/test_local_iv_parity.py::test_the_gap_is_statas_first_stage_and_its_single_precision_grid"
   },
   "vce=cluster": {
    "status": "reference_numerics",
    "reference": "Stata mtefe (20190513), vce(cluster g)",
-   "reason": "3.4e-6 apart because Stata's probit stops at its default tolerance, about 1e-7 short in the propensity score; with that first stage put into our code the standard errors agree to 6.2e-12",
-   "evidence": "tests/reference_parity/test_local_iv_parity.py::test_the_gap_is_statas_first_stage_and_its_single_precision_grid;tests/reference_parity/test_local_iv_parity.py::test_estimates_and_standard_errors"
+   "reason": "under parity='stata' 3.4e-6 apart because Stata's probit stops at its default tolerance, about 1e-7 short in the propensity score; with that first stage put into our code the standard errors agree to 6.2e-12. The default variance, which carries the first stage, equals the composed R sandwich with scores summed by cluster to 2.4e-10",
+   "evidence": "tests/reference_parity/test_local_iv_parity.py::test_the_gap_is_statas_first_stage_and_its_single_precision_grid;tests/reference_parity/test_local_iv_parity.py::test_estimates_and_standard_errors;tests/reference_parity/test_opt27_iv_R_parity.py::test_local_iv_at_covariate_values"
   },
   "bootstrap": {
    "status": "stochastic",
@@ -647,19 +647,19 @@
    "status": "compared",
    "reference": "Stata ivreg2 4.1.12, cluster(g) redundant()",
    "worst": 6.1e-13,
-   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant;tests/reference_parity/test_opt27_iv_options.py::test_iv_redundancy_cluster_word"
+   "evidence": "tests/reference_parity/test_opt27_iv_Stata_parity.py::test_iv_redundancy_vce_overrides_the_fit;tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant;tests/reference_parity/test_opt27_iv_options.py::test_iv_redundancy_cluster_word"
   },
   "vce=iid": {
    "status": "compared",
    "reference": "Stata ivreg2 4.1.12, redundant(), without and with robust",
    "worst": 2.8e-13,
-   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant"
+   "evidence": "tests/reference_parity/test_opt27_iv_Stata_parity.py::test_iv_redundancy_vce_overrides_the_fit;tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant"
   },
   "vce=robust": {
    "status": "compared",
    "reference": "Stata ivreg2 4.1.12, redundant(), without and with robust",
    "worst": 2.8e-13,
-   "evidence": "tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant"
+   "evidence": "tests/reference_parity/test_opt27_iv_Stata_parity.py::test_iv_redundancy_vce_overrides_the_fit;tests/reference_parity/test_ivdiag_stata_parity.py::test_iv_redundancy_matches_ivreg2_redundant"
   },
   "cluster": {
    "status": "compared",
@@ -825,13 +825,13 @@
    "status": "compared",
    "reference": "R fixest 0.14.0 feols(y ~ w | fe | x ~ Z) with ssc(adj = FALSE, cluster.adj = FALSE)",
    "worst": 1.4e-12,
-   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_shift_share_political_panel"
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_shift_share_political_panel;tests/reference_parity/test_opt27_iv_R_parity.py::test_political_panel_two_way_covariance_with_a_negative_eigenvalue"
   },
   "fe=none": {
    "status": "compared",
    "reference": "R fixest 0.14.0 feols(y ~ w | fe | x ~ Z) with ssc(adj = FALSE, cluster.adj = FALSE)",
    "worst": 1.4e-12,
-   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_shift_share_political_panel"
+   "evidence": "tests/reference_parity/test_opt27_iv_R_parity.py::test_shift_share_political_panel;tests/reference_parity/test_opt27_iv_R_parity.py::test_political_panel_two_way_covariance_with_a_negative_eigenvalue"
   }
  },
  "anderson_rubin_ci": {
@@ -890,7 +890,7 @@
  "manski_bounds": {
   "ci_method=imbens_manski": {
    "status": "known_truth",
-   "reason": "Stata tebounds and R have no such interval for these bounds, whose standard errors are bootstrapped; the critical value solves the equation of Imbens and Manski, and Stata leebounds uses the same value for the Lee bounds",
+   "reason": "R GJRM 0.2.6.9 mb() has this interval for a binary outcome but prints it to three decimals and ends it 0.001 from the bound where the bootstrap standard error is 0.016, so it cannot serve; Stata tebounds has none. The critical value solves the equation of Imbens and Manski, and Stata leebounds uses the same value for the Lee bounds",
    "evidence": "tests/test_attrition_double_sampling.py::test_manski_bounds_imbens_manski_interval;tests/reference_parity/test_teffects_R_parity.py::test_lee_bounds_imbens_manski_ci_matches_on_leebounds_grid"
   }
  },

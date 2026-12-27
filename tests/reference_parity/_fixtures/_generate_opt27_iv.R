@@ -70,11 +70,16 @@ q <- fitted(pr)
 A[1:4, 1:4] <- -crossprod(Xp * sqrt(dnorm(predict(pr))^2 / (q * (1 - q)))) / nrow(d)
 P <- psi(th) %*% t(solve(A)); V <- crossprod(P) / nrow(d)^2
 V <- V * nrow(d) / (nrow(d) - 7)
+# the same scores summed by cluster, with the factor of Stata and sandwich
+S <- rowsum(P, d$g); ng <- nrow(S)
+Vc <- crossprod(S) / nrow(d)^2 * ng / (ng - 1) * (nrow(d) - 1) / (nrow(d) - 7)
 us <- c(.1, .35, .8); at <- c(.7, 1)
 # K(p) = c dnorm(qnorm p), so its slope is -c qnorm(p)
 L <- cbind(matrix(0, 3, 7), 1, at[1], at[2], -qnorm(us)); L0 <- c(rep(0, 7), 1, at, 0)
 out$mte <- list(u = us, x = at, mte = drop(L %*% th), se = sqrt(diag(L %*% V %*% t(L))),
-                ate = sum(L0 * th), ate_se = sqrt(drop(L0 %*% V %*% L0)))
+                ate = sum(L0 * th), ate_se = sqrt(drop(L0 %*% V %*% L0)),
+                se_cl = sqrt(diag(L %*% Vc %*% t(L))),
+                ate_se_cl = sqrt(drop(L0 %*% Vc %*% L0)))
 
 # ---- shift-share panel without fixed effects, and with covariates ---------
 shr <- rd("synth_rest_ss_shares.csv"); shk <- rd("synth_rest_ss_shocks.csv")
@@ -87,12 +92,15 @@ panel <- function(file) {
   p$Z <- rowSums(S * G); p$c2 <- p$w1; p
 }
 sets <- list(pan = panel("synth_rest_ss_panel.csv"), unb = panel("synth_rest_ss_panel_unbal.csv"))
-fes <- c("none" = "0", "two-way" = "unit + time", "unit" = "unit")
+# three periods: the two-way covariance has a negative eigenvalue (fixest warns)
+sets$late <- subset(sets$unb, time >= 3)
+fes <- c("none" = "0", "two-way" = "unit + time", "unit" = "unit", "time" = "time")
 cls <- list(unit = ~unit, time = ~time, twoway = ~unit + time)
 out$panel <- list()
 for (s in names(sets)) for (e in names(fes)) for (cv in c("1", "w1")) for (k in names(cls)) {
   m <- feols(as.formula(paste("y ~", cv, "|", fes[[e]], "| x ~ Z")), sets[[s]],
-             vcov = cls[[k]], ssc = nossc, notes = FALSE)
+             vcov = cls[[k]], ssc = nossc, notes = FALSE,
+             fixef.tol = if (s == "late") 1e-11 else 1e-6)
   out$panel[[paste(s, e, cv, k, sep = "|")]] <- c(coef(m)[["fit_x"]], fixest::se(m)[["fit_x"]])
 }
 
