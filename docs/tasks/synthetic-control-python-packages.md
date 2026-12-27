@@ -10,9 +10,9 @@ California tobacco data when we ran them on 2026-12-27. If you add predictors,
 it matters a lot, because the packages search for the predictor weights in
 different ways and some stop early. **mlsynth** found the best fit by default on
 all three datasets we tried, and it has the longest list of estimators.
-**StatsPAI** found the same fit with `v_search="global"`, which is the setting
-to use with predictors. Its default stopped at a local optimum on two of the
-three. **diff-diff** has well-documented classic
+**StatsPAI** found the same fit with `v_search="global"`, which this comparison
+made the default from version 1.66. The default of 1.65 stopped at a local
+optimum on two of the three. **diff-diff** has well-documented classic
 synthetic control with placebo and conformal tests. **pysyncon** is small,
 readable and close to R `Synth`, but do not rely on its default search.
 **scpi_pkg** comes from the authors of the prediction-interval method.
@@ -108,18 +108,19 @@ the average effect and, in brackets, the pre-treatment RMSPE.
 | --- | --- | --- | --- |
 | R `MSCMT`, global search (reference) | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
 | mlsynth, default | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
-| StatsPAI, `v_search="global"` | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
-| StatsPAI, default | −18.95 (1.7562) | −0.745 (0.0816) | −1.535 (0.1041) |
+| StatsPAI, `v_search="global"` (default from 1.66) | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
+| StatsPAI 1.65, default (`v_search="multistart"`) | −18.95 (1.7562) | −0.745 (0.0816) | −1.535 (0.1041) |
 | diff-diff, `n_starts=20` | −18.92 (1.7613) | −0.861 (0.0766) | −1.535 (0.1041) |
 | diff-diff, default | −18.92 (1.7613) | −0.584 (0.0888) | −1.535 (0.1041) |
 | R `Synth`, default | −18.72 (1.7914) | −0.585 (0.0888) | −1.470 (0.0998), see below |
 | pysyncon, `optim_initial="ols"` | −17.77 (1.9659) | −0.544 (0.1791) | −1.605 (0.1021), see below |
 | pysyncon, default | −20.00 (4.6547) | −0.032 (0.3315) | −1.561 (0.1055) |
 
-- **StatsPAI's default is not good enough here.** On the Basque data the default
-  search stops at a local optimum. The effect is −0.745 with an RMSPE of 0.0816,
-  against −0.876 and 0.0759 at the best fit, and there is no warning. Use
-  `v_search="global"` whenever you pass predictors.
+- **StatsPAI's old default was not good enough.** On the Basque data the default
+  of 1.65 stops at a local optimum. The effect is −0.745 with an RMSPE of 0.0816,
+  against −0.876 and 0.0759 at the best fit, and there is no warning. We changed
+  the default in 1.66 because of this result. In 1.65 and earlier, pass
+  `v_search="global"` whenever you use predictors.
 - **R is not automatically right.** R `Synth` stops at a local optimum on the
   Basque data. Three separate programs (MSCMT, mlsynth and StatsPAI's global
   search) find a better fit, and the effect is 50% larger there.
@@ -229,9 +230,9 @@ predictors. **SparseSC** is not on PyPI and needs scikit-learn below 1.2.
 
 ## Defaults to set
 
-- **StatsPAI with predictors.** Pass `v_search="global"`. The default can stop
-  at a local optimum and does not warn you. `v_method="regression"` does not
-  search at all.
+- **StatsPAI with predictors.** Nothing from 1.66 on. In 1.65 and earlier pass
+  `v_search="global"`, because their default can stop at a local optimum without
+  a warning. `v_method="regression"` does not search at all.
 - **diff-diff with predictors.** Raise `n_starts`. The default is 4.
 - **pysyncon with predictors.** Try `optim_initial="ols"` and more than one
   `optim_method`, and keep the run with the lowest pre-treatment error.
@@ -244,8 +245,8 @@ predictors. **SparseSC** is not on PyPI and needs scikit-learn below 1.2.
 
 ## How to choose
 
-- **Classic synthetic control with predictors**: mlsynth, or StatsPAI with the
-  global search. Run a second package and compare the RMSPE.
+- **Classic synthetic control with predictors**: mlsynth, or StatsPAI (1.66 or later,
+  or with `v_search="global"`). Run a second package and compare the RMSPE.
 - **One treated unit, and placebo, leave-one-out and conformal checks from one
   result object**: diff-diff.
 - **You follow a paper that used R `Synth` or `augsynth`, and want short code to

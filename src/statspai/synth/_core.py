@@ -45,7 +45,7 @@ import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy import optimize
+from scipy import linalg, optimize
 
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
@@ -1201,13 +1201,25 @@ def _exact_balance_weights(
     optimum) and certifies it by the Frank-Wolfe gap
     ``g'w - min_{u in P} g'u``, an upper bound on ``loss(w) - loss*``.
 
-    This is *not* the ADH nested optimum made unique: the outer V search may
-    set some V entries to (near) zero, which drops those predictors from the
-    balance constraint and can buy a better outcome fit.
+    With every entry of V bounded away from zero this is the optimum of the
+    nested problem: each such V is minimised by exactly these balancing
+    weights, and the best outcome fit among them is taken.
     """
     K, J = X0_s.shape
     A = np.vstack([X0_s, np.ones((1, J))])
     b = np.append(X1_s, 1.0)
+    A_all, b_all = A, b
+    # Balance conditions that follow from the others (always the case with
+    # more predictors than donors) are left out: the solver needs a
+    # constraint matrix of full row rank. The adding-up row comes last here
+    # and is a combination of the kept rows if it is dropped.
+    size_row = np.maximum(np.abs(A).max(axis=1), 1e-300)
+    _, tri, order = linalg.qr((A / size_row[:, None]).T, mode="economic", pivoting=True)
+    pivots = np.abs(np.diag(tri))
+    rank = int(np.sum(pivots > 1e-10 * pivots[0]))
+    if rank < A.shape[0]:
+        rows = np.sort(order[:rank])
+        A, b = A[rows], b[rows]
     bounds = [(0.0, None)] * J
     H = 2.0 * Z0.T @ Z0
 
@@ -1217,6 +1229,17 @@ def _exact_balance_weights(
 
     def gradient(w: np.ndarray) -> np.ndarray:
         return np.asarray(-2.0 * Z0.T @ (Z1 - Z0 @ w))
+
+    if rank == J:
+        # the conditions leave a single point
+        w = np.clip(np.linalg.lstsq(A_all, b_all, rcond=None)[0], 0.0, None)
+        w = w / w.sum()
+        return {
+            "w": w,
+            "loss": objective(w),
+            "fw_gap": 0.0,
+            "max_constraint_violation": float(np.abs(A_all @ w - b_all).max()),
+        }
 
     with warnings.catch_warnings():
         # trust-constr reports quasi-Newton update skips on this quadratic
@@ -1254,7 +1277,7 @@ def _exact_balance_weights(
             return None
         w_pol = np.zeros(J)
         w_pol[support] = np.clip(w_s, 0.0, None)
-        if float(np.abs(A @ w_pol - b).max()) > 1e-10:
+        if float(np.abs(A_all @ w_pol - b_all).max()) > 1e-10:
             return None
         return w_pol
 
@@ -1263,15 +1286,21 @@ def _exact_balance_weights(
         fw = optimize.linprog(g, A_eq=A, b_eq=b, bounds=bounds, method="highs")
         return float(g @ w - fw.fun) if fw.status == 0 else float("inf")
 
-    w_pol = on_support(np.flatnonzero(w > 1e-9))
-    if w_pol is not None and objective(w_pol) <= loss + 1e-12 * max(loss, 1.0):
-        w, loss = w_pol, objective(w_pol)
+    # Donors that should carry nothing can be left with 1e-6 or so, which the
+    # gap does not see when the loss is flat; the first threshold that gives
+    # a feasible point as good is taken.
+    polished = False
+    for floor in (1e-9, 1e-7, 1e-5):
+        w_pol = on_support(np.flatnonzero(w > floor))
+        if w_pol is not None and objective(w_pol) <= loss + 1e-12 * max(loss, 1.0):
+            w, loss, polished = w_pol, objective(w_pol), True
+            break
     gap = certificate(w)
 
     # trust-constr can stop with donors that should carry nothing still above
     # any threshold, and the support is then wrong. An active-set solution
     # with the balance constraints as heavy penalties finds the support.
-    if not gap <= 1e-8 * max(loss, 1.0):
+    if not (polished and gap <= 1e-8 * max(loss, 1.0)):
         from ._nested_global import _nearest_in_hull
 
         size = max(float(np.abs(Z0 - Z1[:, None]).max()), 1e-300)
@@ -1289,15 +1318,16 @@ def _exact_balance_weights(
             if w_new is None:
                 continue
             gap_new = certificate(w_new)
-            if gap_new < gap:
-                w, loss, gap = w_new, objective(w_new), gap_new
-            if gap <= 1e-8 * max(loss, 1.0):
+            good = gap_new <= 1e-8 * max(objective(w_new), 1.0)
+            if gap_new < gap or (good and not polished):
+                w, loss, gap, polished = w_new, objective(w_new), gap_new, True
+            if polished and gap <= 1e-8 * max(loss, 1.0):
                 break
     return {
         "w": w,
         "loss": loss,
         "fw_gap": gap,
-        "max_constraint_violation": float(np.abs(A @ w - b).max()),
+        "max_constraint_violation": float(np.abs(A_all @ w - b_all).max()),
     }
 
 
@@ -1381,9 +1411,8 @@ def solve_synth_weights_adh(
         each V the inner weights are the minimum-norm minimiser, see
         ``_exact_simplex_lsq``). ``'exact_balance'`` skips the V
         search and returns the weights that balance every predictor exactly
-        with the smallest outer loss (see ``_exact_balance_weights``) — a
-        different estimator, not a tie-break. Only applies when
-        ``penalization == 0``.
+        with the smallest outer loss (see ``_exact_balance_weights``). Only
+        applies when ``penalization == 0``.
     v_search : {'multistart', 'global'}, default 'multistart'
         ``'global'`` minimises over all V whose entries are at least 1e-8
         times the largest, the predictors divided by their standard

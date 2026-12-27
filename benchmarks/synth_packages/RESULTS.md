@@ -127,7 +127,8 @@ the same recipe, the lower one is the better solution, whoever found it.
 - **StatsPAI's default search stops early on two of the three.** On the Basque
   data its RMSPE is 7.5% above the best one and the ATT is −0.745 instead of
   −0.876. It gives no warning that a better V exists. The documentation says
-  the default can stop at a local minimum.
+  the default can stop at a local minimum. This is version 1.65.1. From 1.66 on
+  the global search is the default.
 - **pysyncon starts one search from one point.** Its own Basque notebook
   reproduces here (Cataluna 0.851, Madrid 0.149, RMSPE 0.0942 on 1960 to 1969).
   Donor order made no difference. Removing Spain as a whole, a donor with zero

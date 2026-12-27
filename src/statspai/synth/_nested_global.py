@@ -26,6 +26,7 @@ This module was written from the paper and the help pages of ``MSCMT``
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
@@ -37,6 +38,9 @@ __all__ = ["solve_nested_global"]
 
 #: smallest admissible ratio of a predictor weight to the largest one
 RATIO_BOUND = 1e-8
+
+#: more predictors than this and a fit takes half a minute or longer
+SLOW_FROM = 15
 
 
 @njit(cache=_NUMBA_CACHE)
@@ -410,6 +414,16 @@ def solve_nested_global(
                     "runs": [loss],
                     "settled": True,
                 }
+
+    if K > SLOW_FROM:
+        warnings.warn(
+            f"synth: the global search over {K} predictor weights can take "
+            "minutes for each fit, and as long again for each placebo. Use fewer "
+            "predictors, n_jobs=-1, placebo=False, or v_search='multistart', "
+            "which is quick and can stop at a local minimum.",
+            UserWarning,
+            stacklevel=2,
+        )
 
     # (3) independent evolutionary searches, two with each predictor held at the
     # largest weight and as many with none held. One search reaches the global

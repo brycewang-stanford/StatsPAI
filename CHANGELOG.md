@@ -6,6 +6,24 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+- `sp.synth` with `covariates=` or `special_predictors=` now looks for the global
+  minimum over the predictor weights by default (`v_search="global"`, as R `MSCMT`
+  defines it). The earlier default searched from six points and could stop at a local
+  minimum without a warning. On the real Basque data it gave an effect of -0.745 with a
+  pre-treatment RMSPE of 0.0816, where the best fit has -0.876 and 0.0759; taking each
+  of the 39 states of the California panel as the treated one, it stopped early in 30.
+  `v_search="multistart"` gives the old numbers, and so does an option that only
+  that search has: a ridge penalty, `n_random_starts=`, `standardize_predictors=False`
+  or `perfect_fit="legacy"`. The new search takes longer: 82 seconds against 52 for
+  California with 38 placebos in one process, and minutes per fit with more than 15
+  predictors, which it says before it starts. `sp.synth_loo`, `sp.synth_time_placebo`
+  and the other checks follow the same default and take proportionally longer. Fits without predictors, with
+  `v_method="regression"` or with `custom_v=` do not change.
+- `sp.synth(v_search="global")` and `perfect_fit="exact_balance"` raised
+  `ValueError: expected square matrix` when the predictors could be balanced exactly
+  and some of the balance conditions followed from the others, as with more predictors
+  than donors. They could also leave weights of about 1e-6 on donors that should
+  have none.
 - `sp.callaway_santanna` with covariates printed an ATT(g, t) for cells whose
   covariates separate treated units from every comparison unit. No propensity
   score exists there: the number depended on where the logit had stopped, with a

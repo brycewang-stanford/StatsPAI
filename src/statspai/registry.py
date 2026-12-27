@@ -4238,14 +4238,17 @@ def _build_registry() -> None:
                     "v_search",
                     "str",
                     False,
-                    "multistart",
+                    None,
                     "Search for the predictor weights V of the nested fit, method "
-                    "'classic' with covariates or special_predictors. 'multistart': "
-                    "simplex search from several points, which can stop at a local "
-                    "minimum. 'global': the global minimum as R MSCMT defines it "
-                    "(ratio of the smallest to the largest weight at least 1e-8); "
-                    "seconds per fit and per placebo.",
-                    ["multistart", "global"],
+                    "'classic' with covariates or special_predictors. 'global' (used "
+                    "unless a ridge penalty, n_random_starts, "
+                    "standardize_predictors=False or perfect_fit='legacy' is given): "
+                    "the global minimum as R MSCMT defines it (ratio of the smallest "
+                    "to the largest weight at least 1e-8); seconds per fit and per "
+                    "placebo, minutes with thirty predictors. 'multistart': simplex "
+                    "search from several points, quicker, which can stop at a local "
+                    "minimum; the default before 1.66.",
+                    ["global", "multistart"],
                 ),
             ],
             returns="CausalResult",

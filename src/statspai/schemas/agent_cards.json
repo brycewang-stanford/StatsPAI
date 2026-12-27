@@ -5940,7 +5940,7 @@
           },
           "placebo": {
             "default": true,
-            "description": "Run placebo inference. For ``method='classic'`` pass ``n_jobs=`` (e.g. ``-1``) to fit the in-space placebos in parallel worker processes; results are bit-identical to the serial loop. See :class:`SyntheticControl`. The classic fit then also returns ``model_info['placebo_table']`` (pre- and post-treatment MSPE and their ratio, per unit) and ``model_info['placebo_effects']`` (two-, right- and left-sided placebo p-values per post-treatment period, the treated unit counted among the units compared). Further keywords of ``method='classic'``: ``placebo_cutoff=c`` leaves out of those p-values the pretend units whose pre-treatment MSPE exceeds ``c`` times the treated unit's; ``placebo_time=t`` refits as if the treatment had started at ``t`` (``model_info['placebo_time']``); ``loo=True`` drops, one at a time, each donor with a weight of at least 0.0005 and reports the range of the synthetic path (``model_info['loo']``); ``placebo_units=[...]`` restricts the pretend-treated units of those tables (and of ``pvalue``); ``pre_periods=[...]`` and ``post_periods=[...]`` restrict the periods the fit and the effect use. These are the reports of Stata's ``synth2``. ``mspe_period=[...]`` is Stata ``synth``'s ``mspeperiod()``: the periods over which the outcome MSPE that chooses the predictor weights ``V`` (and the regression-based ``V``) is computed, the pre-treatment periods by default. A list (or tuple) names the periods; ``slice(1985, 1993)`` is the inclusive range, as in ``special_predictors`` (Stata ``mspeperiod(1985(1)1993)``). A two-element tuple is two periods, and warns when the data hold periods between them. The in-space placebos use the same window, and each placebo's donor pool keeps the treated unit (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows its weight). ``v_search='global'`` looks for the global minimum over the predictor weights ``V`` of a nested fit, as R ``MSCMT`` defines it; the default ``'multistart'`` can stop at a local minimum. See :class:`SyntheticControl`.",
+            "description": "Run placebo inference. For ``method='classic'`` pass ``n_jobs=`` (e.g. ``-1``) to fit the in-space placebos in parallel worker processes; results are bit-identical to the serial loop. See :class:`SyntheticControl`. The classic fit then also returns ``model_info['placebo_table']`` (pre- and post-treatment MSPE and their ratio, per unit) and ``model_info['placebo_effects']`` (two-, right- and left-sided placebo p-values per post-treatment period, the treated unit counted among the units compared). Further keywords of ``method='classic'``: ``placebo_cutoff=c`` leaves out of those p-values the pretend units whose pre-treatment MSPE exceeds ``c`` times the treated unit's; ``placebo_time=t`` refits as if the treatment had started at ``t`` (``model_info['placebo_time']``); ``loo=True`` drops, one at a time, each donor with a weight of at least 0.0005 and reports the range of the synthetic path (``model_info['loo']``); ``placebo_units=[...]`` restricts the pretend-treated units of those tables (and of ``pvalue``); ``pre_periods=[...]`` and ``post_periods=[...]`` restrict the periods the fit and the effect use. These are the reports of Stata's ``synth2``. ``mspe_period=[...]`` is Stata ``synth``'s ``mspeperiod()``: the periods over which the outcome MSPE that chooses the predictor weights ``V`` (and the regression-based ``V``) is computed, the pre-treatment periods by default. A list (or tuple) names the periods; ``slice(1985, 1993)`` is the inclusive range, as in ``special_predictors`` (Stata ``mspeperiod(1985(1)1993)``). A two-element tuple is two periods, and warns when the data hold periods between them. The in-space placebos use the same window, and each placebo's donor pool keeps the treated unit (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows its weight). With ``covariates=`` or ``special_predictors=`` the predictor weights ``V`` are the global minimum of the nested fit, as R ``MSCMT`` defines it. ``v_search='multistart'`` is the quicker search from a few points (the default before 1.66), which can stop at a local minimum. See :class:`SyntheticControl`.",
             "type": "boolean",
             "x-statspai-source": "signature"
           },
@@ -5976,11 +5976,10 @@
             "x-statspai-role": "column"
           },
           "v_search": {
-            "default": "multistart",
-            "description": "Search for the predictor weights V of the nested fit, method 'classic' with covariates or special_predictors. 'multistart': simplex search from several points, which can stop at a local minimum. 'global': the global minimum as R MSCMT defines it (ratio of the smallest to the largest weight at least 1e-8); seconds per fit and per placebo.",
+            "description": "Search for the predictor weights V of the nested fit, method 'classic' with covariates or special_predictors. 'global' (used unless a ridge penalty, n_random_starts, standardize_predictors=False or perfect_fit='legacy' is given): the global minimum as R MSCMT defines it (ratio of the smallest to the largest weight at least 1e-8); seconds per fit and per placebo, minutes with thirty predictors. 'multistart': simplex search from several points, quicker, which can stop at a local minimum; the default before 1.66.",
             "enum": [
-              "multistart",
-              "global"
+              "global",
+              "multistart"
             ],
             "type": "string"
           }
@@ -167421,10 +167420,10 @@
         "covariates": "Optional[List[str]]",
         "data": "DataFrame",
         "n_jobs": "Optional[int]",
-        "n_random_starts": "int",
+        "n_random_starts": "Optional[int]",
         "outcome": "str",
         "penalization": "float",
-        "perfect_fit": "str",
+        "perfect_fit": "Optional[str]",
         "special_predictors": "Optional[List[Tuple[str, Any, str]]]",
         "standardize_predictors": "Optional[bool]",
         "time": "str",
@@ -167432,7 +167431,7 @@
         "treatment_time": "Any",
         "unit": "str",
         "v_method": "str",
-        "v_search": "Literal['multistart', 'global']"
+        "v_search": "Optional[Literal['global', 'multistart']]"
       }
     },
     "signature": {
@@ -167478,8 +167477,7 @@
             "type": "integer"
           },
           "n_random_starts": {
-            "default": 4,
-            "description": "Additional random Dirichlet starts for the outer V optimiser.",
+            "description": "Additional random Dirichlet starts of ``v_search='multistart'``, 4 if not given. Passing a number selects that search.",
             "type": "integer"
           },
           "outcome": {
@@ -167493,8 +167491,7 @@
             "type": "number"
           },
           "perfect_fit": {
-            "default": "legacy",
-            "description": "Rule for the nested V-W fit when the treated unit's predictors lie inside the convex hull of the donors' predictors, which is checked exactly by linear programming and reported as ``model_info['in_predictor_hull']``. Inside the hull every V with full support fits the predictors perfectly and infinitely many donor-weight vectors do so. ``'legacy'`` (default) runs the ADH outer V search regardless, and for each V takes the minimum-norm weights among those that fit equally well, so the weights are a function of V and not of an optimiser's path (through 1.35 they were SLSQP's choice from a uniform start, and a fit could take minutes). ``'exact_balance'`` instead returns, among the weights that balance *every* predictor exactly, the one with the smallest pre-treatment outcome MSPE: a convex QP solved once in well under a second and certified by a Frank-Wolfe gap; ``model_info['v_identified']`` is then False and the reported V is the identity. This is a different estimator, not a faster ADH: the V search can push some V entries to zero, dropping those predictors, and so can fit the outcome better or worse (on Prop 99 with four covariates, measured with the earlier inner solver, Montana's pre-period SSE was 12417 under ``'exact_balance'`` against 2898 under the V search, while Georgia's was 122 against 1022). Placebo fits follow the same rule. It does not apply with ``penalization > 0`` or on the outcome-lags-only equal-V path.",
+            "description": "``v_search='global'``, the default, always follows ``'exact_balance'``; passing ``'legacy'`` selects ``v_search='multistart'``, whose rule it is unless told otherwise. Rule for the nested V-W fit when the treated unit's predictors lie inside the convex hull of the donors' predictors, which is checked exactly by linear programming and reported as ``model_info['in_predictor_hull']``. Inside the hull every V with full support fits the predictors perfectly and infinitely many donor-weight vectors do so. ``'legacy'`` runs the ADH outer V search regardless, and for each V takes the minimum-norm weights among those that fit equally well, so the weights are a function of V and not of an optimiser's path (through 1.35 they were SLSQP's choice from a uniform start, and a fit could take minutes). ``'exact_balance'`` instead returns, among the weights that balance *every* predictor exactly, the one with the smallest pre-treatment outcome MSPE: a convex QP solved once in well under a second and certified by a Frank-Wolfe gap; ``model_info['v_identified']`` is then False and the reported V is the identity. With the entries of V bounded below (see ``v_search``) no V fits the outcome better: on Prop 99 with four covariates the pre-period sum of squares of Montana is 12417 under ``'exact_balance'`` and 34345 under ``'multistart'``. Placebo fits follow the same rule. It does not apply with ``penalization > 0`` or on the outcome-lags-only equal-V path.",
             "enum": [
               "legacy",
               "exact_balance"
@@ -167542,11 +167539,10 @@
             "type": "string"
           },
           "v_search": {
-            "default": "multistart",
-            "description": "How the nested fit looks for the predictor weights V. The loss has many local minima. ``'multistart'`` runs a simplex search from ``2 + n_random_starts`` points and can stop at a local one, as Stata ``synth, nested`` and R ``Synth`` do. Both keep every entry of V at 1e-8 times the largest or more: further apart the donor weights are lost to rounding. ``'global'`` looks for the global minimum, as defined by Becker and Kloner (2018) [@becker2018fast] and R ``MSCMT``: predictors are divided by their standard deviation across units, no entry of V may be below 1e-8 times the largest, and a unit inside the donors' predictor hull gets the weights of ``perfect_fit='exact_balance'``. It uses differential evolution from a fixed seed, so results repeat; a fit takes seconds rather than a fraction of one, and so does each placebo (see ``n_jobs``). ``n_random_starts``, ``standardize_predictors`` and ``perfect_fit`` do not apply.",
+            "description": "How the nested fit looks for the predictor weights V. The loss has many local minima. ``'global'`` looks for the global minimum, as defined by Becker and Kloner (2018) [@becker2018fast] and R ``MSCMT``: predictors are divided by their standard deviation across units, no entry of V may be below 1e-8 times the largest, and a unit inside the donors' predictor hull gets the weights of ``perfect_fit='exact_balance'``. It uses differential evolution from a fixed seed, so results repeat. A fit takes seconds with up to about ten predictors and minutes with thirty, and so does each placebo (see ``n_jobs``). ``n_random_starts``, ``standardize_predictors`` and ``perfect_fit`` do not apply. ``'multistart'`` runs a simplex search from ``2 + n_random_starts`` points and can stop at a local minimum, as Stata ``synth, nested`` and R ``Synth`` do. It keeps V within the same bound: further apart the donor weights are lost to rounding. By default a nested fit uses ``'global'``, except where an option that only ``'multistart'`` has is given: a ridge penalty, ``n_random_starts``, ``standardize_predictors=False`` or ``perfect_fit='legacy'``. ``model_info['v_search']`` says which one ran. .. versionchanged:: 1.66.0 WARNING The default was ``'multistart'``. Pass it for the old numbers.",
             "enum": [
-              "multistart",
-              "global"
+              "global",
+              "multistart"
             ],
             "type": "string"
           }

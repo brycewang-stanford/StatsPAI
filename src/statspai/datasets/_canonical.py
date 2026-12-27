@@ -1165,19 +1165,18 @@ def texas_prison() -> pd.DataFrame:
     is the point of shipping it.**  The book's recipe uses four lagged
     outcomes among its predictors, which leaves the predictor-weight matrix
     V weakly identified (Kaul et al. 2022).  The resulting nested V-W
-    problem is non-convex, and Stata's ``synth`` and StatsPAI settle on
-    different local optima:
+    problem is non-convex. Stata's ``synth`` stops at a local optimum,
+    and StatsPAI returns the global one:
 
     ===================== ================================== =============
     implementation        donor weights                      mean gap 1994-2000
     ===================== ================================== =============
     Stata ``synth``       CA .408 IL .360 LA .122 FL .109    23073.70
-    StatsPAI ``sp.synth`` FL .436 NY .311 IL .253            23779.41
+    StatsPAI ``sp.synth`` FL .373 NY .355 IL .272            23918.53
     ===================== ================================== =============
 
-    StatsPAI attains the *lower* pre-treatment RMSE (865.3 vs 1227.0), so
-    neither is "wrong" on its own objective.  The estimated effect agrees
-    to about 3% despite entirely different donor sets — the effect is
+    StatsPAI attains the *lower* pre-treatment RMSE (862.9 vs 1227.0).  The estimated effect agrees
+    to about 4% despite entirely different donor sets — the effect is
     identified far more robustly than the weights are.  Do not read the
     donor weights as a finding.  See ``sp.replicate('texas_1993')``.
 

@@ -5,6 +5,7 @@
       "reference": "MSCMT::mscmt; quadprog::solve.QP for units inside the donors' predictor hull",
       "version": "MSCMT 1.4.4, quadprog 1.5.8",
       "evidence": [
+        "tests/reference_parity/test_synth_global_v_parity.py::test_the_default_is_mscmt",
         "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt",
         "tests/reference_parity/test_synth_global_v_parity.py::test_every_placebo_is_mscmt",
         "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights"
@@ -32,7 +33,7 @@
     "p_value": "tests/reference_parity/test_synth_global_v_parity.py::test_placebo_pvalue_from_the_reference_weights"
   },
   "options_not_compared": {
-    "v_search=multistart": "the default, the search used before the option existed; its numbers are unchanged and are compared with R Synth in the synth entries of the parity ledgers"
+    "v_search=multistart": "the default before 1.66, kept as an option: a quick search from a few points that can stop at a local minimum, so no program shares its answer. It is compared with Stata synth, nested where both reach the same minimum (tests/reference_parity/test_synth_nested_v_stata.py::test_multistart_search_is_as_good_as_statas)"
   },
   "measured": {
     "tests": {
@@ -56,6 +57,16 @@
         "worst": 8.167114092412308e-08,
         "outcome": "passed"
       },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_the_default_is_mscmt[hull]": {
+        "n": 11,
+        "worst": 2.7583239371927196e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_synth_global_v_parity.py::test_the_default_is_mscmt[six]": {
+        "n": 11,
+        "worst": 6.141424596829575e-09,
+        "outcome": "passed"
+      },
       "tests/reference_parity/test_synth_global_v_parity.py::test_weights_and_fit_are_mscmt[hull]": {
         "n": 13,
         "worst": 9.40521697355841e-09,
@@ -68,6 +79,27 @@
       }
     },
     "calls": [
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'time'",
+        "treated_unit": "1",
+        "treatment_time": "13",
+        "covariates": "<list>",
+        "placebo": "False",
+        "special_predictors": "<list>"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'time'",
+        "treated_unit": "1",
+        "treatment_time": "13",
+        "covariates": "<list>",
+        "placebo": "False"
+      },
       {
         "data": "<DataFrame>",
         "outcome": "'y'",
@@ -97,7 +129,7 @@
       "tests/reference_parity/_fixtures/synth_global_v.csv": "7862213e4b7dd98fff771ffe537d81296c1ca4f6358ba7ef35a9c00caf5fc182",
       "tests/reference_parity/_fixtures/synth_global_v_R.json": "e49662958a599e04873ab6814d1fd4ffc93e3086ace7da5cebc7a8bcda581018",
       "tests/reference_parity/_generate_synth_global_v_R.R": "db5b15e3897f79c91814eb32efa5cc13c072d4ba4281fffd2969bec6ebc0301e",
-      "tests/reference_parity/test_synth_global_v_parity.py": "87afc2c5b7dcfe4dc1d94bf2b9f40840198b94ea788015c3040efd72fb9986dd"
+      "tests/reference_parity/test_synth_global_v_parity.py": "3004c8aff311c3422cebb4723cc984f43c84938b1f705439064237a5c5731e33"
     }
   }
 }

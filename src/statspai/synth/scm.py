@@ -532,10 +532,11 @@ def _dispatch_synth_impl(
         periods between them. The in-space placebos use the
         same window, and each placebo's donor pool keeps the treated unit
         (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows
-        its weight). ``v_search='global'`` looks for the global minimum
-        over the predictor weights ``V`` of a nested fit, as R ``MSCMT``
-        defines it; the default ``'multistart'`` can stop at a local
-        minimum. See :class:`SyntheticControl`.
+        its weight). With ``covariates=`` or ``special_predictors=`` the
+        predictor weights ``V`` are the global minimum of the nested fit,
+        as R ``MSCMT`` defines it. ``v_search='multistart'`` is the quicker
+        search from a few points (the default before 1.66), which can stop
+        at a local minimum. See :class:`SyntheticControl`.
     alpha : float, default 0.05
         Significance level.
     inference : str, optional
@@ -827,10 +828,10 @@ def _dispatch_synth_impl(
         standardize_predictors = kwargs.pop(
             "standardize_predictors", kwargs.pop("standardize", None)
         )
-        n_random_starts = kwargs.pop("n_random_starts", 4)
+        n_random_starts = kwargs.pop("n_random_starts", None)
         n_jobs = kwargs.pop("n_jobs", 1)
-        perfect_fit = kwargs.pop("perfect_fit", "legacy")
-        v_search = kwargs.pop("v_search", "multistart")
+        perfect_fit = kwargs.pop("perfect_fit", None)
+        v_search = kwargs.pop("v_search", None)
         placebo_cutoff = kwargs.pop("placebo_cutoff", None)
         placebo_time = kwargs.pop("placebo_time", None)
         placebo_units = kwargs.pop("placebo_units", None)
@@ -1561,8 +1562,9 @@ class SyntheticControl:
            ⚠️ The default used to be ``True`` in every case, so a fit
            without predictors did not minimise the pre-treatment squared
            error. Pass ``standardize_predictors=True`` for those numbers.
-    n_random_starts : int, default 4
-        Additional random Dirichlet starts for the outer V optimiser.
+    n_random_starts : int, optional
+        Additional random Dirichlet starts of ``v_search='multistart'``,
+        4 if not given. Passing a number selects that search.
     penalization : float, default 0.0
         Ridge penalty on donor weights.
     alpha : float, default 0.05
@@ -1577,13 +1579,16 @@ class SyntheticControl:
         process pool cannot start, the loop falls back to serial with a
         ``RuntimeWarning`` and records why in
         ``model_info['placebo_parallel_fallback']``.
-    perfect_fit : {'legacy', 'exact_balance'}, default 'legacy'
+    perfect_fit : {'legacy', 'exact_balance'}, optional
+        ``v_search='global'``, the default, always follows
+        ``'exact_balance'``; passing ``'legacy'`` selects
+        ``v_search='multistart'``, whose rule it is unless told otherwise.
         Rule for the nested V-W fit when the treated unit's predictors lie
         inside the convex hull of the donors' predictors, which is checked
         exactly by linear programming and reported as
         ``model_info['in_predictor_hull']``. Inside the hull every V with
         full support fits the predictors perfectly and infinitely many
-        donor-weight vectors do so. ``'legacy'`` (default) runs the ADH outer
+        donor-weight vectors do so. ``'legacy'`` runs the ADH outer
         V search regardless, and for each V takes the minimum-norm weights
         among those that fit equally well, so the weights are a function of
         V and not of an optimiser's path (through 1.35 they were SLSQP's
@@ -1592,15 +1597,13 @@ class SyntheticControl:
         *every* predictor exactly, the one with the smallest pre-treatment
         outcome MSPE: a convex QP solved once in well under a second and
         certified by a Frank-Wolfe gap; ``model_info['v_identified']`` is
-        then False and the reported V is the identity. This is a different
-        estimator, not a faster ADH: the V search can push some V entries
-        to zero, dropping those predictors, and so can fit the outcome
-        better or worse (on Prop 99 with four covariates, measured with
-        the earlier inner solver, Montana's pre-period SSE was 12417 under
-        ``'exact_balance'`` against 2898 under the V search, while Georgia's
-        was 122 against 1022). Placebo fits follow the same
-        rule. It does not apply with ``penalization > 0`` or on the
-        outcome-lags-only equal-V path.
+        then False and the reported V is the identity. With the entries of
+        V bounded below (see ``v_search``) no V fits the outcome better: on
+        Prop 99 with four covariates the pre-period sum of squares of
+        Montana is 12417 under ``'exact_balance'`` and 34345 under
+        ``'multistart'``. Placebo fits follow the same rule. It does not
+        apply with ``penalization > 0`` or on the outcome-lags-only equal-V
+        path.
     custom_v : sequence of float, optional
         User-supplied predictor weights (Stata ``synth, customV()``): one
         non-negative number per predictor, in predictor order (covariates,
@@ -1614,22 +1617,31 @@ class SyntheticControl:
         fit and for every placebo. Works with ``v_method='auto'`` or
         ``'regression'`` (the custom V replaces the regression V);
         ``'nested'`` and ``'equal'`` are refused.
-    v_search : {'multistart', 'global'}, default 'multistart'
+    v_search : {'global', 'multistart'}, optional
         How the nested fit looks for the predictor weights V. The loss has
-        many local minima. ``'multistart'`` runs a simplex search from
-        ``2 + n_random_starts`` points and can stop at a local one, as Stata
-        ``synth, nested`` and R ``Synth`` do. Both keep every entry of V at
-        1e-8 times the largest or more: further apart the donor weights are
-        lost to rounding. ``'global'`` looks for the
+        many local minima. ``'global'`` looks for the
         global minimum, as defined by Becker and Klößner (2018)
         [@becker2018fast] and R ``MSCMT``: predictors are divided by their
         standard deviation across units, no entry of V may be below 1e-8
         times the largest, and a unit inside the donors' predictor hull gets
         the weights of ``perfect_fit='exact_balance'``. It uses differential
-        evolution from a fixed seed, so results repeat; a fit takes seconds
-        rather than a fraction of one, and so does each placebo (see
-        ``n_jobs``). ``n_random_starts``, ``standardize_predictors`` and
-        ``perfect_fit`` do not apply.
+        evolution from a fixed seed, so results repeat. A fit takes seconds
+        with up to about ten predictors and minutes with thirty, and so does
+        each placebo (see ``n_jobs``). ``n_random_starts``,
+        ``standardize_predictors`` and ``perfect_fit`` do not apply.
+        ``'multistart'`` runs a simplex search from
+        ``2 + n_random_starts`` points and can stop at a local minimum, as
+        Stata ``synth, nested`` and R ``Synth`` do. It keeps V within the
+        same bound: further apart the donor weights are lost to rounding.
+
+        By default a nested fit uses ``'global'``, except where an option
+        that only ``'multistart'`` has is given: a ridge penalty,
+        ``n_random_starts``, ``standardize_predictors=False`` or
+        ``perfect_fit='legacy'``. ``model_info['v_search']`` says which one
+        ran.
+
+        .. versionchanged:: 1.66.0
+           ⚠️ The default was ``'multistart'``. Pass it for the old numbers.
 
     Examples
     --------
@@ -1658,14 +1670,14 @@ class SyntheticControl:
         special_predictors: Optional[List[SpecialPredictor]] = None,
         v_method: str = "auto",
         standardize_predictors: Optional[bool] = None,
-        n_random_starts: int = 4,
+        n_random_starts: Optional[int] = None,
         penalization: float = 0.0,
         alpha: float = 0.05,
         n_jobs: Optional[int] = 1,
-        perfect_fit: str = "legacy",
+        perfect_fit: Optional[str] = None,
         mspe_period: Optional[Union[Sequence[Any], slice]] = None,
         custom_v: Optional[Sequence[float]] = None,
-        v_search: Literal["multistart", "global"] = "multistart",
+        v_search: Optional[Literal["global", "multistart"]] = None,
     ):
         self.data = _require_dataframe(data, "data")
         self._mspe_period_spec = mspe_period
@@ -1710,12 +1722,14 @@ class SyntheticControl:
         )
         self.standardize_predictors = bool(standardize_predictors)
         self.n_random_starts = _require_int_at_least(
-            n_random_starts, "n_random_starts", 0
+            4 if n_random_starts is None else n_random_starts, "n_random_starts", 0
         )
         self.penalization = _require_nonnegative_float(penalization, "penalization")
         self.alpha = _require_open_unit_float(alpha, "alpha")
         self.n_jobs = _resolve_n_jobs(n_jobs)
-        self.perfect_fit = _require_string_option(perfect_fit, "perfect_fit")
+        self.perfect_fit = _require_string_option(
+            "legacy" if perfect_fit is None else perfect_fit, "perfect_fit"
+        )
         if self.perfect_fit not in {"legacy", "exact_balance"}:
             raise MethodIncompatibility(
                 "perfect_fit must be 'legacy' or 'exact_balance'.",
@@ -1723,22 +1737,39 @@ class SyntheticControl:
             )
 
         self._custom_v = _validate_custom_v(custom_v, self.v_method)
-        self.v_search = _require_string_option(v_search, "v_search")
+        # Options of the multistart search only. Given one of them, the
+        # default is that search, so that nothing the user set is ignored.
+        self._multistart_option = (
+            n_random_starts is not None
+            or self._standardize_requested is False
+            or perfect_fit == "legacy"
+        )
         from ._core import check_v_search
 
-        check_v_search(self.v_search, self.penalization)
+        if v_search is not None:
+            check_v_search(
+                _require_string_option(v_search, "v_search"), self.penalization
+            )
 
         self._validate()
         self._prepare_matrices()
+        if v_search == "global" and not self._should_run_nested():
+            raise MethodIncompatibility(
+                "v_search='global' needs a nested fit: covariates or "
+                "special_predictors (or v_method='nested'), and no "
+                "custom_v.",
+                recovery_hint="Drop v_search= or pass v_method='nested'.",
+                diagnostics={"v_method": self.v_method},
+            )
+        if v_search is None:
+            use_global = (
+                self._should_run_nested()
+                and self.penalization == 0
+                and not self._multistart_option
+            )
+            v_search = "global" if use_global else "multistart"
+        self.v_search: str = v_search
         if self.v_search == "global":
-            if not self._should_run_nested():
-                raise MethodIncompatibility(
-                    "v_search='global' needs a nested fit: covariates or "
-                    "special_predictors (or v_method='nested'), and no "
-                    "custom_v.",
-                    recovery_hint="Drop v_search= or pass v_method='nested'.",
-                    diagnostics={"v_method": self.v_method},
-                )
             # part of the definition: see the docstring
             self.perfect_fit = "exact_balance"
 

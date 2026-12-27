@@ -139,14 +139,13 @@ error is random (200 placebo draws), so it changes a little with `seed`.
   is a simulated replica, so this checks the solver, not a published
   number. `sp.parity_status("synth")` lists the rest.
 - With predictors (`special_predictors=`), the classic estimator searches
-  over predictor weights, a non-convex problem. StatsPAI, R `Synth` and
-  Stata `synth` can stop at different local optima, so their donor weights
-  differ even on the same data. StatsPAI records these cases rather than
-  claiming agreement (see the [synthetic control guide](../guides/synth.md)).
-  Pass `v_search="global"` with predictors. It found the same best fit as R
-  `MSCMT` on the California, Basque and German data, while the default search
-  stopped early on the first two
-  ([comparison](synthetic-control-python-packages.md)).
+  over predictor weights, a non-convex problem. R `Synth` and Stata `synth`
+  can stop at a local optimum, so donor weights differ even on the same
+  data. Since 1.66 StatsPAI looks for the global optimum by default. It found
+  the same best fit as R `MSCMT` on the California, Basque and German data
+  ([comparison](synthetic-control-python-packages.md)). In 1.65 and earlier,
+  pass `v_search="global"`; their default stopped early on the first two.
+  See the [synthetic control guide](../guides/synth.md).
 
 ## Check before you report
 

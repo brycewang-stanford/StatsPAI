@@ -498,14 +498,14 @@ _REPLICATIONS: Dict[str, Dict[str, Any]] = {
             "golden_numbers": [
                 (
                     "Mean gap 1994-2000 (Black male prisoners)",
-                    23779.4061,
+                    23918.5270,
                     23073.6984,
-                    "StatsPAI vs Stata 18 MP `synth`: different local "
-                    "optima, ~3% apart",
+                    "StatsPAI (global search over V) vs Stata 18 MP `synth` "
+                    "(a local optimum), ~4% apart",
                 ),
                 (
                     "Pre-treatment RMSE",
-                    865.3084,
+                    862.8916,
                     1227.0256,
                     "StatsPAI attains the better pre-fit on its own objective",
                 ),
@@ -563,19 +563,22 @@ _REPLICATIONS: Dict[str, Dict[str, Any]] = {
         "caveats": [
             "This entry is shipped as a NON-PARITY case on purpose.  Stata "
             "`synth` picks California .408 / Illinois .360 / Louisiana .122 "
-            "/ Florida .109; StatsPAI picks Florida .436 / New York .311 / "
-            "Illinois .253.  Neither is a bug: the book's recipe includes "
+            "/ Florida .109; StatsPAI picks Florida .373 / New York .355 / "
+            "Illinois .272.  Neither is a bug: the book's recipe includes "
             "four lagged outcomes among the predictors, which per Kaul, "
             "Klossner, Pfeifer & Schieler (2022) leaves V weakly identified, "
             "and the nested V-W optimisation is non-convex with several "
             "local optima.  StatsPAI reaches the LOWER pre-treatment RMSE "
-            "(865.3 vs 1227.0), i.e. the better fit on the stated objective, "
-            "and it is not a lucky draw: raising n_random_starts from 4 to "
-            "40 returns the identical optimum.",
+            "(862.9 vs 1227.0), i.e. the better fit on the stated objective. "
+            "It is the global optimum: some V supports the weights that fit "
+            "the outcomes best with no predictors at all, so the predictors "
+            "do not constrain the answer.  v_search='multistart', the default "
+            "before 1.66, stops at 865.3 (Florida .436 / New York .311 / "
+            "Illinois .253) with 4 starts and with 40.",
             "The lesson worth carrying: the estimated effect is far more "
             "robust than the weights.  Mean 1994-2000 gap is 23074 (Stata, "
-            "book spec), 23343 (Stata, default MSPE window) and 23779 "
-            "(StatsPAI) — a ~3% spread across entirely disjoint donor sets. "
+            "book spec), 23343 (Stata, default MSPE window) and 23919 "
+            "(StatsPAI) — a ~4% spread across very different donor sets. "
             "Report the effect; do not interpret the donor weights as a "
             "finding, and do not tune the recipe until the weights look "
             "familiar.",

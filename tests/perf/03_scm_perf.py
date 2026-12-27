@@ -48,7 +48,12 @@ def main() -> None:
 
         def run_adh():
             return sp.synth(
-                df, **BASE, special_predictors=SPECIAL, v_method="nested", placebo=False
+                df,
+                **BASE,
+                special_predictors=SPECIAL,
+                v_method="nested",
+                v_search="multistart",
+                placebo=False,
             )
 
         fit = run_adh()

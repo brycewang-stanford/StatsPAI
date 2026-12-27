@@ -87,7 +87,7 @@ did -27.35
 
 - `sp.sdid` 在这个面板上的结果是 −15.6038278727，来自 R `synthdid::synthdid_estimate`（synthdid 0.0.9，用它自带的 `california_prop99` 数据），相对误差在 1e-8 以内一致。时间安慰剂（−1.667）在 1e-6 以内一致（`tests/reference_parity/test_oct2026_fourth_pass.py`）。在一份教材日志里，Stata `sdid` 对 `method(sdid)`、`method(sc)` 和 `method(did)` 分别打印 −15.60383、−19.61966 和 −27.34911，StatsPAI 会重放这份日志（`tests/external_parity/test_clarke_microeconometrics_logs.py`）。
 - `sp.synth` 使用默认（只基于结果变量）的权重时，在测试套件用到的 Basque 面板上，估计值与 R `Synth` 的差距在 1e-9 以内，16 个安慰剂效应一致到 R 求解器能达到的精度，安慰剂标准差在 1e-6 以内（`tests/reference_parity/test_synth_basque_equal_v_parity.py`）。那个面板是模拟复制品，所以这里检验的是求解器，不是某个已发表的数字。其余证据见 `sp.parity_status("synth")`。
-- 加入预测变量（`special_predictors=`）时，经典估计量要在预测变量权重上搜索，这是一个非凸问题。StatsPAI、R `Synth` 和 Stata `synth` 可能停在不同的局部最优，所以即使数据相同，对照池权重也会不同。StatsPAI 会记录这类情形，而不是声称一致（见[合成控制指南](../../guides/synth.md)，英文）。用预测变量时请传 `v_search="global"`。在加州、巴斯克和两德统一数据上，它找到的最优拟合与 R `MSCMT` 相同，默认搜索则在前两份数据上提前停了（见[实测对比](synthetic-control-python-packages.md)）。
+- 加入预测变量（`special_predictors=`）时，经典估计量要在预测变量权重上搜索，这是一个非凸问题。R `Synth` 和 Stata `synth` 可能停在局部最优，所以即使数据相同，对照池权重也会不同。从 1.66 起，StatsPAI 默认寻找全局最优。在加州、巴斯克和两德统一数据上，它找到的最优拟合与 R `MSCMT` 相同（见[实测对比](synthetic-control-python-packages.md)）。1.65 及更早的版本要自己传 `v_search="global"`，它们的默认搜索在前两份数据上提前停了。另见[合成控制指南](../../guides/synth.md)（英文）。
 
 ## 报告前要检查
 

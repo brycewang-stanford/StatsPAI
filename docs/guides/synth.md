@@ -101,16 +101,20 @@ r.model_info["predictor_balance"]  # treated, synthetic and donor-mean values
 
 `v_method='regression'` takes the predictor weights V from a regression, as
 Stata `synth` does without its `nested` option, and reproduces its donor
-weights and pre-treatment RMSPE (2.0378503). The default with predictors is
-the nested search of R `Synth`, which is slower (about two minutes here with
-the 38 placebos; `n_jobs=-1` fits them in parallel) and reaches the weights
-of the published paper.
+weights and pre-treatment RMSPE (2.0378503). The default with predictors is a
+nested search: it chooses V so that the donor weights fit the pre-treatment
+outcomes best. It is slower, about a minute and a half here with the 38
+placebos in one process; `n_jobs=-1` fits them in parallel.
 
-The nested search can stop at a local optimum. On the real Basque data it gives
-an effect of −0.745 with a pre-treatment RMSPE of 0.0816, where the best fit has
-−0.876 and 0.0759. `v_search="global"` finds that fit, as R `MSCMT` does. Use it
-when you pass predictors
+That problem has many local optima. Since 1.66 the default looks for the global
+one, as R `MSCMT` does. On the real Basque data it gives an effect of −0.876 with
+a pre-treatment RMSPE of 0.0759. The earlier default stopped at −0.745 and 0.0816
 ([same data, several packages](../tasks/synthetic-control-python-packages.md)).
+`v_search="multistart"` runs that earlier search, which is quicker. So does an
+option that only it has: a ridge penalty, `n_random_starts=`,
+`standardize_predictors=False` or `perfect_fit="legacy"`.
+`model_info["v_search"]` says which one ran. With more than 15 predictors the
+global search can take minutes per fit, and it says so before it starts.
 
 ### One treated series: `sp.causal_impact`
 
@@ -174,19 +178,16 @@ unchanged.
 - **Convex hull.** `model_info['in_predictor_hull']` reports (by exact linear
   programming) whether the treated unit's predictors lie inside the donors'
   convex hull. If they do, infinitely many weight vectors fit the predictors
-  exactly. The default ADH search (`perfect_fit='legacy'`) then takes, for
-  each V, the minimum-norm weights among those that fit equally well: the
-  most evenly spread ones, and the same on every platform. Through 1.35 the
-  choice was whatever SLSQP reached from a uniform start, often after
-  minutes of search.
-- **`perfect_fit='exact_balance'`** instead balances *every* predictor
-  exactly and picks the best pre-treatment outcome fit among those weights
-  (a certified convex QP, well under a second). It is a different estimator,
-  not a faster ADH: the V search can drop predictors by giving them zero
-  weight and fit the outcome better. On Prop 99 with four covariates,
-  measured with the earlier inner solver, Montana's pre-period SSE was 12417
-  under `exact_balance` against 2898 under the search, while Georgia's was
-  122 against 1022. Report which rule you used.
+  exactly. The default then takes the one with the best pre-treatment
+  outcome fit. With `v_search='multistart'` the rule is
+  `perfect_fit='legacy'`: for each V, the minimum-norm weights among those
+  that fit equally well.
+- **`perfect_fit='exact_balance'`** is the rule of the default. It balances
+  *every* predictor exactly and picks the best pre-treatment outcome fit
+  among those weights, a convex problem solved in well under a second. On
+  Prop 99 with four covariates and Montana as the treated unit the
+  pre-treatment sum of squares is 12,417 under this rule and 34,345 under
+  `v_search='multistart'`; for Georgia it is 122 against 1,203.
 
 ### Staggered adoption and covariates with SDID
 

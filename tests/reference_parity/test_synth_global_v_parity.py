@@ -70,6 +70,25 @@ def fitted(request, fits):
     return request.param, fits[request.param]
 
 
+@pytest.mark.parametrize("spec", list(SPECS))
+def test_the_default_is_mscmt(spec, reference, panel):
+    """No ``v_search=``: the call most users write (default since 1.66)."""
+    res = sp.synth(
+        panel,
+        outcome="y",
+        unit="unit",
+        time="time",
+        treated_unit=1,
+        treatment_time=13,
+        placebo=False,
+        **SPECS[spec],
+    )
+    ref = wanted(reference[spec][0])
+    w = res.model_info["weights"].set_index("unit")["weight"]
+    got = w.reindex(range(2, 13), fill_value=0.0).to_numpy()
+    np.testing.assert_allclose(got, ref["w"][1:], rtol=0, atol=1e-6)
+
+
 def test_weights_and_fit_are_mscmt(fitted, reference, panel):
     spec, res = fitted
     ref = reference[spec][0]

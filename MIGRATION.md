@@ -5,6 +5,14 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.65.1 → next: ⚠️ `sp.synth` with predictors searches for the global optimum (2026-12-27)
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.synth` with `covariates=` or `special_predictors=`, and the checks built on it (`sp.synth_loo`, `sp.synth_time_placebo`, `sp.synth_donor_sensitivity`, `sp.synth_rmspe_filter`, `sp.synth_sensitivity`, `sp.bridge(kind="did_sc")`) | donor weights, effect, placebo table and p-value, where the old search had stopped at a local minimum; the pre-treatment fit gets better. A fit takes seconds, and minutes with more than 15 predictors | `v_search="multistart"` in `sp.synth`; the checks have no such option and follow the new default |
+| the same with a ridge penalty, `n_random_starts=`, `standardize_predictors=False` or `perfect_fit="legacy"` | nothing: these options belong to the old search and select it | |
+| fits without predictors, `v_method="regression"`, `custom_v=` | nothing | |
+
 ## 1.65.1 → next: ⚠️ separated (g, t) cells in `sp.callaway_santanna` (2026-12-27)
 
 | Call | What changes | For the old numbers |

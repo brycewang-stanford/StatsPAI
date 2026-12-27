@@ -1,8 +1,9 @@
-"""The default nested search of ``sp.synth`` against Stata ``synth``.
+"""``sp.synth(v_search="multistart")`` against Stata ``synth, nested``.
 
 Four simulated panels, six predictors, 25 donors, treated unit outside the
 donors' hull. Stata 18, ``synth ..., nested allopt``
-(``_generate_synth_nested_v_Stata.do``). Until 1.64 the default search went to
+(``_generate_synth_nested_v_Stata.do``). Until 1.64 this search, the default
+through 1.65, went to
 predictor weights 1e-16 apart, lost the inner weights to rounding and reported
 pre-treatment fits no predictor weights give: an RMSPE of 0.562 on panel 0,
 where Stata has 0.7586.
@@ -57,11 +58,11 @@ def rmspe(d, weights):
 
 
 @pytest.mark.parametrize("panel", PANELS)
-def test_default_search_is_as_good_as_statas(data, stata, panel):
+def test_multistart_search_is_as_good_as_statas(data, stata, panel):
     d = data[data.panel == panel]
     s = stata[stata.panel == panel]
     ref = float(s.rmspe.iloc[0])
-    ours = fit(d).model_info["pre_treatment_mspe"] ** 0.5
+    ours = fit(d, v_search="multistart").model_info["pre_treatment_mspe"] ** 0.5
     best = fit(d, v_search="global").model_info["pre_treatment_mspe"] ** 0.5
     # the global minimum, reached by neither program's search from below
     assert best <= min(ours, ref) * (1 + 5e-5)

@@ -31,6 +31,21 @@ Rules:
 
 ## Entries
 
+### 2026-12-27 — Track A module 07: the global search over V
+
+The freeze is inactive. `sp.synth` with predictors now looks for the global
+minimum over V by default. In module 07 every pre-treatment outcome is a
+predictor, so the best fit is the plain least-squares one, and the new search
+returns it exactly. The old search stopped 4e-9 away (checked against the
+solution in rational numbers: 4.3e-9 before, 9e-16 now).
+
+- **Effect on the paper.** None at the printed digits: `avg_post_gap` moves from
+  -0.70424412 to -0.70424412 (relative 6e-9) and three donor weights by less
+  than 6e-9. No verdict, tier, tolerance or row count changes.
+- **Paths.**
+  - `tests/r_parity/results/07_scm_py.json`
+  - `tests/r_parity/results/_implementation_trace.json`
+
 ### 2026-12-22 — re-anchor to 1.61.0
 
 The freeze is inactive (not submitted). The manuscript moves from 1.46.7 to

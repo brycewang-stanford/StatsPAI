@@ -7,22 +7,22 @@ The Mixtape's recipe (``Do/texas_synth.do``) puts four lagged outcomes
 among the predictors.  Per Kaul, Klossner, Pfeifer & Schieler (2022) that
 leaves the predictor-weight matrix V weakly identified, and the nested
 V-W problem classic SCM solves is non-convex.  Stata's ``synth`` and
-StatsPAI therefore converge to *different local optima*:
+StatsPAI therefore give different weights: Stata stops at a local optimum,
+StatsPAI returns the global one:
 
 ===================== ================================== ==========  =========
 implementation        donor weights                      mean gap    pre-RMSE
 ===================== ================================== ==========  =========
 Stata ``synth``       CA .408 IL .360 LA .122 FL .109     23073.70    1227.03
-StatsPAI ``sp.synth`` FL .436 NY .311 IL .253             23779.41     865.31
+StatsPAI ``sp.synth`` FL .373 NY .355 IL .272             23918.53     862.89
 ===================== ================================== ==========  =========
 
-StatsPAI reaches the lower pre-treatment RMSE, so neither is wrong on its
-own objective.  Nor is StatsPAI's answer a lucky draw: raising
-``n_random_starts`` from 4 to 40 returns the identical optimum (865.308,
-same three donors, same gap), so the multistart has converged.
+StatsPAI's weights are those of the outcome-only fit, which no V can beat, so
+they are the global optimum. ``v_search="multistart"``, the default before
+1.66, stops at 865.308 with 4 starts and with 40.
 
 What these tests pin is the thing that *is* stable: the estimated effect,
-which agrees to ~3% across disjoint donor sets.
+which agrees to ~4% across different donor sets.
 
 Stata reference (Stata 18 MP)::
 
@@ -56,8 +56,8 @@ STATA_DONORS = {
 STATA_MEAN_GAP_DEFAULT_MSPE = 23343.115374
 
 # StatsPAI regression pins (drift guards, not parity claims).
-SP_MEAN_GAP_1994_2000 = 23779.4061
-SP_PRE_RMSE = 865.3084
+SP_MEAN_GAP_1994_2000 = 23918.5270
+SP_PRE_RMSE = 862.8916
 SP_OUTCOME_ONLY_ATT = 21013.2
 SP_SYNTHDID_ATT = 19478.6
 
@@ -194,12 +194,12 @@ def test_every_scm_variant_agrees_on_the_sign_and_magnitude(texas):
 
 
 # ---------------------------------------------------------------------------
-# Full book recipe (slow: nested V-W over 11 special predictors, ~70 s)
+# Full book recipe (nested V-W over 14 predictors)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.slow
-def test_book_recipe_effect_matches_stata_within_three_percent(texas):
+def test_book_recipe_effect_matches_stata_within_five_percent(texas):
     """Different donor sets, same conclusion — pinned to keep it that way."""
     sc = sp.synth(
         data=texas,
@@ -243,8 +243,21 @@ def test_book_recipe_reaches_a_better_pre_fit_than_stata(texas):
         placebo=False,
     )
     pre_rmse = float(sc.model_info["pre_treatment_rmse"])
-    assert pre_rmse == pytest.approx(SP_PRE_RMSE, abs=1.0)
+    assert pre_rmse == pytest.approx(SP_PRE_RMSE, abs=1e-3)
     assert pre_rmse < STATA_PRE_RMSPE
+    # No V can fit better than the weights that ignore the predictors.
+    free = sp.synth(
+        data=texas,
+        outcome="bmprison",
+        unit="state",
+        time="year",
+        treated_unit="Texas",
+        treatment_time=1993,
+        placebo=False,
+    )
+    assert pre_rmse == pytest.approx(
+        float(free.model_info["pre_treatment_rmse"]), rel=1e-9
+    )
 
 
 # ---------------------------------------------------------------------------

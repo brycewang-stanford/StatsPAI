@@ -44,17 +44,18 @@ Read this column before quoting anything.
 
 The book's SCM recipe puts four lagged outcomes among the predictors,
 which leaves the predictor-weight matrix V weakly identified (Kaul et al.
-2022) and makes the nested V–W problem non-convex. Stata `synth` and
-`sp.synth` converge to different local optima:
+2022) and makes the nested V–W problem non-convex. Stata `synth`
+stops at a local optimum, and `sp.synth` returns the global one:
 
 | | donors | mean 1994–2000 gap | pre-RMSE |
 | --- | --- | ---: | ---: |
 | Stata `synth` | CA .408 IL .360 LA .122 FL .109 | 23,074 | 1227 |
-| `sp.synth` | FL .436 NY .311 IL .253 | 23,779 | **865** |
+| `sp.synth` | FL .373 NY .355 IL .272 | 23,919 | **863** |
 
-StatsPAI reaches the *lower* pre-treatment RMSE and returns the identical
-optimum at 4 and 40 random starts, so neither is wrong on its own
-objective. Across five routes — including outcome-only classic SCM
+StatsPAI reaches the *lower* pre-treatment RMSE. Its donor weights are those
+of the outcome-only fit: some V supports them, so the predictors do not
+constrain the answer. Before 1.66 the default search stopped at 865
+(FL .436 NY .311 IL .253), with 4 random starts and with 40. Across five routes — including outcome-only classic SCM
 (21,013) and synthdid (19,479) — every estimate is a large positive
 effect within a ~30% band, on entirely disjoint donor sets.
 

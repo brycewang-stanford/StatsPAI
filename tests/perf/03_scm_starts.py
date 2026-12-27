@@ -35,6 +35,7 @@ BASE = dict(
     method="classic",
     special_predictors=[("y", yr, "mean") for yr in range(1970, SCM_T0)],
     v_method="nested",
+    v_search="multistart",
     placebo=False,
 )
 N_REPS = 3
