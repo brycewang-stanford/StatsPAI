@@ -384,7 +384,7 @@ def mediate_mr(
     nested_learner : scikit-learn regressor, optional
         Learner of the second regression, of the predicted outcome on the
         covariates. Default: ``outcome_learner``; required when that is a
-        classifier.
+        classifier, and refused without an ``outcome_learner``.
     n_folds : int, optional
         Cross-fitting folds. Default 5 when a learner is given, else 1 (no
         sample splitting).
@@ -527,6 +527,18 @@ def mediate_mr(
     _check_options(
         md, effect, density, estimator, inference, outcome_model, any_learner
     )
+    if confounder_learner is not None and effect != "interventional":
+        raise MethodIncompatibility(
+            f"{_FN}: confounder_learner has nothing to fit for effect={effect!r}.",
+            recovery_hint="Drop it, or name the treatment-induced confounder in "
+            "post_confounders=.",
+        )
+    if nested_learner is not None and outcome_learner is None:
+        raise MethodIncompatibility(
+            f"{_FN}: nested_learner needs an outcome_learner; the working models "
+            "use least squares (or a logit) for the nested regression.",
+            recovery_hint="Pass outcome_learner= as well, or drop nested_learner.",
+        )
     if (treat_learner is not None or confounder_learner is not None) and (
         md.C.shape[1] == 0
     ):
