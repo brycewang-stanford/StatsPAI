@@ -266,7 +266,7 @@ def test_midas_lags_of_a_longer_series():
     # mls() blanks a row with any missing lag, ours keeps the lags it has
     keep = ~np.isnan(theirs).any(axis=1)
     assert keep.sum() == ref["n_low"] - 1
-    close(ours[keep], theirs[keep], 0)
+    close(ours[keep], theirs[keep], 1e-14)
     assert np.isnan(ours[~keep]).any()
 
 

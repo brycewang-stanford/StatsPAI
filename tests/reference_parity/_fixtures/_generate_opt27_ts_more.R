@@ -23,6 +23,14 @@ out$sigma0 <- list(S0 = S0, C0 = 25, loglik = as.numeric(logLik(m)), coef = matr
 g <- gen_var(ts(D[, c("y1", "y2")]), p = 2, deterministic = "const")
 s <- ssvs_prior(g, semiautomatic = c(.05, 20)); out$ssvs <- list(tau0 = as.numeric(s$tau0), tau1 = as.numeric(s$tau1))
 
+# ---- independent normal-Wishart prior: the mean of the coefficients given the error covariance, and the
+# probability that a coefficient of the spike and slab prior is in, both composed ----------------------
+Y <- as.matrix(D[2:240, c("y1", "y2")]); X <- cbind(as.matrix(D[1:239, c("y1", "y2")]), 1)
+v0 <- cbind(c(.01, .02, 5), c(.03, .04, 6)); S <- matrix(c(1.5, .4, .4, .8), 2)
+mean_b <- solve(diag(1 / c(v0)) + kronecker(solve(S), crossprod(X)), c(crossprod(X, Y) %*% solve(S)))
+dev <- c(-.4, -.05, .02, .3); inn <- .3 * dnorm(dev, 0, .8); off <- .7 * dnorm(dev, 0, .04)
+out$bvar <- list(v0 = v0, S = S, mean = unname(mean_b), dev = dev, prob = inn / (inn + off))
+
 # ---- the training sample of the VAR with drifting coefficients and volatility: vars::VAR and lm() ------
 V <- read.csv("tvp_var_sv.csv")[1:40, c("x", "z")]; v <- VAR(V, p = 1, type = "const"); n <- nrow(V)
 # the second equation with the first variable of the same date in it: its

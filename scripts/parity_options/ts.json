@@ -1,0 +1,1476 @@
+{
+ "abnormal_returns": {
+  "id": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_names_of_the_columns_do_not_matter"
+  },
+  "date": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_names_of_the_columns_do_not_matter"
+  },
+  "ret": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_names_of_the_columns_do_not_matter"
+  },
+  "event_date": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_names_of_the_columns_do_not_matter"
+  },
+  "event_end": {
+   "status": "compared",
+   "reference": "R lm() and predict(interval), composed: CAR, standard error and p-value of every event",
+   "worst": 1e-11,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_events_of_several_days"
+  },
+  "market=market": {
+   "status": "compared",
+   "reference": "R lm() and predict(interval), composed: CAR, standard error and p-value of every event",
+   "worst": 1e-11,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_events_of_several_days"
+  },
+  "market=market_adjusted": {
+   "status": "not_numeric",
+   "reason": "market= names the column of the index and model= the model; market_adjusted is a value of model."
+  },
+  "min_obs": {
+   "status": "equals",
+   "reason": "Leaves out the events with fewer returns: the rest is the study without them.",
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_too_few_returns_drop_the_event"
+  }
+ },
+ "ar_yw": {
+  "y": {
+   "status": "not_numeric",
+   "reason": "A column name or the values themselves; same result.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_a_column_and_its_values_give_the_same_result"
+  }
+ },
+ "arfima_simulate": {
+  "ar": {
+   "status": "compared",
+   "reference": "R ltsa::DLSimulate, given innovations",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_arma_series_from_given_shocks_match_dlsimulate"
+  },
+  "ma": {
+   "status": "compared",
+   "reference": "R ltsa::DLSimulate, given innovations",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_arma_series_from_given_shocks_match_dlsimulate"
+  }
+ },
+ "arima": {
+  "exog=omitted": {
+   "status": "not_numeric",
+   "reason": "A word of the docstring, not a value of the option."
+  },
+  "max_d": {
+   "status": "compared",
+   "reference": "R forecast::auto.arima: the order that is chosen",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bounds_of_the_order_search_match_auto_arima"
+  },
+  "method=css_ml": {
+   "status": "reference_numerics",
+   "reference": "R stats::arima(method=\"CSS-ML\")",
+   "reason": "arima() stops up to 3e-6 of a coefficient short of its maximum. Newton steps on its own likelihood from its estimates end at ours to 1e-7, with a log likelihood that is not lower.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_arima_method_reaches_the_maximum_of_r"
+  },
+  "max_P": {
+   "status": "compared",
+   "reference": "R forecast::auto.arima: the order that is chosen",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bounds_of_the_order_search_match_auto_arima"
+  },
+  "max_Q": {
+   "status": "compared",
+   "reference": "R forecast::auto.arima: the order that is chosen",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bounds_of_the_order_search_match_auto_arima"
+  },
+  "max_D": {
+   "status": "compared",
+   "reference": "R forecast::auto.arima: the order that is chosen",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bounds_of_the_order_search_match_auto_arima"
+  }
+ },
+ "arma_subsets": {
+  "criterion=aic": {
+   "status": "compared",
+   "reference": "R lm(), AIC() and summary(), composed; the constant that leaps adds to the AIC is in the test",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_of_the_subset_models"
+  },
+  "criterion=cp": {
+   "status": "compared",
+   "reference": "R lm(), AIC() and summary(), composed; the constant that leaps adds to the AIC is in the test",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_of_the_subset_models"
+  },
+  "criterion=adj_r2": {
+   "status": "compared",
+   "reference": "R lm(), AIC() and summary(), composed; the constant that leaps adds to the AIC is in the test",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_of_the_subset_models"
+  }
+ },
+ "asymptotic_pca": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_criteria_for_the_number_of_factors"
+  },
+  "max_factors": {
+   "status": "compared",
+   "reference": "R prcomp(), composed: the three criteria for one to four factors",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_criteria_for_the_number_of_factors"
+  }
+ },
+ "bagged_forecast": {
+  "forecaster=arima": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  },
+  "forecaster=drift": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  },
+  "forecaster=mean": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  },
+  "forecaster=naive": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  },
+  "forecaster=snaive": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  },
+  "period": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  },
+  "block_size": {
+   "status": "stochastic",
+   "reason": "Length of the blocks that are drawn at random."
+  },
+  "boxcox": {
+   "status": "equals",
+   "reason": "The mean of the forecasts of the samples of sp.bootstrap_series by the named method; each method is compared with R in test_forecasting_r_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_bagged_forecast_is_the_mean_of_the_forecasts_of_its_samples"
+  }
+ },
+ "bayes_dfm": {
+  "factors": {
+   "status": "compared",
+   "reference": "R KFAS: smoothed state of a model with two factors and two lags",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_factor_model_smoothed_factors"
+  },
+  "factor_lags": {
+   "status": "compared",
+   "reference": "R KFAS: smoothed state of a model with two factors and two lags",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_bayes_deterministic_parts_parity.py::test_factor_model_smoothed_factors"
+  },
+  "standardize=False": {
+   "status": "equals",
+   "reason": "The draws for the series divided by hand are those of the default for the raw series, which is compared with bvartools in test_bayes_macro_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_factor_model_without_standardising_is_the_model_of_the_given_series"
+  },
+  "horizon": {
+   "status": "stochastic",
+   "reason": "Number of steps of a forecast made of simulated paths."
+  },
+  "thin": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "chains": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "continue_from": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "keep_burnin=True": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  }
+ },
+ "bayes_garch": {
+  "p": {
+   "status": "equals",
+   "reason": "The likelihood at the same parameters is that of sp.garch(p=2), which is compared with Stata in test_garch_extensions_stata_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_garch_likelihood_of_two_lagged_variances_is_that_of_sp_garch"
+  },
+  "q": {
+   "status": "compared",
+   "reference": "R rugarch: log likelihood of an ARCH(2) at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arch_likelihood_given_the_first_values_is_that_of_rugarch"
+  },
+  "covariates": {
+   "status": "compared",
+   "reference": "R rugarch: log likelihood of an ARCH(2) at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arch_likelihood_given_the_first_values_is_that_of_rugarch"
+  },
+  "dist=t_scale": {
+   "status": "compared",
+   "reference": "R rugarch: log likelihood of an ARCH(2) at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arch_likelihood_given_the_first_values_is_that_of_rugarch"
+  },
+  "arch_weights": {
+   "status": "compared",
+   "reference": "R rugarch: log likelihood of an ARCH(2) at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arch_likelihood_given_the_first_values_is_that_of_rugarch"
+  },
+  "presample=conditional": {
+   "status": "compared",
+   "reference": "R rugarch: log likelihood of an ARCH(2) at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arch_likelihood_given_the_first_values_is_that_of_rugarch"
+  },
+  "stationary=True": {
+   "status": "known_truth",
+   "reason": "A restriction multiplies the prior by a constant inside the region (2 for the simplex of two coefficients) and is zero outside; checked against the densities of R.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_garch_prior_densities"
+  },
+  "mean_prior": {
+   "status": "compared",
+   "reference": "R dnorm() and dexp(), composed: log prior density",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_garch_prior_densities"
+  },
+  "nu_prior": {
+   "status": "compared",
+   "reference": "R dnorm() and dexp(), composed: log prior density",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_garch_prior_densities"
+  },
+  "bounds": {
+   "status": "known_truth",
+   "reason": "A restriction multiplies the prior by a constant inside the region (2 for the simplex of two coefficients) and is zero outside; checked against the densities of R.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_garch_prior_densities"
+  },
+  "sampler=griddy": {
+   "status": "known_truth",
+   "reason": "Another way to draw from the same posterior: its means are those of a quadrature within Monte Carlo error. No R package offers it for GARCH.",
+   "evidence": "tests/test_bayes_ts_samplers.py::test_bayes_garch_griddy_gibbs_matches_quadrature"
+  },
+  "grid_points": {
+   "status": "not_numeric",
+   "reason": "Points of the proposal; a Metropolis step corrects them, so the posterior does not depend on it.",
+   "evidence": "tests/test_bayes_ts_samplers.py::test_bayes_garch_griddy_gibbs_matches_quadrature"
+  },
+  "horizon": {
+   "status": "stochastic",
+   "reason": "Number of steps of a forecast made of simulated paths."
+  },
+  "thin": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "chains": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "Starting point of the chain: the posterior does not depend on it."
+  },
+  "continue_from": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "keep_burnin=True": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  }
+ },
+ "bayes_ucm": {
+  "trend=rwdrift": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "trend=smooth": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "trend=lltrend": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "cycle=ar1": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "cycle=ar2": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "irregular=True": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "irregular=False": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "volatility=sv": {
+   "status": "known_truth",
+   "reason": "A Gibbs sweep leaves the joint law of parameters and data unchanged when both are simulated from the model. The packages stochvol and bvartools have the volatility without the unobserved components.",
+   "evidence": "tests/test_bayes_ts_exact.py::test_ucm_sv_invariance_of_the_gibbs_sweep"
+  },
+  "phi_prior": {
+   "status": "compared",
+   "reference": "R dnorm(), composed: gap between two log prior densities",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_priors"
+  },
+  "drift_prior": {
+   "status": "compared",
+   "reference": "R dnorm(), composed: gap between two log prior densities",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_priors"
+  },
+  "cycle_initial=zero": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood at fixed parameters",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_unobserved_components_likelihood_is_that_of_kfas"
+  },
+  "volatility_prior": {
+   "status": "known_truth",
+   "reason": "A Gibbs sweep leaves the joint law of parameters and data unchanged when both are simulated from the model. The packages stochvol and bvartools have the volatility without the unobserved components.",
+   "evidence": "tests/test_bayes_ts_exact.py::test_ucm_sv_invariance_of_the_gibbs_sweep"
+  },
+  "thin": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "chains": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "inits": {
+   "status": "stochastic",
+   "reason": "Starting point of the chain: the posterior does not depend on it."
+  },
+  "continue_from": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "keep_burnin=True": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  }
+ },
+ "bayes_vecm": {
+  "lags": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "rank": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "trend=rc": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "trend=n": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "trend=rt": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "trend=ct": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "prior=linear": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "exog": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "season": {
+   "status": "compared",
+   "reference": "R lm(), composed: posterior kernel of beta and conditional means",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_linear_cointegration_posterior_from_regressions"
+  },
+  "beta_pattern=linear": {
+   "status": "known_truth",
+   "reason": "Another free pattern is the same relation in another scale: the kernel is homogeneous of degree -K in beta. The usual pattern is compared with lm() in the same file.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_cointegration_pattern_prior_and_bounds"
+  },
+  "beta_prior": {
+   "status": "compared",
+   "reference": "R dnorm(), composed: gap of the log prior",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_cointegration_pattern_prior_and_bounds"
+  },
+  "beta_bounds": {
+   "status": "known_truth",
+   "reason": "The kernel is unchanged inside the box and zero outside; no R program restricts beta to a box.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_cointegration_pattern_prior_and_bounds"
+  },
+  "space_center=space": {
+   "status": "compared",
+   "reference": "R solve() on the full Kronecker systems, composed: conditional means of the short run and of the long-run matrix",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_space_prior_centred_on_given_columns"
+  },
+  "space_tau": {
+   "status": "compared",
+   "reference": "R solve() on the full Kronecker systems, composed: conditional means of the short run and of the long-run matrix",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_space_prior_centred_on_given_columns"
+  },
+  "shrink": {
+   "status": "compared",
+   "reference": "R solve() on the full Kronecker systems, composed: conditional means of the short run and of the long-run matrix",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_space_prior_centred_on_given_columns"
+  },
+  "sigma_scale=space": {
+   "status": "compared",
+   "reference": "R solve() on the full Kronecker systems, composed: conditional means of the short run and of the long-run matrix",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_space_prior_centred_on_given_columns"
+  },
+  "burnin": {
+   "status": "stochastic",
+   "reason": "Number of draws thrown away."
+  },
+  "thin": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "chains": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "continue_from": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  },
+  "keep_burnin=True": {
+   "status": "not_numeric",
+   "reason": "Which draws of the chain are kept and how many there are; the model does not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_bayes_R_parity.py::test_arguments_of_the_chain_do_not_change_the_draws"
+  }
+ },
+ "beveridge_nelson": {
+  "arma=True": {
+   "status": "equals",
+   "reason": "order=p with arma=True is order=(p, 0).",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_beveridge_nelson_arma_reads_an_order_as_a_pair"
+  }
+ },
+ "bootstrap_series": {
+  "block_size": {
+   "status": "stochastic",
+   "reason": "Length of the blocks that are drawn at random."
+  }
+ },
+ "boxcox_ar": {
+  "y": {
+   "status": "not_numeric",
+   "reason": "A column name or the values themselves; same result.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_a_column_and_its_values_give_the_same_result"
+  }
+ },
+ "bvar": {
+  "coef_prior_var=conjugate": {
+   "status": "compared",
+   "reference": "R solve(), composed: posterior mean, standard deviation and covariance",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_conjugate_prior_with_one_variance_per_row"
+  },
+  "coef_prior_var=minnesota": {
+   "status": "refused",
+   "reason": "The Minnesota prior has its own variances (lambda1 to lambda4).",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_words_for_the_default_and_a_prior_that_has_no_place"
+  },
+  "coef_prior_var=normal-wishart": {
+   "status": "compared",
+   "reference": "R solve(), composed: mean of the coefficients given the error covariance (the draws are random)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_conditional_means_and_inclusion_probabilities_of_the_bvar_priors"
+  },
+  "ssvs_scales": {
+   "status": "compared",
+   "reference": "R bvartools::ssvs_prior(semiautomatic=)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_spike_and_slab_in_units_of_the_standard_errors_match_bvartools"
+  },
+  "ssvs_prob": {
+   "status": "compared",
+   "reference": "R dnorm(), composed: probability that a coefficient is in, given its value (the draws are random)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_conditional_means_and_inclusion_probabilities_of_the_bvar_priors"
+  },
+  "ssvs_covariance=True": {
+   "status": "known_truth",
+   "reason": "The two conditional densities of the factor of the precision matrix follow from the likelihood for two equations. bvartools::ssvs draws the indicators of the coefficients only.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_conditionals_of_the_factor_of_the_precision_matrix"
+  }
+ },
+ "causal_impact": {
+  "weights": {
+   "status": "refused",
+   "reason": "One series, one row per period: there is no sample of units to weight.",
+   "evidence": "tests/test_weights_options.py::test_causal_impact_and_sar_refuse_weights"
+  },
+  "prior_level_sd": {
+   "status": "stochastic",
+   "reason": "Prior of the random-walk variance of a Gibbs sampler. At 0.1 and 70 periods before the event the mean effect was 0.1244 (Monte Carlo error 0.0009) against 0.1246 of CausalImpact with 100,000 iterations, its standard deviation 0.2856 against 0.2871."
+  },
+  "season_duration": {
+   "status": "stochastic",
+   "reason": "A posterior from a Gibbs sampler; both programs sit on the exact posterior.",
+   "evidence": "tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_both_samplers_sit_on_the_exact_posterior"
+  }
+ },
+ "cointreg": {
+  "kernel=none": {
+   "status": "known_truth",
+   "reason": "The long-run matrices are the sums of the autocovariances of the fitted VAR.",
+   "evidence": "tests/test_cointreg.py::test_prewhitened_covariance_is_that_of_the_fitted_var"
+  },
+  "bandwidth=rule": {
+   "status": "equals",
+   "reason": "The same as giving floor(4 (T / 100)^(2/9)) + 1.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_long_run_covariance_options_of_cointreg"
+  },
+  "prewhite": {
+   "status": "compared",
+   "reference": "Stata cointreg, vlag(1): long-run variance and standard errors, in single precision; the coefficients use another one-sided covariance, see scripts/parity_residuals",
+   "worst": 2e-07,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_long_run_covariance_options_of_cointreg"
+  }
+ },
+ "constrained_factor": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_tools_use_the_columns_that_are_named"
+  }
+ },
+ "corrgram": {
+  "tidy=True": {
+   "status": "not_numeric",
+   "reason": "Shape of the table; the numbers are the same.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_tidy_corrgram_has_the_same_numbers"
+  }
+ },
+ "cross_spectrum": {
+  "frequency": {
+   "status": "compared",
+   "reference": "R spec.pgram on a monthly series",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_cross_spectrum_in_cycles_per_year"
+  }
+ },
+ "cumulative_periodogram_test": {
+  "y": {
+   "status": "not_numeric",
+   "reason": "A column name or the values themselves; same result.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_a_column_and_its_values_give_the_same_result"
+  }
+ },
+ "decluster": {
+  "tail=lower": {
+   "status": "compared",
+   "reference": "R evd::clusters on minus x",
+   "worst": 1e-14,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_clusters_of_low_values"
+  }
+ },
+ "dm_test": {
+  "loss_diff=bartlett": {
+   "status": "compared",
+   "reference": "R forecast::dm.test for the loss it has; lm(), sandwich::NeweyWest() and coeftest() composed for another one",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_dm_test_of_a_given_loss_differential"
+  }
+ },
+ "eacf": {
+  "y": {
+   "status": "not_numeric",
+   "reason": "A column name or the values themselves; same result.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_a_column_and_its_values_give_the_same_result"
+  }
+ },
+ "eccm": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_tools_use_the_columns_that_are_named"
+  }
+ },
+ "ets": {
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_ets_iteration_limit"
+  }
+ },
+ "extract_signal": {
+  "frequency": {
+   "status": "equals",
+   "reason": "A change of unit: the band in cycles per year is the band per period times 12.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_extract_signal_frequency_is_a_change_of_unit"
+  }
+ },
+ "garch": {
+  "in_mean=variance": {
+   "status": "not_numeric",
+   "reason": "Another word for in_mean=True, which is compared with Stata in test_garch_asymmetric_stata_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_names_labels_and_aliases"
+  },
+  "ssc=oim": {
+   "status": "not_numeric",
+   "reason": "Values of vce that the docstring of ssc names, not values of ssc."
+  },
+  "ssc=opg": {
+   "status": "not_numeric",
+   "reason": "Values of vce that the docstring of ssc names, not values of ssc."
+  },
+  "ssc=robust": {
+   "status": "not_numeric",
+   "reason": "Values of vce that the docstring of ssc names, not values of ssc."
+  }
+ },
+ "glarma": {
+  "offset": {
+   "status": "compared",
+   "reference": "R glarma::glarma",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_glarma_with_an_offset_matches_glarma"
+  }
+ },
+ "gvar": {
+  "foreign": {
+   "status": "compared",
+   "reference": "R vars::VAR for a unit without foreign variables (standard errors with the divisor T - k)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_dominant_unit_of_a_global_var_is_a_var_of_its_own"
+  }
+ },
+ "hierarchy": {
+  "sep": {
+   "status": "not_numeric",
+   "reason": "Separator in the names of the series."
+  }
+ },
+ "hmm": {
+  "n_starts": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_hmm_starts_and_stopping_rule"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_hmm_starts_and_stopping_rule"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_hmm_starts_and_stopping_rule"
+  }
+ },
+ "irf": {
+  "ci=bootstrap": {
+   "status": "stochastic",
+   "reason": "Quantiles of the bootstrap samples; the responses are compared with vars and Stata."
+  },
+  "reps": {
+   "status": "stochastic",
+   "reason": "Quantiles of the bootstrap samples; the responses are compared with vars and Stata."
+  },
+  "boot=efron": {
+   "status": "stochastic",
+   "reason": "Quantiles of the bootstrap samples; the responses are compared with vars and Stata."
+  },
+  "boot=hall": {
+   "status": "equals",
+   "reason": "Twice the estimate minus the percentile band of the same samples.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_reflected_bootstrap_band_is_the_percentile_band_turned_round"
+  }
+ },
+ "johansen": {
+  "trend=const": {
+   "status": "not_numeric",
+   "reason": "A word in the docstring; the option takes \"constant\"."
+  },
+  "trend=none": {
+   "status": "compared",
+   "reference": "Stata vecrank, trend(none) and trend(trend); the words of Stata are other names of \"n\" and \"ct\"",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_johansen_trends; tests/reference_parity/test_opt27_ts_more_R_parity.py::test_names_labels_and_aliases"
+  },
+  "trend=trend": {
+   "status": "compared",
+   "reference": "Stata vecrank, trend(none) and trend(trend); the words of Stata are other names of \"n\" and \"ct\"",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_johansen_trends; tests/reference_parity/test_opt27_ts_more_R_parity.py::test_names_labels_and_aliases"
+  }
+ },
+ "johansen_lrtest": {
+  "exog": {
+   "status": "compared",
+   "reference": "R urca::ca.jo(dumvar=), blrtest and alrtest",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_johansen_restrictions_with_exogenous_columns"
+  }
+ },
+ "kalman_filter": {
+  "init=stationary": {
+   "status": "compared",
+   "reference": "R KFAS with the stationary covariance: log likelihood, filtered and smoothed states",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_stationary_start_matches_kfas"
+  }
+ },
+ "kronecker_index": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_tools_use_the_columns_that_are_named"
+  }
+ },
+ "lagged_regression": {
+  "lags=future": {
+   "status": "compared",
+   "reference": "R astsa::LagReg(inverse = TRUE)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_lagged_regression_on_leads_matches_lagreg"
+  },
+  "lags=both": {
+   "status": "equals",
+   "reason": "The past and the future sets together, each compared with astsa::LagReg.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_lagged_regression_on_leads_matches_lagreg"
+  },
+  "detrend=mean": {
+   "status": "compared",
+   "reference": "R spec.pgram, composed: gain and phase from the coherency",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_frequency_response_after_detrending_and_tapering"
+  },
+  "detrend=none": {
+   "status": "compared",
+   "reference": "R spec.pgram, composed: gain and phase from the coherency",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_frequency_response_after_detrending_and_tapering"
+  },
+  "taper": {
+   "status": "compared",
+   "reference": "R spec.pgram, composed: gain and phase from the coherency",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_frequency_response_after_detrending_and_tapering"
+  }
+ },
+ "local_projections": {
+  "state=lpirfs_cholesky": {
+   "status": "not_numeric",
+   "reason": "A value of identification that the docstring of state names."
+  }
+ },
+ "lrvar": {
+  "tol": {
+   "status": "compared",
+   "reference": "R sandwich::kernHAC(tol=)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_long_run_variance_drops_the_kernel_weights_below_tol"
+  }
+ },
+ "mfvar": {
+  "high_vars": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_mixed_frequency_var_of_named_columns"
+  },
+  "low_vars": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_mixed_frequency_var_of_named_columns"
+  }
+ },
+ "mgarch": {
+  "p": {
+   "status": "reference_numerics",
+   "reference": "Stata 18 mgarch ccc, garch(1/2)",
+   "reason": "Our log likelihood at the estimates of Stata is its e(ll) to 1e-13, and Newton steps from there end at ours to 1e-7 of a standard error. Its standard errors, 4e-4 away at the same point, come from one-step numerical derivatives; the extrapolated Hessian gives ours to 1e-6.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_constant_correlation_with_two_lagged_variances_matches_stata"
+  },
+  "dist=skewt": {
+   "status": "equals",
+   "reason": "The margins are those of sp.garch(dist=\"skewt\"), compared with rugarch in test_garch_variants_gap_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_copula_with_skewed_margins_fits_garch_to_every_margin"
+  },
+  "estimation=ml": {
+   "status": "reference_numerics",
+   "reference": "Stata 18 mgarch ccc (one-step maximum likelihood)",
+   "reason": "As for p: same likelihood to 1e-13, the standard errors of Stata carry the error of one-step numerical derivatives.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_constant_correlation_with_two_lagged_variances_matches_stata"
+  },
+  "rotation=gogarch": {
+   "status": "not_numeric",
+   "reason": "A value of model that the docstring of rotation names."
+  },
+  "window": {
+   "status": "compared",
+   "reference": "R MTS::MCholV(size=)",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_cholesky_volatility_from_another_window"
+  }
+ },
+ "midas": {
+  "start": {
+   "status": "not_numeric",
+   "reason": "Starting values; the minimum is compared with midasr in test_midas_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_midas_from_starting_values_that_are_given"
+  }
+ },
+ "midas_lags": {
+  "n_low": {
+   "status": "compared",
+   "reference": "R midasr::mls",
+   "worst": 1e-14,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_midas_lags_of_a_longer_series"
+  }
+ },
+ "mswitch": {
+  "x=omitted": {
+   "status": "not_numeric",
+   "reason": "A word of the docstring, not a value of the option."
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_stopping_rule_and_starting_values"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_stopping_rule_and_starting_values"
+  },
+  "start_params": {
+   "status": "not_numeric",
+   "reason": "Starting values; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_stopping_rule_and_starting_values"
+  }
+ },
+ "mswitch_lrtest": {
+  "x": {
+   "status": "equals",
+   "reason": "Twice the gap between sp.mswitch, compared with Stata in test_mswitch_parity.py and test_option_values_ts_Stata_parity.py, and least squares. The p-value is simulated.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_lrtest_is_the_gap_between_two_compared_fits"
+  },
+  "states": {
+   "status": "equals",
+   "reason": "Twice the gap between sp.mswitch, compared with Stata in test_mswitch_parity.py and test_option_values_ts_Stata_parity.py, and least squares. The p-value is simulated.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_lrtest_is_the_gap_between_two_compared_fits"
+  },
+  "null_states": {
+   "status": "equals",
+   "reason": "Twice the gap between sp.mswitch, compared with Stata in test_mswitch_parity.py and test_option_values_ts_Stata_parity.py, and least squares. The p-value is simulated.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_lrtest_is_the_gap_between_two_compared_fits"
+  },
+  "switch": {
+   "status": "equals",
+   "reason": "Twice the gap between sp.mswitch, compared with Stata in test_mswitch_parity.py and test_option_values_ts_Stata_parity.py, and least squares. The p-value is simulated.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_lrtest_is_the_gap_between_two_compared_fits"
+  },
+  "constant=False": {
+   "status": "equals",
+   "reason": "Twice the gap between sp.mswitch, compared with Stata in test_mswitch_parity.py and test_option_values_ts_Stata_parity.py, and least squares. The p-value is simulated.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_lrtest_is_the_gap_between_two_compared_fits"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_stopping_rule_and_starting_values"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_mswitch_stopping_rule_and_starting_values"
+  }
+ },
+ "nnar": {
+  "start": {
+   "status": "compared",
+   "reference": "R nnet::nnet(Wts=): value of the objective, weights and fitted values",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_neural_autoregression_from_given_weights_matches_nnet"
+  },
+  "max_iter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_neural_autoregression_from_given_weights_matches_nnet"
+  }
+ },
+ "panel_var": {
+  "vce=nonrobust": {
+   "status": "compared",
+   "reference": "Stata xtreg, fe on each equation",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_panel_var_fe_parity.py::test_each_equation_is_xtreg_fe; tests/reference_parity/test_opt27_ts_more_R_parity.py::test_words_for_the_default_and_a_prior_that_has_no_place"
+  }
+ },
+ "portfolio_frontier": {
+  "A_eq": {
+   "status": "compared",
+   "reference": "R quadprog::solve.QP (weights to 1e-8 in absolute terms, volatility relative)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_frontier_with_an_equality_and_a_budget_below_one"
+  },
+  "b_eq": {
+   "status": "compared",
+   "reference": "R quadprog::solve.QP (weights to 1e-8 in absolute terms, volatility relative)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_frontier_with_an_equality_and_a_budget_below_one"
+  },
+  "budget": {
+   "status": "compared",
+   "reference": "R quadprog::solve.QP (weights to 1e-8 in absolute terms, volatility relative)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_frontier_with_an_equality_and_a_budget_below_one"
+  }
+ },
+ "portfolio_optimize": {
+  "fully_invested=False": {
+   "status": "compared",
+   "reference": "R quadprog::solve.QP (weights to 1e-8 in absolute terms)",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_utility_with_part_of_the_budget_left_uninvested"
+  },
+  "risk_budgets=risk_parity": {
+   "status": "known_truth",
+   "reason": "The shares of the variance are the budgets, the defining equations; equal budgets are the plain risk parity.",
+   "evidence": "tests/reference_parity/test_option_values_multi_R_parity.py::test_risk_parity_budgets; tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_equal_risk_budgets_are_risk_parity"
+  }
+ },
+ "portfolio_risk": {
+  "mean=normal": {
+   "status": "compared",
+   "reference": "R PerformanceAnalytics VaR() and ES() with given mu and sigma",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_normal_risk_from_given_moments"
+  },
+  "cov=normal": {
+   "status": "compared",
+   "reference": "R PerformanceAnalytics VaR() and ES() with given mu and sigma",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_normal_risk_from_given_moments"
+  }
+ },
+ "pp_fit": {
+  "tail=lower": {
+   "status": "equals",
+   "reason": "The fit to minus x, whose upper tail is compared with R in test_tight_references_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_point_process_of_the_lower_tail_is_that_of_minus_x"
+  }
+ },
+ "prnd_test": {
+  "model_df": {
+   "status": "compared",
+   "reference": "R NTS::PRnd(p+q): the gamma shape and rate that give the root and the statistic it prints",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_prnd_gamma_law_of_the_residuals_of_an_arma_model"
+  }
+ },
+ "reconcile": {
+  "history=middle_out": {
+   "status": "equals",
+   "reason": "Top-down from the same history within each middle series, which is compared with hts.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_middle_out_from_history_is_top_down_below_the_middle"
+  },
+  "history=top_down": {
+   "status": "compared",
+   "reference": "R hts::forecast.gts(method = \"tdgsa\" and \"tdgsf\")",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_single_level_reconciliation_matches_hts"
+  },
+  "middle=middle_out": {
+   "status": "compared",
+   "reference": "R hts::forecast.gts(method = \"mo\")",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_single_level_reconciliation_matches_hts"
+  }
+ },
+ "reg_var_errors": {
+  "intercept=False": {
+   "status": "reference_numerics",
+   "reference": "R MTS::REGts(include.mean = FALSE)",
+   "reason": "nlminb stops within 1e-7 of the log likelihood, 1e-5 in the coefficients. Newton steps on the common likelihood lead from its estimates to ours to 1e-8.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_regression_with_var_errors_without_an_intercept"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_regression_with_var_errors_without_an_intercept"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_regression_with_var_errors_without_an_intercept"
+  }
+ },
+ "rolling_var": {
+  "lam": {
+   "status": "compared",
+   "reference": "R rugarch: integrated GARCH filter with fixed weights",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_risk_tail_parity.py::test_rolling_ewma_matches_rugarch_igarch_filter"
+  },
+  "dist=fit": {
+   "status": "compared",
+   "reference": "R fit of the law on each window, dist=\"std\" with method=\"fit\"",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_rolling_var_with_a_law_refitted_on_each_window"
+  }
+ },
+ "scm_order": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_tools_use_the_columns_that_are_named"
+  }
+ },
+ "smoothed_gph": {
+  "m": {
+   "status": "compared",
+   "reference": "R fracdiff::fdSperio (estimate 1e-9, standard error 7e-7)",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_smoothed_gph_with_the_two_counts_given_matches_fdsperio"
+  },
+  "lag": {
+   "status": "compared",
+   "reference": "R fracdiff::fdSperio (estimate 1e-9, standard error 7e-7)",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_smoothed_gph_with_the_two_counts_given_matches_fdsperio"
+  }
+ },
+ "star": {
+  "threshold_var": {
+   "status": "compared",
+   "reference": "R nls() from the same model",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_star_on_another_series_matches_nls"
+  },
+  "trim": {
+   "status": "not_numeric",
+   "reason": "Where the search starts; the minimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_star_search_settings_lead_to_the_same_minimum"
+  },
+  "start": {
+   "status": "not_numeric",
+   "reason": "Where the search starts; the minimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_star_search_settings_lead_to_the_same_minimum"
+  }
+ },
+ "statespace": {
+  "transform=sigma2": {
+   "status": "not_numeric",
+   "reason": "A name in the example of the docstring; transform is a function of the user.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_stationary_start_matches_kfas"
+  },
+  "init=stationary": {
+   "status": "compared",
+   "reference": "R KFAS with the stationary covariance: log likelihood",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_stationary_start_matches_kfas"
+  },
+  "kappa": {
+   "status": "compared",
+   "reference": "R KFAS with P1 = kappa + Q: log likelihood, filtered and smoothed states of sp.kalman_filter, the filter of sp.statespace",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_width_of_the_approximate_diffuse_start_matches_kfas"
+  },
+  "state_names": {
+   "status": "not_numeric",
+   "reason": "Labels.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_stationary_start_matches_kfas"
+  }
+ },
+ "stl": {
+  "iterate": {
+   "status": "compared",
+   "reference": "R forecast::mstl(iterate=)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_passes_over_two_seasonal_periods_match_mstl"
+  }
+ },
+ "structural_break": {
+  "break_vars": {
+   "status": "compared",
+   "reference": "Stata 18 estat sbsingle, breakvars(): the statistic; the p-value comes from a simulated table on each side and differs by up to 6e-3",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_break_in_some_coefficients_matches_stata"
+  },
+  "candidates=chow": {
+   "status": "compared",
+   "reference": "Stata 18 estat sbknown, breakvars()",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_break_in_some_coefficients_matches_stata"
+  },
+  "candidates=sup-f": {
+   "status": "compared",
+   "reference": "Stata 18 estat sbsingle, breakvars(): the statistic; the p-value comes from a simulated table on each side and differs by up to 6e-3",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_break_in_some_coefficients_matches_stata"
+  }
+ },
+ "stvar": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_stvar_columns_and_search_settings"
+  },
+  "trim": {
+   "status": "not_numeric",
+   "reason": "Where the search starts; the optimum is compared with Stata in test_nonlinear_ts_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_stvar_columns_and_search_settings"
+  },
+  "start": {
+   "status": "not_numeric",
+   "reason": "Where the search starts; the optimum is compared with Stata in test_nonlinear_ts_parity.py.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_stvar_columns_and_search_settings"
+  }
+ },
+ "svar": {
+  "sign_horizon": {
+   "status": "known_truth",
+   "reason": "Every rotation that is kept has the stated signs up to the horizon. The rotations are random, so no program gives the same draws.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_sign_restrictions_hold_up_to_the_horizon"
+  },
+  "max_tries": {
+   "status": "not_numeric",
+   "reason": "Limit of the number of random rotations; the warning says how many were kept.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_sign_restrictions_hold_up_to_the_horizon"
+  },
+  "proxy=bootstrap": {
+   "status": "not_numeric",
+   "reason": "A word of the docstring, not a value of the option."
+  }
+ },
+ "svec": {
+  "shock_names": {
+   "status": "not_numeric",
+   "reason": "Labels.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_structural_vec_scoring_limit"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_structural_vec_scoring_limit"
+  }
+ },
+ "tar": {
+  "threshold_var": {
+   "status": "compared",
+   "reference": "R tsDyn::setar(thVar=), with ties at the threshold",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tar_on_another_series_with_ties_matches_setar"
+  }
+ },
+ "tar_test": {
+  "threshold_var=arranged": {
+   "status": "compared",
+   "reference": "R NTS::thr.test(thrV=), its series shifted by max(p, d) - d where it lags by the wrong number",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_option_values_ts_R_parity.py::test_tar_test_ordered_by_another_series"
+  },
+  "reps": {
+   "status": "stochastic",
+   "reason": "Number of bootstrap samples of the p-value; the statistic is compared."
+  }
+ },
+ "tvar": {
+  "grid": {
+   "status": "compared",
+   "reference": "R tsDyn::TVAR at every value of the grid",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvar_grid_is_tvar_at_each_value"
+  }
+ },
+ "tvecm": {
+  "variables": {
+   "status": "compared",
+   "reference": "R tsDyn::TVECM with beta given: sum of squares, threshold and coefficients",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_of_two_columns_and_its_threshold_grid"
+  },
+  "n_grid": {
+   "status": "compared",
+   "reference": "R tsDyn::TVECM with beta given: sum of squares, threshold and coefficients",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_of_two_columns_and_its_threshold_grid"
+  },
+  "n_grid_beta": {
+   "status": "reference_numerics",
+   "reference": "R tsDyn::TVECM(ngridBeta=)",
+   "reason": "tsDyn keeps the best point of an even grid of beta. At that point the sums of squares agree to 1e-9; the search of sp.tvecm, two passes, ends lower. The criterion jumps with the threshold, so ours still moves in the fifth digit of beta with the number of points.",
+   "evidence": "tests/reference_parity/test_parts_m2_ts_parity.py::test_tvecm_with_estimated_beta_is_tsdyn_at_its_grid_point_and_better"
+  }
+ },
+ "tvecm_test": {
+  "variables": {
+   "status": "compared",
+   "reference": "R tsDyn::TVECM.HStest: the statistic",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_test_of_two_columns_matches_hstest"
+  },
+  "bootstrap=fixed": {
+   "status": "stochastic",
+   "reason": "Only the simulated p-value depends on it; the statistic is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_test_of_two_columns_matches_hstest"
+  },
+  "bootstrap=residual": {
+   "status": "stochastic",
+   "reason": "Only the simulated p-value depends on it; the statistic is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_test_of_two_columns_matches_hstest"
+  }
+ },
+ "tvp_var": {
+  "common=True": {
+   "status": "reference_numerics",
+   "reference": "R KFAS with optim()",
+   "reason": "optim() stops within 1e-8 of the log likelihood: the likelihoods agree to 1e-11, the variances to 1e-5 and the smoothed coefficients to 2e-6.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_one_innovation_variance_per_equation_matches_kfas"
+  },
+  "sigma0=forgetting": {
+   "status": "compared",
+   "reference": "R KFAS: log likelihood, filtered coefficients and standard errors with the error covariance given",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_error_covariance_that_is_given_matches_kfas"
+  }
+ },
+ "tvp_var_sv": {
+  "time": {
+   "status": "not_numeric",
+   "reason": "Orders and labels the rows.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_rows_out_of_order_and_tries_per_sweep"
+  },
+  "k_S": {
+   "status": "compared",
+   "reference": "R vars::VAR and lm() on the training sample, composed: the prior moments",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_multiples_of_the_training_sample_priors"
+  },
+  "k_W": {
+   "status": "compared",
+   "reference": "R vars::VAR and lm() on the training sample, composed: the prior moments",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_multiples_of_the_training_sample_priors"
+  },
+  "k_B": {
+   "status": "compared",
+   "reference": "R vars::VAR and lm() on the training sample, composed: the prior moments",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_multiples_of_the_training_sample_priors"
+  },
+  "k_A": {
+   "status": "compared",
+   "reference": "R vars::VAR and lm() on the training sample, composed: the prior moments",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_multiples_of_the_training_sample_priors"
+  },
+  "k_sig": {
+   "status": "compared",
+   "reference": "R vars::VAR and lm() on the training sample, composed: the prior moments",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_multiples_of_the_training_sample_priors"
+  },
+  "max_tries": {
+   "status": "not_numeric",
+   "reason": "Tries per sweep before the sampler gives up on a stable path; only with stationary=True.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_rows_out_of_order_and_tries_per_sweep"
+  }
+ },
+ "unitroot": {
+  "lags=auto": {
+   "status": "compared",
+   "reference": "R tseries::kpss.test and urca::ur.kpss",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_default_kpss_lags_are_those_of_tseries_and_urca"
+  },
+  "lags=kpss": {
+   "status": "not_numeric",
+   "reason": "Values of test that the docstring of lags names, not values of lags."
+  },
+  "lags=pp": {
+   "status": "not_numeric",
+   "reason": "Values of test that the docstring of lags names, not values of lags."
+  }
+ },
+ "value_at_risk": {
+  "portfolio_weights=normal": {
+   "status": "compared",
+   "reference": "R quantile() and qnorm() on the combined return, composed",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_parts_m1_risk_parity.py::test_portfolio_weights_are_the_risk_of_the_combined_return"
+  },
+  "extrapolate=True": {
+   "status": "compared",
+   "reference": "R evir::gpd and riskmeasures()",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_tail_formula_inside_the_threshold"
+  }
+ },
+ "var_autocov": {
+  "names": {
+   "status": "not_numeric",
+   "reason": "Labels.",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_names_labels_and_aliases"
+  }
+ },
+ "varma": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_scalar_components_normalised_on_other_series"
+  },
+  "scm_pivots": {
+   "status": "reference_numerics",
+   "reference": "R MTS::SCMfit(Tdx=)",
+   "reason": "SCMfit searches in box bounds and ends 107 of a log likelihood below the maximum. The likelihood function at its estimates is the one it reports to 1e-12, and which weight is one does not change the maximum.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_scalar_components_normalised_on_other_series"
+  },
+  "start": {
+   "status": "not_numeric",
+   "reason": "Start and stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_varma_starting_values_and_stopping_rule"
+  },
+  "maxiter": {
+   "status": "not_numeric",
+   "reason": "Start and stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_varma_starting_values_and_stopping_rule"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "Start and stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_varma_starting_values_and_stopping_rule"
+  }
+ },
+ "varma_impute": {
+  "variables": {
+   "status": "not_numeric",
+   "reason": "Names the columns; the numbers are those of the call without it.",
+   "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_order_tools_use_the_columns_that_are_named"
+  }
+ },
+ "vec": {
+  "beta_constraints=rc": {
+   "status": "compared",
+   "reference": "Stata vec, bconstraints()",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_option_values_ts_Stata_parity.py::test_vec_restriction_on_the_restricted_deterministic_term"
+  },
+  "beta_constraints=rt": {
+   "status": "compared",
+   "reference": "Stata vec, bconstraints()",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_option_values_ts_Stata_parity.py::test_vec_restriction_on_the_restricted_deterministic_term"
+  }
+ },
+ "xcorr": {
+  "ar_method=yule-walker": {
+   "status": "not_numeric",
+   "reason": "Another word for \"yw\", which is compared with R ar().",
+   "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_names_labels_and_aliases"
+  }
+ },
+ "zivot_andrews": {
+  "max_lags": {
+   "status": "compared",
+   "reference": "R lm(), AIC() and BIC(), composed: no package chooses the lags again at every break",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_zivot_andrews_lags_chosen_again_at_every_break"
+  },
+  "time": {
+   "status": "not_numeric",
+   "reason": "Orders and labels the rows.",
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_zivot_andrews_lags_chosen_again_at_every_break"
+  },
+  "lag_selection=break": {
+   "status": "compared",
+   "reference": "R lm(), AIC() and BIC(), composed: no package chooses the lags again at every break",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_zivot_andrews_lags_chosen_again_at_every_break"
+  }
+ }
+}

@@ -133,7 +133,8 @@ def test_garch_prior_densities():
 
 
 def test_garch_likelihood_of_two_lagged_variances_is_that_of_sp_garch():
-    """``sp.garch`` is compared with Stata in test_garch_options_parity.py."""
+    """``sp.garch`` is compared with Stata in
+    test_garch_extensions_stata_parity.py."""
     data = pd.read_csv(FIX / "mgarch_data.csv")
     model = fit_(sp.bayes_garch, "r1", data, p=2, q=1)._model
     ml = sp.garch("r1", data=data, p=2, q=1)

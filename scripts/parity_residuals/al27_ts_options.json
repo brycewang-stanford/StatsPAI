@@ -1,0 +1,72 @@
+[
+ {
+  "functions": [
+   "mgarch"
+  ],
+  "topic": "constant correlation with two lagged variances, standard errors",
+  "kind": "reference_numerics",
+  "worst": 0.0004,
+  "reason": "mgarch ccc of Stata fills e(V) from one-step numerical derivatives, and the two lagged variances are nearly collinear. At the estimates of Stata the log likelihood is its e(ll) to 1e-13, the Hessian extrapolated three times gives our standard errors to 1e-6, and Newton steps lead from its estimates to ours to 1e-7 of a standard error.",
+  "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_constant_correlation_with_two_lagged_variances_matches_stata"
+ },
+ {
+  "functions": [
+   "structural_break"
+  ],
+  "topic": "p-value of the supremum test for some of the coefficients",
+  "kind": "reference_numerics",
+  "worst": 0.006,
+  "reason": "Absolute difference. Each program has its own simulated table of Hansen's response surface (docs/dev/cleanroom/hansen_supf.md). The statistic agrees to 1e-10.",
+  "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_break_in_some_coefficients_matches_stata"
+ },
+ {
+  "functions": [
+   "reg_var_errors"
+  ],
+  "topic": "no intercept, coefficients",
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "MTS::REGts stops nlminb within 1e-7 of the log likelihood. Newton steps on the common likelihood lead from its estimates to ours to 1e-8.",
+  "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_regression_with_var_errors_without_an_intercept"
+ },
+ {
+  "functions": [
+   "arima"
+  ],
+  "topic": "method='css_ml'",
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "arima(method = 'CSS-ML') of R stops up to 3e-6 of a coefficient short. Newton steps on its own likelihood end at ours to 1e-7, and the log likelihood there agrees to 1e-12.",
+  "evidence": "tests/reference_parity/test_opt27_ts_univariate_R_parity.py::test_arima_method_reaches_the_maximum_of_r"
+ },
+ {
+  "functions": [
+   "tvp_var"
+  ],
+  "topic": "common=True, variances and smoothed coefficients",
+  "kind": "reference_numerics",
+  "worst": 1e-05,
+  "reason": "The maximum of the KFAS likelihood is searched with optim(), which stops within 1e-8 of it. The log likelihoods agree to 1e-11.",
+  "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_one_innovation_variance_per_equation_matches_kfas"
+ },
+ {
+  "functions": [
+   "varma"
+  ],
+  "topic": "scalar components, estimates of MTS::SCMfit",
+  "kind": "reference_numerics",
+  "worst": 107.0,
+  "reason": "Log likelihood that SCMfit leaves: its search has box bounds and ends there. The likelihood function at its estimates is the one it reports, to 1e-12.",
+  "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_scalar_components_normalised_on_other_series"
+ },
+ {
+  "functions": [
+   "cointreg"
+  ],
+  "topic": "prewhite, coefficients of FMOLS",
+  "kind": "not_comparable",
+  "worst": 0.005,
+  "reason": "Under vlag() the one-sided covariance of Stata is not the sum of the autocovariances of the fitted VAR; ours is. The long-run variance and the standard errors agree in single precision (2e-7).",
+  "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_long_run_covariance_options_of_cointreg; tests/test_cointreg.py::test_prewhitened_covariance_is_that_of_the_fitted_var"
+ }
+]

@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
+from statspai.timeseries import _bvar_priors, _bvar_ssvs_sv
 
 FIX = Path(__file__).parent / "_fixtures"
 R = json.loads((FIX / "opt27_ts_more.json").read_text(encoding="utf-8"))
@@ -107,6 +108,75 @@ def test_spike_and_slab_in_units_of_the_standard_errors_match_bvartools():
     assert (fit.inclusion.iloc[-1] == 1).all()
     assert cov.prior_params["iw"] is None
     assert cov.covariance_inclusion.notna().sum().sum() == 1
+
+
+class _Fixed:
+    """A generator without noise: the draws are the conditional means."""
+
+    def __init__(self, u=0.5):
+        self.u = u
+
+    def standard_normal(self, size=None):
+        return np.zeros(size)
+
+    def random(self, size=None):
+        return np.broadcast_to(self.u, size)
+
+    def gamma(self, shape, *_):
+        return shape
+
+
+def test_conditional_means_and_inclusion_probabilities_of_the_bvar_priors(monkeypatch):
+    ref = R["bvar"]
+    v0, S = np.array(ref["v0"]), np.array(ref["S"])
+    seen = {}
+    real = _bvar_priors.independent_nw_gibbs
+
+    def keep(Y, X, b0, v, *rest):
+        seen["args"] = (Y, X, b0, v)
+        return real(Y, X, b0, v, *rest)
+
+    monkeypatch.setattr(_bvar_priors, "independent_nw_gibbs", keep)
+    kw = dict(prior="normal-wishart", prior_mean=0.0, draws=20, burnin=5, seed=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        sp.bvar(D[["y1", "y2"]], lags=1, coef_prior_var=v0, **kw)
+    monkeypatch.setattr(_bvar_priors, "rinvwishart", lambda rng, df, scale: scale)
+    out = real(*seen["args"], 4.0, S, 1, 0, _Fixed(), start_sigma=S)
+    close(np.ravel(out["coef"][0], order="F"), ref["mean"])
+    # drawn in when the uniform number is below the probability
+    dev, p = np.array(ref["dev"]), np.array(ref["prob"])
+    par = (dev, np.full(4, 0.04), np.full(4, 0.8), np.full(4, 0.3))
+    assert _bvar_ssvs_sv.ssvs_indicators(_Fixed(p * (1 - 1e-9)), *par).all()
+    assert not _bvar_ssvs_sv.ssvs_indicators(_Fixed(p * (1 + 1e-9)), *par).any()
+
+
+def test_conditionals_of_the_factor_of_the_precision_matrix():
+    """Two equations, ``Sigma^-1 = P P'`` with P upper triangular: with the
+    sums of squares S the density is ``|P|^n exp(-tr(P' S P) / 2)``, so that
+    p12 given p22 is normal and the squared diagonal gamma; the squares are put
+    together here."""
+    S, n, tau2 = np.array([[90.0, 25.0], [25.0, 70.0]]), 120, 0.36
+    P = _bvar_ssvs_sv.ssvs_precision(_Fixed(), S, n, np.full((2, 2), tau2))
+    shape = 0.01 + n / 2
+    close(P[0, 0] ** 2, shape / (0.01 + 90 / 2))
+    left = 70 - 25**2 / (90 + 1 / tau2)
+    close(P[1, 1] ** 2, shape / (0.01 + left / 2))
+    close(P[0, 1], -P[1, 1] * 25 / (90 + 1 / tau2))
+
+    # the same from the density itself, as a function of (p12, p22)
+    def logpdf(p12, p22):
+        Q = np.array([[1.0, p12], [0.0, p22]])
+        prior = -0.5 * p12**2 / tau2 + (2 * 0.01 - 1) * np.log(p22) - 0.01 * p22**2
+        return n * np.log(p22) - 0.5 * np.trace(Q.T @ S @ Q) + prior
+
+    def ours(p12, p22):  # normal times gamma of the square
+        prec = 90 + 1 / tau2
+        out = -0.5 * prec * (p12 + p22 * 25 / prec) ** 2
+        return out + (2 * shape - 1) * np.log(p22) - (0.01 + left / 2) * p22**2
+
+    a, b = (0.1, 0.8), (-0.4, 1.3)
+    close(logpdf(*a) - logpdf(*b), ours(*a) - ours(*b))
 
 
 # -- state space ----------------------------------------------------------------------------
@@ -255,3 +325,36 @@ def test_structural_vec_scoring_limit():
     two = sp.svec(ec, short_run=short, maxiter=5000)
     close(one.short_run, two.short_run, 1e-9, 1e-12)
     assert list(one.short_run.columns) == ["a", "b", "c"]
+
+
+# -- calls that use another function's comparison ----------------------------------------------
+def test_midas_from_starting_values_that_are_given():
+    """The default search is compared with midasr in test_midas_parity.py."""
+    rng = np.random.default_rng(4)
+    x = pd.DataFrame(rng.normal(size=(150, 6)), columns=[f"x_{j}" for j in range(6)])
+    w = np.exp(0.3 * np.arange(6) - 0.1 * np.arange(6) ** 2)
+    d = x.assign(y=1 + 2 * x.to_numpy() @ (w / w.sum()) + 0.3 * rng.normal(size=150))
+    fit = sp.midas(d, "y", {"x": list(x)})
+    for start in ([1.0, 0.0, 0.0], [3.0, 0.5, -0.2]):
+        one = sp.midas(d, "y", {"x": list(x)}, start={"x": start})
+        close(one.params, fit.params, 1e-6)
+        close(one.ssr, fit.ssr, 1e-12)
+
+
+def test_words_for_the_default_and_a_prior_that_has_no_place():
+    """``vce=None`` of the panel VAR is compared with ``xtreg, fe`` in
+    test_panel_var_fe_parity.py."""
+    data = pd.read_csv(FIX / "panel_ec_data.csv")
+    kw = dict(method="fe")
+    a = sp.panel_var(data, ["y1", "y2"], "id", "t", vce="nonrobust", **kw)
+    b = sp.panel_var(data, ["y1", "y2"], "id", "t", **kw)
+    close(a.std_errors, b.std_errors, 0)
+    with pytest.raises(sp.exceptions.MethodIncompatibility):
+        sp.bvar(D[["y1", "y2"]], lags=1, coef_prior_var=10.0)
+    y = ["y1", "y2"]
+    kw = dict(lags=1, prior="normal-wishart", draws=20, burnin=5, seed=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        rows = sp.bvar(D[y], coef_prior_var=[1.0, 2.0, 50.0], **kw)
+        full = sp.bvar(D[y], coef_prior_var=np.outer([1.0, 2.0, 50.0], [1, 1]), **kw)
+    close(rows.coef, full.coef, 0)
