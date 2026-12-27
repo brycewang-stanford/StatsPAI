@@ -1,0 +1,34 @@
+[
+ {
+  "functions": [
+   "probability_forest"
+  ],
+  "topic": "splits under weights",
+  "kind": "reference_numerics",
+  "worst": 0.2,
+  "reason": "A weight of two should be two copies of the row. grf's probability_forest(sample.weights=) chooses another first split than on the copied rows in 5 of 25 small samples (the 0.2), while its multi_regression_forest on the class indicators chooses the same one in all 25. The forest here follows the copies and agrees with that forest of grf to 1e-9.",
+  "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_weights_and_copies_give_the_same_first_class_split; tests/reference_parity/test_opt27_forest_R_parity.py::test_weighted_class_probabilities"
+ },
+ {
+  "functions": [
+   "random_forest"
+  ],
+  "topic": "max_leaves",
+  "kind": "not_comparable",
+  "worst": 0.0901,
+  "reason": "randomForest(maxnodes=) opens the nodes level by level, scikit-learn the most useful node first. With 2 and 3 leaves the trees are equal to 1e-9, with 6 they are other trees and the one here fits the training rows better.",
+  "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_max_leaves_against_maxnodes"
+ },
+ {
+  "functions": [
+   "rate",
+   "rate_split",
+   "cate_eval"
+  ],
+  "topic": "influence-function standard error with tied priorities",
+  "kind": "stochastic",
+  "worst": 0.1,
+  "reason": "grf has only a half-sample bootstrap for this standard error. The error in closed form is within 10 percent of 5,000 draws of it on 49 treated units, and within 3 percent of the delete-one jackknife of the estimate with 400 rows. The estimate and the curve agree to 1e-9.",
+  "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_curve_and_influence_variance; tests/reference_parity/test_opt27_fe_forest_parity.py::test_standard_errors_with_tied_priorities"
+ }
+]

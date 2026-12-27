@@ -1,0 +1,1448 @@
+{
+ "instrumental_forest": {
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(clusters=): one tree on all rows, and average_treatment_effect() given its predictions",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_iv_average_from_the_public_result"
+  },
+  "weights": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(sample.weights=): one tree on all rows, and average_treatment_effect() given its predictions",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_iv_average_from_the_public_result"
+  },
+  "equalize_cluster_weights=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(clusters=, equalize.cluster.weights=TRUE), and average_treatment_effect() given its predictions",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_iv_average_from_the_public_result"
+  },
+  "equalize_cluster_weights=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(clusters=): one tree on all rows, and average_treatment_effect() given its predictions",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_iv_average_from_the_public_result"
+  },
+  "compliance_score": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 average_treatment_effect(compliance.score=) and get_scores() given the predictions of the forest",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_iv_average_from_the_public_result"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "stabilize_splits=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(stabilize.splits=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "stabilize_splits=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(stabilize.splits=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "ci_group_size": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 predict(estimate.variance=TRUE) for ci.group.size=2, 3, 5, on grf's own trees",
+   "worst": 1e-08,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_little_bag_variance_of_grf_trees"
+  },
+  "reduced_form_weight": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(reduced.form.weight=0.3, 0.6, 1), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  },
+  "n_bootstrap": {
+   "status": "not_numeric",
+   "reason": "Deprecated and ignored, with a DeprecationWarning: the standard error comes from the doubly robust scores."
+  }
+ },
+ "snet": {
+  "repr_layers": {
+   "status": "known_truth",
+   "reason": "No R or Stata program has the S-network: titles and descriptions of all CRAN packages and Stata's search, looked through on 2026-12-27. Outputs and objective at given weights agree with the Python package catenets 0.2.4 to 1e-6, its single precision.",
+   "evidence": "tests/reference_parity/test_snet_parity.py::test_outputs"
+  },
+  "private_layers": {
+   "status": "known_truth",
+   "reason": "No R or Stata program has the S-network: titles and descriptions of all CRAN packages and Stata's search, looked through on 2026-12-27. Outputs and objective at given weights agree with the Python package catenets 0.2.4 to 1e-6, its single precision.",
+   "evidence": "tests/reference_parity/test_snet_parity.py::test_outputs"
+  },
+  "head_layers": {
+   "status": "known_truth",
+   "reason": "No R or Stata program has the S-network: titles and descriptions of all CRAN packages and Stata's search, looked through on 2026-12-27. Outputs and objective at given weights agree with the Python package catenets 0.2.4 to 1e-6, its single precision.",
+   "evidence": "tests/reference_parity/test_snet_parity.py::test_outputs"
+  },
+  "propensity_weight": {
+   "status": "known_truth",
+   "reason": "No R or Stata program has the S-network: titles and descriptions of all CRAN packages and Stata's search, looked through on 2026-12-27. Outputs and objective at given weights agree with the Python package catenets 0.2.4 to 1e-6, its single precision. The option multiplies the cross-entropy of the propensity in the objective.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_propensity_weight_scales_the_cross_entropy"
+  },
+  "ortho_weight": {
+   "status": "known_truth",
+   "reason": "No R or Stata program has the S-network: titles and descriptions of all CRAN packages and Stata's search, looked through on 2026-12-27. Outputs and objective at given weights agree with the Python package catenets 0.2.4 to 1e-6, its single precision.",
+   "evidence": "tests/reference_parity/test_snet_parity.py::test_objective"
+  },
+  "epochs": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. The weights move by the learning rate times the number of batches when the gradient has one sign.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_steps_of_adam"
+  },
+  "batch_size": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. The weights move by the learning rate times the number of batches when the gradient has one sign.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_steps_of_adam"
+  },
+  "learning_rate": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. The weights move by the learning rate times the number of batches when the gradient has one sign.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_steps_of_adam"
+  },
+  "weight_decay": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. A larger value gives smaller weights.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_weight_decay_pulls_the_weights_in"
+  },
+  "dropout": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. The rate reaches every dropout layer.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_validation_share_and_dropout"
+  },
+  "validation_fraction": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. That share of the rows is held out.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_validation_share_and_dropout"
+  },
+  "early_stopping=True": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. Training stops, or does not, after the epoch the rule names.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_early_stopping_patience_and_smallest_gain"
+  },
+  "early_stopping=False": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. Training stops, or does not, after the epoch the rule names.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_early_stopping_patience_and_smallest_gain"
+  },
+  "patience": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. Training stops, or does not, after the epoch the rule names.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_early_stopping_patience_and_smallest_gain"
+  },
+  "min_delta": {
+   "status": "stochastic",
+   "reason": "A setting of the training, which starts from random weights. Training stops, or does not, after the epoch the rule names.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_early_stopping_patience_and_smallest_gain"
+  },
+  "n_bootstrap": {
+   "status": "stochastic",
+   "reason": "Resamples of the fitted effects: a standard error of sd / sqrt(n) up to the simulation noise.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_the_two_bootstraps"
+  },
+  "refit_bootstrap": {
+   "status": "stochastic",
+   "reason": "Networks refitted on random resamples.",
+   "evidence": "tests/reference_parity/test_opt27_snet_options.py::test_the_two_bootstraps"
+  }
+ },
+ "lm_forest": {
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(clusters=, equalize.cluster.weights=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "equalize_cluster_weights=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(clusters=, equalize.cluster.weights=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "stabilize_splits=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 lm_forest(stabilize.splits=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "multi_regression_forest": {
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(clusters=, equalize.cluster.weights=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "equalize_cluster_weights=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(clusters=, equalize.cluster.weights=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_regression_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "ci_group_size": {
+   "status": "equals",
+   "reason": "grf's multi_regression_forest has no such argument and gives no variances. With one outcome the bags and the predictions are those of regression_forest, whose little-bag variance is compared with grf.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_multi_regression_bags_agree_with_a_single_outcome"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "iv_forest": {
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "stabilize_splits=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(stabilize.splits=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "reduced_form_weight": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 instrumental_forest(reduced.form.weight=0.3, 0.6, 1), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "probability_forest": {
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(clusters=, equalize.cluster.weights=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "equalize_cluster_weights=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(clusters=, equalize.cluster.weights=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 probability_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "quantile_forest": {
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(clusters=, equalize.cluster.weights=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "equalize_cluster_weights=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(clusters=, equalize.cluster.weights=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 quantile_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "survival_forest": {
+  "prediction_type=Nelson-Aalen": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(prediction.type='Nelson-Aalen'), one tree on all rows, with and without sample.weights",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(clusters=, equalize.cluster.weights=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "equalize_cluster_weights=True": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(clusters=, equalize.cluster.weights=TRUE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 survival_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "multi_arm_forest": {
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "stabilize_splits=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 multi_arm_causal_forest(stabilize.splits=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "rate_split": {
+  "target=QINI": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same target; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "train_frac": {
+   "status": "equals",
+   "reason": "Share of the units on which the forest is refitted; given the halves the result is that of sp.rate.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "members": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same dyadic clusters; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "variance=forest": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same variance; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "cluster": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same clusters; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "covariates": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same covariates; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "se_method=imputation": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same se_method, the default for a forest with fixed effects; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "se_method=influence": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same se_method; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  },
+  "se_method=half_sample": {
+   "status": "stochastic",
+   "reason": "200 random half samples, as rank_average_treatment_effect() of grf; same estimate as with the influence function and a standard error within the simulation noise of it.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_half_sample_errors_of_a_split_without_fixed_effects"
+  },
+  "q_grid": {
+   "status": "equals",
+   "reason": "The result is the median over the splits of sp.rate on the evaluation half with the same grid; sp.rate is compared with grf and Stata did_imputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_split_is_rate_on_the_other_half"
+  }
+ },
+ "regression_forest": {
+  "clusters": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(clusters=, equalize.cluster.weights=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "min_samples_leaf": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(min.node.size=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "mtry": {
+   "status": "stochastic",
+   "reason": "Mean of the Poisson number of candidate covariates at a node. The share of root splits on the one useful covariate has its known value for mtry 1, 2, 4, 6 and above p, and grf's trees show the same share.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_mtry_is_the_mean_number_of_candidates"
+  },
+  "honest=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(honesty=FALSE), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "honesty_fraction": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(honesty.fraction=0.5 and 0.7), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "honesty_prune_leaves=False": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(honesty.prune.leaves=FALSE), honest trees rebuilt on the rows grf drew",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_an_honest_tree_on_the_rows_of_grf"
+  },
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(alpha=0, 0.05, 0.2), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "imbalance_penalty": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 regression_forest(imbalance.penalty=), one tree on all rows with every covariate a candidate, which has no random part",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_a_full_sample_tree_is_the_tree_of_grf"
+  },
+  "max_depth": {
+   "status": "known_truth",
+   "reason": "No forest function of grf 2.6.1 has a depth limit among its arguments. The capped tree is the full tree, compared with grf, without its levels below the cap.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_max_depth_cuts_the_tree_of_grf"
+  }
+ },
+ "neural_net": {
+  "formula": {
+   "status": "compared",
+   "reference": "R nnet 7.3-20 nnet(formula, weights=, decay=)",
+   "worst": 1.5e-07,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_neural_net_formula_and_case_weights"
+  },
+  "activation=tanh": {
+   "status": "compared",
+   "reference": "R, composed: nnet 7.3-20 with logistic units, which spans the same functions without decay",
+   "worst": 2e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_tanh_units"
+  },
+  "activation=relu": {
+   "status": "compared",
+   "reference": "R, composed: lm(y ~ pmax(x - k, 0)) at the best k; one unit on one predictor",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_relu_unit_is_a_regression_with_a_kink"
+  },
+  "weights": {
+   "status": "compared",
+   "reference": "R nnet 7.3-20 nnet(weights=)",
+   "worst": 1.5e-07,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_neural_net_formula_and_case_weights"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds; foldid= is compared. With as many folds as rows there is one draw, and the result is that of foldid= with one row per fold.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_as_many_folds_as_rows_leave_one_out"
+  },
+  "foldid": {
+   "status": "compared",
+   "reference": "R, composed: nnet 7.3-20 refitted per fold",
+   "worst": 1e-06,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_neural_net_folds"
+  },
+  "max_iter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_stopping_rules_leave_the_optimum"
+  },
+  "tol": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; the optimum is compared.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_stopping_rules_leave_the_optimum"
+  }
+ },
+ "rate": {
+  "X": {
+   "status": "equals",
+   "reason": "The training covariates; giving them changes nothing and other rows are refused.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  },
+  "Y": {
+   "status": "equals",
+   "reason": "The training outcome; giving it changes nothing.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  },
+  "T": {
+   "status": "equals",
+   "reason": "The training treatment; giving it changes nothing.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  },
+  "se_method=imputation": {
+   "status": "compared",
+   "reference": "Stata did_imputation, wtr() = rank weights of the RATE",
+   "worst": 5e-10,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_and_its_imputation_variance"
+  },
+  "variance=forest": {
+   "status": "compared",
+   "reference": "Stata did_imputation, wtr() = rank weights of the RATE, averages by cohort and period (avgeffectsby())",
+   "worst": 5e-10,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_and_its_imputation_variance"
+  },
+  "cluster=dyadic": {
+   "status": "compared",
+   "reference": "Stata did_imputation, wtr() = rank weights of the RATE; dyadic variance composed from its saved weights and residuals",
+   "worst": 5e-10,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_dyadic_variance"
+  },
+  "members": {
+   "status": "compared",
+   "reference": "Stata did_imputation, wtr() = rank weights of the RATE; dyadic variance composed from its saved weights and residuals",
+   "worst": 5e-10,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_dyadic_variance"
+  },
+  "covariates=auto": {
+   "status": "compared",
+   "reference": "Stata did_imputation, wtr() = rank weights of the RATE with controls()",
+   "worst": 5e-10,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_rate_and_its_imputation_variance"
+  }
+ },
+ "test_calibration": {
+  "X": {
+   "status": "equals",
+   "reason": "The training sample; giving it changes nothing.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  },
+  "Y": {
+   "status": "equals",
+   "reason": "The training sample; giving it changes nothing.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  },
+  "T": {
+   "status": "equals",
+   "reason": "The training sample; giving it changes nothing.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  },
+  "vce=HC2": {
+   "status": "compared",
+   "reference": "R lm() on variables demeaned by fixest 0.14.0, sandwich 3.1.1 vcovCL(cluster = unit, type = 'HC2')",
+   "worst": 2e-13,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_within_calibration"
+  },
+  "vce=HC0": {
+   "status": "compared",
+   "reference": "R lm() on variables demeaned by fixest 0.14.0, sandwich 3.1.1 vcovCL(cluster = unit, type = 'HC0')",
+   "worst": 2e-13,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_within_calibration"
+  },
+  "method=imputation": {
+   "status": "compared",
+   "reference": "Stata did_imputation, sum wtr() = the regression weights of the calibration line (composed weights)",
+   "worst": 4e-08,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_imputation_calibration"
+  },
+  "method=within": {
+   "status": "compared",
+   "reference": "R lm() on variables demeaned by fixest 0.14.0, sandwich 3.1.1 vcovCL(cluster = unit)",
+   "worst": 2e-13,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_within_calibration"
+  },
+  "covariates=auto": {
+   "status": "compared",
+   "reference": "Stata did_imputation, sum wtr() = the regression weights of the calibration line (composed weights) and controls()",
+   "worst": 4e-08,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_imputation_calibration"
+  }
+ },
+ "boosting": {
+  "formula": {
+   "status": "compared",
+   "reference": "R gbm 2.3.1 gbm(formula)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_boosting_formula_min_leaf_and_the_two_default_losses"
+  },
+  "loss=squared": {
+   "status": "compared",
+   "reference": "R gbm 2.3.1 gbm(distribution='gaussian')",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_boosting_formula_min_leaf_and_the_two_default_losses"
+  },
+  "loss=huber": {
+   "status": "equals",
+   "reason": "gbm has no Huber loss (its distributions are listed in ?gbm). The fit is that of scikit-learn's GradientBoostingRegressor(loss='huber'), the engine.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_boosting_huber_is_the_engine_s_loss"
+  },
+  "loss=logistic": {
+   "status": "compared",
+   "reference": "R gbm 2.3.1 gbm(distribution='bernoulli')",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_boosting_formula_min_leaf_and_the_two_default_losses"
+  },
+  "min_leaf": {
+   "status": "compared",
+   "reference": "R gbm 2.3.1 gbm(n.minobsinnode=)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_boosting_formula_min_leaf_and_the_two_default_losses"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds; foldid= is compared. With as many folds as rows there is one draw, and the result is that of foldid= with one row per fold.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_as_many_folds_as_rows_leave_one_out"
+  },
+  "foldid": {
+   "status": "compared",
+   "reference": "R, composed: gbm 2.3.1 refitted per fold",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_boosting_folds"
+  }
+ },
+ "metalearner": {
+  "outcome_model=t": {
+   "status": "not_numeric",
+   "reason": "A letter of the docstring: outcome_model takes one model or a (control, treated) pair for the T, X and DR learners; the pair is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_metalearner_pairs_of_models"
+  },
+  "outcome_model=x": {
+   "status": "not_numeric",
+   "reason": "A letter of the docstring: outcome_model takes one model or a (control, treated) pair for the T, X and DR learners; the pair is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_metalearner_pairs_of_models"
+  },
+  "cate_model=x": {
+   "status": "not_numeric",
+   "reason": "A letter of the docstring: cate_model takes one model or a pair for the X learner; the pair is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_metalearner_pairs_of_models"
+  },
+  "d": {
+   "status": "not_numeric",
+   "reason": "Alias of treat=."
+  },
+  "x": {
+   "status": "not_numeric",
+   "reason": "Alias of covariates=."
+  },
+  "vce=cluster <column>": {
+   "status": "compared",
+   "reference": "R lm() / glm() per fold of the cross-fit, sandwich 3.1.1 vcovCL() of the scores (composed)",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_metalearner_robust_and_clustered_errors"
+  },
+  "vce=robust": {
+   "status": "compared",
+   "reference": "R lm() / glm() per fold of the cross-fit, sandwich 3.1.1 vcovHC() of the scores (composed)",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_metalearner_robust_and_clustered_errors"
+  }
+ },
+ "forest_policy_tree": {
+  "min_leaf_size": {
+   "status": "compared",
+   "reference": "R policytree 1.2.4 policy_tree(min.node.size=) on the scores of the training half, values by didimputation 0.5.1 on the other half",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_policy_tree_leaf_covariate_and_clusters"
+  },
+  "train_frac": {
+   "status": "equals",
+   "reason": "Share of the units on which the tree is grown; given the halves the value is that of sp.forest_group_effects.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_policy_tree_prices_with_the_options_of_group_effects"
+  },
+  "members": {
+   "status": "equals",
+   "reason": "The value of treating all cells is the group ATT of sp.forest_group_effects on the evaluation half with the same members, which is compared with didimputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_policy_tree_prices_with_the_options_of_group_effects"
+  },
+  "variance=forest": {
+   "status": "equals",
+   "reason": "The value of treating all cells is the group ATT of sp.forest_group_effects on the evaluation half with the same variance, which is compared with didimputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_policy_tree_prices_with_the_options_of_group_effects"
+  },
+  "cluster": {
+   "status": "compared",
+   "reference": "R policytree 1.2.4 policy_tree(min.node.size=) on the scores of the training half, values by didimputation 0.5.1 on the other half",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_policy_tree_leaf_covariate_and_clusters"
+  },
+  "covariates": {
+   "status": "compared",
+   "reference": "R policytree 1.2.4 policy_tree(min.node.size=) on the scores of the training half, values by didimputation 0.5.1 on the other half",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_policy_tree_leaf_covariate_and_clusters"
+  }
+ },
+ "average_treatment_effect": {
+  "variance=bjs": {
+   "status": "compared",
+   "reference": "R didimputation 0.5.1 did_imputation()",
+   "worst": 4e-11,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_att_and_group_atts"
+  },
+  "covariates=auto": {
+   "status": "compared",
+   "reference": "R didimputation 0.5.1 did_imputation(first_stage = ~ x + z | unit + time)",
+   "worst": 4e-11,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_auto_takes_the_covariates_that_vary_within_units"
+  },
+  "covariates=bjs": {
+   "status": "not_numeric",
+   "reason": "Not a value: a word of the docstring next to variance='bjs'."
+  },
+  "subset=True": {
+   "status": "not_numeric",
+   "reason": "A value inside the row mask, not a choice; the average over a subset is compared with didimputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_att_and_group_atts"
+  },
+  "subset=False": {
+   "status": "not_numeric",
+   "reason": "A value inside the row mask, not a choice; the average over a subset is compared with didimputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_att_and_group_atts"
+  }
+ },
+ "causal_tree": {
+  "split_alpha": {
+   "status": "compared",
+   "reference": "R causalTree 0.0 causalTree(split.Honest=TRUE, split.alpha=) and honest estimates",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_split_alpha"
+  },
+  "prune=1se": {
+   "status": "compared",
+   "reference": "R, composed: causalTree 0.0 trees per fold, lm() scores, the 1-SE rule",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_foldid_and_one_standard_error"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds: balanced ones, and the result is that of foldid= with the same labels.",
+   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_n_folds_draws_balanced_folds"
+  },
+  "foldid": {
+   "status": "compared",
+   "reference": "R, composed: causalTree 0.0 trees per fold, lm() scores",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_foldid_and_one_standard_error"
+  },
+  "propensity": {
+   "status": "compared",
+   "reference": "R, composed: lm() with inverse propensity weights in the leaves (causalTree's weights belong to another criterion)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_causal_tree_R_parity.py::test_propensity"
+  }
+ },
+ "llm_annotator_correct": {
+  "method=hausman": {
+   "status": "compared",
+   "reference": "R mecor 1.0.0 mecor(method='standard')",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_causal_text_parity.py::test_llm_annotator_correct_equals_mecor"
+  },
+  "method=reliability": {
+   "status": "compared",
+   "reference": "R lm() of the validation labels on the machine labels (composed)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_llm_annotator_bootstrap"
+  },
+  "bootstrap=True": {
+   "status": "compared",
+   "reference": "R lm() on each resample of given rows, standard deviation and quantiles (composed)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_llm_annotator_bootstrap"
+  },
+  "n_bootstrap": {
+   "status": "compared",
+   "reference": "R lm() on each resample of given rows, standard deviation and quantiles (composed)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_llm_annotator_bootstrap"
+  },
+  "bootstrap_seed": {
+   "status": "stochastic",
+   "reason": "Seed of the resampled rows; given the rows the result is compared.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_llm_annotator_bootstrap"
+  }
+ },
+ "fairness_audit": {
+  "predictor": {
+   "status": "equals",
+   "reason": "The measure of sp.counterfactual_fairness for the same function; without scm_intervention it is refused.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_fairness_audit_passes_its_options_on"
+  },
+  "scm_intervention": {
+   "status": "equals",
+   "reason": "The measure of sp.counterfactual_fairness for the same function; without predictor it is refused.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_fairness_audit_passes_its_options_on"
+  },
+  "alternative_values": {
+   "status": "equals",
+   "reason": "The values given to sp.counterfactual_fairness; the known gap comes back.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_fairness_audit_passes_its_options_on"
+  },
+  "threshold": {
+   "status": "not_numeric",
+   "reason": "Pass mark for a gap; the gaps do not depend on it.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_fairness_audit_passes_its_options_on"
+  }
+ },
+ "policy_tree": {
+  "d": {
+   "status": "not_numeric",
+   "reason": "Alias of treat=.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_policy_tree_names_and_policy_covariates"
+  },
+  "X": {
+   "status": "not_numeric",
+   "reason": "Alias of covariates=.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_policy_tree_names_and_policy_covariates"
+  },
+  "policy_covariates": {
+   "status": "equals",
+   "reason": "The columns the tree may split on; the same tree as with the scores and those columns given, which is compared with policytree.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_policy_tree_names_and_policy_covariates"
+  },
+  "split_step": {
+   "status": "compared",
+   "reference": "R policytree 1.2.4 policy_tree(split.step=)",
+   "worst": 1e-12,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_split_step"
+  }
+ },
+ "gate_test": {
+  "n_groups": {
+   "status": "compared",
+   "reference": "R GenericML 0.2.3 GATES() with 3 and 5 groups",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_gate_test_groups_and_in_sample_proxy"
+  },
+  "proxy=in_sample": {
+   "status": "compared",
+   "reference": "R GenericML 0.2.3 GATES() with the fitted values of lm() as proxies",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_gate_test_groups_and_in_sample_proxy"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds of the proxy and of the propensity; given these GATES() of GenericML 0.2.3 is compared. With as many folds as rows the result is the one of leave-one-out fits.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_n_folds_is_the_number_of_folds_of_the_cross_fit"
+  }
+ },
+ "random_forest": {
+  "formula": {
+   "status": "compared",
+   "reference": "R randomForest 4.7-1.2 randomForest(), one tree on all rows",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_random_forest_formula"
+  },
+  "max_leaves": {
+   "status": "different",
+   "reference": "R randomForest 4.7-1.2 randomForest(maxnodes=)",
+   "reason": "randomForest opens nodes level by level until the limit, the tree here (scikit-learn) opens the best node first. The trees are equal while the two orders coincide, which the test shows, and differ after that.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_max_leaves_against_maxnodes"
+  },
+  "weights": {
+   "status": "stochastic",
+   "reason": "randomForest 4.7-1.2 uses weights= to draw the bootstrap rows; here the rows are drawn evenly and the splits weighted. No fit without a random draw has both."
+  }
+ },
+ "svm": {
+  "formula": {
+   "status": "compared",
+   "reference": "R e1071 1.7-17 svm(formula)",
+   "worst": 5e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_svm_formula_and_regression_on_a_binary_outcome"
+  },
+  "task=regression": {
+   "status": "compared",
+   "reference": "R e1071 1.7-17 svm(type='eps-regression') on a 0/1 outcome",
+   "worst": 5e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_svm_formula_and_regression_on_a_binary_outcome"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds; foldid= is compared. With as many folds as rows there is one draw, and the result is that of foldid= with one row per fold.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_as_many_folds_as_rows_leave_one_out"
+  }
+ },
+ "calibrate_cate": {
+  "method=imputation": {
+   "status": "compared",
+   "reference": "Stata did_imputation, sum wtr() = the regression weights of the calibration line (composed weights)",
+   "worst": 4e-08,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_imputation_calibration"
+  },
+  "covariates=auto": {
+   "status": "compared",
+   "reference": "Stata did_imputation, sum wtr() = the regression weights of the calibration line (composed weights) and controls()",
+   "worst": 4e-08,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_imputation_calibration"
+  }
+ },
+ "calibration_test": {
+  "method=imputation": {
+   "status": "compared",
+   "reference": "Stata did_imputation, sum wtr() = the regression weights of the calibration line (composed weights)",
+   "worst": 4e-08,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_imputation_calibration"
+  },
+  "covariates=auto": {
+   "status": "compared",
+   "reference": "Stata did_imputation, sum wtr() = the regression weights of the calibration line (composed weights) and controls()",
+   "worst": 4e-08,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_imputation_calibration"
+  }
+ },
+ "causal_forest": {
+  "max_samples": {
+   "status": "stochastic",
+   "reason": "It only sets how many rows a tree draws. Those numbers, with and without little bags, equal grf's for every size tried; which rows are drawn is random.",
+   "evidence": "tests/reference_parity/test_opt27_forest_R_parity.py::test_subsample_and_growing_half_have_the_sizes_of_grf"
+  },
+  "model_y": {
+   "status": "equals",
+   "reason": "The forest is the one with the out-of-fold predictions of that model given as Y_hat=, which is grf's Y.hat (compared). With as many folds as rows those predictions are least squares in closed form.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_causal_forest_outcome_model"
+  }
+ },
+ "forest_group_effects": {
+  "by=year": {
+   "status": "not_numeric",
+   "reason": "A name of the docstring's example; the estimates by year are compared with didimputation.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_att_and_group_atts"
+  },
+  "min_rows": {
+   "status": "not_numeric",
+   "reason": "Leaves out the groups with fewer rows; the numbers of the others do not move.",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_att_and_group_atts"
+  }
+ },
+ "knn": {
+  "formula": {
+   "status": "compared",
+   "reference": "R FNN 1.1.4.1 knn.reg()",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_knn_formula_and_folds"
+  },
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds; foldid= is compared. With as many folds as rows there is one draw, and the result is that of foldid= with one row per fold. loo=True is compared with FNN.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_as_many_folds_as_rows_leave_one_out"
+  }
+ },
+ "mdp_policy_value": {
+  "trajectory": {
+   "status": "compared",
+   "reference": "R markovchain 1.2.3 steadyStates() of the transitions within trajectories",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_mdp_policy_value_over_trajectories_in_any_order"
+  },
+  "time": {
+   "status": "compared",
+   "reference": "R markovchain 1.2.3 steadyStates() of the transitions within trajectories",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_mdp_policy_value_over_trajectories_in_any_order"
+  }
+ },
+ "tree": {
+  "formula": {
+   "status": "compared",
+   "reference": "R rpart 4.1.24 rpart(formula)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_tree_formula_and_max_depth"
+  },
+  "max_depth": {
+   "status": "compared",
+   "reference": "R rpart 4.1.24 rpart.control(maxdepth=)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_tree_formula_and_max_depth"
+  }
+ },
+ "a_learning": {
+  "propensity_bounds": {
+   "status": "compared",
+   "reference": "R ivreg 0.6-7 ivreg() per stage with the clipped propensity in the instrument (composed)",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_binding_propensity_bounds"
+  }
+ },
+ "association_rules": {
+  "max_itemsets": {
+   "status": "not_numeric",
+   "reason": "Memory guard: above it the search raises, below it nothing changes.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_max_itemsets_stops_the_search"
+  }
+ },
+ "blp_test": {
+  "n_folds": {
+   "status": "stochastic",
+   "reason": "Only draws the folds of the proxy and of the propensity; given these BLP() of GenericML 0.2.3 is compared. With as many folds as rows the result is the one of leave-one-out fits.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_n_folds_is_the_number_of_folds_of_the_cross_fit"
+  }
+ },
+ "cate_eval": {
+  "clip": {
+   "status": "compared",
+   "reference": "R grf 2.6.1 rank_average_treatment_effect.fit() on scores with the clipped propensity",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_cate_eval_clip"
+  }
+ },
+ "cate_pretrend_test": {
+  "n_groups": {
+   "status": "compared",
+   "reference": "R fixest 0.14.0 feols() with leads by quantile group of the predicted effect, clustered by unit",
+   "worst": 6e-13,
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_pretrends_by_quantile_group"
+  }
+ },
+ "conformal_continuous": {
+  "dose_grid": {
+   "status": "equals",
+   "reason": "The band at rows with those doses, which is compared with cfcausal.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_conformal_test_rows_and_dose_grid"
+  }
+ },
+ "conformal_fair_ite": {
+  "test_data": {
+   "status": "equals",
+   "reason": "Given rows get the intervals the same rows have in the sample, which are compared with cfcausal.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_conformal_test_rows_and_dose_grid"
+  }
+ },
+ "conformal_ite_multidp": {
+  "test_data": {
+   "status": "equals",
+   "reason": "Given rows get the intervals the same rows have in the sample, which are compared with cfcausal.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_conformal_test_rows_and_dose_grid"
+  }
+ },
+ "counterfactual_policy_optimization": {
+  "noise_sd": {
+   "status": "not_numeric",
+   "reason": "Documented as unused: the optimum does not depend on the noise.",
+   "evidence": "tests/test_unread_arguments.py::test_no_public_argument_is_silently_unread"
+  }
+ },
+ "demographic_parity": {
+  "threshold": {
+   "status": "not_numeric",
+   "reason": "Pass mark for the gap, which is compared with R.",
+   "evidence": "tests/reference_parity/test_fairness_metrics_r_parity.py::test_demographic_parity_equals_fairness_and_mlr3fairness"
+  }
+ },
+ "equalized_odds": {
+  "threshold": {
+   "status": "not_numeric",
+   "reason": "Pass mark for the gap, which is compared with R.",
+   "evidence": "tests/reference_parity/test_fairness_metrics_r_parity.py::test_equalized_odds_equals_fairness_and_mlr3fairness"
+  }
+ },
+ "honest_variance": {
+  "X": {
+   "status": "known_truth",
+   "reason": "No program has this function (help index of grf 2.6.1). At given rows the result is the spread of half-sample means of fixed predictions, whose value is sd / sqrt(n).",
+   "evidence": "tests/reference_parity/test_opt27_fe_forest_parity.py::test_training_arrays_can_be_given"
+  }
+ },
+ "local_gp": {
+  "formula": {
+   "status": "equals",
+   "reason": "Same fit as with the columns named, which is compared with laGP.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_local_gp_formula"
+  }
+ },
+ "marginal_policy_effect": {
+  "hac_lags": {
+   "status": "compared",
+   "reference": "R sandwich 3.1.1 NeweyWest(lag=, prewhite=FALSE)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_marginal_policy_effect_hac_lags"
+  }
+ },
+ "multi_treatment": {
+  "n_bootstrap": {
+   "status": "stochastic",
+   "reason": "Number of random resamples behind the bootstrap standard error; the analytic one (se_method='sandwich') is compared with Stata teffects aipw.",
+   "evidence": "tests/reference_parity/test_teffects_R_parity.py::test_multi_treatment_matches_teffects_aipw_multivalued"
+  }
+ },
+ "policy_targeting": {
+  "min_effect": {
+   "status": "equals",
+   "reason": "A minimum effect is a cost per unit treated: same choice as with the cost raised by it, which is compared with maq.",
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_policy_targeting_min_effect"
+  }
+ },
+ "snmm": {
+  "propensity_bounds": {
+   "status": "compared",
+   "reference": "R ivreg 0.6-7 ivreg() per stage with the clipped propensity in the instrument (composed)",
+   "worst": 1e-07,
+   "evidence": "tests/reference_parity/test_opt27_ml_misc_parity.py::test_binding_propensity_bounds"
+  }
+ },
+ "text_treatment_effect": {
+  "embedder=sbert": {
+   "status": "equals",
+   "reason": "The call with the vectors of the sentence-transformers model given; that call is compared with R lm() and HC1 errors.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_text_embedders_of_ones_own_and_sbert_take_the_same_road"
+  }
+ },
+ "topic_model": {
+  "max_iter": {
+   "status": "not_numeric",
+   "reason": "Stopping rule; too small a value warns, enough iterations give one optimum whatever the limit.",
+   "evidence": "tests/reference_parity/test_opt27_learners_R_parity.py::test_topic_model_iteration_limit"
+  }
+ }
+}
