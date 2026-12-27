@@ -1063,7 +1063,11 @@ def _fepois_fit(
     # ----- Variance-covariance -----
     # IID:  Var(beta) = sigma^2 * (X_tilde' W X_tilde)^-1 with sigma^2 = 1
     # for canonical Poisson. We use the more conservative HC1 by default.
-    # (X_tilde, w from the final iter are still in scope.)
+    # (X_tilde, w from the final iter are still in scope: they belong to the
+    # iterate before the last step. Without absorbed effects X_tilde is X, so
+    # the information can be taken at the estimate itself for nothing.)
+    if not fe_codes:
+        w = mu * obs_weights
     XtWX = X_tilde.T @ (X_tilde * w[:, None])
     try:
         XtWX_inv = np.linalg.inv(XtWX)

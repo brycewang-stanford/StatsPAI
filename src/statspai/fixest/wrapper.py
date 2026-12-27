@@ -1599,10 +1599,11 @@ def _feols_wild(
         # not reject (what Stata boottest prints), so the interval agrees
         # with the p-value beside it. 2SLS: the WRE routine's own set.
         ci_lo[var], ci_hi[var] = out.get("ci_inverted", out["ci_boot"])
-        if iv is None:
+        if iv is None and ssc is None:
             se[var] = out["se_cluster"]
         # IV: the fit's CRV1 standard error stands (the bootstrap's own
-        # studentisation does not charge the absorbed effects)
+        # studentisation does not charge the absorbed effects), and so does
+        # the one an explicit ssc= asked for
 
     base.std_errors = se
     base.pvalues = pvals
@@ -2020,9 +2021,10 @@ def _feglm_wild(
             "bootstrap design.",
             recovery_hint="Use cluster= (CRV1) for this model.",
         )
-    try:
-        [cov_vars.index(nm) for nm in base.params.index]
-    except ValueError:
+    # The constant, a coefficient when nothing is absorbed, follows them.
+    column = {nm: i for i, nm in enumerate(cov_vars)}
+    column["Intercept"] = len(cov_vars)
+    if any(str(nm) not in column for nm in base.params.index):
         raise MethodIncompatibility(
             f"{who}(vce='wild') supports simple additive regressors only; "
             "factor() / interaction terms are not yet handled.",
@@ -2054,7 +2056,7 @@ def _feglm_wild(
             y,
             fam,
             codes,
-            test_idx=cov_vars.index(nm),
+            test_idx=column[str(nm)],
             n_boot=n_boot,
             weight_type=weight_type,
             seed=seed,
@@ -2264,6 +2266,36 @@ def _without_fe_singletons(
     if n_drop == 0:
         return data, "none", 0
     return data.loc[~drop], "none", n_drop
+
+
+def _complete_menu_rows(
+    fml: str, data: pd.DataFrame, *columns: Optional[str]
+) -> pd.DataFrame:
+    """The rows of ``data`` with every variable of the call present.
+
+    The extended ``vce=`` menu matches cluster codes, weights or coordinates
+    with the rows the fit kept, so the rows the fit would drop for a missing
+    value leave before it instead.
+    """
+    if not isinstance(data, pd.DataFrame) or not isinstance(fml, str):
+        return data
+    used = [c for c in dict.fromkeys(_IDENT_RE.findall(fml)) if c in data.columns]
+    used += [c for c in columns if c is not None and c in data.columns]
+    ok = data[list(dict.fromkeys(used))].notna().all(axis=1).to_numpy()
+    return data if ok.all() else data.loc[ok]
+
+
+def _refuse_unused_ssc(ssc: Any, vcov: str, entry: str) -> None:
+    """``ssc=`` sets the factors of iid / robust / CRV1 variances only."""
+    if ssc is None or vcov.lower() in _WILD_VCOV:
+        return
+    raise MethodIncompatibility(
+        f"{entry}: ssc= has no effect on vce={vcov!r}, whose small-sample "
+        "adjustment is part of the estimator.",
+        recovery_hint="Drop ssc=, or use a cluster-robust variance "
+        "(vcov={'CRV1': '<cluster>'}), which ssc= rescales.",
+        diagnostics={"vce": vcov, "ssc": ssc},
+    )
 
 
 _Fit = TypeVar("_Fit")
@@ -2732,7 +2764,9 @@ def feols(
                 "bootstrap resamples residuals within clusters."
             )
         _require_frame_columns(data, [], {"cluster": cluster}, "feols(vce='wild')")
-        data_w, fixef_rm_w, n_single = _without_fe_singletons(fml, data, fixef_rm)
+        data_w, fixef_rm_w, n_single = _without_fe_singletons(
+            fml, _complete_menu_rows(fml, data, weights, cluster), fixef_rm
+        )
         return _note_dropped_singletons(
             _feols_wild(
                 fml,
@@ -2762,7 +2796,11 @@ def feols(
         "jackknife",
         "conley",
     ):
-        data_b, fixef_rm_b, n_single = _without_fe_singletons(fml, data, fixef_rm)
+        _refuse_unused_ssc(ssc, vcov, "sp.feols")
+        spatial = (conley_lat, conley_lon) if vcov.lower() == "conley" else (cluster,)
+        data_b, fixef_rm_b, n_single = _without_fe_singletons(
+            fml, _complete_menu_rows(fml, data, weights, *spatial), fixef_rm
+        )
         return _note_dropped_singletons(
             _feols_bias_reduced(
                 fml,
@@ -3277,7 +3315,11 @@ def fepois(
     if isinstance(vcov, str) and vcov.lower() in (
         {"conley"} | _WILD_VCOV | _GLM_BR_VCOV
     ):
-        data, fixef_rm, n_single = _without_fe_singletons(fml, data, fixef_rm)
+        _refuse_unused_ssc(ssc, vcov, "sp.fepois")
+        spatial = (conley_lat, conley_lon) if vcov.lower() == "conley" else (cluster,)
+        data, fixef_rm, n_single = _without_fe_singletons(
+            fml, _complete_menu_rows(fml, data, *spatial), fixef_rm
+        )
 
     # Conley spatial HAC (conleyreg spherical convention).
     if isinstance(vcov, str) and vcov.lower() == "conley":
@@ -3585,6 +3627,18 @@ def feglm(
         )
         if native is not None:
             return native
+
+    if isinstance(vcov, str) and vcov.lower() in (
+        {"conley"} | _WILD_VCOV | _GLM_BR_VCOV
+    ):
+        if kwargs.get("weights") is not None:
+            raise MethodIncompatibility(
+                f"feglm(vce={vcov!r}) does not support weights= — the "
+                "extended SE menu (wild / CR2 / CR3 / Conley) is unweighted.",
+                recovery_hint="Drop weights= or use cluster= (CRV1).",
+            )
+        spatial = (conley_lat, conley_lon) if vcov.lower() == "conley" else (cluster,)
+        data = _complete_menu_rows(fml, data, *spatial)
 
     # Conley spatial HAC (conleyreg spherical convention).
     if isinstance(vcov, str) and vcov.lower() == "conley":

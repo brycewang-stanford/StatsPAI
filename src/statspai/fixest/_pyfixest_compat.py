@@ -30,6 +30,7 @@ _PATHS: Dict[str, Tuple[str, ...]] = {
     "_Y": ("within_data", "response"),
     "_Z": ("within_data", "instruments"),
     "_df_k": ("variance_covariance", "df_k"),
+    "_df_t": ("variance_covariance", "df_t"),
     "_vcov": ("variance_covariance", "vcov"),
     "_is_iv": ("model", "is_iv"),
     "_f_stat_1st_stage": ("first_stage", "diagnostics", "f_stat"),

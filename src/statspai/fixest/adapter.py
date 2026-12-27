@@ -81,6 +81,8 @@ def _pyfixest_to_econometric_results(
         tstat = pd.Series(tstat, index=params.index)
     if pval is not None and not isinstance(pval, pd.Series):
         pval = pd.Series(pval, index=params.index)
+    if pval is not None:
+        pval = _tail_pvalues(tstat, pval, pf_get(fit, "_df_t"), type(fit).__name__)
 
     # --- nobs / degrees of freedom ---
     nobs = int(fit._N) if hasattr(fit, "_N") else len(params)
@@ -316,6 +318,25 @@ def _pyfixest_to_econometric_results(
     setattr(result, "_pyfixest_fit", fit)
 
     return result
+
+
+def _tail_pvalues(tstat: pd.Series, pval: pd.Series, df_t: Any, kind: str) -> pd.Series:
+    """The same p-values from the upper tail.
+
+    pyfixest takes them as ``2 (1 - F(|t|))``, which is rounding noise below
+    1e-12 and exactly 0 from 1e-16 down, where fixest still prints a number.
+    """
+    if not isinstance(df_t, (int, float, np.integer, np.floating)) or not df_t > 0:
+        return pval
+    from scipy import stats
+
+    t = np.abs(np.asarray(tstat, dtype=float))
+    least_squares = kind in ("Feols", "Feiv", "FeolsCompressed")
+    tail = 2.0 * (stats.t.sf(t, df_t) if least_squares else stats.norm.sf(t))
+    given = np.asarray(pval, dtype=float)
+    if not np.allclose(tail, given, rtol=0.0, atol=1e-9, equal_nan=True):
+        return pval  # another reference distribution: keep pyfixest's
+    return pd.Series(tail, index=pval.index)
 
 
 def _multi_fit_to_results(
