@@ -10,7 +10,8 @@ Stata has ever passed. Nothing found here is known to be wrong: it is unchecked.
 
 A call through a dispatcher (``sp.did(method="cs")``) is credited to the
 dispatcher only, and an option that a script outside pytest compares (Track A)
-is not seen, so the list can name an option that is covered.
+is not seen, so the list can name an option that is covered. Once an option is
+judged, its verdict goes into ``scripts/parity_options`` and it leaves the list.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import parity_acceptance as pa  # noqa: E402
+import parity_options_ledger as ledger  # noqa: E402
 
 #: Arguments that cannot change a number, or only name a column or the output.
 PLUMBING = re.compile(
@@ -94,6 +96,7 @@ def compared_functions() -> Set[str]:
 
 def gaps(seen: Dict[str, Dict[str, Set[str]]]) -> Dict[str, List[str]]:
     out = {}
+    judged = ledger.load()
     for name in sorted(compared_functions()):
         used, missing = seen.get(name, {}), []
         for param, info in pa._parameters(name).items():
@@ -108,7 +111,7 @@ def gaps(seen: Dict[str, Dict[str, Set[str]]]) -> Dict[str, List[str]]:
                 ]
             elif not (values - {default}):
                 missing.append(param)
-        out[name] = missing
+        out[name] = [m for m in missing if m not in judged.get(name, {})]
     return out
 
 
