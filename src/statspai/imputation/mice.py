@@ -340,13 +340,35 @@ def _impute_norm(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any) -> Any:
     return y_hat
 
 
+def _without_ridge(theta: np.ndarray, score: Any, hessian: Any) -> Any:
+    """``(theta, H)`` at the plain maximum of the likelihood, or None.
+
+    The ridge finds a finite point under (quasi-)separation, and moves the
+    estimates by about its own size otherwise. From that point a few Newton
+    steps without it reach the maximum when there is one; when there is none
+    the steps do not shrink and the ridge fit is kept.
+    """
+    for _ in range(6):
+        try:
+            step = np.linalg.solve(hessian(theta), score(theta))
+        except np.linalg.LinAlgError:
+            return None
+        if not np.all(np.isfinite(step)):
+            return None
+        theta = theta + step
+        if np.max(np.abs(step)) < 1e-10 * (1.0 + np.max(np.abs(theta))):
+            return theta, hessian(theta)
+    return None
+
+
 def _logit_newton(
     y: np.ndarray, X: np.ndarray, ridge: float = 1e-6, max_iter: int = 50
 ) -> Any:
     """Logistic MLE by Newton-Raphson; returns ``(beta, cov)`` or None.
 
     A tiny ridge keeps the Hessian invertible under (quasi-)separation, the
-    role R ``mice`` gives to its data augmentation.
+    role R ``mice`` gives to its data augmentation; without separation it is
+    taken out again (:func:`_without_ridge`).
     """
     from ..core._units import column_sizes
 
@@ -372,6 +394,17 @@ def _logit_newton(
     eta = np.clip(X @ beta, -30, 30)
     p = 1.0 / (1.0 + np.exp(-eta))
     H = (X * (p * (1.0 - p))[:, None]).T @ X + pen
+
+    def prob(b: np.ndarray) -> np.ndarray:
+        return np.asarray(1.0 / (1.0 + np.exp(-np.clip(X @ b, -30, 30))))
+
+    def information(b: np.ndarray) -> np.ndarray:
+        q = prob(b)
+        return np.asarray((X * (q * (1.0 - q))[:, None]).T @ X)
+
+    plain = _without_ridge(beta, lambda b: X.T @ (y - prob(b)), information)
+    if plain is not None:
+        beta, H = plain
     try:
         cov = np.linalg.inv(H)
     except np.linalg.LinAlgError:
@@ -441,8 +474,16 @@ def _mlogit_fit(codes: np.ndarray, X: np.ndarray, K: int, ridge: float = 1e-6) -
         theta = theta + step
         if np.max(np.abs(step)) < 1e-10:
             break
+    H = hessian(probs(theta))
+    plain = _without_ridge(
+        theta,
+        lambda t: (X.T @ (Y[:, 1:] - probs(t)[:, 1:])).T.ravel(),
+        lambda t: hessian(probs(t)) - pen,
+    )
+    if plain is not None:
+        theta, H = plain
     try:
-        cov = np.linalg.inv(hessian(probs(theta)))
+        cov = np.linalg.inv(H)
     except np.linalg.LinAlgError:
         return None
     if not np.all(np.isfinite(theta)) or not np.all(np.isfinite(cov)):
