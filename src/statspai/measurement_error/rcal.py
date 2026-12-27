@@ -288,6 +288,12 @@ def rcal(
             f"sp.{who}: vce must be 'robust', 'bootstrap' or 'naive'; got {vce!r}.",
             recovery_hint="'robust' accounts for the calibration step.",
         )
+    if vce == "naive" and cluster is not None:
+        raise MethodIncompatibility(
+            f"sp.{who}: vce='naive' is the model-based covariance; it has no "
+            "clustered form.",
+            recovery_hint="Drop cluster=, or use vce='robust' or 'bootstrap'.",
+        )
     if not 0 < alpha < 1:
         raise MethodIncompatibility(f"sp.{who}: alpha must lie in (0, 1).")
     glm = Glm(family, nb_alpha, who)

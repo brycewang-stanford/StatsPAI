@@ -136,7 +136,7 @@ def _fit(
         if vce == "robust":
             meat = (X * (w * e)[:, None]).T @ (X * (w * e)[:, None])
             return beta, bread @ meat @ bread
-        s2 = float(w @ e**2) / (n - k)
+        s2 = float(w @ e**2) / (int(np.count_nonzero(w)) - k)
         return beta, bread * s2
 
     mu_f, dmu_f, var_f = _link(family)
@@ -570,6 +570,13 @@ def simex(
             )
     else:
         w = np.ones(n)
+    # a row of weight zero is not an observation, as in R lm
+    n_used = int(np.count_nonzero(w))
+    if n_used <= k:
+        raise DataInsufficient(
+            f"sp.simex: {n_used} rows of positive weight for {k} coefficients.",
+            recovery_hint="Use fewer regressors or more data.",
+        )
 
     beta0, V0 = _fit(X, y, w, family, vce)
     grid = np.concatenate([[0.0], grid_pos])
@@ -716,9 +723,9 @@ def simex(
     if jack_cov is not None:
         model_info["jackknife_cov"] = jack_cov
     data_info: Dict[str, Any] = {
-        "nobs": n,
+        "nobs": n_used,
         "df_model": k - 1,
-        "df_resid": n - k,
+        "df_resid": n_used - k,
         "dependent_var": d["depvar"],
         "var_names": names,
         "var_cov": cov,
