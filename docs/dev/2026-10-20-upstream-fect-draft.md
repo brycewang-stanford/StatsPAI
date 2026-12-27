@@ -1,9 +1,8 @@
 # Draft issue for R fect on the F test under the jackknife
 
 Status: draft, not sent. Bryce posts it himself (fect's GitHub issue
-tracker) or sends it to the maintainers. Yiqing Xu is a co-author of fect
-and a prospective JSS co-author, so Bryce may prefer to raise it with him
-directly first.
+tracker) or sends it to the maintainers. Yiqing Xu is the CRAN
+maintainer of fect, so Bryce may prefer to raise it there directly first.
 
 The evidence in this repository is
 `tests/reference_parity/test_synth_family_R_parity.py`

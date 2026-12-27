@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | DRDID | GitHub issue，`pedrohcgs/DRDID`（CRAN BugReports） | `drdid.md` | |
 | 2 | hdm | GitHub issue，`MartinSpindler/hdm`（仓库所有者即 CRAN 维护者 Martin Spindler） | `hdm.md` | |
-| 3 | fect | **私人邮件**给 Yiqing Xu（CRAN Maintainer） | `fect-email.md` | 拟合作的 JSS 共同作者，语气友好，不发公开 issue |
+| 3 | fect | **私人邮件**给 Yiqing Xu（CRAN Maintainer） | `fect-email.md` | 语气友好，不发公开 issue |
 | 4 | PanelMatch | GitHub issue，`insongkim/PanelMatch`（CRAN BugReports） | `panelmatch.md` | 新增第 4 条（ATC 倾向得分权重） |
 | 5 | CMAverse | GitHub issue，`BS1125/CMAverse`（DESCRIPTION BugReports） | `cmaverse.md` | |
 | 5 | GRAPPLE | GitHub issue，`jingshuw/GRAPPLE`（DESCRIPTION：Jingshu Wang，cre） | `grapple.md` | |
@@ -124,7 +124,7 @@ issue 里的代码（四段按顺序连跑，前三条的输出与草稿一致�
 ## 发送前的检查
 
 - [ ] 每份正文再通读一遍，确认语气、数字、链接都对；链接都钉在 commit 上，2026-10-21 全部能打开。
-- [ ] fect：Yiqing 是拟邀的 JSS 共同作者。先想好这封邮件和合作邀请的先后，以及要不要在信里顺带提 JSS；正文现在只谈技术问题。
+- [ ] fect：正文只谈技术问题。
 - [ ] StataCorp：授权修好、`update all`、在新版上重跑，不复现的删掉，之后再提交（见上）。
 - [ ] PanelMatch 是 GPL-3：后续往来只看文档、输出和维护者的文字回复，不看源码。仓库里已有的 #127（“Bug in placebo_test”）正文引用了源码，没有读完，看标题与第 2 条不是一回事；#137（placebo.test 的数据要求，已关闭）标题看起来与第 2 条相关，只读维护者的文字回复即可。
 - [ ] 用你自己的 GitHub 账号发；同一目标不要重复开 issue。
