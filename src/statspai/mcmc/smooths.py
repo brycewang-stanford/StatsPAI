@@ -22,7 +22,7 @@ from ._chains import ChainRun
 from ._core import check_mcmc_args
 from ._lgm import Effect, Hyper, LatentGaussian, log_precision
 from ._lgm_fit import run_field
-from .nested_laplace import make_likelihood
+from .nested_laplace import check_family_options, make_likelihood
 from .regress import BayesRegressResult
 
 _LOG_2PI = float(np.log(2.0 * np.pi))
@@ -431,6 +431,7 @@ def bayes_gam(
             "sp.bayes_gam: the formula has no smooth term s(x).",
             recovery_hint="Use sp.bayes_regress for a model without smooths.",
         )
+    check_family_options("bayes_gam", fam, trials, exposure, family_prior)
     extra = {"trials": trials, "exposure": exposure, "offset": offset}
     named = [v for v in extra.values() if v]
     check_columns(data, {a: v for a, v in extra.items() if v}, function="sp.bayes_gam")

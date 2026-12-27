@@ -502,7 +502,8 @@ def mad_sd(x: Any, axis: Optional[int] = 0) -> Any:
     ----------
     x : array-like or DataFrame
     axis : int or None, default 0
-        Axis to reduce; ``None`` flattens.
+        Axis to reduce; ``None`` flattens. For a DataFrame, 0 gives one
+        value per column and 1 one value per row.
 
     Returns
     -------
@@ -520,6 +521,16 @@ def mad_sd(x: Any, axis: Optional[int] = 0) -> Any:
     gelman2020regression
     """
     if isinstance(x, pd.DataFrame):
+        # labels are kept and missing cells skipped, along either axis
+        if axis is None:
+            return float(mad_sd(pd.DataFrame({"x": x.to_numpy().ravel()}))["x"])
+        if axis in (1, -1):
+            return mad_sd(x.T)
+        if axis not in (0, -2):
+            raise MethodIncompatibility(
+                f"sp.mad_sd: axis must be 0, 1 or None for a DataFrame; got {axis!r}.",
+                recovery_hint="axis=0 gives one value per column, axis=1 one per row.",
+            )
         med = x.median(axis=0)
         return 1.4826 * (x - med).abs().median(axis=0)
     arr = np.asarray(x, dtype=float)

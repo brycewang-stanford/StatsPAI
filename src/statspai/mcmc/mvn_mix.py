@@ -5,6 +5,7 @@ Mixtures of multivariate normals, finite or Dirichlet process:
 
 from __future__ import annotations
 
+import copy
 import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
@@ -464,14 +465,19 @@ def bayes_mvn_mixture(
         for it in range(ctl.n_iter):
             mix.sweep(rng, x)
             keep = it >= ctl.burnin and (it - ctl.burnin) % ctl.thin == 0
-            if not (keep or it < len(burn) or mix.hyper is not None):
+            # What a kept burn-in row reports is drawn from a copy of the
+            # generator, so that keeping the burn-in leaves the chain alone.
+            spare = copy.deepcopy(rng) if it < len(burn) else rng
+            if keep or mix.hyper is not None:
+                mu, Sigma = mix.components(rng, x)
+                mix.update_hyper(rng, mu, Sigma)
+            else:
                 mix.update_hyper(rng, np.empty((0, p)), np.empty((0, p, p)))
-                continue
-            mu, Sigma = mix.components(rng, x)
-            mix.update_hyper(rng, mu, Sigma)
+                if it < len(burn):
+                    mu, Sigma = mix.components(spare, x)
             if not (keep or it < len(burn)):
                 continue
-            dist = mix.distribution(rng, mu, Sigma)
+            dist = mix.distribution(spare, mu, Sigma)
             row = np.empty(len(names))
             row[:n_moment] = flat_moments(*mix.moments(mu, Sigma, dist))
             row[n_moment] = mix.occupied

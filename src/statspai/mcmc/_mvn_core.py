@@ -68,7 +68,11 @@ def _reallocate(
     dp: bool,
     u: np.ndarray,
 ) -> None:
-    """Reallocate every observation once, in place."""
+    """Reallocate every observation once, in place.
+
+    The last slot of a process is working space: with ``cap - 1`` clusters
+    no new one opens.
+    """
     n, p = x.shape
     cap = cnt.shape[0]
     logw = np.empty(cap)
@@ -112,7 +116,11 @@ def _reallocate(
                                 S[c, a, b] += kap / (kap + 1.0) * r[a] * r[b]
                         kap += 1.0
         con[c, 0], con[c, 1], con[c, 2] = _refresh_py(S[c], cnt[c], kappa0, nu0, L[c])
-        empty_seen = False
+        occupied = 0
+        for k in range(cap):
+            if cnt[k] > 0.5:
+                occupied += 1
+        empty_seen = dp and occupied >= cap - 1
         top = -np.inf
         for k in range(cap):
             if cnt[k] < 0.5 and dp:

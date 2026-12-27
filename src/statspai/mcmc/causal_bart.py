@@ -48,6 +48,7 @@ from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibi
 from ..exceptions import warn as _sp_warn
 from ..output._lineage import records_provenance
 from ._chains import ChainRun
+from ._core import refuse_idle
 from .trees import _cutpoints, _Forest
 
 _Q_HALF_NORMAL_MEDIAN = 0.6744897501960817  # median of |N(0, 1)|
@@ -432,6 +433,14 @@ def bart_causal(
         raise MethodIncompatibility(
             f"bart_causal: level must be in (0, 1); got {level}."
         )
+    one_forest = method == "bart"
+    refuse_idle(
+        "bart_causal",
+        {
+            "sd_control": (sd_control != 2.0 and one_forest, "method='bcf'"),
+            "sd_moderate": (sd_moderate != 1.0 and one_forest, "method='bcf'"),
+        },
+    )
     if sd_control <= 0 or sd_moderate <= 0:
         raise MethodIncompatibility(
             "bart_causal: sd_control and sd_moderate must be positive."

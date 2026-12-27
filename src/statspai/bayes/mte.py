@@ -555,7 +555,9 @@ def bayes_mte(
 
             a_safe = pm.math.clip(a_expr, PROBIT_CLIP, 1 - PROBIT_CLIP)
             # Φ^{-1}(p) = √2 · erfinv(2p - 1)
-            return pt.sqrt(2.0) * pt.erfinv(2.0 * a_safe - 1.0)
+            # (np.sqrt, not pt.sqrt: pytensor takes the root of the literal 2.0
+            # in single precision)
+            return np.sqrt(2.0) * pt.erfinv(2.0 * a_safe - 1.0)
 
         def _integrated_powers_tensor(p_any: Any) -> list:
             """:func:`integrated_mte_powers` on a PyMC tensor."""
@@ -609,8 +611,8 @@ def bayes_mte(
 
             # Build IMRs from the joint-first-stage p_expr (PyMC tensor).
             p_safe = pm.math.clip(p_expr, PROBIT_CLIP, 1 - PROBIT_CLIP)
-            v_i = pt.sqrt(2.0) * pt.erfinv(2.0 * p_safe - 1.0)  # Φ^{-1}(p)
-            phi_v = pt.exp(-0.5 * v_i * v_i) / pt.sqrt(2.0 * np.pi)
+            v_i = np.sqrt(2.0) * pt.erfinv(2.0 * p_safe - 1.0)  # Φ^{-1}(p)
+            phi_v = pt.exp(-0.5 * v_i * v_i) / np.sqrt(2.0 * np.pi)
             lam1 = phi_v / p_safe  # λ_1(p) = φ(v)/p
             lam0 = phi_v / (1.0 - p_safe)  # λ_0(p) = φ(v)/(1-p)
 

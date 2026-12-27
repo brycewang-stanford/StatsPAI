@@ -20,7 +20,7 @@ from .._input_validation import check_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._chains import ChainRun
-from ._core import check_mcmc_args
+from ._core import check_mcmc_args, refuse_idle
 from ._priors import Prior
 from ._userpost import UserPosterior
 from .custom import _check_sampler, _sample_named, _warn_mixing
@@ -322,6 +322,7 @@ def bayes_nl(
         raise MethodIncompatibility(
             f"sp.bayes_nl: errors must be 'normal' or 't'; got {errors!r}."
         )
+    refuse_idle("bayes_nl", {"dof": (dof != 5.0 and errors != "t", "errors='t'")})
     if not dof > 0:
         raise MethodIncompatibility(f"sp.bayes_nl: dof must be positive; got {dof}.")
     if not isinstance(priors, Mapping):

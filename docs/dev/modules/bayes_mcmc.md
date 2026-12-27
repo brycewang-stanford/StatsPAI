@@ -97,3 +97,14 @@
 - **localIV**：`ace(mprte, policy)` 等于 `sum_i lambda(p_i) MTE(x_i, p_i) / sum_i lambda(p_i)`，丢掉得分落在其 MTE 估计范围外的单位（400 个里 4 个）。返回函数的 `observation_weights` 就是这组权重，五个政策都到 3e-15。
 - **不带 `propensity=` 时数值不变**，仍是风格化窗口；返回函数的 `policy_weight_info` 写明 `kind="stylised"` 和说明，`BayesianMTEResult.policy_effect` 把它放进结果的 `"weight"` 键。`sp.bayes_mte` 的 `model_info["propensity"]` 现在存了每个单位的倾向得分（plug-in 是 MLE，joint 是后验均值指数），`policy_weight_observed_prte` 的 docstring 早就这么写，之前其实没有这个键。
 - 没做：一般的 `prte(varname)`（任意政策倾向得分，不只是平移），mtefe 的半参数模型下三个 MPRTE（它的支撑点错位，见上）。
+
+## 选项逐个核对（2026-12-28，`opt27`）
+
+判定在 `scripts/parity_options/bayes.json`，证据在 `tests/reference_parity/test_opt27_*bayes*`、`test_opt27_inla_R_parity.py`、`test_opt27_bma_R_parity.py`。
+
+- **不比两条随机链，比目标密度**：采样器的核与 PyMC 模型的对数密度在写定的点上对 R 的密度函数，机器精度。PyMC 对能被单精度精确表示的尺度（3.0 这类）用单精度取对数，只差一个常数；fixture 的尺度因此写成 3.1 这种数。
+- **尖先验就是后验**：先验方差很小时，抽样的均值和标准差必须等于先验的。方差与标准差、精度写反时立刻露馅，新采样器的先验参数都用这一招检查（`test_opt27_bayes_limits.py`）。
+- **模型不读的选项要拒绝**：用 `_core.refuse_idle(函数名, {选项: (设了但不起作用, 属于谁)})`，不要静默忽略。
+- **`max_components` 是占用簇数的上限**：数组多留一个空位只作工作空间，占满 `cap - 1` 个后不再开新簇。先前会多出一个簇。
+- **`inla` 的 CCD 权重含体积**：每条半轴按各自的偏斜因子拉伸，权重必须乘这个体积，否则偏斜后验的均值偏到 0.29 个后验标准差。不要改回去。
+- **`keep_burnin=True` 不能动用链自己的随机数**，要写出 burn-in 行需要抽样时用生成器的副本。

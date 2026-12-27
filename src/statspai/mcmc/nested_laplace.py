@@ -14,6 +14,7 @@ from ..core._collinear import drop_collinear
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
+from ._core import refuse_idle
 from ._lgm import (
     BinomialLik,
     GaussianLik,
@@ -160,6 +161,27 @@ def count_outcome(y: np.ndarray, who: str, dep: str) -> None:
             f"sp.{who}: the outcome {dep} must hold counts (0, 1, 2, ...).",
             recovery_hint="Use exposure= for a rate, with the counts as outcome.",
         )
+
+
+def check_family_options(
+    who: str, family: str, trials: Any, exposure: Any, family_prior: Any
+) -> None:
+    """Refuse the options of another outcome family (``inla``, ``bayes_gam``)."""
+    count = family in ("poisson", "nbinomial")
+    refuse_idle(
+        who,
+        {
+            "trials": (
+                trials is not None and family != "binomial",
+                "family='binomial'",
+            ),
+            "exposure": (exposure is not None and not count, "family='poisson'"),
+            "family_prior": (
+                family_prior is not None and family not in ("gaussian", "nbinomial"),
+                "family='gaussian' or 'nbinomial'",
+            ),
+        },
+    )
 
 
 def make_likelihood(
@@ -408,6 +430,7 @@ def inla(
             "sp.inla: effects must be a dict such as {'region': 'iid'}.",
             recovery_hint="{'time': {'model': 'rw2', 'prior': ('pc', 1, 0.01)}}",
         )
+    check_family_options("inla", fam, trials, exposure, family_prior)
     used = effect_columns(effects)
     extra = {"trials": trials, "exposure": exposure, "offset": offset}
     extra["weights"] = weights

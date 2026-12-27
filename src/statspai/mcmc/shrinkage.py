@@ -28,7 +28,7 @@ from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._chains import ChainRun, as_array
-from ._core import check_mcmc_args, rinvgamma, rmvnorm_prec, spawn_rngs
+from ._core import check_mcmc_args, refuse_idle, rinvgamma, rmvnorm_prec, spawn_rngs
 from ._point_mass import PointMass
 from .diagnostics import mcmc_summary
 from .regress import BayesRegressResult
@@ -343,6 +343,28 @@ def bayes_shrink(
             "prior='pointmass'.",
             recovery_hint="Drop g_prior=, or pass prior='pointmass'.",
         )
+    two_part = "prior='ssvs' or 'pointmass'"
+    refuse_idle(
+        "bayes_shrink",
+        {
+            "lam": (lam is not None and prior != "lasso", "prior='lasso'"),
+            "lam_prior": (
+                tuple(lam_prior) != (1.0, 1.0)
+                and (prior != "lasso" or lam is not None),
+                "prior='lasso' with lam=None",
+            ),
+            "spike_sd": (spike_sd != 0.02 and prior != "ssvs", "prior='ssvs'"),
+            "slab_sd": (slab_sd != 1.0 and prior != "ssvs", "prior='ssvs'"),
+            "inclusion": (
+                inclusion != 0.5 and prior not in ("ssvs", "pointmass"),
+                two_part,
+            ),
+            "slab_df": (
+                slab_df != 4.0 and slab_scale is None,
+                "a regularized horseshoe, prior='horseshoe' with slab_scale=",
+            ),
+        },
+    )
     if prior != "horseshoe" and (
         global_scale is not None or p0 is not None or slab_scale is not None
     ):

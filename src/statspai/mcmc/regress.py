@@ -51,6 +51,7 @@ from ._core import (
     normal_prior,
     note_default_prior,
     prediction_design,
+    refuse_idle,
     rows_by_position,
     spawn_rngs,
 )
@@ -1682,6 +1683,31 @@ def bayes_regress(
         data = data.loc[data["_trials"] > 0]
         formula = "_successes ~" + formula.split("~", 1)[1]
         trials = "_trials"
+    ordered = model_key in M.ORDERED
+    refuse_idle(
+        "bayes_regress",
+        {
+            "quantile": (
+                quantile != 0.5 and model_key != "quantile",
+                "model='quantile'",
+            ),
+            "scale": (
+                scale is not None and model_key != "quantile",
+                "model='quantile'",
+            ),
+            "lower": (lower is not None and model_key != "tobit", "model='tobit'"),
+            "upper": (upper is not None and model_key != "tobit", "model='tobit'"),
+            "dof": (dof != 5.0 and model_key != "t", "model='t'"),
+            "size_prior": (
+                size_prior is not None and model_key != "negbin",
+                "model='negbin'",
+            ),
+            "cut_prior_var": (
+                cut_prior_var != 1.0 and not ordered,
+                "an ordered model such as model='ologit'",
+            ),
+        },
+    )
     if trials is not None and model_key != "logit":
         raise MethodIncompatibility(
             f"trials= is for model='logit'; got model='{model_key}'."

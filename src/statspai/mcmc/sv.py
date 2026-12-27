@@ -23,7 +23,7 @@ from .._input_validation import check_columns
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._chains import ChainRun
-from ._core import check_mcmc_args, rtruncnorm, spawn_rngs
+from ._core import check_mcmc_args, refuse_idle, rtruncnorm, spawn_rngs
 from ._results import posterior_table
 from ._sv_regression import _stochvol_regression, _sv_design
 from .regress import BayesRegressResult
@@ -449,6 +449,19 @@ def stochvol(
             f"sp.stochvol: in_mean must be True or False; got {in_mean!r}.",
             recovery_hint="in_mean=True adds the variance exp(h_t) to the mean.",
         )
+    refuse_idle(
+        "stochvol",
+        {
+            "in_mean_prior": (
+                tuple(in_mean_prior) != (0.0, 100.0) and not in_mean,
+                "in_mean=True",
+            ),
+            "beta_prior": (
+                tuple(beta_prior) != (0.0, 1e8) and Xreg is None and not in_mean,
+                "covariates=",
+            ),
+        },
+    )
     if in_mean and Xreg is None and demean:
         Xreg, xnames = np.ones((n, 1)), ["Intercept"]
     if Xreg is None and demean:

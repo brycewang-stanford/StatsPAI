@@ -15,7 +15,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
 from ._chains import ChainRun
-from ._core import check_mcmc_args, is_default, note_default_prior
+from ._core import check_mcmc_args, is_default, note_default_prior, refuse_idle
 from ._lgm import Effect, Hyper, LatentGaussian, Likelihood, PoissonLik, WeibullLik
 from ._lgm_effects import build_effect
 from ._lgm_fit import run_field
@@ -365,6 +365,8 @@ def bayes_recurrent(
         raise DataInsufficient(f"{_FN}: {int(d.sum())} events in {n} rows.")
     a, b = (np.zeros(n), stop - start) if timescale == "gap" else (start, stop)
 
+    idle_cuts = baseline != "piecewise" and not (np.ndim(cuts) == 0 and cuts == 5)
+    refuse_idle("bayes_recurrent", {"cuts": (idle_cuts, "baseline='piecewise'")})
     slopes = [c for c in X_df.columns if c not in ("Intercept", "const")]
     X = X_df[slopes].to_numpy(dtype=float)
     info_d = getattr(X_df, "design_info", None)

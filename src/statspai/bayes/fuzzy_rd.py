@@ -25,12 +25,16 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..exceptions import MethodIncompatibility
 from ._base import (
     BayesianCausalResult,
     _require_pymc,
     _sample_model,
     _summarise_posterior,
 )
+
+#: The default of ``prior_late``; anything else is a prior the caller asked for.
+_DEFAULT_PRIOR_LATE = (0.0, 10.0)
 
 
 def _local_poly_design(
@@ -109,8 +113,9 @@ def bayes_fuzzy_rd(
         Default: ``0.5 * std(running)``.
     poly : int, default 1
     prior_late : (float, float)
-        Mean / SD of a *regularising* Normal prior on the LATE. Only
-        applied when ``regularize_late=True``.
+        Mean / SD of a *regularising* Normal prior on the LATE. It
+        enters the model with ``regularize_late=True`` only; a value
+        other than the default is refused without it.
     regularize_late : bool, default ``False``
         If ``True``, add an explicit Normal(``mu_late``, ``sigma_late``)
         soft-prior on the deterministic ratio ``itt_Y / itt_D``. OFF
@@ -152,6 +157,17 @@ def bayes_fuzzy_rd(
         {"y": y, "treat": treat, "running": running},
         function="sp.bayes_fuzzy_rd",
     )
+    if not regularize_late and tuple(prior_late) != _DEFAULT_PRIOR_LATE:
+        raise MethodIncompatibility(
+            f"prior_late={prior_late!r} would not enter the model: the LATE is "
+            "the ratio of two jumps and has no prior of its own unless "
+            "regularize_late=True.",
+            recovery_hint=(
+                "Pass regularize_late=True to put this prior on the LATE, or "
+                "leave prior_late at its default."
+            ),
+            diagnostics={"prior_late": tuple(prior_late), "regularize_late": False},
+        )
     pm, _ = _require_pymc()
 
     if poly < 1:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import warnings
-from typing import Any, Callable, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -20,6 +20,27 @@ from scipy import linalg, special
 from ..exceptions import MethodIncompatibility, StatsPAIWarning
 
 ArrayLike = Union[float, Sequence[float], np.ndarray]
+
+
+# --------------------------------------------------------------------------
+# Options that the chosen model does not read
+# --------------------------------------------------------------------------
+
+
+def refuse_idle(function: str, options: Mapping[str, Tuple[bool, str]]) -> None:
+    """Refuse options that were set but do not enter the model asked for.
+
+    ``options`` maps a name to ``(set and idle, the setting it belongs to)``.
+    """
+    idle = [name for name, (unused, _) in options.items() if unused]
+    if idle:
+        name, home = idle[0], options[idle[0]][1]
+        raise MethodIncompatibility(
+            f"sp.{function}: {name}= is for {home}; the model asked for does not "
+            "read it.",
+            recovery_hint=f"Drop {name}=, or pass {home}.",
+            diagnostics={"idle_options": idle},
+        )
 
 
 # --------------------------------------------------------------------------

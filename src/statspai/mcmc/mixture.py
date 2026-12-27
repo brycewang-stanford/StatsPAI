@@ -90,7 +90,8 @@ def _reallocate(
     """Reallocate every observation once, in place.
 
     ``weight`` is the Dirichlet parameter of each component (finite
-    mixture) or the concentration of the Dirichlet process.
+    mixture) or the concentration of the Dirichlet process. The last slot of
+    a process is working space: with ``cap - 1`` clusters no new one opens.
     """
     n = y.shape[0]
     cap = cnt.shape[0]
@@ -135,7 +136,11 @@ def _reallocate(
             a0,
             d0,
         )
-        used_empty = False
+        occupied = 0
+        for k in range(cap):
+            if cnt[k] > 0.5:
+                occupied += 1
+        used_empty = dp and occupied >= cap - 1
         top = -np.inf
         for k in range(cap):
             if cnt[k] > 0.5:

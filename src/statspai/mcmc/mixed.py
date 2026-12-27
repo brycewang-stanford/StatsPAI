@@ -37,6 +37,7 @@ from ._core import (
     is_default,
     normal_prior,
     note_default_prior,
+    refuse_idle,
     rows_by_position,
     spawn_rngs,
 )
@@ -474,6 +475,7 @@ def bayes_mixed(
         raise MethodIncompatibility(
             f"formula must look like 'y ~ x1 + x2'; got {formula!r}."
         )
+    refuse_idle("bayes_mixed", {"dof": (dof != 5.0 and fam != "t", "family='t'")})
     if trials is not None and fam != "logit":
         raise MethodIncompatibility(
             f"sp.bayes_mixed: trials= is for family='logit' (a grouped "

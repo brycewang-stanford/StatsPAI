@@ -30,7 +30,7 @@ from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._chains import ChainRun
-from ._core import prediction_design, rtruncnorm
+from ._core import prediction_design, refuse_idle, rtruncnorm
 
 _KERNEL: Dict[str, Any] = {}
 
@@ -726,6 +726,14 @@ def bart(
         raise MethodIncompatibility(
             f"family must be 'gaussian' or 'binary'; got {family!r}."
         )
+    binary = fam == "binary"
+    refuse_idle(  # the prior of the error variance, which a probit fit fixes at one
+        "bart",
+        {
+            "nu": (nu != 3.0 and binary, "family='gaussian'"),
+            "q": (q != 0.9 and binary, "family='gaussian'"),
+        },
+    )
     if not 0.0 < level < 1.0:
         raise MethodIncompatibility(f"level must be in (0, 1); got {level}.")
     if n_trees < 1 or draws < 10 or burnin < 0 or thin < 1 or numcut < 1:
