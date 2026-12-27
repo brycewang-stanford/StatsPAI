@@ -27,8 +27,9 @@ from scipy import (  # noqa: F401  (sp_stats reserved for future SE work)
 from scipy.optimize import minimize_scalar
 
 from ...core._call_record import records_call
+from ...core._collinear import drop_collinear, independent_columns
 from ...core.results import EconometricResults
-from ...exceptions import MethodIncompatibility
+from ...exceptions import MethodIncompatibility, NumericalInstability
 from ..weights.core import W as _W
 from . import _gtraces
 from ._gtraces import g_times, g_traces
@@ -122,8 +123,28 @@ def _parse_formula(
     y = np.asarray(data[dep_var].values, dtype=np.float64)
     X_raw = np.asarray(data[indep_vars].values, dtype=np.float64)
     n = y.shape[0]
-    X = np.column_stack([np.ones(n), X_raw])
-    return y, X, dep_var, indep_vars
+    # A dependent column left X'X singular: the slopes were rounding noise and
+    # rho / lambda moved with them. Omitted with a warning, as spatialreg does.
+    X, kept, _, _ = drop_collinear(
+        np.column_stack([np.ones(n), X_raw]),
+        ["const"] + indep_vars,
+        "spatial model",
+        stacklevel=5,
+    )
+    return y, X, dep_var, kept[1:]
+
+
+def _with_spatial_lags(X: np.ndarray, M: Any, who: str) -> np.ndarray:
+    """``[X, W X]`` without the constant's lag; refuses a dependent lag."""
+    both = np.column_stack([X, np.asarray(M @ X[:, 1:])])
+    kept, _ = independent_columns(both, [str(j) for j in range(both.shape[1])])
+    if len(kept) < both.shape[1]:
+        raise NumericalInstability(
+            f"{who}: X and WX are collinear.",
+            recovery_hint="Drop regressors whose spatial lag is (nearly) constant "
+            "or a combination of the other regressors.",
+        )
+    return both
 
 
 def _use_dense(M: sparse.csr_matrix) -> bool:
@@ -866,8 +887,7 @@ def sdm(
     Wy = M @ y
 
     # Augment X with W X (skip the constant column)
-    WX = M @ X[:, 1:]
-    X_aug = np.column_stack([X, WX])
+    X_aug = _with_spatial_lags(X, M, "sdm")
     XtX_inv = np.linalg.inv(X_aug.T @ X_aug)
 
     eigvals = _eigvals_for_bounds(M)
@@ -1000,8 +1020,7 @@ def slx(
     n, k = X.shape
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
 
-    WX = M @ X[:, 1:]
-    X_aug = np.column_stack([X, WX])
+    X_aug = _with_spatial_lags(X, M, "slx")
     XtX_inv = np.linalg.inv(X_aug.T @ X_aug)
     beta_aug = XtX_inv @ (X_aug.T @ y)
     e = y - X_aug @ beta_aug

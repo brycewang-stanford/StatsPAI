@@ -32,6 +32,7 @@ from scipy.optimize import minimize_scalar
 from ..._aliases import accepts_aliases, accepts_formula_first
 from ..._result_serialize import ResultProtocolMixin
 from ...core._call_record import records_call
+from ...core._collinear import drop_collinear, independent_columns
 from ...exceptions import ConvergenceFailure, MethodIncompatibility
 from ..models.ml import _coerce_W
 
@@ -385,6 +386,16 @@ def spatial_panel(
     # (N, T) matrices for dependent + each independent
     Y = _balanced_panel_matrix(data, entity, time, dep)
     X_mats = [_balanced_panel_matrix(data, entity, time, v) for v in indep]
+    # A dependent regressor left X'X singular: the slopes came back as zero or
+    # 1e18 and the spatial parameter was that of another model.
+    if len(indep) > 1:
+        _, _, _, kept = drop_collinear(
+            np.column_stack([np.ones(N * T)] + [x.ravel() for x in X_mats]),
+            ["const"] + indep,
+            "spatial_panel",
+        )
+        indep = [indep[j - 1] for j in kept[1:]]
+        X_mats = [X_mats[j - 1] for j in kept[1:]]
 
     M = _coerce_W(W, n_expected=N, row_normalize=row_normalize)
     if M.shape != (N, N):
@@ -501,6 +512,13 @@ def spatial_panel(
             "within the fixed effects and are absorbed by them.",
             recovery_hint="Drop the absorbed regressors, or use effects='re'.",
             diagnostics={"absorbed": absorbed, "effects": effects},
+        )
+    if len(independent_columns(X_stack, indep_names)[0]) < len(indep_names):
+        raise MethodIncompatibility(
+            f"spatial_panel(effects={effects!r}, model={model!r}): the regressors "
+            "are collinear once the fixed effects are removed.",
+            recovery_hint="Drop a regressor that is another one plus a unit or "
+            "period constant (or, with model='sdm', whose spatial lag is).",
         )
 
     W_dense = M.toarray()

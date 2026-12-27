@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import pathlib
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -75,8 +76,23 @@ def test_gns_nests_sdem_and_sdm_likelihoods():
     assert g >= e - 1e-9
 
 
-def test_collinear_lag_is_refused():
+def test_collinear_regressor_is_omitted():
+    # spatialreg::errorsarlm(Durbin = TRUE) drops the column and its lag too
+    # ("Aliased variables found: k lag.k").
     df, A = _load(1)
     df = df.assign(c=1.0)
+    with pytest.warns(UserWarning, match="omitted|dropped"):
+        got = sp.sdem(A, df, "y ~ x1 + c")
+    want = sp.sdem(A, df, "y ~ x1")
+    assert list(got.params.index) == list(want.params.index)
+    np.testing.assert_allclose(got.params, want.params, rtol=1e-9)
+    np.testing.assert_allclose(got.std_errors, want.std_errors, rtol=1e-9)
+
+
+def test_dependent_spatial_lag_is_refused():
+    # c is the lag of x1, so WX repeats a column of X; nothing says which goes.
+    df, A = _load(1)
+    W = A / A.sum(axis=1, keepdims=True)
+    df = df.assign(c=W @ df["x1"].to_numpy())
     with pytest.raises(sp.NumericalInstability, match="collinear"):
         sp.sdem(A, df, "y ~ x1 + c")

@@ -295,8 +295,18 @@ def test_spautolm_errors(grid):
         sp.spautolm(W, df.assign(w=-1.0), "y ~ x", weights="w")
     with pytest.raises((StatsPAIError, ValueError)):
         sp.spautolm(W[:10, :10], df, "y ~ x")
-    with pytest.raises((StatsPAIError, ValueError)):
-        sp.spautolm(W, df.assign(x2=2 * df["x"]), "y ~ x + x2")
+
+
+def test_spautolm_omits_a_collinear_regressor(grid):
+    # spatialreg::spautolm returns the fit without the dependent column.
+    nb, df = grid
+    W = _dense(nb)
+    with pytest.warns(UserWarning, match="omitted|dropped"):
+        got = sp.spautolm(W, df.assign(x2=2 * df["x"]), "y ~ x + x2")
+    want = sp.spautolm(W, df, "y ~ x")
+    assert list(got.params.index) == list(want.params.index)
+    np.testing.assert_allclose(got.params, want.params, rtol=1e-9)
+    np.testing.assert_allclose(got.std_errors, want.std_errors, rtol=1e-9)
 
 
 def test_spautolm_does_not_depend_on_the_index(grid):

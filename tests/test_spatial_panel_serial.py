@@ -11,7 +11,6 @@ from statspai.exceptions import (
     AssumptionWarning,
     DataInsufficient,
     MethodIncompatibility,
-    NumericalInstability,
     StatsPAIError,
 )
 
@@ -153,20 +152,17 @@ def test_options_that_do_not_combine(kw, word):
         _fit(df, W, **kw)
 
 
-def test_collinear_regressors_are_refused():
+def test_collinear_regressors_are_omitted():
+    # As Stata's spxtregress, which omits one column of a dependent set.
     df, W = _panel(12, 5)
     df["x2"] = 2 * df["x"] + 1
-    with pytest.raises(NumericalInstability, match="collinear"):
-        sp.spatial_panel(
-            df,
-            "y ~ x + x2",
-            entity="id",
-            time="t",
-            W=W,
-            model="sem",
-            effects="re",
-            serial="ar1",
-        )
+    spec = dict(entity="id", time="t", W=W, model="sem", effects="re", serial="ar1")
+    with pytest.warns(UserWarning, match="omitted|dropped"):
+        got = sp.spatial_panel(df, "y ~ x + x2", **spec)
+    want = sp.spatial_panel(df, "y ~ x", **spec)
+    assert list(got.params.index) == list(want.params.index)
+    np.testing.assert_allclose(got.params, want.params, rtol=1e-9)
+    np.testing.assert_allclose(got.std_errors, want.std_errors, rtol=1e-9)
 
 
 # ----------------------------------------------------------------- rwtest
