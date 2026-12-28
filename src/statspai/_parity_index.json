@@ -33144,7 +33144,7 @@
       ],
       "function": "qdid",
       "notes": [
-        "Frozen-R fixtures. quantile_type=7 reproduces qte::QDiD 1.3.1 to machine precision (qte_panel_R.json). quantile_type=None, the default through 1.63, is no other program's rule and is within 8% of the mean effect of 1.3.1."
+        "Frozen-R fixtures. quantile_type=7 reproduces qte::QDiD 1.3.1 to machine precision (qte_panel_R.json). quantile_type=None, the default through 1.63, is no other program's rule and is within 8% of the mean effect of 1.3.1. method='mdid' with 7 reproduces qte::MDiD 1.3.1 at rel 3.8e-13 (qte131_R.json). method='ddid2' (Callaway, Li and Oka 2018) reproduces qte::ddid 2.1.0 at rel 1.2e-15 with quantile_type=1 and qte::ddid2 1.3.1 at rel 6.9e-15 with 7. The bootstrap SEs of ddid2 agree with 2,000 qte draws within Monte Carlo error; those of the other methods are not compared."
       ],
       "reference": "qte::qdid / qte::mdid 2.1.0",
       "reference_versions": {},
@@ -33159,7 +33159,11 @@
         "tests/reference_parity/test_qdid_parity.py",
         "tests/reference_parity/_fixtures/qte_lalonde_panel.csv",
         "tests/reference_parity/test_qte21_parity.py",
-        "tests/reference_parity/_fixtures/qte21_R.json"
+        "tests/reference_parity/_fixtures/qte21_R.json",
+        "tests/reference_parity/test_qdid_ddid2_parity.py",
+        "tests/reference_parity/_fixtures/qte21_ddid_R.json",
+        "tests/reference_parity/test_qdid_qte131_parity.py",
+        "tests/reference_parity/_fixtures/qte131_R.json"
       ],
       "tolerance": "19 quantiles, max deviation / scale < 1e-10 (observed 4.7e-16 for qdid, 4.6e-15 for method='mdid') on lalonde earnings and a continuous synthetic panel."
     },

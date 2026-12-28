@@ -34393,7 +34393,8 @@ def _build_registry() -> None:
                 "a 2x2 design with bootstrap SE. This is NOT changes-in-changes "
                 "— Athey & Imbens (2006) propose CiC and explicitly criticise "
                 "QDiD; use sp.cic for CiC. method='mdid' gives the mean-DiD "
-                "QTT of qte::mdid."
+                "QTT of qte::mdid; method='ddid2' the distributional DiD of "
+                "Callaway, Li and Oka (2018) on a balanced panel (needs id=)."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -34419,23 +34420,34 @@ def _build_registry() -> None:
                     "qdid",
                     "'qdid' quantile DiD; 'mdid' mean DiD, the treated "
                     "pre-period distribution shifted by the control mean "
-                    "change; 'cic' delegates to sp.cic.",
-                    ["qdid", "mdid", "cic"],
+                    "change; 'ddid2' distributional DiD (Callaway, Li and Oka "
+                    "2018; qte::ddid2, now qte::ddid), which needs id= and a "
+                    "balanced panel; 'cic' delegates to sp.cic.",
+                    ["qdid", "mdid", "ddid2", "cic"],
                 ),
                 ParamSpec(
                     "quantile_type",
                     "int",
                     False,
                     1,
-                    "Quantile convention (method='qdid' or 'mdid'). 1 "
+                    "Quantile convention (method='qdid', 'mdid' or 'ddid2'). 1 "
                     "(default) reproduces qte 2.1.0: for qdid, type-1 "
                     "quantiles of a unit-level counterfactual "
                     "y + Q01(F10(y)) - Q00(F10(y)) built from the treated "
                     "pre-period outcomes; for mdid, type-1 quantiles of the "
-                    "shifted sample. 7 contrasts four R type-7 quantiles and "
-                    "reproduces qte::QDiD 1.3.1. None interpolates the "
-                    "empirical CDF, the default through 1.63.",
+                    "shifted sample; for ddid2, qte::ddid. 7 uses R type-7 "
+                    "quantiles and reproduces qte 1.3.1 (QDiD, MDiD, ddid2). "
+                    "None interpolates the empirical CDF, the default through "
+                    "1.63 (for ddid2 it means 1).",
                     [7, 1],
+                ),
+                ParamSpec(
+                    "id",
+                    "str",
+                    False,
+                    None,
+                    "Unit identifier. Required by method='ddid2' (a balanced "
+                    "two-period panel); rejected by the other methods.",
                 ),
             ],
             returns="QTEResult",
@@ -34444,7 +34456,8 @@ def _build_registry() -> None:
             reference=(
                 "Koenker & Bassett (1978) for the quantiles [@koenker1978regression]; "
                 "Athey & Imbens (2006) Econometrica §5 for why CiC is preferred to "
-                "QDiD [@athey2006identification]"
+                "QDiD [@athey2006identification]; Callaway, Li & Oka (2018) for "
+                "method='ddid2' [@callaway2018quantile]"
             ),
             pre_conditions=[
                 "panel or repeated cross-section",

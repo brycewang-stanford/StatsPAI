@@ -88018,7 +88018,7 @@
     ],
     "category": "causal",
     "cost_profile": "n_boot bootstrap replications x len(quantiles) quantile fits.",
-    "description": "Quantile Difference-in-Differences (QDiD): applies the DiD contrast to quantiles, [Q11(t)-Q10(t)] - [Q01(t)-Q00(t)], on a 2x2 design with bootstrap SE. This is NOT changes-in-changes -- Athey & Imbens (2006) propose CiC and explicitly criticise QDiD; use sp.cic for CiC. method='mdid' gives the mean-DiD QTT of qte::mdid. Validation: certified parity evidence. Do NOT use when: the untreated distribution may shift by different amounts at different ranks -- QDiD assumes a constant shift; use method='cic'. Cost: n_boot bootstrap replications x len(quantiles) quantile fits.",
+    "description": "Quantile Difference-in-Differences (QDiD): applies the DiD contrast to quantiles, [Q11(t)-Q10(t)] - [Q01(t)-Q00(t)], on a 2x2 design with bootstrap SE. This is NOT changes-in-changes -- Athey & Imbens (2006) propose CiC and explicitly criticise QDiD; use sp.cic for CiC. method='mdid' gives the mean-DiD QTT of qte::mdid; method='ddid2' the distributional DiD of Callaway, Li and Oka (2018) on a balanced panel (needs id=). Validation: certified parity evidence. Do NOT use when: the untreated distribution may shift by different amounts at different ranks -- QDiD assumes a constant shift; use method='cic'. Cost: n_boot bootstrap replications x len(quantiles) quantile fits.",
     "evidence": {
       "grade": "T2",
       "grade_basis": "derived from status and sides",
@@ -88036,7 +88036,11 @@
         "tests/reference_parity/test_qdid_parity.py",
         "tests/reference_parity/_fixtures/qte_lalonde_panel.csv",
         "tests/reference_parity/test_qte21_parity.py",
-        "tests/reference_parity/_fixtures/qte21_R.json"
+        "tests/reference_parity/_fixtures/qte21_R.json",
+        "tests/reference_parity/test_qdid_ddid2_parity.py",
+        "tests/reference_parity/_fixtures/qte21_ddid_R.json",
+        "tests/reference_parity/test_qdid_qte131_parity.py",
+        "tests/reference_parity/_fixtures/qte131_R.json"
       ],
       "tolerance": "19 quantiles, max deviation / scale < 1e-10 (observed 4.7e-16 for qdid, 4.6e-15 for method='mdid') on lalonde earnings and a continuous synthetic panel."
     },
@@ -88079,7 +88083,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Koenker & Bassett (1978) for the quantiles [@koenker1978regression]; Athey & Imbens (2006) Econometrica Section 5 for why CiC is preferred to QDiD [@athey2006identification]",
+    "reference": "Koenker & Bassett (1978) for the quantiles [@koenker1978regression]; Athey & Imbens (2006) Econometrica Section 5 for why CiC is preferred to QDiD [@athey2006identification]; Callaway, Li & Oka (2018) for method='ddid2' [@callaway2018quantile]",
     "returns": {
       "class": "QTEResult",
       "description": "QTEResult",
@@ -88101,7 +88105,7 @@
       }
     },
     "signature": {
-      "description": "Quantile Difference-in-Differences (QDiD): applies the DiD contrast to quantiles, [Q11(t)-Q10(t)] - [Q01(t)-Q00(t)], on a 2x2 design with bootstrap SE. This is NOT changes-in-changes -- Athey & Imbens (2006) propose CiC and explicitly criticise QDiD; use sp.cic for CiC. method='mdid' gives the mean-DiD QTT of qte::mdid. Validation: certified parity evidence. Do NOT use when: the untreated distribution may shift by different amounts at different ranks -- QDiD assumes a constant shift; use method='cic'. Cost: n_boot bootstrap replications x len(quantiles) quantile fits.",
+      "description": "Quantile Difference-in-Differences (QDiD): applies the DiD contrast to quantiles, [Q11(t)-Q10(t)] - [Q01(t)-Q00(t)], on a 2x2 design with bootstrap SE. This is NOT changes-in-changes -- Athey & Imbens (2006) propose CiC and explicitly criticise QDiD; use sp.cic for CiC. method='mdid' gives the mean-DiD QTT of qte::mdid; method='ddid2' the distributional DiD of Callaway, Li and Oka (2018) on a balanced panel (needs id=). Validation: certified parity evidence. Do NOT use when: the untreated distribution may shift by different amounts at different ranks -- QDiD assumes a constant shift; use method='cic'. Cost: n_boot bootstrap replications x len(quantiles) quantile fits.",
       "name": "qdid",
       "parameters": {
         "properties": {
@@ -88120,12 +88124,18 @@
             "type": "string",
             "x-statspai-role": "column"
           },
+          "id": {
+            "description": "Unit identifier. Required by method='ddid2' (a balanced two-period panel); rejected by the other methods.",
+            "type": "string",
+            "x-statspai-role": "column"
+          },
           "method": {
             "default": "qdid",
-            "description": "'qdid' quantile DiD; 'mdid' mean DiD, the treated pre-period distribution shifted by the control mean change; 'cic' delegates to sp.cic.",
+            "description": "'qdid' quantile DiD; 'mdid' mean DiD, the treated pre-period distribution shifted by the control mean change; 'ddid2' distributional DiD (Callaway, Li and Oka 2018; qte::ddid2, now qte::ddid), which needs id= and a balanced panel; 'cic' delegates to sp.cic.",
             "enum": [
               "qdid",
               "mdid",
+              "ddid2",
               "cic"
             ],
             "type": "string"
@@ -88137,7 +88147,7 @@
           },
           "quantile_type": {
             "default": 1,
-            "description": "Quantile convention (method='qdid' or 'mdid'). 1 (default) reproduces qte 2.1.0: for qdid, type-1 quantiles of a unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) built from the treated pre-period outcomes; for mdid, type-1 quantiles of the shifted sample. 7 contrasts four R type-7 quantiles and reproduces qte::QDiD 1.3.1. None interpolates the empirical CDF, the default through 1.63.",
+            "description": "Quantile convention (method='qdid', 'mdid' or 'ddid2'). 1 (default) reproduces qte 2.1.0: for qdid, type-1 quantiles of a unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) built from the treated pre-period outcomes; for mdid, type-1 quantiles of the shifted sample; for ddid2, qte::ddid. 7 uses R type-7 quantiles and reproduces qte 1.3.1 (QDiD, MDiD, ddid2). None interpolates the empirical CDF, the default through 1.63 (for ddid2 it means 1).",
             "enum": [
               7,
               1

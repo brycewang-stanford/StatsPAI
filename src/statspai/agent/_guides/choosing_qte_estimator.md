@@ -129,6 +129,14 @@ share.
 - `method="mdid"` → mean DiD, as in `qte::mdid`. The treated pre-period
   distribution is shifted by the control group's mean change. That is
   stronger than parallel trends in means, since it also fixes the shape.
+- `method="ddid2"` → the distributional DiD of Callaway, Li & Oka (2018),
+  `qte::ddid2` (now `qte::ddid`). Needs a balanced two-period panel and
+  `id=`. It replaces the quantile shift by distributional parallel trends
+  plus a copula restriction: the dependence between the untreated change
+  and the pre-period rank is the same in both groups. Each control unit's
+  own change is added to the treated pre-period quantile at that unit's
+  rank. Like `sp.panel_qtet` it recovers the shape of the counterfactual,
+  but with two periods instead of three.
 
 QDiD assumes the untreated outcome distribution shifts by the *same amount
 at every rank* between periods. That is a strong restriction, and it is why
@@ -139,7 +147,7 @@ does not hinge on the choice).
 !!! note "`sp.qdid` is not CiC"
     Through 1.20.0 this function was labelled Athey & Imbens (2006)
     changes-in-changes. The numbers were always QDiD; only the attribution
-    was wrong. `qte::ddid2` is not yet available.
+    was wrong.
 
 ### `sp.panel_qtet` — three-period panel, Callaway & Li (2019)
 
@@ -268,7 +276,7 @@ separately reports where the two coincide numerically.
 
 ## 5. Known gaps
 
-- `qte::ddid2` is not implemented.
+- `sp.qdid(method="ddid2")` has no covariates (`qte::ddid(xformula=)`).
 - `sp.panel_qtet` implements the no-covariate (`pscore`) branch of
   `qte::panel.qtet`. The covariate-adjusted `method="qr"` / `method="pscore"`
   paths are not ported.

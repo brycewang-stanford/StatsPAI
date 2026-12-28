@@ -32,7 +32,8 @@ Also here
 
 References
 ----------
-firpo2007efficient, koenker1978regression, athey2006identification
+firpo2007efficient, koenker1978regression, athey2006identification,
+callaway2018quantile
 """
 
 from __future__ import annotations
@@ -415,6 +416,7 @@ def qdid(
     seed: int = 42,
     method: str = "qdid",
     quantile_type: Optional[Literal[7, 1]] = 1,
+    id: Optional[str] = None,
 ) -> Any:
     """Quantile Difference-in-Differences (QDiD) and its alternatives.
 
@@ -431,7 +433,9 @@ def qdid(
 
     ``method='cic'`` delegates to :func:`statspai.cic` and returns its
     ``CausalResult``. ``method='mdid'`` is mean DiD applied to the whole
-    distribution, as in ``qte::mdid``. ``ddid2`` is not implemented.
+    distribution, as in ``qte::mdid``. ``method='ddid2'`` is the
+    distributional DiD of Callaway, Li and Oka (2018), ``qte::ddid2`` (named
+    ``ddid`` since qte 2.0.0); it needs a balanced panel and ``id=``.
 
     Without treatment, a treated unit at rank ``u`` of its pre-period
     distribution is assumed to change as the control quantiles at that rank
@@ -463,21 +467,33 @@ def qdid(
         Significance level.
     seed : int
         Random seed.
-    method : {'qdid', 'mdid', 'cic'}, default 'qdid'
+    method : {'qdid', 'mdid', 'ddid2', 'cic'}, default 'qdid'
         ``'qdid'`` is quantile DiD. ``'mdid'`` is mean DiD: the untreated
         post-period distribution of the treated is their pre-period
         distribution shifted by the control group's mean change, so
         ``QTT(tau) = Q11(tau) - Q(y10 + mean(y01) - mean(y00), tau)``. It
         is stronger than parallel trends in means, because it also fixes
-        the shape of that distribution. ``'cic'`` delegates to
-        :func:`statspai.cic`.
+        the shape of that distribution. ``'ddid2'`` is the distributional
+        DiD of Callaway, Li and Oka (2018). It assumes distributional
+        parallel trends and that the dependence between the untreated
+        change and the pre-period rank is the same in both groups. Each
+        control unit ``j`` gives a counterfactual
+        ``(y01_j - y00_j) + Q10(F00(y00_j))``, with ``F00`` the ECDF of the
+        control pre-period outcomes and ``Q10`` the type-1 quantile of the
+        treated pre-period outcomes. The QTT is ``Q11(tau)`` minus the
+        type-1 quantile of those counterfactuals. It needs ``id=`` and a
+        balanced panel. ``'cic'`` delegates to :func:`statspai.cic`.
     quantile_type : {1, 7, None}, default 1
         Which quantile convention, and so which reference, the curve
-        follows. ``method='qdid'`` and ``'mdid'`` only. For ``'mdid'``,
-        ``1`` reproduces ``qte::mdid`` 2.1.0 (type-1 quantiles of the
-        shifted sample); ``None`` and ``7`` use the same shifted sample
-        with the conventions below. The rest of this entry describes
-        ``'qdid'``.
+        follows. ``method='qdid'``, ``'mdid'`` and ``'ddid2'`` only. For
+        ``'mdid'``, ``7`` reproduces ``qte::MDiD`` 1.3.1 and ``1``
+        reproduces ``qte::mdid`` 2.1.0 (type-1 quantiles of the shifted
+        sample); ``None`` uses the same shifted sample with the
+        interpolated convention below. For ``'ddid2'``, ``1`` (and
+        ``None``, as there is no older behaviour to keep) reproduces
+        ``qte::ddid`` 2.1.0 and ``7`` reproduces ``qte::ddid2`` 1.3.1,
+        which takes ``Q11`` as a type-7 quantile. The rest of this entry
+        describes ``'qdid'``.
 
         ``1``
             The construction above, with ``F10`` the right-continuous ECDF
@@ -496,7 +512,26 @@ def qdid(
         the low quantiles of ``lalonde.psid.panel`` earnings).
 
         The bootstrap replicates use the same convention. The reported
-        ``ate`` (the mean DiD) does not depend on it.
+        ``ate`` (the mean DiD) does not depend on it, except under
+        ``'ddid2'`` with ``quantile_type`` 1 or None. There it is the ATT
+        that ``qte::ddid`` 2.1.0 reports: the mean of ``y11`` minus the
+        mean of the counterfactual sample.
+    id : str, optional
+        Unit identifier. Required by ``method='ddid2'``, whose bootstrap
+        resamples whole units within each group; rejected by the other
+        methods, which use only the four cell distributions. ``'ddid2'``
+        takes no covariates, so ``qte::ddid(xformula=)`` has no
+        counterpart here.
+
+    Notes
+    -----
+    Standard errors come from this function's own bootstrap. They are not
+    meant to equal qte's, which uses a different (and also random)
+    bootstrap. For ``'ddid2'`` both resample units within groups, and
+    the two sets of standard errors agree up to Monte Carlo error. The
+    point estimates are deterministic and are pinned to qte by
+    ``tests/reference_parity/test_qte21_parity.py``,
+    ``test_qdid_qte131_parity.py`` and ``test_qdid_ddid2_parity.py``.
 
     Returns
     -------
@@ -521,18 +556,28 @@ def qdid(
     >>> np.round(res.effects, 2)  # QTE at each quantile
     array([2.01, 1.87, 2.27])
     """
-    if method not in ("qdid", "mdid", "cic"):
+    if method not in ("qdid", "mdid", "ddid2", "cic"):
         raise ValueError(
-            f"method must be 'qdid', 'mdid' or 'cic', got {method!r}. "
-            "qte::ddid2 is not implemented yet."
+            f"method must be 'qdid', 'mdid', 'ddid2' or 'cic', got {method!r}."
         )
     check_quantile_type(quantile_type, "sp.qdid", allow_none=True)
+    if method == "ddid2":
+        return _qdid_ddid2(
+            data, y, group, time, id, quantiles, n_boot, alpha, seed, quantile_type
+        )
+    if id is not None:
+        raise MethodIncompatibility(
+            f"sp.qdid: id= is used by method='ddid2' only; method={method!r} "
+            "compares the four cell distributions and ignores unit links.",
+            recovery_hint="Drop id=, or use method='ddid2' on a balanced panel.",
+            diagnostics={"method": method, "id": id},
+        )
     if method == "cic":
         if quantile_type not in (None, 1):
             raise MethodIncompatibility(
-                "sp.qdid: quantile_type= applies to method='qdid' or 'mdid' "
-                "only; method='cic' delegates to sp.cic, which has its own "
-                "exact-rank rule.",
+                "sp.qdid: quantile_type= applies to method='qdid', 'mdid' or "
+                "'ddid2' only; method='cic' delegates to sp.cic, which has its "
+                "own exact-rank rule.",
                 recovery_hint="Drop quantile_type= or use method='qdid'.",
                 diagnostics={"method": method, "quantile_type": quantile_type},
             )
@@ -625,6 +670,54 @@ def qdid(
             "quantile_type": qtype,
             "method": method,
             "tie_fraction_max": tied,
+        },
+    )
+
+
+def _qdid_ddid2(
+    data: pd.DataFrame,
+    y: str,
+    group: str,
+    time: str,
+    id: Optional[str],
+    quantiles: Optional[List[float]],
+    n_boot: int,
+    alpha: float,
+    seed: int,
+    quantile_type: Optional[int],
+) -> QTEResult:
+    """``sp.qdid(method='ddid2')``; the estimator lives in ``_ddid.py``."""
+    from ._ddid import ddid2_cells, ddid2_fit
+
+    if id is None:
+        raise MethodIncompatibility(
+            "sp.qdid(method='ddid2') needs id=: the estimator uses each "
+            "control unit's own change between the two periods.",
+            recovery_hint="Pass id='<unit column>' with a balanced two-period "
+            "panel, or use method='qdid' / 'mdid' for repeated cross sections.",
+            diagnostics={"method": "ddid2"},
+        )
+    taus = np.asarray([0.1, 0.25, 0.5, 0.75, 0.9] if quantiles is None else quantiles)
+    qtype = 1 if quantile_type is None else int(quantile_type)
+    cells = ddid2_cells(data, y, group, time, id)
+    fit = ddid2_fit(cells, taus, qtype, n_boot, alpha, seed)
+    return QTEResult(
+        quantiles=taus,
+        effects=fit["effects"],
+        se=fit["se"],
+        ci_lower=fit["ci_lower"],
+        ci_upper=fit["ci_upper"],
+        ate=fit["ate"],
+        method="Distributional DiD QTT (Callaway, Li and Oka 2018)",
+        n_obs=cells["n_obs"],
+        alpha=alpha,
+        model_info={
+            "n_boot": n_boot,
+            "quantile_type": qtype,
+            "method": "ddid2",
+            "n_treated": fit["n_treated"],
+            "n_control": fit["n_control"],
+            "bootstrap": "units resampled within group",
         },
     )
 

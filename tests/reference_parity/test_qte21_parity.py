@@ -282,7 +282,9 @@ def test_panel_qtet_rejects_none():
 
 
 def test_quantile_type_with_cic_raises():
-    with pytest.raises(MethodIncompatibility, match="method='qdid' or 'mdid' only"):
+    with pytest.raises(
+        MethodIncompatibility, match="method='qdid', 'mdid' or 'ddid2' only"
+    ):
         sp.qdid(
             _two_period("synth"),
             y="y",

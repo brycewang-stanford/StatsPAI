@@ -1,0 +1,124 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "qte::ddid",
+      "version": "2.1.0",
+      "evidence": [
+        "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_type1_matches_qte_210"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/qte21_ddid_R.json",
+        "tests/reference_parity/_fixtures/qte21_ddid_se_R.json"
+      ],
+      "generator": [
+        "tests/reference_parity/_fixtures/_generate_qte21_ddid_R.R",
+        "tests/reference_parity/_fixtures/_generate_qte21_ddid_se_R.R"
+      ],
+      "exceptions": [
+        {
+          "kind": "stochastic",
+          "quantity": "bootstrap standard errors",
+          "reason": "Both programs resample at random, so the two are estimates of one number. With 2,000 draws in R and 1,000 here at three seeds every ratio lies within Monte Carlo error.",
+          "evidence": [
+            "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_bootstrap_se_agrees_with_qte_210"
+          ]
+        }
+      ]
+    },
+    "Stata": {
+      "status": "no_reference",
+      "searched": "net search in Stata 18 for 'quantile difference-in-differences', 'quantile treatment effect panel', 'distributional difference-in-differences', 'changes-in-changes', 'Callaway Li Oka' and 'qte'; the only quantile DiD command is SSC cic, which offers changes-in-changes and the Athey-Imbens QDID, not the panel estimator that adds each control unit's own change (method='ddid2', which is what id= serves), 2026-12-29"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_type1_matches_qte_210",
+    "std_error": "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_bootstrap_se_agrees_with_qte_210",
+    "interval": "none: ours is the bootstrap percentile interval, qte reports the estimate plus or minus 1.96 bootstrap standard errors; both are random and the standard errors behind them are compared",
+    "p_value": "none: qte reports none; ours comes from the bootstrap standard error compared above"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_bootstrap_se_agrees_with_qte_210[11]": {
+        "n": 5,
+        "worst": 0.02323087295206816,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_bootstrap_se_agrees_with_qte_210[12]": {
+        "n": 5,
+        "worst": 0.05279058480759069,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_bootstrap_se_agrees_with_qte_210[13]": {
+        "n": 5,
+        "worst": 0.0429386167199548,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_type1_matches_qte_210[lalonde]": {
+        "n": 1,
+        "worst": 1.1503607766226292e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_qdid_ddid2_parity.py::test_ddid2_type1_matches_qte_210[synth]": {
+        "n": 1,
+        "worst": 4.384141040398874e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'treat'",
+        "time": "'post'",
+        "quantiles": "<list>",
+        "n_boot": "1000",
+        "seed": "11",
+        "method": "'ddid2'",
+        "id": "'id'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'treat'",
+        "time": "'post'",
+        "quantiles": "<list>",
+        "n_boot": "1000",
+        "seed": "12",
+        "method": "'ddid2'",
+        "id": "'id'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'treat'",
+        "time": "'post'",
+        "quantiles": "<list>",
+        "n_boot": "1000",
+        "seed": "13",
+        "method": "'ddid2'",
+        "id": "'id'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "group": "'treat'",
+        "time": "'post'",
+        "quantiles": "<list>",
+        "n_boot": "2",
+        "method": "'ddid2'",
+        "quantile_type": "1",
+        "id": "'id'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_qte21_ddid_R.R": "273c9ad2ed9921614d44b64e94451b6b187ab4fb15dcc3a28550623701ef3909",
+      "tests/reference_parity/_fixtures/_generate_qte21_ddid_se_R.R": "f1f4b5d56f17f84b352745c550a7a1bc6b72d4abf13e6fa5779cf0717a7e7d84",
+      "tests/reference_parity/_fixtures/qte21_ddid_R.json": "28dda549c56c450372230eb7e6f953061b107690a814353ed6f18ccf09446014",
+      "tests/reference_parity/_fixtures/qte21_ddid_se_R.json": "4730309f0d69f213d3df1511897ac08f28446174c5e3eb304a5e151200a4f4c4",
+      "tests/reference_parity/test_qdid_ddid2_parity.py": "95aba6bc0f6aeb5d7723069d483a70c72bfef32efff4af8ce3d18f7bca5d16bf"
+    }
+  }
+}

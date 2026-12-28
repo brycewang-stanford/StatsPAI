@@ -210,5 +210,7 @@ def test_unknown_qdid_method_raises():
             "t": [0, 1, 0, 1, 0, 1, 0, 1],
         }
     )
-    with pytest.raises(ValueError, match="method must be 'qdid', 'mdid' or 'cic'"):
-        sp.qdid(df, y="y", group="g", time="t", method="ddid2")
+    with pytest.raises(
+        ValueError, match="method must be 'qdid', 'mdid', 'ddid2' or 'cic'"
+    ):
+        sp.qdid(df, y="y", group="g", time="t", method="qdid2")

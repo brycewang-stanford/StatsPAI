@@ -65,6 +65,30 @@ All notable changes to StatsPAI will be documented in this file.
 - The LaTeX table of the DiD covariate balance printed the "Unweighted" and
   "Weighted" headings below the column names. They are above them now.
 
+### Added
+
+- **`sp.qdid(method="ddid2", id=)`, the distributional DiD of Callaway, Li
+  and Oka (2018).** Two periods of panel data identify the QTT under
+  distributional parallel trends plus a copula restriction. Each control
+  unit's own change is added to the treated pre-period quantile at that
+  unit's rank. `quantile_type=1`, the default, matches qte
+  2.1.0 `ddid`, QTT and ATT (rel 1.2e-15 on LaLonde, 5.6e-16 on the
+  synthetic panel). `quantile_type=7` matches qte 1.3.1 `ddid2` (rel
+  6.9e-15). It needs a balanced panel and refuses an unbalanced one, where
+  qte 2.1.0 silently recycles vectors. No covariates. Standard errors come
+  from a unit bootstrap within each group and agree with 2,000 draws of qte's
+  within Monte Carlo error.
+  The construction comes from the paper and the qte help pages; the qte
+  source was not read. `id=` is new on `sp.qdid` and is refused by the
+  other methods. Evidence: `tests/reference_parity/test_qdid_ddid2_parity.py`
+  and `test_qdid_qte131_parity.py` (refs verified via Crossref and
+  OpenAlex).
+- **`sp.qdid(method="mdid", quantile_type=7)` is now checked against qte
+  1.3.1 `MDiD` itself** (rel 3.8e-13 on LaLonde, 8.6e-16 on the synthetic
+  panel). qte 1.3.1 `MDiD` fails without covariates, so the fixture adds a
+  covariate whose OLS coefficient is zero by construction.
+  `_generate_qte131_R.R` runs qte 1.3.1 from a private R library.
+
 ## [1.67.0] — 2026-12-28
 
 This release went through every option of the estimators that no comparison test had used

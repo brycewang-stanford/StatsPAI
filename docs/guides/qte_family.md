@@ -65,6 +65,17 @@ r.summary()     # QTE(τ) for each τ with placebo-based CI
 
 Reference: Athey & Imbens (2006), *Econometrica* 74(2).
 
+With a balanced panel, `method="ddid2"` gives the distributional DiD of
+Callaway, Li & Oka (2018). It needs the unit id, because each control
+unit's own change enters the counterfactual:
+
+```python
+r = sp.qdid(
+    data=panel, y="y", group="treated", time="post", id="unit",
+    method="ddid2", quantile_type=1,   # 1 = qte 2.1.0 ddid, 7 = qte 1.3.1 ddid2
+)
+```
+
 ---
 
 ## Changes-in-changes (CiC) — `sp.cic`
