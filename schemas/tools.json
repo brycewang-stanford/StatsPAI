@@ -56977,7 +56977,7 @@
     "name": "shrinkage"
   },
   {
-    "description": "Wilcoxon matched-pairs signed-rank test (Stata signrank). Ranks the absolute differences y - other (or y - value), zeros and ties included, and tests that their distribution is symmetric about zero; the variance is adjusted for ties and for zero differences. Validation: certified parity evidence. Assumptions: Paired observations whose differences are independent; Under the null the differences are symmetric about zero; Differences on an interval scale, so that their absolute values can be ranked. Failure modes: signrank: fewer than two pairs -> Check the columns; signrank: every difference is zero -> Check the columns. Alternatives: sp.ttest, sp.ranksum.",
+    "description": "Wilcoxon matched-pairs signed-rank test (Stata signrank). Ranks the absolute differences y - other (or y - value), zeros and ties included, and tests that their distribution is symmetric about zero; the variance is adjusted for ties and for zero differences. Validation: certified parity evidence. Assumptions: Paired observations whose differences are independent; Under the null the differences are symmetric about zero; Differences on an interval scale, so that their absolute values can be ranked. Failure modes: signrank: zeros=<zeros> is not 'rank' or 'drop' -> 'rank' is Stata's rule, 'drop' R's; signrank: fewer than two pairs -> Check the columns; signrank: every difference is zero -> Check the columns. Alternatives: sp.ttest, sp.ranksum.",
     "input_schema": {
       "properties": {
         "correction": {

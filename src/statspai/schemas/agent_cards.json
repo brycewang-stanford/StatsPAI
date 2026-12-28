@@ -22452,6 +22452,12 @@
     "failure_modes": [
       {
         "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "'rank' is Stata's rule, 'drop' R's.",
+        "symptom": "signrank: zeros=<zeros> is not 'rank' or 'drop'."
+      },
+      {
+        "alternative": "",
         "exception": "statspai.DataInsufficient",
         "remedy": "Check the columns.",
         "symptom": "signrank: fewer than two pairs."
