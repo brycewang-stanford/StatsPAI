@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from ..core._formula_missing import drop_undecided_rows
 from ..core.utils import r_formula_idioms
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -180,6 +181,7 @@ def _compared_models(
     return models
 
 
+@weight_rule("anova", bad="refuse")
 def anova(
     model: Union[str, Any],
     data: Union[pd.DataFrame, Any, None] = None,
