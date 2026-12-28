@@ -29,12 +29,14 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility, NumericalInstability
 from ._stacked import stacked_sandwich
 
 
 @accepts_aliases(seed="random_state")
+@weight_rule("g_estimation")
 def g_estimation(
     data: pd.DataFrame,
     y: str,
@@ -218,6 +220,7 @@ class GEstimation:
     2
     """
 
+    @weight_rule("g_estimation")
     def __init__(
         self,
         data: pd.DataFrame,

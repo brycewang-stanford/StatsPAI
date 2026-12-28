@@ -22,7 +22,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import _expand_test_frame, expand_covariate_list
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
@@ -280,6 +280,7 @@ def _scores(s: _Settings, rows: np.ndarray, q: Any, g: Any) -> np.ndarray:
 
 
 @accepts_aliases(seed="random_state")
+@weight_rule("optimal_rule", rows=("fold_indices", "propensity"))
 def optimal_rule(
     data: pd.DataFrame,
     y: str,

@@ -22,7 +22,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
@@ -120,6 +120,7 @@ def shift_mean(
 
 @accepts_aliases(seed="random_state")
 @_expands_categorical("covariates")
+@weight_rule("tmle_shift", rows=("fold_indices",))
 def tmle_shift(
     data: pd.DataFrame,
     y: str,

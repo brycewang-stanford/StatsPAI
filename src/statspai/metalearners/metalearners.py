@@ -29,7 +29,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._learners import learner_class_name, positive_class_proba, proba_or_predict
@@ -1008,6 +1008,7 @@ class DRLearner:
 @accepts_aliases(_strict=True, controls="covariates")
 @accepts_vce(default="robust")
 @_expands_categorical("covariates", "x")
+@weight_rule("metalearner", blank=True)
 def metalearner(
     data: pd.DataFrame,
     y: str,

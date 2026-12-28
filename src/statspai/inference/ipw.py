@@ -34,7 +34,12 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input, missing_named_columns
+from .._input_validation import (
+    MissingPolicy,
+    checks_input,
+    missing_named_columns,
+    weight_rule,
+)
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._validate import require_binary_treatment
@@ -64,6 +69,7 @@ from .basic_tests import _check_alpha
 )
 @checks_input("ipw", outcome=("y",))
 @_expands_categorical("covariates")
+@weight_rule("ipw")
 def ipw(
     data: pd.DataFrame,
     y: str,
@@ -199,7 +205,8 @@ def ipw(
     weights : str, optional
         Column of sampling (probability) weights, Stata ``[pw=]``. The
         propensity logit is a weighted fit and each unit's IPW weight is
-        multiplied by its sampling weight. Strictly positive; scale-free.
+        multiplied by its sampling weight. The scale does not
+        matter; rows with a missing or zero weight are dropped with a warning.
     cluster : str, optional
         Column identifying clusters. The bootstrap resamples whole clusters;
         the sandwich sums the influence function within clusters (Stata

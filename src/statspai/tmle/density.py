@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import _expand_test_frame, expand_covariate_list
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _fluctuation as fl
@@ -346,6 +346,7 @@ def check_density_options(
 
 
 @accepts_aliases(seed="random_state")
+@weight_rule("conditional_density", bad="refuse")
 def conditional_density(
     data: pd.DataFrame,
     y: str,

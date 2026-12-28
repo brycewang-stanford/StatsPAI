@@ -292,6 +292,11 @@ def emulate(
                 recovery_hint="Check the weight model (a fitted probability "
                 "of 0 or 1 gives an infinite weight).",
             )
+        if not (w > 0).any():
+            raise MethodIncompatibility(
+                "target_trial_emulate: no eligible row has a positive weight.",
+                recovery_hint="Check the weight model.",
+            )
         method = str(protocol.analysis_plan)
 
     sum_w1 = max(float(np.sum(w * a)), 1e-12)

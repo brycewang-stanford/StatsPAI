@@ -63,7 +63,7 @@ import pandas as pd
 from scipy import stats
 from scipy.special import expit, logit
 
-from .._input_validation import missing_named_columns, require_complete
+from .._input_validation import missing_named_columns, require_complete, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
 from ..core._learners import clone_learner, positive_class_proba
@@ -294,6 +294,7 @@ def _fluctuate(q_next: np.ndarray, off: np.ndarray, w: np.ndarray) -> float:
 # --------------------------------------------------------------------
 
 
+@weight_rule("ltmle")
 def ltmle(
     data: pd.DataFrame,
     y: str,

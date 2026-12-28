@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from sklearn.base import BaseEstimator
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
@@ -68,6 +68,7 @@ _ESTIMANDS = ("ATE", "ATT", "ATC") + _ARM_ESTIMANDS
 @accepts_aliases(_strict=True, controls="covariates", seed="random_state")
 @accepts_vce(default="robust", native={"bootstrap": {"se_method": "bootstrap"}})
 @_expands_categorical("covariates")
+@weight_rule("tmle", rows=("fold_indices", "Q", "g1W"))
 def tmle(
     data: pd.DataFrame,
     y: str,
@@ -631,6 +632,7 @@ class TMLE:
     True
     """
 
+    @weight_rule("tmle", rows=("fold_indices", "Q", "g1W"))
     def __init__(
         self,
         data: pd.DataFrame,

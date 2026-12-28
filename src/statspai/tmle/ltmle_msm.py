@@ -42,7 +42,7 @@ import pandas as pd
 from scipy import stats
 from scipy.special import expit, logit
 
-from .._input_validation import require_complete
+from .._input_validation import require_complete, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from .ltmle import Regime, _logit_fit, _logit_fit_predict
@@ -201,6 +201,7 @@ def _weighted_logit(
     )
 
 
+@weight_rule("ltmle_msm", rows=("regimes", "msm_weights"))
 def ltmle_msm(
     data: pd.DataFrame,
     y: str,

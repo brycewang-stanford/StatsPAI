@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates
 from ..core._vcov_spec import cluster_from_vce
@@ -104,6 +105,7 @@ def _independent(design: np.ndarray) -> np.ndarray:
 
 @records_call("lm_lin")
 @expands_categorical_covariates(text=False)
+@weight_rule("lm_lin")
 def lm_lin(
     data: pd.DataFrame,
     y: str,

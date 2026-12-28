@@ -32,7 +32,12 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input, missing_named_columns
+from .._input_validation import (
+    MissingPolicy,
+    checks_input,
+    missing_named_columns,
+    weight_rule,
+)
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._validate import require_binary_treatment
@@ -78,6 +83,7 @@ def _cluster_fold_ids(
 @accepts_vce(default="robust", native={"robust": {"se_method": "influence"}})
 @checks_input("aipw", outcome=("y",))
 @_expands_categorical("covariates", "ps_covariates")
+@weight_rule("aipw")
 def aipw(
     data: pd.DataFrame,
     y: str,
@@ -176,8 +182,9 @@ def aipw(
         Column of sampling (probability) weights, Stata ``[pw=]``. The
         propensity logit and outcome regressions are weighted fits, the
         effect is the weighted mean of the AIPW scores, and every
-        standard error is the weighted (robust) one. Weights must be
-        strictly positive; their scale does not matter.
+        standard error is the weighted (robust) one. The scale of
+        the weights does not matter; rows with a missing or zero weight are
+        dropped with a warning.
     cluster : str, optional
         Column identifying clusters. Standard errors sum the influence
         function within clusters (Stata ``vce(cluster c)``). With

@@ -27,7 +27,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
@@ -283,6 +283,7 @@ def target(
 
 @accepts_aliases(seed="random_state")
 @_expands_categorical("covariates")
+@weight_rule("survival_tmle", rows=("fold_indices",))
 def survival_tmle(
     data: pd.DataFrame,
     duration: str,

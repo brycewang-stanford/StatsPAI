@@ -50,7 +50,7 @@ import pandas as pd
 from scipy import stats as _stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
 from ..exceptions import MethodIncompatibility
@@ -370,6 +370,7 @@ def _simulate(
 
 
 @accepts_aliases(time="time_col")
+@weight_rule("gformula_mc")
 def gformula_mc(
     data: pd.DataFrame,
     treatment_cols: Sequence[str],
@@ -432,7 +433,8 @@ def gformula_mc(
         Attach the simulated trajectories DataFrame to the result.
     seed : int, optional
     weights : str, optional
-        Column of sampling (survey) weights, strictly positive. Every
+        Column of sampling (survey) weights; rows with a missing or zero
+        weight are dropped with a warning. Every
         confounder and outcome model is a weighted fit (weighted residual
         SD for the gaussian ones) and the baseline covariates are drawn
         with probability proportional to the weight, so the simulated

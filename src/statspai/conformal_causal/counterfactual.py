@@ -41,6 +41,7 @@ from sklearn.base import BaseEstimator, clone
 from sklearn.ensemble import RandomForestRegressor
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates
 from ..core._unit_learners import logit_learner, tree_units
@@ -198,6 +199,11 @@ class ConformalITEResult(ResultProtocolMixin):
 # ═══════════════════════════════════════════════════════════════════════
 
 
+@weight_rule(
+    "weighted_conformal_prediction",
+    weights=("weights_calib",),
+    rows=("X_calib", "y_calib"),
+)
 def weighted_conformal_prediction(
     X_train: np.ndarray,
     y_train: np.ndarray,
