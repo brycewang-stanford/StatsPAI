@@ -1,8 +1,9 @@
-"""Two quantities of ``sp.synth`` / ``sp.geolift`` that had no comparison.
+"""Two quantities of ``sp.synth`` that had no comparison.
 
-* ``method="discos"`` on one observation per unit and period, the only input
-  ``sp.geolift`` can give it. It is not the estimator of R ``DiSCos`` (the call
-  warns), so the reference is composed: ``quantile`` and ``quadprog``.
+* ``method="discos"`` on one observation per unit and period. It is not the
+  estimator of R ``DiSCos`` (the call warns, and ``sp.geolift``, which has no
+  other input for it, refuses), so the reference is composed: ``quantile`` and
+  ``quadprog``.
 * ``method="bsts"`` when the treated unit has no outcome in a pre-treatment
   period: ``KFAS`` with a missing observation. The gap used to be filled with
   the value of the period before.
@@ -44,20 +45,9 @@ def test_discos_of_a_panel_without_individuals(method):
     d, want = _panel(R["donors"]), R["discos"]
     with pytest.warns(UserWarning, match="not the DiSCo estimator"):
         fit = sp.synth(d, method=method, placebo=False, **W)
-    with pytest.warns(UserWarning, match="not the DiSCo estimator"):
-        lift = sp.geolift(
-            d,
-            outcome="cigsale",
-            geo="state",
-            time="year",
-            treated_geos=["California"],
-            treatment_time=1989,
-            method=method,
-        )
-    for f in (fit, lift):
-        np.testing.assert_allclose(f.estimate, want["att"], rtol=1e-9)
-        effect = f.model_info["quantile_effects"]["effect"]
-        np.testing.assert_allclose(effect, want["effect"], rtol=1e-8, atol=1e-8)
+    np.testing.assert_allclose(fit.estimate, want["att"], rtol=1e-9)
+    effect = fit.model_info["quantile_effects"]["effect"]
+    np.testing.assert_allclose(effect, want["effect"], rtol=1e-8, atol=1e-8)
     w = fit.model_info["weights"]
     np.testing.assert_allclose(
         [w[k] for k in want["w"]], list(want["w"].values()), atol=1e-9

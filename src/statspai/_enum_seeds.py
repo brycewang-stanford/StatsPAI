@@ -20,7 +20,8 @@ Every entry here names *where the code states the set*, and
 ``FORWARDED``
     The function passes the argument unchanged to another registered
     function (``target_param=param`` in its source); the target's ``enum``
-    is reused.
+    is reused, less the values in ``NOT_FORWARDED``, for which the function
+    raises.
 ``SAME_CALL``
     The name is a thin alias (``return target(*args, **kwargs)``) or the same
     object under a second name; every ``enum`` of the target is reused.
@@ -168,6 +169,11 @@ FORWARDED: Dict[Key, Key] = {
     ("rdsummary", "kernel"): ("rdrobust", "kernel"),
     ("rdms", "kernel"): ("rdrobust", "kernel"),
     ("rd_flex", "bwselect"): ("rdrobust", "bwselect"),
+}
+
+#: Values of the target that the forwarding function refuses.
+NOT_FORWARDED: Dict[Key, List[str]] = {
+    ("geolift", "method"): ["discos", "distributional"],
 }
 
 #: ``(function, param) -> (module:object, values)``: words an argument accepts
@@ -520,6 +526,7 @@ __all__ = [
     "DIRECT",
     "CONSTANT",
     "FORWARDED",
+    "NOT_FORWARDED",
     "ACCEPTS",
     "SAME_CALL",
     "KERNEL_USERS",

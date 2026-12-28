@@ -69,7 +69,9 @@ def test_forwarded_argument_is_passed_unchanged(key):
     # function must at least name it, in code or in its docstring.
     assert re.search(rf"{target}\b", src), f"{func} never names {target}"
     assert re.search(rf"\b{tparam}\s*=\s*{param}\b", src), (func, param)
-    assert _enum(func, param) == _enum(target, tparam)
+    refused = seeds.NOT_FORWARDED.get(key, [])
+    assert set(refused) <= set(_enum(target, tparam))
+    assert _enum(func, param) == [v for v in _enum(target, tparam) if v not in refused]
 
 
 @pytest.mark.parametrize("key", list(seeds.ACCEPTS))

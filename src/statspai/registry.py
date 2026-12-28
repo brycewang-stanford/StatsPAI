@@ -50767,7 +50767,8 @@ def _apply_enum_seeds() -> None:
         for (func, name), (target, tname) in seeds.FORWARDED.items():
             src = param(target, tname)
             if src is not None and src.enum:
-                fill(func, name, [str(v) for v in src.enum])
+                refused = seeds.NOT_FORWARDED.get((func, name), [])
+                fill(func, name, [str(v) for v in src.enum if v not in refused])
     for alias, target in seeds.SAME_CALL.items():
         tspec = _REGISTRY.get(target)
         if tspec is None:

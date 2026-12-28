@@ -26,6 +26,7 @@ __all__ = ["geolift"]
 
 _TREATED_LABEL = "_treated_geos"
 _TREATED_COLUMN = "_geolift_treated"
+_DISTRIBUTIONAL = ("discos", "distributional")
 
 
 @accepts_aliases(y="outcome")
@@ -69,7 +70,13 @@ def geolift(
     method : str, default 'classic'
         Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``,
         ``'augmented'``, ``'sdid'``). ``'staggered'`` takes its treatment
-        indicator from ``treated_geos`` and ``treatment_time``.
+        indicator from ``treated_geos`` and ``treatment_time``. The
+        distributional synthetic control needs the individual outcomes in
+        each market and period and is refused here; call :func:`sp.discos`
+        on them.
+
+        .. versionchanged:: 1.68
+           The distributional method raises ``MethodIncompatibility``.
     alpha : float, default 0.05
         Significance level forwarded to :func:`sp.synth`.
     **synth_kwargs
@@ -102,6 +109,22 @@ def geolift(
     """
     if agg not in ("mean", "sum"):
         raise ValueError(f"agg must be 'mean' or 'sum'; got {agg!r}.")
+    # The treated markets become one series, so there is one value per period
+    # and sp.discos would fall back to comparing the quantiles of each market
+    # over time. Those ignore the order of the periods: a donor that runs the
+    # path backwards fits as well as one that runs along it.
+    if isinstance(method, str) and method.strip().lower() in _DISTRIBUTIONAL:
+        raise MethodIncompatibility(
+            f"geolift(method={method!r}): the distributional synthetic control "
+            "compares the distribution of individual outcomes within each market "
+            "and period, and geolift() has one aggregated value for each.",
+            recovery_hint="For the average lift use method='classic', 'augmented' "
+            "or 'sdid'. For the effect on the distribution call sp.discos(...) on "
+            "the individual rows (several per market and period), one treated "
+            "market at a time.",
+            diagnostics={"method": method},
+            alternative_functions=["sp.discos", "sp.synth", "sp.sdid"],
+        )
     check_columns(
         data, {"outcome": outcome, "geo": geo, "time": time}, function="sp.geolift"
     )

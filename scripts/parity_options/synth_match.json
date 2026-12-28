@@ -41,16 +41,12 @@
    "evidence": "tests/test_geolift_methods.py::test_geolift_of_one_market_is_sp_synth"
   },
   "method=discos": {
-   "status": "compared",
-   "reference": "R quantile(type = 7) and quadprog::solve.QP (composed). One value per market and period: the fallback of sp.discos, which warns. R DiSCos needs individual-level data and is another estimator.",
-   "worst": 1e-11,
-   "evidence": "tests/reference_parity/test_opt27_synth_review_R_parity.py::test_discos_of_a_panel_without_individuals"
+   "status": "refused",
+   "evidence": "tests/test_geolift_methods.py::test_the_distributional_method_is_refused"
   },
   "method=distributional": {
-   "status": "compared",
-   "reference": "R quantile(type = 7) and quadprog::solve.QP (composed). One value per market and period: the fallback of sp.discos, which warns. R DiSCos needs individual-level data and is another estimator.",
-   "worst": 1e-11,
-   "evidence": "tests/reference_parity/test_opt27_synth_review_R_parity.py::test_discos_of_a_panel_without_individuals"
+   "status": "refused",
+   "evidence": "tests/test_geolift_methods.py::test_the_distributional_method_is_refused"
   },
   "method=multi_outcome": {
    "status": "equals",

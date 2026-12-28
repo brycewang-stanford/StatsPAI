@@ -50,8 +50,6 @@ METHODS = {
     "factor": {},
     "staggered": {},
     "mc": {"seed": 1},
-    "discos": {"seed": 1},
-    "distributional": {"seed": 1},
     "multi_outcome": {"outcomes": ["y", "y2"]},
     "multi": {"outcomes": ["y", "y2"]},
     "scpi": {"seed": 1, "sims": 20},
@@ -201,6 +199,43 @@ def test_a_gap_in_one_market_of_another_column_is_refused(panel):
 def test_a_second_treatment_column_is_refused(panel):
     with pytest.raises(MethodIncompatibility, match="treatment"):
         sp.geolift(panel, method="staggered", treatment="d", placebo=False, **GEO)
+
+
+@pytest.mark.parametrize("method", ["discos", "distributional", " DiSCos "])
+def test_the_distributional_method_is_refused(panel, method):
+    """One aggregated value per market and period is not a distribution."""
+    with pytest.raises(MethodIncompatibility, match="individual outcomes") as err:
+        sp.geolift(panel, method=method, **GEO)
+    assert "sp.discos" in err.value.alternative_functions
+    named = [
+        m for m in ("classic", "augmented", "sdid") if m in err.value.recovery_hint
+    ]
+    assert len(named) == 3
+
+
+def test_methods_of_the_hint_recover_what_the_distributional_one_missed():
+    """Half the donors share the path of the treated market and half run it
+    backwards until the start, so their quantiles over time are equal. The
+    effect is 2; the refused method returned 5.02 here."""
+    rng = np.random.default_rng(0)
+    t = np.arange(30)
+    along, back = 10 + 0.2 * np.minimum(t, 19), 10 + 0.2 * np.maximum(19 - t, 0)
+    y = np.array([along if i % 2 == 0 else back for i in range(12)])
+    y = y + np.array([rng.normal(0, 0.05, 30) for _ in range(12)])
+    y[0, 20:] += 2
+    d = pd.DataFrame(
+        {
+            "unit": np.repeat([f"m{i:02d}" for i in range(12)], 30),
+            "t": np.tile(t, 12),
+            "y": y.ravel(),
+        }
+    )
+    w = dict(outcome="y", geo="unit", time="t", treated_geos="m00", treatment_time=20)
+    for method in ("classic", "augmented", "sdid"):
+        assert sp.geolift(d, method=method, **w).estimate == pytest.approx(2, abs=0.1)
+    k = dict(outcome="y", unit="unit", time="t", treated_unit="m00", treatment_time=20)
+    fallback = sp.synth(d, method="discos", placebo=False, **k)
+    assert fallback.estimate > 4
 
 
 def test_a_text_covariate_is_refused(panel):
