@@ -6,6 +6,28 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### ⚠️ Correctness fixes
 
+- **`sp.iv` (2SLS) returned a wrong coefficient, without a warning, when a
+  control has a mean that is large beside its spread or very large units** and
+  the sample has some hundred rows or more. With a Unix timestamp as a control
+  and 20,000 rows it gave 2.44 for 0.66: the least-squares routine took the
+  constant for a collinear column and dropped it. Total assets or GDP in
+  single yuan (1e12) can do the same. 2SLS, LIML, Fuller, GMM and JIVE, their
+  variances, the first-stage F, Hansen's J and the endogeneity tests are now
+  computed in an orthonormal basis and no longer depend on the origin or the
+  units of a control. The results equal Stata `ivregress` with the control
+  centred and R `ivreg` to 2e-9. Other data change by rounding only.
+- **`sp.iv_diag` with such a control** printed standard errors near 1e-20 or a
+  few percent off, and the sets of `sp.anderson_rubin_ci`,
+  `sp.conditional_lr_ci` and `sp.k_test_ci` were wrong from some thousand rows
+  on. With a timestamp that varies within one day the same held for
+  `sp.anderson_rubin_test`, `sp.effective_f_test` and `sp.weakrobust`.
+- **`sp.iv_diag` omits a control that the others or the absorbed effects
+  already span**, with a note. It was counted in the residual degrees of
+  freedom. An endogenous regressor spanned by the controls is refused.
+- **The 99% report of `sp.iv` with one instrument** uses the tF interval at
+  every first-stage F. At the 1% level no F makes 2.58 valid; the adjusted
+  critical value levels off at 2.73. The bound of 104.7 belongs to the 5%
+  level and still applies there.
 - **Joint tests with fewer clusters than restrictions.** `sp.test` inverted a
   singular matrix there and could report F = 9e18 with p = 3e-10. It now tests
   as many restrictions as the covariance allows, by the rule of Stata's
@@ -295,6 +317,10 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- `sp.iv_diag(...).plot("diagnostic")` draws the Anderson-Rubin test that the
+  result reports. It always drew the homoskedastic one without clusters.
+- `sp.three_sls` warns when `maxiter=` or `tol=` is given with a method that
+  does not iterate.
 - `next_steps()` after `sp.rkd` repeats every option of the fit it follows; a
   fuzzy fit was followed by a sharp one. NumPy scalars such as `np.int64(2)`
   passed as arguments no longer break a suggested call, for any estimator.
@@ -322,6 +348,18 @@ All notable changes to StatsPAI will be documented in this file.
   Stata's side. Its standard errors for a half-normal `frontier` with `uhet()` or
   `vhet()` were up to 0.7% from the exact ones, and ours equal the exact ones
   to 1e-6. `nmk` of `xtgls` and `noconstant` of `frontier` are refused.
+- `sp.iv_diag(test_vcov="vcov")`: the Anderson-Rubin, CLR and K tests follow
+  `vcov` (HC0, HC1 or classic). They equal R `lmtest::waldtest` with
+  `sandwich` and Stata `weakiv, robust`. The default still assumes
+  homoskedastic errors without `cluster=`. `result.test_vcov` and `summary()`
+  name the variance behind each statistic.
+- `sp.three_sls(method="iterative", maxiter=, tol=)`: iterated 3SLS, equal to R
+  `systemfit(maxit=)` and Stata `reg3, ireg3` to 2e-12. An iteration that runs
+  away raises `ConvergenceFailure`; Stata and R print the numbers.
+  `sp.from_stata` translates `reg3, ireg3 [iterate(#)]`.
+- `sp.tF_critical_value(F, alpha=0.01)`: the 1% table of Lee, McCrary, Moreira
+  and Porter (2022). `sp.iv_diag`, `sp.anderson_rubin_test` and
+  `sp.weakrobust` give the tF interval at 99%.
 - `sp.panel(method="chamberlain", cre_estimator="minimum_distance")`: the pi
   matrix by period and the common slope by optimal minimum distance, with the
   test of the restrictions, equal to R `plm::piest` within 2e-12.

@@ -41,9 +41,12 @@ from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
 from ..core._projection import _LARGE, TallGram
+from ..core._projection import gram_inverse as _gram_inverse
 from ..core._projection import gram_residualize as _gram_residualize
 from ..core._projection import group_sums as _group_sums
 from ..core._projection import residualize as _residualize
+from ..core._projection import unit_lstsq as _unit_lstsq
+from ..core._projection import whitener as _whitener
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
@@ -168,13 +171,18 @@ def _k_class_fit(
         # the exogenous columns are in the column space of W
         PX = np.column_stack([X_exog, tall.project(X_endog)])
     else:
-        PX = _projector(W, np.linalg.inv(W.T @ W))(X_actual)
-    AX_k = (1.0 - kappa) * X_actual + kappa * PX
-    XAX = X_actual.T @ AX_k
-    XAy = AX_k.T @ y
+        PX = _projector(W, _gram_inverse(W))(X_actual)
 
+    # The cross-products are formed in an orthonormal basis X T of the
+    # regressors and mapped back: in the units of the data, a control whose
+    # mean is large beside its spread (a Unix timestamp, a year and its
+    # square) costs the inverse most of its digits.
     try:
-        XAX_inv = np.linalg.inv(XAX)
+        T = _whitener(X_actual)
+        Q = X_actual @ T
+        AQ = (1.0 - kappa) * Q + kappa * (PX @ T)
+        QAQ = Q.T @ AQ
+        QAQ_inv = np.linalg.inv(QAQ)
     except np.linalg.LinAlgError as exc:
         from statspai.exceptions import NumericalInstability
 
@@ -197,14 +205,15 @@ def _k_class_fit(
         if second is not None:
             params = second.fit(y)[0]
         else:
-            params = np.linalg.lstsq(PX, y, rcond=None)[0]
+            # unit-length columns: LAPACK's cut-off for small singular
+            # values otherwise drops the constant next to a timestamp
+            params = _unit_lstsq(PX, y)
     else:
-        params = np.linalg.solve(XAX, XAy)
-        if tall is not None:
-            # One step of refinement: with weak instruments this matrix is
-            # ill conditioned and the solve alone is good to nine digits.
-            left = AX_k.T @ (y - X_actual @ params)
-            params = params + np.linalg.solve(XAX, left)
+        coef = np.linalg.solve(QAQ, AQ.T @ y)
+        # One step of refinement: with weak instruments this matrix is
+        # ill conditioned and the solve alone is good to nine digits.
+        coef = coef + np.linalg.solve(QAQ, AQ.T @ (y - Q @ coef))
+        params = T @ coef
 
     # Residuals always use actual endogenous regressors
     fitted_values = X_actual @ params
@@ -220,18 +229,19 @@ def _k_class_fit(
     # k-class first-order-condition form (I - κ M_W) X, used here before,
     # differs from X̂ by (κ - 1) M_W X: asymptotically negligible and zero
     # at κ = 1 (2SLS), but a ~0.05% finite-sample gap to both references.
-    AX = PX
+    AX = PX @ T
     if cluster is not None:
-        var_cov = _cluster_cov(AX, None, residuals, XAX_inv, cluster, False)
+        var_cov = _cluster_cov(AX, None, residuals, QAQ_inv, cluster, False)
     elif robust == "hac":
-        var_cov = _hac_cov(AX, residuals, XAX_inv, hac, n, k)
+        var_cov = _hac_cov(AX, residuals, QAQ_inv, hac, n, k)
     elif robust != "nonrobust":
         var_cov = _robust_cov(
-            AX, None, residuals, XAX_inv, robust, n, k, absorbed.leverage
+            AX, None, residuals, QAQ_inv, robust, n, k, absorbed.leverage
         )
     else:
         sigma2 = np.sum(residuals**2) / (n - k)
-        var_cov = sigma2 * XAX_inv
+        var_cov = sigma2 * QAQ_inv
+    var_cov = T @ var_cov @ T.T
 
     var_cov, n_negative = _finish_multiway_cov(var_cov, cluster, psd_correct)
     std_errors = _se_from_cov(var_cov, psd_correct)
@@ -579,22 +589,24 @@ def _gmm_fit(
             alternative_functions=["sp.iv_bounds", "sp.manski_bounds"],
         )
 
-    W = np.column_stack([X_exog, Z])
-    X_actual = np.column_stack([X_exog, X_endog])
-    k = X_actual.shape[1]
+    W_data = np.column_stack([X_exog, Z])
+    X_data = np.column_stack([X_exog, X_endog])
+    k = X_data.shape[1]
+
+    # The estimator does not depend on the basis of the moments or of the
+    # regressors, so everything below runs in orthonormal ones and the
+    # coefficients and their variance are mapped back with T at the end
+    # (see _whitener: a timestamp among the controls costs no digits).
+    tall = TallGram.of(W_data)
+    T_w = _whitener(W_data)
+    W = W_data @ T_w
+    T = _whitener(X_data)
+    X_actual = X_data @ T
+    WtW_inv = np.eye(W.shape[1])
 
     # Step 1: 2SLS for initial residuals
-    tall = TallGram.of(W)
-    if tall is not None:
-        WtW_inv = tall.inverse()
-        X_hat = np.column_stack([X_exog, tall.project(X_endog)])
-        beta_init = np.linalg.solve(X_hat.T @ X_hat, X_hat.T @ y)
-    else:
-        WtW_inv = np.linalg.inv(W.T @ W)
-        X_hat = np.column_stack([X_exog, _projector(W, WtW_inv)(X_endog)])
-        XhXh_inv = np.linalg.inv(X_hat.T @ X_hat)
-        beta_init = XhXh_inv @ X_hat.T @ y
-    resid_init = y - X_actual @ beta_init
+    X_hat = W @ (W.T @ X_actual)
+    resid_init = y - X_actual @ _unit_lstsq(X_hat, y)
 
     multiway = cluster is not None and _as_cluster_frame(cluster).shape[1] > 1
 
@@ -710,6 +722,7 @@ def _gmm_fit(
 
     fitted_values = X_actual @ params
     residuals = y - fitted_values
+    params = T @ params
 
     # --- GMM variance -------------------------------------------------
     # ``gmm_vcov="efficient"`` reports the textbook efficient-GMM variance
@@ -756,6 +769,7 @@ def _gmm_fit(
         bread_n = np.linalg.inv(Q_xw_Sinv @ Q_xw.T)
         meat_n = Q_xw_Sinv @ Omega @ S_inv @ Q_xw.T
         var_cov = ssc * (bread_n @ meat_n @ bread_n) / n
+    var_cov = T @ var_cov @ T.T
 
     var_cov, n_negative = _finish_multiway_cov(var_cov, cluster, psd_correct)
     std_errors = _se_from_cov(var_cov, psd_correct)
@@ -769,7 +783,7 @@ def _gmm_fit(
     first_stage_results = _first_stage_diagnostics(
         X_exog,
         X_endog,
-        W,
+        W_data,
         n,
         m,
         robust=robust,
@@ -793,7 +807,7 @@ def _gmm_fit(
     else:
         hansen_j = None
 
-    hausman = _hausman_test(y, X_exog, X_endog, W, tall, absorbed.rank)
+    hausman = _hausman_test(y, X_exog, X_endog, W_data, tall, absorbed.rank)
 
     return {
         "params": params,
@@ -815,7 +829,7 @@ def _gmm_fit(
         "n_endogenous": k2,
         "kappa": None,
         # the weight matrix of the second step (residual tests read it)
-        "weight_matrix": S_inv,
+        "weight_matrix": T_w @ S_inv @ T_w.T,
         "gmm_steps": n_steps,
         "gmm_converged": converged,
     }
@@ -869,7 +883,7 @@ def _jive_fit(
     k = X_actual.shape[1]
 
     # Full projection matrix
-    WtW_inv = np.linalg.inv(W.T @ W)
+    WtW_inv = _gram_inverse(W)
     h = _row_leverage(W, WtW_inv)  # leverage values
 
     # JIVE1: X_hat_i = (P_W X_endog)_i / (1 - h_ii) - h_ii/(1-h_ii) * X_endog_i
@@ -890,8 +904,12 @@ def _jive_fit(
     # Through 1.39.1 this was (Xh'Xh)^-1 Xh'y, OLS of y on the leave-one-out
     # fitted values, which is attenuated like OLS on a noisy regressor.
     X_hat_jive = np.column_stack([X_exog, X_endog_jive])
-    A_inv = np.linalg.inv(X_hat_jive.T @ X_actual)
-    params = A_inv @ (X_hat_jive.T @ y)
+    # solved in orthonormal bases of both sides and mapped back
+    T_x, T_h = _whitener(X_actual), _whitener(X_hat_jive)
+    left = X_hat_jive @ T_h
+    core = np.linalg.inv(left.T @ (X_actual @ T_x))
+    A_inv = T_x @ core @ T_h.T
+    params = T_x @ (core @ (left.T @ y))
 
     fitted_values = X_actual @ params
     residuals = y - fitted_values
@@ -904,10 +922,16 @@ def _jive_fit(
     # same finite-sample factor as the k-class path. ``_robust_cov`` and
     # ``_cluster_cov`` return ``bread @ meat @ bread``; called with an
     # identity bread they return the (scaled) meat M.
+    # The meat is taken in the orthonormal basis too (see _is_psd for the
+    # exception).
     eye_k = np.eye(k)
     n_negative = 0
+    outer = T_x @ core
+    if cluster is not None and _as_cluster_frame(cluster).shape[1] > 1:
+        if not _is_psd(_cluster_cov(left, None, residuals, eye_k, cluster, False)):
+            left, outer = X_hat_jive, A_inv
     if cluster is not None:
-        meat = _cluster_cov(X_hat_jive, None, residuals, eye_k, cluster, False)
+        meat = _cluster_cov(left, None, residuals, eye_k, cluster, False)
         meat, n_negative = _finish_multiway_cov(meat, cluster, psd_correct)
     elif robust in ("hc2", "hc3"):
         raise MethodIncompatibility(
@@ -918,11 +942,11 @@ def _jive_fit(
             diagnostics={"robust": robust, "method": "jive"},
         )
     elif robust != "nonrobust":
-        meat = _robust_cov(X_hat_jive, None, residuals, eye_k, robust, n, k)
+        meat = _robust_cov(left, None, residuals, eye_k, robust, n, k)
     else:
         sigma2 = np.sum(residuals**2) / (n - k)
-        meat = sigma2 * (X_hat_jive.T @ X_hat_jive)
-    var_cov = _as_float_array(A_inv @ meat @ A_inv.T)
+        meat = sigma2 * (left.T @ left)
+    var_cov = _as_float_array(outer @ meat @ outer.T)
 
     std_errors = _se_from_cov(var_cov, psd_correct)
 
@@ -1000,26 +1024,23 @@ def _first_stage_diagnostics(
     if tall is not None:
         # on a large design one factor of W serves both regressions
         X_endog = np.asarray(X_endog, dtype=float)
-        WtW_inv = tall.inverse()
         gamma, resid_w = tall.fit(X_endog)
         exog = tall.leading(X_exog.shape[1])
         resid_x = X_endog if exog is None else exog.residualize(X_endog)
     else:
-        WtW_inv = np.linalg.inv(W.T @ W)
-        XeXe_inv = np.linalg.inv(X_exog.T @ X_exog)
+        X_endog = np.asarray(X_endog, dtype=float)
+        gamma = _unit_lstsq(W, X_endog)
+        resid_w = X_endog - W @ gamma
+        resid_x = _residualize(X_endog, X_exog)
     vce = "cluster" if cluster is not None else robust
+    if vce != "nonrobust":
+        T_w = _whitener(W)
+        basis, bread = W @ T_w, np.eye(kW)
 
     results = []
     for j in range(k2):
-        if tall is not None:
-            gamma_j, resid_full = gamma[:, j], resid_w[:, j]
-            resid_restricted = resid_x[:, j]
-        else:
-            gamma_j = WtW_inv @ W.T @ X_endog[:, j]
-            resid_full = X_endog[:, j] - W @ gamma_j
-
-            gamma_r = XeXe_inv @ X_exog.T @ X_endog[:, j]
-            resid_restricted = X_endog[:, j] - X_exog @ gamma_r
+        gamma_j, resid_full = gamma[:, j], resid_w[:, j]
+        resid_restricted = resid_x[:, j]
 
         rss_full = resid_full @ resid_full
         rss_restricted = resid_restricted @ resid_restricted
@@ -1059,8 +1080,12 @@ def _first_stage_diagnostics(
         f_stat, f_pvalue, f_df_denom = f_classic, p_classic, df_denom
         if vce != "nonrobust" and np.isfinite(f_classic):
             # Excluded instruments are the last ``m`` columns of W.
+            to_data = T_w
             if cluster is not None:
-                V = _cluster_cov(W, W, resid_full, WtW_inv, cluster)
+                V = _cluster_cov(basis, basis, resid_full, bread, cluster, False)
+                if not _is_psd(V):  # multiway only
+                    V = _cluster_cov(W, W, resid_full, T_w @ T_w.T, cluster)
+                    to_data = np.eye(kW)
                 V = V * ((n - kW) / max(n - kW - absorbed.charged, 1))
                 frame = _as_cluster_frame(cluster)
                 f_df_denom = (
@@ -1068,20 +1093,20 @@ def _first_stage_diagnostics(
                     - 1
                 )
             elif robust == "hac":
-                V = _hac_cov(W, resid_full, WtW_inv, hac, n, kW)
+                V = _hac_cov(basis, resid_full, bread, hac, n, kW)
             else:
                 V = _robust_cov(
-                    W,
-                    W,
+                    basis,
+                    basis,
                     resid_full,
-                    WtW_inv,
+                    bread,
                     robust,
                     n,
                     kW + absorbed.charged,
                     absorbed.leverage,
                 )
             g_z = gamma_j[-m:]
-            V_zz = V[-m:, -m:]
+            V_zz = to_data[-m:] @ V @ to_data[-m:].T
             try:
                 wald = float(g_z @ np.linalg.solve(V_zz, g_z))
             except np.linalg.LinAlgError:
@@ -1330,6 +1355,17 @@ def _finish_multiway_cov(
     return np.asarray(fixed), n_negative
 
 
+def _is_psd(S: np.ndarray) -> bool:
+    """No negative eigenvalue beyond rounding, which no change of basis alters.
+
+    A multiway cluster covariance that passes is used as it is; only one that
+    fails has its negative eigenvalues set to zero, and that step depends on
+    the basis, so it is taken in the units of the data.
+    """
+    ev = np.linalg.eigvalsh((S + S.T) / 2)
+    return bool(ev[0] >= -1e-12 * max(ev[-1], 0.0))
+
+
 def _full_rank_moments(S: np.ndarray) -> bool:
     """Whether a moment covariance can be inverted, whatever its units."""
     d = np.sqrt(np.maximum(np.diag(S), 0.0))
@@ -1379,6 +1415,13 @@ def _hansen_j(
             return np.asarray(Mu.T @ Mu)
         return None
 
+    multiway = cluster is not None and _as_cluster_frame(cluster).shape[1] > 1
+    # The statistic does not depend on the basis of the moments or of the
+    # regressors. The maps are triangular, so the first k_exog columns still
+    # span the exogenous regressors.
+    basis = W @ _whitener(W)
+    if not multiway or _is_psd(_multiway_moments(basis, resid, cluster)):
+        W, X = basis, X @ _whitener(X)
     S = _moment_cov(W)
     if S is None:
         return None  # caller keeps the Sargan statistic
@@ -1510,10 +1553,10 @@ def _sargan_test(
 ) -> Dict[str, float]:
     """Sargan test for overidentifying restrictions."""
     n = len(residuals)
-    WtW_inv = np.linalg.inv(W.T @ W) if tall is None else tall.inverse()
-    Wr = W.T @ residuals
-
-    stat = (Wr @ WtW_inv @ Wr) / (residuals @ residuals / n)
+    explained = residuals - (
+        _residualize(residuals, W) if tall is None else tall.residualize(residuals)
+    )
+    stat = (explained @ explained) / (residuals @ residuals / n)
     df = n_excluded - n_endog
     pvalue = stats.chi2.sf(stat, df) if df > 0 else np.nan
 
@@ -1546,11 +1589,7 @@ def _hausman_test(
     if tall is not None:
         v_hat = tall.residualize(X_endog)
     else:
-        WtW_inv = np.linalg.inv(W.T @ W)
-        v_hat = np.empty_like(X_endog, dtype=np.float64)
-        for j in range(k2):
-            gamma_j = WtW_inv @ W.T @ X_endog[:, j]
-            v_hat[:, j] = X_endog[:, j] - W @ gamma_j
+        v_hat = _residualize(X_endog, W)
 
     X_aug = np.column_stack([X_exog, X_endog, v_hat])
     augmented = TallGram.of(X_aug) if tall is not None else None
@@ -1570,14 +1609,11 @@ def _hausman_test(
     X_orig = np.column_stack([X_exog, X_endog])
 
     try:
-        XaXa_inv = np.linalg.inv(X_aug.T @ X_aug)
-        beta_aug = XaXa_inv @ X_aug.T @ y
-        resid_aug = y - X_aug @ beta_aug
+        # raises on a singular design, as the inverse did
+        Q_aug = X_aug @ _whitener(X_aug)
+        resid_aug = y - Q_aug @ _unit_lstsq(Q_aug, y)
         rss_aug = resid_aug @ resid_aug
-
-        XoXo_inv = np.linalg.inv(X_orig.T @ X_orig)
-        beta_orig = XoXo_inv @ X_orig.T @ y
-        resid_orig = y - X_orig @ beta_orig
+        resid_orig = _residualize(y, X_orig)
         rss_orig = resid_orig @ resid_orig
 
         df_num = k2
@@ -1638,12 +1674,11 @@ def _robust_endogeneity_tests(
         augmented = TallGram.of(X_aug) if tall is not None else None
         if augmented is not None:
             beta, resid = augmented.fit(y)
-            bread = augmented.inverse()
         else:
-            beta = np.linalg.lstsq(X_aug, y, rcond=None)[0]
+            beta = _unit_lstsq(X_aug, y)
             resid = y - X_aug @ beta
-            bread = np.linalg.inv(X_aug.T @ X_aug)
-        scores = X_aug * resid[:, None]
+        T_aug = _whitener(X_aug)
+        scores = (X_aug @ T_aug) * resid[:, None]
         if cluster is None:
             df_denom = n - ka - absorbed_dof
             meat = scores.T @ scores * (n / df_denom)
@@ -1655,7 +1690,7 @@ def _robust_endogeneity_tests(
             meat = sums.T @ sums * (n_g / (n_g - 1) * (n - 1) / (n - ka - absorbed_dof))
         if df_denom <= 0:
             return out
-        V = bread @ meat @ bread
+        V = T_aug @ meat @ T_aug.T
         idx = np.arange(ka - k2, ka)
         f_stat = float(beta[idx] @ np.linalg.solve(V[np.ix_(idx, idx)], beta[idx]) / k2)
         out.update(

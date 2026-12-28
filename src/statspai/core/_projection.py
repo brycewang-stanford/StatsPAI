@@ -188,6 +188,49 @@ def unit_lstsq(W: np.ndarray, M: np.ndarray) -> np.ndarray:
     return np.asarray(coef / (length[:, None] if M.ndim == 2 else length))
 
 
+def whitener(X: np.ndarray) -> np.ndarray:
+    """Upper triangular ``T`` such that the columns of ``X T`` are orthonormal.
+
+    Estimators that solve in ``X T`` and map back with ``T`` lose digits in
+    proportion to the condition number of the unit-length columns, and not to
+    the square of the condition number of the raw ones. With a constant and a
+    Unix timestamp that is the difference between twelve digits and none.
+    Raises ``LinAlgError`` when a column is zero or an exact combination of
+    the ones before it, as ``numpy.linalg.inv`` of the cross-product may.
+    """
+    X = np.asarray(X, dtype=float)
+    k = X.shape[1]
+    if X.shape[0] < k:
+        raise np.linalg.LinAlgError("fewer rows than columns")
+    length = np.sqrt(np.einsum("ij,ij->j", X, X))
+    if not np.all(np.isfinite(length)) or not np.all(length > 0):
+        raise np.linalg.LinAlgError("a column is zero or not finite")
+    if X.shape[0] >= _TALL * k and X.size * k >= _LARGE:
+        # Cholesky twice: the second pass removes what the first one, on a
+        # certified cross-product, leaves away from orthonormal
+        factor = _certified_cholesky(X.T @ X)
+        if factor is not None:
+            first = solve_triangular(factor[0].T, np.eye(k), lower=False)
+            first /= factor[1][:, None]
+            basis = X @ first
+            again = np.linalg.cholesky(basis.T @ basis)
+            return np.asarray(
+                first @ solve_triangular(again.T, np.eye(k), lower=False),
+                dtype=float,
+            )
+    R = np.linalg.qr(X / length, mode="r")
+    if not np.all(np.diag(R) != 0):
+        raise np.linalg.LinAlgError("Singular matrix")
+    inverse = solve_triangular(R, np.eye(k), lower=False, check_finite=False)
+    return np.asarray(inverse / length[:, None], dtype=float)
+
+
+def gram_inverse(X: np.ndarray) -> np.ndarray:
+    """``(X'X)^{-1}`` through :func:`whitener`."""
+    T = whitener(X)
+    return np.asarray(T @ T.T, dtype=float)
+
+
 def residualize(M: np.ndarray, W: np.ndarray) -> np.ndarray:
     """Residuals from the least-squares regression of ``M`` on ``W``."""
     W = np.asarray(W, dtype=float)

@@ -227,3 +227,65 @@ def test_a_regressor_the_controls_span_is_refused(large, options):
     data["d"] = 2 * data["x"] + 1
     with pytest.raises(IdentificationFailure, match="not identified"):
         sp.iv_diag(data, "y", "d", ["z1", "z2"], ["x"], n_boot=0, **options)
+
+
+# ---------------------------------------------------------------------------
+#  sp.iv: through 1.67.0 the constant was dropped next to a timestamp and
+#  2SLS returned 2.44 for 0.66 on the 20,000 rows of ``large``
+# ---------------------------------------------------------------------------
+IV_KINDS = {
+    "unadjusted": {},
+    "robust": {"robust": "hc1"},
+    "cluster": {"cluster": "firm"},
+}
+
+
+@pytest.mark.parametrize("kind", list(IV_KINDS))
+@pytest.mark.parametrize("model", list(EXOG))
+def test_sp_iv_matches_stata_and_r(data, model, kind):
+    formula = f"y ~ {' + '.join(EXOG[model])} + (d ~ z1 + z2)"
+    out = sp.iv(formula, data, **IV_KINDS[kind])
+    ours = [out.params["d"], out.std_errors["d"]]
+    r = R[model]
+    np.testing.assert_allclose(
+        ours, [S[f"{model}.{kind}.b"], S[f"{model}.{kind}.se"]], rtol=2e-9
+    )
+    np.testing.assert_allclose(ours, [r["b"], r["se"][kind]], rtol=2e-9)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"robust": "hc1"},
+        {"robust": "hc3"},
+        {"cluster": "g"},
+        {"cluster": ["g", "h"]},
+        {"robust": "hac", "hac_lags": 3},
+    ],
+    ids=["classic", "hc1", "hc3", "cluster", "two-way", "hac"],
+)
+@pytest.mark.parametrize("method", ["2sls", "liml", "fuller", "gmm", "jive"])
+@pytest.mark.parametrize("n", [600, 20000])
+def test_sp_iv_does_not_depend_on_the_origin_of_a_control(large, n, method, options):
+    if method == "jive" and options.get("robust") in ("hc3", "hac"):
+        pytest.skip("not defined for the jackknife estimator")
+    data = large.head(n).assign(g=np.arange(n) % 40, h=np.arange(n) // 25 % 37)
+
+    def numbers(control):
+        out = sp.iv(
+            f"y ~ x + {control} + (d ~ z1 + z2)", data, method=method, **options
+        )
+        scale = 86400.0 if control == "sec" else 1.0
+        found = [out.params["d"], out.std_errors["d"], out.params["x"]]
+        found += [scale * out.params[control], scale * out.std_errors[control]]
+        diag = out.diagnostics
+        keep = [k for k in diag if any(w in k for w in ("F", "J", "Sargan", "Hausman"))]
+        found += [
+            diag[k] for k in sorted(keep) if isinstance(diag[k], (float, np.floating))
+        ]
+        return np.array(found, dtype=float)
+
+    sec, b = numbers("sec"), numbers("b")
+    assert len(sec) > 7
+    np.testing.assert_allclose(sec, b, rtol=1e-7)

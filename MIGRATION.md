@@ -9,6 +9,10 @@ Internal version-to-version migrations are at the top; the long-form
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
+| `sp.iv`, `sp.iv_diag` and the weak-instrument tests and sets with a control whose mean or units are very large (timestamp, assets in single yuan) | coefficients and standard errors | none; the constant had been dropped |
+| `sp.iv_diag(exog=)` with a redundant control | the control is omitted; standard errors, test statistics and sets move slightly | none; the residual degrees of freedom were wrong |
+| the 99% report of `sp.iv` with one instrument | tF interval at every first-stage F | the Wald interval is in the report under `conventional` |
+| `sp.iv_diag(...).to_frame()` and exported tables | an eighth column, `variance` | `.drop(columns="variance")` |
 | `sp.rkd`, `sp.rd(method="rkd" / "kink")` without `p`, **ordinary data** | local quadratic instead of local linear: estimate, standard error, bandwidth | `p=1` |
 | `sp.panel(method="chamberlain")`, **ordinary data** | one common slope; the columns are `_lambda_<x>_t<period>` and no longer `_mean_<x>` and `_cham_<x>_t<period>`; unbalanced panels are refused | build the unit means and the period interactions of the demeaned regressors and fit `method="re"` (recipe: `period_slope_design` in `tests/reference_parity/_period_slopes.py`) |
 | `sp.test` with more restrictions than the clusters allow | statistic, degrees of freedom, p-value | none; they were rounding noise |
