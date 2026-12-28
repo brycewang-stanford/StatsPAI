@@ -138,20 +138,37 @@ out$cluster <- list(plr = clustered(DoubleMLPLR, "y", "d", list(ml_l = rl(), ml_
   iivm = clustered(DoubleMLIIVM, "yb", "db", list(ml_g = rl(), ml_m = fr(), ml_r = fr(),
     trimming_threshold = .01), "z"))
 
-# ---- the cross-validated L1 and L2 logits: penalty 1 / C on a grid of ten,
-# chosen by accuracy on the folds cv_*, the intercept free
-Z <- scale(X, spread(X, one)[[1]], spread(X, one)[[2]]); grid <- 10^seq(-4, 4, length.out = 10)
-logit <- function(a, i, C, l1) glmnet(Z[i, ], a[i], "binomial", alpha = l1, lambda = 1 / (C * sum(i)),
-  standardize = FALSE, thresh = 1e-20, maxit = 1e7)
-prob <- function(g, i) as.numeric(predict(g, Z[i, ], type = "response"))
-chosen <- function(l1) lapply(c(db = "db", rare = "rare"), function(v) {
-  a <- d[[v]]; cv <- d[[paste0("cv_", v)]]
-  hits <- sapply(grid, function(C) sum(sapply(0:4, function(k)
-    mean((prob(logit(a, cv != k, C, l1), cv == k) > .5) == a[cv == k]))))
-  C <- grid[which(hits >= max(hits) - 1e-9)[1]]
-  list(C = C, p = prob(logit(a, rep(TRUE, n), C, l1), rep(TRUE, n)))
+# ---- the cross-validated L1 and L2 logits: cv.glmnet's penalty with the smallest
+# held-out deviance, on a grid of ten 1 / C and scikit-learn's stratified folds
+grid <- 10^seq(-4, 4, length.out = 10)
+blocks <- function(y, k = 5) { # StratifiedKFold without shuffling
+  a <- match(y, unique(y)); o <- sort(a); f <- integer(length(y))
+  for (c in unique(a)) f[a == c] <- rep(1:k, sapply(1:k, function(i) sum(o[seq(i, length(o), k)] == c)))
+  f
+}
+stopifnot(blocks(d$db) - 1 == d$cv_db, blocks(d$rare) - 1 == d$cv_rare)
+cvlogit <- function(l1) function(X, y, w) {
+  q <- spread(X, w); Z <- scale(X, q[[1]], q[[2]])
+  cv <- cv.glmnet(Z, y, family = "binomial", weights = w, alpha = l1, foldid = blocks(y),
+    lambda = 1 / (grid * sum(w)), type.measure = "deviance", standardize = FALSE,
+    thresh = 1e-20, maxit = 1e7)
+  structure(function(N) as.numeric(predict(cv, scale(N, q[[1]], q[[2]]), s = "lambda.min",
+    type = "response")), C = 1 / (cv$lambda.min * sum(w)), deviance = unname(cv$cvm))
+}
+chosen <- function(l1, w) lapply(c(db = "db", rare = "rare"), function(v) {
+  f <- cvlogit(l1)(X, d[[v]], w)
+  list(C = attr(f, "C"), deviance = attr(f, "deviance"), p = f(X))
 })
-out$l1logit <- chosen(1); out$l2logit <- chosen(0)
+rarely <- function(c1, w) irm(dr(d$y, d$rare, res(ols, d$y, w, d$rare == 1),
+  res(ols, d$y, w, d$rare == 0), clip(res(c1, d$rare, w))), w)
+for (v in 1:0) {
+  k <- c("l2logit", "l1logit")[v + 1]
+  out[[k]] <- chosen(v, one); out[[k]]$weighted <- chosen(v, d$wt)
+  for (u in c("dml", "dml_weighted")) {
+    w <- if (u == "dml") one else d$wt
+    out[[k]][[u]] <- c(nuis(ols, cvlogit(v), w)[c("irm", "iivm")], list(rare = rarely(cvlogit(v), w)))
+  }
+}
 
 # ---- the cross-validated lasso regression on standardised columns: 100 penalties
 # from the empty model down to a thousandth of it, chosen by the mean squared

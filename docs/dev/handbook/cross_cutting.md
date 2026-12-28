@@ -28,7 +28,7 @@
 
 ## scikit-learn 的 logistic 一律走 `core/_sklearn_compat.py`（2026-12-13）
 
-scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），改用 `C` 与 `l1_ratio`。库内和测试都用 `logistic_regression` / `logistic_regression_cv`，不要直接写 `penalty=`。`liblinear` 在 1.12 删除；换成 `saga` 会改 lasso / HAL 的数字（liblinear 惩罚截距），所以到那时要当作数值变化处理。新数据对照拟合时的水平用 `core/_levels.py::level_codes`，不要用 `pd.Categorical(values, categories=levels)`（pandas 3.1 起对未见过的水平弃用）。
+scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），改用 `C` 与 `l1_ratio`。库内和测试都用 `logistic_regression`（要交叉验证选惩罚时用 `core/_logit_cv.py::DevianceLogitCV`），不要直接写 `penalty=`。`liblinear` 在 1.12 删除；换成 `saga` 会改 lasso / HAL 的数字（liblinear 惩罚截距），所以到那时要当作数值变化处理。新数据对照拟合时的水平用 `core/_levels.py::level_codes`，不要用 `pd.Categorical(values, categories=levels)`（pandas 3.1 起对未见过的水平弃用）。
 
 ## 种子要跨平台复现，凸问题要解到最优（2026-12-20，随 1.61.0）
 

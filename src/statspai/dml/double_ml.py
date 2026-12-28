@@ -99,7 +99,8 @@ def dml(
 
         - ``'rf'`` — random forest (200 trees)
         - ``'gbm'`` — gradient boosting (100 estimators, depth 3)
-        - ``'lasso'`` / ``'ridge'`` — penalised linear (CV-tuned)
+        - ``'lasso'`` / ``'ridge'`` — penalised linear, the penalty by
+          cross-validated squared error or, for a classifier, deviance
         - ``'linear'`` / ``'ols'`` — plain linear regression
         - ``'logistic'`` — logistic regression (classifier roles only)
         - ``'xgb'`` / ``'lgbm'`` — XGBoost / LightGBM (optional install)
@@ -347,6 +348,11 @@ def dml(
         penalty, ``C = 1``) are fitted on standardised columns, the tree
         ensembles on columns of order one. Learners passed as objects are fitted
         as they are.
+
+    .. versionchanged:: 1.67.0
+        The ``'lasso'`` and ``'ridge'`` classifiers take the penalty with the
+        smallest cross-validated deviance, as R ``cv.glmnet`` does, instead of
+        the one with the most correct labels.
 
     Examples
     --------

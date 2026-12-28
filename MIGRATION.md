@@ -14,7 +14,7 @@ number was an error and cannot be asked for.
 
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
-| `sp.dml` family with the learners `"lasso"` or `"ridge"`, **ordinary data** | the lasso classifier no longer penalises its intercept; both learners are solved to convergence. Small for a balanced treatment, large for a rare one | pass scikit-learn's `LogisticRegressionCV(solver="liblinear")` as the learner |
+| `sp.dml` family with the learners `"lasso"` or `"ridge"`, **ordinary data** | the classifiers choose their penalty by cross-validated deviance, not by the share of correct labels; the lasso classifier no longer penalises its intercept; all are solved to convergence. Largest for a rare treatment | pass `make_pipeline(StandardScaler(), LogisticRegressionCV())` as `ml_m=`, for the lasso with `solver="liblinear"` and an L1 penalty |
 | `sample_weight` in `sp.dml`, `sp.dml_model_averaging`, `sp.dml_panel` with penalised learners | estimates; only relative weights count now | a learner whose penalty is rescaled by the mean weight |
 | `sp.dist_iv(se="analytic")`, **ordinary data** | standard errors, up to half the old size with always-takers | none |
 | `sp.lmtp` with `folds > 1`, **ordinary data** | estimates, up to 0.5% | none |

@@ -60,8 +60,8 @@ def test_build_regressor_aliases(alias, cls_name):
         ("rf", "RandomForestClassifier"),
         ("gbm", "GradientBoostingClassifier"),
         ("gbc", "GradientBoostingClassifier"),
-        ("lasso", "LassoLogitCV"),
-        ("ridge", "LogisticRegressionCV"),
+        ("lasso", "DevianceLogitCV"),
+        ("ridge", "DevianceLogitCV"),
         ("linear", "LogisticRegression"),
         ("logistic", "LogisticRegression"),
         ("logit", "LogisticRegression"),
@@ -74,14 +74,11 @@ def test_build_classifier_aliases(alias, cls_name):
 
 
 def _strongest_penalty_coefs(est):
-    """Coefficients at the strongest penalty of the learner's CV path."""
+    """Coefficients at the strongest penalty the learner searches."""
     rng = np.random.default_rng(0)
     X = rng.normal(size=(300, 4))
     y = (X[:, 0] + rng.normal(size=300) > 0).astype(int)
-    path = bare_learner(est).fit(X, y).coefs_paths_
-    path = next(iter(path.values())) if isinstance(path, dict) else path
-    coefs = np.asarray(path).reshape(-1, 5)[:, :4]
-    return coefs[np.argmin(np.abs(coefs).sum(axis=1))]
+    return bare_learner(est)._fit_at(1e-4, X, y, np.ones(300)).coef_[0]
 
 
 def test_build_classifier_lasso_is_l1():

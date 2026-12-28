@@ -14,13 +14,13 @@ Aliases (case-insensitive)
 * ``'rf'``, ``'random_forest'``       → RandomForest{Regressor,Classifier}
 * ``'gbm'``, ``'gbr'``, ``'gbc'``,
   ``'gboost'``, ``'gradient_boosting'`` → GradientBoosting{Regressor,Classifier}
-* ``'lasso'``                         → LassoCV / LogisticRegressionCV(L1)
+* ``'lasso'``                         → LassoCV / cross-validated L1 logit
 * ``'rlasso'``, ``'rigorous_lasso'``  → RlassoRegressor / RlassologitClassifier
   (``hdm``: ``rlasso`` for outcomes, ``rlassologit`` for propensities)
 * ``'rlassologit'``                   → classifier only (RlassologitClassifier)
 * ``'rlasso_lpm'``                    → classifier only (RlassoClassifier, the
   linear-probability rigorous Lasso that ``'rlasso'`` meant before 1.40)
-* ``'ridge'``                         → RidgeCV  / LogisticRegressionCV(L2)
+* ``'ridge'``                         → RidgeCV / cross-validated L2 logit
 * ``'linear'``, ``'ols'``             → LinearRegression / LogisticRegression
   (``'ols'`` is a regressor only)
 * ``'logistic'``, ``'logit'``         → classifier only (LogisticRegression)
@@ -34,6 +34,9 @@ columns, the tree ensembles on columns divided by a power of two (see
 ``core/_unit_learners.py``). The logit keeps its penalty because cross-fitting
 with nearly as many covariates as rows has no finite maximum likelihood fit;
 pass ``LogisticRegression(C=numpy.inf)`` for an unpenalised one.
+
+The penalty of the two cross-validated logits has the smallest held-out
+deviance, as in R ``cv.glmnet`` (``core/_logit_cv.py``).
 
 Anything that already looks like a scikit-learn estimator (i.e. exposes
 ``get_params`` and ``fit``) is returned unchanged.
@@ -199,13 +202,9 @@ def _build_classifier(alias: str) -> Any:
             )
         )
     if a == "lasso":
-        from ..core._sklearn_compat import logistic_regression_cv
+        from ..core._logit_cv import DevianceLogitCV
 
-        return standardized(
-            logistic_regression_cv(
-                l1=True, cv=5, tol=1e-8, max_iter=10_000, random_state=42
-            )
-        )
+        return standardized(DevianceLogitCV(l1=True))
     if a in {
         "rlassologit",
         "rigorous_logit",
@@ -226,11 +225,9 @@ def _build_classifier(alias: str) -> Any:
 
         return RlassoClassifier()
     if a == "ridge":
-        from ..core._sklearn_compat import logistic_regression_cv
+        from ..core._logit_cv import DevianceLogitCV
 
-        return standardized(
-            logistic_regression_cv(cv=5, tol=1e-10, max_iter=10_000, random_state=42)
-        )
+        return standardized(DevianceLogitCV())
     if a in {"linear", "logistic", "logit"}:
         return logit_learner(C=1.0)
     if a == "ols":

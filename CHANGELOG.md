@@ -122,7 +122,15 @@ which ones also move results on ordinary data.
 - The `"lasso"` classifier of `sp.dml` and its relatives penalised its intercept,
   which pulls the propensity towards one half when the treatment is rare. It no longer
   does, as in R `glmnet`. With 8% treated the estimate went from 0.075 to -0.051 with
-  a standard error of 0.50. Fitting takes two to four times as long.
+  a standard error of 0.50.
+- The `"lasso"` and `"ridge"` classifiers of `sp.dml` and `sp.dml_did` chose their
+  penalty by the share of correct labels. With few treated units no penalty does
+  better than "nobody is treated", so the strongest one won and the propensity was the
+  same for everybody. They now take the penalty with the smallest cross-validated
+  deviance, as R `cv.glmnet` does, and equal it to 1e-7 on the same penalties and
+  folds. Results with these learners change. The lasso classifier is also much faster
+  with many covariates (half a second instead of 58 for 2,000 rows and 200 columns)
+  and no longer uses `liblinear`, which scikit-learn 1.10 deprecates.
 - The `"lasso"` regressor and the `"ridge"` classifier of `sp.dml` stopped before
   convergence, which moved predictions and at times the chosen penalty. They now equal
   R `glmnet`. Estimates usually move in the sixth digit, by up to 0.1% when the

@@ -454,13 +454,13 @@
     },
     "model_d=ridge": {
       "status": "compared",
-      "reference": "R, composed: leave-one-out ridge by its closed form with lm.ridge's penalty grid, same folds; for a 0/1 treatment the cross-validated L2 logit equals glmnet's below 1e-7 (test_ridge_classifier_is_converged)",
+      "reference": "R, composed: leave-one-out ridge by its closed form with lm.ridge's penalty grid, same folds; for a 0/1 treatment cv.glmnet by deviance with alpha = 0, below 1e-7 (test_classifier_takes_the_penalty_of_cv_glmnet, test_estimates_with_the_cross_validated_logit)",
       "worst": 5e-16,
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
     },
     "model_d=lasso": {
       "status": "compared",
-      "reference": "R glmnet 4.1 path on the same penalties, cross-validation blocks and folds, with the PLR of the generator that equals DoubleML 1.0.2 (composed); for a 0/1 treatment the L1 logit equals glmnet's at 3e-10 (test_lasso_classifier_leaves_the_intercept_free)",
+      "reference": "R glmnet 4.1 path on the same penalties, cross-validation blocks and folds, with the PLR of the generator that equals DoubleML 1.0.2 (composed); for a 0/1 treatment cv.glmnet by deviance with alpha = 1, below 1e-7 (test_classifier_takes_the_penalty_of_cv_glmnet, test_estimates_with_the_cross_validated_logit)",
       "worst": 1e-12,
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_lasso_is_solved_at_the_penalty_it_chose"
     },

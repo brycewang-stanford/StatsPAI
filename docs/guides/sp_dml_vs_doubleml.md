@@ -206,7 +206,11 @@ the default sparse-linear nuisance, and any custom estimator with a
 `fit`/`predict` API can be supplied. Since 1.62.0 the default learners
 and the string shortcuts rescale the data inside each fold (the lasso,
 ridge and logistic ones are fitted on standardised covariates), so the
-estimate does not depend on the units of the data. A learner you pass is fitted as it is,
+estimate does not depend on the units of the data. Since 1.67.0 the lasso and
+ridge classifiers choose their penalty by cross-validated deviance, as R
+`cv.glmnet` does; scikit-learn's `LogisticRegressionCV` counts correct labels
+unless you pass `scoring="neg_log_loss"`, which says little about a propensity
+when few units are treated. A learner you pass is fitted as it is,
 as in DoubleML: put a `StandardScaler` in front of a penalised model,
 a neural network or a nearest-neighbour rule if the columns have
 different units.

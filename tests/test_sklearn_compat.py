@@ -13,7 +13,8 @@ import pytest
 from scipy.special import expit
 
 from statspai.core import _sklearn_compat as compat
-from statspai.core._sklearn_compat import logistic_regression, logistic_regression_cv
+from statspai.core._logit_cv import DevianceLogitCV
+from statspai.core._sklearn_compat import logistic_regression
 
 
 @pytest.fixture(scope="module")
@@ -59,12 +60,19 @@ def test_l1_first_order_condition(xy):
     assert np.all(np.abs(s[b == 0]) < 1 / C)
 
 
-def test_cv_scores_by_accuracy_whatever_the_default(xy):
+@pytest.mark.parametrize("l1", [True, False])
+def test_cv_solves_at_the_penalty_with_the_smallest_deviance(xy, l1):
     X, y = xy
-    for l1, solver in ((True, "liblinear"), (False, "lbfgs")):
-        model = logistic_regression_cv(l1=l1, cv=5, solver=solver, random_state=42)
-        assert model.scoring == "accuracy"
-        assert model.fit(X, y).predict_proba(X).shape == (400, 2)
+    fit = DevianceLogitCV(l1=l1).fit(X, y)
+    assert fit.C_ == fit.Cs_[np.argmin(fit.deviance_)]
+    assert set(fit.predict(X)) <= {0, 1}
+    b, s = fit.coef_.ravel(), _score(fit, X, y)
+    assert abs(s[0]) < 1e-5  # free intercept
+    if l1:
+        assert np.all(np.abs(s[1:]) <= (1 + 1e-9) / fit.C_)
+        np.testing.assert_allclose(s[1:][b != 0], np.sign(b[b != 0]) / fit.C_)
+    else:
+        np.testing.assert_allclose(s[1:], b / fit.C_, atol=1e-5)
 
 
 def test_no_deprecated_spelling_is_used(xy):
@@ -73,7 +81,8 @@ def test_no_deprecated_spelling_is_used(xy):
         warnings.simplefilter("error", FutureWarning)
         logistic_regression(C=1e6, solver="lbfgs", max_iter=500).fit(X, y)
         logistic_regression(C=np.inf).fit(X, y)
-        logistic_regression_cv(cv=3, max_iter=2000).fit(X, y)
+        DevianceLogitCV(n_splits=3).fit(X, y)
+        DevianceLogitCV(l1=True, n_splits=3).fit(X, y)
 
 
 class _Param:

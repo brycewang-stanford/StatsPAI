@@ -22,7 +22,8 @@
 ## 选项对照（2026-12-27）
 
 - **权重先除以均值再进学习器**：`sp.dml` / `dml_model_averaging` / `dml_panel` 的 `sample_weight` 归一到均值 1。带惩罚的 sklearn 学习器把权重之和当样本量，权重整体乘常数以前会改变估计。不要改回原值传入。
-- **`ml_m='lasso'` 的截距不受惩罚**（`core/_unit_learners.py::LassoLogitCV`，同 glmnet）。liblinear 会惩罚截距，`LogisticRegressionCV` 的 refit 又会丢掉 `intercept_scaling`，所以自己 refit 并在支撑集上做 Newton。惩罚仍按准确率选（sklearn 默认），稀有处理下会选到最强惩罚；改用 deviance 是默认值变更，等 Bryce 定。
+- **`ml_m='lasso'` 的截距不受惩罚**（`core/_logit_cv.py::DevianceLogitCV`，同 glmnet）。
+- **`lasso` / `ridge` 分类器按交叉验证偏差选惩罚（2026-12-28，Bryce 同意，1.67.0）**：规则与 R `cv.glmnet(type.measure="deviance")` 的 `lambda.min` 相同，曲线、惩罚、概率、IRM / IIVM 估计都对到 1e-7（`test_opt27_dml_R_parity.py`）。三个细节不要改：各折用同一个每行惩罚 λ（不是 sklearn 的同一个 C）；损失是全部留出行的加权偏差之和，概率截在 1e-5；并列取最强惩罚。网格仍是 sklearn 的 10 个点，比 `cv.glmnet` 默认的 100 个粗。L1 用近端 Newton 加包内坐标下降找支撑集，再精确求解，不用 liblinear（scikit-learn 1.10 起弃用、1.12 删除，收紧后也很慢）。某一类只有一行时抛 `DataInsufficient`。
 - **`sp.dist_iv(se='analytic')` 的影响函数**：`pi` 是估计量（没有协变量时是 Z=1 的份额），密度用带符号的 kappa（`kernel_density_at(signed=True)`）。只取正 kappa 得到的是含 always-taker 的混合密度。
 - R `qte` 2.1.0 的 `unc_qte` 从表里读分位数，离样本次序统计量最多 6e-3；对照用加权次序统计量。`sl3` 1.4.5 的 `Lrnr_nnls` 不用观测权重。
 - **`'lasso'`（回归）是 `core/_unit_learners.py::ExactLassoCV`**：sklearn 的 `LassoCV` 停在 1e-4 的对偶间隙，会改变预测，在平坦的交叉验证曲线上还会改变选中的惩罚。误差在最小值 1% 以内的惩罚用收敛解重比一次，最后一次拟合也是收敛解。整条路径都收紧在 p > n 时要慢 5 到 8 倍，不要那样做。

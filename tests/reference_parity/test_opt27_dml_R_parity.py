@@ -18,6 +18,7 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 
 import statspai as sp
 from statspai.dml._learners import _build_classifier, _build_regressor
+from statspai.exceptions import DataInsufficient
 
 FX = Path(__file__).parent / "_fixtures"
 R = json.loads((FX / "opt27_dml_R.json").read_text(encoding="utf-8"))
@@ -130,25 +131,57 @@ def test_other_names_build_an_estimator(name, model):
     assert pair(sp.dml(D, model_y=name, model_d=name, **kw)) == want
 
 
-@pytest.mark.parametrize("target", ["db", "rare"])
-def test_lasso_classifier_leaves_the_intercept_free(target):
-    """At the strongest penalty the probability is the share of ones (8% for
-    ``rare``), not one half."""
-    ref = R["l1logit"][target]
-    fit = _build_classifier("lasso").fit(D[X].to_numpy(), D[target].to_numpy())
-    close(np.ravel(fit.estimator_.C_)[0], ref["C"])
-    # 1e-6: liblinear stops by its own rule
-    close(fit.predict_proba(D[X].to_numpy())[:, 1], ref["p"], 1e-6)
+WEIGHTS = {"": None, "weighted": D["wt"] / D["wt"].mean()}
 
 
+@pytest.mark.parametrize("weight", WEIGHTS)
 @pytest.mark.parametrize("target", ["db", "rare"])
-def test_ridge_classifier_is_converged(target):
-    """scikit-learn's default stop left the probabilities off by 1e-3, and could
-    pick another penalty."""
-    ref = R["l2logit"][target]
-    fit = _build_classifier("ridge").fit(D[X].to_numpy(), D[target].to_numpy())
-    close(np.ravel(fit.estimator_.C_)[0], ref["C"])
+@pytest.mark.parametrize("name, key", [("lasso", "l1logit"), ("ridge", "l2logit")])
+def test_classifier_takes_the_penalty_of_cv_glmnet(name, key, target, weight):
+    """``cv.glmnet(type.measure = "deviance")`` at ``lambda.min``, on the same
+    penalties and folds: the curve, the penalty and the probabilities. The
+    penalty per observation is the same in every fold, the intercept is free."""
+    ref = (R[key][weight] if weight else R[key])[target]
+    fit = _build_classifier(name)
+    fit.fit(D[X].to_numpy(), D[target].to_numpy(), sample_weight=WEIGHTS[weight])
+    # lbfgs stops by its own rule
+    close(fit.estimator_.deviance_, ref["deviance"], 1e-7)
+    close(fit.estimator_.C_, ref["C"])
     close(fit.predict_proba(D[X].to_numpy())[:, 1], ref["p"], 1e-7)
+
+
+@pytest.mark.parametrize("weight", WEIGHTS)
+@pytest.mark.parametrize("model", ["irm", "iivm", "rare"])
+@pytest.mark.parametrize("name, key", [("lasso", "l1logit"), ("ridge", "l2logit")])
+def test_estimates_with_the_cross_validated_logit(name, key, model, weight):
+    """The search runs inside every cross-fitting fold; ``rare`` has 8% treated."""
+    ref = R[key]["dml_weighted" if weight else "dml"][model]
+    kw = dict(sample_weight=WEIGHTS[weight])
+    if model == "rare":
+        kw.update(covariates=X, fold_indices="fold", ml_g=OLS, ml_m=name)
+        got = sp.dml(D, "y", "rare", model="irm", **kw)
+    else:
+        got = _dml(model, OLS, name, **kw)
+    close(pair(got), ref, 1e-7)
+
+
+def test_a_rare_treatment_keeps_its_propensity_model():
+    """5% treated, by a strong confounder: no penalty classifies better than
+    "nobody", so the share of correct labels chose the strongest one, every
+    propensity was the treated share, and the estimate kept the confounding."""
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=(4000, 3))
+    d = (rng.random(4000) < 1 / (1 + np.exp(4 - 1.5 * x[:, 0]))).astype(int)
+    fit = _build_classifier("lasso").fit(x, d)
+    p = fit.predict_proba(x)[:, 1]
+    assert np.corrcoef(p, 1 / (1 + np.exp(4 - 1.5 * x[:, 0])))[0, 1] > 0.99
+
+
+@pytest.mark.parametrize("name", ["lasso", "ridge"])
+def test_one_treated_row_cannot_be_cross_validated(name):
+    x, d = D[X].to_numpy(), np.eye(1, len(D), 5)[0]
+    with pytest.raises(DataInsufficient, match="at least two rows of each class"):
+        _build_classifier(name).fit(x, d)
 
 
 @pytest.mark.parametrize("weight", [None, 1.7])
