@@ -85,6 +85,28 @@ foreach s in all unb {
         "x1 p x2" "p x1 x2" "x1 q x2" {
         rec `H' `s' xtdcce2 y `v', cr(y `v') pooled(`v') nocd
     }
+    * theil and nagar count the regressors that vary within panels
+    foreach v in "z x1 x2" "x1 z x2 dd c" "x1 w x2" "dm df x1" "z" {
+        foreach r in theil nagar {
+            rec `H' `s' xtregar y `v', re rhotype(`r')
+        }
+    }
+    * two candidates of the same size: the choice is rounding error
+    foreach v in "dm df x1 x2" "x1 g1 g2 g3" {
+        foreach o in "hetonly" "corr(ar1) hetonly" "corr(psar1) independent" {
+            rec `H' `s' xtpcse y `v', `o'
+        }
+    }
+    * the reference for the powers of the year itself, of which Stata omits one
+    foreach v in "x1 u1 u2" "x1 u1 u2 u3" {
+        rec `H' `s' xtpcse y `v', hetonly
+        rec `H' `s' xtpcse y `v', corr(ar1) pairwise
+        rec `H' `s' xtregar y `v', re
+        rec `H' `s' xtregar y `v', fe
+        rec `H' `s' xtpoisson cnt `v', re `tight'
+        rec `H' `s' xtrc y `v'
+        rec `H' `s' xtmg y `v'
+    }
 }
 
 import delimited using "`F'/collinear_W.csv", clear asdouble
@@ -98,7 +120,9 @@ foreach W in Wr Ws {
     foreach v in "x1 x2 (d=z1 z2)" "x1 dd x2 (d=z1 z2)" "dd x1 x2 (d=z1 z2)" ///
         "x1 x2 s (d=z1 z2)" "x1 c x2 (d=z1 z2)" "x1 g1 g2 g3 (d=z1 z2)" ///
         "x1 x2 (d=z1 zz z2)" "x1 x2 (d=z1 dd z2)" "x1 x2 (d d2=z1 z2)" ///
-        "x1 x2 (d dx=z1 z2)" "x1 x2 (d dd=z1 z2)" {
+        "x1 x2 (d dx=z1 z2)" "x1 x2 (d dd=z1 z2)" "x1 x1 (d=z1 z2)" ///
+        "x1 x2 (d=z1 x1)" "x1 x2 (d=z1 z1)" "x1 x2 (d d=z1 z2)" ///
+        "x1 u1 u2 (d=z1 z2)" "x1 u1 u2 u3 (d=z1 z2)" {
         rec `H' `W' spivregress y `v', gs2sls dvarlag(`W') heteroskedastic
     }
 }

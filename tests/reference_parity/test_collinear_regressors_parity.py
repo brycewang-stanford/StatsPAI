@@ -6,9 +6,10 @@
 with the column in it, so the tests cover which column goes as well as the
 numbers. An omitted column has ``b = se = 0`` in Stata and ``NA`` in plm.
 
-A three-way sum of continuous columns (``x1 + x2 = s``) ties exactly in the
-commands that choose by size (``xtpcse``, ``xtmg``): Stata's choice there is
-rounding error, so those commands are compared on dependences without a tie.
+Two columns of exactly the same size (a dummy and its complement) are told
+apart by rounding error in the commands that choose by size (``xtpcse``,
+``xtmg``). For those calls (``TIES``) the omitted column may differ from
+Stata's, and the test is that the fit is the same.
 """
 
 from __future__ import annotations
@@ -36,13 +37,15 @@ def _panel(sample: str) -> pd.DataFrame:
     if sample == "unb":
         d = d[d["unb"] == 1].reset_index(drop=True)
     d["k"] = d.groupby("id").cumcount()
+    d["yr1"] = d["yr"]
     return d
 
 
 @lru_cache(maxsize=None)
 def _spatial():
     B = pd.read_csv(FIX / "collinear_W.csv", header=None).to_numpy(float)
-    return pd.read_csv(FIX / "collinear_spatial.csv"), {
+    d = pd.read_csv(FIX / "collinear_spatial.csv")
+    return d.assign(yr1=d["yr"]), {
         "Wr": B / B.sum(axis=1, keepdims=True),
         "Ws": B / np.abs(np.linalg.eigvalsh(B)).max(),
     }
@@ -125,7 +128,11 @@ def _stata_term(call: str, term: str) -> str:
     return re.sub(r"^__\w{6}_(\w+)$", r"\1_bar", term)
 
 
-STATA_CALLS = list(STATA.groupby(["sample", "call"], sort=False).groups)
+STATA_ALL = list(STATA.groupby(["sample", "call"], sort=False).groups)
+TIES = [
+    c for c in STATA_ALL if c[1].startswith(("xtpcse y dm df", "xtpcse y x1 g1 g2 g3"))
+]
+STATA_CALLS = [c for c in STATA_ALL if c not in TIES]
 
 
 @pytest.mark.parametrize("sample,call", STATA_CALLS)
@@ -140,7 +147,9 @@ def test_matches_stata(sample, call):
         # Stata counts the trend from zero, which moves the constant
         kept, terms = kept[kept["term"] != "_cons"], [t for t in terms if t != "_cons"]
     at = [names.index(t) for t in terms]
-    rtol = 1e-8
+    # With the powers of a year Stata's xtpoisson stops 2.5e-8 from the maximum
+    # (sp.xtpoisson gives the same twelve digits for raw and centred powers).
+    rtol = 1e-7 if call.startswith("xtpoisson") and " u1 " in call else 1e-8
     np.testing.assert_allclose(b[at], kept["b"], rtol=rtol, atol=1e-10)
     np.testing.assert_allclose(se[at], kept["se"], rtol=rtol)
     first = kept.iloc[0]
@@ -163,6 +172,52 @@ def test_matches_stata(sample, call):
         np.testing.assert_allclose(
             res.model_info["chi2_constancy"], first["chi2_c"], rtol=1e-8
         )
+
+
+@pytest.mark.parametrize("sample,call", TIES)
+def test_same_fit_when_the_choice_is_a_tie(sample, call):
+    ref = STATA[(STATA["sample"] == sample) & (STATA["call"] == call)]
+    names, b, se, res = _run_stata(sample, call)
+    assert len(names) == ref["rank"].iloc[0]
+    assert len(res.model_info["omitted"]) == 1
+    d = _panel(sample).assign(_cons=1.0)
+    np.testing.assert_allclose(
+        d[names] @ b, d[list(ref["term"])].to_numpy() @ ref["b"].to_numpy(), rtol=1e-8
+    )
+    for x in ("x1", "x2"):  # not part of the dependence
+        if x in names:
+            row, j = ref[ref["term"] == x].iloc[0], names.index(x)
+            assert b[j] == pytest.approx(row["b"], rel=1e-8)
+            assert se[j] == pytest.approx(row["se"], rel=1e-8)
+
+
+# xtregar, fe on a panel with gaps is left out: its transformed constant varies
+# within units, so there the estimate does depend on where a year is centred.
+POWERS = [
+    (s, c)
+    for s, c in STATA_CALLS
+    if " u1 u2" in c and not (s == "unb" and c.startswith("xtregar") and ", fe" in c)
+]
+
+
+@pytest.mark.parametrize("sample,call", POWERS)
+def test_powers_of_a_calendar_year(sample, call):
+    """``yr, yr^2, yr^3`` span the space of the centred powers ``u1, u2, u3``.
+
+    Stata has the numbers for the centred ones, where rounding is no issue.
+    The coefficients of the other regressors are the same with the raw ones,
+    whose cross-product is singular in double precision.
+    """
+    ref = STATA[(STATA["sample"] == sample) & (STATA["call"] == call)]
+    names, b, se, res = _run_stata(sample, re.sub(r"\bu(\d)", r"yr\1", call))
+    assert not (res.detail if call.startswith("spiv") else res.model_info)["omitted"]
+    same = ref[~ref["term"].isin(["u1", "u2", "u3", "_cons"])]
+    assert len(same) >= 1
+    at = [names.index(t) for t in same["term"]]
+    # a cubic leaves about 1e-9 of the last column, and rounding grows by that
+    rtol = 1e-6 if "u3" in call else 1e-7
+    np.testing.assert_allclose(b[at], same["b"], rtol=rtol)
+    np.testing.assert_allclose(se[at], same["se"], rtol=rtol)
 
 
 _R_NAMES = {"(Intercept)": "Intercept"}

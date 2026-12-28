@@ -9,7 +9,9 @@ gaps when dropped. ``x1``, ``x2`` are ordinary regressors; ``dd = 2 x1``,
 ``s = x1 + x2``, ``big = 100 x1 - x2``, ``g1 + g2 + g3 = 1``, ``c = 3``; ``z``
 is constant within units, ``w = 2 x1 + z``, ``w5 = 0.5 x1 + z``; ``p = 2 x1``
 in units 1-3 only and ``q`` is constant in units 1-2 only; ``first`` marks
-period 1. ``collinear_spatial.csv`` and ``collinear_W.csv``: a 9 x 9 grid.
+period 1; ``dm + df = 1`` with ``dm`` constant within units; ``yr, yr2,
+yr3`` are the powers of a calendar year, close to collinear only, and ``u1, u2,
+u3`` those of the year less 1996, which span the same space. ``collinear_spatial.csv`` and ``collinear_W.csv``: a 9 x 9 grid.
 """
 
 from pathlib import Path
@@ -18,6 +20,12 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
+
+
+def powers(d: pd.DataFrame, year: pd.Series) -> pd.DataFrame:
+    for p, a, b in ((1, "yr", "u1"), (2, "yr2", "u2"), (3, "yr3", "u3")):
+        d[a], d[b] = year**p, (year - 1996) ** p
+    return d
 
 
 def panel() -> pd.DataFrame:
@@ -58,6 +66,9 @@ def panel() -> pd.DataFrame:
     ]
     d["unb"] = 1
     d.loc[gone, "unb"] = 0
+    d["dm"] = (d.id <= 9).astype(int)
+    d["df"] = 1 - d.dm
+    d = powers(d, 1990 + d.t)
     return d.drop(columns=["a", "e", "f"])
 
 
@@ -90,7 +101,7 @@ def spatial() -> tuple:
     g = rng.integers(1, 4, size=n)
     for j in (1, 2, 3):
         out[f"g{j}"] = (g == j).astype(int)
-    return out, B
+    return powers(out, 1990 + 7 * out["sid"] % 13), B
 
 
 if __name__ == "__main__":

@@ -15,7 +15,11 @@ import pytest
 
 import statspai as sp
 from statspai.core._collinear import largest_columns
-from statspai.exceptions import DataInsufficient, IdentificationFailure
+from statspai.exceptions import (
+    DataInsufficient,
+    IdentificationFailure,
+    MethodIncompatibility,
+)
 
 
 @pytest.fixture(scope="module")
@@ -232,6 +236,86 @@ def test_pooled_cce_slopes_do_not_depend_on_the_convention():
     assert a.model_info["omitted"] == []
 
 
+# --- close to collinear, which is not collinear ------------------------------
+
+
+@pytest.fixture(scope="module")
+def ages() -> pd.DataFrame:
+    """Balanced, with a year that differs by unit, its powers and centred ones."""
+    rng = np.random.default_rng(8)
+    N, T = 15, 18
+    i, t = np.repeat(np.arange(N), T), np.tile(np.arange(T), N)
+    yr = 1965.0 + rng.integers(0, 30, N)[i] + t + rng.integers(0, 3, N * T) / 2
+    c = (yr - 1990) / 10
+    d = pd.DataFrame({"id": i, "t": t, "x1": rng.normal(size=N * T)})
+    d["x2"] = rng.normal(size=N * T)
+    for p in (1, 2, 3):
+        d[f"yr{p}"], d[f"c{p}"] = yr**p, c**p
+    a, b = rng.normal(size=N)[i], 0.5 + 0.2 * rng.normal(size=N)[i]
+    d["y"] = a + b * d["x1"] - 0.2 * d["x2"] + 0.3 * c + rng.normal(size=N * T)
+    d["yc"] = d["y"].clip(lower=0)
+    d["cnt"] = rng.poisson(np.exp(0.2 * a + 0.3 * d["x1"]))
+    return d
+
+
+@pytest.mark.parametrize("name", [n for n in FITS if n != "xtpoisson_irr"])
+@pytest.mark.parametrize("top", [2, 3])
+def test_powers_of_a_calendar_year(ages, name, top):
+    """Raw and centred powers span one space: the other slopes are the same.
+
+    The cross-product of ``1, yr, yr^2, yr^3`` is singular in double
+    precision; the normal equations gave slopes of any size, silently.
+    """
+    raw = [f"yr{p}" for p in range(1, top + 1)]
+    cen = [f"c{p}" for p in range(1, top + 1)]
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message=".*omitted because of")
+        a, b = (FITS[name](ages, ["x1", "x2", *v]) for v in (raw, cen))
+    at = ["x1", "x2"]
+    np.testing.assert_allclose(a.params[at], b.params[at], rtol=1e-7)
+    # xttobit_fe: the Hessian of the trimmed objective is not rescaled
+    rtol = 1e-5 if name == "xttobit_fe" else 1e-7
+    np.testing.assert_allclose(a.std_errors[at], b.std_errors[at], rtol=rtol)
+    for stat in ("chi2", "F", "chi2_constancy", "r2"):
+        if stat in b.model_info:
+            assert a.model_info[stat] == pytest.approx(b.model_info[stat], rel=1e-5)
+
+
+@pytest.mark.parametrize("corr", ["independent", "ar1", "psar1"])
+def test_a_redundant_column_takes_only_itself_out(corr):
+    """``dd = 2 x1`` goes with ``x1``; the powers of the year and the constant stay."""
+    rng = np.random.default_rng(12)
+    N, T = 12, 30
+    d = pd.DataFrame({"id": np.repeat(np.arange(N), T), "t": np.tile(np.arange(T), N)})
+    d["x1"] = rng.normal(size=N * T)
+    d["dd"] = 2 * d["x1"]
+    d["yr"] = 1990.0 + d["t"]
+    d["yr2"] = d["yr"] ** 2
+    d["y"] = 1 + 0.5 * d["x1"] - 0.03 * (d["t"] - 10) ** 2 + rng.normal(size=N * T)
+    kw = dict(y="y", correlation=corr, **KEYS)
+    base = sp.xtpcse(d, x=["x1", "yr", "yr2"], **kw)
+    with pytest.warns(UserWarning, match="x1 omitted"):
+        full = sp.xtpcse(d, x=["x1", "dd", "yr", "yr2"], **kw)
+    assert full.model_info["omitted"] == [
+        {"variable": "x1", "reason": "collinear with 'dd'"}
+    ]
+    assert list(full.params.index) == ["dd", "yr", "yr2", "_cons"]
+    np.testing.assert_allclose(2 * full.params["dd"], base.params["x1"], rtol=1e-8)
+    same = ["yr", "yr2", "_cons"]
+    np.testing.assert_allclose(full.params[same], base.params[same], rtol=1e-8)
+    np.testing.assert_allclose(full.std_errors[same], base.std_errors[same], rtol=1e-8)
+    assert full.model_info["r2"] == pytest.approx(base.model_info["r2"], rel=1e-10)
+
+
+@pytest.mark.parametrize("rhotype", ["theil", "nagar"])
+def test_rho_counts_the_regressors_of_its_own_regression(panel, rhotype):
+    """A regressor constant within panels adds nothing to the demeaned fit."""
+    kw = dict(y="y", rhotype=rhotype, **KEYS)
+    base = sp.xtregar(panel, x=["x1", "x2"], **kw).model_info["rho_ar"]
+    full = sp.xtregar(panel, x=["z", "x1", "x2"], **kw).model_info["rho_ar"]
+    assert full == pytest.approx(base, rel=1e-12)
+
+
 # --- spatial_iv -------------------------------------------------------------
 
 
@@ -296,6 +380,74 @@ def test_spatial_iv_constant_column(ring):
     assert full.rho == pytest.approx(base.rho, rel=1e-9)
 
 
+def test_spatial_iv_repeated_names(ring):
+    d, W = ring
+    kw = dict(y="y", W=W)
+    base = sp.spatial_iv(d, endog=["d"], exog=["x1"], instruments=["z1", "z2"], **kw)
+    with pytest.warns(UserWarning, match="x1 omitted because of .*with 'x1'"):
+        twice = sp.spatial_iv(
+            d, endog=["d"], exog=["x1", "x1"], instruments=["z1", "z2"], **kw
+        )
+    pd.testing.assert_frame_equal(twice.coefficients, base.coefficients, rtol=1e-9)
+    # an included regressor, or one instrument twice, is no further instrument
+    for z in (["z1", "z2", "x1"], ["z1", "z2", "z1"]):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            res = sp.spatial_iv(d, endog=["d"], exog=["x1"], instruments=z, **kw)
+        pd.testing.assert_frame_equal(res.coefficients, base.coefficients, rtol=1e-9)
+        assert res.detail["instruments"] == base.detail["instruments"]
+
+
+@pytest.mark.parametrize(
+    "roles,name",
+    [
+        (dict(endog=["d"], exog=["d", "x1"], instruments=["z1", "z2"]), "d"),
+        (dict(endog=["d"], exog=["d", "x1"]), "d"),
+        (dict(endog=["d"], exog=["x1"], instruments=["d", "z1"]), "d"),
+        (dict(endog=["d"], exog=["y", "x1"], instruments=["z1"]), "y"),
+        (dict(endog=["d", "y"], exog=["x1"], instruments=["z1", "z2"]), "y"),
+    ],
+)
+def test_spatial_iv_one_role_per_variable(ring, roles, name):
+    d, W = ring
+    with pytest.raises(MethodIncompatibility, match=f"'{name}' is listed as"):
+        sp.spatial_iv(d, y="y", W=W, **roles)
+
+
+@pytest.mark.parametrize("lag", [True, False])
+def test_spatial_iv_does_not_depend_on_units(ring, lag):
+    d, W = ring
+    d = d.assign(x1s=d["x1"] * 1e-9, z1s=d["z1"] * 1e7, ds=d["d"] * 1e7)
+    kw = dict(y="y", W=W, include_WY=lag)
+    base = sp.spatial_iv(d, endog=["d"], exog=["x1"], instruments=["z1", "z2"], **kw)
+    res = sp.spatial_iv(d, endog=["ds"], exog=["x1s"], instruments=["z1s", "z2"], **kw)
+    ref, got = (r.coefficients.set_index("variable") for r in (base, res))
+    np.testing.assert_allclose(got["z"], ref["z"], rtol=1e-9)
+    assert got.loc["ds", "coef"] * 1e7 == pytest.approx(ref.loc["d", "coef"], rel=1e-9)
+
+
+@pytest.mark.parametrize("top", [2, 3])
+def test_spatial_iv_powers_of_a_calendar_year(ring, top):
+    d, W = ring
+    yr = 1990.0 + np.random.default_rng(1).integers(0, 30, len(d))
+    for p in (1, 2, 3):
+        d = d.assign(**{f"yr{p}": yr**p, f"c{p}": ((yr - 2005) / 10) ** p})
+    a, b = (
+        sp.spatial_iv(
+            d,
+            y="y",
+            endog=["d"],
+            exog=["x1", *(f"{v}{p}" for p in range(1, top + 1))],
+            W=W,
+            instruments=["z1", "z2"],
+        ).coefficients.set_index("variable")
+        for v in ("yr", "c")
+    )
+    at = ["d", "rho (WY)", "x1"]
+    np.testing.assert_allclose(a.loc[at, "coef"], b.loc[at, "coef"], rtol=1e-7)
+    np.testing.assert_allclose(a.loc[at, "se"], b.loc[at, "se"], rtol=1e-7)
+
+
 def test_spatial_iv_order_condition_is_not_met_by_repeats(ring):
     """Two endogenous regressors need two instruments, not one and its double."""
     d, W = ring
@@ -328,9 +480,23 @@ def test_largest_columns_picks_by_size_not_by_order():
     assert largest_columns(X[:, :3], names[:3]) == ([0, 1, 2], [])
 
 
+def test_largest_columns_of_equal_size_keeps_the_first():
+    dm = np.r_[np.ones(20), np.zeros(33)]
+    X = np.column_stack([dm, 1 - dm, np.ones(53)])
+    keep, omitted = largest_columns(X, ["dm", "df", "_cons"])
+    assert keep == [0, 2] and omitted[0]["variable"] == "df"
+    keep, omitted = largest_columns(X[:, [1, 0, 2]], ["df", "dm", "_cons"])
+    assert keep == [0, 2] and omitted[0]["variable"] == "dm"
+
+
 def test_nearly_collinear_design_is_left_alone():
     """Only an exact dependence is acted on; Stata's 1e-9 rule is not used."""
     rng = np.random.default_rng(0)
     x = rng.normal(size=200)
     X = np.column_stack([np.ones(200), x, x + 1e-5 * rng.normal(size=200)])
     assert largest_columns(X, ["_cons", "x", "x_near"]) == ([0, 1, 2], [])
+    # an exact dependence elsewhere does not change that
+    Z = np.column_stack([X, 5 * X[:, 1]])
+    keep, omitted = largest_columns(Z, ["_cons", "x", "x_near", "x5"])
+    assert keep[0] == 0 and 3 in keep and 2 in keep
+    assert [o["variable"] for o in omitted] == ["x"]

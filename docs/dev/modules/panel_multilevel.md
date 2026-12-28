@@ -134,7 +134,11 @@
 - **CRE 的 Wald 检验在方差奇异时不报（2026-12-28，`_cre_wald`）**：聚类数少于加进来的项数时，此前用广义逆算出过 -3.8e16 的卡方和 p = 1，结论写成「RE 有效」。现在给出 `CRE Wald error` 和警告。
 - **共线回归元：略去并提示，不再报错（2026-12-28，`tests/reference_parity/test_collinear_regressors_parity.py`）**：`sp.xtregar`、`sp.xtpcse`、`sp.xtmg`、`sp.xtrc`、`sp.xtpoisson`、`sp.xttobit_fe`、`sp.spatial_iv`。
   - **略去哪一列因命令而异，不要统一**。按书写顺序、后写的略去：`xtregar`、`xtpoisson`、`xtrc`（全样本）、`xtdcce2` pooled、`spivregress`（先内生，再外生，常数项最后，所以全套哑变量会挤掉 `_cons`）。按 Stata `regress` 的规则、变差最小的略去（`_collinear.largest_columns`）：`xtpcse`、`xtmg`、`xtrc` 的单个单元内。`xtpcse` 带 AR(1) 时在变换后的数据上用原始平方和选，`_cons` 也可能被略去。
-  - 只有精确相关才略去（长度的 1e-9）。Stata 是平方和的 1e-9（长度的 3.2e-5），`year^2` 会被它略去，我们照常估计。
+  - 只有精确相关才略去（长度的 1e-9）。Stata 是平方和的 1e-9（长度的 3.2e-5），`year^2` 会被它略去，我们照常估计。设计里另有一列精确相关时也一样，`largest_columns` 只用 Stata 的顺序，不用它的门槛。
+  - **留下近似共线的列，就不能再用正规方程**：`1, year, year^2, year^3` 的 X'X 在双精度下奇异，`np.linalg.inv` 不报错但给出任意大小的斜率（`xtpcse` 曾得 16.78，正确值 0.487）。这几个函数都走 `_collinear.scaled_qr`（`Q = X G`，`b = G Q'y`，`(X'X)^-1 = G G'`）。`xtrc` 要求协方差之和的逆，整个计算在 `X G` 的坐标里做，最后映射回来；部分单元估不出的系数有自己的约定，不参与混合（`well_conditioned_basis`）。对照是 Stata 对中心化年份幂次 `u1 u2 u3` 的结果。
+  - 两列变差完全相等（哑变量与它的补）时 Stata 靠舍入误差决定。我们留先写的：300 对随机哑变量里 Stata 有 277 对如此；三个以上的哑变量没有规律。拟合相同，测试比的是拟合值（`TIES`）。
+  - `xtregar(re)` 的 `rhotype="theil"` / `"nagar"` 里的 k 数的是去均值回归的回归元，单元内不变的列不算。
+  - `spatial_iv`：一个名字同时在 `endog` 和 `exog` / `instruments` 里会报错（Stata rc 498）；`exog` 里写两遍按共线略去；同时在 `exog` 和 `instruments` 里只算一次。
   - 只在部分单元里共线：`xtrc` 跟 plm `pvcm`（Stata 报 498）。`xtmg` 跟 plm `pmg`，该系数没有均值，不进 `params`，其余单元的值在 `model_info["unit_coefs"]`。Stata `xtmg` / `xtdcce2` 把缺的系数当 0 再除以全部单元数，会把均值拉向零（真值 1 时得到 0.8），不要改成那样。
   - CCE 的截面均值不随略去的列一起去掉：不随时间变化的 z，在非平衡面板里 `z_bar` 仍随时间变，三个程序都留着它。
   - `python scripts/gen_source_failure_modes.py` 的输出没有排版，写完要跑一次 `black`，否则差异有几千行。
