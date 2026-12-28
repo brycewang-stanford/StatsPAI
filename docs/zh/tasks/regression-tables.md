@@ -55,7 +55,9 @@ cs_result.to_excel("event_study.xlsx")
 | --- | --- | --- | --- |
 | 多个模型并排 | `esttab m1 m2 m3` / `outreg2` | `modelsummary(list(m1, m2, m3))` | `sp.regtable([m1, m2, m3])` |
 | Word | `esttab using t.rtf` / `outreg2 using t.doc` | `modelsummary(..., output = "t.docx")` | `tab.save("t.docx")` |
-| LaTeX | `esttab using t.tex, booktabs` | `modelsummary(..., output = "t.tex")` | `tab.save("t.tex")` |
+| LaTeX | `esttab using t.tex, booktabs` | `modelsummary(..., output = "t.tex")` | `tab.save("t.tex", booktabs=True)` |
+
+`tab.save("t.tex")` 写出的是普通的 `\hline` 横线，不需要额外的 LaTeX 宏包。要得到 `esttab, booktabs` 那样的 `\toprule` / `\midrule` / `\bottomrule`，传 `booktabs=True`。
 
 `sp.esttab`、`sp.outreg2` 和 `sp.modelsummary` 仍然保留，是 `sp.regtable` 之上已弃用的薄封装。
 

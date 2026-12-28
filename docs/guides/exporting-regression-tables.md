@@ -49,7 +49,7 @@ never changes how you write the table out:
 
 | Method            | Returns | Notes                                              |
 | ----------------- | ------- | -------------------------------------------------- |
-| `.to_latex()`     | `str`   | `\begin{table}` float with `\hline` rules; `booktabs=True`, `caption=`, `label=` |
+| `.to_latex()`     | `str`   | `\begin{table}` float with plain `\hline` rules; `booktabs=True` for `\toprule` / `\midrule` / `\bottomrule`; `caption=`, `label=` |
 | `.to_html()`      | `str`   | inline-styled `<table>`                            |
 | `.to_markdown()`  | `str`   | GFM; `quarto=True` for Quarto cross-refs           |
 | `.to_excel(path)` | `str`   | styled `.xlsx` (needs `openpyxl`)                  |
@@ -147,7 +147,8 @@ Highlights (see `sp.describe_function("regtable")` for the full list):
 - **Stacked SE specs** — `multi_se={"Bootstrap SE": [se1, se2]}` prints extra
   bracketed SE rows beneath the primary one.
 - **Column spanners** — `column_spanners=[("OLS", 2), ("IV", 2)]` renders a
-  grouping header (`\multicolumn` / `colspan` / `cmidrule`).
+  grouping header (`\multicolumn` + `\cline` in LaTeX, `\cmidrule` with
+  `booktabs=True`; `colspan` in HTML; merged cells in Word and Excel).
 - **eform** — `eform=True` reports `exp(b)` (odds ratio / IRR / HR) with
   delta-method SE; pass a per-model list to mix columns.
 - **Coefficient-only tables** — `se_type="none"` (or `statistic=""`) drops

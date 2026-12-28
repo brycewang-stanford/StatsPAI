@@ -182,8 +182,39 @@ class TestColumnSpanners:
         ).to_latex()
         assert "\\multicolumn{2}{c}{OLS}" in tex
         assert "\\multicolumn{2}{c}{IV}" in tex
-        # cmidrule should appear under the spanners for booktabs polish
-        assert "\\cmidrule" in tex
+
+    def test_spanners_latex_default_needs_no_booktabs(self, ols_models):
+        # The default output promises plain rules that compile without
+        # \usepackage{booktabs}; \cmidrule under the spanners broke that.
+        m1, m2, _ = ols_models
+        tex = sp.regtable(
+            m1, m2, m1, m2, column_spanners=[("OLS", 2), ("IV", 2)]
+        ).to_latex()
+        for cmd in ("\\toprule", "\\midrule", "\\bottomrule", "\\cmidrule"):
+            assert cmd not in tex
+        lines = tex.splitlines()
+        i_span = next(i for i, ln in enumerate(lines) if "{OLS}" in ln)
+        assert lines[i_span + 1] == "\\cline{2-3}\\cline{4-5}"
+
+    def test_spanners_latex_booktabs_keeps_cmidrule(self, ols_models):
+        from statspai.output._format import booktabs_rules
+
+        m1, m2, _ = ols_models
+        tab = sp.regtable(
+            m1, m2, m1, m2, column_spanners=[("A", 1), ("B", 3)], title="T"
+        )
+        default = tab.to_latex()
+        bt = tab.to_latex(booktabs=True)
+        lines = bt.splitlines()
+        i_span = next(i for i, ln in enumerate(lines) if "{B}" in ln)
+        assert lines[i_span + 1] == "\\cmidrule(lr){2-2}\\cmidrule(lr){3-5}"
+        # booktabs mode differs from the default only in its rules, so it
+        # is the same as before the \cline change (checked byte for byte
+        # against the previous release when the change landed)
+        expected = booktabs_rules(default).replace(
+            "\\cline{2-2}\\cline{3-5}", "\\cmidrule(lr){2-2}\\cmidrule(lr){3-5}"
+        )
+        assert bt == expected
 
     def test_spanners_html_uses_colspan(self, ols_models):
         m1, m2, _ = ols_models

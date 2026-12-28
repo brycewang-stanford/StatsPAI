@@ -697,15 +697,8 @@ class Collection:
                     index_label="Variable",
                     notes="* p<0.10, ** p<0.05, *** p<0.01",
                 )
-            else:  # regtable
-                rt = it.payload
-                df = rt.to_dataframe()
-                render_dataframe_to_word_table(
-                    doc,
-                    df,
-                    index_label="",
-                    notes=rt._footer_note_lines(),
-                )
+            else:  # regtable: its own writer keeps spanners + dep-var row
+                it.payload._add_word_table(doc, center=True)
         doc.save(path)
         return path
 
@@ -755,21 +748,20 @@ class Collection:
                 ws.cell(row=row, column=1, value=str(it.payload)).font = body_font
                 continue
 
+            if it.kind == "regtable":
+                # its own writer keeps spanners + the dep-var row
+                it.payload._write_excel_sheet(ws, title=it.title, max_width=28)
+                continue
             if it.kind == "summary":
                 df = it.payload.copy()
                 index_label = "Variable"
-            elif it.kind == "balance":
+            else:  # balance
                 df = it.payload._formatted_dataframe()
                 index_label = "Variable"
-            else:  # regtable
-                df = it.payload.to_dataframe()
-                index_label = ""
 
             # Notes
             notes: List[str] = []
-            if it.kind == "regtable":
-                notes = it.payload._footer_note_lines()
-            elif it.kind == "balance":
+            if it.kind == "balance":
                 notes = ["* p<0.10, ** p<0.05, *** p<0.01"]
             render_dataframe_to_sheet(
                 ws,

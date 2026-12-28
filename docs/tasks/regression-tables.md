@@ -66,7 +66,11 @@ cs_result.to_excel("event_study.xlsx")
 | --- | --- | --- | --- |
 | Side-by-side table | `esttab m1 m2 m3` / `outreg2` | `modelsummary(list(m1, m2, m3))` | `sp.regtable([m1, m2, m3])` |
 | Word | `esttab using t.rtf` / `outreg2 using t.doc` | `modelsummary(..., output = "t.docx")` | `tab.save("t.docx")` |
-| LaTeX | `esttab using t.tex, booktabs` | `modelsummary(..., output = "t.tex")` | `tab.save("t.tex")` |
+| LaTeX | `esttab using t.tex, booktabs` | `modelsummary(..., output = "t.tex")` | `tab.save("t.tex", booktabs=True)` |
+
+`tab.save("t.tex")` writes plain `\hline` rules, which need no extra LaTeX
+package. Pass `booktabs=True` for the `\toprule` /
+`\midrule` / `\bottomrule` rules that `esttab, booktabs` draws.
 
 `sp.esttab`, `sp.outreg2` and `sp.modelsummary` still exist as deprecated thin
 wrappers over `sp.regtable`.

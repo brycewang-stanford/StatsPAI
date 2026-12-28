@@ -19,6 +19,19 @@ All notable changes to StatsPAI will be documented in this file.
   identical and `r(att)` agrees to 7e-16. The pass is about four times
   faster on large samples.
 
+### Fixed
+
+- **`sp.regtable(column_spanners=...)` did not compile in LaTeX without the
+  `booktabs` package.** The default output drew `\hline` rules but underlined
+  the spanners with `\cmidrule`. It now uses `\cline`; `booktabs=True` is
+  unchanged.
+- **`sp.collect` and `sp.paper_tables` dropped the dependent-variable row and
+  the column spanners in Word and Excel.** Both files now carry the same
+  header rows as the LaTeX table. A `dep_var_labels` list of the wrong length
+  is also refused when a table is rebuilt with `from_dict`.
+- The LaTeX table of the DiD covariate balance printed the "Unweighted" and
+  "Weighted" headings below the column names. They are above them now.
+
 ## [1.67.0] — 2026-12-28
 
 This release went through every option of the estimators that no comparison test had used

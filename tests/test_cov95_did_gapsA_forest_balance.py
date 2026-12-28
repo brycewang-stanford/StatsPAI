@@ -217,6 +217,16 @@ def test_balance_report_for_a_balanced_design(bpanel):
     assert "Weighted" not in tex
 
 
+def test_weighted_balance_latex_puts_group_headings_above_the_columns(bpanel):
+    df = bpanel.assign(w=1.0 + bpanel["i"] % 3)
+    lines = sp.did_balance(df, ["x1"], weights="w", **BK).to_latex().splitlines()
+    k = next(j for j, ln in enumerate(lines) if "{Unweighted}" in ln)
+    assert lines[k - 1] == "\\toprule"
+    assert lines[k + 1] == "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}"
+    assert lines[k + 2].startswith("Variable & Comparison")
+    assert lines[k + 3] == "\\midrule"
+
+
 def test_balance_complete_separation_prints_as_infinite(bpanel):
     res = sp.did_balance(bpanel, ["sep"], cohort=3, **BK)
     level = res.levels.iloc[0]

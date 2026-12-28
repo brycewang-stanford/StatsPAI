@@ -231,13 +231,13 @@ class DiDBalanceResult:
         ]
         if self.weighted:
             out.append(
-                "Variable & Comparison & Treated & Norm. diff. "
-                "& Comparison & Treated & Norm. diff. \\\\"
-            )
-            out.append(
-                "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}"
                 " & \\multicolumn{3}{c}{Unweighted} "
                 "& \\multicolumn{3}{c}{Weighted} \\\\"
+            )
+            out.append("\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}")
+            out.append(
+                "Variable & Comparison & Treated & Norm. diff. "
+                "& Comparison & Treated & Norm. diff. \\\\"
             )
         else:
             out.append("Variable & Comparison & Treated & Norm. diff. \\\\")

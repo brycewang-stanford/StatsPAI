@@ -185,10 +185,7 @@ class PaperTables:
                 "Install with: pip install python-docx"
             ) from e
 
-        from ._aer_style import (
-            apply_word_document_defaults,
-            render_dataframe_to_word_table,
-        )
+        from ._aer_style import apply_word_document_defaults
 
         doc = Document()
         apply_word_document_defaults(doc)
@@ -204,13 +201,8 @@ class PaperTables:
             run.font.name = "Times New Roman"
             run.font.size = Pt(12)
 
-            df = tbl.to_dataframe()
-            render_dataframe_to_word_table(
-                doc,
-                df,
-                index_label="",
-                notes=tbl._footer_note_lines(),
-            )
+            # the table's own writer keeps spanners + the dep-var row
+            tbl._add_word_table(doc, center=True)
 
             if idx < len(panels) - 1:
                 doc.add_page_break()
@@ -236,21 +228,14 @@ class PaperTables:
                 "Install with: pip install openpyxl"
             ) from e
 
-        from ._excel_style import render_dataframe_to_sheet, safe_sheet_name
+        from ._excel_style import safe_sheet_name
 
         wb = openpyxl.Workbook()
         wb.remove(wb.active)
 
         for name, tbl in self.panels().items():
             ws = wb.create_sheet(title=safe_sheet_name(name, wb.sheetnames))
-            df = tbl.to_dataframe()
-            render_dataframe_to_sheet(
-                ws,
-                df,
-                title=getattr(tbl, "title", None),
-                notes=tbl._footer_note_lines(),
-                index_label="",
-            )
+            tbl._write_excel_sheet(ws, title=tbl.title, max_width=28)
 
         wb.save(path)
         return path

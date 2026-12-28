@@ -682,6 +682,20 @@ class RegtableResult:
         self.panels = panels
         self.panel_labels = panel_labels
         self.model_labels = model_labels
+        n_models = sum(len(p.models) for p in panels)
+        if dep_var_labels is not None and len(dep_var_labels) != n_models:
+            # regtable() checks this first; the guard here covers tables
+            # built another way (from_dict, direct construction) so no
+            # export writes a short or shifted dependent-variable row.
+            raise MethodIncompatibility(
+                f"dep_var_labels has {len(dep_var_labels)} entries but "
+                f"there are {n_models} models.",
+                recovery_hint="Pass one dependent-variable label per model column.",
+                diagnostics={
+                    "n_dep_var_labels": len(dep_var_labels),
+                    "n_models": n_models,
+                },
+            )
         self.dep_var_labels = dep_var_labels
         from ..core._term_names import INTERCEPT, INTERCEPT_SPELLINGS
 
@@ -2263,18 +2277,21 @@ class RegtableResult:
 
         # Column spanners (above the model-label row) when set. siunitx is
         # rejected above when spanners are present, so this is default-path.
+        # The underline under each block is \cmidrule only in booktabs
+        # mode; the default draws \cline, which needs no extra package.
         if self.column_spanners:
             cells_sp: List[str] = [""]
-            cmidrules: List[str] = []
+            span_rules: List[str] = []
+            rule_cmd = "\\cmidrule(lr)" if booktabs else "\\cline"
             cur_col = 2  # LaTeX column 1 is the row-label, models start at 2
             for lbl, span in self.column_spanners:
                 cells_sp.append(
                     f"\\multicolumn{{{span}}}{{c}}{{{self._esc_latex(lbl)}}}"
                 )
-                cmidrules.append(f"\\cmidrule(lr){{{cur_col}-{cur_col + span - 1}}}")
+                span_rules.append(f"{rule_cmd}{{{cur_col}-{cur_col + span - 1}}}")
                 cur_col += span
             lines.append(" & ".join(cells_sp) + " \\\\")
-            lines.append("".join(cmidrules))
+            lines.append("".join(span_rules))
 
         # Header — siunitx S columns need text headers wrapped in
         # \multicolumn{1}{c}{...} so they are not parsed as numbers.
@@ -3102,17 +3119,40 @@ class RegtableResult:
         ``collection``, ``modelsummary`` and ``outreg2``: thick top rule
         above the column header, thin mid rule between header and body,
         thick bottom rule below the last data row, Times New Roman
-        throughout.
+        throughout. The header block carries the same rows as
+        :meth:`to_latex`: column spanners, model labels, then the
+        ``dep_var_labels`` row in italics.
         """
         try:
             import openpyxl
-            from openpyxl.styles import Alignment, Font
         except ImportError:
             warnings.warn(
                 "openpyxl is required for Excel export. "
                 "Install with: pip install openpyxl"
             )
             return
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Regression Table"
+        self._write_excel_sheet(ws, title=self.title)
+        wb.save(filename)
+
+    def _write_excel_sheet(
+        self,
+        ws: Any,
+        *,
+        title: Optional[str] = None,
+        start_row: int = 1,
+        max_width: int = 25,
+    ) -> int:
+        """Render the table into an existing worksheet; return the next row.
+
+        Shared by :meth:`to_excel` and the multi-table writers
+        (``Collection.to_xlsx``, ``PaperTables.to_xlsx``) so spanners and
+        dependent-variable labels reach every Excel export.
+        """
+        from openpyxl.styles import Alignment, Font
 
         from ._excel_style import (
             BODY_PT,
@@ -3126,20 +3166,17 @@ class RegtableResult:
         )
 
         df = self.to_dataframe()
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "Regression Table"
-
         header_font = Font(bold=True, name=TIMES, size=HEADER_PT)
+        dep_var_font = Font(italic=True, name=TIMES, size=HEADER_PT)
         body_font = Font(name=TIMES, size=BODY_PT)
         notes_font = Font(italic=True, name=TIMES, size=NOTES_PT)
         center = Alignment(horizontal="center")
         left = Alignment(horizontal="left")
 
         n_cols = len(df.columns) + 1  # +1 for the row-label column
-        row_idx = 1
-        if self.title:
-            row_idx = write_title(ws, row_idx, n_cols, self.title)
+        row_idx = start_row
+        if title:
+            row_idx = write_title(ws, row_idx, n_cols, title)
 
         # Column spanners (above the model-label header) when set —
         # rendered as merged cells centered over each column block.
@@ -3169,14 +3206,16 @@ class RegtableResult:
             cell.alignment = center
         header_bot_row = row_idx
         row_idx += 1
-        # Dependent-variable row under the model labels, as in the text,
-        # LaTeX and HTML renderings (it used to be dropped here).
+
+        # Dependent-variable row, directly below the model labels and
+        # inside the header block (the mid rule sits beneath it), as in
+        # to_latex / to_html.
+        for j, dv in enumerate(self._dep_var_cells(), 2):
+            cell = ws.cell(row=row_idx, column=j, value=dv)
+            cell.font = dep_var_font
+            cell.alignment = center
         if self.dep_var_labels:
             ws.cell(row=row_idx, column=1, value="").font = header_font
-            for j, dv in enumerate(self.dep_var_labels, 2):
-                cell = ws.cell(row=row_idx, column=j, value=str(dv))
-                cell.font = Font(italic=True, name=TIMES, size=HEADER_PT)
-                cell.alignment = center
             header_bot_row = row_idx
             row_idx += 1
 
@@ -3209,7 +3248,7 @@ class RegtableResult:
             ws.cell(row=note_row, column=1, value=note).font = notes_font
             note_row += 1
 
-        autofit_columns(ws, n_cols, max_width=25)
+        autofit_columns(ws, n_cols, max_width=max_width)
         apply_publication_sheet_defaults(
             ws,
             header_top_row=header_top_row,
@@ -3217,7 +3256,15 @@ class RegtableResult:
             final_row=max(note_row - 1, body_bot_row),
             n_cols=n_cols,
         )
-        wb.save(filename)
+        return note_row
+
+    def _dep_var_cells(self) -> List[str]:
+        """The ``dep_var_labels`` row as strings, one per model column.
+
+        The constructor guarantees one label per model, so Word and Excel
+        place each label under its own model column, as LaTeX does.
+        """
+        return [str(dv) for dv in self.dep_var_labels or []]
 
     # ═══════════════════════════════════════════════════════════════════════
     # Word (docx)
@@ -3231,6 +3278,9 @@ class RegtableResult:
         a heavy top rule, thin mid rule below the header, heavy bottom
         rule above notes, and **no** internal vertical borders. Body
         text is Times New Roman 10pt; the notes paragraph is 8pt italic.
+        The header block carries the same rows as :meth:`to_latex`:
+        column spanners, model labels, then the ``dep_var_labels`` row
+        in italics.
         """
         try:
             from docx import Document
@@ -3241,34 +3291,44 @@ class RegtableResult:
             )
             return
 
-        from ._aer_style import (
-            add_word_notes_paragraph,
-            apply_word_booktab_rules,
-            apply_word_document_defaults,
-            style_word_table_typography,
-        )
+        from ._aer_style import apply_word_document_defaults
 
         doc = Document()
         apply_word_document_defaults(doc)
         if self.title:
             doc.add_heading(self.title, level=2)
+        self._add_word_table(doc)
+        doc.save(filename)
+
+    def _add_word_table(self, doc: Any, *, center: bool = False) -> Any:
+        """Append the table and its notes to ``doc``; return the table.
+
+        Shared by :meth:`to_word` and the multi-table writers
+        (``Collection.to_docx``, ``PaperTables.to_docx``, which pass
+        ``center=True``) so spanners and dependent-variable labels reach
+        every Word export.
+        """
+        from ._aer_style import (
+            add_word_notes_paragraph,
+            apply_word_booktab_rules,
+            style_word_table_typography,
+        )
 
         df = self.to_dataframe()
-        # When column_spanners are set we add an extra header row above
-        # the model-label row and merge cells across each column block.
-        spanner_extra = 1 if self.column_spanners else 0
-        dep_extra = 1 if self.dep_var_labels else 0
-        n_rows = len(df) + 1 + spanner_extra + dep_extra
+        dep_var_cells = self._dep_var_cells()
+        # Header block: [spanner row], model-label row, [dep-var row].
+        spanner_row_idx = 0 if self.column_spanners else None
+        header_row_idx = 1 if self.column_spanners else 0
+        dep_var_row_idx = header_row_idx + 1 if dep_var_cells else None
+        body_start_idx = header_row_idx + 1 + (1 if dep_var_cells else 0)
+        n_rows = len(df) + body_start_idx
         n_cols = len(df.columns) + 1
         table = doc.add_table(rows=n_rows, cols=n_cols)
         table.autofit = True
+        if center:
+            from docx.enum.table import WD_TABLE_ALIGNMENT
 
-        spanner_row_idx = 0 if self.column_spanners else None
-        header_row_idx = 1 if self.column_spanners else 0
-        # Dependent-variable row under the model labels, as in the text,
-        # LaTeX and HTML renderings (it used to be dropped here).
-        dep_row_idx = header_row_idx + 1 if self.dep_var_labels else None
-        body_start_idx = header_row_idx + 1 + dep_extra
+            table.alignment = WD_TABLE_ALIGNMENT.CENTER
 
         # Spanner row (above the model-label row) when set
         if self.column_spanners:
@@ -3287,11 +3347,12 @@ class RegtableResult:
         header_row.cells[0].text = ""
         for j, col in enumerate(df.columns, 1):
             header_row.cells[j].text = str(col)
-        if dep_row_idx is not None:
-            dep_row = table.rows[dep_row_idx]
-            dep_row.cells[0].text = ""
-            for j, dv in enumerate(self.dep_var_labels or [], 1):
-                dep_row.cells[j].text = str(dv)
+        # Dependent-variable row, directly below the model labels
+        if dep_var_row_idx is not None:
+            dv_row = table.rows[dep_var_row_idx]
+            dv_row.cells[0].text = ""
+            for j, dv in enumerate(dep_var_cells, 1):
+                dv_row.cells[j].text = dv
         # Populate body
         for i, (idx, row_data) in enumerate(df.iterrows(), body_start_idx):
             table.rows[i].cells[0].text = str(idx)
@@ -3299,9 +3360,18 @@ class RegtableResult:
                 table.rows[i].cells[j].text = str(val)
 
         header_rows = tuple(
-            i for i in (spanner_row_idx, header_row_idx, dep_row_idx) if i is not None
+            i
+            for i in (spanner_row_idx, header_row_idx, dep_var_row_idx)
+            if i is not None
         )
         style_word_table_typography(table, header_rows=header_rows)
+        if dep_var_row_idx is not None:
+            # italic, not bold: the to_latex \textit / to_html convention
+            for cell in table.rows[dep_var_row_idx].cells:
+                for para in cell.paragraphs:
+                    for run in para.runs:
+                        run.font.bold = False
+                        run.font.italic = True
         apply_word_booktab_rules(
             table,
             header_top_idx=header_rows[0],
@@ -3309,8 +3379,7 @@ class RegtableResult:
         )
 
         add_word_notes_paragraph(doc, "\n".join(self._footer_note_lines()))
-
-        doc.save(filename)
+        return table
 
     @checks_export_path("word")
     def to_docx(self, filename: str) -> None:
@@ -3749,12 +3818,11 @@ def regtable(
         Multi-row header above the model labels — each tuple groups
         ``span`` consecutive columns under ``label``. Spans must
         partition all model columns (sum equals ``n_models``). Renders
-        as ``\\multicolumn{n}{c}{label}`` + ``\\cmidrule`` in LaTeX,
-        ``colspan="n"`` in HTML, repeated bold cells in Markdown,
-        and centered ASCII in text. Word and Excel exports inherit
-        ``to_dataframe()``'s flat column model and currently omit the
-        spanner row — use the LaTeX or HTML output for paper-grade
-        spanners. Mirrors Stata ``mgroups()`` and R ``modelsummary``'s
+        as ``\\multicolumn{n}{c}{label}`` + ``\\cline`` in LaTeX
+        (``\\cmidrule`` with ``to_latex(booktabs=True)``),
+        ``colspan="n"`` in HTML, merged cells in Word and Excel,
+        repeated bold cells in Markdown, and centered ASCII in text.
+        Mirrors Stata ``mgroups()`` and R ``modelsummary``'s
         ``group`` argument. Example: ``column_spanners=[("OLS", 2),
         ("IV", 2)]`` over four models.
     coef_map : dict, optional
