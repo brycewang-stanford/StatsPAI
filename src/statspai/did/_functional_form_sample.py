@@ -3,10 +3,11 @@
 ``sp.functional_form_test`` and ``sp.distributional_did`` cut the outcome into
 bins and hand each bin's indicator to :func:`statspai.callaway_santanna`. That
 estimator leaves rows out before it computes anything: rows with a missing
-value, units treated from the first period on, incomplete units under
-``balance='full'``, and the periods after the last cohort's treatment when
-nobody is never treated. The edges have to come from the rows that are left. R ``didFF`` does the same: it calls
-``did::pre_process_did`` first and cuts the outcome of what that returns.
+value, units treated from the first period on, the periods after the last
+cohort's treatment when nobody is never treated, and incomplete units under
+``balance='full'``. The edges have to come from the rows that are left. R
+``didFF`` does the same: it calls ``did::pre_process_did`` first and cuts the
+outcome of what that returns.
 """
 
 from __future__ import annotations
@@ -83,13 +84,19 @@ def bin_sample(
     gv = np.where(gv > tv.max(), 0.0, gv)
     # Units treated in every period are neither treated nor comparison units.
     used &= ~((gv > 0) & (gv <= tv.min() + anticipation))
+    notyet = control_group == "notyettreated"
+    if notyet:
+        used = _before_last_cohort(used, gv, tv, anticipation)
     if balance == "full" and panel and used.any():
+        # Complete in the periods that are used, so after the cut above.
         periods = np.unique(tv[used]).size
-        seen = pd.Series(tv[used]).groupby(df[i].to_numpy()[used]).nunique()
-        used &= df[i].isin(seen.index[seen == periods]).to_numpy()
-    if control_group == "notyettreated" and used.any() and (gv[used] > 0).all():
-        # Nobody is untreated from the last cohort's treatment on.
-        used &= tv < gv[used].max() - anticipation
+        units = df[i].to_numpy()
+        seen = pd.Series(tv[used]).groupby(units[used]).nunique()
+        complete = seen.index[seen == periods]
+        used &= df[i].isin(complete).to_numpy()
+        if notyet:
+            # The never-treated units may all have been incomplete.
+            used = _before_last_cohort(used, gv, tv, anticipation)
     if not used.any():
         raise DataInsufficient(
             f"{context}: no rows are left to bin: every unit is treated from "
@@ -98,3 +105,12 @@ def bin_sample(
             diagnostics={"context": context, "n_rows": int(len(df))},
         )
     return BinSample(df, names or None, used, n_given - len(df))
+
+
+def _before_last_cohort(
+    used: np.ndarray, gv: np.ndarray, tv: np.ndarray, anticipation: int
+) -> np.ndarray:
+    """Drop the periods without untreated units when nobody is never treated."""
+    if not used.any() or not (gv[used] > 0).all():
+        return used
+    return np.asarray(used & (tv < gv[used].max() - anticipation))

@@ -66,6 +66,10 @@ for (e in c("dr", "drimp")) {
   add(k("early"), p, list(yname = "y_early", gname = "g_early"))
   add(k("nobody_never"), p, notyet, list(data = d[d$g > 0, ]))
   add(k("nobody_never_rows"), q, rows, notyet, list(data = d[d$g > 0, ]))
+  add(k("nobody_never_full"), p, notyet, list(data = unb[unb$g > 0, ]))
+  add(k("nobody_never_none"), q, none, notyet, list(data = unb[unb$g > 0, ]))
+  add(k("nobody_never_full_anticipation"), p, notyet,
+      list(data = unb[unb$g > 0, ], anticipation = 1))
   # part of the units do not enter the estimate: didFF divides by the others
   add(k("late"), p, list(aggte_type = "dynamic", min_e = 2))
   add(k("rows_late"), q, rows, list(aggte_type = "dynamic", min_e = 2))

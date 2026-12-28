@@ -708,6 +708,11 @@ def callaway_santanna(
           periods, once, before estimation, and warn with the count. This
           is the default of R ``did`` (``allow_unbalanced_panel = FALSE``)
           and of Stata ``csdid`` 2.0.0; pass it to reproduce their numbers.
+          Under ``control_group='notyettreated'`` with nobody never treated,
+          "all periods" are those before the last cohort's treatment.
+
+          .. versionchanged:: 1.68.0
+             A unit that missed only one of the later periods was dropped.
         - ``'none'`` -- keep every row and use the repeated-cross-section
           estimators, the same as ``allow_unbalanced_panel=True``.
 
@@ -1059,7 +1064,13 @@ def callaway_santanna(
     )
     always_info["n_missing_cohort"] = n_missing_cohort
     balance_info: Optional[Dict[str, Any]] = None
+    excluded_cohorts: List[Any] = []
     if balance == "full":
+        # A unit is complete if it is seen in every period that is used, so
+        # the periods without untreated units leave first. R `did` 2.5.1 and
+        # Stata `csdid` 2.0.0 take the two steps in this order.
+        if control_group == "notyettreated":
+            data, excluded_cohorts = _cut_after_last_cohort(data, g, t, anticipation)
         data, balance_info = _balance_full(data, i, t)
 
     if cband and not bstrap:
@@ -1168,44 +1179,12 @@ def callaway_santanna(
                 stacklevel=2,
             )
 
-    # No never-treated units under 'notyettreated': R `did` (pre_process_did)
-    # keeps only the periods before the last cohort's first treatment date
-    # (minus anticipation) and drops that cohort from the estimated groups,
-    # so it serves purely as a not-yet-treated comparison. Without this the
-    # late cells have no comparison units at all.
-    excluded_cohorts: List[Any] = []
+    # Without this the late cells have no comparison units at all. After
+    # balance='full' it only finds something to do when balancing removed the
+    # last never-treated unit.
     if control_group == "notyettreated":
-        _g_num = (
-            pd.to_numeric(data[g], errors="coerce")
-            .fillna(0)
-            .replace([np.inf, -np.inf], 0)
-        )
-        _t_max = data[t].max()
-        if not ((_g_num == 0) | (_g_num > _t_max)).any():
-            latest_g = _g_num.max()
-            cutoff_t = latest_g - anticipation
-            n_rows = len(data)
-            data = data.loc[data[t] < cutoff_t].copy()
-            excluded_cohorts = [latest_g]
-            warnings.warn(
-                "callaway_santanna: no never-treated units, so the last "
-                f"treated cohort (g={latest_g:g}) serves as the not-yet-treated "
-                f"comparison group and periods t >= {cutoff_t:g} are dropped "
-                f"({n_rows - len(data)} rows): after that date no unit is "
-                "untreated. Its own ATT(g, t) are not estimated. This is R "
-                "`did`'s rule.",
-                UserWarning,
-                stacklevel=2,
-            )
-            # Unreachable since always_treated= (813786577): a cohort with
-            # g - anticipation <= first period is dropped (or refused) before
-            # this point, so the latest remaining cohort leaves a period.
-            if data.empty:  # pragma: no cover - defensive
-                raise DataInsufficient(
-                    "No periods remain before the last cohort is treated.",
-                    recovery_hint="Add never-treated units or earlier periods.",
-                    diagnostics={"latest_cohort": float(latest_g)},
-                )
+        data, _last = _cut_after_last_cohort(data, g, t, anticipation)
+        excluded_cohorts += _last
 
     # ---- Repeated cross-sections / unbalanced-panel branch --------------
     #
@@ -1829,6 +1808,47 @@ def _never_treated_beyond_horizon(data: pd.DataFrame, g: str, t: str) -> pd.Data
     data = data.copy()
     data.loc[beyond, g] = 0
     return data
+
+
+def _cut_after_last_cohort(
+    data: pd.DataFrame, g: str, t: str, anticipation: int
+) -> "tuple[pd.DataFrame, List[Any]]":
+    """Drop the periods in which no unit is untreated any more.
+
+    Without never-treated units R ``did`` keeps only the periods before the
+    last cohort's first treatment date (minus ``anticipation``) and drops that
+    cohort from the estimated groups, so it serves purely as a not-yet-treated
+    comparison. Returns the rows and that cohort in a list, which is empty when
+    some unit is untreated throughout.
+    """
+    g_num = (
+        pd.to_numeric(data[g], errors="coerce").fillna(0).replace([np.inf, -np.inf], 0)
+    )
+    if ((g_num == 0) | (g_num > data[t].max())).any():
+        return data, []
+    latest_g = g_num.max()
+    cutoff_t = latest_g - anticipation
+    kept = data.loc[data[t] < cutoff_t].copy()
+    warnings.warn(
+        "callaway_santanna: no never-treated units, so the last "
+        f"treated cohort (g={latest_g:g}) serves as the not-yet-treated "
+        f"comparison group and periods t >= {cutoff_t:g} are dropped "
+        f"({len(data) - len(kept)} rows): after that date no unit is "
+        "untreated. Its own ATT(g, t) are not estimated. This is R "
+        "`did`'s rule.",
+        UserWarning,
+        stacklevel=3,
+    )
+    # Unreachable since always_treated= (813786577): a cohort with
+    # g - anticipation <= first period is dropped (or refused) before
+    # this point, so the latest remaining cohort leaves a period.
+    if kept.empty:  # pragma: no cover - defensive
+        raise DataInsufficient(
+            "No periods remain before the last cohort is treated.",
+            recovery_hint="Add never-treated units or earlier periods.",
+            diagnostics={"latest_cohort": float(latest_g)},
+        )
+    return kept, [latest_g]
 
 
 def _balance_full(

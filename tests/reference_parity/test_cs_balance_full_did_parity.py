@@ -12,6 +12,12 @@ rows where ``(countyreal * 7 + year) mod 11 == 0`` removed, from
 ``_fixtures/_generate_cs_balance_full_R.R``. Stata ``csdid`` 2.0.0
 (pre-release, 2026-09-27) agreed with R to 3e-13 on the same rule in the
 2026-10-06 three-way comparison.
+
+``nobody_never`` is the same panel without the never-treated counties. Then R
+keeps the years before the last cohort's treatment (2007) *before* it looks for
+incomplete units, so a county that misses only 2007 stays (238 of 375
+counties here; 204 when all five years count). ``csdid`` 2.0.0 takes the steps
+in the same order.
 """
 
 from __future__ import annotations
@@ -65,16 +71,21 @@ def _fit(data, control_group, **kw):
         )
 
 
-@pytest.mark.parametrize("control_group", ["nevertreated", "notyettreated"])
-def test_balance_full_matches_did(data, control_group):
-    ref = REF[control_group]
+@pytest.mark.parametrize("case", ["nevertreated", "notyettreated", "nobody_never"])
+def test_balance_full_matches_did(data, case):
+    ref = REF[case]
+    if case == "nobody_never":
+        data = data[data["first_treat"] > 0]
+    control_group = "notyettreated" if case == "nobody_never" else case
     fit = _fit(data, control_group, balance="full")
     assert fit.model_info["balance"] == "full"
     assert fit.model_info["n_units"] == ref["n_units"]
     got = fit.detail.set_index(["group", "time"])
     cells = zip(ref["cell_group"], ref["cell_time"], ref["cell_att"], ref["cell_se"])
     for g, t, att, se in cells:
-        if se is None:  # universal-base reference period
+        # the reference period of a universal base has no standard error; a
+        # cell without comparison units has no estimate either
+        if se is None:
             continue
         np.testing.assert_allclose(got.loc[(g, t), "att"], att, rtol=RTOL, atol=1e-12)
         np.testing.assert_allclose(got.loc[(g, t), "se"], se, rtol=RTOL)
@@ -94,6 +105,34 @@ def test_balance_full_says_what_it_dropped(data):
         fit.model_info["balance_n_units_dropped"] == n_all - fit.model_info["n_units"]
     )
     assert fit.model_info["balance_n_units_dropped"] > 0
+
+
+def test_balance_full_without_never_treated_keeps_units_seen_until_the_cut(data):
+    """Dropping the late years by hand first gives the same fit."""
+    data = data[data["first_treat"] > 0]
+    late = data["year"] >= data["first_treat"].max()
+    fit = _fit(data, "notyettreated", balance="full")
+    by_hand = _fit(data[~late], "notyettreated", balance="full")
+    seen = data[~late].groupby("countyreal")["year"].nunique()
+    assert fit.model_info["n_units"] == int((seen == 4).sum())
+    assert fit.model_info["balance_n_units_dropped"] == int((seen < 4).sum())
+    assert fit.model_info["comparison_only_cohorts"] == [2007.0]
+    # with the late years gone the 2007 cohort is never treated: same cells
+    cols = ["group", "time", "att", "se"]
+    kept = by_hand.detail[by_hand.detail["group"] < 2007][cols]
+    np.testing.assert_allclose(fit.detail[cols], kept, rtol=1e-12, atol=1e-13)
+
+
+def test_balancing_away_the_never_treated_units(data):
+    """All never-treated counties miss 2003, so only the others are left and
+    the last cohort becomes the comparison group, as when they are absent."""
+    never = data["first_treat"] == 0
+    all_five = data.groupby("countyreal")["year"].transform("nunique") == 5
+    fit = _fit(data[~(never & (data["year"] == 2003))], "notyettreated", balance="full")
+    alone = _fit(data[~never & all_five], "notyettreated", balance="full")
+    assert fit.model_info["comparison_only_cohorts"] == [2007.0]
+    np.testing.assert_array_equal(fit.detail["att"], alone.detail["att"])
+    np.testing.assert_array_equal(fit.detail["se"], alone.detail["se"])
 
 
 def test_default_is_pair_and_differs_from_full(data):

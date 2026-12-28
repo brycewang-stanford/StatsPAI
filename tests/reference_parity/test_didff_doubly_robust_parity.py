@@ -10,7 +10,7 @@ cross-sections, the unbalanced panel after dropping the incomplete units
 (``full``) and with all rows (``none``), each with ``dr``, ``ipw``, ``reg``,
 ``drimp`` and Abadie's IPW, with and without covariates; then weights, other
 aggregations, anticipation, missing values and a panel without never-treated
-units. The authors' function is run unchanged except that it also returns the
+units, complete and with incomplete units. The authors' function is run unchanged except that it also returns the
 standard errors, the statistic, and the standard error ``did::aggte`` reports
 for the same bin.
 
@@ -22,7 +22,7 @@ with covariates on unmatched rows needs ``variance_convention='reference'``.
 
 Tolerances: relative 1e-7 against R, 1e-6 against Stata, whose tilting and
 logit iterations stop earlier (largest seen 3e-10 and 4e-8). Shares below
-1e-10 are zero.
+1e-10 are zero. One case needs 1e-6 against R (``STOPPING_RULE``).
 """
 
 from __future__ import annotations
@@ -41,6 +41,11 @@ FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 R = json.loads((FIX / "didff_dr_R.json").read_text(encoding="utf-8"))
 STATA = pd.read_csv(FIX / "didff_dr_Stata.csv", keep_default_na=False)
 EDGES = [-10, -1, 0.5, 2, 12]
+# An effect of 0.00064, the difference of cells near 0.1, is 2.2e-10 away from R
+# (3.3e-7 relative). R's glm stops at epsilon = 1e-8: the formula of Sant'Anna
+# and Zhao evaluated in R gives R's number to 1e-16 with that epsilon and ours
+# to 1e-16 with 1e-14.
+STOPPING_RULE = {"nobody_never_full|dr|x": 1e-6}
 
 
 @pytest.fixture(scope="module")
@@ -58,9 +63,12 @@ def _call(panel, key):
         data = data.assign(y=data["y_na"], x1=data["x1_na"])
     if sample == "early":
         data = data.assign(y=data["y_early"], g=data["g_early"])
+    incomplete = ["full", "none", "none_w"]
     if sample.startswith("nobody_never"):
         data = data[data["g"] > 0]
-    if sample in ("full", "none", "none_w"):
+        options["control_group"] = "notyettreated"
+        incomplete += [s for s in (sample,) if "_full" in s or "_none" in s]
+    if sample in incomplete:
         data = data[data["keep"] == 1]
     unmatched = "rows" in sample or "none" in sample
     if "rows" in sample:
@@ -71,13 +79,13 @@ def _call(panel, key):
         options["balance"] = "full"
     if unmatched and estimator == "dr" and cov == "x":
         options["variance_convention"] = "reference"
-    if sample in ("panel_w", "rows_w", "nobody_never", "nobody_never_rows"):
+    if sample in ("panel_w", "rows_w"):
         options["control_group"] = "notyettreated"
     if sample.endswith("_w"):
         options["weights"] = "w_row" if sample == "rows_w" else "w"
     if sample.endswith("zero"):
         options["weights"] = "w_zero"
-    if sample == "rows_anticipation":
+    if sample.endswith("_anticipation"):
         options["anticipation"] = 1
     aggregation = sample.split("_")[-1]
     if aggregation in ("simple", "dynamic", "calendar"):
@@ -117,7 +125,7 @@ def test_distributional_effects_match_distdd(panel, key):
     options["variance_convention"] = "didff"
     fit = _fit(sp.distributional_did, data, options, n_bins=6)
     ref = R[key]["distdd"]
-    _close(fit.table["estimate"], ref["estimate"], 1e-7)
+    _close(fit.table["estimate"], ref["estimate"], STOPPING_RULE.get(key, 1e-7))
     _close(fit.table["se"], ref["se"], 1e-7)
     assert fit.n_units == ref["n_units"]
 
