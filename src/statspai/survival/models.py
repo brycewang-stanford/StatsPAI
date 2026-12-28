@@ -9,6 +9,7 @@ Implements:
 """
 
 import re
+import warnings
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
@@ -22,7 +23,7 @@ from ..core._call_record import records_call
 from ..core._critical import level_label
 from ..core._units import column_scales
 from ..core.results import EconometricResults
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._cox_core import CoxKernel, harrell_c, km_left_survival
 
 # ---------------------------------------------------------------------------
@@ -2055,6 +2056,12 @@ def cox(
     )
     if keep is not None:
         # zero weights carry no information: drop them (coxph does too)
+        warnings.warn(
+            f"sp.cox: dropped {int(np.sum(~keep))} row(s) with zero weight "
+            f"({weights!r}); the sample size does not count them.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
         data = data.iloc[np.flatnonzero(keep)]
         T, E, X = T[keep], E[keep], X[keep]
         w_arr = w_arr[keep]
@@ -2210,7 +2217,6 @@ def cox(
                 "estimates come from an L-BFGS-B fallback."
             )
         )
-        import warnings
 
         from ..exceptions import ConvergenceWarning
 

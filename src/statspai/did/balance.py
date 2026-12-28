@@ -33,6 +33,7 @@ baker2026difference, imbens2015causal
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Literal, Optional, Sequence
 
@@ -42,7 +43,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, weight_rule
 from .._result_serialize import attach_result_protocol
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 __all__ = ["did_balance", "DiDBalanceResult"]
 
@@ -398,6 +399,7 @@ def did_balance(
         A unit of zero weight has no part in the weighted columns and
         stays in the unweighted ones and in the counts; a unit without a
         weight is dropped with a warning; negative weights are refused.
+        A unit takes its first non-missing weight.
 
         .. note::
            The weighted statistic uses **weighted variances** in the
@@ -571,6 +573,16 @@ def did_balance(
 
     w_units = np.ones(len(units), dtype=float)
     if weights is not None:
+        null = (df[weights] == 0).groupby(df[i]).agg(["any", "all", "sum"])
+        partly = null["any"] & ~null["all"]
+        if partly.any():
+            warnings.warn(
+                f"did_balance: {int(null.loc[partly, 'sum'].sum())} row(s) with zero "
+                f"weight belong to {int(partly.sum())} unit(s) with other weights "
+                f"(weights {weights!r}); a unit takes its first non-missing weight.",
+                AssumptionWarning,
+                stacklevel=3,
+            )
         wser = df.groupby(i)[weights].first().reindex(units)
         if wser.isna().any() or not np.isfinite(wser.to_numpy(dtype=float)).all():
             raise MethodIncompatibility(

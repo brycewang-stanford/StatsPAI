@@ -31,7 +31,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import refuse_weights, require_columns
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._sens_engine import fnch_moments
 from .rosenbaum_strata import SensitivityTestResult
 
@@ -170,6 +170,13 @@ def mhbounds(
         wv = d[weights].to_numpy(dtype=float)
         refuse_weights(wv, f"weights {weights!r}", "mhbounds")
         wv = np.nan_to_num(wv, nan=0.0)
+        if (wv == 0).any():
+            warnings.warn(
+                f"mhbounds: {int((wv == 0).sum())} row(s) with a zero or missing "
+                f"weight ({weights!r}) are unmatched units and left out.",
+                AssumptionWarning,
+                stacklevel=2,
+            )
         if not np.isin(wv, (0.0, 1.0)).all():
             warnings.warn(
                 "mhbounds: only whether a weight is positive is used (as in "

@@ -233,7 +233,9 @@ def gformula_survival(
     weights : str, optional
         Per-person weights (e.g. stabilised IP weights), used in the
         hazard fit as probability weights and held fixed in the standard
-        errors. The standardisation averages over persons unweighted.
+        errors. The standardisation averages over persons unweighted. A
+        person with a missing or zero weight is dropped with a warning,
+        from that average too.
     id : str, optional
         Cluster column for the standard errors; default one cluster per
         person (Stata ``cluster(seqn)``).
