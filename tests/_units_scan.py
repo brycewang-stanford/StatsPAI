@@ -156,8 +156,8 @@ def _first_call(name: str, example: str) -> Optional[Dict[str, Any]]:
         parts = doctest.DocTestParser().get_examples(real.__doc__ or "")
     except ValueError:  # a result block with uneven indentation
         parts = []
-    setattr(sp, name, spy)
     output = sp.get_frame_output()  # an example may switch tables to polars
+    setattr(sp, name, spy)
     try:
         for source in (example, "\n".join(e.source for e in parts)):
             scope = {"sp": sp, "np": np, "pd": pd, "__name__": "__main__"}
