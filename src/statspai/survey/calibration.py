@@ -28,8 +28,34 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import refuse_weights
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
+
+
+def _check_design_weights(w: np.ndarray, function: str) -> None:
+    """Refuse what R ``survey`` refuses. A row of design weight zero stays and
+    keeps a calibrated weight of zero, as in ``rake()`` / ``calibrate()``."""
+    missing = int(np.isnan(w).sum())
+    if missing:
+        raise MethodIncompatibility(
+            f"{function}: {missing} row(s) have a missing design weight; the "
+            "result has one calibrated weight per row.",
+            recovery_hint="Drop those rows first (R survey refuses them too).",
+            diagnostics={"n_missing": missing},
+        )
+    refuse_weights(w, "weight", function)
+
+
+def _summary(w: np.ndarray, sampled: np.ndarray) -> Dict[str, float]:
+    """The calibrated weights of the rows with a positive design weight."""
+    w = w[sampled]
+    return {
+        "min": float(w.min()),
+        "max": float(w.max()),
+        "mean": float(w.mean()),
+        "cv": float(w.std() / w.mean()) if w.mean() > 0 else 0.0,
+    }
 
 
 @dataclass
@@ -84,6 +110,8 @@ def rake(
         refuses both).
     weight : str, optional
         Existing design weight column. If ``None``, starts with equal weights.
+        A row of weight zero keeps a calibrated weight of zero, as in R
+        ``survey::rake``; a missing weight is refused.
     max_iter : int
         Maximum number of full sweeps over the margins.
     tol : float
@@ -135,18 +163,16 @@ def rake(
         w = data[weight].to_numpy(dtype=float).copy()
     else:
         w = np.ones(n, dtype=float)
-    if not np.all(np.isfinite(w)) or np.any(w <= 0):
-        raise MethodIncompatibility(
-            "design weights must be finite and strictly positive"
-        )
+    _check_design_weights(w, "rake")
     w = w / w.sum()
+    sampled = w > 0
 
     # (masks, target shares) per margin, validated up front
     plan = []
     sums = []
     for col, targets in margins.items():
         vals = data[col].to_numpy()
-        present = set(pd.unique(vals))
+        present = set(pd.unique(vals[sampled]))
         missing_target = present - set(targets)
         if missing_target:
             raise MethodIncompatibility(
@@ -199,12 +225,7 @@ def rake(
         method="raking",
         converged=converged,
         iterations=iteration,
-        weight_summary={
-            "min": float(w.min()),
-            "max": float(w.max()),
-            "mean": float(w.mean()),
-            "cv": float(w.std() / w.mean()) if w.mean() > 0 else 0.0,
-        },
+        weight_summary=_summary(w, sampled),
     )
 
 
@@ -232,7 +253,9 @@ def linear_calibration(
     totals : dict
         ``{column_name: population_total}`` for continuous auxiliary variables.
     weight : str, optional
-        Design weight column. If ``None``, uses equal weights.
+        Design weight column. If ``None``, uses equal weights. A row of
+        weight zero keeps a calibrated weight of zero, as in R
+        ``survey::calibrate``; a missing weight is refused.
 
     Examples
     --------
@@ -260,11 +283,7 @@ def linear_calibration(
     var_names = list(totals.keys())
     T_pop = np.array([totals[v] for v in var_names])
     X = data[var_names].to_numpy(dtype=float)
-    if not np.all(np.isfinite(d)) or np.any(d <= 0):
-        raise MethodIncompatibility(
-            "design weights must be finite and strictly positive",
-            recovery_hint="Drop rows with a missing or non-positive weight.",
-        )
+    _check_design_weights(d, "linear_calibration")
     if not np.all(np.isfinite(X)):
         bad = [v for v, b in zip(var_names, ~np.isfinite(X).all(axis=0)) if b]
         raise MethodIncompatibility(
@@ -299,10 +318,5 @@ def linear_calibration(
         method="linear (Deville-Särndal)",
         converged=True,
         iterations=1,
-        weight_summary={
-            "min": float(w.min()),
-            "max": float(w.max()),
-            "mean": float(w.mean()),
-            "cv": float(w.std() / w.mean()) if w.mean() > 0 else 0.0,
-        },
+        weight_summary=_summary(w, d > 0),
     )
