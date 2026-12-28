@@ -114,8 +114,16 @@ def _r_cut_groups(x: np.ndarray, cuts: np.ndarray) -> np.ndarray:
 
 
 def _ols(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], cov_type: str):
-    """(W)LS with HC1 or homoscedastic covariance (R ``lm`` + ``sandwich``)."""
+    """(W)LS with HC1 or homoscedastic covariance (R ``lm`` + ``sandwich``).
+
+    A row of weight zero is not an observation of the regression: it is not in
+    the residual degrees of freedom (``lm``) nor in the HC1 factor (``fixest``).
+    R ``sandwich`` counts it in one of its two ``n`` and not in the other, so
+    its standard errors shrink by the share of such rows; that is not repeated.
+    """
     n, k = X.shape
+    if w is not None:
+        n = int(np.count_nonzero(w))
     if w is None:
         XtX = X.T @ X
         beta, *_ = np.linalg.lstsq(X, y, rcond=None)
@@ -146,6 +154,8 @@ def _ols(X: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], cov_type: str):
 
 def _gaussian_loglik(resid: np.ndarray, w: Optional[np.ndarray]) -> float:
     """``logLik.lm`` for an unweighted / weighted least-squares fit."""
+    if w is not None:
+        resid, w = resid[w > 0], w[w > 0]
     n = resid.size
     if w is None:
         rss = float(resid @ resid)
@@ -350,7 +360,7 @@ def _kernel_cv(
 
 
 @records_call("interflex")
-@weight_rule("interflex", bad="refuse")
+@weight_rule("interflex", zero="keep", bad="refuse")
 def interflex(
     data: pd.DataFrame,
     y: str,
@@ -411,7 +421,12 @@ def interflex(
         bootstrap standard errors, the linear and binning estimators
         always reporting delta-method SEs.
     weights : str, optional
-        Observation weights column.
+        Observation weights column. A row with a missing weight is dropped
+        with a warning. A row of weight zero has no part in the regressions
+        but still counts in the cut points, the evaluation grid and the
+        moderator's bandwidth, which R ``interflex`` takes from all rows;
+        delete it to keep it out of them. It is not in the residual degrees
+        of freedom.
     treat_type : {'discrete', 'continuous'}, optional
         Inferred from ``d`` when omitted (two distinct values = discrete).
     wald : bool, default True
@@ -616,7 +631,9 @@ def interflex(
             wald_stat = float(b_x @ np.linalg.pinv(V_x) @ b_x)
         df_w = len(b_x)
         if str(wald_test).lower() == "f":
-            p_wald = float(stats.f.sf(wald_stat / df_w, df_w, n - Xfull.shape[1]))
+            n_rows = n if W is None else int(np.count_nonzero(W))
+            df_r = n_rows - Xfull.shape[1]
+            p_wald = float(stats.f.sf(wald_stat / df_w, df_w, df_r))
         elif str(wald_test).lower() == "chisq":
             p_wald = float(stats.chi2.sf(wald_stat, df_w))
         else:
