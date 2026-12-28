@@ -36,7 +36,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, check_columns, checks_input
+from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -235,6 +235,7 @@ def _build_bins(
     "event_study", outcome=("y",), nan_ok=("treat_time",), inf_ok=("treat_time",)
 )
 @_expands_categorical("covariates")
+@weight_rule("event_study", bad="refuse")
 def event_study(
     data: pd.DataFrame,
     y: str,
