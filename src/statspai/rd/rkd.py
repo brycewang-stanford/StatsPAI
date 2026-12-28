@@ -75,6 +75,7 @@ def rkd(
     cluster: Optional[str] = None,
     alpha: float = 0.05,
     headline: Optional[Literal["conventional", "robust"]] = None,
+    rdrobust_version: Literal["4.0.0", "4.1.1", "4.1.4"] = "4.0.0",
 ) -> CausalResult:
     """
     Regression Kink Design estimator (Card et al., 2015).
@@ -133,6 +134,13 @@ def rkd(
            The default is ``'robust'``; it was ``'conventional'``. Pass
            ``headline='conventional'`` for the earlier ``estimate``,
            ``se``, ``pvalue`` and ``ci``.
+    rdrobust_version : {'4.0.0', '4.1.1', '4.1.4'}, default '4.0.0'
+        R release of rdrobust whose numerical conventions are followed, as
+        in ``sp.rdrobust``. ``'4.1.1'`` is also Stata 11.1.1, and
+        ``'4.1.4'`` is also Stata 11.1.3 (December 2026). See the notes for
+        the size of the difference.
+
+        .. versionadded:: 1.68
 
     Returns
     -------
@@ -165,10 +173,19 @@ def rkd(
     the latter.
 
     The numbers follow release 4.0.0 of rdrobust. Release 4.1.1 (Stata
-    11.1.1) widens a pilot bandwidth by ``1.5e-8`` of itself, which moves a
-    fuzzy estimate by about ``1e-6`` relative;
-    ``sp.rdrobust(..., deriv=1, vce='hc1', rdrobust_version='4.1.1')``
-    reproduces it.
+    11.1.1) widens a pilot bandwidth by ``1.5e-8`` of itself, and a selected
+    bandwidth can be sensitive to that. In 150 samples of 400 rows the two
+    R releases differed by more than ``1e-6`` in a third of the sharp and of
+    the fuzzy estimates, by more than ``1e-4`` in one or two, and by
+    ``2e-3`` in the worst (standard error: ``3e-4``). Release 4.1.4 (Stata
+    11.1.3) also changes the small-sample factor of the conventional
+    standard error. ``rdrobust_version=`` selects the release to compare
+    with. With ``h=`` given, 4.0.0 and 4.1.1 are the same.
+
+    Agreement with R 4.0.0 was checked for ``p`` from 1 to 3 with selected
+    and given bandwidths (``1e-6`` or better). With ``p=4`` it holds for a
+    given bandwidth; a selected one can differ by about ``1e-6``, and the
+    estimate by about ``1e-5``, from rounding in the pilot polynomials.
 
     Through 1.28.0 the default bandwidth was an ad hoc rule of thumb that
     no reference computes, and the fuzzy standard error was a delta
@@ -237,8 +254,10 @@ def rkd(
         raise ValueError(f"Too few observations ({n}). Need at least 20.")
 
     # --- Estimation: the shared CCT path with deriv = 1 ---
+    from .rdrobust import _require_int_at_least
     from .rdrobust import rdrobust as _rdrobust
 
+    p = _require_int_at_least(p, "p", 1)
     fit = _rdrobust(
         df,
         y=y,
@@ -253,6 +272,7 @@ def rkd(
         vce="hc1",
         alpha=alpha,
         manipulation_test=False,
+        rdrobust_version=rdrobust_version,
     )
     fmi = fit.model_info
     h = float(fmi["bandwidth_h"])
@@ -337,6 +357,7 @@ def rkd(
         "n_effective": n_left + n_right,
         "vce": "cluster" if cluster is not None else "hc1",
         "headline": headline,
+        "rdrobust_version": fmi["rdrobust_version"],
         "conventional": dict(conv),
         "robust": dict(fmi["robust"]),
         **extra_info,
@@ -376,20 +397,27 @@ def rkd(
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
+        params = {
+            "y": y,
+            "x": x,
+            "c": c,
+            "treatment": treatment,
+            "h": h,
+            "kernel": kernel,
+            "p": p,
+            "cluster": cluster,
+            "alpha": alpha,
+            "headline": headline,
+            "rdrobust_version": fmi["rdrobust_version"],
+        }
         _attach_prov(
             result,
             function="sp.rd.rkd",
+            # A NumPy scalar is recorded as its repr, "np.int64(1)", which
+            # next_steps() would write into the call it suggests.
             params={
-                "y": y,
-                "x": x,
-                "c": c,
-                "treatment": treatment,
-                "h": h,
-                "kernel": kernel,
-                "p": p,
-                "cluster": cluster,
-                "alpha": alpha,
-                "headline": headline,
+                k: v.item() if isinstance(v, np.generic) else v
+                for k, v in params.items()
             },
             data=data,
             overwrite=False,

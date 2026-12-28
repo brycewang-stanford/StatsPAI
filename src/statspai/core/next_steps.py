@@ -93,9 +93,18 @@ _CTX_BY_FUNCTION = {
     "did_imputation": {"id": "group"},
 }
 
-#: Defaults of ``sp.rkd`` that shape the estimate (checked against its signature
-#: in ``tests/test_next_steps_families.py``).
-_RKD_DEFAULTS = {"treatment": None, "p": 2, "kernel": "triangular", "cluster": None}
+#: Defaults of ``sp.rkd`` that shape what it reports (checked against its
+#: signature in ``tests/test_next_steps_families.py``). ``headline`` is recorded
+#: as the row that was used.
+_RKD_DEFAULTS = {
+    "treatment": None,
+    "p": 2,
+    "kernel": "triangular",
+    "cluster": None,
+    "alpha": 0.05,
+    "headline": "robust",
+    "rdrobust_version": "4.0.0",
+}
 
 _BARE_NAME = re.compile(r"[^\W\d]\w*\Z")
 

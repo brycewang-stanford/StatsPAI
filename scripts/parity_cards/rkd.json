@@ -1,0 +1,1435 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "rdrobust::rdrobust(deriv = 1, vce = \"hc1\")",
+      "version": "rdrobust 4.0.0, 4.1.1 and 4.1.4",
+      "evidence": [
+        "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rkd_release_R_4.0.0.csv",
+        "tests/reference_parity/_fixtures/rkd_release_R_4.1.1.csv",
+        "tests/reference_parity/_fixtures/rkd_release_R_4.1.4.csv",
+        "tests/reference_parity/_fixtures/rkd_release_small.csv",
+        "tests/reference_parity/_fixtures/rkd_default_order.csv",
+        "tests/reference_parity/_fixtures/rd_iv_kink.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rkd_release.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "rdrobust y x, deriv(1) vce(hc1)",
+      "version": "rdrobust 11.1.1 (01oct2026) and 11.1.3 (21dec2026), Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/rkd_release_Stata_11.1.1.csv",
+        "tests/reference_parity/_fixtures/rkd_release_Stata_11.1.3.csv",
+        "tests/reference_parity/_fixtures/rkd_release_small.csv",
+        "tests/reference_parity/_fixtures/rkd_default_order.csv",
+        "tests/reference_parity/_fixtures/rd_iv_kink.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_rkd_release.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release",
+    "std_error": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release",
+    "interval": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release",
+    "p_value": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[clean-R_4.0.0]": {
+        "n": 288,
+        "worst": 5.3023093646391645e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[clean-R_4.1.1]": {
+        "n": 288,
+        "worst": 2.7384786002462713e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[clean-R_4.1.4]": {
+        "n": 288,
+        "worst": 2.7384786002462713e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[clean-Stata_11.1.1]": {
+        "n": 288,
+        "worst": 7.689879447259677e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[clean-Stata_11.1.3]": {
+        "n": 288,
+        "worst": 7.689879447259677e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[messy-R_4.0.0]": {
+        "n": 288,
+        "worst": 1.1265666266383205e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[messy-R_4.1.1]": {
+        "n": 288,
+        "worst": 9.017145789824654e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[messy-R_4.1.4]": {
+        "n": 288,
+        "worst": 9.017145789824654e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[messy-Stata_11.1.1]": {
+        "n": 288,
+        "worst": 9.519886967726665e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[messy-Stata_11.1.3]": {
+        "n": 288,
+        "worst": 9.519886967726665e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[small-R_4.0.0]": {
+        "n": 288,
+        "worst": 1.352625718679653e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[small-R_4.1.1]": {
+        "n": 288,
+        "worst": 2.429558777799431e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[small-R_4.1.4]": {
+        "n": 288,
+        "worst": 2.429558777799431e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[small-Stata_11.1.1]": {
+        "n": 288,
+        "worst": 4.624379810617764e-08,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release[small-Stata_11.1.3]": {
+        "n": 288,
+        "worst": 4.624379810617764e-08,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.6",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "1",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "1",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "1",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "3",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "3",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "p": "3",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.6",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "1",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "1",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "1",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "3",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "3",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "p": "3",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.0",
+        "treatment": "'t'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.6",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "1",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "1",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "1",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "3",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "3",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "p": "3",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.6",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.6",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.6",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "h": "0.9",
+        "p": "4",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "kernel": "'uniform'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "1",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "1",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "1",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "1",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "3",
+        "cluster": "'g'",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "3",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "3",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "p": "3",
+        "rdrobust_version": "'4.1.4'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "rdrobust_version": "'4.0.0'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "rdrobust_version": "'4.1.1'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "x": "'x'",
+        "c": "0.25",
+        "treatment": "'t'",
+        "rdrobust_version": "'4.1.4'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_rkd_release.R": "a72eac27276438e1234ca8b8f9c802e6dd91131537dc7b2a58571049d97d9709",
+      "tests/reference_parity/_fixtures/_generate_rkd_release.do": "c8da0d19f6737faf1825e40dff5f2ed67f5293426422449ea41e0c1c5823383f",
+      "tests/reference_parity/_fixtures/rd_iv_kink.csv": "f892a36236d8f36ff319fb978f1e6bdb0fe0d972aab116041fa058ed80f3ecbe",
+      "tests/reference_parity/_fixtures/rkd_default_order.csv": "0a0af0d01cf0361c51896ebf8489072ddaaf43e4f63c2b6a5ae840b47c81ac95",
+      "tests/reference_parity/_fixtures/rkd_release_R_4.0.0.csv": "212d5c114997645fbf3e4774e1811be6e10760a4b0aa6fb3f221dd719b0d7ec9",
+      "tests/reference_parity/_fixtures/rkd_release_R_4.1.1.csv": "4d4ced92a2642da674a27e6ac73dacf2a00afa51b6fd22051cda3bbfe67a12df",
+      "tests/reference_parity/_fixtures/rkd_release_R_4.1.4.csv": "8f60c7c466a2236fba29be6c592a9967ba33f13238945829016aa618b23be187",
+      "tests/reference_parity/_fixtures/rkd_release_Stata_11.1.1.csv": "60303a3f8e8355cbb4065c2bb44f0cc50a80eadd4ce78ab1862ccd97734f7123",
+      "tests/reference_parity/_fixtures/rkd_release_Stata_11.1.3.csv": "021c56efd103560b0dee764b18e36f54525a536d76f0bdb08bbf61cbad153465",
+      "tests/reference_parity/_fixtures/rkd_release_small.csv": "f01def857cf140e5bcd9524175fb1850e0d067b5fed704523a4893bbb15be8fa",
+      "tests/reference_parity/test_rkd_release_parity.py": "19eaca431e49e8371714edf0d806190eceae721bc97a4c7474748db433eb5cbb"
+    }
+  }
+}

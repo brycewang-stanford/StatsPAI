@@ -290,23 +290,41 @@ def test_kink_design_is_not_handed_the_level_jump_tools():
     assert f"sp.rkd(data=df, y='y', x='x', c=0, h={h / 2!r})" in actions
 
 
-def test_kink_follow_up_is_the_same_fit_at_half_the_bandwidth():
-    """A local linear, fuzzy or clustered fit was followed by a call without
-    those arguments, which estimates something else."""
+@pytest.mark.parametrize(
+    "kw",
+    [
+        dict(treatment="t", p=1, kernel="uniform", cluster="g"),
+        dict(headline="conventional", alpha=0.1),
+        dict(headline="conventional", cluster="g", rdrobust_version="4.1.4"),
+        # A NumPy scalar was written as the text 'np.int64(1)'.
+        dict(p=np.int64(1), alpha=np.float64(0.1), c=np.int64(0)),
+        dict(p=np.int32(3), h=np.float64(1.5), c=np.float64(0)),
+    ],
+    ids=["design", "headline", "release", "numpy", "numpy-h"],
+)
+def test_kink_follow_up_is_the_same_fit_at_half_the_bandwidth(kw):
+    """A local linear, fuzzy, clustered or conventional fit was followed by a
+    call without those arguments, which estimates something else."""
     from statspai.core.next_steps import _RKD_DEFAULTS
 
-    signature = inspect.signature(sp.rkd).parameters
-    assert {k: signature[k].default for k in _RKD_DEFAULTS} == _RKD_DEFAULTS
+    signature = dict(inspect.signature(sp.rkd).parameters)
+    assert set(signature) - set(_RKD_DEFAULTS) == {"data", "y", "x", "c", "h"}
+    default = {k: signature[k].default for k in _RKD_DEFAULTS}
+    assert default.pop("headline") is None  # which means "robust"
+    assert {**default, "headline": "robust"} == _RKD_DEFAULTS
     df = sp.dgp_rd_kink(n=1500, seed=3)
     df["t"] = df["treatment"] + df["x"]
     df["g"] = np.arange(len(df)) % 40
-    kw = dict(treatment="t", p=1, kernel="uniform", cluster="g")
-    fit = sp.rkd(df, y="y", x="x", c=0, **kw)
+    kw = {"c": 0, **kw}
+    fit = sp.rkd(df, y="y", x="x", **kw)
     steps = [s["action"] for s in fit.next_steps(print_result=False)]
     (call,) = [a for a in steps if a.startswith("sp.rkd(")]
     again = eval(call, {"sp": sp, "df": df})
-    half = sp.rkd(df, y="y", x="x", c=0, h=fit.model_info["bandwidth"] / 2, **kw)
-    assert (again.estimate, again.se) == (half.estimate, half.se)
+    half = sp.rkd(
+        df, y="y", x="x", **{**kw, "h": float(fit.model_info["bandwidth"]) / 2}
+    )
+    assert (again.estimate, again.se, again.ci) == (half.estimate, half.se, half.ci)
+    assert again.alpha == half.alpha
 
 
 def test_two_period_fit_does_not_pass_its_post_indicator_as_calendar_time():
