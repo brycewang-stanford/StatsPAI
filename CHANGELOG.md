@@ -445,8 +445,9 @@ Other changes:
   label such as "never treated" in the cohort column.
 - The logistic learner of `sp.dml`, the propensity of `sp.qte(method="distribution")`
   and the fluctuation of `sp.survival_tmle` are fitted to a tight tolerance. Estimates
-  move by up to 1e-4 (relative). `sp.dml_panel(binary_treatment=True)` works with
-  named learners.
+  usually move by 1e-4 (relative) or less, and by up to 0.3% in the examples we ran
+  with a rare treatment and little overlap. `sp.dml_panel(binary_treatment=True)` works
+  with named learners.
 - `sp.bayes_mvn_mixture(keep_burnin=True)` returns the same draws as the call without
   it.
 - `sp.dml_sensitivity` accepts `cf_y=1`, refuses shares outside their range, and warns

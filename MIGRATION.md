@@ -15,6 +15,7 @@ number was an error and cannot be asked for.
 | Call | What changes | For the old numbers |
 | --- | --- | --- |
 | `sp.dml` family with the learners `"lasso"` or `"ridge"`, **ordinary data** | the classifiers choose their penalty by cross-validated deviance, not by the share of correct labels; the lasso classifier no longer penalises its intercept; all are solved to convergence. Largest for a rare treatment | pass `make_pipeline(StandardScaler(), LogisticRegressionCV())` as `ml_m=`, for the lasso with `solver="liblinear"` and an L1 penalty |
+| `sp.dml`, `sp.dml_did` with the classifier `"linear"` or `"logistic"`, **ordinary data** | the logit is solved to convergence; estimates move by 1e-4 (relative) or less in most data, up to 0.3% with a rare treatment and little overlap | pass `make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))` as `ml_m=` |
 | `sample_weight` in `sp.dml`, `sp.dml_model_averaging`, `sp.dml_panel` with penalised learners | estimates; only relative weights count now | a learner whose penalty is rescaled by the mean weight |
 | `sp.dist_iv(se="analytic")`, **ordinary data** | standard errors, up to half the old size with always-takers | none |
 | `sp.lmtp` with `folds > 1`, **ordinary data** | estimates, up to 0.5% | none |
@@ -24,6 +25,7 @@ number was an error and cannot be asked for.
 | `sp.psm(method="mahalanobis")`, **ordinary data** | matches on the Mahalanobis distance | leave `method=` out |
 | `sp.geolift` with a gap in a treated market | refused | impute, or drop the market or the period |
 | `sp.causal_tree`, **ordinary data** | leaves, where a split lowered the criterion | none |
+| `sp.policy_tree(split_step=)` above 1 | the cut points examined are those of R `policytree`; the rule, its value and the standard error can change | none; `split_step=1`, the default, does not change |
 | `sp.rate`, `sp.rate_split`, `sp.cate_eval` with tied priorities | standard errors, larger | none |
 | `imbalance_penalty=`, `reduced_form_weight=` in the forests | trees; the defaults of 0 do not change | choose the penalty again on the scale of `grf` |
 | `sp.iv_forest` with `n_estimators` other than 2000 | size of the nuisance forests | pass `Y_hat=`, `W_hat=`, `Z_hat=` |
