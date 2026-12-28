@@ -488,7 +488,8 @@ def kernel_density_at(
     dens = (kernel_w[None, :] * np.exp(-0.5 * u**2)).sum(axis=1) / (
         bandwidth * np.sqrt(2.0 * np.pi)
     )
-    return np.asarray(np.maximum(dens, 1e-12))
+    # a signed estimate can be zero or negative: that is for the caller to see
+    return np.asarray(dens if signed else np.maximum(dens, 1e-12))
 
 
 # ══════════════════════════════════════════════════════════════════════

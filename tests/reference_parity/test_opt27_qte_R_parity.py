@@ -202,3 +202,20 @@ def test_analytic_se_with_a_covariate():
     # bootstrap of 60 draws has a standard error of 9 percent
     assert np.all(adjusted.se_q < plain.se_q)
     np.testing.assert_allclose(adjusted.se_q, boot.se_q, rtol=0.35)
+
+
+def test_analytic_se_where_the_complier_density_is_not_positive():
+    """The signed kernel estimate can be negative in a small sample. It was
+    raised to 1e-12, which gave a standard error of 1e10; now NaN and a warning."""
+    from statspai.exceptions import AssumptionWarning
+    from statspai.qte.dist_iv import _analytic_se
+
+    rng = np.random.default_rng(0)
+    d, z = np.tile([1.0, 0.0, 0.0, 0.0], 50), np.tile([1.0, 0.0, 1.0, 0.0], 50)
+    y = rng.normal(size=200)
+    # always-takers only at one place: kappa_1 is negative around y = 6
+    y, d, z = np.r_[y, np.full(20, 6.0)], np.r_[d, np.ones(20)], np.r_[z, np.zeros(20)]
+    at = (y, d, z, None, np.array([0.5, 0.9]), np.array([0.0, 6.0]), np.zeros(2), 0.4)
+    with pytest.warns(AssumptionWarning, match="not positive at quantile.s. 0.9"):
+        se = _analytic_se(*at)
+    assert 0 < se[0] < 1 and np.isnan(se[1])

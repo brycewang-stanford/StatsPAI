@@ -41,7 +41,12 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
-from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
+from ..exceptions import (
+    AssumptionWarning,
+    DataInsufficient,
+    IdentificationFailure,
+    MethodIncompatibility,
+)
 from ._core import (
     complier_cdfs,
     invert_cdf,
@@ -245,7 +250,7 @@ def _analytic_se(
 
     se = np.empty(len(taus))
     for j, tau in enumerate(taus):
-        if not (np.isfinite(f1[j]) and np.isfinite(f0[j])):
+        if not (f1[j] > 0 and f0[j] > 0):
             se[j] = np.nan
             continue
         g1 = ((Y <= q1[j]).astype(float) - tau) / (share * f1[j])
@@ -254,6 +259,18 @@ def _analytic_se(
         dpsi = slope * (D * g1 + (1.0 - D) * g0)
         psi = psi + if_b @ (design.T @ dpsi / n)
         se[j] = float(np.std(psi, ddof=1) / np.sqrt(n))
+    lost = np.asarray(taus)[np.isnan(se)]
+    if lost.size:
+        warnings.warn(
+            AssumptionWarning(
+                "dist_iv: the estimated density of the compliers' outcome is not "
+                f"positive at quantile(s) {', '.join(f'{t:g}' for t in lost)}, so "
+                "the analytic standard error does not exist there (NaN).",
+                recovery_hint="Use se='bootstrap', or quantiles nearer to the middle.",
+                diagnostics={"quantiles": lost.tolist()},
+            ),
+            stacklevel=3,
+        )
     return se
 
 
@@ -302,7 +319,8 @@ def dist_iv(
     se : {'auto', 'analytic', 'bootstrap', 'none', 'ivqte'}, default 'auto'
         ``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'``
         with them. The analytic one is the influence function, with the
-        estimation of ``P(Z=1|X)`` in it.
+        estimation of ``P(Z=1|X)`` in it. It is NaN, with a warning, at a
+        quantile where the estimated complier density is not positive.
         ``method='aai'`` always defaults to ``'analytic'``; there ``'ivqte'``
         gives the standard errors of Stata ``ivqte, aai variance`` (see Notes).
     n_boot : int, default 200
