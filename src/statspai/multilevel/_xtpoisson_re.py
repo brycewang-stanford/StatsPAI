@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
+from ..core._collinear import drop_collinear
 from ..core._units import column_scales, unscale_matrix
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._nb_loglik import lgamma_ratio_excess, nb2_size_derivatives
@@ -108,7 +109,9 @@ def xtpoisson(
     y : str
         Count outcome (non-negative).
     x : list of str
-        Regressors; a constant is added.
+        Regressors; a constant is added. One that depends on the constant
+        and the regressors before it is omitted with a note, as in Stata,
+        and listed in ``model_info['omitted']``.
     id : str
         Panel identifier.
     offset, exposure : str, optional
@@ -178,11 +181,7 @@ def xtpoisson(
             f"sp.xtpoisson: the outcome {y!r} must be non-negative integer counts."
         )
     X = np.column_stack([df[x_list].to_numpy(dtype=float), np.ones(len(df))])
-    if np.linalg.matrix_rank(X) < X.shape[1]:
-        raise MethodIncompatibility(
-            "sp.xtpoisson: the regressors are collinear (with the constant).",
-            recovery_hint="Drop collinear regressors.",
-        )
+    X, terms, omitted, _ = drop_collinear(X, x_list + ["_cons"], "sp.xtpoisson")
     off = np.zeros(len(df))
     if offset is not None:
         off = df[offset].to_numpy(dtype=float)
@@ -272,7 +271,7 @@ def xtpoisson(
     ll = -negll(th)
     D = np.append(1.0 / s_x, 1.0)
     th, V = D * th, unscale_matrix(V, D)
-    names = x_list + ["_cons", "lnalpha"]
+    names = terms + ["lnalpha"]
     params = th.copy()
     vcov = V.copy()
     if irr:
@@ -297,6 +296,7 @@ def xtpoisson(
         "n_groups": n_groups,
         "converged": converged,
         "irr": irr,
+        "omitted": omitted,
         "re_alpha": re_alpha,
         "re_alpha_se": re_alpha_se,
         "ll": ll,
