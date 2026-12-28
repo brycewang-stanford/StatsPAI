@@ -240,6 +240,18 @@ def wild_wald(
         exceed = stats_b > stat_obs
     exceed &= valid & ~tie
     p = float(exceed.sum() / valid.sum()) if valid.any() else float("nan")
+    if q == 1 and np.isnan(t_obs):
+        # Nothing exceeds a NaN, so the share of draws beyond it was 0, a
+        # p-value of 0. boottest reports a missing p-value.
+        p = float("nan")
+        warnings.warn(
+            "wild_cluster_boot: the multi-way clustered variance of "
+            f"{variables[0]!r} is not positive on the original sample, so there "
+            "is no t statistic to compare the draws with; t and p are NaN. "
+            "Use one cluster variable, e.g. the coarser one.",
+            RuntimeWarning,
+            stacklevel=4,
+        )
     out: Dict[str, Any] = {
         "beta_hat": (
             float(beta[idx[0]]) if q == 1 else dict(zip(variables, beta[idx]))
