@@ -45,7 +45,14 @@ def independent_columns(
         return [], []
     scan = list(range(k)) if order is None else [int(j) for j in order]
     first = [j for j in scan if labels[j] in _INTERCEPTS]
-    scan = first + [j for j in scan if j not in first]
+    return _scan_in_order(X, labels, first + [j for j in scan if j not in first])
+
+
+def _scan_in_order(
+    X: np.ndarray, labels: List[str], scan: List[int]
+) -> Tuple[List[int], List[Dict[str, str]]]:
+    """:func:`independent_columns` in exactly this order, intercept or not."""
+    k = X.shape[1]
     length = np.sqrt(np.einsum("ij,ij->j", X, X))
     n = X.shape[0]
     # Fast path. With unit-length columns in scan order, the diagonal of R
@@ -115,7 +122,7 @@ def _dependence(X: np.ndarray, labels: List[str], kept: List[int], j: int) -> st
     """Which kept columns reproduce column ``j``."""
     if not kept:
         return "collinear"
-    coef, *_ = np.linalg.lstsq(X[:, kept], X[:, j], rcond=None)
+    coef = scaled_lstsq(X[:, kept], X[:, j])
     scale = np.sqrt(np.einsum("ij,ij->j", X[:, kept], X[:, kept])) * np.abs(coef)
     involved = [labels[c] for c, s in zip(kept, scale) if s > 1e-7 * scale.max()]
     if len(involved) == 1:
@@ -151,35 +158,76 @@ def scaled_lstsq(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     return out
 
 
+def scaled_qr(X: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """``(Q, G)`` with orthonormal ``Q = X G``, for a design of full rank.
+
+    Least squares is ``G @ (Q.T @ y)`` and ``(X'X)^-1`` is ``G @ G.T``. A
+    design can be close to collinear and still pass :func:`independent_columns`
+    (powers of a calendar year). Its cross-product then has a condition number
+    beyond double precision, and the normal equations return noise without
+    an error. The factor of the unit-length columns loses only the square root
+    of that.
+    """
+    size = np.linalg.norm(X, axis=0)
+    q, r = np.linalg.qr(X / size)
+    back: np.ndarray = np.linalg.solve(r, np.eye(r.shape[0])) / size[:, None]
+    return q, back
+
+
 def largest_columns(
     X: np.ndarray, names: Sequence[str], intercept: bool = True
 ) -> Tuple[List[int], List[Dict[str, str]]]:
     """:func:`independent_columns` with the choice of Stata's ``regress``.
 
-    A design counts as deficient by the same rule (``_TOL``), so nothing is
-    omitted from a design that is only close to collinear. Which member of a
-    dependent set goes is decided by :func:`stata_omissions`: the one with
-    the least variation of its own, not the one written last. Used for the
+    The rule for what is dependent is the same (``_TOL``): one exact
+    dependence takes one column out, and a column that is only close to
+    collinear stays, whatever else is in the design. Which member of a
+    dependent set goes follows ``regress``: the column with the most
+    variation left is taken first, again and again, so the one with the least
+    variation of its own goes and not the one written last. Used for the
     commands whose Stata original runs ``regress`` on the design.
     ``intercept=False``: the sums of squares are taken around zero.
+
+    Columns with the same variation left (the two halves of a pair of
+    complementary dummies) differ in Stata by rounding error. Here the first
+    one written is kept. Stata 18 does so in 277 of 300 random pairs
+    ``dm``, ``1 - dm``; with three or more dummies its choice has no pattern.
     """
     X = np.asarray(X, dtype=float)
     labels = [str(v) for v in names]
     keep, omitted = independent_columns(X, labels)
     if not omitted:
         return keep, omitted
-    drops = [j for j, _ in stata_omissions(X, labels, intercept=intercept)]
-    if len(drops) < len(omitted):  # the two rules measure size differently
-        return keep, omitted
-    keep = [j for j in range(X.shape[1]) if j not in drops]
-    zero = np.abs(X).max(axis=0) == 0
-    return keep, [
-        {
-            "variable": labels[j],
-            "reason": "zero column" if zero[j] else _dependence(X, labels, keep, j),
-        }
-        for j in drops
-    ]
+    return _scan_in_order(X, labels, _by_size(X, labels, intercept))
+
+
+def _by_size(X: np.ndarray, labels: List[str], intercept: bool) -> List[int]:
+    """Column order of ``regress``: the constant, then the most variation left."""
+    k = X.shape[1]
+    flat = (np.ptp(X, axis=0) == 0) & (X[0] != 0)
+    order: List[int] = []
+    Z = X
+    if intercept and flat.any():
+        named = [j for j in np.flatnonzero(flat) if labels[j] in _INTERCEPTS]
+        order = [int(named[0] if named else np.flatnonzero(flat)[0])]
+        Z = X - X.mean(axis=0)
+        Z[:, flat] = 0.0
+    noise = _TOL * np.sqrt(np.einsum("ij,ij->j", X, X))
+    left: np.ndarray = np.linalg.qr(Z, mode="r")  # type: ignore[assignment]
+    rest = [j for j in range(k) if j not in order]
+    while rest:
+        size = np.sqrt(np.einsum("ij,ij->j", left, left))
+        live = [j for j in rest if size[j] > noise[j]]
+        if not live:
+            break
+        top = max(size[j] for j in live)
+        j = next(c for c in live if size[c] >= top * (1.0 - 1e-10))
+        q = left[:, j] / size[j]
+        for _ in range(2):
+            left = left - np.outer(q, q @ left)
+        order.append(j)
+        rest.remove(j)
+    return order + rest
 
 
 def drop_collinear(
@@ -312,6 +360,7 @@ __all__ = [
     "independent_columns",
     "largest_columns",
     "scaled_lstsq",
+    "scaled_qr",
     "stata_omissions",
     "warn_omitted",
 ]
