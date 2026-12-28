@@ -540,10 +540,10 @@ def functional_form_test(
     Parameters
     ----------
     data : DataFrame
-        Long-format panel. Rows with a missing outcome, period, unit or
-        covariate are left out with a warning. The bins are cut from the rows
-        that :func:`callaway_santanna` uses, so units treated from the first
-        period on have no part in them either.
+        Long-format panel. Rows with a missing outcome, period, unit,
+        covariate or weight are left out with a warning. The bins are cut
+        from the rows that :func:`callaway_santanna` uses, so units treated
+        from the first period on have no part in them either.
 
         .. versionchanged:: 1.68.0
            A missing outcome was refused, and rows that the estimator leaves
@@ -798,6 +798,7 @@ def functional_form_test(
             "discrete_outcome": bool(binning.discrete),
             "weighted": weights is not None,
             "n_rows_missing": sample.n_missing,
+            "n_units_unbalanced": sample.n_unbalanced,
             "n_rows_binned": int(sample.used.sum()),
             "density_sum": float(np.sum(estimates)),
         },
@@ -998,10 +999,10 @@ def distributional_did(
     Parameters
     ----------
     data : DataFrame
-        Long-format panel. Rows with a missing outcome, period, unit or
-        covariate are left out with a warning. The bins are cut from the rows
-        that :func:`callaway_santanna` uses, so units treated from the first
-        period on have no part in them either.
+        Long-format panel. Rows with a missing outcome, period, unit,
+        covariate or weight are left out with a warning. The bins are cut
+        from the rows that :func:`callaway_santanna` uses, so units treated
+        from the first period on have no part in them either.
 
         .. versionchanged:: 1.68.0
            A missing outcome was refused, and rows that the estimator leaves
@@ -1188,6 +1189,7 @@ def distributional_did(
             "discrete_outcome": bool(binning.discrete),
             "weighted": weights is not None,
             "n_rows_missing": sample.n_missing,
+            "n_units_unbalanced": sample.n_unbalanced,
             "n_rows_binned": int(sample.used.sum()),
             "effect_sum": float(np.sum(estimates)),
         },

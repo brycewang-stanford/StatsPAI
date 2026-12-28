@@ -12,6 +12,7 @@ outcome of what that returns.
 
 from __future__ import annotations
 
+import warnings
 from typing import List, NamedTuple, Optional, Sequence, Union
 
 import numpy as np
@@ -30,6 +31,8 @@ class BinSample(NamedTuple):
     used: np.ndarray
     #: Rows left out because a value is missing.
     n_missing: int
+    #: Units that ``balance='full'`` leaves out.
+    n_unbalanced: int
 
 
 def bin_sample(
@@ -70,7 +73,7 @@ def bin_sample(
     n_given = len(df)
     df = drop_unusable_rows(
         df,
-        columns=[y, t, i, *(c for c in names if c in df)],
+        columns=[y, t, i, *(c for c in [*names, weights] if c in df)],
         function=context,
         stacklevel=4,
     ).copy()
@@ -78,8 +81,6 @@ def bin_sample(
     gv = np.asarray(df[g], dtype=float)
     tv = np.asarray(df[t], dtype=float)
     used = np.ones(len(df), dtype=bool)
-    if weights is not None and weights in df:
-        used &= df[weights].notna().to_numpy()
     # A cohort treated after the last period is untreated throughout.
     gv = np.where(gv > tv.max(), 0.0, gv)
     # Units treated in every period are neither treated nor comparison units.
@@ -87,6 +88,7 @@ def bin_sample(
     notyet = control_group == "notyettreated"
     if notyet:
         used = _before_last_cohort(used, gv, tv, anticipation)
+    n_unbalanced = 0
     if balance == "full" and panel and used.any():
         # Complete in the periods that are used, so after the cut above.
         periods = np.unique(tv[used]).size
@@ -94,6 +96,7 @@ def bin_sample(
         seen = pd.Series(tv[used]).groupby(units[used]).nunique()
         complete = seen.index[seen == periods]
         used &= df[i].isin(complete).to_numpy()
+        n_unbalanced = len(seen) - len(complete)
         if notyet:
             # The never-treated units may all have been incomplete.
             used = _before_last_cohort(used, gv, tv, anticipation)
@@ -104,7 +107,15 @@ def bin_sample(
             recovery_hint="Add untreated periods or units, or drop balance='full'.",
             diagnostics={"context": context, "n_rows": int(len(df))},
         )
-    return BinSample(df, names or None, used, n_given - len(df))
+    if n_unbalanced:
+        # The estimator says so too, but once per bin, and there it is muted.
+        warnings.warn(
+            f"{context}: balance='full' dropped {n_unbalanced} of {len(seen)} "
+            f"units that are not observed in all {periods} periods.",
+            UserWarning,
+            stacklevel=4,
+        )
+    return BinSample(df, names or None, used, n_given - len(df), n_unbalanced)
 
 
 def _before_last_cohort(

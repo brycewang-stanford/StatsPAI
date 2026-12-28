@@ -88,6 +88,59 @@ def test_rows_with_a_missing_value_are_left_out_with_a_warning(panel, x):
     pd.testing.assert_frame_equal(fit.table, dropped_by_hand.table)
 
 
+FUNCTIONS = pytest.mark.parametrize(
+    "function", [sp.functional_form_test, sp.distributional_did], ids=["ff", "dd"]
+)
+
+
+def _with_warnings(function, data, **options):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit = function(data, "y", x=["x1", "x2"], **KEYS, **options)
+    return fit, [str(w.message) for w in caught]
+
+
+@FUNCTIONS
+def test_rows_without_a_weight_are_counted_and_announced(panel, function):
+    data = panel.assign(w=panel["w"].where(panel["row"] % 29 != 0))
+    n_gone = int(data["w"].isna().sum())
+    options = dict(weights="w", balance="none")
+    fit, said = _with_warnings(function, data, **options)
+    by_hand, quiet = _with_warnings(function, data.dropna(subset=["w"]), **options)
+    assert n_gone == 34
+    assert [m for m in said if f"dropped {n_gone} of {len(data)} rows" in m]
+    assert fit.diagnostics["n_rows_missing"] == n_gone
+    assert not [m for m in quiet if "dropped" in m]
+    assert by_hand.diagnostics["n_rows_missing"] == 0
+    pd.testing.assert_frame_equal(fit.table, by_hand.table)
+
+
+@FUNCTIONS
+@pytest.mark.parametrize("nobody_never", [False, True])
+def test_units_dropped_by_balance_full_are_announced_once(
+    panel, function, nobody_never
+):
+    data = panel[panel["keep"] == 1]
+    options = {}
+    years = 5
+    if nobody_never:
+        # 2005 is not used, so a unit that misses only 2005 is complete
+        data = data[data["g"] > 0]
+        options["control_group"] = "notyettreated"
+        years = 4
+    seen = data[data["year"] <= 2000 + years].groupby("unit")["year"].nunique()
+    gone = int((seen < years).sum())
+    fit, said = _with_warnings(function, data, balance="full", **options)
+    assert 0 < gone < len(seen)
+    expected = f"balance='full' dropped {gone} of {len(seen)} units"
+    assert len([m for m in said if expected in m]) == 1
+    assert fit.diagnostics["n_units_unbalanced"] == gone
+    assert fit.n_units <= len(seen) - gone
+    pair, quiet = _with_warnings(function, data, balance="pair", **options)
+    assert pair.diagnostics["n_units_unbalanced"] == 0
+    assert not [m for m in quiet if "balance='full'" in m]
+
+
 def test_no_untreated_period_is_refused(panel):
     data = panel[panel["g"] > 0].assign(g=2001)
     with pytest.raises(sp.exceptions.DataInsufficient, match="from the first period"):
