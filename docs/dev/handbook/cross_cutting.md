@@ -68,3 +68,7 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - **采样器的步长和默认先验也有单位**，步长按后验标准差的粗估来定。
 - 结果乘以 100（不是 2 的幂）时，带树的估计器仍会动一点。那是舍入在同样好的两个分割之间做选择，scikit-learn 本来如此，没有改。
 - 例外要在 `test_units_contract.py::EXEMPT` 里写明理由，例如例子里写死了带宽、断点、`M`、先验，或数字本身是对数似然。
+
+## 约束的协方差奇异时，联合检验只检验秩那么多条（2026-12-29，⚠️）
+
+聚类数少于约束数时 `R V R'` 奇异。`sp.test` 以前照样求逆，三个聚类检验四个系数会给出 -2e16 或 9e18，p 值 1 或 3e-10，没有提示。现在按 Stata `test` 的规则：每次留下剩余方差最大的约束，其余剔除并警告，位置记在 `constraints_dropped`，自由度按留下的条数。`sp.panel` 的整体检验在这种情况下不报，同 `xtreg` 的缺失值。阈值是约束自身方差的 5e-12：真实聚类方差里的舍入噪声最大 1e-12，日历年份三次项最小 2e-11，两边都量过。对照在 `tests/reference_parity/test_few_cluster_joint_test_Stata_parity.py`。新写联合检验时调用 `sp.test`，不要自己 `solve`，也不要用 `pinv`。

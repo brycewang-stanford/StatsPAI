@@ -2998,7 +2998,14 @@ def _model_test_from_own_variance(result: PanelResults) -> None:
         return
     diag = result.diagnostics
     try:
-        out = _wald(result, [f"{n} = 0" for n in slopes])
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=r"(?s)test\(.*has rank")
+            out = _wald(result, [f"{n} = 0" for n in slopes])
+        if out["df1"] < len(slopes):
+            # a test of some slopes is not the model test; xtreg leaves it blank
+            raise np.linalg.LinAlgError(
+                f"the variance of the {len(slopes)} slopes has rank {out['df1']}"
+            )
     except (MethodIncompatibility, np.linalg.LinAlgError, ValueError) as exc:
         # linearmodels' F ignores this variance, so it is not reported either
         diag.pop("F-statistic", None)

@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as sp_stats
 
+from .._default_change import external_stacklevel
 from ..exceptions import MethodIncompatibility
 from ._covariance import (
     coefficient_scale,
@@ -97,7 +98,11 @@ def test(
         tests use for an F statistic; ``df2`` is None for chi-squared),
         ``chi2`` (the Wald statistic), ``distribution`` (``"F"`` or
         ``"chi2"``) and ``hypothesis``. Linearly dependent restrictions are
-        dropped, as Stata does; ``q`` counts the independent ones.
+        dropped, as Stata does; ``q`` counts the independent ones. When the
+        covariance of the restrictions is singular (fewer clusters than
+        restrictions), only as many as its rank can be tested: the others are
+        dropped with a warning, by Stata's rule, and their positions are
+        listed under ``constraints_dropped``.
         With ``mtest=``, ``mtest`` is a DataFrame with one row per
         restriction: ``hypothesis``, ``statistic`` (F or chi-squared),
         ``df``, ``p_value`` and ``p_adjusted``.
@@ -174,22 +179,36 @@ def test(
     beta = params.to_numpy(dtype=float)
     diff = R @ beta - r
     meat = R @ V @ R.T
-    try:
-        wald = float(diff @ np.linalg.solve(meat, diff))
-    except np.linalg.LinAlgError as exc:
+    extra: Dict[str, Any] = {"omitted_dropped": list(skipped)} if skipped else {}
+    kept = list(range(q))
+    if np.isfinite(meat).all():
+        kept = _restrictions_with_own_variance(meat)
+    if not kept:
         raise MethodIncompatibility(
             f"test({hypothesis!r}): the restricted covariance R V R' is "
             "singular, so the Wald statistic is not defined.",
             recovery_hint="Check for coefficients with zero variance.",
-        ) from exc
-
-    extra: Dict[str, Any] = {"omitted_dropped": list(skipped)} if skipped else {}
+        )
+    if len(kept) < q:
+        dropped = [i + 1 for i in range(q) if i not in kept]
+        extra["constraints_dropped"] = dropped
+        warnings.warn(
+            f"test({hypothesis!r}): the covariance of the {q} restrictions has "
+            f"rank {len(kept)}, so they cannot all be tested jointly "
+            "(typically fewer clusters than restrictions). Restriction(s) "
+            f"{dropped} are left out, as Stata's test does, and the result "
+            f"tests the other {len(kept)}.",
+            RuntimeWarning,
+            stacklevel=external_stacklevel(),
+        )
+    wald = float(diff[kept] @ np.linalg.solve(meat[np.ix_(kept, kept)], diff[kept]))
     df_resid = joint_test_df(result)
     if mtest is not None:
         # one restriction at a time, so Hotelling's F is the F(1, B) itself
         extra["mtest"] = separate_tests(
             R, r, diff, np.diag(meat), float(df_resid), list(params.index), mtest
         )
+    q = len(kept)
     if hotelling:
         # An orthogonal-series long-run variance with B terms (robust='ewc'):
         # W is Hotelling T2(q, B), and (B - q + 1) / (B q) * W is
@@ -916,6 +935,30 @@ def _parse_hypothesis(
             )
         raise MethodIncompatibility(f"Cannot parse hypothesis {hypothesis!r}.")
     return np.vstack(rows), np.asarray(values, dtype=float)
+
+
+def _restrictions_with_own_variance(meat: np.ndarray) -> List[int]:
+    """Indices of the restrictions whose joint covariance has full rank.
+
+    Restrictions enter by the largest variance left after those already in,
+    which is the order in which Stata's ``test`` keeps them. The rest are
+    exact combinations of these. The cut of 5e-12 of a restriction's own
+    variance lies between rounding error in cluster variances (at most 1e-12)
+    and the powers of a calendar year up to the cube (2e-11).
+    """
+    left = np.array(meat, dtype=float)
+    own = np.diag(left).copy()
+    open_rows = [i for i in range(len(own)) if own[i] > 0]
+    kept: List[int] = []
+    while open_rows:
+        open_rows = [i for i in open_rows if left[i, i] > 5e-12 * own[i]]
+        if not open_rows:
+            break
+        j = max(open_rows, key=lambda i: left[i, i])
+        kept.append(j)
+        open_rows.remove(j)
+        left = left - np.outer(left[:, j], left[j]) / left[j, j]
+    return sorted(kept)
 
 
 def _independent_restrictions(
