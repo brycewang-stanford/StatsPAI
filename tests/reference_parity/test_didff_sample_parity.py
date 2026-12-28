@@ -92,3 +92,24 @@ def test_no_untreated_period_is_refused(panel):
     data = panel[panel["g"] > 0].assign(g=2001)
     with pytest.raises(sp.exceptions.DataInsufficient, match="from the first period"):
         sp.functional_form_test(data, "y", **KEYS)
+
+
+@pytest.mark.parametrize(
+    "function", [sp.functional_form_test, sp.distributional_did], ids=["ff", "dd"]
+)
+def test_dates_give_the_numbers_of_years(panel, function):
+    dates = panel.assign(
+        year=pd.to_datetime(panel["year"].astype(str), format="%Y"),
+        g=pd.to_datetime(
+            panel["g"].where(panel["g"] > 0).astype("Int64").astype("string"),
+            format="%Y",
+        ),
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        years = function(panel, "y", x=["x1", "x2"], **KEYS)
+        dated = function(dates, "y", x=["x1", "x2"], **KEYS)
+    np.testing.assert_allclose(dated.table["se"], years.table["se"], rtol=1e-12)
+    np.testing.assert_allclose(
+        dated.table.iloc[:, 3], years.table.iloc[:, 3], rtol=1e-12
+    )
