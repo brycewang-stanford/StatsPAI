@@ -8312,7 +8312,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_cmtest_reset_parity.py"
+        "tests/reference_parity/test_cmtest_reset_parity.py",
+        "tests/reference_parity/test_noconst_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -15416,6 +15417,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_noconst_parity.py",
         "tests/reference_parity/test_side_s2_postest_R_parity.py"
       ],
       "also_verified_by": [
@@ -15935,6 +15937,8 @@
         "tests/reference_parity/test_native_factor_terms_stata.py",
         "tests/reference_parity/test_sdid_optimized_covariates.py",
         "tests/reference_parity/test_stata_did_commands_parity.py",
+        "tests/reference_parity/test_stata_factor_variables_parity.py",
+        "tests/reference_parity/test_stata_more_commands_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
         "tests/reference_parity/test_survreg_streg_stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
@@ -19810,6 +19814,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_estimator_options_stata_parity.py",
+        "tests/reference_parity/test_noconst_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
         "tests/reference_parity/test_option_values_vce_words_parity.py",
@@ -22745,6 +22750,7 @@
         "tests/reference_parity/test_side_s3_survey_parity.py",
         "tests/reference_parity/test_snaft_whatif_parity.py",
         "tests/reference_parity/test_spost_parity.py",
+        "tests/reference_parity/test_stata_factor_variables_parity.py",
         "tests/reference_parity/test_stata_mtest_stepwise_parity.py",
         "tests/reference_parity/test_survey_causal_parity.py",
         "tests/reference_parity/test_survey_replicate_parity.py",
@@ -33204,6 +33210,7 @@
         "tests/reference_parity/test_ldv_design_stata_parity.py",
         "tests/reference_parity/test_ldv_gaps_stata_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
+        "tests/reference_parity/test_noconst_parity.py",
         "tests/reference_parity/test_opt27_level_Stata_parity.py",
         "tests/reference_parity/test_qreg_cluster_stata_parity.py",
         "tests/reference_parity/test_sqreg_parity.py"
@@ -40269,6 +40276,8 @@
         "tests/reference_parity/test_mediate_potential_outcomes.py",
         "tests/reference_parity/test_native_factor_terms_stata.py",
         "tests/reference_parity/test_stata_did_commands_parity.py",
+        "tests/reference_parity/test_stata_factor_variables_parity.py",
+        "tests/reference_parity/test_stata_more_commands_parity.py",
         "tests/reference_parity/test_stata_translation_p28_parity.py",
         "tests/reference_parity/test_survival_weighted_parity.py",
         "tests/reference_parity/test_survreg_streg_stata_parity.py",
@@ -41110,6 +41119,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_cmtest_reset_parity.py",
+        "tests/reference_parity/test_noconst_parity.py",
         "tests/reference_parity/test_opt27_level_R_parity.py",
         "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
         "tests/reference_parity/test_option_values_post_Stata_parity.py",
@@ -42703,6 +42713,7 @@
         "tests/reference_parity/test_intervals_ldv_parity.py",
         "tests/reference_parity/test_ldv_design_stata_parity.py",
         "tests/reference_parity/test_ldv_gaps_stata_parity.py",
+        "tests/reference_parity/test_noconst_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
         "tests/reference_parity/test_option_values_models_parity.py",
@@ -43055,6 +43066,7 @@
     {
       "additional_tests": [
         "tests/reference_parity/test_ldv2_options_parity.py",
+        "tests/reference_parity/test_noconst_parity.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_option_values_vce_words_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py",

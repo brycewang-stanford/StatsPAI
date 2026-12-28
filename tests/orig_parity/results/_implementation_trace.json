@@ -37,7 +37,7 @@
  },
  "modules": {
   "01_card_original": {
-   "seconds": 7.05,
+   "seconds": 5.46,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -58,7 +58,7 @@
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_agent_summary.py": "0ffa2d38ac1223e3a3e1c801c451c043f7a854d7b305753b69c30a2882702749",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_design_guardrails.py": "cda23040c1bbcd4b722977e845d63d239468f179b8de355aaf143afb9a95aebc",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
     "src/statspai/core/_formula_depth.py": "578ac050aaf0d4186f30be9657af393e77551200c2f0d4ef40e67f5dd0143002",
@@ -71,7 +71,7 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/base.py": "1d413e7a7cbd17013556e9ed6f25f5d2b70528cc522be6842f5904c84cd04e5e",
     "src/statspai/core/results.py": "4895c319cafd567851efe2b9770176cb8c38a56013179492c1aaef903e80c36b",
-    "src/statspai/core/utils.py": "5d674df7ae104e2c4c06d94ff62817766b34e271ef47cca3a933fb32d695607d",
+    "src/statspai/core/utils.py": "b46e8504e84e5783109d23838500bba748a0dfbc1d4b7f30211db76f5b1acff4",
     "src/statspai/diagnostics/weak_iv.py": "a74e9ec6ed857590b44c33bb1ddd9ff2d354d913dc80fe14d0049e23f7219b9c",
     "src/statspai/iv/__init__.py": "8429b25644e9367449475da74265825dd808fef75bb509cf7c3121483790497f",
     "src/statspai/iv/weak_identification.py": "8c666182fe85e0db19559461876cdaf47ae67f4cb6090a723ce57ad97d923312",
@@ -189,7 +189,7 @@
    "result_sha256": "75933ffa91851f20a055f78bbac480ee79b8d229945f7e321694a116fa3881f9"
   },
   "04_lalonde_original": {
-   "seconds": 7.85,
+   "seconds": 5.76,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -211,7 +211,7 @@
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_agent_summary.py": "0ffa2d38ac1223e3a3e1c801c451c043f7a854d7b305753b69c30a2882702749",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_design_guardrails.py": "cda23040c1bbcd4b722977e845d63d239468f179b8de355aaf143afb9a95aebc",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
@@ -225,7 +225,7 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/base.py": "1d413e7a7cbd17013556e9ed6f25f5d2b70528cc522be6842f5904c84cd04e5e",
     "src/statspai/core/results.py": "4895c319cafd567851efe2b9770176cb8c38a56013179492c1aaef903e80c36b",
-    "src/statspai/core/utils.py": "5d674df7ae104e2c4c06d94ff62817766b34e271ef47cca3a933fb32d695607d",
+    "src/statspai/core/utils.py": "b46e8504e84e5783109d23838500bba748a0dfbc1d4b7f30211db76f5b1acff4",
     "src/statspai/exceptions.py": "6c655516d5024493f8a8e306dd5eb0b5b546f8c88e44aa3c9a187a2d3f1858d3",
     "src/statspai/matching/_binary_fit.py": "880723ad957ed8b1dac8dc69bf01962cf7cf0b0cd40545a1af830a09c335c73e",
     "src/statspai/matching/_matched_frame.py": "4af2a643ba9201d249eae67a103ed16c0ca207894b8bd66fab95d5c969f656fd",
@@ -248,7 +248,7 @@
    "result_sha256": "7cfd234a5b2638d50a62fd6664bf32ea10efc71d758a29dafbe8437f64d8d929"
   },
   "04b_nsw_psid_original": {
-   "seconds": 8.02,
+   "seconds": 6.04,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -270,7 +270,7 @@
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_agent_summary.py": "0ffa2d38ac1223e3a3e1c801c451c043f7a854d7b305753b69c30a2882702749",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_design_guardrails.py": "cda23040c1bbcd4b722977e845d63d239468f179b8de355aaf143afb9a95aebc",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
@@ -284,7 +284,7 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/base.py": "1d413e7a7cbd17013556e9ed6f25f5d2b70528cc522be6842f5904c84cd04e5e",
     "src/statspai/core/results.py": "4895c319cafd567851efe2b9770176cb8c38a56013179492c1aaef903e80c36b",
-    "src/statspai/core/utils.py": "5d674df7ae104e2c4c06d94ff62817766b34e271ef47cca3a933fb32d695607d",
+    "src/statspai/core/utils.py": "b46e8504e84e5783109d23838500bba748a0dfbc1d4b7f30211db76f5b1acff4",
     "src/statspai/exceptions.py": "6c655516d5024493f8a8e306dd5eb0b5b546f8c88e44aa3c9a187a2d3f1858d3",
     "src/statspai/matching/_binary_fit.py": "880723ad957ed8b1dac8dc69bf01962cf7cf0b0cd40545a1af830a09c335c73e",
     "src/statspai/matching/_matched_frame.py": "4af2a643ba9201d249eae67a103ed16c0ca207894b8bd66fab95d5c969f656fd",
@@ -354,7 +354,7 @@
    "result_sha256": "3eef9a448bc3efcf1ec7188d67a396cda48aad673999bda6a4f8a95581f6a58b"
   },
   "06_nhefs_ch12_ipw": {
-   "seconds": 5.72,
+   "seconds": 13.45,
    "error": null,
    "boundary_calls": [
     {
@@ -413,7 +413,7 @@
     "src/statspai/_build_info.py": "903fb565e7705345dbc7bf6965be614c37421881824c18358349d81126ddf1ce",
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
     "src/statspai/core/_projection.py": "2ec048c80a22ec58280c4e6a7aac1ed32579eeb664fc49bf013c56194a53c599",
@@ -440,7 +440,7 @@
    "result_sha256": "19385647d1d7cb264a1e4c5352088ecdee3af7d4519c8cb93c01c71f646cb1e9"
   },
   "07_nhefs_ch13_gformula": {
-   "seconds": 43.64,
+   "seconds": 107.1,
    "error": null,
    "boundary_calls": [
     {
@@ -535,7 +535,7 @@
     "src/statspai/_build_info.py": "903fb565e7705345dbc7bf6965be614c37421881824c18358349d81126ddf1ce",
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
     "src/statspai/core/_projection.py": "2ec048c80a22ec58280c4e6a7aac1ed32579eeb664fc49bf013c56194a53c599",
@@ -595,7 +595,7 @@
    "result_sha256": "7bdbc6b5bdde259d3ac58e2b9658a8d92a60faf8e4b8712ba1723da8e8bf4fc2"
   },
   "09_nhefs_ch15_outcome": {
-   "seconds": 15.38,
+   "seconds": 10.03,
    "error": null,
    "boundary_calls": [
     {
@@ -649,7 +649,7 @@
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_agent_summary.py": "0ffa2d38ac1223e3a3e1c801c451c043f7a854d7b305753b69c30a2882702749",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_design_guardrails.py": "cda23040c1bbcd4b722977e845d63d239468f179b8de355aaf143afb9a95aebc",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
@@ -667,7 +667,7 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/base.py": "1d413e7a7cbd17013556e9ed6f25f5d2b70528cc522be6842f5904c84cd04e5e",
     "src/statspai/core/results.py": "4895c319cafd567851efe2b9770176cb8c38a56013179492c1aaef903e80c36b",
-    "src/statspai/core/utils.py": "5d674df7ae104e2c4c06d94ff62817766b34e271ef47cca3a933fb32d695607d",
+    "src/statspai/core/utils.py": "b46e8504e84e5783109d23838500bba748a0dfbc1d4b7f30211db76f5b1acff4",
     "src/statspai/datasets/__init__.py": "387388155eabc22668bdffa83d5206208123d8819ca9ccb9307b6e9244a15bdc",
     "src/statspai/datasets/_canonical.py": "f9a5c91d0be3c3b6e7c30eddc6a1518e2c6bc782309e7fb0dcd4c6d45e267daa",
     "src/statspai/inference/_glm_adjustment.py": "a230fe5807c376affb8b840b550686bebb8ef4465a2e356e8b8f66eb39b94a81",
@@ -690,7 +690,7 @@
    "result_sha256": "86a99865f15cd2f4723e15c576379680dbd305bf4516735203aa734aea7b2feb"
   },
   "10_nhefs_ch17_survival": {
-   "seconds": 21.78,
+   "seconds": 12.61,
    "error": null,
    "boundary_calls": [
     {
@@ -752,7 +752,7 @@
     "src/statspai/_result_serialize.py": "2054621c1fa8bf3d7a0c31f2b84b22a9bc1b2a0d1ee6d454b5c17a8833a02842",
     "src/statspai/core/_agent_summary.py": "0ffa2d38ac1223e3a3e1c801c451c043f7a854d7b305753b69c30a2882702749",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
     "src/statspai/core/_formula_depth.py": "578ac050aaf0d4186f30be9657af393e77551200c2f0d4ef40e67f5dd0143002",
@@ -766,7 +766,7 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/base.py": "1d413e7a7cbd17013556e9ed6f25f5d2b70528cc522be6842f5904c84cd04e5e",
     "src/statspai/core/results.py": "4895c319cafd567851efe2b9770176cb8c38a56013179492c1aaef903e80c36b",
-    "src/statspai/core/utils.py": "5d674df7ae104e2c4c06d94ff62817766b34e271ef47cca3a933fb32d695607d",
+    "src/statspai/core/utils.py": "b46e8504e84e5783109d23838500bba748a0dfbc1d4b7f30211db76f5b1acff4",
     "src/statspai/datasets/__init__.py": "387388155eabc22668bdffa83d5206208123d8819ca9ccb9307b6e9244a15bdc",
     "src/statspai/datasets/_canonical.py": "f9a5c91d0be3c3b6e7c30eddc6a1518e2c6bc782309e7fb0dcd4c6d45e267daa",
     "src/statspai/forest/__init__.py": "ac03e8a659fc4698ea5908dfaee3e5da4666acb52d5ebf1d0d4cd267b13e83c5",
@@ -806,7 +806,7 @@
     "src/statspai/survival/causal_forest.py": "72889cf28d9408f3d727a55190f5d976dc83f6552292de277f54778ee3012931",
     "src/statspai/survival/competing_risks.py": "124d0e7c39f97a78124df956abb18bdaf7a5ca892052249960851b4f562f1f9d",
     "src/statspai/survival/frailty.py": "9c9764a7a1ac1ea4be5e1dfabf7743004122826f6b3e54c699b2c8d29b7c96b4",
-    "src/statspai/survival/models.py": "874a1c0ec30634989d0e22495be1460e003650eeec31a2939cdea627bae7dcfd",
+    "src/statspai/survival/models.py": "0f1bbfbfdf85be887418229e10791651bb6b4b4535e5e40d4edf9d81568bc778",
     "src/statspai/utils/_attrs.py": "1f02a82073a223f190963759f9a71b1fea32d03e8ce7442cc17a4647aceae958"
    },
    "dependency_versions": {
@@ -820,7 +820,7 @@
    "result_sha256": "d4e9cb6d158a8287a9cff3b8ae6c089b1c8b892c088e039eb88cbb0dbf765e4e"
   },
   "11_nhefs_evalue": {
-   "seconds": 12.71,
+   "seconds": 24.58,
    "error": null,
    "boundary_calls": [
     {
@@ -879,7 +879,7 @@
     "src/statspai/_build_info.py": "903fb565e7705345dbc7bf6965be614c37421881824c18358349d81126ddf1ce",
     "src/statspai/_input_validation.py": "0fcd1163c2dd192362be2d48500f7d4877ca318e8501362d7a4caa815726432b",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
-    "src/statspai/core/_collinear.py": "97ae646248d739c5fc78ecd105fe155e2cd3de19612cae25a27151e7f4ebd42d",
+    "src/statspai/core/_collinear.py": "aeff3452d40b0340e5a9f579e808e2257a6d78b5d7dcc3cfa2c2bdcc19964e8f",
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
     "src/statspai/core/_projection.py": "2ec048c80a22ec58280c4e6a7aac1ed32579eeb664fc49bf013c56194a53c599",

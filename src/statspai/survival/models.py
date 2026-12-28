@@ -2643,6 +2643,7 @@ def survreg(
         left-hand side: ``'duration + event ~ x1 + x2'`` /
         ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry
         ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``).
+        ``- 1`` or ``0 +`` fits the model without a constant.
         Factor terms ``C(g)``, interactions ``a:b`` and transforms
         ``I(x**2)`` are built as columns, as in :func:`sp.cox`.
     data : pd.DataFrame
@@ -2814,9 +2815,6 @@ def survreg(
         # data first, as in sp.tobit and sp.qreg
         formula, data = (data if isinstance(data, str) else None), formula
     if formula is not None:
-        from ..core.utils import refuse_no_intercept
-
-        refuse_no_intercept(formula, "survreg")
         formula, _ev, _st = _survival_lhs(formula, "survreg")
         event = _agree(event, _ev, "event", "survreg")
         start = _agree(start, _st, "start", "survreg")
@@ -2860,9 +2858,18 @@ def survreg(
         supported=("nonrobust", "robust", "cluster"),
     )
     se_kind, cluster = se_req.kind, se_req.cluster
+    from ..core.utils import formula_has_constant
     from . import _survreg_frailty as _sf
 
+    has_const = formula_has_constant(formula, list(x), "survreg")
     if str(frailty).lower().strip() in ("lognormal", "gaussian", "normal"):
+        if not has_const:
+            raise MethodIncompatibility(
+                f"survreg: the formula {formula!r} removes the constant, and "
+                "the lognormal-frailty model always estimates one.",
+                recovery_hint="Drop '- 1' / '+ 0'.",
+                diagnostics={"formula": formula},
+            )
         return _gaussian_frailty(
             data,
             duration,
@@ -2959,10 +2966,13 @@ def survreg(
     truncated = T0 > 0
     # log(0) never enters: untruncated rows are evaluated at t = 1 and masked
     T0_eval = np.where(truncated, T0, 1.0)
-    # Design matrix with intercept
-    X = np.column_stack([np.ones(len(T)), data[x].values.astype(float)])
-    n, p = X.shape  # p includes intercept
-    param_names = ["_cons"] + list(x)
+    # Design matrix with intercept, unless the formula removed it
+    X = data[list(x)].to_numpy(dtype=float)
+    param_names = list(x)
+    if has_const:
+        X = np.column_stack([np.ones(len(T)), X])
+        param_names = ["_cons"] + param_names
+    n, p = X.shape  # p includes the intercept
 
     # ---- Select distribution -----------------------------------------
     from . import _families as _fam
@@ -3123,6 +3133,10 @@ def survreg(
         theta0[0] = float(np.log(max(E.sum(), 1.0) / T.sum()))
     else:
         theta0[0] = float(np.mean(log_t))
+    if not has_const:
+        # no constant carries the level: project the start on the regressors
+        level = log_t if family != "gompertz" and not native_ph else theta0[0]
+        theta0[:p] = np.linalg.lstsq(X, np.ones(n) * level, rcond=None)[0]
     # regressor units for the definiteness check: one standard deviation
     # (1 for the constant, a constant column and the ancillary parameters)
     x_sd = np.std(X, axis=0)
@@ -3143,7 +3157,7 @@ def survreg(
         return _information_defect(H, scales)
 
     starts = []
-    if p > 1:
+    if has_const and p > 1:
         # Stata's streg route: the constant-only model first, the full
         # model from it with zero slopes. From theta0 itself BFGS's first
         # line search can throw a coefficient so far that the likelihood

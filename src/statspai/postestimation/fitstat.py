@@ -87,6 +87,12 @@ def _null_loglik(result: Any, kind: str) -> Optional[float]:
                 recovery_hint="Refit without weights=, or test the regressors "
                 "with sp.test.",
             )
+        if "Intercept" not in design["names"]:
+            raise MethodIncompatibility(
+                "fitstat: the tobit has no constant, so the constant-only "
+                "model it is measured against is not nested in it.",
+                recovery_hint="Refit with a constant.",
+            )
         return tobit_null_loglik(design["y"], design["ll"], design["ul"])
     if kind.startswith(("zip", "zinb", "hurdle")):
         y = (getattr(result, "data_info", None) or {}).get("y")

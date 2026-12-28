@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from ...exceptions import MethodIncompatibility
+from . import _stata_nocons as _nocons
 from ._stata_datastep import DataSteps, row_mask
 from ._stata_emacros import estimation_macros
 from ._stata_expr import StataExprError, coefficient_key, evaluate
@@ -743,6 +744,10 @@ _FACTOR_ARGUMENT = re.compile(
 )
 
 
+#: ``i.g`` / ``c.x##c.z`` in an option that was passed on as written
+_FACTOR_SYNTAX = re.compile(r"^(?:i|c|ibn|ib\d+|\d+)\.[^\W\d]|#", re.I)
+#: the arguments that hold such an option; others read ``i.g`` themselves
+_RAW_VARLISTS = frozenset({"z", "covs", "inflate", "het", "covariates"})
 _FULL_RANK_LEVEL = re.compile(r"C\((\w+)(?:, Treatment\([^)]*\))?\)\[(-?\d+)(?:\.0)?\]")
 _NAMED_BASE = re.compile(r"(?<![\w.])ib\((last|freq|first)\)\.([^\W\d]\w*)", re.I)
 
@@ -832,6 +837,21 @@ def _factor_columns(data: pd.DataFrame, arguments: Dict[str, Any]) -> pd.DataFra
     built: Dict[str, List[str]] = {}
     for key, value in list(arguments.items()):
         if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
+            continue
+        if key in _RAW_VARLISTS and any(
+            v not in data.columns and _FACTOR_SYNTAX.search(v) for v in value
+        ):
+            from ._stata import _fv_token
+
+            value = [(_fv_token(v) or v) if v not in data.columns else v for v in value]
+            arguments[key] = value
+        if any(
+            v not in data.columns
+            and _nocons.is_product(v)
+            and not _FACTOR_ARGUMENT.match(v)
+            for v in value
+        ):
+            data, arguments[key] = _nocons.product_columns(data, value)
             continue
         if not any(_FACTOR_ARGUMENT.match(v) for v in value):
             continue
@@ -1755,6 +1775,8 @@ class StataSession:
                     diagnostics={"command": line, "translation": out},
                 )
             lost.remove("varlist")
+        if out.get("omit_base"):
+            lost.remove("noconstant")  # done on the data below
         if out.get("from_previous_iv") and "model" in lost:
             # bare `weakiv`: the model is the IV fit before it, tested on
             # that fit's estimation sample
@@ -1929,6 +1951,10 @@ class StataSession:
                     "2, ... (`egen newvar = group(var)`).",
                     diagnostics={"command": line},
                 ) from exc
+            if out.get("omit_base"):
+                run_data = _nocons.omit_base(run_data, arguments, out["omit_base"])
+            elif out.get("omit_last") and "formula" in arguments:
+                _nocons.omit_last(run_data, arguments, out["omit_last"])
             run_data = _factor_columns(run_data, arguments)
             self.output = fn(data=run_data, **arguments)
             if out.get("report_alpha") is not None:

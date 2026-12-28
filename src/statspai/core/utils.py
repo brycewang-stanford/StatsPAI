@@ -631,6 +631,26 @@ def _drops_intercept(part: str) -> bool:
     return not kept
 
 
+def formula_has_constant(formula: Any, x_names: List[str], function: str) -> bool:
+    """Whether a formula fit has a constant: False after ``- 1`` or ``+ 0``.
+
+    For estimators that add the constant themselves and can leave it out.
+    A formula without a constant and without a regressor is refused.
+    """
+    if not isinstance(formula, str) or not _drops_intercept(formula.split("~", 1)[-1]):
+        return True
+    if not x_names:
+        from ..exceptions import MethodIncompatibility
+
+        raise MethodIncompatibility(
+            f"{function}: the formula {formula!r} has neither a constant nor a "
+            "regressor.",
+            recovery_hint="Add a regressor, or write 'y ~ 1'.",
+            diagnostics={"formula": formula},
+        )
+    return False
+
+
 def refuse_no_intercept(
     formula: Any, function: str, recovery_hint: str = "Drop '- 1' / '+ 0'."
 ) -> None:

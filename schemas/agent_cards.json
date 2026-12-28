@@ -1942,9 +1942,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata intreg (oim, vce(robust), vce(cluster), [pw=], [pw=] with vce(cluster)); R survival::survreg(Surv(type = 'interval2'), dist = 'gaussian') with its observed-information covariance [R version 4.5.2 (2025-10-31), Stata 18, survival 3.8.3]; tolerance coefficients and standard errors 1e-9 relative (observed 5e-11); log likelihood 1e-12 -- tests/reference_parity/test_regcmd_stata_r_parity.py",
       "tests/reference_parity/test_estimator_options_stata_parity.py",
+      "tests/reference_parity/test_noconst_parity.py",
       "tests/reference_parity/test_opt27_linear_R_parity.py",
       "tests/reference_parity/test_option_gaps_ldv_Stata_parity.py",
-      "tests/reference_parity/test_option_values_vce_words_parity.py",
       "API/unit contract evidence: tests/test_intreg_stata.py"
     ],
     "validation_status": "certified"
@@ -3328,7 +3328,8 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (bit-exact) vs R micsr 0.1-5 `cmtest` (Croissant 2025, Microeconometrics with R) [micsr 0.1-5]; tolerance Tobit: normality, heteroskedasticity, skewness and kurtosis statistics, Hessian form and outer-product form, at 1e-9 (observed 4e-11 to 4e-16). Probit: 1e-6 (observed 8e-7 and 4e-8); micsr::binomreg stops 1e-8 short of the probit optimum and the statistic inherits it, the coefficients of both sides are compared in the same test. -- tests/reference_parity/test_cmtest_micsr_parity.py",
-      "tests/reference_parity/test_cmtest_reset_parity.py"
+      "tests/reference_parity/test_cmtest_reset_parity.py",
+      "tests/reference_parity/test_noconst_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -35046,6 +35047,7 @@
     "typical_n_min": null,
     "validation_notes": [
       "Cross-language parity (aligned) vs SPost13 fitstat [Stata 18, fitstat 4.1.10]; tolerance two-part, tobit and truncated count models 1e-9 rel (observed 2e-14); logit and ologit 1e-7 rel -- tests/reference_parity/test_spost_parity.py",
+      "tests/reference_parity/test_noconst_parity.py",
       "tests/reference_parity/test_side_s2_postest_R_parity.py"
     ],
     "validation_status": "certified"
@@ -203083,7 +203085,7 @@
             "x-statspai-role": "column"
           },
           "formula": {
-            "description": "Formula ``'duration ~ x1 + x2'``, or with the event on the left-hand side: ``'duration + event ~ x1 + x2'`` / ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``). Factor terms ``C(g)``, interactions ``a:b`` and transforms ``I(x**2)`` are built as columns, as in :func:`sp.cox`.",
+            "description": "Formula ``'duration ~ x1 + x2'``, or with the event on the left-hand side: ``'duration + event ~ x1 + x2'`` / ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``). ``- 1`` or ``0 +`` fits the model without a constant. Factor terms ``C(g)``, interactions ``a:b`` and transforms ``I(x**2)`` are built as columns, as in :func:`sp.cox`.",
             "type": "string",
             "x-statspai-role": "formula"
           },
@@ -203138,9 +203140,9 @@
     "validation_notes": [
       "Cross-language parity (bit-exact) vs Stata 18 MP `streg ..., time` (four distributions, vce(oim), vce(robust), vce(cluster), frailty(gamma)); survival::survreg (Weibull AFT) [R version 4.5.2 (2025-10-31), Stata 18 MP, survival 3.8.3]; tolerance Stata: every block at 1e-6; observed 3e-10 or better on coefficients, standard errors and the frailty variance, 5e-12 on the log-likelihood, with ml's stopping rule tightened in the do-file. R: coefficients and log-scale 5e-5 abs against a frozen fixture. -- tests/reference_parity/test_survreg_streg_stata_parity.py",
       "tests/reference_parity/test_cmtest_reset_parity.py",
+      "tests/reference_parity/test_noconst_parity.py",
       "tests/reference_parity/test_opt27_level_R_parity.py",
-      "tests/reference_parity/test_option_gaps_st_Stata_parity.py",
-      "tests/reference_parity/test_option_values_post_Stata_parity.py"
+      "tests/reference_parity/test_option_gaps_st_Stata_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -212749,7 +212751,7 @@
             "x-statspai-role": "dataframe"
           },
           "formula": {
-            "description": "``\"y ~ x1 + I(x1**2) + C(g)\"`` in place of ``y=`` and ``x=``. Transformed, factor and interaction terms are built as columns and named as ``sp.regress`` names them.",
+            "description": "``\"y ~ x1 + I(x1**2) + C(g)\"`` in place of ``y=`` and ``x=``. Transformed, factor and interaction terms are built as columns and named as ``sp.regress`` names them. ``- 1`` or ``0 +`` fits the model without a constant.",
             "type": "string",
             "x-statspai-role": "formula"
           },
@@ -212804,9 +212806,9 @@
       "Stata parity module 62_truncreg",
       "Cross-language parity (bit-exact) vs truncreg::truncreg(method=\"NR\") [R version 4.5.2 (2025-10-31), truncreg 0.2.5]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 62_truncreg -- tests/r_parity/62_truncreg.py",
       "tests/reference_parity/test_ldv2_options_parity.py",
+      "tests/reference_parity/test_noconst_parity.py",
       "tests/reference_parity/test_opt27_linear_R_parity.py",
-      "tests/reference_parity/test_option_values_vce_words_parity.py",
-      "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
+      "tests/reference_parity/test_option_values_vce_words_parity.py"
     ],
     "validation_status": "certified"
   },

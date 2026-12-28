@@ -101,6 +101,7 @@ def tobit(
         ``"y ~ x1 + I(x1**2) + C(g)"`` in place of ``y=`` and ``x=``.
         Transformed, factor and interaction terms are built as columns
         and named as ``sp.regress`` names them.
+        ``- 1`` or ``0 +`` fits the model without a constant.
     missing : {'drop', 'raise'} or dict, default 'drop'
         Rows with a missing value in a column the call uses (outcome,
         regressors, weights, cluster). ``'drop'`` deletes them listwise and
@@ -193,9 +194,8 @@ def tobit(
                 "tobit: pass a formula or y= and x=, not both.",
                 diagnostics={"formula": formula},
             )
-        from ..core.utils import formula_to_columns, refuse_no_intercept
+        from ..core.utils import formula_to_columns
 
-        refuse_no_intercept(formula, "tobit")
         data, y, x = formula_to_columns(formula, data)
     if y is None or x is None:
         raise MethodIncompatibility(
@@ -222,12 +222,18 @@ def tobit(
     from ..core.utils import refuse_label_columns
 
     refuse_label_columns(data, list(x), function="tobit")
+    from ..core.utils import formula_has_constant
+
+    has_const = formula_has_constant(formula, x, "tobit")
+    lead = [INTERCEPT] if has_const else []
     df = data[list(dict.fromkeys([y] + list(x) + extra))].dropna()
     from ..core._collinear import drop_collinear_names
 
-    x, collinear_omitted = drop_collinear_names(df, x, "tobit")
+    x, collinear_omitted = drop_collinear_names(df, x, "tobit", constant=has_const)
     Y = df[y].values.astype(float)
-    X = np.column_stack([np.ones(len(df))] + [df[v].values.astype(float) for v in x])
+    X = np.column_stack(
+        [np.ones(len(df)) for _ in lead] + [df[v].values.astype(float) for v in x]
+    )
     n, k = X.shape
     levels = fit_factor_levels(list(x), data.loc[data.index.isin(df.index)])
     method_key = str(method).lower()
@@ -241,6 +247,12 @@ def tobit(
                 "tobit: crit_dist='t' is Stata's rule for the likelihood "
                 "estimator; method='scls' reports normal inference.",
                 recovery_hint="Drop crit_dist=, or use method='mle'.",
+            )
+        if not has_const:
+            raise MethodIncompatibility(
+                "tobit: method='scls' needs the constant, which absorbs the "
+                f"censoring limit; the formula {formula!r} removes it.",
+                recovery_hint="Drop '- 1' / '+ 0', or use method='mle'.",
             )
         scls = _tobit_scls(
             df,
@@ -302,7 +314,9 @@ def tobit(
         warn_not_converged,
     )
 
-    std = LocationScaleStandardiser(X, outcome_scale(Y), intercept=0)
+    std = LocationScaleStandardiser(
+        X, outcome_scale(Y), intercept=0 if has_const else None
+    )
     X_std = std.X
     Y_std = Y / std.y_scale
     ll_std = ll / std.y_scale
@@ -361,10 +375,10 @@ def tobit(
     se_sigma = se_full[k] * sigma  # delta method for exp transform
     sigma_jac = np.append(np.ones(k), sigma)
 
-    var_names = [INTERCEPT] + x
+    var_names = lead + x
     z_stats = beta / se_beta
     # Stata's e(df_r) is N - e(df_m): the slopes only, clustered or not.
-    df_ref = float(n - (k - 1)) if dist == "t" else math.inf
+    df_ref = float(n - len(x)) if dist == "t" else math.inf
     pvals = np.array([two_sided_p(z, df_ref) for z in z_stats])
     z_crit = critical_value(alpha, df_ref)
 
@@ -379,9 +393,9 @@ def tobit(
     )
 
     # Main estimate: first regressor
-    main_coef = float(beta[1])
-    main_se = float(se_beta[1])
-    main_p = float(pvals[1])
+    main_coef = float(beta[len(lead)])
+    main_se = float(se_beta[len(lead)])
+    main_p = float(pvals[len(lead)])
     ci = (main_coef - z_crit * main_se, main_coef + z_crit * main_se)
 
     model_info = {

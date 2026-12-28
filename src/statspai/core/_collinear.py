@@ -168,21 +168,28 @@ def drop_collinear(
 
 
 def drop_collinear_names(
-    frame: Any, x: Sequence[str], who: str, stacklevel: int = 3
+    frame: Any,
+    x: Sequence[str],
+    who: str,
+    stacklevel: int = 3,
+    constant: bool = True,
 ) -> Tuple[List[str], List[Dict[str, str]]]:
     """The regressors of ``x`` that are independent given a constant.
 
     For the estimators that take a list of columns and add the constant
-    themselves. ``frame`` holds the estimation rows.
+    themselves. ``frame`` holds the estimation rows. ``constant=False``
+    is a model without one (``y ~ x - 1``).
     """
     cols = [str(v) for v in x]
     if not cols:
         return cols, []
+    lead = ["_cons"] if constant else []
     design = np.column_stack(
-        [np.ones(len(frame))] + [np.asarray(frame[v], dtype=float) for v in cols]
+        [np.ones(len(frame)) for _ in lead]
+        + [np.asarray(frame[v], dtype=float) for v in cols]
     )
     _, kept, omitted, _ = drop_collinear(
-        design, ["_cons"] + cols, who, stacklevel=stacklevel + 1
+        design, lead + cols, who, stacklevel=stacklevel + 1
     )
     return [v for v in kept if v != "_cons"], omitted
 

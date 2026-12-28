@@ -3,7 +3,9 @@
 Until 1.67.0 these functions read the names of the regressors only and
 returned the fit *with* the constant. R fits the model without it
 (``quantreg::rq(y ~ x - 1)``, ``survreg(... ~ x - 1)``), and so does Stata
-with ``noconstant``, so the result was that of another model.
+with ``noconstant``, so the result was that of another model. ``sp.tobit``,
+``sp.truncreg``, ``sp.intreg``, ``sp.qreg`` and ``sp.survreg`` now fit it
+(``reference_parity/test_noconst_parity.py``); the ones below refuse.
 """
 
 from __future__ import annotations
@@ -44,16 +46,11 @@ def df() -> pd.DataFrame:
 
 
 CALLS = {
-    "tobit": ("y ~ x", {"ll": 0.0}),
-    "truncreg": ("y ~ x", {"ll": -50.0}),
     "gologit": ("order ~ x", {}),
     "mlogit": ("group ~ x", {}),
-    "qreg": ("y ~ x", {}),
-    "intreg": ("floor + ceil ~ x", {}),
     "tpoisson": ("count ~ x", {}),
     "tnbreg": ("count ~ x", {}),
     "xtnbreg": ("count ~ x", {"entity": "id"}),
-    "survreg": ("t + event ~ x", {}),
     "zip_model": ("count ~ x", {}),
     "zinb": ("count ~ x", {}),
     "hurdle": ("count ~ x", {}),

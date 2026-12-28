@@ -207,6 +207,7 @@ def qreg(
     data : pd.DataFrame
     formula : str, optional
         Formula like ``"y ~ x1 + x2"`` (patsy-style).
+        ``- 1`` or ``0 +`` fits the model without a constant.
     y : str, optional
         Outcome variable (alternative to formula).
     x : list of str, optional
@@ -359,9 +360,8 @@ def qreg(
 
     # Parse inputs
     if formula is not None:
-        from ..core.utils import label_columns, refuse_no_intercept
+        from ..core.utils import label_columns
 
-        refuse_no_intercept(formula, "qreg")
         y_name, x_names = _parse_formula(formula)
 
         # transformed / interaction terms, or a text / category regressor
@@ -427,11 +427,16 @@ def qreg(
             diagnostics={"columns": cols},
         )
     from ..core._collinear import drop_collinear_names
+    from ..core.utils import formula_has_constant
 
-    x_names, collinear_omitted = drop_collinear_names(df, x_names, "qreg")
+    has_const = formula_has_constant(formula, x_names, "qreg")
+    lead = [INTERCEPT] if has_const else []
+    x_names, collinear_omitted = drop_collinear_names(
+        df, x_names, "qreg", constant=has_const
+    )
     Y = df[y_name].values.astype(float)
     X = np.column_stack(
-        [np.ones(len(df))] + [df[v].values.astype(float) for v in x_names]
+        [np.ones(len(df)) for _ in lead] + [df[v].values.astype(float) for v in x_names]
     )
     # the unweighted design, for the stored fitted values / residuals
     Y_raw, X_raw = Y, X
@@ -447,7 +452,7 @@ def qreg(
         Y = Y * w_obs
         X = X * w_obs[:, None]
     n, k = X.shape
-    var_names = [INTERCEPT] + x_names
+    var_names = lead + x_names
 
     # Solve quantile regression via linear programming
     beta = _qreg_fit(Y, X, quantile)
@@ -528,7 +533,7 @@ def qreg(
 
     # Main estimate: first regressor (after constant); the constant itself
     # in a model without regressors (``y ~ 1``, the unconditional quantile)
-    main = 1 if k > 1 else 0
+    main = len(lead) if x_names else 0
     main_coef = float(beta[main])
     main_se = float(se[main])
     main_p = float(pvals[main])

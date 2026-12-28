@@ -59,6 +59,8 @@ _LEVEL_SPELLINGS = (
     re.compile(r"C\((\w+)(?:, Treatment\([^)]*\))?\)\[T\.(-?\d+)(?:\.0)?\]\Z"),
     re.compile(r"(\w+)::(-?\d+)(?:\.0)?\Z"),
     re.compile(r"(\w+)\[(-?\d+)(?:\.0)?\]\Z"),
+    re.compile(r"_I(\w+)_(\d+)\Z"),
+    re.compile(r"I\(1 \* \((\w+) == (\d+)\) \+ 0 \* \w+\)\Z"),
 )
 
 

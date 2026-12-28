@@ -1,0 +1,197 @@
+command|term|b|se|n
+regress y i.g x1, nocons|1b.g|0|0|240
+regress y i.g x1, nocons|2.g|1.0009683247532732|.17343250604659086|240
+regress y i.g x1, nocons|3.g|.55420341077279733|.16456376146334389|240
+regress y i.g x1, nocons|x1|.85987886265255464|.071829157239405264|240
+regress y ib2.g x1, nocons vce(robust)|1.g|.52641283644099957|.18563794256950217|240
+regress y ib2.g x1, nocons vce(robust)|2b.g|0|0|240
+regress y ib2.g x1, nocons vce(robust)|3.g|.46387196320459312|.16256495654075423|240
+regress y ib2.g x1, nocons vce(robust)|x1|.93967450222798032|.08523493593686346|240
+regress y ibn.g x1, nocons|1bn.g|.82391709954917258|.16311927776443588|240
+regress y ibn.g x1, nocons|2.g|1.2209560731969316|.17075215841878999|240
+regress y ibn.g x1, nocons|3.g|.78582734571424684|.16323496082369962|240
+regress y ibn.g x1, nocons|x1|.65527038435185458|.079477955712828188|240
+regress y i.g c.x1#i.g, nocons|1b.g|0|0|240
+regress y i.g c.x1#i.g, nocons|2.g|1.0063108259694842|.21750506343275666|240
+regress y i.g c.x1#i.g, nocons|3.g|.77482726791821244|.21553473247851931|240
+regress y i.g c.x1#i.g, nocons|1b.g#c.x1|.96257785924351602|.10221307409811048|240
+regress y i.g c.x1#i.g, nocons|2.g#c.x1|.85490985391501362|.14191989424476831|240
+regress y i.g c.x1#i.g, nocons|3.g#c.x1|.66498746812216902|.14260642155491621|240
+regress y i.g ibn.g#c.x1, nocons|1bn.g|1.0644718872527998|.20304164711055966|240
+regress y i.g ibn.g#c.x1, nocons|2.g|1.0063108259694842|.20619578650673043|240
+regress y i.g ibn.g#c.x1, nocons|3.g|.77482726791821244|.20432790382678018|240
+regress y i.g ibn.g#c.x1, nocons|1bn.g#c.x1|.42530805882762113|.1410378205147938|240
+regress y i.g ibn.g#c.x1, nocons|2.g#c.x1|.85490985391501362|.13454070334228782|240
+regress y i.g ibn.g#c.x1, nocons|3.g#c.x1|.66498746812216902|.13519153434566836|240
+regress y i.g##c.x1, nocons|1b.g|0|0|240
+regress y i.g##c.x1, nocons|2.g|1.0063108259694842|.21750506343275666|240
+regress y i.g##c.x1, nocons|3.g|.77482726791821233|.21553473247851931|240
+regress y i.g##c.x1, nocons|x1|.96257785924351713|.10221307409811049|240
+regress y i.g##c.x1, nocons|1b.g#co.x1|0|0|240
+regress y i.g##c.x1, nocons|2.g#c.x1|-.10766800532850349|.17489645193380013|240
+regress y i.g##c.x1, nocons|3.g#c.x1|-.297590391121348|.17545399392799327|240
+regress y i.u x1 [aw=t], nocons|1b.u|0|0|214
+regress y i.u x1 [aw=t], nocons|2.u|.99461620265376449|.17956982180667852|214
+regress y i.u x1 [aw=t], nocons|3.u|.71972720780056187|.16877488504628999|214
+regress y i.u x1 [aw=t], nocons|x1|.87091967107466506|.064221613353142762|214
+regress y i.g x1 if x2 > 0 & g != 1, nocons|2b.g|0|0|159
+regress y i.g x1 if x2 > 0 & g != 1, nocons|3.g|.28483068847649151|.17798223166515453|159
+regress y i.g x1 if x2 > 0 & g != 1, nocons|x1|1.0978332986597681|.086050121001566393|159
+regress y ibn.g x1|1bn.g|.038089753834925896|.19568659791281146|240
+regress y ibn.g x1|2.g|.43512872748268427|.20106076763369218|240
+regress y ibn.g x1|3o.g|0|0|240
+regress y ibn.g x1|x1|.65527038435185347|.079477955712828174|240
+regress y ibn.g x1|_cons|.78582734571424828|.16323496082369959|240
+regress y ibn.g#c.x1 i.g|1bn.g#c.x1|.42530805882762018|.14103782051479372|240
+regress y ibn.g#c.x1 i.g|2.g#c.x1|.85490985391501451|.13454070334228777|240
+regress y ibn.g#c.x1 i.g|3.g#c.x1|.66498746812216836|.1351915343456683|240
+regress y ibn.g#c.x1 i.g|1bn.g|.28964461933458752|.28805520780505761|240
+regress y ibn.g#c.x1 i.g|2.g|.23148355805126938|.29028709005978037|240
+regress y ibn.g#c.x1 i.g|3o.g|0|0|240
+regress y ibn.g#c.x1 i.g|_cons|.77482726791821355|.20432790382678012|240
+regress y 1.u x1|1.u|-.19754669791626642|.18434772277605521|214
+regress y 1.u x1|x1|.64369779621772039|.084116256586392574|214
+regress y 1.u x1|_cons|.99451118860025212|.13979590837333553|214
+regress y 2.u#c.x1 x2, vce(robust)|2.u#c.x1|.62817615746919397|.12097671970163373|214
+regress y 2.u#c.x1 x2, vce(robust)|x2|.3147451725716649|.091215421603166605|214
+regress y 2.u#c.x1 x2, vce(robust)|_cons|.95404576783195139|.16043126168781349|214
+logit event ibn.g x1|event:1bn.g|-.18797238233401109|.34287537481178992|240
+logit event ibn.g x1|event:2.g|-.27303845108578073|.35005172889559794|240
+logit event ibn.g x1|event:3o.g|0|0|240
+logit event ibn.g x1|event:x1|-.42726062146733829|.14208170364674169|240
+logit event ibn.g x1|event:_cons|1.4141305373392774|.30495302853590084|240
+logit event i.g x1, nocons|event:1b.g|0|0|240
+logit event i.g x1, nocons|event:2.g|.75605382908996499|.27679687927880225|240
+logit event i.g x1, nocons|event:3.g|1.0013782849108241|.27193595472247162|240
+logit event i.g x1, nocons|event:x1|-.094942296685807295|.11270107205016967|240
+logit event 1.u x1|event:1.u|.041870604234148866|.32334746256080454|214
+logit event 1.u x1|event:x1|-.43754442126611931|.15025038136117619|214
+logit event 1.u x1|event:_cons|1.2515979511527777|.26133000926449818|214
+probit event i.g x1, nocons|event:1b.g|0|0|240
+probit event i.g x1, nocons|event:2.g|.47344229399176818|.17065899522297967|240
+probit event i.g x1, nocons|event:3.g|.62132663593918924|.16448760717052024|240
+probit event i.g x1, nocons|event:x1|-.060534340168071743|.069649942318119412|240
+cloglog event i.g x1, nocons|event:1b.g|0|0|240
+cloglog event i.g x1, nocons|event:2.g|.24951936789826837|.17212065377062344|240
+cloglog event i.g x1, nocons|event:3.g|.38856147937147206|.15889989395856702|240
+cloglog event i.g x1, nocons|event:x1|-.1568003011178459|.074703711470520157|240
+poisson event i.g x1, nocons vce(robust)|event:1b.g|0|0|240
+poisson event i.g x1, nocons vce(robust)|event:2.g|-.23038636858934269|.083954307223632313|240
+poisson event i.g x1, nocons vce(robust)|event:3.g|-.1412324743532537|.075140598119636012|240
+poisson event i.g x1, nocons vce(robust)|event:x1|-.19607741236641568|.040265431197331093|240
+nbreg id i.g x1, nocons|id:1b.g|0|0|240
+nbreg id i.g x1, nocons|id:2.g|2.4061294960820891|.24243425770907204|240
+nbreg id i.g x1, nocons|id:3.g|2.260228580750884|.22401171945173973|240
+nbreg id i.g x1, nocons|id:x1|.87023291991410068|.073492872858461983|240
+nbreg id i.g x1, nocons|/lnalpha|1.4258455093768669|.079039374596552817|240
+glm event i.g x1, family(binomial) nocons|event:1b.g|0|0|240
+glm event i.g x1, family(binomial) nocons|event:2.g|.75605383960610706|.27679687983595686|240
+glm event i.g x1, family(binomial) nocons|event:3.g|1.0013783860318048|.27193595946459792|240
+glm event i.g x1, family(binomial) nocons|event:x1|-.094942303710215101|.11270107263363269|240
+ivregress 2sls y i.g (x1 = z1 x2), nocons|x1|.97573997566190429|.079495205141178374|240
+ivregress 2sls y i.g (x1 = z1 x2), nocons|1b.g|0|0|240
+ivregress 2sls y i.g (x1 = z1 x2), nocons|2.g|.87639858260581005|.17714352385545651|240
+ivregress 2sls y i.g (x1 = z1 x2), nocons|3.g|.42304458917948018|.1689197723686271|240
+ivregress liml y i.g (x1 = z1 x2), nocons vce(robust)|x1|1.0034854214785254|.096292001838533689|240
+ivregress liml y i.g (x1 = z1 x2), nocons vce(robust)|1b.g|0|0|240
+ivregress liml y i.g (x1 = z1 x2), nocons vce(robust)|2.g|.84656766745773948|.15963003532280762|240
+ivregress liml y i.g (x1 = z1 x2), nocons vce(robust)|3.g|.39163577665067573|.17129037721224719|240
+newey y i.g x1, lag(1) nocons|1b.g|0|0|240
+newey y i.g x1, lag(1) nocons|2.g|1.0009683247532732|.1520055745299923|240
+newey y i.g x1, lag(1) nocons|3.g|.55420341077279733|.14819439459476391|240
+newey y i.g x1, lag(1) nocons|x1|.85987886265255464|.069480639373382183|240
+xtreg y i.g x1, pa nocons|1b.g|0|0|240
+xtreg y i.g x1, pa nocons|2.g|.9740662018307753|.17264243496167708|240
+xtreg y i.g x1, pa nocons|3.g|.52250110594359689|.16711327674695151|240
+xtreg y i.g x1, pa nocons|x1|.83434168460076774|.071582056680824124|240
+tobit yc i.g x1, ll(0) nocons|yc:1b.g|0|0|240
+tobit yc i.g x1, ll(0) nocons|yc:2.g|.79873941515249203|.15686249867887087|240
+tobit yc i.g x1, ll(0) nocons|yc:3.g|.50011237426109312|.15068212178091481|240
+tobit yc i.g x1, ll(0) nocons|yc:x1|.78304580563039927|.064867178065814324|240
+tobit yc i.g x1, ll(0) nocons|yc:_cons|0|0|240
+tobit yc i.g x1, ll(0) nocons|/var(e.yc)|1.3748600723826632|.13737515548091567|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:x1|.50188345060889472|.14420064124249854|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:x2|.28051955720968763|.12717688243819111|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:c.x1#c.x2|.045178716508061552|.085554382390401321|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:1b.g|0|0|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:2.g|.12010011338445861|.16546195888822732|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:3.g|-.11121093980061601|.15897656645645289|240
+tobit yc c.x1##c.x2 i.g, ll(0)|yc:_cons|.48809435312497862|.23465339466786583|240
+tobit yc c.x1##c.x2 i.g, ll(0)|/var(e.yc)|1.0067043436161971|.10235646250277011|240
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:x1|.072778506075289032|.21836670918027862|207
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:x2|.025762091820958552|.20440595887465174|207
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:c.x1#c.x2|.34444085659473167|.12654153019768241|207
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:1b.g|0|0|207
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:2.g|.21517461496704671|.23585492939345251|207
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:3.g|-.080236719913037949|.23303368804831417|207
+truncreg y c.x1##c.x2 i.g, ll(0)|eq1:_cons|1.0206601204622117|.39734552496486392|207
+truncreg y c.x1##c.x2 i.g, ll(0)|/sigma|1.1792321836485713|.081867817085483352|207
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:x1|.29017666778547024|.21307868120568674|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:x2|.45260549861935567|.16893336923732993|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:c.x1#c.x2|-.030671372876181283|.11886006665842677|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:1b.g|0|0|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:2.g|.43485375858133252|.2142348318201055|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:3.g|-.10719323064177229|.22883126870128889|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|ys:_cons|1.0650609706446621|.35511250389529997|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|sel:x1|.3789496600455457|.1709516979237726|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|sel:z1|1.086152242970841|.22676439287881833|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|sel:_cons|-.35997478608673333|.21401728963043221|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|/athrho|-1.6908248444529097|.44141638349395407|240
+heckman ys c.x1##c.x2 i.g, select(sel = x1 z1)|/lnsigma|.41414708252650029|.0586734629160389|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|ys:x1|.18641395599961721|.10884512880266524|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|ys:_cons|1.9099212268432055|.17087660185975742|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:x1|.77230373349848169|.36756406223645682|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:x2|.25576199030505109|.11906546581292314|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:c.x1#c.x2|-.26660095146901308|.22167627604653267|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:1b.g|0|0|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:2.g|.28069837961748434|.20089369416213085|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:3.g|-.24234013552762179|.19540702482570599|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:z1|1.0914464262253694|.18746367781541712|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|sel:_cons|-.79312930006956806|.27830186772133753|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|/athrho|-1.9724502219948634|.39733685180086875|240
+heckman ys x1, select(sel = c.x1##c.x2 i.g z1)|/lnsigma|.46872537687266458|.054449023081408449|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|ATE:r1vs0.tr|2.0275565170895944|.097041981446879796|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|POmean:0.tr|.53171962929070105|.083899729520833619|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:x1|1.0218919913145974|.381427261056764|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:x2|-1.0956565742499333|.33852465004482318|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:c.x1#c.x2|.11287228774463116|.22786317648881038|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:1b.g|0|0|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:2.g|.25603672504126335|.39175927704709562|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:3.g|-.43629647550134448|.3958589467264475|240
+teffects ipw (y) (tr c.x1##c.x2 i.g)|TME1:_cons|.72510912734935773|.56364043372365302|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|ATE:r1vs0.tr|2.0713558705826389|.10656087440398705|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|POmean:0.tr|.48390890111450624|.089086860894946357|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:x1|.1591048119062492|.18569662280665958|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:x2|.78184943572702115|.11679821926274908|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:c.x1#c.x2|.093523271241363226|.097757987027251983|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:1b.g|0|0|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:2.g|.083141076414347856|.19267157606627669|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:3.g|.094118557052387433|.18092466426975604|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME0:_cons|-1.0418843254650974|.23435338162611782|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:x1|.17515284532935357|.15614059711748032|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:x2|.81165255829910965|.1568856498556456|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:c.x1#c.x2|.015153323198844925|.10163210243879327|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:1b.g|0|0|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:2.g|.33336232363091689|.17529202684945919|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:3.g|.076217575299011311|.16511396645993304|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|OME1:_cons|1.0629912368348222|.25298533484945857|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:x1|1.0218919913145974|.38142726105676045|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:x2|-1.0956565742499333|.33852465004482041|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:c.x1#c.x2|.11287228774463116|.22786317648880922|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:1b.g|0|0|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:2.g|.25603672504126335|.39175927704709557|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:3.g|-.43629647550134448|.39585894672644784|240
+teffects aipw (y c.x1##c.x2 i.g) (tr c.x1##c.x2 i.g)|TME1:_cons|.72510912734935773|.56364043372364947|240
+streg i.g x1, distribution(weibull) nocons nohr|_t:1b.g|0|0|240
+streg i.g x1, distribution(weibull) nocons nohr|_t:2.g|-.44494268907686169|.1551534739535394|240
+streg i.g x1, distribution(weibull) nocons nohr|_t:3.g|-.53805580387661212|.14179034171146748|240
+streg i.g x1, distribution(weibull) nocons nohr|_t:x1|-.78505951961265541|.076259657041096635|240
+streg i.g x1, distribution(weibull) nocons nohr|/ln_p|.28506782130335295|.054572549939261458|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:x1|-.67868540541447064|.1706912655874071|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:x2|-.57503454219686689|.1403143671471701|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:c.x1#c.x2|-.083845718414275142|.10424713854467538|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:1b.g|0|0|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:2.g|.20951078797640715|.19915455393770359|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:3.g|-.0025922193804446911|.19256930130865407|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|_t:_cons|.021287459577362333|.24979532122624962|240
+streg c.x1##c.x2 i.g, distribution(weibull) nohr|/ln_p|.52164309087852578|.059785695348884262|240

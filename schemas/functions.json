@@ -95026,7 +95026,7 @@
           "x-statspai-role": "column"
         },
         "formula": {
-          "description": "Formula ``'duration ~ x1 + x2'``, or with the event on the left-hand side: ``'duration + event ~ x1 + x2'`` / ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``). Factor terms ``C(g)``, interactions ``a:b`` and transforms ``I(x**2)`` are built as columns, as in :func:`sp.cox`.",
+          "description": "Formula ``'duration ~ x1 + x2'``, or with the event on the left-hand side: ``'duration + event ~ x1 + x2'`` / ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``). ``- 1`` or ``0 +`` fits the model without a constant. Factor terms ``C(g)``, interactions ``a:b`` and transforms ``I(x**2)`` are built as columns, as in :func:`sp.cox`.",
           "type": "string",
           "x-statspai-role": "formula"
         },
@@ -100049,7 +100049,7 @@
           "x-statspai-role": "dataframe"
         },
         "formula": {
-          "description": "``\"y ~ x1 + I(x1**2) + C(g)\"`` in place of ``y=`` and ``x=``. Transformed, factor and interaction terms are built as columns and named as ``sp.regress`` names them.",
+          "description": "``\"y ~ x1 + I(x1**2) + C(g)\"`` in place of ``y=`` and ``x=``. Transformed, factor and interaction terms are built as columns and named as ``sp.regress`` names them. ``- 1`` or ``0 +`` fits the model without a constant.",
           "type": "string",
           "x-statspai-role": "formula"
         },

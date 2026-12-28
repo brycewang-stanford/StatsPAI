@@ -11,7 +11,13 @@ Internal version-to-version migrations are at the top; the long-form
 | --- | --- | --- |
 | `sp.simex(extrapolant="nonlinear", variance="asymptotic")`, **ordinary data** | standard errors where the coefficient path is nearly straight | none; they were rounding noise |
 | `sp.panel(alpha=)` with a level other than 0.05 | the confidence limits | leave `alpha=` out |
-| `y ~ x - 1` or `y ~ 0 + x` in `sp.qreg`, `sp.tobit`, `sp.truncreg`, `sp.intreg`, `sp.mlogit`, `sp.gologit`, `sp.survreg`, `sp.zip_model`, `sp.zinb`, `sp.hurdle`, `sp.tpoisson`, `sp.tnbreg`, `sp.xtnbreg`, `sp.rreg`, `sp.hevlogit`, `sp.bayes_recurrent` | refused | drop `- 1`; the old fit had a constant |
+| `y ~ x - 1` or `y ~ 0 + x` in `sp.qreg`, `sp.tobit`, `sp.truncreg`, `sp.intreg`, `sp.survreg` | fitted without a constant | drop `- 1`; the old fit had a constant |
+| `sp.stata("regress y i.g x, nocons")` and other commands with `i.g` and `noconstant` | the base level of `g` is omitted | write `ibn.g` |
+| `sp.stata("regress y 1.u x")` with missing `u` | those rows leave the sample | create the column `(df.u == 1) * 1.0` |
+| `sp.stata("regress y ibn.g x")` | the last level is omitted, not the first | write `i.g` |
+| `sp.stata("teffects aipw ...")` with a propensity score outside 0.01 to 0.99, or with covariates in one model only | no clipping; refused | `sp.aipw(..., cross_fit=False, se_method="sandwich")` |
+| `sp.stata("tobit y x [aw=w], ll(0)")`, `sp.stata("glm y x [aw=w], family(poisson)")` and `[aw=]` with `logit`, `probit`, `cloglog`, `poisson`, `nbreg`, `gnbreg`, `heckman`, `qreg`, `ppmlhdfe`, `teffects` | refused | `sp.tobit(..., weights=)` and so on, or `[iw=]` |
+| `y ~ x - 1` or `y ~ 0 + x` in `sp.mlogit`, `sp.gologit`, `sp.zip_model`, `sp.zinb`, `sp.hurdle`, `sp.tpoisson`, `sp.tnbreg`, `sp.xtnbreg`, `sp.rreg`, `sp.hevlogit`, `sp.bayes_recurrent` | refused | drop `- 1`; the old fit had a constant |
 | `sp.psmatch2(trim=)` with scores that nearly coincide, constant control scores or a single control | support flags, or refused | none |
 | `sp.rreg` with regressors on very different scales | standard errors, by 3e-4 (relative) or less | none |
 | `sp.match(method="nnmatch", weights=, dtol=0)` | matched sets where weights add up to the target or distances tie | none; the default `dtol` does not change |

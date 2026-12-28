@@ -203,6 +203,7 @@ _VCE_TYPES = (
 
 #: Command-specific abbreviations, as underlined in each command's syntax
 #: diagram. ``atet`` precedes ``ate`` so that the longer word wins.
+_ME_OPTIONS: _Table = (("covariance", 3), ("intpoints", 4), ("intmethod", 4))
 _COMMAND_OPTIONS: Dict[str, _Table] = {
     # [ADAPT] gsbounds: efficacy(), futility(), information(), alpha(),
     # power(), beta(), onesided by their documented abbreviations.
@@ -329,6 +330,25 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     "dcdensity": (("breakpoint", 5),),
     # [R] heckman: select(), minimum abbreviation sel(); twostep, two.
     "heckman": (("select", 3), ("twostep", 3)),
+    "heckprobit": (("select", 3),),
+    "heckprob": (("select", 3),),
+    "treatreg": (("treat", 5), ("twostep", 3)),
+    # [R] zip / zinb: inflate(), minimum abbreviation inf(); [R] clogit:
+    # group(), gr(); [XT] xtlogit: intpoints(), intp().
+    "zip": (("inflate", 3),),
+    "zinb": (("inflate", 3),),
+    "clogit": (("group", 2), ("strata", 6)),
+    "betareg": (("scale", 3), ("link", 1)),
+    "xtlogit": (("intpoints", 4), ("intmethod", 4)),
+    "xtprobit": (("intpoints", 4), ("intmethod", 4)),
+    "xtpoisson": (("intpoints", 4), ("intmethod", 4), ("normal", 6), ("exposure", 1)),
+    "mixed": (("covariance", 3),),
+    "melogit": _ME_OPTIONS,
+    "meprobit": _ME_OPTIONS,
+    "mepoisson": _ME_OPTIONS,
+    "menbreg": _ME_OPTIONS,
+    "meologit": _ME_OPTIONS,
+    "meoprobit": _ME_OPTIONS,
     # [R] glm: family(), f(); link(), l(); scale(), sca().
     "glm": (("family", 1), ("link", 1), ("scale", 3), ("exposure", 1)),
     # [TS] dfgls: Stata 18 accepts max(#) and not; `no` is refused.
@@ -465,6 +485,16 @@ _DISPLAY_BY_COMMAND = {
     "poisson": {"irr"},
     "nbreg": {"irr"},
     "xtnbreg": {"irr"},
+    "tpoisson": {"irr"},
+    "zip": {"irr"},
+    "zinb": {"irr"},
+    "clogit": {"or"},
+    "xtlogit": {"or"},
+    "xtpoisson": {"irr"},
+    "melogit": {"or"},
+    "meologit": {"or"},
+    "mepoisson": {"irr"},
+    "menbreg": {"irr"},
     "ppmlhdfe": {"irr", "eform"},
     "rdrobust": {"all"},
     "rdplot": {"graph_options"},

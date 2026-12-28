@@ -32,6 +32,7 @@ import itertools
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
+from . import _stata_nocons as _nocons
 from . import _stata_options as _opts
 from ._payload import mark_completeness
 from ._stata_lexer import StataCommand, StataParseError
@@ -3757,20 +3758,21 @@ def _h_teffects(cmd: StataCommand) -> Dict[str, Any]:
                 command="teffects",
                 suggestions=[],
             )
-        if out_xs and treat_xs and out_xs != treat_xs:
+        if out_xs != treat_xs:
             return _emit_error(
                 "teffects aipw with different covariates in the outcome and "
                 "treatment models is not translated: sp.aipw takes one "
-                "covariate list for both.",
+                "covariate list for both. A model written without covariates "
+                "has only a constant in Stata.",
                 command="teffects",
                 suggestions=[],
             )
-        covs = treat_xs or out_xs
         args = {
             "y": y,
             "treat": treat,
-            "covariates": covs,
+            "covariates": treat_xs,
             "estimand": estimand,
+            "trim": 0,  # Stata does not clip the propensity scores
             "cross_fit": False,
             "se_method": "sandwich",
         }
@@ -5010,7 +5012,9 @@ def _fv_part(tok: str) -> Optional[str]:
     if m:
         # 1.post: the indicator of that level, as a number so that it stays
         # one column inside an interaction.
-        return f"I(1 * ({m.group(2)} == {m.group(1)}))"
+        # `0 * u` keeps a missing u missing: Stata drops the row, and
+        # `u == 1` alone would be false there
+        return f"I(1 * ({m.group(2)} == {m.group(1)}) + 0 * {m.group(2)})"
     if re.fullmatch(r"[^\W\d]\w*", tok):
         return tok
     return None
@@ -5351,7 +5355,8 @@ _VARLIST_COMMANDS = frozenset(
         "xtgee", "boxcox",
         "ologit", "oprobit", "mlogit", "summarize", "correlate", "pwcorr",
         "teffects", "psmatch2", "heckman", "truncreg", "etregress", "prais",
-        "cnsreg", "pca", "factor",
+        "cnsreg", "pca", "factor", "intreg", "rreg", "tpoisson", "zip",
+        "hetprobit", "betareg", "heckprobit", "clogit", "xtlogit",
     }
 )  # fmt: skip
 
@@ -5514,6 +5519,7 @@ def _normalise_command(
     toks = grouped
     out: List[str] = []
     factor_used = False
+    info["based"] = based = []  # the terms of i.g / ib#.g, which omit a base
     level_one: List[Tuple[str, str]] = []
     for tok in toks:
         if _TS_OP_RE.match(tok):
@@ -5531,6 +5537,7 @@ def _normalise_command(
         if new is None:
             return f"factor-variable term {tok!r} is not translated", info
         factor_used = factor_used or "C(" in new
+        based.extend(new.split(" + "))
         if "#" in tok and "##" not in tok and _fv_level_one(tok.split("#")):
             fac, lev = _fv_level_one(tok.split("#"))  # type: ignore[misc]
             level_one.append((tok, lev))
@@ -5541,6 +5548,10 @@ def _normalise_command(
                 f"create the indicator of {lev} == 1 first."
             )
         out.append(new)
+    # one ibn.g gives every g of the command its full set of levels
+    unbased = {v for tok in toks for v in re.findall(r"(?i)\bibn\.(\w+)", tok)}
+    based[:] = [t for t in based if not any(f"C({v}" in t for v in unbased)]
+    info["unbased"] = sorted(v for v in unbased if f"C({v})" in out)
     # A product of two factors is coded the way Stata codes it only when
     # the lower-order terms are in the model (a##b, or a b a#b). On its own,
     # `a#b` is one indicator per cell in Stata but a main effect plus nested
@@ -5720,6 +5731,40 @@ _PW_NOT_ALLOWED = {
     "xtnbreg": "xtnbreg does not take pweights",
 }
 
+#: Commands Stata 18 refuses with ``[aweight=]`` (r(101)).
+_AW_NOT_ALLOWED = frozenset(
+    "logit probit cloglog poisson nbreg gnbreg heckman heckprobit heckprob qreg "
+    "ppmlhdfe teffects".split()
+)
+#: Commands whose error variance is sigma^2 / w under ``[aweight=]``: not the
+#: weighted likelihood that a ``weights=`` argument stands for.
+_AW_SCALES_VARIANCE = frozenset({"tobit", "intreg", "truncreg"})
+
+
+def _aweight_error(command: str, varlist_options: Dict[str, Any]) -> Optional[str]:
+    """Why ``[aw=]`` cannot be passed on as ``weights=``, or None."""
+    if command in _AW_NOT_ALLOWED:
+        return f"Stata's {command} does not take aweights (r(101)); use [pw=] or [iw=]"
+    if command in _AW_SCALES_VARIANCE:
+        return (
+            f"in {command} an aweight divides the error variance of the row, "
+            "which no argument here does; [pw=] weights the likelihood"
+        )
+    family = str(dict.get(varlist_options, "family") or "gaussian").split()[0]
+    known = [
+        f
+        for f in ("binomial", "bernoulli", "poisson", "nbinomial")
+        if f.startswith(family.lower())
+    ]
+    if command == "glm" and known:
+        return (
+            f"glm, family({family}) rescales aweights to sum to the number of "
+            "rows, which changes the standard errors; divide the weight by its "
+            "mean over the sample and write [iw=]"
+        )
+    return None
+
+
 _VARIANCE_OPTIONS = ("vce", "robust", "cluster")
 
 
@@ -5856,6 +5901,7 @@ from . import _stata_did as _did  # noqa: E402
 from . import _stata_extra as _extra  # noqa: E402
 from . import _stata_gs as _gs  # noqa: E402
 from . import _stata_ivinfer as _ivinfer  # noqa: E402
+from . import _stata_limited as _limited  # noqa: E402
 from . import _stata_matching as _matching  # noqa: E402
 from . import _stata_mht as _mht  # noqa: E402
 from . import _stata_models as _models  # noqa: E402
@@ -5886,6 +5932,8 @@ STATA_COMMAND_MAP.update(_ivinfer.HANDLERS)
 STATA_COMMAND_MAP.update(_akm.HANDLERS)
 STATA_COMMAND_MAP.update(_systems.HANDLERS)  # type: ignore[has-type]
 STATA_COMMAND_MAP.update(_more_models.HANDLERS)  # type: ignore[has-type]
+STATA_COMMAND_MAP.update(_limited.HANDLERS)  # type: ignore[has-type]
+STATA_COMMAND_MAP["treatreg"] = STATA_COMMAND_MAP["etregress"]
 
 _POSTEST_HANDLERS = frozenset(
     {
@@ -6058,6 +6106,14 @@ def from_stata(line: str, columns: Optional[Sequence[str]] = None) -> Dict[str, 
             command=parsed.command,
             suggestions=[],
         )
+    if weight is not None and weight[0] == "aw":
+        problem = _aweight_error(parsed.command, tracked)
+        if problem is not None:
+            return _emit_error(
+                f"[aw={weight[1]}] is not translated: {problem}.",
+                command=parsed.command,
+                suggestions=[],
+            )
     implied = _pweight_variance(parsed.command, weight, tracked)
     if implied is not None:
         # Stata: pweights imply vce(robust). Give the handler the option
@@ -6075,6 +6131,27 @@ def from_stata(line: str, columns: Optional[Sequence[str]] = None) -> Dict[str, 
         return payload
     payload.setdefault("semantics", [])
     payload["semantics"] = list(info["semantics"]) + payload["semantics"]
+    if "noconstant" in canonical:
+        if "noconstant" in tracked.unread() and _nocons.drop_constant(payload):
+            tracked["noconstant"]  # carried by the formula
+        why, terms = _nocons.base_levels(payload, info.get("based") or [])
+        if why is not None:
+            return _emit_error(why, command=parsed.command, suggestions=[])
+        if terms:
+            payload["omit_base"] = terms
+            payload.setdefault("untranslated_options", []).append("noconstant")
+            payload["semantics"].append(
+                f"noconstant: Stata still omits the base level of {terms}, and "
+                "`- 1` in the formula keeps every level. sp.stata(line, data=df) "
+                "builds the indicators without the base; ibn. keeps them all."
+            )
+    elif info.get("unbased") and payload["tool"] in _nocons.FORMULA_TOOLS:
+        payload["omit_last"] = info["unbased"]
+        payload["semantics"].append(
+            f"ibn. next to a constant: Stata omits the last level of "
+            f"{info['unbased']}, the formula the first. The fit is the same; "
+            "sp.stata(line, data=df) also omits the last one."
+        )
     if info["weight"] is not None:
         payload = _apply_weight(payload, info["weight"])
     if payload.get("ok") and parsed.if_cond:

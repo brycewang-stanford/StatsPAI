@@ -91,9 +91,8 @@ def _open_infinite_bounds(
 def _rhs_columns(formula: str, data: pd.DataFrame) -> Any:
     """Regressor columns of ``'lo + hi ~ rhs'`` without dropping rows on the
     (partly missing) bounds."""
-    from ..core.utils import formula_to_columns, refuse_no_intercept
+    from ..core.utils import formula_to_columns
 
-    refuse_no_intercept(formula, "intreg")
     lhs, rhs = formula.split("~", 1)
     bounds = [t.strip() for t in lhs.split("+")]
     if len(bounds) != 2 or not all(bounds):
@@ -151,6 +150,7 @@ def intreg(
     formula : str, optional
         ``'lo + hi ~ x1 + C(g)'`` instead of ``y_lower`` / ``y_upper`` /
         ``x``; factor and transformed terms become columns.
+        ``- 1`` or ``0 +`` fits the model without a constant.
     het : list of str, optional
         Variables of a heteroskedastic scale, ``ln sigma_i = z_i'g`` with a
         constant (Stata ``intreg ..., het(varlist)``). The result then
@@ -235,10 +235,15 @@ def intreg(
             diagnostics={"n_inverted": int(bad.sum())},
         )
     from ..core._collinear import drop_collinear_names
+    from ..core.utils import formula_has_constant
 
-    x, omitted = drop_collinear_names(df, x, "intreg")
+    has_const = formula_has_constant(formula_text, x, "intreg")
+    lead = [INTERCEPT] if has_const else []
+    x, omitted = drop_collinear_names(df, x, "intreg", constant=has_const)
     n = len(df)
-    X_raw = np.column_stack([np.ones(n)] + [df[v].to_numpy(dtype=float) for v in x])
+    X_raw = np.column_stack(
+        [np.ones(n) for _ in lead] + [df[v].to_numpy(dtype=float) for v in x]
+    )
     k = X_raw.shape[1]
     point = lo == hi
     left = np.isnan(lo) & ~np.isnan(hi)
@@ -288,7 +293,9 @@ def intreg(
             y_upper,
             formula_text,
         )
-    std = LocationScaleStandardiser(X_raw, outcome_scale(mid_raw), intercept=0)
+    std = LocationScaleStandardiser(
+        X_raw, outcome_scale(mid_raw), intercept=0 if has_const else None
+    )
     X = std.X
     lo0 = np.where(np.isnan(lo), 0.0, lo) / std.y_scale
     hi0 = np.where(np.isnan(hi), 0.0, hi) / std.y_scale
@@ -338,7 +345,7 @@ def intreg(
     )
     se = se_from_vcov(V)
     beta, sigma = theta[:k], float(np.exp(theta[k]))
-    names = [INTERCEPT] + x
+    names = lead + x
     with np.errstate(divide="ignore", invalid="ignore"):
         z = beta / se[:k]
     pv = 2 * stats.norm.sf(np.abs(z))
@@ -351,10 +358,10 @@ def intreg(
             "pvalue": np.append(pv, np.nan),
         }
     )
-    slopes = slice(1, k)
+    slopes = slice(len(lead), k)
     wald = (
         float(beta[slopes] @ np.linalg.solve(V[slopes, slopes], beta[slopes]))
-        if k > 1
+        if x
         else np.nan
     )
     model_info: Dict[str, Any] = {
@@ -369,8 +376,8 @@ def intreg(
         "n_interval": int(inter.sum()),
         "log_likelihood": ll_scale * loglik,
         "wald_chi2": wald,
-        "wald_df": k - 1,
-        "wald_pvalue": float(stats.chi2.sf(wald, k - 1)) if k > 1 else np.nan,
+        "wald_df": len(x),
+        "wald_pvalue": float(stats.chi2.sf(wald, len(x))) if x else np.nan,
         "converged": converged,
         "gradient_norm": grad_norm,
         "vce": se_kind,
@@ -385,7 +392,7 @@ def intreg(
         * np.outer(np.append(np.ones(k), sigma), np.append(np.ones(k), sigma)),
     }
     z_crit = stats.norm.ppf(1 - alpha / 2)
-    j = 1 if k > 1 else 0
+    j = len(lead) if x else 0
     est, s_e = float(beta[j]), float(se[j])
     res = CensoredRegResult(
         method="Interval regression",
@@ -463,19 +470,19 @@ def _intreg_het_result(
     fit = fit_intreg_het(X_raw, Z, lo, hi, wt, y_scale, se_kind, clusters)
     theta, V = fit["theta"], fit["V"]
     se = se_from_vcov(V)
-    names = (
-        [INTERCEPT] + x + [f"lnsigma:{INTERCEPT}"] + [f"lnsigma:{v}" for v in het_vars]
-    )
+    # one column more than regressors: the constant (absent after '- 1')
+    lead = [INTERCEPT] if k > len(x) else []
+    names = lead + x + [f"lnsigma:{v}" for v in [INTERCEPT] + list(het_vars)]
     with np.errstate(divide="ignore", invalid="ignore"):
         z = theta / se
     pv = 2 * stats.norm.sf(np.abs(z))
     detail = pd.DataFrame(
         {"variable": names, "coefficient": theta, "se": se, "z": z, "pvalue": pv}
     )
-    slopes = slice(1, k)
+    slopes = slice(len(lead), k)
     wald = (
         float(theta[slopes] @ np.linalg.solve(V[slopes, slopes], theta[slopes]))
-        if k > 1
+        if x
         else np.nan
     )
     point = lo == hi
@@ -492,8 +499,8 @@ def _intreg_het_result(
         "n_interval": int((~point & ~left & ~right).sum()),
         "log_likelihood": ll_scale * fit["loglik"],
         "wald_chi2": wald,
-        "wald_df": k - 1,
-        "wald_pvalue": float(stats.chi2.sf(wald, k - 1)) if k > 1 else np.nan,
+        "wald_df": len(x),
+        "wald_pvalue": float(stats.chi2.sf(wald, len(x))) if x else np.nan,
         "converged": fit["converged"],
         "gradient_norm": fit["grad_norm"],
         "vce": se_kind,
@@ -505,7 +512,7 @@ def _intreg_het_result(
         "var_cov": V,
     }
     z_crit = stats.norm.ppf(1 - alpha / 2)
-    j = 1 if k > 1 else 0
+    j = len(lead) if x else 0
     est, s_e = float(theta[j]), float(se[j])
     res = CensoredRegResult(
         method="Interval regression",

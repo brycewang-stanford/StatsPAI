@@ -194,6 +194,7 @@ def truncreg(
         ``"y ~ x1 + I(x1**2) + C(g)"`` in place of ``y=`` and ``x=``.
         Transformed, factor and interaction terms are built as columns
         and named as ``sp.regress`` names them.
+        ``- 1`` or ``0 +`` fits the model without a constant.
 
     Returns
     -------
@@ -235,9 +236,8 @@ def truncreg(
     if formula is not None:
         if y is not None or x is not None:
             raise ValueError("Pass a formula or 'y' and 'x', not both.")
-        from ..core.utils import formula_to_columns, refuse_no_intercept
+        from ..core.utils import formula_to_columns
 
-        refuse_no_intercept(formula, "truncreg")
         data, y, x = formula_to_columns(formula, data)
     if y is None or x is None:
         raise ValueError("Both 'y' and 'x' must be provided.")
@@ -293,19 +293,28 @@ def truncreg(
     # an arbitrary one with a NaN standard error. Omitted with a note, as
     # Stata's truncreg does.
     from ..core._collinear import drop_collinear_names
+    from ..core.utils import formula_has_constant
 
-    x_names, omitted = drop_collinear_names(df, x_names, "truncreg", stacklevel=6)
+    has_const = formula_has_constant(formula, x_names, "truncreg")
+    x_names, omitted = drop_collinear_names(
+        df, x_names, "truncreg", stacklevel=6, constant=has_const
+    )
 
     y_data = df[y].values.astype(float)
-    X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
+    lead = [INTERCEPT] if has_const else []
+    X_data = np.column_stack(
+        [np.ones(n) for _ in lead] + [df[x_names].values.astype(float)]
+    )
     k = X_data.shape[1]
-    var_names = [INTERCEPT] + x_names
+    var_names = lead + x_names
 
     # The likelihood is fitted in standardised units (outcome and limits
     # divided by sd(y), regressors centred and scaled) and mapped back
     # exactly: on the raw scale an outcome in dollars left BFGS far from
     # the maximum (MUS ambexp: age -7384 where the maximum is 28484).
-    std = LocationScaleStandardiser(X_data, outcome_scale(y_data), intercept=0)
+    std = LocationScaleStandardiser(
+        X_data, outcome_scale(y_data), intercept=0 if has_const else None
+    )
     X_std = std.X
     y_std = y_data / std.y_scale
     ll_std = None if ll is None else float(ll) / std.y_scale

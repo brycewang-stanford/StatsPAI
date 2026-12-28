@@ -19,11 +19,28 @@ All notable changes to StatsPAI will be documented in this file.
   limits now follow the level and equal Stata's `level(90)`. Estimates,
   standard errors and p-values do not change.
 - **A formula without a constant (`y ~ x - 1`, `y ~ 0 + x`) was fitted with
-  one**, and nothing said so, in `sp.qreg`, `sp.tobit`, `sp.truncreg`,
-  `sp.intreg`, `sp.mlogit`, `sp.gologit`, `sp.survreg`, `sp.zip_model`,
-  `sp.zinb`, `sp.hurdle`, `sp.tpoisson`, `sp.tnbreg`, `sp.xtnbreg`, `sp.rreg`,
-  `sp.hevlogit` and `sp.bayes_recurrent`. These estimators always have a
-  constant, so the formula is now refused.
+  one**, and nothing said so, in 16 functions. `sp.qreg`, `sp.tobit`,
+  `sp.truncreg`, `sp.intreg` and `sp.survreg` now fit the model without the
+  constant and equal R (`quantreg`, `truncreg`, `survival`) and Stata's
+  `noconstant` to 1e-6. `sp.mlogit`, `sp.gologit`, `sp.zip_model`, `sp.zinb`,
+  `sp.hurdle`, `sp.tpoisson`, `sp.tnbreg`, `sp.xtnbreg`, `sp.rreg`,
+  `sp.hevlogit` and `sp.bayes_recurrent` always have a constant and refuse the
+  formula.
+- **Stata commands with factor variables ran as another model in four cases**
+  (`sp.stata`, `sp.from_stata`). `regress y i.g x, nocons` kept every level of
+  `g`; Stata omits the base with or without a constant, and only `ibn.g` keeps
+  them all. `regress y 1.u x` kept the rows where `u` is missing. `regress y
+  ibn.g x` omitted the first level where Stata omits the last (the same fit,
+  other coefficients). `teffects aipw` clipped the propensity scores at 0.01,
+  which Stata never does, and read `(y) (tr x)` as if `x` were in both models;
+  the second is now refused.
+- **Analytic weights in `sp.stata`.** `tobit y x [aw=w]` weighted the
+  likelihood, where Stata divides the error variance by the weight, and `glm`
+  with a binomial, Poisson or negative binomial family used the weights as
+  written, where Stata rescales them to sum to the number of rows (other
+  standard errors). Both are refused with the spelling that gives Stata's
+  numbers. So are the commands for which Stata itself does not take aweights,
+  such as `logit`, `poisson` and `heckman`.
 - **`sp.psmatch2(trim=)`** follows Stata in three cases it got wrong: scores
   that differ by about 1e-8 are no longer taken as tied, all treated units are
   off support when every control has the same score, and a single control is
@@ -51,6 +68,27 @@ All notable changes to StatsPAI will be documented in this file.
   runs agree, 1,033 before. The default `dtol` gives the same numbers as
   before. Collinear covariates are always refused; now and then they passed.
 - `sp.iv`, `sp.ivreg` and `sp.panel` list `alpha=` in their schema.
+- **`sp.stata` and `sp.from_stata` translate 24 more commands**: `intreg`,
+  `rreg`, `tpoisson`, `zip`, `zinb`, `hetprobit`, `fracreg`, `betareg`,
+  `biprobit`, `heckprobit`, `treatreg`, `clogit`, `xtlogit`, `xtprobit`,
+  `xtpoisson`, `mixed`, `melogit`, `meprobit`, `mepoisson`, `menbreg`,
+  `meologit` and `meoprobit`, with the older names `hetprob` and `heckprob`.
+  The functions behind them were already compared with Stata; what was missing
+  was the translation, with the defaults in which the two differ (integration
+  points, independent random effects, maximum likelihood in `mixed`). Every
+  coefficient and standard error of 58 commands equals Stata 18 to 1e-6
+  (`tests/reference_parity/test_stata_more_commands_parity.py`; for the
+  `xt` commands at their default 12 points 5e-6 for the standard errors and
+  2e-5 for the variance parameter). What would
+  be another fit is refused: nested levels and robust variances in the `me`
+  commands, `xtpoisson` options with no counterpart and others.
+- **`sp.stata` runs `noconstant`** after `tobit`, `truncreg`, `streg`, `logit`,
+  `probit`, `cloglog`, `poisson`, `nbreg`, `glm`, `ivregress`, `ivreg2`,
+  `newey` and `xtreg, pa`, and takes `c.x##c.z` and `i.g` in commands whose
+  function reads a list of columns (`tobit`, `heckman`, `psmatch2`,
+  `teffects`, `streg` and others), where a product used to raise an error.
+  Checked against Stata 18 on 33 commands to 1e-6
+  (`tests/reference_parity/test_stata_factor_variables_parity.py`).
 
 ### Fixed
 

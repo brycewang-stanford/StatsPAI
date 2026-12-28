@@ -200,6 +200,13 @@ def _reset_pieces(
 def _design_of(result: Any) -> Dict[str, Any]:
     design = getattr(result, "_cm_design", None)
     if design is not None:
+        names = design["fit"].names if "fit" in design else design["names"]
+        if not {"Intercept", "_cons"} & set(names):
+            raise MethodIncompatibility(
+                "cmtest: the fit has no constant ('- 1' in the formula); the "
+                "moment conditions here are those of a model with one.",
+                recovery_hint="Refit with a constant.",
+            )
         return dict(design)
     info = getattr(result, "model_info", None) or {}
     data = getattr(result, "data_info", None) or {}

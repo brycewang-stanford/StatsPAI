@@ -76,27 +76,59 @@ SPECS = [
             "and bounds; volatility path and predictive forecasts."
         ),
         params=[
-            Y, DATA,
+            Y,
+            DATA,
             opt("p", "int", 1, "GARCH lags (lagged variances)"),
             opt("q", "int", 1, "ARCH lags (lagged squared errors)"),
             opt("covariates", "list[str] | array", None, "Regressors of the mean"),
             opt("mean", "bool", True, "Include a constant in the mean"),
-            opt("dist", "str", "normal", "Error distribution; t has unit variance",
-                ["normal", "t", "t_scale"]),
-            opt("arch_weights", "list[float]", None,
-                "Tie the ARCH coefficients to one: alpha_i = arch * w_i"),
-            opt("presample", "str", "stata",
+            opt(
+                "dist",
+                "str",
+                "normal",
+                "Error distribution; t has unit variance",
+                ["normal", "t", "t_scale"],
+            ),
+            opt(
+                "arch_weights",
+                "list[float]",
+                None,
+                "Tie the ARCH coefficients to one: alpha_i = arch * w_i",
+            ),
+            opt(
+                "presample",
+                "str",
+                "stata",
                 "Start of the variance recursion: sample mean (stata), the same "
                 "leaving the first lags out (conditional), or zero (R bayesGARCH)",
-                ["stata", "conditional", "zero"]),
-            opt("stationary", "bool", None,
-                "Restrict the persistence below one; default True except t_scale"),
-            opt("mean_prior", "tuple", (0.0, 1e8),
-                "(mean, variance) of the mean coefficients"),
-            opt("omega_prior", "tuple", None, "(mean, variance) of a truncated normal "
-                "prior of omega; default flat"),
-            opt("arch_prior", "tuple", None, "(mean, variance) truncated normal prior "
-                "of each ARCH and GARCH coefficient; default flat"),
+                ["stata", "conditional", "zero"],
+            ),
+            opt(
+                "stationary",
+                "bool",
+                None,
+                "Restrict the persistence below one; default True except t_scale",
+            ),
+            opt(
+                "mean_prior",
+                "tuple",
+                (0.0, 1e8),
+                "(mean, variance) of the mean coefficients",
+            ),
+            opt(
+                "omega_prior",
+                "tuple",
+                None,
+                "(mean, variance) of a truncated normal "
+                "prior of omega; default flat",
+            ),
+            opt(
+                "arch_prior",
+                "tuple",
+                None,
+                "(mean, variance) truncated normal prior "
+                "of each ARCH and GARCH coefficient; default flat",
+            ),
             opt("nu_prior", "float", 0.01, "Rate of the exponential prior of nu - 2"),
             opt("bounds", "dict", None, "{name: (lower, upper)} truncation"),
             opt("sampler", "str", "metropolis", "Sampler", ["metropolis", "griddy"]),
@@ -108,8 +140,10 @@ SPECS = [
         example="sp.bayes_garch(returns, p=1, q=1, dist='t', seed=1)",
         tags=["bayes", "garch", "arch", "volatility", "mcmc", "time_series"],
         reference="bauwens1998bayesian, ardia2010bayesian",
-        assumptions=["Errors normal or Student-t given the past",
-                     "Variance parameters positive"],  # fmt: skip
+        assumptions=[
+            "Errors normal or Student-t given the past",
+            "Variance parameters positive",
+        ],  # fmt: skip
         pre_conditions=[ORDERED, "At least 20 observations"],
         failure_modes=[
             refuse("q = 0 or a bad order", "Use q >= 1."),
@@ -139,15 +173,24 @@ SPECS = [
             FRAME,
             ParamSpec("y", "str", True, None, "Output (or cost) in logs"),
             ParamSpec("x", "list[str]", True, None, "Inputs in logs"),
-            opt("dist", "str", "exponential", "Distribution of the inefficiency",
-                ["exponential", "half-normal", "truncated-normal"]),
+            opt(
+                "dist",
+                "str",
+                "exponential",
+                "Distribution of the inefficiency",
+                ["exponential", "half-normal", "truncated-normal"],
+            ),
             opt("id", "str", None, "Unit identifier: one inefficiency per unit"),
             opt("cost", "bool", False, "Cost frontier (inefficiency raises cost)"),
             opt("prior_mean", "float | array", 0.0, "Prior mean of the coefficients"),
             opt("prior_var", "float | array", 1e4, "Prior variance of coefficients"),
             opt("sigma2_prior", "tuple", (0.001, 0.001), "IG prior, noise variance"),
-            opt("median_efficiency", "float", 0.875,
-                "Prior median efficiency that sets the inefficiency prior"),
+            opt(
+                "median_efficiency",
+                "float",
+                0.875,
+                "Prior median efficiency that sets the inefficiency prior",
+            ),
             opt("inefficiency_prior", "tuple", None, "Explicit prior of its scale"),
             opt("mu_prior", "tuple", (0.0, 1.0), "Prior of mu (truncated-normal)"),
             *chain(10000, 2000, inits=True),
@@ -182,15 +225,20 @@ SPECS = [
             "Deterministic terms as sp.vec (Stata vec)."
         ),
         params=[
-            FRAME, VARIABLES,
+            FRAME,
+            VARIABLES,
             opt("lags", "int", 1, "Lagged differences (Stata lags() minus one)"),
             opt("rank", "int", 1, "Number of cointegrating relations"),
             opt("trend", "str", "c", "Deterministic", ["c", "rc", "n", "rt", "ct"]),
             opt("prior", "str", "space", "Prior of beta", ["space", "linear"]),
             opt("exog", "list[str]", None, "Unrestricted exogenous columns"),
             opt("season", "int", None, "Number of seasons for centred dummies"),
-            opt("beta_pattern", "DataFrame | array", None, "Fixed (number) and free "
-                "(NaN) elements of beta, prior='linear'"),
+            opt(
+                "beta_pattern",
+                "DataFrame | array",
+                None,
+                "Fixed (number) and free " "(NaN) elements of beta, prior='linear'",
+            ),
             opt("beta_prior", "tuple | dict", None, "Normal prior of free elements"),
             opt("beta_bounds", "tuple | dict", None, "Truncation of free elements"),
             opt("space_center", "array", None, "Centre of the prior on the space"),
@@ -205,8 +253,10 @@ SPECS = [
         example="sp.bayes_vecm(df, ['m', 'y', 'r'], lags=1, rank=1, seed=1)",
         tags=["bayes", "cointegration", "vecm", "reduced_rank", "mcmc", "time_series"],
         reference="koop2010efficient, bauwens1999bayesian",
-        assumptions=["Series I(1) with rank cointegrating relations",
-                     "Gaussian errors"],  # fmt: skip
+        assumptions=[
+            "Series I(1) with rank cointegrating relations",
+            "Gaussian errors",
+        ],  # fmt: skip
         pre_conditions=["Levels in time order", "rank below the number of series"],
         failure_modes=[
             refuse(
@@ -236,7 +286,8 @@ SPECS = [
             "external trigger, common or regime variances. No R or Stata command."
         ),
         params=[
-            Y, DATA,
+            Y,
+            DATA,
             opt("ar_order", "int | list[int]", 1, "Lags, or one number per regime"),
             opt("regimes", "int", 2, "Number of regimes", [1, 2, 3]),
             opt("delay", "int | list[int]", 1, "Delay(s) of the trigger"),
@@ -244,8 +295,13 @@ SPECS = [
             opt("threshold", "float | list", None, "Known threshold(s)"),
             opt("common_variance", "bool", False, "One error variance for all regimes"),
             opt("trim", "float", 0.15, "Smallest share of the sample per regime"),
-            opt("threshold_prior", "str", "observed", "Prior of the threshold",
-                ["observed", "uniform"]),
+            opt(
+                "threshold_prior",
+                "str",
+                "observed",
+                "Prior of the threshold",
+                ["observed", "uniform"],
+            ),
             opt("coef_prior", "tuple", (0.0, 10.0), "(mean, variance / sigma^2)"),
             opt("sigma2_prior", "tuple", None, "Inverse gamma (shape, scale)"),
             opt("horizon", "int", 0, "Forecast periods"),
@@ -287,7 +343,8 @@ SPECS = [
             "relabelling by an ordering."
         ),
         params=[
-            Y, DATA,
+            Y,
+            DATA,
             opt("regimes", "int", 2, "Number of states"),
             opt("ar_order", "int", 0, "Lags of the series"),
             opt("covariates", "list[str] | array", None, "Non-switching regressors"),
@@ -298,8 +355,13 @@ SPECS = [
             opt("sigma2_prior", "tuple | list", None, "Inverse gamma (shape, scale)"),
             opt("transition_prior", "array", None, "Dirichlet parameters by row"),
             opt("initial", "str", "ergodic", "First state", ["ergodic", "uniform"]),
-            opt("order_by", "str", "intercept", "Label regimes by this parameter",
-                ["intercept", "sigma"]),
+            opt(
+                "order_by",
+                "str",
+                "intercept",
+                "Label regimes by this parameter",
+                ["intercept", "sigma"],
+            ),
             *chain(10000, 2000),
         ],  # fmt: skip
         returns="BayesTimeSeriesResult",
@@ -335,9 +397,15 @@ SPECS = [
             "local level model of Stock and Watson (2007)."
         ),
         params=[
-            Y, DATA,
-            opt("trend", "str", "rwalk", "Trend",
-                ["rwalk", "rwdrift", "smooth", "lltrend"]),
+            Y,
+            DATA,
+            opt(
+                "trend",
+                "str",
+                "rwalk",
+                "Trend",
+                ["rwalk", "rwdrift", "smooth", "lltrend"],
+            ),
             opt("cycle", "str", None, "Cycle", ["ar1", "ar2"]),
             opt("irregular", "bool", None, "White noise; default only without a cycle"),
             opt("volatility", "str", "constant", "Variances", ["constant", "sv"]),
@@ -345,8 +413,13 @@ SPECS = [
             opt("phi_prior", "tuple", None, "Normal prior of the cycle coefficients"),
             opt("drift_prior", "tuple", None, "Normal prior of the drift"),
             opt("initial_prior", "tuple", None, "Normal prior of the initial trend"),
-            opt("cycle_initial", "str", "stationary", "Cycle before the sample",
-                ["stationary", "zero"]),
+            opt(
+                "cycle_initial",
+                "str",
+                "stationary",
+                "Cycle before the sample",
+                ["stationary", "zero"],
+            ),
             opt("volatility_prior", "dict", None, "Priors of the UC-SV model"),
             opt("horizon", "int", 0, "Forecast periods"),
             *chain(10000, 2000, inits=True),
@@ -384,7 +457,8 @@ SPECS = [
             "their banded precision (Chan and Jeliazkov 2009)."
         ),
         params=[
-            FRAME, VARIABLES,
+            FRAME,
+            VARIABLES,
             opt("factors", "int", 1, "Number of factors"),
             opt("factor_lags", "int", 1, "Lags of the factor VAR"),
             opt("standardize", "bool", True, "Centre and scale the series"),
@@ -392,8 +466,13 @@ SPECS = [
             opt("coef_prior", "tuple", (0.0, 1.0), "Normal prior of the VAR"),
             opt("idiosyncratic_prior", "tuple", (2.5, 0.75), "IG of error variances"),
             opt("factor_var_prior", "tuple", (2.5, 0.75), "IG of factor variances"),
-            opt("initial", "str", "diffuse", "Factors before the sample",
-                ["diffuse", "zero"]),
+            opt(
+                "initial",
+                "str",
+                "diffuse",
+                "Factors before the sample",
+                ["diffuse", "zero"],
+            ),
             opt("horizon", "int", 0, "Forecast periods"),
             *chain(5000, 2000),
         ],  # fmt: skip

@@ -1325,8 +1325,15 @@ TIER3_ROUND_TRIPS = [
     (
         "lpirf y, exog(g) lags(1/3) step(4) vce(robust)",
         "local_projections",
-        {"outcome": "y", "shock": "g", "horizons": 3, "lags": 3,
-         "common_sample": True, "vce": "robust", "dfk": False},
+        {
+            "outcome": "y",
+            "shock": "g",
+            "horizons": 3,
+            "lags": 3,
+            "common_sample": True,
+            "vce": "robust",
+            "dfk": False,
+        },
     ),  # fmt: skip
     (
         "var y1 y2, lag(1/2) exog(t t2)",
@@ -1830,6 +1837,19 @@ class TestStataHandlerCoverage:
         #   lomodrs — always refused, pointing to sp.rescaled_range_test →
         #     test_stata_translation_p28_parity.py::test_qcount_and_refusals
         covered.add("lomodrs")
+        # The commands of _stata_limited.py are run and compared with Stata
+        # term by term (reference_parity/test_stata_more_commands_parity.py):
+        # a command counts when the file of Stata's results has it.
+        from pathlib import Path
+
+        reference = (
+            Path(__file__).parent
+            / "reference_parity"
+            / "_fixtures"
+            / "stata_more_commands_Stata.csv"
+        )
+        for line in reference.read_text(encoding="utf-8").splitlines()[1:]:
+            covered.add(line.split()[0].strip('"'))
         # Each handler should have at least one alias covered.
         handler_to_aliases = {}
         for alias, h in STATA_COMMAND_MAP.items():
