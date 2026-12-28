@@ -564,13 +564,16 @@
    "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_target_group_and_effect_scale_of_the_causal_forest"
   },
   "numcut": {
-   "status": "stochastic",
-   "reason": "number of cutpoints the sampled trees choose from; checked on the ensemble that shares the kernel",
-   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_size_limits_of_the_trees"
+   "status": "compared",
+   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_range_grid_is_the_grid_of_dbarts",
+   "reference": "R dbarts::bart(usequants=FALSE) 0.9.34: the distinct split values of its trees",
+   "worst": 3e-16
   },
   "cut_grid=uniform": {
-   "status": "stochastic",
-   "reason": "cutpoints evenly spaced over the range instead of at quantiles, as in R BART (usequants=FALSE); the trees are sampled"
+   "status": "compared",
+   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_uniform_grid_is_the_grid_of_dbarts_with_many_values; tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_uniform_grid_splits_few_values_as_dbarts_does",
+   "reference": "R dbarts::bart(usequants=FALSE) 0.9.34: the distinct split values of its trees",
+   "worst": 3e-16
   },
   "inits": {
    "status": "refused",
