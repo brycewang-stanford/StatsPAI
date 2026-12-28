@@ -640,8 +640,7 @@ def sdid_from_treatment(
         ),
     }
     if placebo_info is not None:
-        model_info["ci_method"] = "placebo"
-        model_info["placebo_distribution"] = placebo_info
+        model_info.update(placebo_info)
     return CausalResult(
         method=f"{labels[method]} (Arkhangelsky et al. 2021; Clarke et al. 2024)",
         estimand="ATT",

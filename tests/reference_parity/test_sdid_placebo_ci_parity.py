@@ -73,7 +73,7 @@ def test_against_r_synthdid(name, method):
         np.testing.assert_allclose(res.ci, ref[key], rtol=1e-6)
         np.testing.assert_allclose(res.pvalue, ref["pvalue"], rtol=1e-12)
     np.testing.assert_allclose(res.estimate, ref["estimate"], rtol=1e-9)
-    placebo = res.model_info["placebo_distribution"]["estimates"]
+    placebo = res.model_info["placebo_distribution"]
     np.testing.assert_allclose(
         placebo.loc[R[name]["controls"]], ref["placebo"], rtol=1e-6, atol=1e-10
     )
@@ -108,7 +108,7 @@ def test_treat_path_against_stata_sdid(name, method, covariate):
     )
     tau, placebo = ref.loc[unit], ref.drop(unit)
     np.testing.assert_allclose(res.estimate, tau, rtol=1e-6)
-    ours = res.model_info["placebo_distribution"]["estimates"]
+    ours = res.model_info["placebo_distribution"]
     np.testing.assert_allclose(ours.loc[placebo.index], placebo, rtol=1e-6, atol=1e-9)
     n = len(placebo)
     half = placebo.abs().nlargest(int(0.05 * (n + 1))).iloc[-1]

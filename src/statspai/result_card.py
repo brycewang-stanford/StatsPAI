@@ -69,6 +69,7 @@ _INFERENCE_KEYS = (
     "clustervars",
     "se_type",
     "se_method",
+    "ci_method",
     "vce",
     "bstrap",
     "biters",
@@ -274,11 +275,18 @@ def _inference(result: Any, mi: Dict[str, Any], di: Dict[str, Any]) -> Dict[str,
             crit_df, (int, float, np.integer, np.floating)
         ):
             df = float(crit_df)
-    out["reference_distribution"] = (
-        f"t({int(df) if float(df).is_integer() else round(df, 3)})"
-        if np.isfinite(df)
-        else "normal"
-    )
+    # An interval read off placebo estimates (sp.sdid(ci_method='placebo'),
+    # sp.did_few_treated) has no critical value, so the fit names its
+    # distribution; the card said "normal", the one the option replaces.
+    named = mi.get("reference_distribution")
+    if isinstance(named, str):
+        out["reference_distribution"] = named
+    else:
+        out["reference_distribution"] = (
+            f"t({int(df) if float(df).is_integer() else round(df, 3)})"
+            if np.isfinite(df)
+            else "normal"
+        )
     alpha = getattr(result, "alpha", None)
     if isinstance(alpha, (int, float)):
         out["ci_level"] = round(1.0 - float(alpha), 6)

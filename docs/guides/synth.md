@@ -275,8 +275,11 @@ on the same 1,000 panels, so this is the method and not the port.
 
 `ci_method="placebo"` drops the normal quantile and reads the interval and
 the p-value from the placebo estimates themselves, as Conley and Taber do for
-few treated groups [@conley2011inference] and Imbens and Viviano for SDID
-[@imbens2023identification]. It covered 94.1% on those panels, and 94.9%
+few treated groups [@conley2011inference]. Every control is a placebo once,
+with the other controls as its donors, as in the placebo standard error.
+Imbens and Viviano [@imbens2023identification] propose placebo inference for
+SDID in a different design, where the placebo units are set aside and are no
+donors. The interval covered 94.1% on those panels, and 94.9%
 against 93.6% with 40 controls. It is meant for one treated unit. With three
 treated units and 20 controls both intervals covered 92.5%.
 
@@ -286,7 +289,7 @@ res = sp.sdid(df, outcome="cigsale", unit="state", time="year",
               treated_unit="California", treatment_time=1989,
               se_method="placebo", ci_method="placebo", seed=1)
 res.ci, res.pvalue
-res.model_info["placebo_distribution"]["estimates"]   # one per control
+res.model_info["placebo_distribution"]   # one estimate per control
 ```
 
 On Proposition 99 the default interval is (-37.0, 5.8) with p = 0.153, and

@@ -564,6 +564,7 @@ def did_few_treated(
         "quantiles": {"lower": lo, "upper": hi},
         "quantile_interval": quantile_ci,
         "interval": "inversion of the two-sided placebo test",
+        "reference_distribution": f"placebo estimates (n = {n_draws})",
         "half_width": half_width,
         "covariates": covariates,
         "group_size": group_size,
@@ -649,6 +650,7 @@ def _fp_bootstrap_result(
         "null_value": float(null_value),
         "alpha": float(alpha),
         "interval": "estimate minus the 1 - alpha/2 and alpha/2 bootstrap quantiles",
+        "reference_distribution": f"residual bootstrap (n = {int(n_boot)})",
         "covariates": covariates,
         "group_size": group_size,
         "variance_function": {

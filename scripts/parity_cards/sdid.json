@@ -2,7 +2,7 @@
   "programs": {
     "R": {
       "status": "compared",
-      "reference": "synthdid::synthdid_estimate, refitted for every control as synthdid:::placebo_se does; the test and its inversion written out in base R (a composed reference: synthdid prints no interval from the placebo distribution)",
+      "reference": "synthdid::synthdid_estimate, refitted for every control as synthdid:::placebo_se does; the test and its inversion written out in base R (a composed reference: synthdid prints no interval from the placebo distribution). On rounded outcomes two units can tie in synthdid's Frank-Wolfe step, and its own answer then moves by about 1e-5 with the order of the controls; tests/reference_parity/test_sdid_placebo_ties_parity.py checks that ours lies in that range",
       "version": "synthdid 0.0.9",
       "evidence": [
         "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid",
@@ -455,7 +455,7 @@
       "tests/reference_parity/_fixtures/did_synth_R.json": "fb83e9b60681d9cdfb46fc8929b085c3f5ec4a8637826a1547b146c0d00e30e8",
       "tests/reference_parity/_fixtures/sdid_placebo_ci_R.json": "52c2cb6b7635eabbb2615d568e55a4fe2ebdc0855f2b4fad097b5f8eb7d5c26e",
       "tests/reference_parity/_fixtures/sdid_placebo_ci_Stata.csv": "7444daf8cd5c2ce8535dc43407475b20fb1a79c07ce490c0efcf553ff650586c",
-      "tests/reference_parity/test_sdid_placebo_ci_parity.py": "6441bd8cbdd22246ec880aecea52fe8320ded5b9a5cdcb7114775f34d05a4716"
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py": "c6a140dd47aefceab18f75f4a410b5678bf718a34975ccf6fcb940b6d5fd2dee"
     }
   }
 }

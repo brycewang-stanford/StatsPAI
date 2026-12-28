@@ -59,8 +59,8 @@ def fit(Y: np.ndarray, seed: int):
             df, outcome="y", unit="u", time="t", treated_unit=N0, treatment_time=T0,
             se_method="placebo", n_reps=REPS, seed=seed, ci_method="placebo",
         )  # fmt: skip
-    dist = r.model_info["placebo_distribution"]
-    return r.estimate, r.se, dist["half_width"], dist["estimates"].to_numpy()
+    half = r.model_info["placebo_test"]["half_width"]
+    return r.estimate, r.se, half, r.model_info["placebo_distribution"].to_numpy()
 
 
 def main() -> None:

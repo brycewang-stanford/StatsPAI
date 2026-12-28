@@ -275,3 +275,12 @@ def test_audit_flags_a_few_treated_cluster_design():
         c for c in sp.audit(wide)["checks"] if c["name"] == "few_treated_clusters"
     ][0]
     assert passed["status"] == "passed"
+
+
+def test_card_names_the_placebo_distribution():
+    """The interval inverts a placebo test; the card called it normal."""
+    df = _panel(np.random.default_rng(1), n_groups=25)
+    fit = sp.did_few_treated(df, y="y", unit="g", time="t", treat="d")
+    card = sp.result_card(fit)["inference"]
+    n = fit.model_info["n_draws"]
+    assert card["reference_distribution"] == f"placebo estimates (n = {n})"

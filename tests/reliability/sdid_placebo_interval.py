@@ -107,18 +107,18 @@ def fit(design: str, seed: int) -> Dict[str, float]:
             seed=seed,
             ci_method="placebo",
         )
-    dist = r.model_info["placebo_distribution"]
+    placebos = r.model_info["placebo_distribution"].to_numpy()
     normal_100 = float("nan")
     if n_tr == 1 and not via_treat:
         rng = np.random.default_rng(seed)
         n_co = DESIGNS[design][0]
         last = [int(rng.permutation(n_co)[-1]) for _ in range(100)]
-        normal_100 = Z * float(np.std(dist["estimates"].to_numpy()[last]))
+        normal_100 = Z * float(np.std(placebos[last]))
     return {
         "error": float(r.estimate - TRUTH),
-        "se": float(np.std(dist["estimates"])),
+        "se": float(np.std(placebos)),
         "normal_100": normal_100,
-        "placebo": float(dist["half_width"]),
+        "placebo": float(r.model_info["placebo_test"]["half_width"]),
     }
 
 

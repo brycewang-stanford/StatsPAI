@@ -203,9 +203,13 @@ def sdid(
     ``ci_method='placebo'`` uses the placebo estimates as the reference
     distribution, the approach of Conley and Taber
     [@conley2011inference] for few treated groups, which Arkhangelsky et
-    al. (2021, Section 5) name as the source of their placebo variance and
-    Imbens and Viviano [@imbens2023identification] write out for SDID with
-    one treated unit. The p-value is
+    al. (2021, Section 5) name as the source of their placebo variance.
+    Imbens and Viviano (Appendix A) [@imbens2023identification] propose
+    placebo inference for SDID with one treated unit in another design: a
+    few controls are set aside as placebo units, and none of them is a donor
+    for another. Here every control is a placebo once and the remaining
+    controls are its donors, as in the placebo standard error, so their
+    theorem does not cover this procedure. The p-value is
     ``(1 + #{|placebo| >= |estimate|}) / (n + 1)`` and the interval is the
     set of effects that test does not reject at ``alpha``: the estimate plus
     or minus the ``floor(alpha (n + 1))``-th largest ``|placebo|``. With one
@@ -600,8 +604,7 @@ def sdid(
             "se": float(se),
         }
     if placebo_info is not None:
-        model_info["ci_method"] = "placebo"
-        model_info["placebo_distribution"] = placebo_info
+        model_info.update(placebo_info)
 
     return _flag_sc_jackknife(
         CausalResult(
@@ -649,8 +652,10 @@ def _check_ci_method(ci_method: str, se_method: str, backend: str) -> None:
 def _placebo_inference(
     estimate: float, draws: np.ndarray, alpha: float, units: Optional[list]
 ) -> Tuple[dict, float, Tuple[float, float]]:
-    """``ci_method='placebo'``: what is stored, the p-value and the interval.
+    """``ci_method='placebo'``: ``model_info`` entries, p-value and interval.
 
+    ``placebo_distribution`` is the vector of placebo estimates, the shape
+    the other synthetic-control results use and ``sp.synthplot`` reads.
     ``units`` names the control behind each placebo when each control was
     used once (one treated unit); ``None`` means random draws.
     """
@@ -668,10 +673,16 @@ def _placebo_inference(
             stacklevel=external_stacklevel(),
         )
     out["each_control_once"] = units is not None
-    out["estimates"] = pd.Series(
-        np.asarray(draws, dtype=float), index=units, name="placebo_estimate"
-    )
-    return out, pvalue, ci
+    out["bounded"] = bool(np.isfinite(out["half_width"]))
+    info = {
+        "ci_method": "placebo",
+        "reference_distribution": f"placebo estimates (n = {out['n_draws']})",
+        "placebo_distribution": pd.Series(
+            np.asarray(draws, dtype=float), index=units, name="placebo_estimate"
+        ),
+        "placebo_test": out,
+    }
+    return info, pvalue, ci
 
 
 def _flag_sc_jackknife(result: CausalResult, flagged: bool) -> CausalResult:
