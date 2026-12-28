@@ -15,12 +15,14 @@ import io
 import json
 import re
 import sys
+import types
 import warnings
 from typing import Any, Dict, List, NamedTuple, Tuple
 
 import numpy as np
 import pandas as pd
 
+from tests import _weights_calls
 from tests._weights_calls import CALLS, frame
 
 RTOL = 1e-8
@@ -128,6 +130,9 @@ def run(name: str, data: pd.DataFrame, sizes: Tuple[int, ...] = ()) -> Outcome:
     return Outcome("", "", numbers(result, sizes), said)
 
 
+_run = run
+
+
 def bad_rows(name: str, data: pd.DataFrame) -> np.ndarray:
     """A few rows; whole units on a panel, whose weights are per unit."""
     unit = UNIT_FRAMES.get(CALLS[name][0])
@@ -161,14 +166,72 @@ def differences(a: Dict[str, float], b: Dict[str, float]) -> List[str]:
     return out
 
 
-def said_so(outcome: Outcome) -> bool:
-    return any(re.search(r"weight|missing|dropped", w, re.I) for w in outcome.warned)
+def said_so(outcome: Outcome, kept: Outcome) -> List[str]:
+    """The warnings about the rows: those the call without them does not give."""
+    figures = re.compile(r"[-+.\de]*\d")
+    known = {figures.sub("#", w) for w in kept.warned}
+    return [
+        w
+        for w in outcome.warned
+        if re.search(r"weight|missing|dropped", w, re.I)
+        and figures.sub("#", w) not in known
+    ]
 
 
-def scan(name: str) -> Dict[str, Any]:
+class _Given:
+    """``sp`` whose functions get ``weights="w"`` as the values of the column."""
+
+    def __init__(self, target: Any, state: Dict[str, Any]) -> None:
+        self._target, self._state = target, state
+
+    def __getattr__(self, name: str) -> Any:
+        found = getattr(self._target, name)
+        if callable(found) or isinstance(found, types.ModuleType):
+            return _Given(found, self._state)
+        return found
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        def given(v: Any) -> Any:
+            if not (isinstance(v, str) and v == "w"):
+                return v
+            self._state["used"] = True
+            return self._state["form"](self._state["data"]["w"])
+
+        return self._target(
+            *map(given, args), **{k: given(v) for k, v in kwargs.items()}
+        )
+
+
+def run_given(name: str, data: pd.DataFrame, form: Any, sizes: Any = ()) -> Outcome:
+    """:func:`run` with ``form(column)`` for the name of the weight column."""
+    state = {"data": data, "form": form, "used": False}
+    real = _weights_calls.sp
+    _weights_calls.sp = _Given(real, state)  # type: ignore[assignment]
+    try:
+        out = run(name, data, sizes)
+    finally:
+        _weights_calls.sp = real
+    return out if state["used"] else Outcome("NotUsed", "", {}, [])
+
+
+def takes_values(name: str) -> bool:
+    """Whether the call works with the weights as an array."""
+    return not run_given(name, frame(CALLS[name][0]), np.asarray).raised
+
+
+def scan(name: str, form: Any = None) -> Dict[str, Any]:
+    """``form``: hand the weights over as ``form(column)``, not by name."""
     data = frame(CALLS[name][0])
     rows = bad_rows(name, data)
     sizes = (len(data), int((~rows).sum()))
+
+    def run(name: str, data: pd.DataFrame, sizes: Tuple[int, ...]) -> Outcome:
+        return (
+            _run(name, data, sizes)
+            if form is None
+            else run_given(name, data, form, sizes)
+        )
+
     kept = run(name, data[~rows], sizes)
     out: Dict[str, Any] = {"name": name, "base": kept.raised + kept.message[:200]}
     out["n_numbers"] = len(kept.numbers)
@@ -202,12 +265,10 @@ def scan(name: str) -> Dict[str, Any]:
         )
         out[kind] = {
             "does": "differs" if moved else "drops",
-            "warns": said_so(got),
+            "warns": bool(said_so(got, kept)),
             "moved": moved,
             "n_moved": len(moved),
-            "said": [
-                w[:140] for w in got.warned if re.search("weight|missing|drop", w, re.I)
-            ][:2],
+            "said": [w[:140] for w in said_so(got, kept)][:2],
         }
     return out
 

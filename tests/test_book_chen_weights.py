@@ -269,16 +269,30 @@ def test_regress_zero_frequency_rows_are_out_of_the_sample(table, expanded):
     [
         (lambda f: f + 0.5, MethodIncompatibility),  # fractional
         (lambda f: np.where(np.arange(len(f)) == 3, -1, f), MethodIncompatibility),
-        (lambda f: np.where(np.arange(len(f)) == 3, np.nan, f), DataInsufficient),
         (lambda f: f * 0, DataInsufficient),
     ],
-    ids=["fractional", "negative", "missing", "all-zero"],
+    ids=["fractional", "negative", "all-zero"],
 )
 def test_regress_refuses_weights_that_are_not_counts(table, bad, exc):
     w = np.asarray(bad(table["freq"].to_numpy(float)), dtype=float)
     with pytest.raises(exc) as err:
         _quiet(sp.regress, FORMULA, data=table, weights=w, weights_as="frequency")
     assert err.value.recovery_hint
+
+
+@pytest.mark.parametrize("form", ["column", "array"])
+def test_regress_drops_a_row_with_a_missing_count(table, form):
+    """A row without a count is out of the sample, as under Stata's [fw=]."""
+    gap = table.assign(freq=table["freq"].astype(float))
+    gap.loc[gap.index[3], "freq"] = np.nan
+    w = "freq" if form == "column" else gap["freq"].to_numpy()
+    with pytest.warns(UserWarning, match="missing"):
+        got = sp.regress(FORMULA, data=gap, weights=w, weights_as="frequency")
+    kept = gap.dropna(subset=["freq"])
+    want = _quiet(
+        sp.regress, FORMULA, data=kept, weights="freq", weights_as="frequency"
+    )
+    _assert_same_fit(got, want)
 
 
 @pytest.mark.parametrize(

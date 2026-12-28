@@ -11,7 +11,8 @@
 
 ``tests/_weights_calls.py`` has one call per function; ``tests/_weights_scan.py``
 runs it with a few bad weights and compares every number with the call on the
-rows deleted. ``EXCEPTIONS`` names what does otherwise and why. An exception
+rows deleted; a warning counts when that call does not give it as well.
+``EXCEPTIONS`` names what does otherwise and why. An exception
 that no longer holds fails as well, so the list cannot go stale. New functions
 get the rule from ``statspai._input_validation.weight_rule``.
 """
@@ -28,8 +29,8 @@ import pytest
 
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
-from tests._weights_calls import CALLS, NOT_ROW_WEIGHTS, SAME_AS, frame
-from tests._weights_scan import scan
+from tests._weights_calls import CALLS, NOT_ROW_WEIGHTS, SAME_AS, SHARES, SHOCKS, frame
+from tests._weights_scan import scan, takes_values
 
 KINDS = ("missing", "zero", "negative", "infinite", "all_zero")
 #: every one of them a ValueError as well
@@ -62,6 +63,11 @@ UNMATCHED = (
 CS = (
     "R did 2.5 counts the units too; ATT(g, t), standard errors and aggregates "
     "do not move"
+)
+KEPT = "tests/reference_parity/test_zero_weights_parity.py"
+TMLE_N = (
+    f"R tmle and ltmle count the row in the n of sd(IC) / sqrt(n); {KEPT}. The fits "
+    "are those of the deleted rows unless a Super Learner draws folds"
 )
 ORCHESTRATES = (
     "an engine that refuses is reported, with its message, next to the others; "
@@ -148,6 +154,33 @@ EXCEPTIONS: Dict[str, Dict[str, Other]] = {
             CS,
             r"_unit_|cohort_sizes|n_treated_units|n_units|n_obs|pretrend_test\."
             r"(f_df|pvalue)",
+        )
+    },
+    "cs_report": {"zero": Other("differs", CS + "; the bootstrap draws them too")},
+    **{
+        name: {"zero": Other("differs", f"didFF: all units, bins and count; {KEPT}")}
+        for name in ("functional_form_test", "distributional_did")
+    },
+    "interflex": {
+        "zero": Other("differs", f"interflex: cut points and grid of all rows; {KEPT}")
+    },
+    "noisy_covariates": {
+        "zero": Other("differs", f"the cleaning step has no weights; {KEPT}")
+    },
+    "kitagawa_decompose": {
+        "zero": Other(
+            "differs",
+            f"DasGuptR: a cell without population keeps its rate; {KEPT}",
+            r"composition_effect|rate_effect|interaction|per_cell\."
+            r"(rate_[ab]|rate_contrib|comp_contrib)",
+        )
+    },
+    **{name: {"zero": Other("differs", TMLE_N)} for name in ("tmle", "TMLE")},
+    "ltmle": {"zero": Other("differs", TMLE_N, r"\.n_obs$|\.se$|pvalue|ci|influence")},
+    "ltmle_msm": {
+        "zero": Other(
+            "differs",
+            TMLE_N + "; msm_weights='empirical' is a share of all rows",
         )
     },
     "portfolio_sort": {
@@ -248,11 +281,8 @@ def _params() -> Any:
     ]
 
 
-@pytest.mark.parametrize("name", _params())
-def test_missing_zero_negative_and_infinite_weights(name: str) -> None:
-    if name.endswith("_jax"):
-        pytest.importorskip("jax")
-    found = scan(name)
+def _broken(name: str, found: Dict[str, Any]) -> str:
+    """What ``scan`` found that is neither the rule nor a named exception."""
     assert not found["base"], found["base"]
     assert found["n_numbers"] > 0
     wrong = []
@@ -273,7 +303,39 @@ def test_missing_zero_negative_and_infinite_weights(name: str) -> None:
             other = [m for m in got["moved"] if not re.search(rule.moves, _path(m))]
             if other:
                 wrong.append(f"{kind}: also moves {other[:4]}")
-    assert not wrong, f"{name}:\n" + "\n".join(wrong)
+    return "".join(f"\n{w}" for w in wrong)
+
+
+@pytest.mark.parametrize("name", _params())
+def test_missing_zero_negative_and_infinite_weights(name: str) -> None:
+    if name.endswith("_jax"):
+        pytest.importorskip("jax")
+    assert not _broken(name, scan(name))
+
+
+#: the functions whose call works with the weights as an array too
+BY_VALUE = """avg_predictions avg_slopes bal_tab balance_diagnostics bayes_regress
+dfl_decompose dml dml_model_averaging dml_panel energy_distance ffl_decompose
+hdfe_ols iv ivreg l1_imbalance nls pooled_price_ratio predictions qreg regress
+shapley_inequality shapley_r2 slopes source_decompose spautolm subgroup_decompose
+svrepdesign svydesign""".split()
+
+
+@pytest.mark.parametrize("form", ["array", "series"])
+@pytest.mark.parametrize("name", BY_VALUE)
+def test_weights_given_as_values(name: str, form: str) -> None:
+    """The same rule for ``weights=d["w"]`` as for ``weights="w"``."""
+    assert not _broken(name, scan(name, np.asarray if form == "array" else _same))
+
+
+def _same(column: Any) -> Any:
+    return column
+
+
+@pytest.mark.slow
+def test_the_list_of_functions_that_take_values_is_complete() -> None:
+    names = [n for n in CALLS if n not in SLOW and not n.endswith("_jax")]
+    assert [n for n in sorted(names) if takes_values(n)] == BY_VALUE
 
 
 def _path(moved: str) -> str:
@@ -413,6 +475,10 @@ def test_folds_given_per_row_follow_the_rows_that_stay(name: str, bad: float) ->
     gone = [3, 50, 111]
     keep = np.delete(np.arange(len(d)), gone)
     d.loc[gone, "w"] = bad
+    if name == "noisy_covariates" and bad == 0:
+        # the row stays: it informs the cleaning step (see EXCEPTIONS)
+        assert call[name](d, folds).n_obs == len(d)
+        return
     with pytest.warns(UserWarning, match="dropped 3 row"):
         got = call[name](d, folds)
     want = call[name](d.iloc[keep], folds[keep])
@@ -420,3 +486,97 @@ def test_folds_given_per_row_follow_the_rows_that_stay(name: str, bad: float) ->
         np.testing.assert_allclose(
             np.asarray(one, float), np.asarray(two, float), rtol=1e-12
         )
+
+
+# ------------------------------------------------------ found by a review
+
+
+@pytest.mark.parametrize("bad", [np.nan, 0.0])
+def test_rows_of_another_argument_go_with_the_weights(bad: float) -> None:
+    """``p`` as an array, and shares the function matches to the data by label."""
+    d = frame("rows")
+    gone = [3, 50, 111]
+    keep = np.delete(np.arange(len(d)), gone)
+    p, w = d.p01.to_numpy(), d.w.to_numpy().copy()
+    want = sp.pooled_price_ratio(p[keep], weights=w[keep])
+    w[gone] = bad
+    for call in (
+        lambda: sp.pooled_price_ratio(p, weights=w),
+        lambda: sp.pooled_price_ratio(p, data=d.assign(w=w), weights="w"),
+    ):
+        with pytest.warns(UserWarning, match="dropped 3 row"):
+            got = call()
+        assert got.estimate == want.estimate and got.n_obs == want.n_obs == len(keep)
+
+    r = frame("regions").copy()
+    r.index = [f"r{i}" for i in range(len(r))]
+    kept = r.drop(index=[f"r{i}" for i in gone])
+    r.iloc[gone, r.columns.get_loc("w")] = bad
+    shuffled = r[SHARES].iloc[np.random.default_rng(1).permutation(len(r))]
+    # by label in any order; without labels of its own, by position
+    for shares in (r[SHARES], shuffled, r[SHARES].reset_index(drop=True)):
+        with pytest.warns(UserWarning, match="dropped 3 row"):
+            got = sp.bartik(r, "y", "b", shares, SHOCKS, weights="w")
+        want = sp.bartik(kept, "y", "b", kept[SHARES], SHOCKS, weights="w")
+        np.testing.assert_allclose(got.params, want.params, rtol=1e-12)
+        np.testing.assert_allclose(got.std_errors, want.std_errors, rtol=1e-12)
+        assert got.data_info["nobs"] == want.data_info["nobs"]
+    with pytest.warns(UserWarning, match="dropped 3 row"):
+        got = sp.ssaggregate(r, "y", "b", shuffled, shocks=SHOCKS, weights="w")
+    want = sp.ssaggregate(kept, "y", "b", kept[SHARES], shocks=SHOCKS, weights="w")
+    np.testing.assert_allclose(got.params, want.params, rtol=1e-12)
+    np.testing.assert_allclose(got.std_errors, want.std_errors, rtol=1e-12)
+
+
+def test_shares_of_other_regions_are_still_refused() -> None:
+    r = frame("regions").copy()
+    r.index = [f"r{i}" for i in range(len(r))]
+    r.iloc[[3, 50], r.columns.get_loc("w")] = 0.0
+    shares = r[SHARES].rename(index={"r7": "elsewhere"}).iloc[::-1]
+    with pytest.warns(UserWarning, match="dropped 2 row"):
+        with pytest.raises(MethodIncompatibility, match="cannot be matched"):
+            sp.bartik(r, "y", "b", shares, SHOCKS, weights="w")
+
+
+@pytest.mark.parametrize("bad, what", [(np.nan, "missing"), (0.0, "zero")])
+@pytest.mark.parametrize("name", ["lp_did", "did_multiplegt_dyn", "did_balance"])
+def test_single_periods_without_a_weight_are_reported(
+    name: str, bad: float, what: str
+) -> None:
+    """No unit leaves, the numbers are those of the call, and a warning counts."""
+    d = frame("panel").copy()
+    rows = np.flatnonzero(~d.duplicated("id"))[[2, 9, 30]] + 1
+    d.iloc[rows, d.columns.get_loc("w")] = bad
+    with pytest.warns(UserWarning, match=f"3 row\\(s\\) with (a )?{what}.* unit"):
+        CALLS[name][1](d)
+
+
+def test_weights_array_drops_the_rows_of_the_other_arrays() -> None:
+    """An array of clusters loses the same rows as the data and the weights."""
+    d = frame("rows")
+    gone = [4, 13, 80]
+    kept = d.drop(index=gone)
+    w = d.w.to_numpy().copy()
+    w[gone] = [np.nan, 0.0, 0.0]
+    want = sp.regress("y ~ x + x1", kept, weights="w", cluster="g")
+    with pytest.warns(UserWarning, match="1 row.* missing weight and 2 row.* zero"):
+        got = sp.regress("y ~ x + x1", d, weights=w, cluster="g")
+    np.testing.assert_allclose(got.params, want.params, rtol=1e-12)
+    np.testing.assert_allclose(got.std_errors, want.std_errors, rtol=1e-12)
+    assert got.data_info["nobs"] == want.data_info["nobs"] == len(kept)
+    assert got.data_info["n_zero_weight_dropped"] == 2
+
+
+def test_cs_report_is_the_report_on_the_fitted_result() -> None:
+    """Units of weight zero count in both or in neither."""
+    d = frame("panel").copy()
+    d.loc[d.id.isin([5, 6]), "w"] = 0.0
+    kw = dict(g="first", t="t", i="id", weights="w")
+    options = dict(n_boot=30, random_state=3, verbose=False)
+    a = sp.cs_report(d, "y", **kw, **options)
+    b = sp.cs_report(sp.callaway_santanna(d, "y", **kw), **options)
+    for one, two in ((a.dynamic, b.dynamic), (a.group, b.group)):
+        np.testing.assert_allclose(
+            one.select_dtypes("number"), two.select_dtypes("number"), rtol=1e-12
+        )
+    assert a.pretrend["pvalue"] == b.pretrend["pvalue"]
