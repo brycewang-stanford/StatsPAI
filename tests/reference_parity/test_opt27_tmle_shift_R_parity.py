@@ -190,3 +190,24 @@ def test_cross_validated_number_of_bins(bins, key):
     ref = R[f"cv_{key}"]
     np.testing.assert_allclose(fit.cv_table["neg_log_lik"], ref, rtol=1e-8)
     assert fit.n_bins == [4, 6, 9][int(np.argmin(ref))]
+
+
+@pytest.mark.parametrize("extreme", [1e3, 1e6, 4e8, 1e12])
+def test_targeting_step_with_an_extreme_ratio(extreme):
+    """One density ratio of 4e8 made every Newton step tiny: the search ended
+    far from the solution, and R's ``glm`` finds it. The score decides."""
+    from scipy.special import expit, logit
+
+    from statspai.tmle._fluctuation import solve_epsilon
+
+    rng = np.random.default_rng(0)
+    q = rng.uniform(0.05, 0.95, 300)
+    y = (rng.random(300) < q) * 1.0
+    H = rng.exponential(size=300)
+    H[0] = extreme
+    eps = solve_epsilon(y, q, H, np.ones(300), "test")
+    score = H * (y - expit(logit(q) + eps * H))
+    assert abs(score.sum()) <= 1e-9 * np.abs(score).sum()
+    H[0] = np.inf
+    with pytest.raises(sp.exceptions.DataInsufficient, match="infinite"):
+        solve_epsilon(y, q, H, np.ones(300), "test")

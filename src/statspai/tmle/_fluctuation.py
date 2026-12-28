@@ -14,7 +14,7 @@ from typing import Any, List, Optional, Tuple
 import numpy as np
 from scipy.special import expit, logit
 
-from ..exceptions import AssumptionWarning, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 
 class OutcomeScale:
@@ -41,6 +41,19 @@ def solve_epsilon(
 ) -> float:
     """``eps`` with ``sum w H (y - expit(logit q + eps H)) = 0``."""
     off = logit(q)
+    if not np.isfinite(w * H).all():
+        raise DataInsufficient(
+            f"{function}: a treatment density or probability of zero at an "
+            "observed row makes its weight infinite.",
+            recovery_hint="Trim the weights, bound the probabilities, or use a "
+            "smaller shift.",
+        )
+    size = max(1.0, float(np.max(np.abs(H))))
+
+    def score(eps: float) -> float:
+        with np.errstate(over="ignore"):
+            return float(np.sum(w * H * (y - expit(off + eps * H))))
+
     eps = 0.0
     with np.errstate(over="ignore"):
         for _ in range(200):
@@ -49,21 +62,30 @@ def solve_epsilon(
             if info < 1e-300:
                 break
             step = float(np.sum(w * H * (y - p))) / info
-            size = max(1.0, float(np.max(np.abs(H))))
             eps += float(np.clip(step, -10 / size, 10 / size))
             if abs(step) * size < 1e-12:
                 return eps
-    score = float(np.sum(w * H * (y - expit(off + eps * H))))
-    if abs(score) > 1e-8 * float(np.sum(np.abs(w * H)) or 1.0):
-        warnings.warn(
-            AssumptionWarning(
-                f"{function}: the targeting step did not solve its score "
-                f"equation (sum {score:.3g}).",
-                recovery_hint="Check overlap, or raise the probability bound.",
-                diagnostics={"score": score},
-            ),
-            stacklevel=3,
-        )
+    # One extreme clever covariate makes the steps above tiny. The score falls
+    # in eps, so bracket its zero, doubling away from zero, and search there.
+    at0 = score(0.0)
+    if at0 == 0.0:
+        return 0.0
+    near, far = 0.0, float(np.sign(at0)) / size
+    while score(far) * at0 > 0 and abs(far) < 1e6:
+        near, far = far, 2 * far
+    if score(far) * at0 <= 0:
+        from scipy.optimize import brentq
+
+        return float(brentq(score, near, far, xtol=1e-300, rtol=1e-15, maxiter=500))
+    warnings.warn(
+        AssumptionWarning(
+            f"{function}: the targeting step did not solve its score "
+            f"equation (sum {score(eps):.3g}).",
+            recovery_hint="Check overlap, or raise the probability bound.",
+            diagnostics={"score": score(eps)},
+        ),
+        stacklevel=3,
+    )
     return eps
 
 
