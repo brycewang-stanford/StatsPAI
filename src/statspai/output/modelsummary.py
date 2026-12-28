@@ -468,6 +468,7 @@ def coefplot(
     n_models = len(models)
     offsets = np.linspace(-0.15 * (n_models - 1), 0.15 * (n_models - 1), n_models)
 
+    open_ends = []  # (estimate, position, direction, color)
     for m_idx, (cd, name) in enumerate(zip(coef_data, model_names)):
         interval = interval_fns[m_idx]
         color = colors[m_idx % len(colors)]
@@ -487,9 +488,13 @@ def coefplot(
 
         if positions:
             pos = np.array(positions)
-            est = np.array(estimates)
-            lo = np.array(ci_lo)
-            hi = np.array(ci_hi)
+            est = np.array(estimates, dtype=float)
+            lo = np.array(ci_lo, dtype=float)
+            hi = np.array(ci_hi, dtype=float)
+            for limit, sign in ((lo, -1), (hi, 1)):
+                for j in np.flatnonzero(np.isinf(limit)):
+                    open_ends.append((est[j], pos[j], sign, color))
+                    limit[j] = est[j]  # drawn as an arrow below
             ax.scatter(est, pos, color=color, s=40, zorder=5, label=name)
             ax.errorbar(
                 est,
@@ -503,6 +508,21 @@ def coefplot(
             )
 
     ax.axvline(x=0, color="gray", linestyle="--", linewidth=0.8)
+    if open_ends:
+        # A side without a limit runs to the edge of the axis.
+        edges = ax.get_xlim()
+        for x, y, sign, color in open_ends:
+            ax.plot(
+                [x, edges[0] if sign < 0 else edges[1]],
+                [y, y],
+                color=color,
+                linewidth=1,
+                marker="<" if sign < 0 else ">",
+                markevery=[1],
+                clip_on=False,
+                zorder=3,
+            )
+        ax.set_xlim(edges)
     ax.set_yticks(range(n_vars))
     ax.set_yticklabels(variables)
     ax.invert_yaxis()
@@ -681,6 +701,7 @@ def coefplot_tikz(
     )
     for m_idx, (cd, name) in enumerate(zip(coef_data, model_names)):
         coords: List[str] = []
+        open_ends: List[str] = []
         for v_idx, var in enumerate(variables):
             if var not in cd:
                 continue
@@ -691,6 +712,12 @@ def coefplot_tikz(
             err_hi = hi_v - coef if np.isfinite(hi_v) else 0.0
             err_lo = coef - lo_v if np.isfinite(lo_v) else 0.0
             y = v_idx + offsets[m_idx]
+            for limit, edge in ((lo_v, 0), (hi_v, 1)):
+                if np.isinf(limit):  # no limit on this side: to the axis edge
+                    open_ends.append(
+                        f"\\draw[->] (axis cs:{coef:.6g},{y:g}) -- ({{axis cs:"
+                        f"{coef:.6g},{y:g}}} -| {{rel axis cs:{edge},0}});"
+                    )
             if abs(err_hi - err_lo) <= 1e-9 * max(abs(err_hi), abs(err_lo), 1e-300):
                 coords.append(f"({coef:.6g},{y:g}) +- ({err_hi:.6g},0)")
             else:
@@ -705,6 +732,7 @@ def coefplot_tikz(
         )
         lines.append("  " + " ".join(coords))
         lines.append("};")
+        lines += open_ends
         lines.append(f"\\addlegendentry{{{_coefplot_tikz_escape(name)}}}")
     lines.append("\\end{axis}")
     lines.append("\\end{tikzpicture}")
@@ -736,7 +764,9 @@ def _interval_fn(
     def interval(var: str, coef: float, se: float, alpha: float) -> Tuple[float, float]:
         if md is not None and var in md.params.index:
             lo, hi = _ci_bounds(md, var, alpha)
-            if np.isfinite(lo) and np.isfinite(hi):
+            # An infinite limit is what the fit reported (an unbounded placebo
+            # or Anderson-Rubin interval); only NaN means there is none.
+            if not (np.isnan(lo) or np.isnan(hi)):
                 return float(lo), float(hi)
         if se is None or not np.isfinite(se):
             return float("nan"), float("nan")

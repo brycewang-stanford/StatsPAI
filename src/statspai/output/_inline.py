@@ -53,6 +53,7 @@ from scipy import stats as _sp_stats
 
 # Reuse the same star/format helpers that drive the table renderer so the
 # inline output and the in-table cell never disagree.
+from ._format import fmt_bound
 from .estimates import _fmt_val, _format_stars
 
 _VALID_OUTPUTS = {"text", "latex", "markdown", "md", "html"}
@@ -173,7 +174,7 @@ def _ci_at_alpha(
     df_resid: Any,
 ) -> Tuple[float, float]:
     """Get CI bounds at *alpha*. Reuses 95% from result when alpha=0.05."""
-    if abs(alpha - 0.05) < 1e-12 and ci is not None and all(np.isfinite(ci)):
+    if abs(alpha - 0.05) < 1e-12 and ci is not None and not np.isnan(ci).any():
         return ci
     if not np.isfinite(se):
         return (np.nan, np.nan)
@@ -324,7 +325,7 @@ def cite(
         lo, hi = _fit_ci(result, term_resolved, alpha)
         if lo is None:
             lo, hi = _ci_at_alpha(est, se, ci, alpha, df_resid)
-        second = f" [{_fmt_val(lo, fmt)}, {_fmt_val(hi, fmt)}]"
+        second = f" [{fmt_bound(lo, fmt)}, {fmt_bound(hi, fmt)}]"
     elif second_row == "t":
         t = est / se if se and np.isfinite(se) and se != 0 else np.nan
         second = f" ({_fmt_val(t, fmt)})"

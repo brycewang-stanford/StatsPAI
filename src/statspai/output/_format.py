@@ -310,6 +310,17 @@ def fmt_val(value: Any, fmt: str = "%.4f") -> str:
     return fmt % f
 
 
+def fmt_bound(value: Any, fmt: str = "%.4f") -> str:
+    """:func:`fmt_val` for a confidence limit: an infinite one is printed.
+
+    ``[, ]`` reads as an interval that was not computed; ``[-inf, inf]`` is
+    one that rules nothing out.
+    """
+    if not is_missing(value) and np.isinf(value):
+        return "inf" if value > 0 else "-inf"
+    return fmt_val(value, fmt)
+
+
 def normalize_fmt(fmt: Any, param: str = "fmt") -> str:
     """Coerce user input into a format string :func:`fmt_val` understands.
 

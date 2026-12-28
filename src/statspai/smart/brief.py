@@ -68,6 +68,13 @@ def _fmt(x: Any, fmt: str = "{:.3g}") -> str:
     return fmt.format(f)
 
 
+def _fmt_bound(x: Any) -> str:
+    """A confidence limit; an infinite one is a limit, not a missing one."""
+    if isinstance(x, (float, int, np.number)) and np.isinf(x):
+        return "inf" if x > 0 else "-inf"
+    return _fmt(x)
+
+
 def _truncate_method(name: str) -> str:
     if len(name) > _MAX_METHOD_LEN:
         return name[: _MAX_METHOD_LEN - 1] + "…"
@@ -183,7 +190,7 @@ def brief(result: Any) -> str:
                 pct = f"{100 * (1 - float(alpha)):.10g}"
             except (TypeError, ValueError):
                 pct = "95"
-            ci_str = f"  {pct}% CI [{_fmt(ci[0])}, {_fmt(ci[1])}]"
+            ci_str = f"  {pct}% CI [{_fmt_bound(ci[0])}, {_fmt_bound(ci[1])}]"
 
         n_obs = getattr(result, "n_obs", None)
         n_str = (

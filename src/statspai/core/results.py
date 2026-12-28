@@ -5121,7 +5121,8 @@ class CausalResult(DiDAccessorsMixin):
         ci = self.ci
         stored = isinstance(ci, (tuple, list, np.ndarray)) and len(ci) == 2
         se, _, lo, hi = self._inference_or_nan()
-        if not stored or not np.isfinite([lo, hi]).all():
+        # An infinite limit is an interval of another kind; only NaN is none.
+        if not stored or np.isnan(np.asarray([lo, hi], dtype=float)).any():
             return
         fit_alpha = self._fit_alpha()
         if not np.isfinite(se):  # nothing to build another interval from

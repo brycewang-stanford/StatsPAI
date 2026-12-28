@@ -209,3 +209,33 @@ def test_violation_flag_appended_to_text():
     assert s.verdict == "meaningful_effect"
     assert "Caution" in s.text
     assert "pretrend" in s.text
+
+
+# --------------------------------------------------------------------- #
+#  Infinite limits are limits
+# --------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "ci,verdict,with_rope",
+    [
+        ((-np.inf, np.inf), "not_significant", "inconclusive"),
+        ((0.8, np.inf), "statistically_significant", "meaningful_effect"),
+        ((-np.inf, 2.4), "not_significant", "inconclusive"),
+    ],
+)
+def test_infinite_limits_are_kept(ci, verdict, with_rope):
+    # estimate / se = 10: the normal interval (1.6, 2.4) would be significant
+    # and beyond the ROPE in all three rows.
+    r = _mk(2.0, 0.2, ci, pvalue=0.08)
+    s = r.decision_summary()
+    assert s.ci == ci and s.verdict == verdict
+    assert "normal-approx" not in s.text
+    assert r.decision_summary(rope=0.5).verdict == with_rope
+    json.dumps(s.to_dict(), allow_nan=False)
+
+
+def test_a_missing_interval_still_falls_back_to_the_normal_one():
+    s = _mk(2.0, 0.2, (np.nan, np.nan), pvalue=0.001).decision_summary()
+    np.testing.assert_allclose(s.ci, (1.6080072, 2.3919928), rtol=1e-7)
+    assert "normal-approx" in s.text

@@ -74,7 +74,7 @@ _PRACTICAL: Dict[str, Optional[bool]] = {
 
 def _fmt(x: Optional[float]) -> str:
     """Compact, sign-preserving number format for prose."""
-    if x is None or not np.isfinite(x):
+    if x is None or np.isnan(x):
         return "NA"
     return f"{x:.4g}"
 
@@ -85,6 +85,21 @@ def _as_float(x: Any) -> Optional[float]:
     except (TypeError, ValueError):
         return None
     return f if np.isfinite(f) else None
+
+
+def _native_interval(ci: Any) -> Optional[Tuple[float, float]]:
+    """The interval of the fit, or ``None`` when it has none.
+
+    An infinite limit is a finding, not a gap: a placebo test on too few
+    controls, a conformal interval or an Anderson-Rubin set cannot rule out
+    effects of any size. It used to be read as missing, and the summary then
+    printed estimate -/+ z * se and called the effect significant.
+    """
+    try:
+        lo, hi = (float(v) for v in ci)
+    except (TypeError, ValueError):
+        return None
+    return None if np.isnan(lo) or np.isnan(hi) else (lo, hi)
 
 
 def _coerce_rope(rope: Any, sesoi: Optional[float]) -> Optional[Tuple[float, float]]:
@@ -274,7 +289,8 @@ class DecisionSummary:
             "practically_significant": self.practically_significant,
             "ci_vs_rope": self.ci_vs_rope,
             "estimate": self.estimate,
-            "ci": list(self.ci) if self.ci is not None else None,
+            # JSON has no infinity; ``text`` spells an unbounded limit out.
+            "ci": ([_as_float(v) for v in self.ci] if self.ci is not None else None),
             "rope": list(self.rope) if self.rope is not None else None,
             "alpha": self.alpha,
             "text": self.text,
@@ -312,7 +328,9 @@ def decision_summary(
     alpha : float, optional
         Significance level for the interval.  Defaults to the level the
         estimator used (``result.alpha``).  Supplying a different value
-        recomputes a normal-approximation CI from the standard error.
+        recomputes a normal-approximation CI from the standard error; a
+        warning says so when the interval of the fit is of another kind
+        (bootstrap percentiles, an inverted placebo test).
 
     Returns
     -------
@@ -365,10 +383,16 @@ def decision_summary(
         native_alpha is None or not np.isclose(alpha, native_alpha)
     )
 
-    if not want_recompute and native_ci is not None and len(native_ci) == 2:
-        lo, hi = _as_float(native_ci[0]), _as_float(native_ci[1])
-        if lo is not None and hi is not None:
-            ci = (lo, hi)
+    native = _native_interval(native_ci)
+    if not want_recompute:
+        ci = native
+    elif native is not None and native_alpha is not None and se is not None:
+        is_wald = getattr(result, "_ci_is_symmetric", None)
+        on_log = getattr(result, "_log_scale", lambda: None)()
+        if is_wald is not None and on_log is None and not is_wald(native_alpha):
+            from .._result_tidy import warn_wald_instead
+
+            warn_wald_instead(float(eff_alpha), float(native_alpha))
     if ci is None and est is not None and se is not None and se > 0:
         # Normal-approximation interval at eff_alpha.
         from scipy.stats import norm

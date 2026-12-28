@@ -48,7 +48,14 @@ from .._export_path import checks_export_path
 from .._result_serialize import attach_result_protocol
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._diagnostics import extract_diagnostic_rows
-from ._format import AUTO, AUTO_PREFIX, MAX_AUTO_DECIMALS, STAT, auto_decimals
+from ._format import (
+    AUTO,
+    AUTO_PREFIX,
+    MAX_AUTO_DECIMALS,
+    STAT,
+    auto_decimals,
+    fmt_bound,
+)
 from ._format import latex_escape as _latex_escape
 from ._format import normalize_fmt, sig_decimals
 from ._journals import get_template, star_note_for
@@ -1317,8 +1324,8 @@ class RegtableResult:
                         "coefficient is transformed",
                     )
             cell_fmt = fmt_override or self._se_cell_fmt(var, flat_idx)
-            lo = _fmt_val(lo_v, cell_fmt)
-            hi = _fmt_val(hi_v, cell_fmt)
+            lo = fmt_bound(lo_v, cell_fmt)
+            hi = fmt_bound(hi_v, cell_fmt)
             return f"[{lo}, {hi}]"
         cell_fmt = fmt_override or self._se_cell_fmt(var, flat_idx)
         if self.se_type == "t":
