@@ -33,6 +33,8 @@ from .density import ROUNDING, check_density_options, fit_density
 __all__ = ["tmle_shift"]
 
 _FN = "tmle_shift"
+#: Share of rows moved out of the observed range above which a warning is given.
+_OUTSIDE = 0.05
 
 
 class _Policy:
@@ -214,7 +216,10 @@ def tmle_shift(
     The effect needs overlap of the shifted and the natural treatment: a unit
     with covariates ``w`` can only be moved to values that others with the
     same ``w`` received. ``model_info['ratio_max']`` shows how hard the
-    estimator extrapolates. The estimator is consistent if either the outcome
+    estimator extrapolates, and
+    ``model_info['diagnostics']['share_outside_support']`` has, per shift, the
+    share of treatments moved outside the observed range. That share is zero
+    under the default ``bounds``; above 5% it raises an ``AssumptionWarning``. The estimator is consistent if either the outcome
     regression or the density is.
 
     Examples
@@ -308,6 +313,7 @@ def tmle_shift(
                 f"{_FN}: shift {v:g} moves nobody inside [{lo:g}, {hi:g}].",
                 recovery_hint="Use a smaller shift or wider bounds.",
             )
+    outside = _outside(policies, shifts, A, w, tiny)
     cl = pd.factorize(df[cluster])[0] if cluster else None
     folds: Optional[np.ndarray]
     if fold_indices is not None:
@@ -405,6 +411,10 @@ def tmle_shift(
         "weights": weights,
         "cluster": cluster,
         "se_method": "efficient_influence_function",
+        "diagnostics": {
+            "share_outside_support": outside,
+            "observed_range": (float(A.min()), float(A.max())),
+        },
     }
     if len(shifts) > 1:
         info["msm"] = _line(shifts, psi, ic, se_of, msm_weights, alpha)
@@ -438,6 +448,41 @@ def tmle_shift(
         overwrite=False,
     )
     return result
+
+
+def _outside(
+    policies: List[_Policy],
+    shifts: List[float],
+    a: np.ndarray,
+    w: np.ndarray,
+    tiny: float,
+) -> List[float]:
+    """Weighted share of rows each shift moves out of the observed range.
+
+    Nothing in the data says what happens there: the density ratio is zero, the
+    targeting step has no weight, and the outcome regression extrapolates.
+    """
+    low, high = float(a.min()), float(a.max())
+    share = []
+    for p in policies:
+        to = p(a)
+        share.append(float(np.mean(w * ((to < low - tiny) | (to > high + tiny)))))
+    far = {k: v for k, v in zip(shifts, share) if v > _OUTSIDE}
+    if far:
+        listed = ", ".join(f"{100 * v:.3g}% at shift {k:g}" for k, v in far.items())
+        warnings.warn(
+            AssumptionWarning(
+                f"{_FN}: treatments moved outside the observed range "
+                f"[{low:g}, {high:g}]: {listed}. The estimate there is an "
+                "extrapolation of the outcome regression, and its standard error "
+                "does not cover that.",
+                recovery_hint="Use a smaller shift, or leave bounds at the "
+                "observed range so that those units keep their own treatment.",
+                diagnostics={"share_outside_support": dict(zip(shifts, share))},
+            ),
+            stacklevel=3,
+        )
+    return share
 
 
 def _trim(

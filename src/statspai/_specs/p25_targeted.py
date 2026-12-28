@@ -290,6 +290,12 @@ SPECS: List[FunctionSpec] = [
                 "sp.lmtp",
             ),
             FailureMode(
+                "More than 5% of the shifted treatments outside the observed range",
+                _CHECK,
+                "Use a smaller shift, or the default bounds",
+                "sp.tmle_shift",
+            ),
+            FailureMode(
                 "The treatment is discrete",
                 _REFUSED,
                 "Use sp.tmle(estimand='TSM')",

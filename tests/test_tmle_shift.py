@@ -190,6 +190,63 @@ def test_little_support_warns():
         sp.tmle_shift(d, "y", "a", ["w", "v"], shift=3.0, bounds=FREE, trim=1.0, **FAST)
 
 
+def _shares(result):
+    return result.model_info["diagnostics"]["share_outside_support"]
+
+
+def test_a_shift_out_of_the_data_warns():
+    """Every treatment lands where nobody was observed. The density ratios are
+    all zero, so the ratio warning stays silent and only this one speaks."""
+    d = _data(600, 9)
+    beyond = 2 * float(np.ptp(d["a"]))
+    with pytest.warns(AssumptionWarning, match="100% at shift") as seen:
+        r = sp.tmle_shift(d, "y", "a", ["w", "v"], shift=beyond, bounds=FREE, **FAST)
+    assert _shares(r) == [1.0]
+    assert r.model_info["ratio_max"][beyond] == pytest.approx(0, abs=1e-100)
+    texts = [w for w in seen if "observed range" in str(w.message)]
+    assert texts[0].message.diagnostics["share_outside_support"] == {beyond: 1.0}
+
+
+@pytest.mark.filterwarnings("ignore:tmle_shift")
+@pytest.mark.parametrize("weights", [None, "k"])
+def test_the_share_outside_the_data_is_a_count(weights):
+    d = _data(500, 11).sample(frac=1, random_state=0)
+    d.index = [f"id{i}" for i in range(len(d))]
+    d["k"] = np.where(d["w"] > 0, 3.0, 1.0)
+    d.iloc[:7, d.columns.get_loc("y")] = np.nan  # not in the estimation sample
+    grid = [-2.0, 0.5, 4.0]
+    kw = dict(shift=grid, bounds=FREE, weights=weights, **FAST)
+    r = sp.tmle_shift(d, "y", "a", ["w", "v"], **kw)
+    used = d.dropna()
+    k = used["k"] if weights else np.ones(len(used))
+    low, high = used["a"].min(), used["a"].max()
+    assert r.model_info["diagnostics"]["observed_range"] == (low, high)
+    want = [
+        np.average((used["a"] + s < low) | (used["a"] + s > high), weights=k)
+        for s in grid
+    ]
+    np.testing.assert_allclose(_shares(r), want, rtol=1e-12)
+
+
+def test_inside_the_data_nothing_is_said(recwarn):
+    d = _data(800, 12)
+    r = sp.tmle_shift(d, "y", "a", ["w", "v"], shift=[-1.0, 1.0], **FAST)
+    assert _shares(r) == [0.0, 0.0]  # the default bounds keep units inside
+    # multiplicative, towards zero: inside by construction
+    m = sp.tmle_shift(
+        d,
+        "y",
+        "a",
+        ["w", "v"],
+        shift=0.9,
+        shift_type="multiplicative",
+        bounds=FREE,
+        **FAST,
+    )
+    assert _shares(m) == [0.0]
+    assert not [w for w in recwarn if "observed range" in str(w.message)]
+
+
 @pytest.mark.parametrize(
     "kwargs, words",
     [
