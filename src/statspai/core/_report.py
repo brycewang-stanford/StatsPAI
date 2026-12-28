@@ -18,7 +18,8 @@ Rules (each follows the cited paper, not a tuning exercise):
   is valid at any instrument strength and efficient in the just-identified
   model [@anderson1949estimation; @andrews2019weak]; when the arrays needed
   to invert the test are not available (weights, clustering) it is the tF
-  interval of [@lee2022valid].
+  interval of [@lee2022valid]. For a 99% interval no first-stage F is large
+  enough for the usual critical value, so the report is always adjusted.
 * IV, several instruments. When the effective F [@olea2013robust] is below
   its 10% worst-case-bias critical value, the report is the LIML estimate
   with the Anderson-Rubin set [@andrews2019weak].
@@ -200,11 +201,13 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
         }
 
     if k == 1:
-        if f_eff >= _TF_STRONG_F:
+        tf_alpha = next((a for a in (0.05, 0.01) if abs(level - 1 + a) < 1e-9), None)
+        # 104.7 is where the 5% critical value reaches 1.96. The 1% one levels
+        # off at 2.73 (from F = 252) and never comes down to 2.58.
+        if f_eff >= _TF_STRONG_F and tf_alpha != 0.01:
             return rep
         from ..diagnostics.weak_iv import tF_critical_value
 
-        tf_alpha = next((a for a in (0.05, 0.01) if abs(level - 1 + a) < 1e-9), None)
         crit = (
             float(tF_critical_value(f_eff, alpha=tf_alpha))
             if tf_alpha is not None
@@ -214,8 +217,13 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
 
         z = float(stats.norm.ppf(1 - (1 - level) / 2))
         rep["basis"].append(
-            f"first-stage F = {f_eff:.1f} is below {_TF_STRONG_F}: the Wald "
-            f"interval with the {z:.3g} critical value under-covers "
+            (
+                f"at the 99% level no first-stage F (here {f_eff:.1f}) is large "
+                "enough: "
+                if tf_alpha == 0.01
+                else f"first-stage F = {f_eff:.1f} is below {_TF_STRONG_F}: "
+            )
+            + f"the Wald interval with the {z:.3g} critical value under-covers "
             "(Lee, McCrary, Moreira and Porter 2022)."
         )
         if crit is not None:

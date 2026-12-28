@@ -191,3 +191,24 @@ def test_the_interval_at_99_percent_uses_it():
     fit = sp.iv("y ~ (d ~ z)", df, robust="hc1", alpha=0.01)
     rep = fit.report() if hasattr(fit, "report") else sp.report(fit)
     assert rep["alternatives"]["tF"]["critical_value"] == pytest.approx(c, rel=1e-9)
+
+
+@pytest.mark.parametrize("strength", [0.4, 0.6, 1.1, 2.5])
+def test_the_99_percent_report_uses_the_table_at_every_strength(strength):
+    """The bound of 104.7 belongs to the 5% table: above it the 99% report gave
+    the plain interval, narrower than the one just below."""
+    rng = np.random.default_rng(3)
+    z, u, e = rng.normal(size=(3, 400))
+    d = strength * z + u
+    df = pd.DataFrame({"y": 0.5 * d + 0.5 * u + e, "d": d, "z": z})
+    fit = sp.iv("y ~ (d ~ z)", df, robust="hc1", alpha=0.01)
+    rep = fit.report()
+    f, b, se = rep["first_stage_F"], fit.params["d"], fit.std_errors["d"]
+    c = sp.tF_critical_value(f, alpha=0.01)
+    assert 2.726 <= c < np.inf
+    assert (rep["status"], rep["ci_method"]) == ("adjusted", "tF")
+    assert rep["ci"] == pytest.approx([b - c * se, b + c * se], rel=1e-12)
+    assert "no first-stage F" in rep["basis"][0]
+    # at 95% the bound applies
+    ninety_five = sp.iv("y ~ (d ~ z)", df, robust="hc1").report()
+    assert (ninety_five["status"] == "conventional") == (f >= 104.7)
