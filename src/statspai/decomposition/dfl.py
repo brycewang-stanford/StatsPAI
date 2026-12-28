@@ -25,11 +25,12 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice, weight_rule
+from .._input_validation import weight_rule
 from ..core._critical import level_label
 from ._common import (
     add_constant,
     bootstrap_ci,
+    bootstrap_or_none,
     bootstrap_stat,
     logit_fit,
     logit_predict,
@@ -230,7 +231,7 @@ def dfl_decompose(
     reference: int = 0,
     weights: Optional[Union[str, np.ndarray]] = None,
     trim: float = 0.001,
-    inference: str = "analytical",
+    inference: str = "none",
     n_boot: int = 299,
     alpha: float = 0.05,
     quantile_grid: Optional[Sequence[float]] = None,
@@ -267,10 +268,14 @@ def dfl_decompose(
            methods, read the per-method docstrings carefully.
     weights : str, array or None — sample weights
     trim : float — clip propensity scores to [trim, 1-trim]
-    inference : {'none', 'bootstrap', 'analytical'}
-        Only ``'bootstrap'`` (resampled within each group) gives standard
-        errors. There is no analytical formula yet: with ``'analytical'``,
-        the default, ``se`` and ``ci`` are None, as with ``'none'``.
+    inference : {'none', 'bootstrap'}
+        ``'none'`` (default) gives the point estimates only: ``se`` and
+        ``ci`` are None. ``'bootstrap'`` resamples within each group and
+        gives both. There is no analytical formula.
+
+        .. deprecated:: 1.68.0
+           ``'analytical'``, the default through 1.67, gave no standard
+           errors either. It means ``'none'`` and warns.
     n_boot : int — bootstrap replications
     alpha : float — CI level
     quantile_grid : sequence of τ ∈ (0, 1) or None
@@ -312,12 +317,7 @@ def dfl_decompose(
     See also :func:`sp.decompose` — the unified dispatcher — via
     ``sp.decompose('dfl', data=df, ...)``.
     """
-    require_choice(
-        inference,
-        ("analytical", "none", "bootstrap"),
-        argument="inference",
-        function="dfl_decompose",
-    )
+    inference = bootstrap_or_none(inference, "dfl_decompose")
     cols = [y, group] + list(x)
     df, w = prepare_frame(data, cols, weights=weights)
     g = df[group].astype(int).to_numpy()

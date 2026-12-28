@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import require_choice
 from ..core._binned_kde import binned_density_at, silverman_bandwidth
 from ..exceptions import (
     ColumnNotFound,
@@ -21,6 +22,29 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+
+
+def bootstrap_or_none(inference: str, function: str) -> str:
+    """``inference=`` of a method without an analytical variance formula.
+
+    ``"analytical"`` was the default through 1.67 and never gave a standard
+    error: it is a deprecated spelling of ``"none"``.
+    """
+    if isinstance(inference, str) and inference == "analytical":
+        warnings.warn(
+            f"{function}: inference='analytical' is deprecated. There is no "
+            "analytical formula, so it returns no standard errors, as "
+            "inference='none' (the default) does; write that instead. Use "
+            "inference='bootstrap' for standard errors.",
+            DeprecationWarning,
+            stacklevel=3,
+        )
+        return "none"
+    require_choice(
+        inference, ("none", "bootstrap"), argument="inference", function=function
+    )
+    return inference
+
 
 # ════════════════════════════════════════════════════════════════════════
 # Weighted OLS

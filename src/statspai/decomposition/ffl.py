@@ -34,10 +34,11 @@ from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import require_choice, weight_rule
+from .._input_validation import weight_rule
 from ._common import (
     add_constant,
     bootstrap_ci,
+    bootstrap_or_none,
     bootstrap_stat,
     influence_function,
     logit_fit,
@@ -218,7 +219,7 @@ def ffl_decompose(
     reference: int = 0,
     weights: Optional[Union[str, np.ndarray]] = None,
     trim: float = 0.001,
-    inference: str = "analytical",
+    inference: str = "none",
     n_boot: int = 299,
     alpha: float = 0.05,
     seed: Optional[int] = 12345,
@@ -262,10 +263,14 @@ def ffl_decompose(
            on B's outcomes relative to observed B)
     weights : str, array or None
     trim : float — propensity trim
-    inference : {'analytical', 'bootstrap', 'none'}
-        Only ``'bootstrap'`` (resampled within each group) gives standard
-        errors. There is no analytical formula yet: with ``'analytical'``,
-        the default, ``se`` and ``ci`` are None, as with ``'none'``.
+    inference : {'none', 'bootstrap'}
+        ``'none'`` (default) gives the point estimates only: ``se`` and
+        ``ci`` are None. ``'bootstrap'`` resamples within each group and
+        gives both. There is no analytical formula.
+
+        .. deprecated:: 1.68.0
+           ``'analytical'``, the default through 1.67, gave no standard
+           errors either. It means ``'none'`` and warns.
     n_boot : int
     alpha : float
     seed : int or None
@@ -301,12 +306,7 @@ def ffl_decompose(
     ----------
     [@firpo2018decomposing]
     """
-    require_choice(
-        inference,
-        ("analytical", "bootstrap", "none"),
-        argument="inference",
-        function="ffl_decompose",
-    )
+    inference = bootstrap_or_none(inference, "ffl_decompose")
     cols = [y, group] + list(x)
     df, w = prepare_frame(data, cols, weights=weights)
     g = df[group].astype(int).to_numpy()

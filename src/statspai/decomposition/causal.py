@@ -35,12 +35,12 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import require_choice
 from ..core._critical import level_label
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._common import (
     add_constant,
     bootstrap_ci,
+    bootstrap_or_none,
     bootstrap_stat,
     logit_fit,
     logit_predict,
@@ -222,7 +222,7 @@ def gap_closing(
     method: str = "aipw",
     target_dist: int = 1,
     trim: float = 0.001,
-    inference: str = "analytical",
+    inference: str = "none",
     n_boot: int = 299,
     alpha: float = 0.05,
     seed: Optional[int] = 12345,
@@ -258,10 +258,14 @@ def gap_closing(
         - 1: shift Group A's covariate distribution to match Group B's
         - 0: shift Group B's to match Group A's
     trim : float — propensity trim
-    inference : {'analytical', 'bootstrap', 'none'}
-        Only ``'bootstrap'`` (resampled within each group) gives standard
-        errors. There is no analytical formula yet: with ``'analytical'``,
-        the default, ``se`` and ``ci`` are None, as with ``'none'``.
+    inference : {'none', 'bootstrap'}
+        ``'none'`` (default) gives the point estimates only: ``se`` and
+        ``ci`` are None. ``'bootstrap'`` resamples within each group and
+        gives both. There is no analytical formula.
+
+        .. deprecated:: 1.68.0
+           ``'analytical'``, the default through 1.67, gave no standard
+           errors either. It means ``'none'`` and warns.
 
     Examples
     --------
@@ -286,12 +290,7 @@ def gap_closing(
     ----------
     lundberg2024gap
     """
-    require_choice(
-        inference,
-        ("analytical", "bootstrap", "none"),
-        argument="inference",
-        function="gap_closing",
-    )
+    inference = bootstrap_or_none(inference, "gap_closing")
     cols = [y, group] + list(x)
     df, _ = prepare_frame(data, cols)
     g = df[group].astype(int).to_numpy()
