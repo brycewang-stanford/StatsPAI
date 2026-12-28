@@ -225,12 +225,30 @@ def unit_ols(
     y: np.ndarray, X: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
     """OLS of one unit: coefficients, covariance s^2 (X'X)^-1, residuals, df."""
-    XtX = X.T @ X
-    b = np.linalg.solve(XtX, X.T @ y)
+    q, back = _collinear.scaled_qr(X)
+    b = back @ (q.T @ y)
     e = y - X @ b
     df = X.shape[0] - X.shape[1]
     s2 = float(e @ e) / df
-    return b, s2 * np.linalg.inv(XtX), e, df
+    return b, s2 * (back @ back.T), e, df
+
+
+def well_conditioned_basis(design: PanelDesign, free: np.ndarray) -> np.ndarray:
+    """``G`` such that the pooled ``X G`` is as far from collinear as it can be.
+
+    Swamy's estimator inverts sums of coefficient covariances, which are
+    numerically singular for regressors such as the powers of a calendar year.
+    It does not depend on the coordinates of the coefficients, so it is
+    computed in those of ``X G`` and mapped back with ``G``. Only the columns
+    ``free`` are mixed: a coefficient that some unit cannot estimate has its
+    own convention and is no more than rescaled.
+    """
+    X = design.X
+    G = np.diag(1.0 / np.linalg.norm(X, axis=0))
+    at = np.flatnonzero(free)
+    if at.size:
+        G[np.ix_(at, at)] = _collinear.scaled_qr(X[:, at])[1]
+    return G
 
 
 def require_unit_rows(
@@ -308,7 +326,7 @@ def pooltest(
     rank = N * k if unit_rank is None else int(unit_rank)
     df2 = float(n - rank)
     out: Dict[str, Dict[str, float]] = {}
-    b, *_ = np.linalg.lstsq(X, y, rcond=None)
+    b = _collinear.scaled_lstsq(X, y)
     rss_pool = float(np.sum((y - X @ b) ** 2))
     df1 = float(rank - k)
     F = ((rss_pool - unit_rss) / df1) / (unit_rss / df2)
@@ -325,7 +343,7 @@ def pooltest(
         for g in design.groups:
             yd[g] -= yd[g].mean()
             Xd[g] -= Xd[g].mean(axis=0)
-        bw, *_ = np.linalg.lstsq(Xd, yd, rcond=None)
+        bw = _collinear.scaled_lstsq(Xd, yd)
         rss_w = float(np.sum((yd - Xd @ bw) ** 2))
         df1 = float(rank - N - (k - 1))
         F = ((rss_w - unit_rss) / df1) / (unit_rss / df2)

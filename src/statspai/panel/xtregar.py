@@ -33,7 +33,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
-from ..core._collinear import independent_columns, scaled_lstsq, warn_omitted
+from ..core._collinear import independent_columns, scaled_lstsq, scaled_qr, warn_omitted
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
@@ -245,8 +245,9 @@ def _fe(
     yw, Xw = Zw[keep, 0], Zw[keep, 1:]
     p = Xw.shape[1]
     D = np.column_stack([Xw, np.ones(n)])
-    bread = np.linalg.inv(D.T @ D)
-    coef = bread @ D.T @ yw
+    Q, G = scaled_qr(D)
+    bread = G @ G.T
+    coef = G @ (Q.T @ yw)
     resid = yw - D @ coef
     rss = float(resid @ resid)
     tss = float(np.sum((yw - yw.mean()) ** 2))
@@ -281,7 +282,8 @@ def _fe(
     r2_b = float(np.corrcoef(xbbar[codes_k], ybar[codes_k])[0, 1] ** 2)
     r2_o = float(np.corrcoef(xb, yk)[0, 1] ** 2)
     corr = float(np.corrcoef((ybar - xbbar)[codes_k], xb)[0, 1])
-    wald = float(b @ np.linalg.solve(V[:p, :p], b)) / p
+    fitted = Xw @ b
+    wald = float(np.sum((fitted - fitted.mean()) ** 2)) / s2 / p
     # F test that all u_i = 0: pooled OLS on the transformed data, the
     # constant transformed with them
     ones = _baltagi_wu(np.ones(lay.n), rho, lay)
@@ -350,10 +352,11 @@ def _re(
         Z2[:, j] = Z[:, j] - theta[c] * g * (sgz / gg)[c]
     y2, D2 = Z2[:, 0], Z2[:, 1:]
     k = D2.shape[1]
-    bread = np.linalg.inv(D2.T @ D2)
-    coef = bread @ D2.T @ y2
+    Q, G = scaled_qr(D2)
+    coef = G @ (Q.T @ y2)
     resid = y2 - D2 @ coef
-    V = float(resid @ resid) / (n - k) * bread
+    s2 = float(resid @ resid) / (n - k)
+    V = s2 * (G @ G.T)
     p = k - 1
     b = coef[:p]
     xb = X @ b
@@ -364,7 +367,9 @@ def _re(
     r2_b = float(np.corrcoef(xbm[first], ym[first])[0, 1] ** 2)
     # Wald test of the slopes (Stata labels it chi2(k) with k counting the
     # constant, e(df_m); the statistic has p degrees of freedom)
-    chi2 = float(b @ np.linalg.solve(V[:p, :p], b))
+    fitted, cons = D2[:, :p] @ b, D2[:, p]
+    fitted = fitted - cons * (cons @ fitted) / (cons @ cons)
+    chi2 = float(fitted @ fitted) / s2
     # sigma_u on the scale of the untransformed panel effect
     sigma_u = float(np.sqrt(s2u / (1.0 - rho**2)))
     sigma_e = float(np.sqrt(s2e))

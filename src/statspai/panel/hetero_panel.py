@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Literal, Optional
 import numpy as np
 import pandas as pd
 
-from ..core._collinear import independent_columns, warn_omitted
+from ..core._collinear import independent_columns, scaled_lstsq, scaled_qr, warn_omitted
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._hetero_core import (
@@ -31,6 +31,7 @@ from ._hetero_core import (
     require_unit_rows,
     unit_columns,
     unit_ols,
+    well_conditioned_basis,
 )
 
 _XTMG_METHODS = ("mg", "dmg", "cce", "cce_pooled")
@@ -163,13 +164,15 @@ def xtrc(
         warn_omitted(fn, omitted)
     require_unit_rows(design, k, fn)
 
+    # the coefficients of X G until the end, see well_conditioned_basis
+    G = well_conditioned_basis(design, np.asarray(keep.all(axis=0)))
     B = np.full((N, k), np.nan)
     V = np.zeros((N, k, k))
     resid = np.empty(len(design.y))
     fitted = np.empty(len(design.y))
     partial: List[Any] = []
     for i, g in enumerate(design.groups):
-        Xi, yi = design.X[g], design.y[g]
+        Xi, yi = design.X[g] @ G, design.y[g]
         kk = keep[i]
         if kk.sum() < k:
             partial.append(design.unit_labels[i])
@@ -226,7 +229,6 @@ def xtrc(
     p_c = float(stats.chi2.sf(chi2, df_c))
 
     unit_index = pd.Index(design.unit_labels, name=id)
-    unit_coefs = pd.DataFrame(B, index=unit_index, columns=names)
     blp, blp_se = np.full((N, k), np.nan), np.full((N, k), np.nan)
     if np.linalg.matrix_rank(delta_hat) == k:
         delta_inv = np.linalg.inv(delta_hat)
@@ -235,7 +237,13 @@ def xtrc(
             own = P @ Vinv[i]  # the weight of the unit's own estimate
             blp[i] = beta + own @ (Bfill[i] - beta)
             var = cov + P @ Vinv[i] @ P.T - own @ cov @ own.T
-            blp_se[i] = np.sqrt(np.maximum(np.diag(var), 0.0))
+            blp_se[i] = np.sqrt(np.maximum(np.diag(G @ var @ G.T), 0.0))
+    beta, blp = G @ beta, blp @ G.T
+    cov, delta_hat = G @ cov @ G.T, G @ delta_hat @ G.T
+    for i in range(N):
+        kk = keep[i]
+        B[i, kk] = G[np.ix_(kk, kk)] @ B[i, kk]
+    unit_coefs = pd.DataFrame(B, index=unit_index, columns=names)
     model_info: Dict[str, Any] = {
         "model_type": "Random coefficients (Swamy)",
         "method": "Swamy random-coefficients GLS",
@@ -401,7 +409,8 @@ def xtmg(
     A regressor that depends on the others in the whole sample, or within
     every unit (one that is constant within units), is omitted with a note
     and listed in ``model_info['omitted']``. As in Stata ``xtmg`` the one with
-    the least variation goes (``x`` rather than ``2 * x``); with
+    the least variation goes (``x`` rather than ``2 * x``; of two with the same
+    variation, the later one, which Stata decides by rounding error); with
     ``"cce_pooled"`` the one written last, as in ``xtdcce2``.
 
     A regressor that is collinear in some units only stays in the
@@ -587,7 +596,12 @@ def _annihilator(bars: np.ndarray, trend: bool) -> np.ndarray:
     # unit lengths: which direction counts as redundant must not depend on units
     length = np.sqrt(np.einsum("ij,ij->j", H, H))
     H = H / np.where(length > 0, length, 1.0)
-    M: np.ndarray = np.eye(T) - H @ np.linalg.pinv(H)
+    # A mean that repeats the others leaves a singular value of rounding noise.
+    # pinv's own cut (1e-15) can take that noise for one more regressor to
+    # project off; 1e-12 is far above it and far below powers of a year.
+    u, s, _ = np.linalg.svd(H, full_matrices=False)
+    u = u[:, s > 1e-12 * s[0]]
+    M: np.ndarray = np.eye(T) - u @ u.T
     return M
 
 
@@ -644,32 +658,31 @@ def _cce_pooled(
     h = bars.shape[1] + 1 + int(trend)
     require_unit_rows(design, k + h, fn, what="regressors and cross-sectional means")
     N = len(design.groups)
-    XMX: List[np.ndarray] = []
-    XMy: List[np.ndarray] = []
-    Ms: List[np.ndarray] = []
+    # M_i X_i = Q_i G^-1 and M_i y_i, stacked. The sums of A_i = X_i'M_i X_i
+    # are formed in the coordinates of the orthonormal Q, where a design close
+    # to collinear does no harm.
+    MX = projected[:, kept]
+    My = np.empty(len(y))
+    for g in design.groups:
+        My[g] = _annihilator(bars[g], trend) @ y[g]
+    Q, G = scaled_qr(MX)
+    XMX = [Q[g].T @ Q[g] for g in design.groups]
     Ti = np.array([len(g) for g in design.groups], dtype=float)
     C = np.zeros((N, k))
     partial: List[Any] = []
     for i, g in enumerate(design.groups):
-        M = _annihilator(bars[g], trend)
-        Xi = X[g]
-        A = Xi.T @ M @ Xi
-        XMX.append(A)
-        XMy.append(Xi.T @ M @ y[g])
-        Ms.append(M)
-        MX = projected[g][:, kept]
-        unit_kept, gone = independent_columns(MX, names)
+        unit_kept, gone = independent_columns(MX[g], names)
         if not gone:
-            C[i] = np.linalg.solve(A, XMy[-1])
+            C[i] = scaled_lstsq(MX[g], My[g])
             continue
         # The pooled slopes need no unit estimate; their variance compares
         # the unit estimates. Those of a collinear unit are a convention.
         partial.append(design.unit_labels[i])
         if cce_scaling == "unit":  # xtdcce2: the later column is zero
-            sub = np.ix_(unit_kept, unit_kept)
-            C[i, unit_kept] = np.linalg.solve(A[sub], XMy[-1][unit_kept])
+            C[i, unit_kept] = scaled_lstsq(MX[g][:, unit_kept], My[g])
         else:  # plm::pcce: the shortest solution
-            C[i] = np.linalg.pinv(A, rcond=np.sqrt(np.finfo(float).eps)) @ XMy[-1]
+            cut = np.sqrt(np.finfo(float).eps)
+            C[i] = np.linalg.pinv(MX[g].T @ MX[g], rcond=cut) @ (MX[g].T @ My[g])
     if partial:
         warnings.warn(
             f"{fn}: {len(partial)} unit(s) cannot estimate every coefficient "
@@ -679,9 +692,8 @@ def _cce_pooled(
             UserWarning,
             stacklevel=3,
         )
-    sXMX = np.sum(XMX, axis=0)
-    beta = np.linalg.solve(sXMX, np.sum(XMy, axis=0))
-    dev = C - C.mean(axis=0)
+    beta = G @ (Q.T @ My)
+    dev = (C - C.mean(axis=0)) @ (Q.T @ MX).T
     balanced = bool(np.all(Ti == Ti[0]))
     if cce_scaling == "unit" and not balanced:
         scaled = [A / t for A, t in zip(XMX, Ti)]
@@ -691,12 +703,10 @@ def _cce_pooled(
         R = sum(A @ np.outer(e, e) @ A for A, e in zip(XMX, dev)) / (
             (N - 1) * Ti.min() ** 2
         )
-        psi = sXMX / len(y)
+        psi = np.eye(k) / len(y)
     psi_inv = np.linalg.inv(psi)
-    cov = psi_inv @ R @ psi_inv / N
-    resid = np.empty(len(y))
-    for g, M in zip(design.groups, Ms):
-        resid[g] = M @ (y[g] - X[g] @ beta)
+    cov = G @ (psi_inv @ R @ psi_inv / N) @ G.T
+    resid = My - MX @ beta
     model_info: Dict[str, Any] = {
         "model_type": "Pooled CCE (Pesaran)",
         "method": "Pooled CCE (Pesaran)",

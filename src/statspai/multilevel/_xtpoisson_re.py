@@ -25,8 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
-from ..core._collinear import drop_collinear
-from ..core._units import column_scales, unscale_matrix
+from ..core._collinear import drop_collinear, scaled_qr
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._nb_loglik import lgamma_ratio_excess, nb2_size_derivatives
 
@@ -197,9 +196,10 @@ def xtpoisson(
     Y = np.bincount(g, weights=yv, minlength=n_groups)
     const = -float(np.sum(special.gammaln(yv + 1.0)))
     k = X.shape[1]
-    # Covariates near unit size: the Hessian's steps are in fixed units.
-    s_x = column_scales(X)
-    X = X / s_x
+    # Orthogonal columns near unit size: the Hessian's steps are in fixed
+    # units, and powers of a calendar year are close to collinear.
+    G = scaled_qr(X)[1] * np.sqrt(len(X))
+    X = X @ G
     args = (X, yv, off, g, Y, const)
 
     def negll(th: np.ndarray) -> float:
@@ -210,8 +210,8 @@ def xtpoisson(
         return -_score(th, *args)
 
     # Start from the pooled Poisson fit (also the restricted model).
-    beta0: np.ndarray = np.zeros(k)
-    beta0[-1] = np.log(max(yv.mean(), 1e-8)) - float(np.mean(off))
+    level = np.log(max(yv.mean(), 1e-8)) - float(np.mean(off))
+    beta0: np.ndarray = level * X.mean(axis=0)  # X beta0 = level
     for _ in range(100):
         mu = np.exp(X @ beta0 + off)
         step = np.linalg.solve(X.T @ (mu[:, None] * X), X.T @ (yv - mu))
@@ -269,8 +269,9 @@ def xtpoisson(
             stacklevel=2,
         )
     ll = -negll(th)
-    D = np.append(1.0 / s_x, 1.0)
-    th, V = D * th, unscale_matrix(V, D)
+    D = np.eye(k + 1)
+    D[:k, :k] = G
+    th, V = D @ th, D @ V @ D.T
     names = terms + ["lnalpha"]
     params = th.copy()
     vcov = V.copy()
