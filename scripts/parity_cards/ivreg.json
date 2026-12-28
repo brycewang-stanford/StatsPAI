@@ -66,7 +66,7 @@
       "tests/reference_parity/_fixtures/level90_R.csv": "1841ad8761833de27c979f90c43529ada6df474bab3b32555e70e8aa95bda3a2",
       "tests/reference_parity/_fixtures/level90_Stata.csv": "2bff140a9b2c81ecd6e127c2012c9dc0fa09e4252f29ef6ed8090fbed35370f5",
       "tests/reference_parity/_fixtures/level90_panel.csv": "74aa3aa4c1d23b3d296399420fa1b9b59c64d471c64c6c8ac95d87a1a8f3afa1",
-      "tests/reference_parity/test_level90_parity.py": "db442ec4c31c9497146ebfbcb1f579d40e85f11601f2c1820cc8a23b01050ed6"
+      "tests/reference_parity/test_level90_parity.py": "1dd8343f0bf44b9e34ab2152388717147480002359a50638c4ad69adf30166f7"
     }
   }
 }
