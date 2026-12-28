@@ -26,7 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import MethodIncompatibility, NumericalInstability
 from ._akm import _akm_fit, _bhj_aggregate, _resid
@@ -38,6 +38,7 @@ from .shift_share import _align_rows, _require_finite
 
 
 @accepts_aliases(covariates="controls")
+@weight_rule("ssaggregate", rows=("shares",))
 def ssaggregate(
     data: pd.DataFrame,
     y: str,

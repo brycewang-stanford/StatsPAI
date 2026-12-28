@@ -23,7 +23,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import MethodIncompatibility
@@ -31,6 +31,7 @@ from ..exceptions import MethodIncompatibility
 
 @records_call("bartik")
 @accepts_aliases(vce="robust")
+@weight_rule("bartik", rows=("shares", "regional_shocks"))
 def bartik(
     data: pd.DataFrame,
     y: str,
@@ -278,6 +279,7 @@ class BartikIV:
     1.5
     """
 
+    @weight_rule("bartik", rows=("shares", "regional_shocks"))
     def __init__(
         self,
         data: pd.DataFrame,
