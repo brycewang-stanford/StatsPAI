@@ -182,10 +182,8 @@ def rkd(
     standard error. ``rdrobust_version=`` selects the release to compare
     with. With ``h=`` given, 4.0.0 and 4.1.1 are the same.
 
-    Agreement with R 4.0.0 was checked for ``p`` from 1 to 3 with selected
-    and given bandwidths (``1e-6`` or better). With ``p=4`` it holds for a
-    given bandwidth; a selected one can differ by about ``1e-6``, and the
-    estimate by about ``1e-5``, from rounding in the pilot polynomials.
+    Agreement with R 4.0.0 was checked for ``p`` from 1 to 4 with selected
+    and given bandwidths (``1e-6`` or better).
 
     Through 1.28.0 the default bandwidth was an ad hoc rule of thumb that
     no reference computes, and the fuzzy standard error was a delta

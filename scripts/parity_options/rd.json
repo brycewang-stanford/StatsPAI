@@ -722,9 +722,9 @@
     },
     "p": {
       "status": "compared",
-      "reference": "R rdrobust 4.0.0 rdrobust(deriv = 1, vce = \"hc1\") without p, with p = 1 and p = 3, sharp and fuzzy, with and without cluster (1.1e-7); p = 4 with h given only (1.8e-8). Stata rdrobust 11.1.1 and 11.1.3 with rdrobust_version=\"4.1.1\" and \"4.1.4\" (9.5e-8). LIMIT: p = 4 with a selected bandwidth is not covered. On 56 fresh cells against R 4.0.0 the bandwidth differed by up to 6e-7 and the estimate by up to 8e-6 (9 cells above 1e-6): both programs return the exact fit at their own bandwidth, and it is our pilot polynomials that round more (over changes of the unit of x our bandwidth spreads by up to 2e-6, R's by 1e-7)",
-      "worst": 1.4e-07,
-      "evidence": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release"
+      "reference": "R rdrobust 4.0.0 rdrobust(deriv = 1, vce = \"hc1\") without p, with p = 1 and p = 3, sharp and fuzzy, with and without cluster (1.1e-7); p = 4 with h given only (1.8e-8). Stata rdrobust 11.1.1 and 11.1.3 with rdrobust_version=\"4.1.1\" and \"4.1.4\" (9.5e-8). p = 4 with a selected bandwidth: R 4.0.0, 48 cells (4.4e-7), except one cell where rounding in R moves its own estimate by 2.6e-6 when the unit of x changes",
+      "worst": 4.4e-07,
+      "evidence": "tests/reference_parity/test_rkd_release_parity.py::test_rkd_is_that_release; tests/reference_parity/test_rd_quartic_R_parity.py::test_quartic_with_a_selected_bandwidth"
     },
     "vce=hc1": {
       "status": "not_numeric",

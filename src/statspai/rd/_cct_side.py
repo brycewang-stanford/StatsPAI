@@ -84,6 +84,27 @@ def complete_rows(*arrays: Optional[np.ndarray]) -> np.ndarray:
     return keep
 
 
+def _legendre_basis(x: np.ndarray, order: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Shifted Legendre polynomials on one side of the cutoff.
+
+    Returns ``(basis, back)``: column ``j`` of ``basis`` is ``P_j(2u - 1)``
+    with ``u = x / x_far`` in [0, 1] (``x_far`` the point farthest from the
+    cutoff), and ``back`` turns coefficients on ``basis`` into coefficients
+    on ``1, x, ..., x^order``.
+    """
+    far = float(x[np.argmax(np.abs(x))]) if x.size else 1.0
+    far = far if far != 0.0 else 1.0
+    basis = np.polynomial.legendre.legvander(2.0 * (x / far) - 1.0, order)
+    back = np.zeros((order + 1, order + 1))
+    for j in range(order + 1):
+        # P_j(2u - 1) = sum_i (-1)^(i + j) C(j, i) C(i + j, i) u^i
+        for i in range(j + 1):
+            back[i, j] = (
+                (-1) ** (i + j) * math.comb(j, i) * math.comb(i + j, i) / far**i
+            )
+    return basis, back
+
+
 class LocalFit:
     """Weighted least-squares polynomial fit of every column on one side.
 
@@ -108,8 +129,17 @@ class LocalFit:
         x = side.x[mask]
         design = np.vander(x, order + 1, increasing=True)
         w = k[mask]
-        gram = (design * w[:, None]).T @ design
-        ginv, singular = _spd_inverse(gram)
+        # The normal equations are solved in Legendre polynomials of the
+        # distance to the cutoff and mapped back. In powers of x they lose
+        # digits fast (at order 5 the bandwidth was off in the seventh digit).
+        basis, back = _legendre_basis(x, order)
+        ginv, singular = _spd_inverse((basis * w[:, None]).T @ basis)
+        rhs = (basis * w[:, None]).T @ side.cols[mask]
+        if singular:
+            # a pseudo-inverse depends on the basis; keep that of the powers
+            back = np.eye(order + 1)
+            ginv = _spd_inverse((design * w[:, None]).T @ design)[0]
+            rhs = (design * w[:, None]).T @ side.cols[mask]
         # A polynomial of order k needs k + 1 distinct support points with
         # positive weight; Cholesky can succeed on such a matrix in floating
         # point, so count them directly.
@@ -118,8 +148,8 @@ class LocalFit:
         self.x = x
         self.design = design
         self.w = w
-        self.ginv = ginv
-        self.coef = ginv @ ((design * w[:, None]).T @ side.cols[mask])
+        self.ginv = back @ ginv @ back.T
+        self.coef = back @ (ginv @ rhs)
         self.order = order
         self.h = h
         self.singular = singular
