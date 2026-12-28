@@ -207,6 +207,12 @@ def _summarise_value(v: Any) -> Any:
     dict ``{"_kind": "DataFrame", "shape": [n, k], "hash": "abc..."}``.
     Anything else becomes its repr (truncated to 200 chars).
     """
+    if type(v).__module__ == "numpy" and getattr(v, "shape", None) == ():
+        # np.float64 and np.str_ pass the test below, but print as
+        # "np.float64(0.1)" when a follow-up call is written out
+        plain = v.item()
+        if isinstance(plain, (bool, int, float, str)):
+            return plain
     if v is None or isinstance(v, (bool, int, float, str)):
         return v
     if isinstance(v, (list, tuple)):
