@@ -115,6 +115,24 @@ def test_labels_give_the_table_of_their_counts(function):
     with pytest.warns(sp.AssumptionWarning, match="2 pair"):
         gaps = fit([*truth, np.nan, 1], [*pred, 1, None])
     assert gaps == want
+    assert fit(truth[:, None], pred[:, None]) == want  # one-column arrays
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+def test_roc_curve_leaves_out_a_missing_score(weighted):
+    """It used to be ranked as the highest score, without a message."""
+    y = np.array([1, 1, 0, 0, 1, 0, 1, 0])
+    s = np.array([0.9, 0.4, 0.3, 0.4, np.nan, np.nan, 0.8, 0.85])
+    w = np.array([1.0, 2.0, 0.5, 1.5, 3.0, 1.0, 1.0, 2.0])
+    k = ~np.isnan(s)
+    want = sp.roc_curve(y[k], s[k], weights=w[k] if weighted else None)
+    with pytest.warns(sp.AssumptionWarning, match="2 pair"):
+        got = sp.roc_curve(y, s, weights=w if weighted else None)
+    assert got.auc == want.auc
+    np.testing.assert_array_equal(got.thresholds, want.thresholds)
+    with pytest.warns(sp.AssumptionWarning, match="1 pair"):
+        got = sp.roc_curve([1.0, 0.0, np.nan], [0.9, 0.2, 0.4])
+    assert got.auc == 1.0
 
 
 def test_predicted_probabilities_are_refused():

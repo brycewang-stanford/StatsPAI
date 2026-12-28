@@ -115,7 +115,7 @@ class DiagnosticTestResult(ResultProtocolMixin):
 
 def _label_pairs(y_true: Any, y_pred: Any) -> tuple[np.ndarray, np.ndarray]:
     """The 0/1 labels of the complete pairs."""
-    a, b = pd.Series(np.asarray(y_true)), pd.Series(np.asarray(y_pred))
+    a, b = (pd.Series(np.ravel(np.asarray(v))) for v in (y_true, y_pred))
     if len(a) != len(b):
         raise MethodIncompatibility(
             f"y_true has {len(a)} labels and y_pred has {len(b)}.",
@@ -332,6 +332,7 @@ def roc_curve(
     ----------
     y_true : array-like of {0, 1}
     scores : array-like of continuous predictions (higher = more "positive")
+        A pair with a missing label or score is left out with a warning.
     alpha : float, default 0.05
     weights : array-like, optional
         Non-negative observation weights. The rates become weighted
@@ -392,6 +393,21 @@ def roc_curve(
     s = np.asarray(scores, dtype=float)
     if y.shape != s.shape:
         raise ValueError("y_true and scores must have the same shape.")
+    if weights is not None:
+        weights = np.asarray(weights, dtype=float)
+        if weights.shape != s.shape:
+            raise MethodIncompatibility("weights and scores must have the same shape.")
+    # np.unique would read a missing score as the highest one
+    lost = np.isnan(s) | np.asarray(pd.isna(y))
+    if lost.any():
+        warnings.warn(
+            f"roc_curve: {int(lost.sum())} pair(s) with a missing label or score "
+            "are left out.",
+            AssumptionWarning,
+            stacklevel=2,
+        )
+        y, s = y[~lost], s[~lost]
+        weights = None if weights is None else weights[~lost]
     if not np.all(np.isin(y, (0, 1))):
         raise MethodIncompatibility(
             "y_true must be coded 0/1.", recovery_hint="Recode the outcome to 0/1."
@@ -403,7 +419,7 @@ def roc_curve(
     if n_pos == 0 or n_neg == 0:
         raise ValueError("Need both positive and negative labels for ROC.")
     if weights is not None:
-        return _weighted_roc(y, s, np.asarray(weights, dtype=float), se_method)
+        return _weighted_roc(y, s, weights, se_method)
 
     # One ROC point per distinct score (ties move TPR and FPR together).
     thr = np.unique(s)[::-1]
@@ -487,8 +503,6 @@ def _weighted_roc(
     y: np.ndarray, s: np.ndarray, w: np.ndarray, se_method: str
 ) -> ROCResult:
     """Weighted ROC curve and AUC; no standard error (see ``roc_curve``)."""
-    if w.shape != s.shape:
-        raise MethodIncompatibility("weights and scores must have the same shape.")
     if not np.isfinite(w).all() or (w < 0).any():
         raise MethodIncompatibility("weights must be finite and non-negative.")
     w_pos, w_neg = float(w[y == 1].sum()), float(w[y == 0].sum())
