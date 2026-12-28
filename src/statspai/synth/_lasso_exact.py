@@ -37,13 +37,18 @@ def _active_set(X: np.ndarray, y: np.ndarray, lam: float, w: np.ndarray) -> np.n
         return 0.5 * float(r @ r) + lam * float(np.abs(v).sum())
 
     w = w.copy()
+    size = np.linalg.norm(X, axis=0)
     for _ in range(50 * X.shape[1] + 100):
         g = X.T @ (y - X @ w)
         on, sign = w != 0.0, np.sign(w)
-        if not on.any() or np.max(np.abs(g[on] - lam * sign[on])) <= 1e-10 * lam:
+        # The rounding error of g, below which a small penalty cannot be met;
+        # without it the search spins on a set that is already solved.
+        noise = np.linalg.norm(y) + float(size @ np.abs(w))
+        tol = max(1e-10 * lam, 16 * np.finfo(float).eps * float(size.max()) * noise)
+        if not on.any() or np.max(np.abs(g[on] - lam * sign[on])) <= tol:
             out = np.where(on, 0.0, np.abs(g))
             j = int(np.argmax(out))
-            if out[j] <= lam * (1.0 + 1e-10):
+            if out[j] <= lam + tol:
                 break
             on[j], sign[j] = True, np.sign(g[j])
         idx = np.flatnonzero(on)

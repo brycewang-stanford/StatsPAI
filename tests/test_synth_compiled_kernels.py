@@ -209,6 +209,20 @@ def test_lasso_weights_of_nearly_collinear_and_duplicated_donors(seed):
         _assert_lasso_optimum(X, y, w, lam)
 
 
+@pytest.mark.parametrize("seed", [2, 3, 11, 16])
+def test_lasso_at_a_small_penalty_does_not_stop_on_rounding(seed):
+    """The active set was solved, but not to 1e-10 of a penalty a millionth of
+    the largest one: the search spun until its cap, up to 5 penalties from the
+    optimum. The grid of ``lambda_w=None`` goes down that far."""
+    rng = np.random.default_rng(seed)
+    X = np.cumsum(rng.normal(size=(18, 1)), 0) * rng.normal(1, 0.2, 40)
+    X = X + 1e-3 * rng.normal(size=(18, 40))
+    y = X @ rng.dirichlet(np.ones(40)) + 0.1 * rng.normal(size=18)
+    lams = np.max(np.abs(X.T @ y)) * np.array([1e-5, 1e-6])
+    for w, lam in zip(lasso_path(X, y, lams), lams):
+        _assert_lasso_optimum(X, y, w, lam)
+
+
 def test_lasso_a_large_penalty_gives_the_zero_vector():
     rng = np.random.default_rng(2)
     X = rng.normal(size=(15, 5))

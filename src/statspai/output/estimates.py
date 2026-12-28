@@ -506,11 +506,14 @@ def _extract_model_data(result: Any) -> _ModelData:
             return full
         name = getattr(result, "estimand", "Treatment")
         params = pd.Series({name: result.estimate})
-        std_errors = pd.Series({name: result.se})
-        t = result.estimate / result.se if result.se > 0 else np.nan
+        # None for a fit without inference (sp.fect without vce=)
+        se = np.nan if result.se is None else result.se
+        std_errors = pd.Series({name: se})
+        t = result.estimate / se if se > 0 else np.nan
         tvalues = pd.Series({name: t})
-        pvalues = pd.Series({name: result.pvalue})
-        ci = getattr(result, "ci", (np.nan, np.nan))
+        p = result.pvalue
+        pvalues = pd.Series({name: np.nan if p is None else p})
+        ci = getattr(result, "ci", None) or (np.nan, np.nan)
         ci_lo = pd.Series({name: ci[0]})
         ci_hi = pd.Series({name: ci[1]})
         n = getattr(result, "n_obs", None)

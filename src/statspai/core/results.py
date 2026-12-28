@@ -5660,7 +5660,7 @@ class CausalResult(DiDAccessorsMixin):
         else:
             fig = ax.get_figure()
 
-        lo, hi = (float(v) for v in self.ci)
+        lo, hi = (float(v) for v in self._inference_or_nan()[2:])
         est = float(self.estimate)
         if np.isfinite(lo) and np.isfinite(hi) and lo <= est <= hi:
             ax.errorbar(

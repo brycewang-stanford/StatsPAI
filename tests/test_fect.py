@@ -345,3 +345,6 @@ def test_a_fit_without_vce_can_be_printed_and_tabulated():
         assert row["estimate"] == fit.estimate
         assert row[["std_error", "p_value", "conf_low", "conf_high"]].isna().all()
     assert fit.glance()["conf_low"].isna().all()
+    assert f"{fit.estimate:.2f}" in sp.regtable(fit).to_text()
+    point = fit.plot()[1].lines[0].get_ydata()
+    np.testing.assert_allclose(point, fit.estimate)
