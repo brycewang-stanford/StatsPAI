@@ -176,7 +176,7 @@ def cdlz_bunching(
         raise MethodIncompatibility(
             f"cdlz_bunching: post_years {absent} are not in the 'year' column of "
             "terms.",
-            recovery_hint=f"Choose from {years}.",
+            recovery_hint=f"Choose from {', '.join(map(str, years))}.",
             diagnostics={"absent": absent, "years": years},
         )
     P = T[T["year"].isin(post)]

@@ -350,9 +350,13 @@ def test_bunching_guards():
     )
     with pytest.raises(MethodIncompatibility, match="not in the regression"):
         sp.cdlz_bunching(terms=extra, params=params, covariance=cov, **scal)
-    with pytest.raises(MethodIncompatibility, match="no post-period terms"):
+    with pytest.raises(MethodIncompatibility, match=r"post_years \[7\] are not in"):
         sp.cdlz_bunching(
             terms=terms, params=params, covariance=cov, post_years=[7], **scal
+        )
+    with pytest.raises(MethodIncompatibility, match="no post-period terms"):
+        sp.cdlz_bunching(
+            terms=terms, params=params, covariance=cov, post_years=[], **scal
         )
     with pytest.raises(MethodIncompatibility, match="pass a fitted result"):
         sp.cdlz_bunching(terms=terms, params=params, **scal)
