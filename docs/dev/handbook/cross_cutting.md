@@ -56,6 +56,16 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 - **不要用 `nansum` / `nanmean` 汇总效应。** 权重不会跟着重新归一，缺的那格等于按 0 计入。`ddd_heterogeneous` 就这样把 4.06 报成 1.38。
 - 例外写在 `test_frame_contract.py::EXEMPT`，例如时间序列按行序读、把整张表当变量用、`psmatch2` 按标签打破并列。
 
+## 观测权重只有一条规则（2026-12-28，未发布）
+
+权重缺失的行退出样本并警告；权重为零的行也退出，结果（`N` 和自由度在内）与删掉这些行完全一样，并警告；负权重、无穷权重、没有一个正权重时拒绝。Stata 除 `svy` 外的加权命令和 R `lm` / `glm` / `fixest` 都是这样。`tests/test_weights_contract.py` 对每个带权重的函数逐一检查，单个函数用 `python -m tests._weights_scan <名字>` 查。
+
+- **写法。** 不挂 `checks_input` 的函数在 `def` 正上方加 `@weight_rule("函数名")`（`_input_validation.py`）。`weights=` 写权重参数名，`rows=` 写其他逐行参数，`bad="refuse"` 表示函数自己不查负值和无穷。函数把所有列拼成一张表再统一删缺失时，用 `without_zero_weights`。
+- **面板按单位删。** 长差分里一行同时是别人的基期，删一行会悄悄改变样本。`unit="<单位参数名>"` 只删整个权重都不为正的单位，个别行缺权重只警告。
+- **逐行返回结果的函数不删行。** `demean`、`orthog`、`rake` 等返回值和输入一样长：零权重行留着，不进任何求和。
+- **参考软件另有数法的照参考软件。** R `rdrobust`、`density`、`loess`、`grf` 和 `survey` 都把零权重行算进带宽、跨度、抽样或自由度。这些函数写在契约测试的 `EXCEPTIONS` 里，每条有理由；例外不再成立时测试也会失败。
+- **新函数必须登记。** 任何名字里带 weight / wts 的参数，要么在 `tests/_weights_calls.py` 的 `CALLS` 里有一次调用，要么在 `NOT_ROW_WEIGHTS` 里写明它是什么。
+
 ## 结果不能随数据的单位变（2026-12-21，随 1.62.0）
 
 结果变量或协变量乘以一个常数，估计值只能按同一常数缩放。`tests/test_units_contract.py` 每晚把每个函数卡片上的例子乘以 2^10 和 2^-10 重跑一遍。单个函数用 `python -m tests._units_scan <名字>` 查。写估计器时：

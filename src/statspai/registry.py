@@ -1228,7 +1228,8 @@ def _build_registry() -> None:
                     False,
                     None,
                     "Regression weights for the k-class methods: a column "
-                    "name or one strictly positive value per row. Analytic "
+                    "name or one value per row (rows with a missing or "
+                    "zero weight are dropped with a warning). Analytic "
                     "weights (Stata [aw=]) unless weights_as says otherwise",
                 ),
                 ParamSpec(
@@ -1718,7 +1719,8 @@ def _build_registry() -> None:
                     "Sampling-weight column (or array): minimises the "
                     "weighted check loss, covariance as quantreg on the "
                     "rescaled data. Without vce= the default becomes "
-                    "'robust'. Weights must be positive",
+                    "'robust'. Rows with a missing or zero weight are "
+                    "dropped with a warning",
                 ),
                 _MISSING_PARAM,
             ],
@@ -31505,7 +31507,8 @@ def _build_registry() -> None:
                     "str",
                     False,
                     None,
-                    "Strictly positive estimation weights for both stages "
+                    "Estimation weights for both stages (rows with a "
+                    "missing or zero weight are dropped with a warning) "
                     "(R did2s weights= / Stata [aw=])",
                 ),
                 ParamSpec(
@@ -38815,8 +38818,8 @@ def _build_registry() -> None:
                     "Column of non-negative observation weights. The "
                     "cohort-by-period regression becomes weighted least "
                     "squares with R fixest weights= / Stata reghdfe [pw=] "
-                    "semantics (zero-weight rows are dropped, NaN or negative "
-                    "weights raise), keeping the unweighted fit's "
+                    "semantics (rows of zero or missing weight are dropped, "
+                    "negative weights raise), keeping the unweighted fit's "
                     "cluster-robust small-sample convention. Not available "
                     "with xvar or family='poisson'/'logit'.",
                 ),
@@ -47749,8 +47752,9 @@ def _build_registry() -> None:
                     "str | array",
                     False,
                     None,
-                    "Analytic weights (column name or array), strictly "
-                    "positive; weighted R-squared as in lm(weights=).",
+                    "Analytic weights (column name or array); rows with a "
+                    "missing or zero weight are dropped with a warning; "
+                    "weighted R-squared as in lm(weights=).",
                 ),
                 ParamSpec(
                     "covariates_fixed",

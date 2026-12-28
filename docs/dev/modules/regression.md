@@ -220,7 +220,7 @@
 
 ## 有限因变量模型的选项对照（1.66.0 之后，2026-12-27）
 
-- **零权重行先退出样本（⚠️）**：不挂 `checks_input` 的加权似然估计（`nbreg`、`ppmlhdfe`、`cloglog`、`count_reg` 一族、`bivariate_count`、`fmm`、`gsem`、`mtreatreg`、四个 ERM、`cme`）用 `_input_validation.drops_zero_weights` 装饰器。零权重行不影响似然，但会算进 `N/(N-1)`；整个聚类权重为零时会算进 `G/(G-1)`。新增带 `weights=` 的估计器二者必挂其一。`heckman` / `heckprobit` / `intreg` 拒绝零权重，是另一种合法做法。
+- **零权重行先退出样本（⚠️）**：不挂 `checks_input` 的加权估计（`nbreg`、`ppmlhdfe`、`cloglog`、`count_reg` 一族、`fmm`、`gsem`、四个 ERM、`cme`、`heckman`、`heckprobit`、`intreg`、`nls` 等）用 `_input_validation.weight_rule` 装饰器。零权重行不影响似然，但会算进 `N/(N-1)`；整个聚类权重为零时会算进 `G/(G-1)`。新增带 `weights=` 的估计器二者必挂其一，规则和例外见 [`handbook/cross_cutting.md`](../handbook/cross_cutting.md)「观测权重只有一条规则」。
 - **共线列的剔除扩到** `xtnbreg`（fe / re，秩按有信息的行算）、`heckprobit`、`etregress`、`hetprobit`、`gologit`、`fracreg`（`y=` / `x=` 写法）、`three_sls`。`three_sls` 的 `instruments=` 是完整清单（同 `systemfit`），漏写外生变量导致秩不足时抛 `IdentificationFailure`。
 - **频数权重下的 `n_obs` 是权重之和**，BIC 用它。样本权重下是行数。
 - `etregress` 的收敛标志按牛顿法之后的缩放梯度判断（`newton_convergence`），不看标准误是否有限。

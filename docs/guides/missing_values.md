@@ -36,6 +36,16 @@ or exposure drops its row like any other missing value; through 1.43.0,
 `sp.regress`, `sp.iv`, `sp.logit`, `sp.glm`, `sp.poisson`, `sp.panel` and
 `sp.callaway_santanna` refused the data instead.
 
+A row of weight zero is treated in the same way. It leaves the sample with a
+warning, so `N`, the degrees of freedom and the standard errors are those of the
+data without it. Stata does this for every weighted command except `svy`, and R
+`lm`, `glm` and `fixest` do it too. A few functions keep the row because their
+reference counts it: `sp.rdrobust` and `sp.rdplot`, `sp.kdensity`, `sp.loess`,
+the `grf` forests and `sp.svydesign`. On a panel `sp.lp_did`,
+`sp.did_multiplegt_dyn` and `sp.bacon_decomposition` drop whole units without a
+positive weight, because a single row also serves as the base period of others.
+Negative and infinite weights are refused.
+
 Two kinds of missing value carry meaning and are not counted:
 
 - a missing cohort in a staggered DiD (`g` / `first_treat` / `treat_time`,
