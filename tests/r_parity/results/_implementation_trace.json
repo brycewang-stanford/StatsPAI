@@ -1038,7 +1038,7 @@
    "result_sha256": "e4ff16ddc8134e6f46d4fbeee47917ac38b7914e42ad08559e5e9b68c92d9353"
   },
   "24_coxph": {
-   "seconds": 6.06,
+   "seconds": 7.56,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1094,7 +1094,7 @@
     "src/statspai/survival/causal_forest.py": "72889cf28d9408f3d727a55190f5d976dc83f6552292de277f54778ee3012931",
     "src/statspai/survival/competing_risks.py": "124d0e7c39f97a78124df956abb18bdaf7a5ca892052249960851b4f562f1f9d",
     "src/statspai/survival/frailty.py": "9c9764a7a1ac1ea4be5e1dfabf7743004122826f6b3e54c699b2c8d29b7c96b4",
-    "src/statspai/survival/models.py": "0f1bbfbfdf85be887418229e10791651bb6b4b4535e5e40d4edf9d81568bc778",
+    "src/statspai/survival/models.py": "c1259b18250e14b86c1ca3a0769af5eb6187c27fb56e3f572dbe093b625bc379",
     "src/statspai/utils/_attrs.py": "1f02a82073a223f190963759f9a71b1fea32d03e8ce7442cc17a4647aceae958"
    },
    "dependency_versions": {
