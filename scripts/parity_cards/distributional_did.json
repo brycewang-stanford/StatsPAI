@@ -2966,7 +2966,7 @@
       "tests/reference_parity/_fixtures/didff_dr_R.json": "32099f9e12f7951f83ba0df933d72ea5f55c0a7f75712f6b79c138b351c2797e",
       "tests/reference_parity/_fixtures/didff_dr_Stata.csv": "75d5e77546d4c8eda7e051c3de5e9fd53c2e309a3e3217b309604ba7a70bfb53",
       "tests/reference_parity/_fixtures/didff_dr_panel.csv": "613afd6e5ec4e862b36a98b25a9cb17a5e24d8a76012aa81250aa138ad6fbf1c",
-      "tests/reference_parity/test_didff_doubly_robust_parity.py": "e6619ddf7b917e17a76e3eab650ef684521164d2f0899c5e20bcb898da89f173"
+      "tests/reference_parity/test_didff_doubly_robust_parity.py": "e49ea0fd58ed0a9a0e9481e21545cf9780acdd9da4a015b03502f9dd037f5172"
     }
   }
 }
