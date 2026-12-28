@@ -595,7 +595,7 @@
    "result_sha256": "7bdbc6b5bdde259d3ac58e2b9658a8d92a60faf8e4b8712ba1723da8e8bf4fc2"
   },
   "09_nhefs_ch15_outcome": {
-   "seconds": 8.42,
+   "seconds": 13.3,
    "error": null,
    "boundary_calls": [
     {
@@ -657,7 +657,7 @@
     "src/statspai/core/_formula_columns.py": "e351973fe5ace38b076b26871245cc5692f2dc8cfd958064f02fd0f1cfe084c6",
     "src/statspai/core/_formula_depth.py": "578ac050aaf0d4186f30be9657af393e77551200c2f0d4ef40e67f5dd0143002",
     "src/statspai/core/_formula_dtypes.py": "09882463cbe84cdd2d84dd81c7cf57781a416844781803b6615fea133cbe66f2",
-    "src/statspai/core/_formula_missing.py": "5527b42d86fa9f1a7386be0099e4fad907ff7c646014962bcacda20c6557878b",
+    "src/statspai/core/_formula_missing.py": "30b8d36922b662f9e3de2b05f6a004cf4d96c390db8c33a9e02129325c09962f",
     "src/statspai/core/_formula_order.py": "26fa4032815cdc24eaea5f585a08c5da4b79499d9eae47f8471031cccdcb0fb6",
     "src/statspai/core/_numba_kernels.py": "0542157e76171b63b2851756370a00f98bd1b0b15570aa3fb083c82c3305700f",
     "src/statspai/core/_projection.py": "2ec048c80a22ec58280c4e6a7aac1ed32579eeb664fc49bf013c56194a53c599",

@@ -92,8 +92,10 @@ def _no_answer(node: ast.AST, data: pd.DataFrame) -> np.ndarray:
         answer = np.asarray(answer, dtype=bool).ravel()
         if len(answer) == len(data):
             return answer
-    except Exception:  # an operand nullable columns do not support (dates)
-        pass  # nosec B110
+    except (TypeError, ValueError, AttributeError, NameError, NotImplementedError):
+        # an operation nullable columns do not support (dates): a missing operand
+        # then leaves the comparison open
+        answer = np.zeros(0, dtype=bool)
     out: np.ndarray = np.logical_or.reduce(list(missing.values()))
     return out
 
