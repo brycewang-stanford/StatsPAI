@@ -5,6 +5,60 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.66.0 → next: ⚠️ options compared with R and Stata one by one (2026-12-28)
+
+Most of these changes need a particular option or particular data: missing values,
+rows of weight zero, collinear regressors, periods with gaps, ties. The rows marked
+**ordinary data** change without that. Where the last column says "none", the old
+number was an error and cannot be asked for.
+
+| Call | What changes | For the old numbers |
+| --- | --- | --- |
+| `sp.dml` family with the learners `"lasso"` or `"ridge"`, **ordinary data** | the lasso classifier no longer penalises its intercept; both learners are solved to convergence. Small for a balanced treatment, large for a rare one | pass scikit-learn's `LogisticRegressionCV(solver="liblinear")` as the learner |
+| `sample_weight` in `sp.dml`, `sp.dml_model_averaging`, `sp.dml_panel` with penalised learners | estimates; only relative weights count now | a learner whose penalty is rescaled by the mean weight |
+| `sp.dist_iv(se="analytic")`, **ordinary data** | standard errors, up to half the old size with always-takers | none |
+| `sp.lmtp` with `folds > 1`, **ordinary data** | estimates, up to 0.5% | none |
+| `sp.synth(method="fdid")`, **ordinary data** | the donors, the effect, the standard error | none |
+| `sp.synth(method="sparse")`, `method="bsts"`, **ordinary data** | effect, where the old solver stopped early | none |
+| `sp.synth(method="bsts")`, also through `sp.geolift`, with missing outcomes | donors with a gap leave; a treated unit without a post-treatment outcome is refused | fill the gaps before the call |
+| `sp.psm(method="mahalanobis")`, **ordinary data** | matches on the Mahalanobis distance | leave `method=` out |
+| `sp.geolift` with a gap in a treated market | refused | impute, or drop the market or the period |
+| `sp.causal_tree`, **ordinary data** | leaves, where a split lowered the criterion | none |
+| `sp.rate`, `sp.rate_split`, `sp.cate_eval` with tied priorities | standard errors, larger | none |
+| `imbalance_penalty=`, `reduced_form_weight=` in the forests | trees; the defaults of 0 do not change | choose the penalty again on the scale of `grf` |
+| `sp.iv_forest` with `n_estimators` other than 2000 | size of the nuisance forests | pass `Y_hat=`, `W_hat=`, `Z_hat=` |
+| `sp.robust_cov(method="sde")`, **ordinary data** | covariance, correlations, distances, flags; not the centre | none |
+| `sp.community_detection(method="label_prop")`, **ordinary data** | the partition for a given seed | none |
+| `sp.pc_algorithm(required=)` | more edges are directed | none |
+| `sp.inla` with `integration="ccd"`, the default from four hyperparameters on | posterior means and standard deviations of skewed posteriors | none; `integration="grid"` is exact up to four |
+| `max_components=` of the Dirichlet-process mixtures, where the cap binds | one cluster fewer | `max_components=k + 1` |
+| `sp.xtivreg(method="re")` on a balanced panel with an instrument constant within units | estimates | none |
+| `sp.panel(method="mundlak" / "chamberlain")`, `sp.panel_logit` / `sp.panel_probit` with `method="cre"`, with missing values | estimates; unit means use the estimation sample | compute the means and pass them as regressors |
+| `sp.fepois`, `sp.ppmlhdfe`, **ordinary data** | standard errors, up to 2e-5 (relative) | none |
+| `sp.glm`, `sp.gee` with an identity, power or binomial log link | coefficients, where the search stopped short of the maximum | none |
+| `sp.clogit` with an outcome coded other than 0/1 | coefficients | none |
+| `sp.lp_did` on a panel whose units skip periods | estimates | none |
+| `sp.did_imputation` with `balanced=True`, or `vce="bootstrap"` with `fe=` or covariates | estimates and leads; standard errors | for `balanced=True`, drop incomplete units first |
+| `sp.did_imputation`, `sp.gardner_did` with collinear `fe=` | standard errors, weighted estimates; a stop or a warning when Y(0) is not identified | none |
+| `sp.did_multiplegt_dyn` with missing treatments or covariates, or `control="never_treated"` on a panel with gaps | estimates, standard errors | none |
+| `sp.wooldridge_did` on an unbalanced panel | estimates | none |
+| `sp.etwfe`, `sp.jwdid`, `sp.event_study` with a missing cluster | those rows are dropped | give them a cluster value of their own |
+| `sp.rd2d`, `sp.rd2d_bw`, `sp.boundary_rd` with a `cer*` selector and a kink option, tied scores, `stdvars=False`, `method="dpi"`, or `fuzzy=` with `deriv=` | bandwidths and estimates | pass the old bandwidth as `h=`; for ties, `masspoints="off"` |
+| `sp.rdplot` | the shaded confidence band only, not the points and curves | none |
+| `sp.iv.iv_diag` with `ltz_gamma_sd=`, or CLR and K sets with `cluster=` | the intervals | `sp.iv(method="plausibly_exog_ltz")`; leave `cluster=` out |
+| `sp.shift_share_political_panel(cluster="twoway")` where the covariance is not positive semi-definite | standard errors | none |
+| `sp.cointreg(prewhite=)` with FMOLS or CCR | coefficients, up to 5e-3 | none |
+| `sp.single_index` with a compact kernel | coefficients | none |
+| weighted likelihood models with rows of weight zero | robust and clustered standard errors | none |
+| `n_obs` and BIC with `weights_as="frequency"` | sum of the weights | recompute from `loglik` and the number of rows |
+| a perfectly collinear regressor in the panel, multilevel, spatial, frontier and likelihood models named in the changelog | the regressor is omitted with a warning | none |
+| `sp.roc_curve`, `sp.auc`, `sp.sensitivity_specificity` with missing values | the pairs are left out | none |
+| `tidy(conf_level=)`, `conf_int(alpha=)` at another level than that of the fit | right limits, a warning, or an error that says to refit | refit with `alpha=` |
+
+**Options that used to be ignored now raise.** If a call stops with
+`MethodIncompatibility` and the message says that the option is not used, drop the
+option: the result is the one you had before. The changelog lists the functions.
+
 ## 1.65.1 → 1.66.0: ⚠️ `sp.synth` with predictors searches for the global optimum (2026-12-27)
 
 | Call | What changes | For the old numbers |

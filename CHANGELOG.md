@@ -4,6 +4,437 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+This release went through every option of the estimators that no comparison test had used
+so far, about 2,700 options and the confidence level of 534 functions, and gave each a
+recorded verdict in `scripts/parity_options/`. R is the reference where it has the option,
+Stata where R does not. A second pass then tried to refute each verdict. The errors found
+on the way are below. Most need a particular option or particular data (missing values,
+rows of weight zero, collinear regressors, periods with gaps, ties); `MIGRATION.md` says
+which ones also move results on ordinary data.
+
+### ⚠️ Correctness fixes
+
+#### Difference-in-differences
+
+- `sp.lp_did` in its default mode compared rows that were further apart when a unit
+  skipped a period. It now matches periods on the calendar, as Stata `lpdid` does
+  (0.690 where it gave 0.730 on our panel with holes). Panels without skipped periods
+  do not change; repeated unit-period rows are refused.
+- `sp.did_imputation` (also `sp.bjs`): the bootstrap standard error refitted another
+  model when `fe=`, `unit_covariates=`, `time_covariates=` or `autosample=` was given;
+  it now refits the model of the call. `balanced=True` leaves incomplete units out of
+  the averaged effects only, as Stata `hbalance` does. `min_n=` with weights compares
+  the effective number of treated observations.
+- `sp.wooldridge_did` did not remove unit and period effects exactly on unbalanced
+  panels (1.072 where R gives 1.058) and failed on panels observed every second year.
+  Balanced panels do not change.
+- `sp.etwfe`, `sp.jwdid` and `sp.event_study` kept rows with a missing cluster. They
+  are now dropped, as in `fixest` and `reghdfe`.
+- `sp.design_robust_event_study`, `sp.ddd_heterogeneous`,
+  `sp.did_timevarying_covariates` and `sp.cgs_continuous_d` took the calendar year
+  before treatment as the base even when it was not observed. The base is now the last
+  period observed before treatment.
+- `sp.cdlz_bunching(post_years=)` averaged in years that are not in `terms`. It now
+  refuses them.
+- `sp.did_imputation` and `sp.gardner_did` solved a singular system when the fixed
+  effects are collinear, as with `fe=["id", "state#year"]`. Standard errors of the
+  former were off by 5% up to a factor of 2.4, and weighted estimates of the latter
+  could be wrong altogether (2.72 where R `did2s` gives 0.988). When the untreated
+  rows do not identify Y(0) of a treated row, `sp.did_imputation` now stops, as Stata
+  does, and `sp.gardner_did` leaves the row out with a warning. Adding a constant to a
+  covariate no longer changes either.
+- `sp.did_multiplegt_dyn` counted a missing treatment as a change of treatment (0.17
+  where R and Stata give 0.47 on our panel). It now fills the value only where the
+  date of the first change stays known, and leaves the row out otherwise; `model_info`
+  has the counts. With `controls=`, rows without a covariate and groups without a
+  comparison are left out. Under `control="never_treated"`, a group whose first change
+  is not dated is a control up to its last period at the starting treatment.
+- `sp.harvest_did(treat=)` and `sp.treatment_rollout_plot` read a missing 0/1
+  treatment status as treated. It is now read off the other periods of the unit, also
+  in `sp.did` and `sp.did_workflow`, with a warning when the adoption period stays
+  open.
+
+#### Regression discontinuity
+
+- `sp.rd2d`, `sp.rd2d_bw` and `sp.boundary_rd` chose the wrong bandwidth in five
+  cases. All now agree with R `rd2d`. With `approach="distance"`, a `cer*` selector
+  and a kink option, two shrinkage rates were applied on top of each other (21% too
+  narrow, estimates about 10% off on our data). With `fuzzy=` and `deriv=` or
+  `tangvec=`, the selector used the jumps in levels, not in derivatives (bandwidths
+  off by 16 to 24%, estimates by up to 8 standard errors). With tied scores, the
+  `cer*` and kink rules counted rows, not distinct locations (0.1 to 2%). With
+  `stdvars=False`, the `bwcheck` window was measured in raw units (up to 0.10 standard
+  errors). With `method="dpi"`, the bias bandwidth could fall below that window (up to
+  5.6%).
+- `sp.rd2d(approach="pooled")` ignored `vce`, `q`, `scaleregul`, `bwcheck` and
+  `masspoints`, replaced kernels and selectors it does not have by the defaults, and
+  counted a control unit exactly on the boundary as treated.
+- The shaded confidence band of `sp.rdplot` was wrong for a cutoff far from zero, with
+  `h=`, and for non-uniform kernels, in most cases too narrow. It is now the pointwise
+  band of the weighted fit. Points, curves and `rdplot_data` do not change.
+- `mde` of `sp.rdpower` left out the second rejection tail. It is now the exact effect
+  with the target power, as R `rdmde` gives it; the old value was 10.5% too large at a
+  target of 0.3 with `alpha=0.2`, and 1e-6 at the defaults.
+
+#### Instrumental variables
+
+- `sp.iv.iv_diag(ltz_gamma_sd=)` took its interval from a classical 2SLS without
+  clusters or fixed effects. It now uses the estimate and the variance of the fit
+  itself, as R `ivDiag::ltz` does. The tipping point it quotes is now the direct
+  effect of the instrument that would make the 2SLS estimate zero.
+- With `cluster=`, the CLR and K sets of `sp.iv.iv_diag` ignored the clusters. They
+  are now those of Stata `weakiv, cluster()`: on our data [0.698, 1.313] where [0.772,
+  1.306] was printed.
+- `sp.shift_share_political_panel(cluster="twoway")` could report a standard error of
+  exactly 0, because a two-way covariance need not be positive semi-definite. Negative
+  eigenvalues are now set to zero with a warning, as in R `fixest`. In 19 of 96 cells
+  on random panels the standard error changes.
+
+#### Synthetic control and matching
+
+- `sp.synth(method="fdid")` did not follow the forward selection of Li (2024). It now
+  selects donors by the fit with a constant and keeps the best step of the whole path,
+  as Stata `fdid` does: on Proposition 99 the effect is -13.65 where it was -26.65.
+  With `placebo=False` the standard error is Li's formula.
+- `sp.synth(method="sparse")` stopped early with nearly collinear donors. It now
+  solves the lasso to its optimality conditions: on Proposition 99 the default call
+  gives -14.92 where it gave -17.86.
+- `sp.synth(method="bsts")` and `"causal_impact"`, also through `sp.geolift`, filled
+  every missing outcome with the value of the neighbouring period, without a message.
+  On a simulated panel with a true effect of 2, two donors with one gap each gave 1.88
+  where dropping them gives 2.03. A donor with a gap is now dropped with a warning, a
+  treated unit without an outcome after treatment is refused, and before treatment the
+  period is skipped. The likelihood is maximised to full precision, which usually
+  moves estimates by a small fraction of their standard error.
+- `sp.psm(method="mahalanobis")` did not match on the Mahalanobis distance. It now
+  does; the former result is `sp.psm` without `method=`.
+- `sp.sequential_sdid` treats a missing or infinite cohort as never treated, like the
+  other staggered estimators.
+- `sp.geolift` refuses a treated market without an outcome, a second outcome or a
+  covariate in some period, because the aggregate would no longer describe the same
+  markets.
+
+#### Double machine learning and targeted learning
+
+- The analytic standard errors of `sp.dist_iv` were up to twice too large when the
+  sample has always-takers. Estimates do not change. Where the estimated complier
+  density is not positive, the standard error is now NaN with a warning.
+- The `"lasso"` classifier of `sp.dml` and its relatives penalised its intercept,
+  which pulls the propensity towards one half when the treatment is rare. It no longer
+  does, as in R `glmnet`. With 8% treated the estimate went from 0.075 to -0.051 with
+  a standard error of 0.50. Fitting takes two to four times as long.
+- The `"lasso"` regressor and the `"ridge"` classifier of `sp.dml` stopped before
+  convergence, which moved predictions and at times the chosen penalty. They now equal
+  R `glmnet`. Estimates usually move in the sixth digit, by up to 0.1% when the
+  treatment is rare or the cross-validation curve is flat.
+- `sample_weight` in `sp.dml`, `sp.dml_model_averaging` and `sp.dml_panel` changed the
+  strength of a learner's penalty with the scale of the weights. Weights now have mean
+  one before a learner is fitted. Results with penalised learners change.
+- `sp.lmtp` with `folds > 1` now follows R `lmtp` fold by fold; estimates move by up
+  to 0.5%.
+- `sp.optimal_rule(budget=)` could treat one unit too few or too many when `budget *
+  n` is a whole number. Clustered standard errors move by 7e-5.
+- `sp.tmle_shift` on tied treatment values depended on rounding; estimates on such
+  data move by up to 0.4%.
+- `sp.longitudinal_analyze` reported a fixed share of trimmed probabilities. It now
+  reports the share that `trim=` bounded.
+- The targeting step of `sp.tmle_shift`, `sp.survival_tmle`, `sp.optimal_rule` and
+  multi-arm `sp.tmle` could stop short of its solution with one extreme weight, by
+  0.5% of the estimate in the case found. Ordinary data are not affected.
+
+#### Causal forests and policy learning
+
+- `sp.causal_tree` with the `ct` and `fit` rules made splits that lower its criterion
+  and then pruned whole branches. It now makes no such split, as R `causalTree`; 280
+  trees on random data agree leaf by leaf. Some trees have other leaves than before.
+- The influence-function standard errors of `sp.rate`, `sp.rate_split` and
+  `sp.cate_eval` were too small when several units share a priority. Results without
+  ties do not change.
+- `sp.a_learning` and `sp.snmm` depended on the origin of the outcome when
+  `propensity_bounds` cut fitted propensities. Each stage now has an intercept.
+- `sp.iv_forest(reduced_form_weight=)` between 0 and 1 now mixes the instrument as
+  `grf` does, and `imbalance_penalty` in `sp.iv_forest`, `sp.multi_arm_forest`,
+  `sp.lm_forest` and `sp.causal_survival_forest` is on the scale of `grf`. Both are 0
+  by default, which gives the same forests as before. A penalty tuned on the old scale
+  has to be chosen again.
+- `sp.rate_split(members=, cluster=)` ignored the clusters.
+
+#### Linear and generalized linear models
+
+- `sp.glm` with an identity or power link (gamma, inverse Gaussian, Poisson), or a
+  binomial log or identity link, could stop beside the edge of the family's range, far
+  from the maximum (0.350 where Stata has 0.476 on one of our samples), or run out of
+  iterations short of it. It now reaches the maximum that Stata reports, and warns
+  when there is none inside the range.
+- `sp.gee` with the same links could return meaningless coefficients without a
+  warning. It now agrees with Stata `xtgee`, and raises `ConvergenceFailure` when no
+  fit keeps every mean inside the range.
+- `sp.ancova` and `sp.negd` counted rows with a missing group as controls. The rows
+  are now dropped.
+- `sp.feglm` with `weights=` and CR2, CR3, wild or Conley errors returned weighted
+  coefficients with unweighted standard errors. The combination is now refused; use
+  `vcov="hetero"` or a cluster.
+- `sp.interflex(estimator="kernel", weights=)` now uses the weighted density for its
+  adaptive bandwidth, as R `interflex` does. Fits without weights do not change.
+- `sp.fepois` and `sp.ppmlhdfe` took their standard errors one step before the final
+  estimate. They move by up to 2e-5 (relative) and now agree with R `glm` plus
+  `sandwich` to 1e-8. Coefficients do not change.
+
+#### Limited dependent variables
+
+- Rows of weight zero stayed in the sample of the count, mixture and
+  extended-regression models (`sp.nbreg`, `ppmlhdfe`, `cloglog`, `count_reg`,
+  `gnbreg`, `gpoisson`, `cpoisson`, `bipoisson`, `fmm`, `gsem`, `mtreatreg`,
+  `eregress`, `eprobit`, `eoprobit`, `eintreg`, `cme`). They now leave it first, with
+  a warning, as in Stata. Robust and clustered standard errors change when there are
+  such rows.
+- With `weights_as="frequency"`, `n_obs` of `sp.fmm`, `gsem`, `pglm`, `gengam`,
+  `mtreatreg` and `cme` is the sum of the weights, and the BIC follows.
+- `sp.clogit` read an outcome coded with other numbers than 0/1 as a weight;
+  coefficients were 2.5 times too large with 2 for "chosen" in half of the cases.
+  Every nonzero value is now a chosen case, as in Stata.
+- `sp.xtnbreg`, `heckprobit`, `etregress`, `hetprobit`, `gologit`, `fracreg` and
+  `three_sls` omit a perfectly collinear regressor with a note, as Stata does. The
+  estimates used to be arbitrary.
+- `sp.three_sls` raises `IdentificationFailure` when an equation has too few
+  instruments, `sp.biprobit` refuses outcomes that are not 0/1, `sp.mixlogit` refuses
+  a regressor that does not vary within the choice situations, and `sp.ppmlhdfe`
+  refuses negative outcomes and weights. All four returned numbers without meaning.
+
+#### Panel, multilevel, frontier and spatial models
+
+- `sp.xtivreg` with a collinear exogenous regressor gave standard errors of zero or
+  2e6. The regressor is now omitted with a warning, as in Stata.
+- `sp.xtivreg(method="re")` on a balanced panel left an excluded instrument that is
+  constant within units out of the regression behind `sigma_u`. The estimates now
+  equal those of Stata 18 (0.5316 where it was 0.5287 on our data).
+- Models with unit means (`sp.panel` with `method="mundlak"` or `"chamberlain"`,
+  `sp.panel_logit` and `sp.panel_probit` with `method="cre"`) computed the means
+  before rows with missing values were dropped. They now use the estimation sample.
+- `sp.hdfe_ols` and `sp.absorb_ols` counted rows of weight zero as observations, and
+  `sp.hdfe_ols` counted clusters that had left with the singletons. Standard errors or
+  p-values change on such data and equal those of `fixest`.
+- `sp.panel_fgls` with `corr="ar1"` or `"psar1"` kept units with a single observation,
+  which pulled the autocorrelation towards zero. They are now dropped with a warning,
+  as in Stata `xtgls`.
+- `sp.interactive_fe` overwrote repeated (id, time) rows in silence. It now refuses
+  them.
+- A perfectly collinear regressor led to meaningless numbers, often with standard
+  errors of zero or 1e5 and more. It is now omitted with a warning, as in R and Stata,
+  by `sp.hdfe_ols`, the multilevel family (`sp.mixed`, `sp.meglm`, `sp.meologit`,
+  `sp.meoprobit` and relatives), `sp.panel_logit`, `sp.panel_probit`, `sp.panel_fgls`,
+  `sp.interactive_fe`, the frontier models and the spatial models. `sp.sdm` and
+  `sp.slx` refuse a spatial lag that repeats another regressor.
+
+#### Time series
+
+- `sp.cointreg(prewhite=)` with FMOLS or CCR computed the one-sided long-run
+  covariance in a form that let the drift of the regressors in. The coefficients now
+  equal those of Stata `cointreg, vlag(1)`; they were off by up to 5e-3. Results
+  without prewhitening do not change.
+
+#### Nonparametric methods and decomposition
+
+- `sp.single_index` with a compact kernel (`epanechnikov`, `triangular`, `biweight`)
+  could stop far from the minimum of its criterion, on one ordinary sample at
+  coefficients of 60,000. It now reaches the minimum, and takes about 30 times as long
+  as the Gaussian fit. R `np::npindex` gives the same answer unless its optimum leaves
+  a row without a neighbour, for which `np` predicts zero. The default Gaussian kernel
+  does not change.
+- `sp.standardize_coefs(weights=)` after a weighted `sp.iv` or `sp.ivreg` used the
+  moments of data multiplied by the square root of the weights. It now uses the
+  weighted moments. OLS fits do not change.
+- `sp.npspec_test(cluster=)` treated all rows without a cluster label as one cluster.
+  They are now left out.
+- `sp.yu_elwert_decompose` used 0.622 where the treated share of a group too small for
+  a logit is 0.5. The share itself is now used.
+- `sp.npshape(kernel="uniform")` with a shape constraint is refused, because the
+  estimate is a step function on which the constraint did not hold.
+
+#### Epidemiology and mediation
+
+- `sp.mediate_ipw` with a normal mediator model, and `sp.simex`, counted rows of
+  weight zero as observations. The results now equal those without these rows, as in R
+  `lm`.
+- `sp.roc_curve` and `sp.auc` ranked a missing score as the highest one. Pairs with a
+  missing score or label are now left out with a warning; on five rows with one
+  missing score the AUC was 0.333 where 0.667 is right. `sp.roc_curve` also read an
+  outcome of 0.6 as 0.
+- `sp.sensitivity_specificity` and `sp.diagnostic_test` cut predicted probabilities to
+  0 without a message. They now refuse labels other than 0/1; pass `(p >= 0.5)`.
+
+#### Graphs, networks and multivariate methods
+
+- `sp.pc_algorithm(required=)` now applies Meek's fourth rule, so that it also directs
+  the edges that follow from the background knowledge, as `pcalg::addBgKnowledge`
+  does.
+- `sp.community_detection(method="label_prop")` went on after every node had a
+  majority label of its neighbours, and returned too few communities on average. It
+  now stops there, as the original algorithm and `igraph` do. The partition for a
+  given seed can differ.
+- `sp.robust_cov(method="sde")` squared the weights in the covariance, but not in the
+  centre. It now uses the same weights in both, as Maronna and Yohai (1995) define the
+  estimator and as Stata `robmv sd` does. Covariance, correlations, distances and
+  outlier flags change.
+- `sp.pagerank` and `sp.hits` returned unfinished scores without a warning when
+  `max_iter` was reached, with an error of 29% on a star graph at `alpha=0.999`. They
+  now compute the exact answer in that case.
+
+#### Bayesian models
+
+- `sp.inla` with a central composite design, the default from four hyperparameters on,
+  weighed its points wrongly, which shifted posterior means and standard deviations of
+  skewed posteriors: by up to 0.14 posterior standard deviations for group means in
+  our examples, and up to 11% for standard deviations. `integration="grid"` never had
+  the error.
+- `max_components=` of the Dirichlet-process mixtures (`sp.bayes_mixture`,
+  `sp.bayes_mvn_mixture`, `sp.bayes_ivreg(errors="dp")`,
+  `sp.bayes_mixlogit(components="dp")`) allowed one cluster more than asked for.
+  Results change only where the cap binds.
+- `sp.mad_sd` of a DataFrame returned one value per column whatever `axis=` said.
+
+#### Confidence levels
+
+- Asking a fitted result for another confidence level (`tidy(conf_level=)`,
+  `conf_int(alpha=)`) could return the limits of the old level under the new label, or
+  an interval around the midpoint of a set. It now returns the right limits, warns
+  when only a Wald interval can be given while the method has its own, or raises and
+  says to refit with `alpha=`. At the level of the fit it returns the limits that the
+  method computed. `sp.vec(alpha=)` reports the level asked for in `tidy()`.
+- `sp.kalman_filter`, `sp.dlm` and `sp.tvp_var` with a diffuse start returned smoothed
+  variances at the first dates that were too small, zero or negative. They are now
+  computed without the cancellation that caused it.
+- `sp.iv.iv_diag` no longer reports an unbounded tF interval at another level than
+  95%, which the published table does not cover.
+
+### Changed
+
+Options that a function accepted and then ignored are now refused, with a message that
+says which setting they belong to. Dropping the option gives the former result.
+
+- RD: `sp.rd2d`, `sp.rd2d_bw`, `sp.rdmc(cutoffs=)`, `sp.rdpower`, `sp.rdsampsi`,
+  `sp.rd_interference`, `sp.rd_discrete`.
+- Time series: `sp.bvar` (`ssvs_scales`, `ssvs_prob`), `sp.bayes_garch` (`nu_prior`),
+  `sp.bayes_ucm` (`phi_prior`, `drift_prior`, `cycle_initial`), `sp.bayes_vecm`
+  (`space_tau`, `shrink`), `sp.tvp_var` (`sigma0`), `sp.mgarch` (`p`, `q` with `ewma`
+  or `cholesky`), `sp.arima` (`max_*` without `auto=True`).
+- Nonparametric: `sp.npsig_test(bandwidth_null=)` with `method="racine"`,
+  `sp.npadditive(bandwidth_first=)` with `method="backfitting"`.
+- Fixed effects: `ssc=` in `sp.feols`, `sp.fepois` and `sp.feglm` with CR2, CR3,
+  jackknife or Conley errors. `sp.ancova` and `sp.negd` refuse `robust="conley"`, for
+  which they have no coordinates.
+- Mendelian randomization and mediation: `sp.mr_lap` (inputs of `method="mrlap"` under
+  the default method), `sp.mr_bma(prior_sd=)` with `method="bic"`, and options of
+  `sp.mediate_mr`, `sp.mediate_shift`, `sp.mediate_ipw` and `sp.mediate_linear` that
+  the chosen effect or learner does not read. `sp.qvf` and `sp.rcal` refuse `cluster=`
+  with `vce="naive"`.
+- Matching and weighting: `sp.propensity_score(trimming=)` other than `None` or
+  `"crump"`, `sp.msm(trim_per_period=True)` without `trim=`,
+  `sp.overlap_weights(trim=)` outside [0, 0.5).
+- Graphs and designs: `sp.fit_scm(regressor=)` with `"logit"` or
+  `"boosting-classifier"`, an unknown `pass_as` in `sp.morris_screening`, and `term=`
+  keys of `sp.declare_design` that name no estimator.
+- Bayesian models: about twenty functions, among them `sp.bayes_regress`,
+  `sp.bayes_mixed`, `sp.bayes_cox`, `sp.bayes_did`, `sp.bayes_arima`,
+  `sp.bayes_mixlogit`, `sp.bayes_custom`, `sp.betel`, `sp.bma` and `sp.bf_anova`,
+  refuse a prior or tuning option that the chosen model does not read, such as
+  `upper=` without `model="tobit"`.
+- High-dimensional methods: unknown entries of `penalty=` and `control=` in the
+  `rlasso` family, and `bounds=` of `sp.lmtp` that leave observed outcomes outside.
+  `sp.aggte(na_rm=False)` raises when a cell has no estimate, as R `did` does.
+
+Other changes:
+
+- `sp.rdms` and `sp.geographic_rd` with two scores accept `cluster=`, `covs=`,
+  `weights=` and `fuzzy=` as column names; these calls used to fail.
+- `sp.rd_lasso`, `sp.rd_forest` and `sp.rd_boost` drop incomplete rows and say how
+  many, instead of failing.
+- `sp.select_pci_proxies` fills `recommended_w` with the next best candidates when a
+  name is already recommended for the treatment side.
+- `sp.sac`, `sp.sdem`, `sp.gns`, `sp.spautolm` and the serially correlated
+  `sp.spatial_panel` omit a collinear regressor with a warning instead of raising.
+  `sp.keane_runkle` and `sp.xtlsdvc` raise `IdentificationFailure` with a hint on
+  rank-deficient models, and `sp.pggls` says which regressors it omits.
+- `sp.hdfe_ols` without absorbed effects keeps its digits when a regressor has a large
+  mean.
+- `sp.etregress(method="mle")` warns, and sets `diagnostics["converged"]` to `False`,
+  when the likelihood did not reach its maximum.
+- `sp.pglm` and `sp.gengam` refuse infinite weights.
+- The documentation of `sp.panel(method="chamberlain")` states what it estimates and
+  points to `method="mundlak"` for the within slope.
+- `sp.dfl_decompose`, `sp.ffl_decompose` and `sp.gap_closing` warn when bootstrap
+  replications fail and raise `ConvergenceFailure` when all of them do; before, the
+  replications were dropped, or `se` was `None`, in silence.
+- `sp.yu_elwert_decompose` accepts a cluster column that is also a covariate, and
+  refuses the outcome, the treatment or the group as cluster.
+- CR2, CR3, jackknife and Conley errors of `sp.feols`, and Conley errors of
+  `sp.fepois`, work when rows have missing values. The wild score bootstrap of
+  `sp.fepois` and `sp.feglm` works without absorbed effects.
+- A column whose name equals a function in the formula, such as `C` beside `C(year)`,
+  no longer costs rows in `sp.feols`, `sp.fepois` and `sp.feglm`. Very small p-values
+  of the three are no longer rounded to 0. `ssc="areg"` as a string says to pass
+  `sp.ssc("areg")`.
+- `sp.ri_test(stat="ols_t", absorb=)` counts the absorbed effects in the observed t,
+  as `fixest` does; p-values do not change. Its warning about dropped rows names the
+  columns.
+- `sp.trim_and_fill` warns when `maxiter` ends the search, and `sp.boxcox` when the
+  best lambda lies at an end of `bounds=`.
+- `sp.geolift` accepts `covariates=`, `outcomes=`, `method="staggered"` and numeric
+  market ids.
+- `sp.regtable`, `sp.modelsummary`, `.summary()` and `.plot()` accept a result without
+  a standard error, such as `sp.fect` without `vce=`.
+- `sp.match` warns when `method=` and `distance=` name different distances;
+  `distance=` is used, as before.
+- `sp.synth(method="penscm", penalty_type="max_dev")`, `sp.residual_balance` and the
+  logit imputation models of `sp.mice` are solved to a tighter tolerance. Estimates
+  move by 1e-5 at most in our tests.
+- `sp.cox_frailty` warns when its search stops early also with zero frailty variance,
+  and its stopping rule no longer depends on the units of the covariates.
+- `sp.mr_mediation` works when a column of the data is itself named `beta_x` or
+  `beta_m`.
+- `sp.ges` and `sp.hill_climb` warn when `max_iter` cuts the search short, and
+  `sp.pc_algorithm` warns about `forbidden=` and `required=` pairs that name no
+  variable.
+- Forests: `honest=` and `honesty_fraction=` apply only to the main forest, the
+  nuisance forests of `sp.iv_forest` have `min(500, n_estimators)` trees, `mtry` above
+  the number of covariates is the mean of the random number of candidates, and
+  `sp.causal_survival_forest(stabilize_splits=False)` has no hidden rule on failures
+  per child, all as in `grf`. `sp.policy_tree(split_step=)` above 1 examines the same
+  splits as R `policytree`. Defaults do not change.
+- `sp.random_forest` warns when `weights=` cannot act because every tree uses all
+  rows.
+- `sp.mdp_policy_value` and `sp.marginal_policy_effect` refuse a period that occurs
+  twice within a trajectory; pass `trajectory=` when the data hold several units.
+- `sp.fairness_audit` raises when only one of `predictor=` and `scm_intervention=` is
+  given.
+- Tables, summaries and figures print the confidence level exactly (97.5%, not 98%).
+  `sp.conformal_fair_ite` warns when a group is too small for the coverage asked for.
+  The credible limits of `sp.bf_ttest` and `sp.bf_correlation` are solved on the
+  posterior, not read from a grid, and move in the fourth digit.
+- `sp.did_imputation` drops a row with a missing value in any column the call uses,
+  and `project=` can be combined with `weights=`. `sp.harvest_did` accepts a text
+  label such as "never treated" in the cohort column.
+- The logistic learner of `sp.dml`, the propensity of `sp.qte(method="distribution")`
+  and the fluctuation of `sp.survival_tmle` are fitted to a tight tolerance. Estimates
+  move by up to 1e-4 (relative). `sp.dml_panel(binary_treatment=True)` works with
+  named learners.
+- `sp.bayes_mvn_mixture(keep_burnin=True)` returns the same draws as the call without
+  it.
+- `sp.dml_sensitivity` accepts `cf_y=1`, refuses shares outside their range, and warns
+  when `k_y=` or `k_d=` makes a benchmark stronger than possible; shares used to be
+  cut to 0.999. `sp.hal_tmle` no longer fails when its propensity model keeps no basis
+  function.
+
+### Added
+
+- `scripts/parity_options/` holds one verdict per option: compared with R or Stata,
+  another convention with the argument that switches to theirs, equal to a compared
+  call, checked against a known answer, random, refused, or without effect on a
+  number. `scripts/option_coverage.py --report` lists the options that have none.
+- A nightly test asks for limits at 90, 95 and 99% from every function with an
+  analytic interval and checks that they belong to one distribution and one standard
+  error.
+
 ## [1.66.0] — 2026-12-27
 
 `sp.synth` with predictors now searches for the global optimum of the predictor

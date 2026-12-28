@@ -52,7 +52,17 @@
 
 2026-12-24 之前就有的选项只按函数评级。`python scripts/option_coverage.py --run <目录>` 跑全部提到 R 或 Stata 的测试（约两小时），`--report <目录>` 列出从没被这些测试用过的参数和取值。名单会多报：通过 `sp.did(method=...)` 这类入口调用的只记给入口，Track A 脚本里比过的看不见。补对照时按族做，一族一个 R 脚本、一个 do 文件。
 
+**逐项结论账本（2026-12-28 起）**：每个选项的结论记在 `scripts/parity_options/<族>.json`，格式和状态见同目录 `README.md`。`--report` 会减去已有结论的选项，`python scripts/parity_options_ledger.py` 检查账本。新函数和新选项仍写验收卡；老选项补了对照就写进账本。写结论时注意：
+
+- `worst` 写实测值，不写测试的容差。
+- 只有 `compared` 能说成「对齐 R / Stata」。`equals`、`known_truth`、`stochastic` 都不算。
+- 写 `no_reference` 之前，先看 `~/.cache/statspai-refs/Rlib`：BayesFactor、INLA、BART 等装在那里，不在默认库。
+- 写 `different` 或「约定不同」之前，先查原文献。2026-12-28 这一轮有三处写成约定不同，复核后都是我们算错（`cointreg(prewhite=)`、`robust_cov(method="sde")`、`causal_tree` 的分裂规则）。
+- 对照只在一份干净数据上成立时，换种子、加缺失、并列、零权重、共线列再比一次。这一轮复核多找出的错误大多在这里。
+
 ### 选项对照的停止线（2026-12-26，Bryce 同意）
+
+**2026-12-28 更新**：Bryce 在 12-27 要求把老选项也大规模对齐，R 优先，Stata 其次。扫描列出的全部老选项已逐项给出结论（见上面的账本），下面的停止线只说明当时的范围。
 
 函数级对照已经完成，不再开全库轮次。老选项只保证下表 168 个常用函数；其余没比过的选项标为「未对照」，有人报告问题再处理。新函数和新选项不受影响，照本文上半部分执行。
 
