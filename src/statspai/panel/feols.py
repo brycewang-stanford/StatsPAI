@@ -68,7 +68,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import require_choice
+from .._input_validation import require_choice, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -809,6 +809,7 @@ def _materialize_fe(
 
 
 @records_call("hdfe_ols")
+@weight_rule("hdfe_ols")
 def feols(
     formula: str,
     data: pd.DataFrame,

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, refuse_weights
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 _FACTOR = re.compile(r"^(?:C|factor|i)\(\s*`?([^()`]+?)`?\s*\)$")
@@ -322,8 +322,7 @@ def read_training(
     if weights is not None:
         check_columns(data, {"weights": weights}, function=function)
         w = data[weights].to_numpy(dtype=float, na_value=np.nan)
-        if (w < 0).any():
-            raise MethodIncompatibility(f"{function}: weights must not be negative.")
+        refuse_weights(w, f"weights {weights!r}", function)
     for c in names:
         if pd.api.types.is_datetime64_any_dtype(frame[c]):
             raise MethodIncompatibility(

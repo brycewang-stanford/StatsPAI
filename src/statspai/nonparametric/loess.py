@@ -16,7 +16,7 @@ import pandas as pd
 from scipy import stats
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns, require_finite
+from .._input_validation import check_columns, require_finite, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._loess_fit import Loess, tree_vertices, trimmed_scale
@@ -253,6 +253,7 @@ class LoessResult(ResultProtocolMixin):
         return ax
 
 
+@weight_rule("loess", zero="keep")
 def loess(
     data: pd.DataFrame,
     y: str,
@@ -290,7 +291,8 @@ def loess(
         ``'symmetric'``: the robust fit, ``iterations`` passes with bisquare
         weights of the residuals over six times their median absolute value.
     weights : str, optional
-        Prior weights.
+        Prior weights. A row of weight zero counts in the span, as in R
+        ``loess``; one with a missing weight is dropped with a warning.
     normalize : bool, default True
         With several regressors, divide each by its standard deviation
         without the 10% smallest and largest values.

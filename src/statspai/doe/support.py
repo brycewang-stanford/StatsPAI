@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..exceptions import warn as _sp_warn
@@ -207,6 +207,7 @@ def _as_sample(
     return pd.DataFrame(arr, columns=[f"x{j + 1}" for j in range(arr.shape[1])]), False
 
 
+@weight_rule("support_points")
 def support_points(
     data: Any,
     n: int,

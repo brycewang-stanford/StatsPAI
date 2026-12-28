@@ -16,6 +16,7 @@ from typing import Any, Callable, List, Mapping, Optional, Sequence, Tuple, Unio
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 __all__ = ["COLLAPSE_STATS", "collapse", "collapse_frame", "frequency_rows"]
@@ -277,6 +278,7 @@ def _targets_from_text(text: str) -> List[Tuple[str, str, str]]:
     return out
 
 
+@weight_rule("collapse", zero="keep")
 def collapse(
     data: pd.DataFrame,
     stats: Union[str, Mapping[str, Union[str, Sequence[str]]]],
@@ -415,6 +417,8 @@ def collapse(
                 "Use (rawsum) with frequency weights or without weights.",
             )
         weight = (kind, data[weights].to_numpy(dtype=float, na_value=np.nan))
+        if np.isinf(weight[1]).any():
+            raise _refuse("collapse: infinite weights", "Recode the weights.")
     keep = np.ones(len(data), dtype=bool)
     if cw:
         keep &= data[list(dict.fromkeys(sources))].notna().all(axis=1).to_numpy()

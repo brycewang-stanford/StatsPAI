@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns, require_finite
+from .._input_validation import check_columns, require_finite, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._npregress_result import with_interval
@@ -184,6 +184,7 @@ class SmoothSplineResult(ResultProtocolMixin):
         return ax
 
 
+@weight_rule("smooth_spline")
 def smooth_spline(
     data: pd.DataFrame,
     y: str,

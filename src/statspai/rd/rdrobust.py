@@ -31,6 +31,7 @@ from .._input_validation import (
     checks_input,
     missing_named_columns,
     require_finite,
+    weight_rule,
 )
 from ..core._call_record import records_call
 from ..core.results import CausalResult
@@ -1923,6 +1924,7 @@ def _delegate_to_cct_rdrobust(
 @accepts_aliases(
     _strict=True, running="x", cutoff="c", covariates="covs", controls="covs"
 )
+@weight_rule("rdplot", zero="keep", bad="refuse")
 def rdplot(
     data: pd.DataFrame,
     y: str,
@@ -2008,7 +2010,9 @@ def rdplot(
         Covariates, adjusted for as R ``rdplot(covs=, covs_eval='mean')``
         does.
     weights : str, optional
-        Observation weights for the polynomial fit.
+        Observation weights for the polynomial fit. A row of weight zero
+        counts in the bins, as in R ``rdplot``; one with a missing weight is
+        dropped with a warning.
     cluster : str, optional
         Cluster column: the per-bin intervals become cluster-robust (Stata
         ``mean y, vce(cluster c)`` within each bin, ``t(G - 1)``), and so does

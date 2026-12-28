@@ -18,6 +18,7 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
@@ -270,6 +271,7 @@ def _sheather_jones_bw(x: np.ndarray) -> float:
     return float(brentq(fsd, lower, upper, xtol=1e-14, rtol=4 * np.finfo(float).eps))
 
 
+@weight_rule("kdensity", zero="keep")
 def kdensity(
     data: Optional[pd.DataFrame] = None,
     x: Optional[str] = None,
@@ -351,7 +353,9 @@ def kdensity(
     grid : np.ndarray, optional
         Custom evaluation grid.
     weights : str, optional
-        Column name for observation weights.
+        Column name for observation weights. A row with a missing weight is
+        dropped with a warning. One of zero weight counts in the bandwidth
+        rule, as in R ``density``; Stata drops it first.
 
     Returns
     -------

@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import level_label
 from ..exceptions import AssumptionWarning, MethodIncompatibility
@@ -318,6 +319,7 @@ class ROCResult(ResultProtocolMixin):
         )
 
 
+@weight_rule("roc_curve", rows=("y_true", "scores"))
 def roc_curve(
     y_true: Any,
     scores: Any,
@@ -529,6 +531,7 @@ def _weighted_roc(
     )
 
 
+@weight_rule("auc", rows=("y_true", "scores"))
 def auc(y_true: Any, scores: Any, weights: Any = None) -> float:
     """Shortcut: just return the AUC (weighted when ``weights`` is given).
 

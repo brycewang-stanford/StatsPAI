@@ -71,6 +71,7 @@ from typing import Any, List, NamedTuple, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import refuse_weights
 from .._rust_backend import rust as _rust
 from ..exceptions import MethodIncompatibility
 
@@ -592,6 +593,13 @@ class Absorber:
         self.weights: Optional[np.ndarray]
         if weights is not None:
             w_kept = np.ascontiguousarray(weights[keep_mask], dtype=np.float64)
+            if np.isnan(w_kept).any():
+                raise MethodIncompatibility(
+                    f"Absorber: {int(np.isnan(w_kept).sum())} missing weight(s); "
+                    "the result has one value per row.",
+                    recovery_hint="Drop the rows with a missing weight first.",
+                )
+            refuse_weights(w_kept, "weights", "Absorber")
             _wsum: List[np.ndarray] = []
             for codes_k, G in zip(fe_codes, n_fe):
                 _wsum.append(np.bincount(codes_k, weights=w_kept, minlength=G))

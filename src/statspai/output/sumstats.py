@@ -14,13 +14,14 @@ from typing import Any, Callable, Dict, List, Optional, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns, missing_named_columns
+from .._input_validation import check_columns, missing_named_columns, weight_rule
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from ._format import AUTO
 from ._format import fmt_val as _fmt_val
 from ._format import resolve_digits
 
 
+@weight_rule("sumstats", bad="refuse")
 def sumstats(
     data: pd.DataFrame,
     vars: Optional[List[str]] = None,

@@ -11,7 +11,7 @@ from scipy.optimize import nnls
 from scipy.stats import norm
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._np_semi_common import (
@@ -643,6 +643,7 @@ class IsotonicResult(ResultProtocolMixin):
         return self.summary()
 
 
+@weight_rule("isotonic")
 def isotonic(
     data: pd.DataFrame,
     y: str,
@@ -665,7 +666,8 @@ def isotonic(
     increasing : bool, default True
         Direction.
     weights : str, optional
-        Column of positive weights.
+        Column of weights; rows with a missing or zero weight are dropped
+        with a warning, as in R ``lm``.
 
     Returns
     -------

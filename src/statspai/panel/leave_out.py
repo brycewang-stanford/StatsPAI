@@ -15,7 +15,13 @@ from typing import Optional, Sequence, Union
 import numpy as np
 import pandas as pd
 
-from ..exceptions import ColumnNotFound, MethodIncompatibility, StatsPAIWarning
+from .._input_validation import refuse_weights
+from ..exceptions import (
+    AssumptionWarning,
+    ColumnNotFound,
+    MethodIncompatibility,
+    StatsPAIWarning,
+)
 
 __all__ = ["leave_out_mean"]
 
@@ -133,10 +139,13 @@ def leave_out_mean(
     v = pd.to_numeric(data[value], errors="coerce").to_numpy(dtype=float)
     if weights:
         w = pd.to_numeric(data[weights], errors="coerce").to_numpy(dtype=float)
-        if np.any(w[np.isfinite(w)] < 0):
-            raise MethodIncompatibility(
-                "leave_out_mean: weights must be non-negative.",
-                recovery_hint="Drop or fix the negative weights.",
+        refuse_weights(w, f"weights {weights!r}", "leave_out_mean")
+        if np.isnan(w).any():
+            warnings.warn(
+                f"leave_out_mean: {int(np.isnan(w).sum())} row(s) with a missing "
+                "weight do not count as a peer.",
+                AssumptionWarning,
+                stacklevel=2,
             )
     else:
         w = np.ones(n)

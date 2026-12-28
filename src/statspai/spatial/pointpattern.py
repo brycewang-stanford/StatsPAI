@@ -27,6 +27,7 @@ import pandas as pd
 from scipy import stats
 from scipy.spatial import cKDTree
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
@@ -207,6 +208,7 @@ def _weber_point(
     )
 
 
+@weight_rule("centrography", rows=("coords",))
 def centrography(
     coords: Any,
     weights: Optional[Sequence[float]] = None,
