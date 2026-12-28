@@ -4,6 +4,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.67.0] — 2026-12-28
+
 This release went through every option of the estimators that no comparison test had used
 so far, about 2,700 options and the confidence level of 534 functions, and gave each a
 recorded verdict in `scripts/parity_options/`. R is the reference where it has the option,

@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.66.0 → next: ⚠️ options compared with R and Stata one by one (2026-12-28)
+## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)
 
 Most of these changes need a particular option or particular data: missing values,
 rows of weight zero, collinear regressors, periods with gaps, ties. The rows marked
