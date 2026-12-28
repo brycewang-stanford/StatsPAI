@@ -61,7 +61,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._core import never_treated_coded
+from ._functional_form_sample import bin_sample
 
 __all__ = [
     "DistributionalDiDResult",
@@ -536,7 +536,14 @@ def functional_form_test(
     Parameters
     ----------
     data : DataFrame
-        Long-format panel.
+        Long-format panel. Rows with a missing outcome, period, unit or
+        covariate are left out with a warning. The bins are cut from the rows
+        that :func:`callaway_santanna` uses, so units treated from the first
+        period on have no part in them either.
+
+        .. versionchanged:: 1.68.0
+           A missing outcome was refused, and rows that the estimator leaves
+           out moved the edges of the bins.
     y : str
         Outcome column.
     g : str
@@ -626,16 +633,20 @@ def functional_form_test(
         extra_diagnostics={"context": context},
     )
 
-    df = never_treated_coded(data, g).copy()
+    sample = bin_sample(
+        data,
+        y=y,
+        g=g,
+        t=t,
+        i=i,
+        x=x,
+        weights=weights,
+        control_group=control_group,
+        anticipation=anticipation,
+        context=context,
+    )
+    df = sample.frame
     yv = np.asarray(df[y], dtype=float)
-    if not np.all(np.isfinite(yv)):
-        raise MethodIncompatibility(
-            f"{context}: the outcome contains non-finite values.",
-            diagnostics={
-                "context": context,
-                "n_nonfinite": int((~np.isfinite(yv)).sum()),
-            },
-        )
 
     # The bins are built on the UNTREATED observations only -- pre-treatment
     # periods for the treated cohorts plus every never-treated row. That is
@@ -644,14 +655,14 @@ def functional_form_test(
     gv = np.asarray(df[g], dtype=float)
     tv = np.asarray(df[t], dtype=float)
     untreated = (tv < gv) | (gv == 0)
-    if not untreated.any():
+    if not (untreated & sample.used).any():
         raise DataInsufficient(
             f"{context}: no untreated observations to bin over -- every row "
             "is a treated post-period, so there is no counterfactual "
             "distribution to test.",
             diagnostics={"context": context},
         )
-    binning = _build_bins(yv, yv[untreated], n_bins, binpoints, context)
+    binning = _build_bins(yv, yv[untreated & sample.used], n_bins, binpoints, context)
     codes = binning.codes
     n_bin_total = binning.lower.size
 
@@ -668,7 +679,7 @@ def functional_form_test(
         treated_post=treated_post,
         distributional=False,
         cs_kwargs=dict(
-            x=x,
+            x=sample.x,
             weights=weights,
             estimator=estimator,
             control_group=control_group,
@@ -745,6 +756,8 @@ def functional_form_test(
             "control_group": control_group,
             "discrete_outcome": bool(binning.discrete),
             "weighted": weights is not None,
+            "n_rows_missing": sample.n_missing,
+            "n_rows_binned": int(sample.used.sum()),
             "density_sum": float(np.sum(estimates)),
         },
     )
@@ -911,7 +924,14 @@ def distributional_did(
     Parameters
     ----------
     data : DataFrame
-        Long-format panel.
+        Long-format panel. Rows with a missing outcome, period, unit or
+        covariate are left out with a warning. The bins are cut from the rows
+        that :func:`callaway_santanna` uses, so units treated from the first
+        period on have no part in them either.
+
+        .. versionchanged:: 1.68.0
+           A missing outcome was refused, and rows that the estimator leaves
+           out moved the edges of the bins.
     y : str
         Outcome column.
     g : str
@@ -969,22 +989,26 @@ def distributional_did(
         extra_diagnostics={"context": context},
     )
 
-    df = never_treated_coded(data, g).copy()
+    sample = bin_sample(
+        data,
+        y=y,
+        g=g,
+        t=t,
+        i=i,
+        x=x,
+        weights=weights,
+        control_group=control_group,
+        anticipation=anticipation,
+        context=context,
+    )
+    df = sample.frame
     yv = np.asarray(df[y], dtype=float)
-    if not np.all(np.isfinite(yv)):
-        raise MethodIncompatibility(
-            f"{context}: the outcome contains non-finite values.",
-            diagnostics={
-                "context": context,
-                "n_nonfinite": int((~np.isfinite(yv)).sum()),
-            },
-        )
 
     # Bins span the whole panel here, which is the one structural difference
     # from the functional-form test: that test bins over untreated rows so
     # post-treatment outcomes cannot move the edges of the density it is
     # testing, while this one is *about* where treated mass ended up.
-    binning = _build_bins(yv, yv, n_bins, binpoints, context)
+    binning = _build_bins(yv, yv[sample.used], n_bins, binpoints, context)
     n_bin_total = binning.lower.size
 
     estimates, inf_cols, kept = _bin_att_series(
@@ -998,7 +1022,7 @@ def distributional_did(
         treated_post=np.zeros(len(df), dtype=bool),
         distributional=True,
         cs_kwargs=dict(
-            x=x,
+            x=sample.x,
             weights=weights,
             estimator=estimator,
             control_group=control_group,
@@ -1058,6 +1082,8 @@ def distributional_did(
             "control_group": control_group,
             "discrete_outcome": bool(binning.discrete),
             "weighted": weights is not None,
+            "n_rows_missing": sample.n_missing,
+            "n_rows_binned": int(sample.used.sum()),
             "effect_sum": float(np.sum(estimates)),
         },
     )

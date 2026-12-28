@@ -381,9 +381,9 @@ def test_functional_form_bad_arguments_fail_loudly(kwargs, match):
         sp.functional_form_test(_multiplicative_panel(), **FF_KEYS, **kwargs)
 
 
-def test_functional_form_rejects_non_finite_outcomes():
+def test_functional_form_rejects_infinite_outcomes():
     panel = _multiplicative_panel()
-    panel.loc[0, "y"] = np.nan
+    panel.loc[0, "y"] = np.inf
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="non-finite"):
         sp.functional_form_test(panel, **FF_KEYS, n_bins=6)
 
