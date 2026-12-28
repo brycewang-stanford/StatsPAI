@@ -32,6 +32,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._export_path import checks_export_path
+from .._input_validation import weight_rule
 from ..core._critical import level_label
 from ..core.results import CausalResult
 from . import _cs_conventions as _conv
@@ -1031,6 +1032,7 @@ def _pretrend_p_text(pt: Dict[str, Any], latex: bool = False) -> str:
 
 @accepts_aliases(id="i", time="t", seed="random_state", cohort="g", first_treat="g")
 @_conv.track_explicit
+@weight_rule("cs_report", data_arg="data_or_result", unit="i", bad="refuse")
 def cs_report(
     data_or_result: Union[pd.DataFrame, CausalResult],
     y: Optional[str] = None,
