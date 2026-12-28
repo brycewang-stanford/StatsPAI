@@ -321,7 +321,8 @@ def npadditive(
         ``"rot"`` is ``1.06 sd n^(-1/5)``.
     bandwidth_first : "rot", number, sequence or dict, default "rot"
         Bandwidths of the first stage of ``"integration"`` (of the other
-        regressors) and ``"two-step"``; refused with ``"backfitting"``.
+        regressors) and ``"two-step"``; refused where the method has no
+        first stage.
     degree : {0, 1, 2}, default 1
         Degree of the smoothers.
     kernel : str, default "gaussian"

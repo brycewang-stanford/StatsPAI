@@ -7086,3 +7086,19 @@ follows it.
   - `tests/r_parity/results/87_interflex_R.json`
   - `tests/r_parity/results/87_interflex_py.json`
   - `tests/r_parity/results/_implementation_trace.json`
+
+### 2026-12-28 — Track A module 67: Poisson standard errors at the estimate
+
+The freeze is inactive. `sp.fepois` computed its covariance with the working
+weights of the step before the last; it now uses those of the final estimate,
+as `fixest::fepois` does at a tight tolerance. The other 91 modules of the R
+ledger and the 12 of the original-data ledger were run again on the code of
+the option round and reproduce to 1e-9; only their traces were recorded anew.
+
+- **Effect on the paper.** The two Poisson standard errors of module 67 move
+  by 8e-8 and 1.1e-7 in relative terms, and their gap to R falls from 1e-7 to
+  2e-9. No verdict, tier, tolerance or row count changes.
+- **Paths.**
+  - `tests/r_parity/results/67_panel_glm_py.json`
+  - `tests/r_parity/results/_implementation_trace.json`
+  - `tests/orig_parity/results/_implementation_trace.json`

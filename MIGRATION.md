@@ -54,6 +54,9 @@ number was an error and cannot be asked for.
 | a perfectly collinear regressor in the panel, multilevel, spatial, frontier and likelihood models named in the changelog | the regressor is omitted with a warning | none |
 | `sp.roc_curve`, `sp.auc`, `sp.sensitivity_specificity` with missing values | the pairs are left out | none |
 | `tidy(conf_level=)`, `conf_int(alpha=)` at another level than that of the fit | right limits, a warning, or an error that says to refit | refit with `alpha=` |
+| `tidy(conf_level=0.95)` on a Bayesian result with another `hdi_prob` | raises; the level used to be ignored | leave `conf_level=` out |
+| `sp.garch(...).tidy()`, **ordinary data** | confidence limits, now at 95% | none |
+| `sp.kalman_filter`, `sp.dlm`, `sp.tvp_var` with a diffuse start or a large `P0` | smoothed standard deviations at the first dates | none |
 
 **Options that used to be ignored now raise.** If a call stops with
 `MethodIncompatibility` and the message says that the option is not used, drop the

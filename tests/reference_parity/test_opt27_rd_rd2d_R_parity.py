@@ -182,3 +182,13 @@ def test_pooled_has_the_kernels_and_selectors_of_rdrobust(data, options):
     where = dict(y="y", x1="x1", x2="x2", treatment="t", approach="pooled")
     with pytest.raises(MethodIncompatibility):
         sp.rd2d(data["full"], **where, **options)
+
+
+@pytest.mark.parametrize("approach", ["location", "distance"])
+def test_the_defaults_have_a_name(data, approach):
+    """``vce=None`` is R's "hc1" and ``masspoints=None`` its "check"."""
+    plain = _call(sp.boundary_rd, data, approach, {})
+    for function in (sp.boundary_rd, sp.rd2d):
+        named = _call(function, data, approach, {"vce": "hc1", "masspoints": "check"})
+        assert (named.estimate, named.se) == (plain.estimate, plain.se)
+        assert tuple(named.ci) == tuple(plain.ci)

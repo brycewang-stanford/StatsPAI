@@ -1397,8 +1397,8 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `HALRegressor` | [`test_hal_tmle_R_parity.py`](../tests/reference_parity/test_hal_tmle_R_parity.py) |
 | `RlassoRegressor` | [`test_yuksel_aydede_causal_ml_parity.py`](../tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py) |
 | `SlopeSpec` | [`test_option_values_panel_parity.py`](../tests/reference_parity/test_option_values_panel_parity.py) |
-| `SuperLearner` | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) |
-| `W` | [`test_option_gaps_panel_parity.py`](../tests/reference_parity/test_option_gaps_panel_parity.py) (+5) |
+| `SuperLearner` | [`test_opt27_sl_R_parity.py`](../tests/reference_parity/test_opt27_sl_R_parity.py) (+1) |
+| `W` | [`test_opt27_spatial_R_parity.py`](../tests/reference_parity/test_opt27_spatial_R_parity.py) (+6) |
 | `always_treat` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `assign_placebo_dates` | [`test_placebo_dates_known_truth.py`](../tests/reference_parity/test_placebo_dates_known_truth.py) |
 | `auto_cate` | [`test_ml_causal_recovery_parity.py`](../tests/reference_parity/test_ml_causal_recovery_parity.py) |
@@ -1436,7 +1436,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `copula_opinion_pooling` | [`test_portfolio_views_parity.py`](../tests/reference_parity/test_portfolio_views_parity.py) |
 | `copula_sensitivity` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `corr2data` | [`test_pcorr_corr2data_parity.py`](../tests/reference_parity/test_pcorr_corr2data_parity.py) |
-| `counterfactual_fairness` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
+| `counterfactual_fairness` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) (+1) |
 | `cs_report` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `deci` | [`test_deci_known_truth.py`](../tests/reference_parity/test_deci_known_truth.py) |
 | `deepiv` | [`test_neural_origin_invariance.py`](../tests/reference_parity/test_neural_origin_invariance.py) (+2) |
@@ -1474,7 +1474,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `match_analyses` | [`test_design2_postest_parity.py`](../tests/reference_parity/test_design2_postest_parity.py) |
 | `ml_bounds` | [`test_nonpar1_bounds_parity.py`](../tests/reference_parity/test_nonpar1_bounds_parity.py) (+1) |
 | `mmhc` | [`test_bootstrap_edges_bnlearn_parity.py`](../tests/reference_parity/test_bootstrap_edges_bnlearn_parity.py) (+2) |
-| `network_graph` | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) (+1) |
+| `network_graph` | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) (+2) |
 | `network_hte` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `never_treat` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `npdens_test` | [`test_np_density_tests_parity.py`](../tests/reference_parity/test_np_density_tests_parity.py) |
@@ -1508,7 +1508,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `share_within_buffer` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `smm` | [`test_smm_known_truth.py`](../tests/reference_parity/test_smm_known_truth.py) |
 | `space_filling` | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) |
-| `ssc` | [`test_intervals_linear_parity.py`](../tests/reference_parity/test_intervals_linear_parity.py) (+3) |
+| `ssc` | [`test_intervals_linear_parity.py`](../tests/reference_parity/test_intervals_linear_parity.py) (+4) |
 | `stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+16) |
 | `stochastic_dominance` | [`test_distributional_te_parity.py`](../tests/reference_parity/test_distributional_te_parity.py) |
 | `support_points` | [`test_dec20_design1_parity.py`](../tests/reference_parity/test_dec20_design1_parity.py) (+1) |
@@ -1524,7 +1524,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `synth_survival` | [`test_dec20_synth_R_parity.py`](../tests/reference_parity/test_dec20_synth_R_parity.py) (+1) |
 | `tab` | [`test_textbook_syllabus_stata_parity.py`](../tests/reference_parity/test_textbook_syllabus_stata_parity.py) |
 | `target_trial_checklist` | [`test_target_trial_parity.py`](../tests/reference_parity/test_target_trial_parity.py) |
-| `target_trial_protocol` | [`test_side_s4_sens_Stata_parity.py`](../tests/reference_parity/test_side_s4_sens_Stata_parity.py) (+2) |
+| `target_trial_protocol` | [`test_opt27_epi_equal_direct.py`](../tests/reference_parity/test_opt27_epi_equal_direct.py) (+3) |
 | `target_trial_report` | [`test_target_trial_parity.py`](../tests/reference_parity/test_target_trial_parity.py) |
 | `tarnet` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `te_rank` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |

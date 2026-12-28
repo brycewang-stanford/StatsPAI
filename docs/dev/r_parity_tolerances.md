@@ -154,7 +154,7 @@ Building the register found the following:
 | `42_nbreg` R SE | 0.14% | `glm.nb` holds θ at its estimate | `model_info['se_conditional_on_dispersion']`: 3e-13 |
 | `61_betareg` R SE | 0.7% | `betareg` reports expected information | `hessian = TRUE`: 1.2e-7 (accuracy of `optim`'s numerical Hessian) |
 | `51_newey` Stata SE | 0.5% under a `1e-2` budget | `newey` applies N/(N−K) | `hac_small=True` / `adjust = TRUE`: 4e-16 |
-| `67_panel_glm` R SE | 1e-5 | `fixest` stops IWLS at `glm.tol = 1e-8` | `glm.tol = 1e-12`: 1e-15 (logit), 1e-7 (Poisson) |
+| `67_panel_glm` R SE | 1e-5 | `fixest` stops IWLS at `glm.tol = 1e-8` | `glm.tol = 1e-12`: 2e-8 (logit), 2e-9 (Poisson, from 1.67.0) |
 | `28_frontier` | 1.3e-5 off R *and* Stata | StatsPAI: round-off of a fixed-step Hessian | fixed in the package (Richardson Hessian + Newton finish): 1e-8 |
 | `29_panel_sfa` Stata | 3e-6 | StatsPAI stopped short; fixed-step Hessian | same fix: 2e-10 / 8e-10 |
 | `07_scm` Stata | 4.2e-4, read as solver tolerance | `synth` builds `e(Y_synthetic)` from weights rounded to 0.001 | StatsPAI weights rounded the same way: 5e-16 (`*_w3dp`) |

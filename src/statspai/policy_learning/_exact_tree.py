@@ -63,14 +63,6 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 
-try:  # numba is a core dependency; the fallback keeps imports safe.
-    from numba import njit  # type: ignore[import-untyped]
-except ImportError:  # pragma: no cover - numba missing
-
-    def njit(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
-        return lambda fn: fn
-
-
 from ._ties import first_best, only_leaf, tie_tolerance
 
 TreeNode = Dict[str, Any]
@@ -112,19 +104,11 @@ def _leaf(scores: np.ndarray, tol: float = 0.0) -> TreeNode:
     }
 
 
-@njit(cache=True)
 def _thin(ok: np.ndarray, SC: np.ndarray, step: int) -> np.ndarray:
-    """``policytree``'s ``split.step``: going up a covariate, look at the first
-    split that has at least ``step`` rows between it and the last one looked at
-    (or the start). Found from the trees ``policytree`` returns."""
-    out = np.zeros_like(ok)
-    for k in range(ok.shape[0]):
-        last = 0
-        for r in range(ok.shape[1]):
-            if ok[k, r] and SC[k, r] - last >= step:
-                out[k, r] = True
-                last = SC[k, r]
-    return out
+    """Splits looked at under ``split_step``; loads the compiled scan on use."""
+    from ._split_step import thin
+
+    return np.asarray(thin(ok, SC, step))
 
 
 def split_values(x: np.ndarray, min_leaf: int, step: int) -> np.ndarray:

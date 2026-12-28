@@ -386,8 +386,8 @@ def rdmc(
     bandwidth : float, optional
         Bandwidth for local polynomial. If None, uses Silverman rule.
     kernel : str, default 'triangular'
-        'triangular', 'uniform' or 'epanechnikov'; with ``cutoffs=`` also
-        'gaussian' (every row then has a positive weight).
+        Kernel of the local fits. The Gaussian one gives every row a positive
+        weight and is for ``cutoffs=`` only.
     pooling : str, default 'ivw'
         Pooling method: 'ivw' (inverse-variance weighted) or 'equal'. For
         ``cutoffs=`` only.

@@ -788,6 +788,12 @@
    "reference": "Stata vecrank, trend(none) and trend(trend); the words of Stata are other names of \"n\" and \"ct\"",
    "worst": 1e-09,
    "evidence": "tests/reference_parity/test_option_gaps_st_Stata_parity.py::test_johansen_trends; tests/reference_parity/test_opt27_ts_more_R_parity.py::test_names_labels_and_aliases"
+  },
+  "alpha=0.01": {
+   "status": "compared",
+   "reference": "Stata vecrank, level99 (critical values as printed, five trends, both tests; rank)",
+   "worst": 0.0,
+   "evidence": "tests/reference_parity/test_opt27_johansen_level_Stata_parity.py::test_one_percent_critical_values"
   }
  },
  "johansen_lrtest": {

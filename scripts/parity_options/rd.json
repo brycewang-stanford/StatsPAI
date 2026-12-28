@@ -215,6 +215,16 @@
       "reference": "R rd2d 1.0.0 summary(WBATE = )",
       "worst": 1e-09,
       "evidence": "tests/reference_parity/test_rd_open_R_parity.py::test_rd2d_wbate_matches_R_summary"
+    },
+    "masspoints=check": {
+      "status": "equals",
+      "reason": "the name of the default (None), which every comparison with R rd2d uses",
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_the_defaults_have_a_name"
+    },
+    "vce=hc1": {
+      "status": "equals",
+      "reason": "the name of the default (None), which the comparisons with R rd2d use",
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_the_defaults_have_a_name"
     }
   },
   "rd": {
@@ -436,6 +446,11 @@
       "reference": "R rd2d 1.0.0 rd2d() / rd2d.distance() / summary()",
       "worst": 4e-10,
       "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_effects"
+    },
+    "masspoints=check": {
+      "status": "equals",
+      "reason": "the name of the default (None), which every comparison with R rd2d uses",
+      "evidence": "tests/reference_parity/test_opt27_rd_rd2d_R_parity.py::test_the_defaults_have_a_name"
     }
   },
   "rdplotdensity": {

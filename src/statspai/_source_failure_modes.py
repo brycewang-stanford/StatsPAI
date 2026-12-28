@@ -1856,7 +1856,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.DataInsufficient",
             "remedy": "The outcome needs both zeros and ones.",
             "symptom": "hetprobit: the outcome does not vary.",
-        }
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Name a variable that varies, or fit sp.probit.",
+            "symptom": "hetprobit: every het= variable is constant or " "collinear.",
+        },
     ],
     "hetregress": [
         {
@@ -2363,6 +2368,14 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.DataInsufficient",
             "remedy": "Use more data.",
             "symptom": "ltmle_msm: <n> rows are too few.",
+        }
+    ],
+    "mad_sd": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "axis=0 gives one value per column, axis=1 one per row.",
+            "symptom": "sp.mad_sd: axis must be 0, 1 or None for a DataFrame; "
+            "got <axis>.",
         }
     ],
     "malmquist": [

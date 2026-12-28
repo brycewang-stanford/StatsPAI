@@ -303,9 +303,17 @@ which ones also move results on ordinary data.
   method computed. `sp.vec(alpha=)` reports the level asked for in `tidy()`.
 - `sp.kalman_filter`, `sp.dlm` and `sp.tvp_var` with a diffuse start returned smoothed
   variances at the first dates that were too small, zero or negative. They are now
-  computed without the cancellation that caused it.
+  computed without the cancellation that caused it. `sp.kalman_filter` is also
+  accurate with a large `P0` given by the user, and with a singular `R` under
+  `init="diffuse"` (up to 9% off before).
+- `tidy()` of `sp.garch` took the ARCH coefficient for the significance level, so that
+  its default limits were at 93% in our example. They are now at 95%.
 - `sp.iv.iv_diag` no longer reports an unbounded tF interval at another level than
   95%, which the published table does not cover.
+- `tidy(conf_level=)` of Bayesian results ignored the level. It now raises unless the
+  level is `hdi_prob`. Results of `sp.scpi` and `sp.dml_sensitivity` raise as well at
+  another level than that of the fit, and `sp.arima_bootstrap` takes the limits from
+  its own draws.
 
 ### Changed
 

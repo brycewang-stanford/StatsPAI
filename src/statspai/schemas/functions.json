@@ -4940,7 +4940,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Passed to :func:`statspai.rate` on the evaluation half.",
+          "description": "Passed to :func:`statspai.rate` on the evaluation half. Arrays have one entry per training row; the rows of the half are taken from them. With ``members=`` the default ``cluster`` is ``'dyadic'``.",
           "type": "number"
         },
         "cluster": {
@@ -21248,7 +21248,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "Not used: the result has standard errors and p-values and no interval. It is kept on the result as ``alpha``.",
           "type": "number"
         },
         "calendar": {
@@ -23510,7 +23510,7 @@
         },
         "trim_per_period": {
           "default": false,
-          "description": "When True, apply ``trim`` at each period's per-period ratio *before* taking the cumulative product. This is a more aggressive stabilisation strategy used in some longitudinal literature (Cole & Hernan 2008 Section 3) -- it prevents a single outlier period from dominating the cumulative product. When False (the default), trimming is applied once on the final cumulative-product weight, which is the most common convention and matches the original Robins (1998) formulation.",
+          "description": "When True (with ``trim > 0``), apply ``trim`` at each period's ratio *before* taking the cumulative product. This is a more aggressive stabilisation strategy used in some longitudinal literature (Cole & Hernan 2008 Section 3) -- it prevents a single outlier period from dominating the cumulative product. When False (the default), trimming is applied once on the final cumulative-product weight, which is the most common convention and matches the original Robins (1998) formulation.",
           "type": "boolean",
           "x-statspai-source": "signature"
         },
@@ -24331,7 +24331,7 @@
             0.0,
             10.0
           ],
-          "description": "Mean / SD of a *regularising* Normal prior on the LATE. Only applied when ``regularize_late=True``.",
+          "description": "Mean / SD of a *regularising* Normal prior on the LATE. It enters the model with ``regularize_late=True`` only; a value other than the default is refused without it.",
           "items": {
             "type": "number"
           },
@@ -26660,11 +26660,11 @@
           "type": "integer"
         },
         "y_pred": {
-          "description": "Reference and predicted binary labels (0/1).",
+          "description": "Reference and predicted binary labels (0/1). Other values, such as predicted probabilities, are refused; a pair with a missing label is left out with a warning.",
           "type": "string"
         },
         "y_true": {
-          "description": "Reference and predicted binary labels (0/1).",
+          "description": "Reference and predicted binary labels (0/1). Other values, such as predicted probabilities, are refused; a pair with a missing label is left out with a warning.",
           "type": "string"
         }
       },
@@ -26683,7 +26683,7 @@
           "type": "number"
         },
         "scores": {
-          "description": "scores parameter (array).",
+          "description": "A pair with a missing label or score is left out with a warning.",
           "type": "string"
         },
         "se_method": {
@@ -34217,13 +34217,13 @@
         },
         "prior_time_sigma": {
           "default": 5.0,
-          "description": "Half-Normal scale on the random-effect SDs.",
+          "description": "Half-Normal scale on the random-effect SDs. They need ``unit=`` and ``time=``; without them a value other than the default is refused.",
           "type": "number",
           "x-statspai-source": "signature"
         },
         "prior_unit_sigma": {
           "default": 5.0,
-          "description": "Half-Normal scale on the random-effect SDs.",
+          "description": "Half-Normal scale on the random-effect SDs. They need ``unit=`` and ``time=``; without them a value other than the default is refused.",
           "type": "number",
           "x-statspai-source": "signature"
         },
@@ -35478,7 +35478,7 @@
     "parameters": {
       "properties": {
         "alternative_values": {
-          "description": "If ``predictor`` and ``scm_intervention`` are both supplied, also runs counterfactual-fairness.",
+          "description": "As in :func:`counterfactual_fairness`. With ``predictor`` and ``scm_intervention`` the audit includes that measure; one without the other is refused.",
           "items": {
             "type": "string"
           },
@@ -35499,7 +35499,7 @@
           "type": "string"
         },
         "predictor": {
-          "description": "If ``predictor`` and ``scm_intervention`` are both supplied, also runs counterfactual-fairness.",
+          "description": "As in :func:`counterfactual_fairness`. With ``predictor`` and ``scm_intervention`` the audit includes that measure; one without the other is refused.",
           "type": "string"
         },
         "protected": {
@@ -35507,12 +35507,12 @@
           "type": "string"
         },
         "scm_intervention": {
-          "description": "If ``predictor`` and ``scm_intervention`` are both supplied, also runs counterfactual-fairness.",
+          "description": "As in :func:`counterfactual_fairness`. With ``predictor`` and ``scm_intervention`` the audit includes that measure; one without the other is refused.",
           "type": "string"
         },
         "threshold": {
           "default": 0.1,
-          "description": "threshold parameter (float).",
+          "description": "Largest gap that passes. The counterfactual measure uses half of it, so that both keep the defaults of the separate functions (0.1 and 0.05).",
           "type": "number",
           "x-statspai-source": "signature"
         }
@@ -36452,12 +36452,12 @@
         },
         "include_clr_ci": {
           "default": false,
-          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles).",
+          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it they assume homoskedastic errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')`` and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.",
           "type": "boolean"
         },
         "include_k_ci": {
           "default": false,
-          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles).",
+          "description": "Optionally invert CLR / K tests on a grid for the matching confidence set (slower; CLR critical values are the exact conditional quantiles). With ``cluster`` the tests are the cluster-robust ones of Stata ``weakiv``, as in ``sp.weakrobust(cluster=)``; without it they assume homoskedastic errors whatever ``vcov`` says, as R ``ivmodel`` does. The same holds for the Anderson-Rubin test; ``sp.weakrobust(test_vcov='robust')`` and ``sp.anderson_rubin_test(ar_vcov=)`` have the robust versions.",
           "type": "boolean"
         },
         "instruments": {
@@ -38581,7 +38581,7 @@
         },
         "cluster": {
           "default": "unit",
-          "description": "SE type. ``'unit'`` / ``'time'``: one-way cluster-robust (CR0, no small-sample factor; ``fixest`` with ``ssc(adj = FALSE, cluster.adj = FALSE)``). ``'twoway'``: Cameron-Gelbach-Miller two-way clustering by unit and time (CR0 components). ``'shock'``: AKM shock-level SE (= ``ShiftShareSE::ivreg_ss`` with the FE as controls; shock clusters are industries if the shocks are constant over time, industry x period otherwise).",
+          "description": "SE type. ``'unit'`` / ``'time'``: one-way cluster-robust (CR0, no small-sample factor; ``fixest`` with ``ssc(adj = FALSE, cluster.adj = FALSE)``). ``'twoway'``: Cameron-Gelbach-Miller two-way clustering by unit and time (CR0 components), with negative eigenvalues of the covariance set to zero and a warning, as ``fixest``. ``'shock'``: AKM shock-level SE (= ``ShiftShareSE::ivreg_ss`` with the FE as controls; shock clusters are industries if the shocks are constant over time, industry x period otherwise).",
           "enum": [
             "unit",
             "time",
@@ -72797,7 +72797,7 @@
         },
         "balanced": {
           "default": false,
-          "description": "Stata ``did_imputation, hbalance``: keep only eventually-treated units observed at *every* requested horizon, so the event-study composition is stable across ``k`` (no cohort churn). Never-treated units are always kept. Requires ``horizon`` (or ``pretrends``). Warns with the number of units dropped.",
+          "description": "Stata ``did_imputation, hbalance``: average the effects only over treated units observed at *every* requested horizon, so the event-study composition is stable across ``k`` (no cohort churn). The untreated rows of the other units still enter the model of Y(0) and the pre-trend regression. Requires ``horizon`` (or ``pretrends``). Warns with the number of units left out. With ``weights=`` the weights must be constant within a unit over the horizons, as Stata requires. .. versionchanged:: 1.67 The other units were removed altogether, untreated rows included, which changed the period effects and the leads.",
           "type": "boolean"
         },
         "boot_seed": {
@@ -72869,7 +72869,7 @@
           "type": "array"
         },
         "min_n": {
-          "description": "Stata ``did_imputation, minn(#)``: drop event-study horizons with fewer than ``min_n`` treated observations (they are noisy and dominated by a single cohort). Dropped horizons are listed in a warning and excluded from the pre-trend test. ``0`` keeps every horizon, as Stata's ``minn(0)`` does, and is the same as ``None``; unlike Stata, whose default is ``minn(30)``, nothing is dropped unless ``min_n`` is given. Stata counts the *effective* number of treated observations (the inverse Herfindahl index of the coefficient's weights), which equals the count used here for an unweighted horizon and is smaller with ``weights=``. .. versionchanged:: 1.40.1 ``min_n=0`` used to raise.",
+          "description": "Stata ``did_imputation, minn(#)``: drop event-study horizons with fewer than ``min_n`` treated observations (they are noisy and dominated by a single cohort). Dropped horizons are listed in a warning and excluded from the pre-trend test. ``0`` keeps every horizon, as Stata's ``minn(0)`` does, and is the same as ``None``; unlike Stata, whose default is ``minn(30)``, nothing is dropped unless ``min_n`` is given. The number compared is the *effective* one, as in Stata: the inverse Herfindahl index of the coefficient's weights, which is the count of treated observations for an unweighted horizon and smaller with ``weights=``. .. versionchanged:: 1.40.1 ``min_n=0`` used to raise. .. versionchanged:: 1.67 With ``weights=`` the plain count was compared.",
           "type": "integer"
         },
         "missing": {
@@ -72995,7 +72995,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Column of estimation weights ``omega_i`` (Stata ``[aw=]``, R ``didimputation(weights=)``). The untreated Y(0) model is fit by weighted least squares, every reported average is the ``omega``-weighted mean over the treated cells it covers, and the exact variance uses the weighted projection. Like ``weights=`` on the other staggered estimators this changes the *estimand*: the weighted ATT averages over the population the treated units represent, not over the units. Not combinable with ``project=``.",
+          "description": "Column of estimation weights ``omega_i`` (Stata ``[aw=]``, R ``didimputation(weights=)``). The untreated Y(0) model is fit by weighted least squares, every reported average is the ``omega``-weighted mean over the treated cells it covers, and the exact variance uses the weighted projection. Like ``weights=`` on the other staggered estimators this changes the *estimand*: the weighted ATT averages over the population the treated units represent, not over the units.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -73032,7 +73032,7 @@
         },
         "balanced": {
           "default": false,
-          "description": "Stata ``did_imputation, hbalance``: keep only eventually-treated units observed at *every* requested horizon, so the event-study composition is stable across ``k`` (no cohort churn). Never-treated units are always kept. Requires ``horizon`` (or ``pretrends``). Warns with the number of units dropped.",
+          "description": "Stata ``did_imputation, hbalance``: average the effects only over treated units observed at *every* requested horizon, so the event-study composition is stable across ``k`` (no cohort churn). The untreated rows of the other units still enter the model of Y(0) and the pre-trend regression. Requires ``horizon`` (or ``pretrends``). Warns with the number of units left out. With ``weights=`` the weights must be constant within a unit over the horizons, as Stata requires. .. versionchanged:: 1.67 The other units were removed altogether, untreated rows included, which changed the period effects and the leads.",
           "type": "boolean"
         },
         "boot_seed": {
@@ -73104,7 +73104,7 @@
           "type": "array"
         },
         "min_n": {
-          "description": "Stata ``did_imputation, minn(#)``: drop event-study horizons with fewer than ``min_n`` treated observations (they are noisy and dominated by a single cohort). Dropped horizons are listed in a warning and excluded from the pre-trend test. ``0`` keeps every horizon, as Stata's ``minn(0)`` does, and is the same as ``None``; unlike Stata, whose default is ``minn(30)``, nothing is dropped unless ``min_n`` is given. Stata counts the *effective* number of treated observations (the inverse Herfindahl index of the coefficient's weights), which equals the count used here for an unweighted horizon and is smaller with ``weights=``. .. versionchanged:: 1.40.1 ``min_n=0`` used to raise.",
+          "description": "Stata ``did_imputation, minn(#)``: drop event-study horizons with fewer than ``min_n`` treated observations (they are noisy and dominated by a single cohort). Dropped horizons are listed in a warning and excluded from the pre-trend test. ``0`` keeps every horizon, as Stata's ``minn(0)`` does, and is the same as ``None``; unlike Stata, whose default is ``minn(30)``, nothing is dropped unless ``min_n`` is given. The number compared is the *effective* one, as in Stata: the inverse Herfindahl index of the coefficient's weights, which is the count of treated observations for an unweighted horizon and smaller with ``weights=``. .. versionchanged:: 1.40.1 ``min_n=0`` used to raise. .. versionchanged:: 1.67 With ``weights=`` the plain count was compared.",
           "type": "integer"
         },
         "missing": {
@@ -73230,7 +73230,7 @@
           "type": "string"
         },
         "weights": {
-          "description": "Column of estimation weights ``omega_i`` (Stata ``[aw=]``, R ``didimputation(weights=)``). The untreated Y(0) model is fit by weighted least squares, every reported average is the ``omega``-weighted mean over the treated cells it covers, and the exact variance uses the weighted projection. Like ``weights=`` on the other staggered estimators this changes the *estimand*: the weighted ATT averages over the population the treated units represent, not over the units. Not combinable with ``project=``.",
+          "description": "Column of estimation weights ``omega_i`` (Stata ``[aw=]``, R ``didimputation(weights=)``). The untreated Y(0) model is fit by weighted least squares, every reported average is the ``omega``-weighted mean over the treated cells it covers, and the exact variance uses the weighted projection. Like ``weights=`` on the other staggered estimators this changes the *estimand*: the weighted ATT averages over the population the treated units represent, not over the units.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -74946,7 +74946,7 @@
         },
         "shade_ci": {
           "default": true,
-          "description": "Shade a pointwise CI band around the polynomial (a StatsPAI addition; not shown when ``covs`` is given).",
+          "description": "Shade a pointwise CI band around the polynomial (a StatsPAI addition; not shown when ``covs`` is given). Its standard error is that of the side's (weighted) least-squares fit on the rows with a positive kernel weight: the classical one, the HC1 sandwich when ``kernel`` is not uniform, CR1 with ``cluster=``.",
           "type": "boolean"
         },
         "show_bw": {
@@ -75817,7 +75817,7 @@
         },
         "p": {
           "default": 1,
-          "description": "Local polynomial order (1 = local linear, the default and most common choice for RKD).",
+          "description": "Local polynomial order (1 = local linear). R and Stata ``rdrobust(deriv = 1)`` take ``p = 2`` when no order is given; pass ``p=2`` for their default.",
           "type": "integer"
         },
         "treatment": {
@@ -76801,7 +76801,7 @@
         },
         "cv_folds": {
           "default": 5,
-          "description": "Cross-validation folds for LASSO penalty selection.",
+          "description": "Cross-validation folds for LASSO penalty selection: consecutive blocks of the rows, as scikit-learn's ``KFold``.",
           "type": "integer"
         },
         "data": {
@@ -76815,7 +76815,7 @@
         },
         "kernel": {
           "default": "triangular",
-          "description": "Kernel for local linear regression ('triangular', 'uniform', 'epanechnikov').",
+          "description": "Kernel for local linear regression ('triangular', 'uniform', 'epanechnikov', or 'gaussian', cut off at ``h`` like the others).",
           "enum": [
             "triangular",
             "uniform",
@@ -78165,7 +78165,7 @@
           "type": "number"
         },
         "covariates": {
-          "description": "Time-varying covariates to partial out before matrix completion. Their coefficients come from a least-squares regression of the outcome on them and on ``fixed_effects`` (an intercept for ``\"none\"``), over the control cells and the treated unit's pre-treatment cells. The counterfactual is then reported for the adjusted outcome.",
+          "description": "Time-varying covariates to partial out before matrix completion. Their coefficients come from a least-squares regression of the outcome on them and on ``fixed_effects`` (an intercept for ``\"none\"``), over the control cells and the treated unit's pre-treatment cells. Each covariate is centred at its mean over those cells, which matters for ``\"none\"`` only. The counterfactual is reported for the adjusted outcome.",
           "items": {
             "type": "string"
           },
@@ -78985,12 +78985,12 @@
         },
         "k_d": {
           "default": 1.0,
-          "description": "Multipliers for the benchmark strengths.",
+          "description": "Multipliers for the benchmark strengths. A product above one is no",
           "type": "number"
         },
         "k_y": {
           "default": 1.0,
-          "description": "Multipliers for the benchmark strengths.",
+          "description": "Multipliers for the benchmark strengths. A product above one is no",
           "type": "number"
         },
         "level": {
@@ -81469,7 +81469,7 @@
         },
         "robust": {
           "default": "hc1",
-          "description": "Heteroskedasticity-robust SE type forwarded to :func:`sp.regress`. Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'hc2', 'hc3', 'hc4', 'hac', 'ewc', 'cluster', 'cr0', 'cr2', 'cr3', 'conley', 'jackknife', 'wild'.",
+          "description": "Variance of :func:`sp.regress`: ``'nonrobust'``, ``'hc0'`` ... ``'hc4'``, ``'robust'`` (HC1), ``'hac'``, ``'ewc'``, or with ``cluster=`` ``'cluster'``, ``'cr0'``, ``'cr2'``, ``'cr3'``, ``'jackknife'``, ``'wild'``. ``'conley'`` is refused. Accepted names: 'nonrobust', 'robust', 'hc0', 'hc1', 'hc2', 'hc3', 'hc4', 'hac', 'ewc', 'cluster', 'cr0', 'cr2', 'cr3', 'conley', 'jackknife', 'wild'.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -81736,7 +81736,7 @@
       "properties": {
         "agg": {
           "default": "mean",
-          "description": "How to aggregate multiple treated geos into one treated series.",
+          "description": "How to aggregate multiple treated geos into one treated series. Every column the call names (``covariates``, ``special_predictors``, ``outcomes``) is aggregated the same way. Each treated geo needs an outcome in every period, and those other columns in the same periods as the other treated geos; a gap is refused, because it would change what is averaged or lower the sum.",
           "enum": [
             "mean",
             "sum"
@@ -81759,7 +81759,7 @@
         },
         "method": {
           "default": "classic",
-          "description": "Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``, ``'augmented'``, ``'sdid'``).",
+          "description": "Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``, ``'augmented'``, ``'sdid'``). ``'staggered'`` takes its treatment indicator from ``treated_geos`` and ``treatment_time``.",
           "enum": [
             "classic",
             "classic_adh",
@@ -85144,7 +85144,7 @@
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level. Only ``0.05`` is implemented (the level LMMP tabulate).",
+          "description": "Significance level. Only ``0.05`` is implemented, as in R ``ivDiag``; the 1% table LMMP also print is not.",
           "type": "number"
         },
         "first_stage_F": {
@@ -85755,7 +85755,7 @@
         },
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "Not used: the result has p-values and no interval. It is kept on the result as ``alpha``.",
           "type": "number"
         },
         "alternative": {
@@ -88449,7 +88449,7 @@
           "x-statspai-role": "dataframe"
         },
         "forbidden": {
-          "description": "Background knowledge: edges that must NOT appear in the final graph (treated as undirected -- both ``(a, b)`` and ``(b, a)`` are forbidden when either is given). The skeleton phase keeps these absent regardless of CI test outcomes.",
+          "description": "Background knowledge: edges that must NOT appear in the final graph (treated as undirected -- both ``(a, b)`` and ``(b, a)`` are forbidden when either is given). A pair that names no variable of the analysis is ignored with a warning, also in ``required``. The skeleton phase keeps these absent regardless of CI test outcomes. The pair is not tested, so it has no separating set and orients no collider; ``pcalg::pc(fixedGaps=)`` takes every common neighbour of such a pair for a collider, also in a chain.",
           "items": {
             "type": "string"
           },
@@ -88460,7 +88460,7 @@
           "type": "integer"
         },
         "required": {
-          "description": "Background knowledge: directed edges ``a -> b`` that must appear in the CPDAG. The skeleton phase preserves them regardless of CI rejection, and the orientation phase pins their direction.",
+          "description": "Background knowledge: directed edges ``a -> b`` that must appear in the CPDAG. The skeleton phase preserves them regardless of CI rejection, and the orientation phase pins their direction and draws its consequences with Meek's four rules, as ``pcalg::addBgKnowledge`` does.",
           "items": {
             "type": "string"
           },
@@ -91154,7 +91154,7 @@
       "properties": {
         "axis": {
           "default": 0,
-          "description": "Axis to reduce; ``None`` flattens.",
+          "description": "Axis to reduce; ``None`` flattens. For a DataFrame, 0 gives one value per column and 1 one value per row.",
           "type": "integer"
         },
         "x": {
@@ -97163,7 +97163,7 @@
           "type": "number"
         },
         "cutoff_var": {
-          "description": "cutoff_var parameter (Optional[str]).",
+          "description": "Column with the cutoff each unit faces.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -97181,7 +97181,7 @@
         },
         "kernel": {
           "default": "triangular",
-          "description": "Accepted names: 'triangular', 'uniform', 'epanechnikov', 'gaussian'.",
+          "description": "Kernel of the local fits. The Gaussian one gives every row a positive weight and is for ``cutoffs=`` only. Accepted names: 'triangular', 'uniform', 'epanechnikov', 'gaussian'.",
           "type": "string"
         },
         "pooling": {
@@ -97472,7 +97472,7 @@
           "type": "number"
         },
         "cutoff_var": {
-          "description": "cutoff_var parameter (Optional[str]).",
+          "description": "Column with the cutoff each unit faces.",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -97490,7 +97490,7 @@
         },
         "kernel": {
           "default": "triangular",
-          "description": "Accepted names: 'triangular', 'uniform', 'epanechnikov', 'gaussian'.",
+          "description": "Kernel of the local fits. The Gaussian one gives every row a positive weight and is for ``cutoffs=`` only. Accepted names: 'triangular', 'uniform', 'epanechnikov', 'gaussian'.",
           "type": "string"
         },
         "pooling": {
@@ -97632,7 +97632,7 @@
         },
         "approach": {
           "default": "location",
-          "description": "Bivariate local polynomial in ``x - b``; univariate in the signed distance to ``b``; or ``sp.rdrobust`` on the signed distance to the boundary curve (one pooled effect).",
+          "description": "Bivariate local polynomial in ``x - b``; univariate in the signed distance to ``b``; or ``sp.rdrobust`` on the signed distance to the boundary curve (one pooled effect). The pooled effect takes ``p``, ``q``, ``kernel``, ``h``, ``bwselect``, ``vce``, ``cluster``, ``fuzzy``, ``scaleregul``, ``bwcheck`` and ``masspoints``, with ``sp.rdrobust``'s rules and defaults. An option of another approach is refused.",
           "enum": [
             "location",
             "distance",
@@ -97753,8 +97753,7 @@
           "type": "boolean"
         },
         "masspoints": {
-          "default": "check",
-          "description": "masspoints parameter (str).",
+          "description": "What to do about units with the same location (default 'check': warn; ``approach='pooled'`` has the default of ``sp.rdrobust``, 'adjust'). Unless 'off', the sample size in the rates of the 'cer' selectors and of the kink options counts distinct locations, or distinct distances to the point, as R ``rd2d`` does.",
           "enum": [
             "check",
             "adjust",
@@ -97823,8 +97822,7 @@
           "x-statspai-role": "column"
         },
         "vce": {
-          "default": "hc1",
-          "description": "Variance estimator; with ``cluster`` only hc0/hc1 (hc2/hc3 are reset to hc1 with a warning).",
+          "description": "Variance estimator (default 'hc1'); with ``cluster`` only hc0/hc1 (hc2/hc3 are reset to hc1 with a warning). ``approach='pooled'`` takes the variances of ``sp.rdrobust`` and its default, nearest-neighbour residuals.",
           "enum": [
             "hc0",
             "hc1",
@@ -105553,7 +105551,7 @@
         },
         "approach": {
           "default": "location",
-          "description": "Bivariate local polynomial in ``x - b``; univariate in the signed distance to ``b``; or ``sp.rdrobust`` on the signed distance to the boundary curve (one pooled effect).",
+          "description": "Bivariate local polynomial in ``x - b``; univariate in the signed distance to ``b``; or ``sp.rdrobust`` on the signed distance to the boundary curve (one pooled effect). The pooled effect takes ``p``, ``q``, ``kernel``, ``h``, ``bwselect``, ``vce``, ``cluster``, ``fuzzy``, ``scaleregul``, ``bwcheck`` and ``masspoints``, with ``sp.rdrobust``'s rules and defaults. An option of another approach is refused.",
           "enum": [
             "location",
             "distance",
@@ -105674,8 +105672,7 @@
           "type": "boolean"
         },
         "masspoints": {
-          "default": "check",
-          "description": "masspoints parameter (str).",
+          "description": "What to do about units with the same location (default 'check': warn; ``approach='pooled'`` has the default of ``sp.rdrobust``, 'adjust'). Unless 'off', the sample size in the rates of the 'cer' selectors and of the kink options counts distinct locations, or distinct distances to the point, as R ``rd2d`` does.",
           "enum": [
             "check",
             "adjust",
@@ -105744,8 +105741,7 @@
           "x-statspai-role": "column"
         },
         "vce": {
-          "default": "hc1",
-          "description": "Variance estimator; with ``cluster`` only hc0/hc1 (hc2/hc3 are reset to hc1 with a warning).",
+          "description": "Variance estimator (default 'hc1'); with ``cluster`` only hc0/hc1 (hc2/hc3 are reset to hc1 with a warning). ``approach='pooled'`` takes the variances of ``sp.rdrobust`` and its default, nearest-neighbour residuals.",
           "enum": [
             "hc0",
             "hc1",
@@ -106458,7 +106454,7 @@
         },
         "inference": {
           "default": "analytical",
-          "description": "inference parameter (str).",
+          "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
           "enum": [
             "none",
             "bootstrap",
@@ -106845,7 +106841,7 @@
         },
         "inference": {
           "default": "analytical",
-          "description": "inference parameter (str).",
+          "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
           "enum": [
             "analytical",
             "bootstrap",
@@ -107258,7 +107254,7 @@
         },
         "inference": {
           "default": "analytical",
-          "description": "inference parameter (str).",
+          "description": "Only ``'bootstrap'`` (resampled within each group) gives standard errors. There is no analytical formula yet: with ``'analytical'``, the default, ``se`` and ``ci`` are None, as with ``'none'``.",
           "enum": [
             "analytical",
             "bootstrap",
@@ -108764,7 +108760,7 @@
         },
         "max_iter": {
           "default": 500,
-          "description": "Maximum number of operators applied (forward insertions plus backward deletions).",
+          "description": "Maximum number of operators applied (forward insertions plus backward deletions). A search cut short warns.",
           "type": "integer"
         }
       },
@@ -110734,11 +110730,11 @@
           "type": "integer"
         },
         "y_pred": {
-          "description": "Reference and predicted binary labels (0/1).",
+          "description": "Reference and predicted binary labels (0/1). Other values, such as predicted probabilities, are refused; a pair with a missing label is left out with a warning.",
           "type": "string"
         },
         "y_true": {
-          "description": "Reference and predicted binary labels (0/1).",
+          "description": "Reference and predicted binary labels (0/1). Other values, such as predicted probabilities, are refused; a pair with a missing label is left out with a warning.",
           "type": "string"
         }
       },
@@ -111068,7 +111064,7 @@
         },
         "top_k": {
           "default": 2,
-          "description": "Number of top candidates to recommend per side.",
+          "description": "Number of top candidates to recommend per side. A candidate recommended for Z is not recommended for W again.",
           "type": "integer"
         },
         "treat": {
@@ -111893,7 +111889,7 @@
         },
         "se": {
           "default": "auto",
-          "description": "``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'`` with them (the analytic influence function treats ``pi(X)`` as known). ``method='aai'`` always defaults to ``'analytic'``; there ``'ivqte'`` gives the standard errors of Stata ``ivqte, aai variance`` (see Notes).",
+          "description": "``'auto'`` picks ``'analytic'`` without covariates and ``'bootstrap'`` with them. The analytic one is the influence function, with the estimation of ``P(Z=1|X)`` in it. It is NaN, with a warning, at a quantile where the estimated complier density is not positive. ``method='aai'`` always defaults to ``'analytic'``; there ``'ivqte'`` gives the standard errors of Stata ``ivqte, aai variance`` (see Notes).",
           "enum": [
             "auto",
             "analytic",
@@ -113375,7 +113371,7 @@
         },
         "max_iter": {
           "default": 1000,
-          "description": "Maximum power-iteration steps.",
+          "description": "Maximum power-iteration steps. A graph on which they do not reach ``tol``, as can happen with ``alpha`` near one, is scored by solving the linear system instead.",
           "type": "integer"
         },
         "tol": {
@@ -113430,7 +113426,7 @@
         },
         "max_iter": {
           "default": 1000,
-          "description": "Maximum power-iteration steps.",
+          "description": "Maximum power-iteration steps. If they do not reach ``tol``, as with two components of nearly the same strength, the leading eigenvectors are computed directly.",
           "type": "integer"
         },
         "tol": {
@@ -113825,7 +113821,7 @@
             0.05,
             0.95
           ],
-          "description": "Clip propensity to avoid division blow-up.",
+          "description": "Limits of the fitted propensities. ``(0, 1)`` leaves them as fitted; tighter limits leave out most of what rows with a nearly certain action say about the blip. Where they bind, the equation relies on the outcome without treatment not varying with the history.",
           "items": {
             "type": "number"
           },
@@ -114106,15 +114102,15 @@
     "parameters": {
       "properties": {
         "W_hat": {
-          "description": "Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the out-of-bag prediction of a regression forest with ``max(50, n_estimators // 4)`` trees.",
+          "description": "Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the out-of-bag prediction of a regression forest with ``min(500, n_estimators)`` trees, as in grf.",
           "type": "string"
         },
         "Y_hat": {
-          "description": "Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the out-of-bag prediction of a regression forest with ``max(50, n_estimators // 4)`` trees.",
+          "description": "Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the out-of-bag prediction of a regression forest with ``min(500, n_estimators)`` trees, as in grf.",
           "type": "string"
         },
         "Z_hat": {
-          "description": "Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the out-of-bag prediction of a regression forest with ``max(50, n_estimators // 4)`` trees.",
+          "description": "Precomputed ``E[Y|X]``, ``E[W|X]``, ``E[Z|X]``; by default each is the out-of-bag prediction of a regression forest with ``min(500, n_estimators)`` trees, as in grf.",
           "type": "string"
         },
         "alpha": {
@@ -114147,19 +114143,19 @@
           "type": "boolean"
         },
         "honest": {
-          "description": "grf honesty options.",
+          "description": "grf honesty options of the forest itself. As in grf, the forests of ``Y_hat``, ``W_hat`` and ``Z_hat`` stay honest under ``honest=False``.",
           "type": "string"
         },
         "honesty_fraction": {
-          "description": "grf honesty options.",
+          "description": "grf honesty options of the forest itself. As in grf, the forests of ``Y_hat``, ``W_hat`` and ``Z_hat`` stay honest under ``honest=False``.",
           "type": "string"
         },
         "honesty_prune_leaves": {
-          "description": "grf honesty options.",
+          "description": "grf honesty options of the forest itself. As in grf, the forests of ``Y_hat``, ``W_hat`` and ``Z_hat`` stay honest under ``honest=False``.",
           "type": "string"
         },
         "imbalance_penalty": {
-          "description": "imbalance_penalty parameter (float).",
+          "description": "grf ``imbalance.penalty``, on grf's scale.",
           "type": "number"
         },
         "instrument": {
@@ -114199,7 +114195,7 @@
           "type": "integer"
         },
         "reduced_form_weight": {
-          "description": "Mix the IV split criterion with the causal-forest criterion that treats ``W`` as exogenous (grf ``reduced.form.weight``).",
+          "description": "Splits are searched with the instrument ``(1 - r) Z + r W`` (grf ``reduced.form.weight``); ``1`` is the causal-forest criterion, which treats ``W`` as exogenous. The leaves always use ``Z``.",
           "type": "number"
         },
         "split_alpha": {
@@ -115878,7 +115874,7 @@
           "type": "number"
         },
         "bounds": {
-          "description": "Range used to scale a continuous outcome to ``[0, 1]``; default the observed range.",
+          "description": "Range used to scale a continuous outcome to ``[0, 1]``; default the observed range. It must contain every observed outcome.",
           "items": {
             "type": "number"
           },
@@ -115914,7 +115910,7 @@
         },
         "folds": {
           "default": 1,
-          "description": "Cross-fitting folds for the nuisance models (``1`` = fit and predict on the full sample, the setting the R comparison uses).",
+          "description": "Cross-fitting folds (``1`` = fit and predict on the full sample). The outcome regressions of a fold, their pseudo-outcomes and the targeting step use its training rows only, as in R ``lmtp``; the folds themselves are drawn from ``random_state``.",
           "type": "integer"
         },
         "outcome_learner": {
