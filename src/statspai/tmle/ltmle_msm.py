@@ -201,7 +201,7 @@ def _weighted_logit(
     )
 
 
-@weight_rule("ltmle_msm", rows=("regimes", "msm_weights"))
+@weight_rule("ltmle_msm", rows=("regimes", "msm_weights"), zero="keep", bad="refuse")
 def ltmle_msm(
     data: pd.DataFrame,
     y: str,
@@ -258,6 +258,9 @@ def ltmle_msm(
     outcome_type : {'auto', 'binary', 'continuous'}, default 'auto'
     weights : str, optional
         Observation (sampling) weights column (R ``observation.weights``).
+        A row with a missing weight is dropped with a warning; a row of
+        weight zero counts in ``n`` and in ``msm_weights='empirical'``, as
+        in R ``ltmleMSM``.
     alpha : float, default 0.05
 
     Returns
@@ -377,11 +380,6 @@ def ltmle_msm(
     Ys = (Y_raw - y_min) / y_range
     if weights is not None:
         obs_w = df[weights].to_numpy(dtype=float)
-        if not np.all(np.isfinite(obs_w)) or np.any(obs_w <= 0):
-            raise _err(
-                "ltmle_msm: weights must be finite and strictly positive.",
-                "Drop rows with zero or missing weight.",
-            )
     else:
         obs_w = np.ones(n)
 

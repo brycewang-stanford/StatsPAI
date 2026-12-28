@@ -68,7 +68,7 @@ _ESTIMANDS = ("ATE", "ATT", "ATC") + _ARM_ESTIMANDS
 @accepts_aliases(_strict=True, controls="covariates", seed="random_state")
 @accepts_vce(default="robust", native={"bootstrap": {"se_method": "bootstrap"}})
 @_expands_categorical("covariates")
-@weight_rule("tmle", rows=("fold_indices", "Q", "g1W"))
+@weight_rule("tmle", rows=("fold_indices", "Q", "g1W"), zero="keep", bad="refuse")
 def tmle(
     data: pd.DataFrame,
     y: str,
@@ -214,7 +214,13 @@ def tmle(
         normalised to mean one, passed to every Super Learner fit, used in
         the fluctuation regression, and multiplying the plug-in average and
         the influence function. For ``'ATT'`` / ``'ATC'`` the treated
-        share is the weighted one as well.
+        share is the weighted one as well. A row with a missing weight is
+        dropped with a warning. A row of weight zero adds nothing to the
+        fits but counts in ``n``, as in R ``tmle``, whose standard error is
+        ``sd(IC) / sqrt(n)`` over all rows; with ``m`` rows of positive
+        weight it is ``sqrt((n / (n - 1)) / (m / (m - 1)))`` times the one
+        without the row. The row also takes a place in the Super Learner
+        folds.
     se_method : {'influence', 'bootstrap'}, default 'influence'
         ``'influence'`` is the standard deviation of the efficient
         influence function over ``sqrt(n)``. It treats the nuisance fits
@@ -632,7 +638,7 @@ class TMLE:
     True
     """
 
-    @weight_rule("tmle", rows=("fold_indices", "Q", "g1W"))
+    @weight_rule("tmle", rows=("fold_indices", "Q", "g1W"), zero="keep", bad="refuse")
     def __init__(
         self,
         data: pd.DataFrame,
@@ -799,9 +805,12 @@ class TMLE:
             obs_w = svy_rows.weights * (n / svy_rows.weights.sum())
         elif self.weights is not None:
             obs_w = clean[self.weights].to_numpy(dtype=np.float64)
-            if not np.all(np.isfinite(obs_w)) or np.any(obs_w <= 0):
-                raise MethodIncompatibility(
-                    "tmle: weights must be finite and strictly positive."
+            if not (obs_w > 0).any():
+                from ..exceptions import DataInsufficient
+
+                raise DataInsufficient(
+                    "tmle: no complete row has a positive weight.",
+                    recovery_hint="Check the weights against the missing values.",
                 )
             obs_w = obs_w * (n / obs_w.sum())
         cl_codes: "Optional[np.ndarray]" = None

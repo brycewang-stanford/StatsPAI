@@ -294,7 +294,7 @@ def _fluctuate(q_next: np.ndarray, off: np.ndarray, w: np.ndarray) -> float:
 # --------------------------------------------------------------------
 
 
-@weight_rule("ltmle")
+@weight_rule("ltmle", zero="keep", bad="refuse")
 def ltmle(
     data: pd.DataFrame,
     y: str,
@@ -359,6 +359,8 @@ def ltmle(
         ``observation.weights``: they weight every treatment, censoring
         and outcome regression, the targeting fluctuations (as
         ``weight / prod g``), the plug-in mean and the influence curve.
+        A row with a missing weight is dropped with a warning; a row of
+        weight zero counts in ``n``, as in R ``ltmle``.
         Estimates and the influence-curve standard error equal R
         ``ltmle`` 1.3-0 (``tests/reference_parity/test_ltmle_weights_parity.py``).
     q_learner : regressor, optional
@@ -613,12 +615,6 @@ def ltmle(
                 message=f"sp.ltmle: weights column {weights!r} not found",
             )
         obs_w = df[weights].to_numpy(dtype=float)
-        if not np.all(np.isfinite(obs_w)) or np.any(obs_w <= 0):
-            raise _ltmle_error(
-                f"ltmle: weights={weights!r} must be finite and strictly positive.",
-                diagnostics={"weights": weights},
-                recovery_hint="Drop rows with zero or missing weight first.",
-            )
     elif svy is not None:
         obs_w = np.asarray(svy.weights, dtype=float)
     else:
