@@ -63,6 +63,9 @@ foreach s in all unb {
         rec `H' `s' xtpoisson cnt `v', re exposure(expo) `tight'
     }
     rec `H' `s' xtregar y x1 first x2, fe rhof(0)
+    * nothing varies within panels, so rho comes from the demeaned y alone
+    rec `H' `s' xtregar y z, re
+    rec `H' `s' xtregar y z c, re
     foreach v in "x1 x2" "x1 dd x2" "x1 x2 big" "x1 c x2" {
         foreach o in "hetonly" "independent nmk" "pairwise nmk" "corr(ar1) pairwise" ///
             "corr(psar1) pairwise nmk" "noconstant pairwise" {

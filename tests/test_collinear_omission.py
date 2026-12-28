@@ -142,10 +142,10 @@ def test_full_rank_design_has_no_note(panel, name):
 @pytest.mark.parametrize("name", [n for n in FITS if n != "xtpoisson_irr"])
 def test_units_of_the_columns_do_not_decide(panel, name):
     """A tiny column is not a zero column, and a huge one hides nothing."""
-    d = panel.assign(x1=panel["x1"] * 1e-6, x2=panel["x2"] * 1e5)
+    d = panel.assign(x1=panel["x1"] * 1e-9, x2=panel["x2"] * 1e7)
     base, res = FITS[name](panel, ["x1", "x2"]), FITS[name](d, ["x1", "x2"])
     assert res.model_info["omitted"] == []
-    for x, size in (("x1", 1e-6), ("x2", 1e5)):
+    for x, size in (("x1", 1e-9), ("x2", 1e7)):
         assert res.params[x] * size == pytest.approx(base.params[x], rel=1e-7)
         assert res.std_errors[x] * size == pytest.approx(base.std_errors[x], rel=1e-7)
 

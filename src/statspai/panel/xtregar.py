@@ -33,7 +33,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
-from ..core._collinear import independent_columns, warn_omitted
+from ..core._collinear import independent_columns, scaled_lstsq, warn_omitted
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
@@ -132,7 +132,7 @@ def _estimate_rho(
     """Iterated (or two-step) Prais-Winsten on the demeaned data, no
     constant, as ``prais ..., rhotype() noconstant``; ``onestep`` stops at
     the OLS residuals."""
-    beta = np.linalg.lstsq(Xd, yd, rcond=None)[0]
+    beta = scaled_lstsq(Xd, yd)
     if kind == "onestep":
         return {
             "rho": _rho_from(yd - Xd @ beta, lay, kind, k),
@@ -152,7 +152,7 @@ def _estimate_rho(
                 diagnostics={"rho": float(new), "rhotype": kind},
             )
         Xs, ys = _prais_restart(Xd, new, lay), _prais_restart(yd, new, lay)
-        beta = np.linalg.lstsq(Xs, ys, rcond=None)[0]
+        beta = scaled_lstsq(Xs, ys)
         path.append(float(new))
         done = abs(new - rho) < tol
         rho = float(new)
@@ -286,7 +286,7 @@ def _fe(
     # constant transformed with them
     ones = _baltagi_wu(np.ones(lay.n), rho, lay)
     P = np.column_stack([Xs[keep], ones[keep]])
-    rp = ys[keep] - P @ np.linalg.lstsq(P, ys[keep], rcond=None)[0]
+    rp = ys[keep] - P @ scaled_lstsq(P, ys[keep])
     rss_pooled = float(rp @ rp)
     f_u = ((rss_pooled - rss) / (groups - 1)) / s2
     ll = -0.5 * n * (1.0 + np.log(2 * np.pi) + np.log(rss / n))
@@ -331,7 +331,7 @@ def _re(
     n = lay.n
     D = np.column_stack([X, np.ones(n)])
     ys, Ds = _baltagi_wu(y, rho, lay), _baltagi_wu(D, rho, lay)
-    mu = ys - Ds @ np.linalg.lstsq(Ds, ys, rcond=None)[0]
+    mu = ys - Ds @ scaled_lstsq(Ds, ys)
     g = _baltagi_wu(np.ones(n), rho, lay) / np.sqrt(1.0 - rho**2)
     c = lay.codes
     mug = np.bincount(c, mu * g, minlength=lay.G)
@@ -597,6 +597,12 @@ def xtregar(
         warn_omitted("xtregar", omitted, stacklevel=5)
         X, Xd = X[:, kept], Xd[:, kept]
         names = [names[j] for j in kept]
+    if method == "re":
+        # rho comes from the within residuals: a regressor that is constant
+        # within panels stays in the model but has nothing to say there (its
+        # demeaned column is rounding noise, to be left out and not fitted)
+        varying, _ = _within_omissions(Xd, X, names, "no within-panel variation")
+        Xd = Xd[:, varying]
     k = X.shape[1] + 1
     if lay.n <= k + 1 or int(lay.pair.sum()) < 2:
         raise DataInsufficient(
@@ -694,7 +700,7 @@ def xtregar(
         # kept for side-by-side comparison, see Notes
         info["cons_se_stata"] = float(se[-1] * (1.0 - rho))
     if lbi:
-        e = yd - Xd @ np.linalg.lstsq(Xd, yd, rcond=None)[0]
+        e = yd - Xd @ scaled_lstsq(Xd, yd)
         stat = _lbi(e, lay)
         info["bfn_dw"] = stat["d1"]
         info["lbi"] = stat["LBI"]
