@@ -402,9 +402,10 @@ def causal_tree(
     and ``n_l`` stays the number of rows; ``causalTree`` with case weights
     counts the weights instead and can choose other leaves.
 
-    The tree is cut back by cost-complexity pruning on the same criterion.
-    A split that lowers it is removed on its own (until 1.66 the splits above
-    it could go with it).
+    A node stays whole when its best split lowers the criterion, as in
+    ``causalTree`` (until 1.66 it was divided, and pruning took back the whole
+    branch when that did not pay). The tree is cut back by cost-complexity
+    pruning on the same criterion.
     The cross-validated criterion is computed with the effects and variances
     of the held-out rows, for the honest version without reference to the
     training effects; a leaf that has not two treated and two control rows

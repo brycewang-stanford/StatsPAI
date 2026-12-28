@@ -53,16 +53,31 @@ def test_split_alpha(alpha):
     _close(nodes.loc[~nodes["leaf"], "penalty"] * fit.n_train / 2, ref["gain"])
 
 
-def test_a_useful_split_survives_a_harmful_one_below_it():
-    """The criterion charges for variance, so a split can lower it. Until 1.66
-    all of a branch went when its total was negative, also a first split that
-    raised the criterion: 2 leaves here instead of causalTree's 3."""
-    fit = _fit(split_alpha=0.2)
-    assert fit.n_leaves == 3
-    # no subtree of the pruned tree does better, none of its splits is a loss
-    table = fit.penalty_table
-    assert (np.diff(table["criterion"]) > 0).all()
-    assert (np.diff(table["penalty"]) < 0).all()
+@pytest.mark.parametrize("k", range(6))
+def test_no_split_that_lowers_the_criterion(k):
+    """Noisy outcomes, five rows per arm in a leaf. causalTree leaves a node
+    alone when its best split lowers the criterion, also when a split below it
+    would make up for that. Until 1.66 such splits were made, and a whole
+    branch then went when its total was negative."""
+    ref = _ref()["noise"][k]
+    noise = pd.read_csv(FIX / "opt27_causal_tree_noise.csv")
+    data = pd.read_csv(FIX / "opt27_causal_tree.csv").assign(y=noise.iloc[:, k])
+    options = dict(min_leaf=5, max_depth=30, prune="none")
+    # the rows that grow the tree also estimate: sp.causal_tree asks for two
+    # treated and two controls of the estimation sample, causalTree does not
+    train = data[data["est"] == 0]
+    twice = pd.concat([train, train.assign(est=1)], ignore_index=True)
+    honest = sp.causal_tree(
+        twice, "y", "w", X, est_sample="est", split_alpha=ref["alpha"], **options
+    )
+    with pytest.warns(UserWarning, match="honest=False"):
+        adaptive = sp.causal_tree(data, "y", "w", X, honest=False, **options)
+    for fit, name in ((honest, "honest"), (adaptive, "adaptive")):
+        want = np.atleast_1d(ref[name])
+        assert fit.n_leaves == want.size
+        _close(fit.leaves["effect_train"], want)
+        gain = fit.nodes.loc[~fit.nodes["leaf"], "penalty"]
+        assert (gain > 0).all()
 
 
 def test_foldid_and_one_standard_error():

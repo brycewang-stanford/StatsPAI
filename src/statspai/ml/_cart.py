@@ -221,8 +221,8 @@ def set_complexity(nodes: List[Node]) -> None:
     """Penalty per leaf at which each split is cut away: repeated weakest-link
     pruning, so that a node never outlives its parent.
 
-    A branch can raise the risk when the criterion charges for variance
-    (:func:`statspai.causal_tree`). Such links are cut one at a time from the
+    A branch can raise the risk when its splits were chosen by another rule
+    (``split_rule='tstat'`` of :func:`statspai.causal_tree`). Such links are cut one at a time from the
     most negative, so that a useful split is not lost with a harmful one
     below it; their penalty is recorded as zero."""
     parent = np.full(len(nodes), -1)

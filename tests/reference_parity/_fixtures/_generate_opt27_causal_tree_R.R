@@ -82,5 +82,24 @@ eff <- t(sapply(parts[[2]], function(z) two(z, z$ipw)))
 out$propensity <- list(first = first, second = second, root = value(tr),
   upper = value(tr[side(tr), ]), effect = eff[, 1], se = sqrt(eff[, 2]),
   train = sapply(parts[[1]], function(z) two(z, z$ipw)[1]))
+# Noisy outcomes and small leaves: the best split of a node often lowers the
+# criterion there, and causalTree then makes none, whatever lies below it
+set.seed(8); u <- d
+noise <- sapply(1:6, function(k) round(rnorm(n) + .5 * d$w * sign(d$x1 * (d$x3 - .3)), 4))
+write.csv(noise, paste0(here, "opt27_causal_tree_noise.csv"), row.names = FALSE)
+noise <- read.csv(paste0(here, "opt27_causal_tree_noise.csv"))
+for (k in 1:6) {
+  u$y <- noise[[k]]; a <- c(.2, .4, .5, .5, .8, 1)[k]
+  f <- suppressWarnings(causalTree(y ~ x1 + x2 + x3, data = u[u$est == 0, ],
+    treatment = u$w[u$est == 0], split.Rule = "CT", split.Honest = TRUE,
+    cv.option = "CT", cv.Honest = TRUE, split.Bucket = FALSE, xval = 0, cp = 0,
+    minsize = 5, minsplit = 2, HonestSampleSize = sum(u$est == 0), split.alpha = a, cv.alpha = a))
+  g <- suppressWarnings(causalTree(y ~ x1 + x2 + x3, data = u, treatment = u$w,
+    split.Rule = "CT", split.Honest = FALSE, cv.option = "CT", cv.Honest = FALSE,
+    split.Bucket = FALSE, xval = 0, cp = 0, minsize = 5, minsplit = 2))
+  leaves <- function(t) t$frame[t$frame$var == "<leaf>", ]
+  out$noise[[k]] <- list(alpha = a, honest = leaves(f)$yval, honest_n = leaves(f)$n,
+    adaptive = leaves(g)$yval, adaptive_n = leaves(g)$n)
+}
 out$versions <- list(R = R.version.string, causalTree = "0.0 (master, 2026-12-14)")
 write_json(out, paste0(here, "opt27_causal_tree_R.json"), digits = I(15), auto_unbox = TRUE)

@@ -204,6 +204,10 @@ class CausalGrower:
             node.improve = float(
                 self._value(left[i]) + self._value(total - left[i]) + node.risk
             )
+        # causalTree makes no split that lowers the criterion, also when one
+        # below it would raise it; the t statistic has no such floor
+        if self.rule != "tstat" and node.improve <= _TIE * abs(node.risk):
+            node.variable = -1
         return node.variable >= 0
 
     def grow(self) -> List[Node]:
