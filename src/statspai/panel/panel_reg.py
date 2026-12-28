@@ -2082,6 +2082,7 @@ def _fit_linearmodels(
         cluster,
         data,
         ssc_inf=ssc_inf,
+        alpha=alpha,
     )
     result.model_info["weights"] = weights
     if random_method is not None:
@@ -2565,6 +2566,7 @@ def _convert_lm_result(
     cluster: Optional[str],
     raw_data: pd.DataFrame,
     ssc_inf: Optional[SSCInference] = None,
+    alpha: float = 0.05,
 ) -> PanelResults:
     params = lm_result.params
     if ssc_inf is None:
@@ -2593,6 +2595,8 @@ def _convert_lm_result(
         # default prediction is x'b (margins / contrast read this; RE's
         # z-based inference otherwise looks like a likelihood index model)
         "link": "identity",
+        # the level of the reported intervals (Stata ``xtreg, level(#)``)
+        "alpha": alpha,
     }
     if isinstance(formula, str):
         model_info["formula"] = formula
@@ -3327,6 +3331,7 @@ def _fit_cre(
         cluster,
         data,
         ssc_inf=ssc_inf,
+        alpha=alpha,
     )
     if weights is None:
         # A CRE fit is ``xtreg y x xbar, re``: report xtreg's within /

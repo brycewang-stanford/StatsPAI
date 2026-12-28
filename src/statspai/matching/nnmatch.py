@@ -432,14 +432,13 @@ def nnmatch(
         ``i``'s set; the robust variance of unit ``i`` uses its nearest
         same-arm units (itself included) until their weights reach
         ``vce_nn + w_i``, with divisor ``sum w - 1``; the metric's scale
-        uses weighted moments. Every formula is ``nnmatch.ado`` 1.3.1's,
-        the variance included (for the population ATE it keeps the
-        ``K_m^2 + 2 K_m - K'_m`` factor of the unweighted formula). With
-        unit weights the results are the unweighted ones. Weights that
-        should reach ``n_matches`` exactly (0.7 + 0.2 + 0.1) do so here
-        whatever their rounding. ``nnmatch.ado`` adds them up in single
-        precision and may then take one more unit; ``dtol=0`` reproduces
-        that.
+        uses weighted moments. The variance for the population ATE keeps
+        the ``K_m^2 + 2 K_m - K'_m`` factor of the unweighted formula, as
+        the output of ``nnmatch`` 1.3.1 shows. With unit weights the
+        results are the unweighted ones. Weights that should reach
+        ``n_matches`` exactly (0.7 + 0.2 + 0.1) do so here whatever their
+        rounding. Stata's ``nnmatch`` may then take one more unit; with
+        ``dtol=0`` weights are added and distances compared as it does.
 
     Returns
     -------
@@ -875,9 +874,9 @@ def nnmatch(
             own_w = own_w * W
         var = float(np.sum((own_w + K) ** 2 * xi2)) / denom**2
     else:
-        # nnmatch.ado 1.3.1 weights the squared unit effects by w and keeps
-        # the unweighted K_m factors; with unit weights this is
-        # Abadie-Imbens (2006).
+        # The output of nnmatch 1.3.1 with [pw=] has the squared unit effects
+        # weighted by w and the K_m factors of the unweighted formula; with
+        # unit weights this is Abadie-Imbens (2006).
         spread = (diff - est) ** 2 if W is None else wt_f * (diff - est) ** 2
         k_fac = K**2 - Kp if focal is not None else K**2 + 2.0 * K - Kp
         var = (float(np.sum(spread)) + float(np.sum(xi2 * k_fac))) / denom**2

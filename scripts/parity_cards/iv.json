@@ -1,0 +1,157 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "confint(level=) after ivreg::ivreg and fixest::feols",
+      "version": "fixest 0.14.0, plm 2.6.7, ivreg 0.6.7 (R 4.5.2)",
+      "evidence": [
+        "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_R"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/level90_R.csv",
+        "tests/reference_parity/_fixtures/level90_panel.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_level90_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "ivregress, level()",
+      "version": "18 MP",
+      "evidence": [
+        "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/level90_Stata.csv",
+        "tests/reference_parity/_fixtures/level90_panel.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_level90_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "none: alpha does not enter the estimate; the centre of the compared interval is the estimate",
+    "std_error": "none: alpha does not enter it; the width of the compared interval contains it",
+    "interval": "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata",
+    "p_value": "none: alpha does not enter it"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_R[iv_2sls]": {
+        "n": 4,
+        "worst": 4.689655700518288e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_R[iv_2sls_fixest]": {
+        "n": 4,
+        "worst": 6.2528742673577074e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata[iv_2sls]": {
+        "n": 4,
+        "worst": 6.2528742673577074e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata[iv_2sls_hc1]": {
+        "n": 4,
+        "worst": 1.6377695877059567e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata[iv_2sls_normal]": {
+        "n": 4,
+        "worst": 4.799299931295779e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata[iv_gmm]": {
+        "n": 4,
+        "worst": 1.0020505383797569e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_level90_parity.py::test_iv_levels_match_Stata[iv_liml]": {
+        "n": 4,
+        "worst": 4.695021662573792e-15,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'2sls'",
+        "alpha": "0.01",
+        "robust": "'hc1'"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'2sls'",
+        "alpha": "0.01"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'2sls'",
+        "alpha": "0.1",
+        "robust": "'hc1'"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'2sls'",
+        "alpha": "0.1"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'2sls'",
+        "small": "False",
+        "alpha": "0.01",
+        "crit_dist": "'normal'"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'2sls'",
+        "small": "False",
+        "alpha": "0.1",
+        "crit_dist": "'normal'"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'gmm'",
+        "small": "False",
+        "alpha": "0.01",
+        "crit_dist": "'normal'"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'gmm'",
+        "small": "False",
+        "alpha": "0.1",
+        "crit_dist": "'normal'"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'liml'",
+        "alpha": "0.01"
+      },
+      {
+        "formula": "'y ~ (x ~ z1 + z2) + w'",
+        "data": "<DataFrame>",
+        "method": "'liml'",
+        "alpha": "0.1"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_level90_R.R": "5f14cc20c433de8290ff066df5938705d2d1c910ff2176528312322594b8ddb4",
+      "tests/reference_parity/_fixtures/_generate_level90_Stata.do": "1ffe3073d02258bae519bde9d6f459c8e43fe1b3f2c11f5f57aa36e4407e7942",
+      "tests/reference_parity/_fixtures/level90_R.csv": "1841ad8761833de27c979f90c43529ada6df474bab3b32555e70e8aa95bda3a2",
+      "tests/reference_parity/_fixtures/level90_Stata.csv": "2bff140a9b2c81ecd6e127c2012c9dc0fa09e4252f29ef6ed8090fbed35370f5",
+      "tests/reference_parity/_fixtures/level90_panel.csv": "74aa3aa4c1d23b3d296399420fa1b9b59c64d471c64c6c8ac95d87a1a8f3afa1",
+      "tests/reference_parity/test_level90_parity.py": "db442ec4c31c9497146ebfbcb1f579d40e85f11601f2c1820cc8a23b01050ed6"
+    }
+  }
+}

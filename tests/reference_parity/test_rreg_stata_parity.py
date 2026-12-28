@@ -5,8 +5,8 @@ Data: ``tests/_book_dec05r2_ldv_data.make()``. Command:
     rreg y x1 x2, genwt(w)
 
 Coefficients and weights: 1e-9 relative (same iteration rules, same stopping
-tolerance 0.01). Standard errors: 1e-9 relative (the pseudo-value variance
-as rreg.ado computes it).
+tolerance 0.01). Standard errors: 1e-9 relative (the pseudovalue
+variance described in ``regression/robust_reg.py``).
 """
 
 from __future__ import annotations

@@ -235,8 +235,9 @@ def truncreg(
     if formula is not None:
         if y is not None or x is not None:
             raise ValueError("Pass a formula or 'y' and 'x', not both.")
-        from ..core.utils import formula_to_columns
+        from ..core.utils import formula_to_columns, refuse_no_intercept
 
+        refuse_no_intercept(formula, "truncreg")
         data, y, x = formula_to_columns(formula, data)
     if y is None or x is None:
         raise ValueError("Both 'y' and 'x' must be provided.")

@@ -193,8 +193,9 @@ def tobit(
                 "tobit: pass a formula or y= and x=, not both.",
                 diagnostics={"formula": formula},
             )
-        from ..core.utils import formula_to_columns
+        from ..core.utils import formula_to_columns, refuse_no_intercept
 
+        refuse_no_intercept(formula, "tobit")
         data, y, x = formula_to_columns(formula, data)
     if y is None or x is None:
         raise MethodIncompatibility(

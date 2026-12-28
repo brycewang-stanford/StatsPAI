@@ -10,7 +10,7 @@ import pandas as pd
 from scipy import sparse, special
 
 from .._input_validation import check_columns, require_finite
-from ..core.utils import create_design_matrices
+from ..core.utils import create_design_matrices, refuse_no_intercept
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
@@ -343,6 +343,7 @@ def bayes_recurrent(
         raise MethodIncompatibility(
             f"{_FN}: write the formula as 'time + event ~ x'; got {formula!r}."
         )
+    refuse_no_intercept(formula, _FN)
     time, event = names_l
     roles = {"time": time, "event": event, "id": id}
     if entry:

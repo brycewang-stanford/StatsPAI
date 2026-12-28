@@ -993,7 +993,10 @@ def _h_summarize(cmd: StataCommand) -> Dict[str, Any]:
             path = toks[i + 1].strip('"')
         toks = toks[:i]
     stats = ["n", "mean", "sd", "min", "max"]  # summarize's columns
-    detail = any(k and "detail".startswith(k) for k in cmd.options)
+    # Read only the spellings of ``detail``: walking over the tracked options
+    # would count every one as read, and a misspelt option would leave no trace.
+    spelt = [k for k in dict.keys(cmd.options) if k and "detail".startswith(k)]
+    detail = any(k in cmd.options for k in spelt)
     if detail:
         stats = list(_DETAIL_STATS)
     spec = cmd.options.get("stats") or cmd.options.get("statistics")
@@ -6090,11 +6093,13 @@ def from_stata(line: str, columns: Optional[Sequence[str]] = None) -> Dict[str, 
     return mark_completeness(payload)
 
 
-def _carry_level(payload: Dict[str, Any], level: Optional[str]) -> str:
+def _carry_level(payload: Dict[str, Any], level: Optional[str]) -> Optional[str]:
     """``level(#)`` -> ``alpha=`` when the sp function takes it.
 
     The confidence level does not change the fit; where the function has no
-    ``alpha`` it is chosen when the intervals are reported.
+    ``alpha`` it is chosen when the intervals are reported. ``None`` for a
+    level Stata refuses (not a number, or outside 10 to 99.99): the caller
+    then lists the option as untranslated.
     """
     import inspect
 
@@ -6103,7 +6108,9 @@ def _carry_level(payload: Dict[str, Any], level: Optional[str]) -> str:
     try:
         alpha = round(1 - float(level or "") / 100, 10)
     except ValueError:
-        return f"level({level}) is not a number; ignored."
+        return None
+    if not 10 <= float(level or "") <= 99.99:
+        return None
     fn = getattr(sp, str(payload.get("tool") or ""), None)
     try:
         params = inspect.signature(inspect.unwrap(fn)).parameters if fn else {}
@@ -6142,8 +6149,10 @@ def _report_options(
     unread = [n for n in tracked.unread() if n not in reported]
     sem = payload.setdefault("semantics", [])
     if "level" in unread:
-        unread.remove("level")
-        sem.append(_carry_level(payload, options["level"]))
+        carried = _carry_level(payload, options["level"])
+        if carried is not None:
+            unread.remove("level")
+            sem.append(carried)
     display = [n for n in unread if _opts.is_display_option(parsed.command, n)]
     lossy = [n for n in unread if n not in display]
     notes = list(payload.get("notes") or [])

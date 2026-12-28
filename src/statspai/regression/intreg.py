@@ -91,8 +91,9 @@ def _open_infinite_bounds(
 def _rhs_columns(formula: str, data: pd.DataFrame) -> Any:
     """Regressor columns of ``'lo + hi ~ rhs'`` without dropping rows on the
     (partly missing) bounds."""
-    from ..core.utils import formula_to_columns
+    from ..core.utils import formula_to_columns, refuse_no_intercept
 
+    refuse_no_intercept(formula, "intreg")
     lhs, rhs = formula.split("~", 1)
     bounds = [t.strip() for t in lhs.split("+")]
     if len(bounds) != 2 or not all(bounds):

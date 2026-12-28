@@ -45,7 +45,7 @@ from ..core._units import column_scales
 from ..core._vcov import ml_vcov
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula, refuse_bar_block
+from ..core.utils import parse_formula, refuse_bar_block, refuse_no_intercept
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._nb_loglik import nb_log_pmf, nb_log_pmf_zero
 from ._optim_helpers import (
@@ -445,12 +445,13 @@ def _require_plain_columns(data: pd.DataFrame, names: List[str], function: str) 
         )
 
 
-def _formula_terms(formula: str) -> Tuple[str, List[str]]:
+def _formula_terms(formula: str, function: str) -> Tuple[str, List[str]]:
     """Outcome and regressors of ``y ~ a + C(g) + I(a**2) + a:b``.
 
     ``parse_formula`` reads names, not terms, so a formula with a call or
     an interaction is split here on the ``+`` signs outside parentheses.
     """
+    refuse_no_intercept(formula, function)
     parsed = parse_formula(formula)
     rhs = formula.split("~", 1)[1] if "~" in formula else ""
     if "(" not in rhs and ":" not in rhs:
@@ -544,7 +545,7 @@ def _build_matrices(
             "Regressors of the inflation equation go in inflate=[...] (R's "
             "pscl writes them after the bar).",
         )
-        dep_var, x_vars = _formula_terms(formula)
+        dep_var, x_vars = _formula_terms(formula, function)
     else:
         if y is None or x is None:
             raise ValueError("Provide either `formula` or both `y` and `x`.")
@@ -1645,9 +1646,9 @@ def hurdle(
                 recovery_hint="Keep one of the two.",
                 diagnostics={"formula": formula, "zero": list(zero)},
             )
-        dep_var, x_vars = _formula_terms(main)
+        dep_var, x_vars = _formula_terms(main, "hurdle")
         if zero_part is not None:
-            zero_from_formula = _formula_terms(zero_part)[1]
+            zero_from_formula = _formula_terms(zero_part, "hurdle")[1]
     else:
         if y is None or x is None:
             raise ValueError("Provide either `formula` or both `y` and `x`.")

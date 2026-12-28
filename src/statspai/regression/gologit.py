@@ -134,8 +134,9 @@ def gologit(
             raise MethodIncompatibility(
                 "gologit: pass a formula or y= and x=, not both."
             )
-        from ..core.utils import formula_to_columns
+        from ..core.utils import formula_to_columns, refuse_no_intercept
 
+        refuse_no_intercept(formula, "gologit")
         data, y, x = formula_to_columns(formula, data)
     if y is None or x is None:
         raise MethodIncompatibility(

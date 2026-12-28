@@ -87,8 +87,9 @@ def _prepare(
                 f"{fn}: pass formula= or y= / x=, not both.",
                 recovery_hint="Drop y= and x= when using a formula.",
             )
-        from ..core.utils import formula_to_columns
+        from ..core.utils import formula_to_columns, refuse_no_intercept
 
+        refuse_no_intercept(formula, fn)
         data, y, x = formula_to_columns(formula, data)
     if y is None or x is None:
         raise MethodIncompatibility(

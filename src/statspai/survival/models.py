@@ -2814,6 +2814,9 @@ def survreg(
         # data first, as in sp.tobit and sp.qreg
         formula, data = (data if isinstance(data, str) else None), formula
     if formula is not None:
+        from ..core.utils import refuse_no_intercept
+
+        refuse_no_intercept(formula, "survreg")
         formula, _ev, _st = _survival_lhs(formula, "survreg")
         event = _agree(event, _ev, "event", "survreg")
         start = _agree(start, _st, "start", "survreg")

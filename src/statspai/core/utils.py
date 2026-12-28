@@ -615,6 +615,44 @@ def refuse_bar_block(formula: Any, function: str, recovery_hint: str) -> None:
     )
 
 
+def _drops_intercept(part: str) -> bool:
+    """Whether the terms ``part`` remove the constant (``- 1``, ``+ 0``)."""
+    flat, depth = [], 0
+    for ch in part:  # only signs outside parentheses separate terms
+        depth -= ch in ")]}"
+        if depth == 0:
+            flat.append(ch)
+        depth += ch in "([{"
+    kept = True
+    for sign, term in re.findall(r"([+-]?)\s*([^+-]*)", "".join(flat)):
+        if term.strip() in ("0", "1"):
+            # the last one written decides, as in R and patsy
+            kept = (term.strip() == "1") != (sign == "-")
+    return not kept
+
+
+def refuse_no_intercept(
+    formula: Any, function: str, recovery_hint: str = "Drop '- 1' / '+ 0'."
+) -> None:
+    """Refuse ``y ~ x - 1`` in an estimator that always has a constant.
+
+    A caller that reads only the names of the regressors would fit the model
+    with a constant and say nothing. Every part of a ``|`` formula is read.
+    """
+    if not isinstance(formula, str):
+        return
+    if not any(_drops_intercept(p) for p in formula.split("~", 1)[-1].split("|")):
+        return
+    from ..exceptions import MethodIncompatibility
+
+    raise MethodIncompatibility(
+        f"{function}: the formula {formula!r} removes the constant, and "
+        f"{function} always estimates one.",
+        recovery_hint=recovery_hint,
+        diagnostics={"formula": formula},
+    )
+
+
 def parse_formula(formula: str) -> Dict[str, Any]:
     """
     Parse econometric formula into components

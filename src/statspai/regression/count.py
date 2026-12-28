@@ -25,7 +25,7 @@ from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula, refuse_bar_block
+from ..core.utils import parse_formula, refuse_bar_block, refuse_no_intercept
 from ..exceptions import (
     ColumnNotFound,
     DataInsufficient,
@@ -2629,6 +2629,7 @@ def xtnbreg(
         data, x_list = _xtnbreg_terms(data, x_list)
         _require_columns(data, [y, *x_list], "xtnbreg y/x")
     else:
+        refuse_no_intercept(formula, "xtnbreg")
         parsed = parse_formula(formula)
         y = parsed["dependent"]
         x_list = parsed["exogenous"]
@@ -2639,7 +2640,7 @@ def xtnbreg(
             # 'C'): read the terms and build their columns
             from .zeroinflated import _formula_terms
 
-            _, terms = _formula_terms(main)
+            _, terms = _formula_terms(main, "xtnbreg")
             data, x_list = _xtnbreg_terms(data, terms)
         _require_columns(
             data,

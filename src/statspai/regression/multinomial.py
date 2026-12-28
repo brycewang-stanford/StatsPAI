@@ -40,7 +40,7 @@ from ..core._diag_keys import DiagnosticsDict
 from ..core._term_names import attach_constant_synonyms
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula, refuse_bar_block
+from ..core.utils import parse_formula, refuse_bar_block, refuse_no_intercept
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._optim_helpers import robust_convergence
 from ._ratio_results import RatioResults
@@ -754,6 +754,7 @@ def mlogit(
     mcfadden1974conditional
     """
     # --- Parse inputs ---
+    refuse_no_intercept(formula, "mlogit")
     robust, cluster = _parse_se(robust, cluster, "mlogit")
     extra = [c for c in [cluster] if c]
     Y_raw, X, df, var_names, y_name = _formula_design(

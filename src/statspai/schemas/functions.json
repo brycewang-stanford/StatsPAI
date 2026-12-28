@@ -212,6 +212,11 @@
     "name": "iv",
     "parameters": {
       "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Significance level of the reported intervals; 0.1 is Stata ivregress, level(90). Not taken by methods 'jive1', 'ujive', 'ijive' and 'rjive'",
+          "type": "number"
+        },
         "augmented_diagnostics": {
           "default": true,
           "description": "When the method returns EconometricResults, attach the Kleibergen-Paap rk statistic, Sanderson-Windmeijer per-endogenous F and Olea-Pflueger effective F to result.diagnostics.",
@@ -407,6 +412,11 @@
           "description": "Fixed effects to partial out (ivreghdfe); see sp.iv",
           "type": "string",
           "x-statspai-role": "columns"
+        },
+        "alpha": {
+          "default": 0.05,
+          "description": "Significance level of the reported intervals; 0.1 is Stata ivregress, level(90)",
+          "type": "number"
         },
         "augmented_diagnostics": {
           "default": true,
@@ -6070,6 +6080,11 @@
     "name": "panel",
     "parameters": {
       "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Significance level of the reported intervals; 0.1 is Stata xtreg, level(90)",
+          "type": "number"
+        },
         "cluster": {
           "description": "Cluster variable: entity, time, twoway, or any column name",
           "type": "string",
@@ -15912,36 +15927,36 @@
         },
         "biweight_c": {
           "default": 4.685,
-          "description": "Biweight tuning constant in units of ``s = MAD / 0.6745``; Stata's ``tune(7)`` (seven MADs) is 4.685 in these units.",
+          "description": "Biweight tuning constant in units of ``s = MAD / 0.6745``. Stata's ``tune(t)`` is ``4.685 * t / 7``, so the default is ``tune(7)``: a residual about seven MADs away gets weight 0. Smaller values downweight outliers harder and can make the estimate unstable (Stata advises against ``t < 6``).",
           "type": "number",
           "x-statspai-source": "signature"
         },
         "data": {
-          "description": "pandas DataFrame containing the variables used by the estimator.",
+          "description": "Data with the outcome and the regressors. Rows with a missing value in any of them are left out.",
           "type": "object",
           "x-statspai-role": "dataframe",
           "x-statspai-source": "signature"
         },
         "formula": {
-          "description": "``\"y ~ x1 + x2\"`` in place of ``y=`` / ``x=``.",
+          "description": "``\"y ~ x1 + x2\"`` in place of ``y=`` / ``x=``. It may also be the first argument, ``sp.rreg(\"y ~ x1 + x2\", data=df)``.",
           "type": "string",
           "x-statspai-role": "formula",
           "x-statspai-source": "signature"
         },
         "maxiter": {
           "default": 1000,
-          "description": "Maximum total iterations (Stata ``iterate()``).",
+          "description": "Maximum total iterations, Huber and biweight together (Stata ``iterate()``). At least one biweight iteration is always run.",
           "type": "integer",
           "x-statspai-source": "signature"
         },
         "tol": {
           "default": 0.01,
-          "description": "Convergence tolerance on the largest change in weights (Stata ``tolerance()``).",
+          "description": "Convergence tolerance on the largest change in weights (Stata ``tolerance()``). The biweight stage uses ``tol``, the Huber stage ``5 * tol``, as Stata does.",
           "type": "number",
           "x-statspai-source": "signature"
         },
         "x": {
-          "description": "Regressors (a constant is added).",
+          "description": "Regressors (a constant is added). An empty list gives a robust mean.",
           "items": {
             "type": "string"
           },

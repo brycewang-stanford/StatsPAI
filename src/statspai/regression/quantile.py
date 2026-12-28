@@ -359,8 +359,10 @@ def qreg(
 
     # Parse inputs
     if formula is not None:
+        from ..core.utils import label_columns, refuse_no_intercept
+
+        refuse_no_intercept(formula, "qreg")
         y_name, x_names = _parse_formula(formula)
-        from ..core.utils import label_columns
 
         # transformed / interaction terms, or a text / category regressor
         # (patsy expands it into indicators; it used to be cast to float)

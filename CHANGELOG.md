@@ -4,20 +4,53 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+- **`sp.simex(extrapolant='nonlinear', variance='asymptotic')` could report
+  wrong standard errors.** When a coefficient changes almost linearly with the
+  added error, the old arithmetic lost all its digits. In eight ordinary
+  samples three had a wrong or missing standard error for one coefficient, and
+  in others the error was a factor of ten. The variance is now computed in a
+  form that keeps its precision (5e-14 from exact arithmetic). R `simex` 1.8
+  has the same problem and stops with an error in some samples. Estimates, the
+  jackknife variance and the other curves do not change.
+- **`sp.panel(alpha=)` was ignored** by `fe`, `re`, `be`, `pooled`, `fd`,
+  `twoway`, `mundlak` and `chamberlain`, which always gave 95% intervals. The
+  limits now follow the level and equal Stata's `level(90)`. Estimates,
+  standard errors and p-values do not change.
+- **A formula without a constant (`y ~ x - 1`, `y ~ 0 + x`) was fitted with
+  one**, and nothing said so, in `sp.qreg`, `sp.tobit`, `sp.truncreg`,
+  `sp.intreg`, `sp.mlogit`, `sp.gologit`, `sp.survreg`, `sp.zip_model`,
+  `sp.zinb`, `sp.hurdle`, `sp.tpoisson`, `sp.tnbreg`, `sp.xtnbreg`, `sp.rreg`,
+  `sp.hevlogit` and `sp.bayes_recurrent`. These estimators always have a
+  constant, so the formula is now refused.
+- **`sp.psmatch2(trim=)`** follows Stata in three cases it got wrong: scores
+  that differ by about 1e-8 are no longer taken as tied, all treated units are
+  off support when every control has the same score, and a single control is
+  refused. Continuous scores give the same support as before.
+- **`sp.rreg`** crashed when a dummy marks a single row, and its standard
+  errors lost digits on badly scaled regressors (up to 3e-4, relative).
+- `sp.from_stata` called `summarize y, foobar(3)` a complete translation, and
+  accepted a `level()` that Stata refuses. Both are reported as untranslated.
+
 ### Changed
 
-- **Clean-room rewrite of `sp.psmatch2(replace=False)`.** The module behind
-  Stata's `noreplacement` matching (`matching/_psmatch2_noreplace.py`)
-  said it was ported from `psmatch2.ado`, which carries no licence grant.
-  It has been rewritten from scratch without reading the old file or the
-  ado. The sources were the `psmatch2` help file, `psmatch2` 4.0.12 run as
-  a black box under Stata 18, and black-box output of the old module.
-  Numbers are unchanged. On 12,872 probes (every function, ties, missing
-  scores, empty arms, more treated than controls, up to 60,000 units) the
-  new code returns exactly what the old one did. On 480 Stata runs (60
-  datasets, with `descending`, `caliper()` and `common`) the pairs are
-  identical and `r(att)` agrees to 7e-16. The pass is about four times
-  faster on large samples.
+- **Five modules rewritten from public sources.** They said they followed the
+  code of a program whose licence does not allow it (Stata's `rreg.ado`, the
+  SSC files `psmatch2.ado` and `nnmatch.ado`, R `simex`). They are behind
+  `sp.psmatch2(replace=False)`, `sp.psmatch2(trim=)`,
+  `sp.match(method='nnmatch', weights=)`, `sp.simex(variance='asymptotic')`
+  and `sp.rreg`. Each was written again without reading the old module or
+  that code, from papers, help files and the output of the programs, and was
+  compared with the old module and with Stata or R on hundreds of random
+  data sets. Results change only where this list says so. The record is in
+  `docs/dev/2026-10-20-license-provenance-audit.md`.
+- **`sp.match(method='nnmatch', weights=, dtol=0)`** follows Stata's `nnmatch`
+  more closely. It adds the weights in the decimal text Stata's macros hold
+  and compares squared distances in single precision: 1,420 of 1,440 random
+  runs agree, 1,033 before. The default `dtol` gives the same numbers as
+  before. Collinear covariates are always refused; now and then they passed.
+- `sp.iv`, `sp.ivreg` and `sp.panel` list `alpha=` in their schema.
 
 ### Fixed
 

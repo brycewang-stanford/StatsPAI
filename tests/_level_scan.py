@@ -301,7 +301,24 @@ NOT_A_LEVEL = frozenset({"katz_centrality", "pagerank", "neural_causal_plot"})
 
 
 #: pass ``alpha`` on through ``**kwargs``
-LEVEL_IN_KWARGS = frozenset({"dml", "instrumental_forest", "policy_tree"})
+LEVEL_IN_KWARGS = frozenset(
+    {
+        "dml",
+        "instrumental_forest",
+        "ivreg",
+        "match",
+        "mecloglog",
+        "megamma",
+        "melogit",
+        "menbreg",
+        "meoprobit",
+        "mepoisson",
+        "meprobit",
+        "panel",
+        "policy_tree",
+        "rdd",
+    }
+)
 
 
 def level_argument(name: str) -> Optional[str]:

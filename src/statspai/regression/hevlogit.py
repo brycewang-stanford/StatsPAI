@@ -243,6 +243,15 @@ def hevlogit(
     req = parse_se_request(
         kind, cluster, function="hevlogit", supported=("nonrobust", "robust", "cluster")
     )
+    from ..core.utils import refuse_no_intercept
+
+    if alt_constants:
+        refuse_no_intercept(
+            formula,
+            "hevlogit",
+            "Pass alt_constants=False to leave out the constants of the "
+            "alternatives.",
+        )
     names: List[str]
     if formula is not None and formula.split("~", 1)[-1].strip() in ("", "1"):
         y_name, names = formula.split("~", 1)[0].strip(), []

@@ -1252,6 +1252,15 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("data", "DataFrame", True, description="pandas DataFrame"),
                 ParamSpec(
+                    "alpha",
+                    "float",
+                    False,
+                    0.05,
+                    "Significance level of the reported intervals; 0.1 is Stata "
+                    "ivregress, level(90). Not taken by methods 'jive1', 'ujive', "
+                    "'ijive' and 'rjive'",
+                ),
+                ParamSpec(
                     "method",
                     "str",
                     False,
@@ -1531,6 +1540,14 @@ def _build_registry() -> None:
                     description="IV formula: 'y ~ (endog ~ instruments) + exog'",
                 ),
                 ParamSpec("data", "DataFrame", True, description="pandas DataFrame"),
+                ParamSpec(
+                    "alpha",
+                    "float",
+                    False,
+                    0.05,
+                    "Significance level of the reported intervals; 0.1 is Stata "
+                    "ivregress, level(90)",
+                ),
                 ParamSpec("robust", "str", False, "nonrobust", "Standard error type"),
                 ParamSpec(
                     "cluster",
@@ -8170,6 +8187,14 @@ def _build_registry() -> None:
                 ),
                 ParamSpec(
                     "gmm_lags", "str", False, "(2, 5)", "GMM instrument lag range"
+                ),
+                ParamSpec(
+                    "alpha",
+                    "float",
+                    False,
+                    0.05,
+                    "Significance level of the reported intervals; 0.1 is Stata "
+                    "xtreg, level(90)",
                 ),
                 ParamSpec("twostep", "bool", False, False, "Two-step GMM"),
                 ParamSpec(

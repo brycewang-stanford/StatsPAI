@@ -42,3 +42,4 @@
 - 只移动列，不改编码；`build_design_matrices` 用重排后的 `DesignInfo` 重建，predict / margins / newdata 自动同序。不要在估计器里再自行排序。
 - 有项匹配不上（复杂 patsy 写法）时保持 patsy 原序，不报错。
 - 共线时丢掉书写靠后的列，与 Stata / R 一致；Stata 的「基准水平」规则另由 `sp.regress(collinear='stata')`（P29）给出，不设为默认。
+- **去掉截距的公式（2026-12-29）**：总带截距的估计器只读回归元名字，`y ~ x - 1` 曾在 16 个函数里被悄悄当成带截距拟合。新写这类函数时，读公式之前先调用 `core.utils.refuse_no_intercept(formula, "函数名")`；支持无截距的函数走 `create_design_matrices`，它自己会去掉截距。`tests/test_formula_without_constant.py` 按函数列名单。
