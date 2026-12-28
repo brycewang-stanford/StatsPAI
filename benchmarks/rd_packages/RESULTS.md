@@ -1,6 +1,7 @@
 # Python packages for regression discontinuity: an executed comparison
 
-Run on 2026-12-27. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
+No number changed. The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`. We maintain
 one of the packages compared (StatsPAI). GPL packages were run as black boxes,
 from their public documentation; their source code was not read.
@@ -29,7 +30,7 @@ from their public documentation; their source code was not read.
 | diff-diff | 4.3.0 | 2026-12-25 | MIT | https://pypi.org/project/diff-diff/ |
 | rdrobust-rust | 0.1.1 | 2026-10-18 | GPL-3.0-only | https://pypi.org/project/rdrobust-rust/ |
 | StataFlow | 1.4.0 | 2026-12-02 | MIT | https://pypi.org/project/stataflow/ |
-| StatsPAI | 1.65.0 | 2026-12-26 | MIT | https://pypi.org/project/statspai/ |
+| StatsPAI | 1.67.0 | 2026-12-28 | MIT | https://pypi.org/project/statspai/ |
 | DoubleML | 0.11.5 | 2026-12-01 | BSD-3-Clause | https://pypi.org/project/doubleml/ |
 | rdhonest | 0.0.1 | 2026-01-26 | GPL-3.0 | https://pypi.org/project/rdhonest/ |
 | CausalPy | 0.9.0 (1.0.0rc2 is a pre-release) | 2026-07-28 | Apache-2.0 | https://pypi.org/project/causalpy/ |
@@ -126,7 +127,7 @@ R printed 12 digits, so gaps near 1e-12 are bounded by the printout.
 | R rddensity 3.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
 | rddensity 3.0.1 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
 | diff-diff 4.3.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
-| StatsPAI 1.65.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
+| StatsPAI 1.67.0 | -0.875273 | 0.381425 | 19.8411, 27.1188 |
 
 The first three binomial windows also agree between R, rddensity and StatsPAI
 (`out/r_extra.txt`, `out/locrand_power.txt`). lddtest computes a McCrary-type

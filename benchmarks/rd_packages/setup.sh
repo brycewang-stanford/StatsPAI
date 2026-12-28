@@ -6,7 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; WORK="${1:-${RDCMP_WORK:-${TMPDIR:-/tmp}/
 UV="${UV:-uv}"; R="${RSCRIPT:-Rscript}"
 mkdir -p "$WORK/data" "$WORK/rlib" "$WORK/rlib400"; WORK="$(cd "$WORK" && pwd)"
 new() { "$UV" venv -q --clear --python 3.12 "$WORK/$1"; n="$1"; shift; VIRTUAL_ENV="$WORK/$n" "$UV" pip install -q "$@"; }
-new venv statspai==1.65.0 "rdrobust[speed]==2.1.4" rddensity==3.0.1 rdlocrand==3.0.1 rdpower==2.0.1 rdmulti==2.0.1 \
+new venv statspai==1.67.0 "rdrobust[speed]==2.1.4" rddensity==3.0.1 rdlocrand==3.0.1 rdpower==2.0.1 rdmulti==2.0.1 \
     rd2d==1.0.0 rdhte==0.1.0 rdhonest==0.0.1 rdd==0.0.3 doubleml==0.11.5 causalpy==0.9.0 diff-diff==4.3.0 causaldata==0.1.5 \
     numpy==2.5.5 pandas==3.1.2 scipy==1.18.1
 new venv_plain rdrobust==2.1.4 rddensity==3.0.1 numpy==2.5.5 pandas==3.1.2 scipy==1.18.1      # no numba

@@ -95,7 +95,7 @@ setuptools==84.2.1
 sqlalchemy==2.1.10
 stack-data==0.6.3
 statsmodels==0.15.0
-statspai==1.65.0
+statspai==1.67.0
 statspai-hdfe==0.9.1
 sympy==1.14.0
 tabulate==0.10.0

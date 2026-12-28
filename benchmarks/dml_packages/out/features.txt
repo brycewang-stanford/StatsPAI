@@ -25,7 +25,7 @@ OK   statspai | fold_indices, IRM | 0.9738575836551018
 OK   statspai | two-way clusters, PLR | 0.07164833236126719
 NO   statspai | three-arm treatment in sp.dml | MethodIncompatibility model='irm' requires binary treatment (0/1). -> recovery: Use model='plr' for continuous treatment, or sp.multi_treatment for multi-valued treatments.
 OK   statspai | three-arm treatment, sp.multi_treatment | -0.016779761643193725
-OK   statspai | survey weights, PLR | 0.9633554573037674
+OK   statspai | survey weights, PLR | 0.9633554573037671
 OK   statspai | IV-type score, PLR | 0.989347450600774
 OK   statspai | stacked learners, PLR | dict_keys(['rule', 'ml_g', 'ml_m'])
 NO   statspai | stacked learners, IRM | MethodIncompatibility dml.irm: ml_g asks for short stacking, which is implemented for the ml_g and ml_m nuisances of model='plr' only. -> recovery: Pass one learner for ml_g.

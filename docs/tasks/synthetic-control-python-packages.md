@@ -10,9 +10,9 @@ California tobacco data when we ran them on 2026-12-27. If you add predictors,
 it matters a lot, because the packages search for the predictor weights in
 different ways and some stop early. **mlsynth** found the best fit by default on
 all three datasets we tried, and it has the longest list of estimators.
-**StatsPAI** found the same fit with `v_search="global"`, which this comparison
-made the default from version 1.66. The default of 1.65 stopped at a local
-optimum on two of the three. **diff-diff** has well-documented classic
+**StatsPAI** finds the same fit by default since version 1.66. The default of
+1.65 stopped at a local optimum on two of the three, and this comparison is why
+we changed it. **diff-diff** has well-documented classic
 synthetic control with placebo and conformal tests. **pysyncon** is small,
 readable and close to R `Synth`, but do not rely on its default search.
 **scpi_pkg** comes from the authors of the prediction-interval method.
@@ -32,7 +32,7 @@ readable and close to R `Synth`, but do not rely on its default search.
   search tries to make the RMSPE small. A lower one is a better solution,
   whichever program found it.
 - **Versions.** pysyncon 1.7.1, scpi_pkg 4.0.0, mlsynth 1.0.0, diff-diff 4.3.0,
-  StatsPAI 1.65.1, CausalPy 0.9.0, augsynth-py 0.6.0, causaltensor 0.2.0,
+  StatsPAI 1.67.0, CausalPy 0.9.0, augsynth-py 0.6.0, causaltensor 0.2.0,
   SyntheticControlMethods 1.1.17, SparseSC 0.2.0, synthdid-py 0.1.0, synthdid
   0.10.1, azcausal 0.2.5 and sdid 0.5.1. The R side is Synth 1.1-10, MSCMT
   1.4.4, synthdid 0.0.9, augsynth 0.2.0, scpi 4.0.1 and gsynth 1.4.0.
@@ -108,8 +108,8 @@ the average effect and, in brackets, the pre-treatment RMSPE.
 | --- | --- | --- | --- |
 | R `MSCMT`, global search (reference) | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
 | mlsynth, default | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
-| StatsPAI, `v_search="global"` (default from 1.66) | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
-| StatsPAI 1.65, default (`v_search="multistart"`) | −18.95 (1.7562) | −0.745 (0.0816) | −1.535 (0.1041) |
+| StatsPAI, default | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
+| StatsPAI, `v_search="multistart"` (default up to 1.65) | −18.95 (1.7562) | −0.745 (0.0816) | −1.535 (0.1041) |
 | diff-diff, `n_starts=20` | −18.92 (1.7613) | −0.861 (0.0766) | −1.535 (0.1041) |
 | diff-diff, default | −18.92 (1.7613) | −0.584 (0.0888) | −1.535 (0.1041) |
 | R `Synth`, default | −18.72 (1.7914) | −0.585 (0.0888) | −1.470 (0.0998), see below |
@@ -219,7 +219,7 @@ predictors. **SparseSC** is not on PyPI and needs scikit-learn below 1.2.
 | scpi_pkg | the authors of the method maintain Python, R and Stata versions | — | 2022-02 | 2026-06-02 | GPL-3.0 |
 | mlsynth | benchmark cases against published numbers and reference code | `llms.txt` | 2026-06 | 2026-06-20 | MIT |
 | diff-diff | methodology review, R `synthdid` as target for SDID | LLM guides, `llms.txt` | 2026-01 | 2026-12-25 | MIT |
-| StatsPAI | stored R and Stata results in its test suite | MCP server, function schemas, `llms.txt` | 2025-07 | 2026-12-27 | MIT |
+| StatsPAI | stored R and Stata results in its test suite | MCP server, function schemas, `llms.txt` | 2025-07 | 2026-12-28 | MIT |
 | CausalPy | not a port | agent skills | 2022-11 | 2026-07-28 | Apache-2.0 |
 | augsynth-py | validation suite that calls R; calls itself alpha | — | 2026-08 | 2026-10-12 | MIT |
 | causaltensor | own tests and tutorials | — | 2023-01 | 2026-12-19 | Apache-2.0 |
@@ -272,7 +272,7 @@ econometrics beyond synthetic control.
 
 ---
 
-*Run on 2026-12-27 with the versions above. We did not compare speed or run
+*Run on 2026-12-27, StatsPAI on 2026-12-29, with the versions above. We did not compare speed or run
 Stata. Package facts come from each package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/synth_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

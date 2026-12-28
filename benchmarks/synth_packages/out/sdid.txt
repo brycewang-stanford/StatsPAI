@@ -5,4 +5,4 @@ SDID diff-diff 4.3.0 | SyntheticDiD | point sdid -15.6038278560 | placebo SE [10
 SDID causaltensor 0.2.0 | SDIDPanelSolver | point sdid -15.6143103915 | placebo SE None | no standard error in the result
 SDID mlsynth 1.0.0 | SDID | point sdid -15.6053978992 | placebo SE [7.5837] | placebo
 SDID synthdid 0.10.1 | Synthdid().fit() | point sdid -15.6038300000 | placebo SE [7.0165, 9.2551, 7.8496, 8.8899, 12.5661] | 
-SDID statspai 1.65.1 | sp.sdid | point sdid -15.6038278560, sc -19.6196634649, did -27.3491110819 | placebo SE [10.9125, 9.7013, 10.4217, 9.7006, 10.2035] | 
+SDID statspai 1.67.0 | sp.sdid | point sdid -15.6038278560, sc -19.6196634649, did -27.3491110819 | placebo SE [10.9125, 9.7013, 10.4217, 9.7006, 10.2035] | 

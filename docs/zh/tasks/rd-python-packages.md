@@ -10,7 +10,7 @@ description: Python 做断点回归（RDD）用哪个包？我们在同一份数
 
 - **数据**。美国参议院选举（1,390 场，其中 1,297 场有结果变量，精确断点），用的是 StatsPAI 自带的版本。`rdhonest` 包自带的退休与消费数据（30,006 个意大利家庭，模糊断点，年龄按整岁记录）。另有加协变量和按州聚类两项检查，用 `rdrobust` 包自带的参议院数据。
 - **设定**。局部线性拟合，二次项做偏差校正，三角核，MSE 最优带宽（`mserd`），最近邻方差，对重复取值做调整。这就是 R `rdrobust` 的默认设定。
-- **版本**。rdrobust 2.1.4、rddensity 3.0.1、rdlocrand 3.0.1、rdpower 2.0.1、diff-diff 4.3.0、rdrobust-rust 0.1.1、StataFlow 1.4.0、StatsPAI 1.65.0、DoubleML 0.11.5、rdhonest 0.0.1、CausalPy 0.9.0、rdd 0.0.3、DoWhy 0.14，Python 3.12。参照是 R rdrobust 4.1.4、rddensity 3.0 和 RDHonest 1.0.3。有三个包以 R rdrobust 4.0.0 为对齐目标，所以这个版本也跑了一遍。
+- **版本**。rdrobust 2.1.4、rddensity 3.0.1、rdlocrand 3.0.1、rdpower 2.0.1、diff-diff 4.3.0、rdrobust-rust 0.1.1、StataFlow 1.4.0、StatsPAI 1.67.0、DoubleML 0.11.5、rdhonest 0.0.1、CausalPy 0.9.0、rdd 0.0.3、DoWhy 0.14，Python 3.12。参照是 R rdrobust 4.1.4、rddensity 3.0 和 RDHonest 1.0.3。有三个包以 R rdrobust 4.0.0 为对齐目标，所以这个版本也跑了一遍。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/rd_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/rd_packages)。先跑 `sh setup.sh`，再跑 `sh run_all.sh`，每个包和 R 都会重跑一遍。
 
 StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -23,7 +23,7 @@ StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 iss
 | rdrobust 2.1.4 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | diff-diff 4.3.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | rdrobust-rust 0.1.1 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
-| StatsPAI 1.65.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
+| StatsPAI 1.67.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | StataFlow 1.4.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | 要先给定带宽 | |
 
 表里的估计值是常规估计，区间是稳健偏差校正区间，和 `rdrobust` 打印的方式一致。参议院数据上每个包选出的带宽都是 h = 17.754、b = 28.028。
@@ -143,6 +143,6 @@ rddensity、diff-diff 和 R `rddensity` 3.0 的密度检验结果与此相同。
 
 ---
 
-*2026-12-27 用上面列出的版本实跑。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/rd_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。计时数字是 2026-12-27 测的。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/rd_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [Regression discontinuity in Python: which package?](../../tasks/rd-python-packages.md)。

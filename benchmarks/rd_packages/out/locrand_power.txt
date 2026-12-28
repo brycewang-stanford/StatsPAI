@@ -1,6 +1,6 @@
 == rdlocrand 3.0.1
 {'obs.stat': array([9.68949953]), 'p.value': np.float64(0.0008), 'asy.pvalue': array([7.95467132e-05])}
-== statspai rdrandinf 1.65.0
+== statspai rdrandinf 1.67.0
 estimate 9.68949952559037 p 0.0002 {'n_left': 15, 'n_right': 22, 'n_perms': 10000, 'n_draws': 10000, 'pvalue_asymptotic': 7.954671321856811e-05}
 == rdpower 2.0.1
 

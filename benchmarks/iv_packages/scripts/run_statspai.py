@@ -21,6 +21,7 @@ for case, zs in CASES.items():
     out(case, "ar_rob_ci", sp.anderson_rubin_test(**kw, ar_vcov="HC1")["ar_ci"])
     wr = sp.weakrobust(**kw); out(case, "clr_ci", wr["clr_ci"])
     out(case, "k_ci_default_call", wr["k_ci"]); print("NOTE", case, "k_is_unbounded", wr["k_is_unbounded"])
+    print("NOTE", case, "k_set default call", wr["k_set"])
     print("NOTE", case, "k_set test_vcov='classic'", sp.weakrobust(**kw, test_vcov="classic")["k_set"])
 
 g = f"{Y2} ~ ({D2} ~ {Z2}) + {X2}"

@@ -12,7 +12,7 @@ StatsPAI 是我们自己的包，你在意的结论请用下面的脚本自行�
 
 - **数据**。castle doctrine 面板（美国 50 个州，2000–2010 年），一份 7,184 行的模拟工人-企业-年份面板，另有三份一百万行的模拟面板用来计时。
 - **设定**。共 21 个模型，包括一组、两组和三组固定效应，交互固定效应（`region^year`），加权，iid、HC1、单向和双向聚类标准误，单例观测，Poisson，以及 IV。
-- **版本**。pyfixest 0.70.1、fereg 0.5.1、hdfe-stream 0.13.4、fasthdfe 0.2.2、linearmodels 7.1、statsmodels 0.15.0、StatsPAI 1.65.0，Python 3.12。参照是 R `fixest` 0.14.0。Stata `reghdfe` 一行引自 [castle-doctrine 复现](../../guides/mixtape_castle_replication.md)（英文）。
+- **版本**。pyfixest 0.70.1、fereg 0.5.1、hdfe-stream 0.13.4、fasthdfe 0.2.2、linearmodels 7.1、statsmodels 0.15.0、StatsPAI 1.67.0，Python 3.12。参照是 R `fixest` 0.14.0。Stata `reghdfe` 一行引自 [castle-doctrine 复现](../../guides/mixtape_castle_replication.md)（英文）。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/fixed_effects_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/fixed_effects_packages)。
 
 如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -34,7 +34,7 @@ StatsPAI 是我们自己的包，你在意的结论请用下面的脚本自行�
 | linearmodels `AbsorbingLS` | 0.0694 (**0.0547**) | 0.0755 (**0.0325**) | 0.9606 (**0.0188**) | 没有 Poisson |
 | statsmodels 加虚拟变量 | 0.0694 (**0.0586**) | 0.0755 (**0.0348**) | 0.9606 (**0.0205**) | 0.2682 (0.0128) |
 
-21 个模型里，系数的相对差距最大是 2e-13。标准误与 R 的最大差距，`sp.feols` 和 `sp.fepois` 是 6e-8，fereg 是 2e-7，pyfixest 是 2e-6。pyfixest 的差距只出现在 Poisson 模型里，收紧收敛容差后降到 2e-8。这些差别在论文里都看不出来。
+21 个模型里，系数的相对差距最大是 2e-13。标准误与 R 的最大差距，`sp.feols` 和 `sp.fepois` 是 2e-8，fereg 是 2e-7，pyfixest 是 2e-6。pyfixest 的差距只出现在 Poisson 模型里，收紧收敛容差后降到 2e-8。这些差别在论文里都看不出来。
 
 带固定效应的 IV，pyfixest、fereg、hdfe-stream 和 StatsPAI 都能跑，四个都与 R 一致。
 
@@ -104,7 +104,7 @@ reghdfe(["l_homicide"], ["post"], ["sid", "year"], df,                     # fas
 | 回归表 | Word、Excel、LaTeX | `etable` | `etable` | `etable` | 文本输出 | `compare` | `summary_col` |
 | GPU 或超内存 | 有 GPU 函数，未测试 | GPU，实验性 | — | 超内存 | — | — | — |
 
-`sp.feols` 的大多数模型用 StatsPAI 自己的引擎估计。1.65.0 会把 `f1^f2` 效应、`split=`、`{"CRV3": ...}` 和 Poisson 的 offset 交给 pyfixest，后者需要另外安装（`pip install "statspai[fixest]"`）。我们的 21 个模型里，两个 `region^year` 模型走的就是这条路。
+`sp.feols` 的大多数模型用 StatsPAI 自己的引擎估计。它会把 `f1^f2` 效应、`split=`、`{"CRV3": ...}` 和 Poisson 的 offset 交给 pyfixest，后者需要另外安装（`pip install "statspai[fixest]"`）。我们的 21 个模型里，两个 `region^year` 模型走的就是这条路。
 
 ## 速度
 
@@ -159,6 +159,6 @@ reghdfe(["l_homicide"], ["post"], ["sid", "year"], df,                     # fas
 
 ---
 
-*2026-12-27 用上面列出的版本实跑。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/fixed_effects_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。计时数字是 2026-12-27 测的。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/fixed_effects_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [What is reghdfe in Python? Fixed-effects packages compared](../../tasks/fixed-effects-python-packages.md)。

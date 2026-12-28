@@ -1,6 +1,8 @@
 # Python packages for IV / 2SLS: an executed comparison
 
-Run on 2026-12-27. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
+Two errors of 1.65.0 that this comparison found are gone (section 5, items 4 and 5); no other result moved.
+The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`.
 Timings are separate (`scripts/time_all.sh`) and were taken with no other job of ours running.
 
@@ -27,7 +29,7 @@ CRAN had ivreg 0.6-8, AER 1.2-17 and fixest 0.14.2 on the run date. The older in
 | hdfe-stream | 0.13.4 | 2026-11-27 | MIT | leetucker/hdfe-stream | 5 | 0 | 2026-11-27 | 1,040 |
 | spreg | 1.9.2 | 2026-11-09 | BSD-3-Clause | pysal/spreg | 91 | 25 | 2026-11-11 | 66,597 |
 | crabbymetrics | 0.9.1 | 2026-09-27 | none stated | apoorvalal/crabbymetrics | 7 | 1 | 2026-11-26 | 1,227 |
-| StatsPAI | 1.65.0 | 2026-12-26 | MIT | brycewang-stanford/StatsPAI | 400 | 0 | 2026-12-27 | 6,752 |
+| StatsPAI | 1.67.0 | 2026-12-28 | MIT | brycewang-stanford/StatsPAI | 400 | 0 | 2026-12-27 | 6,752 |
 
 Downloads cover the whole package, not its IV functions. crabbymetrics publishes no licence on PyPI
 and the GitHub API reports none, so it is run here but left out of the page tables.
@@ -83,8 +85,9 @@ F 9.71677075 (`gaps_econ_Stata.csv`), Hansen J 2.65321124 (`iv_gmm_Stata.json`).
 | Package | CLR 95% | K / LM 95% |
 |---|---|---|
 | R ivmodel 1.9.1 | [0.0789044, 0.3368162] | not offered |
-| StatsPAI 1.65.0, default call | [0.0789042, 0.3368167] | [-0.3249, 0.3508] printed, **wrong**, see section 5 |
-| StatsPAI 1.65.0, `test_vcov="classic"` | [0.0790, 0.3364] | [-0.5225, -0.1768] U [0.0742, 0.3507] |
+| StatsPAI 1.67.0, default call | [0.0789042, 0.3368167] | [-0.5214, -0.1771] U [0.0742, 0.3508] |
+| StatsPAI 1.65.0, default call | same | [-0.3249, 0.3508] printed, **wrong**, see section 5 |
+| StatsPAI 1.67.0, `test_vcov="classic"` | [0.0790, 0.3364] | [-0.5225, -0.1768] U [0.0742, 0.3507] |
 | ivmodels 0.10.0 on numpy 2.3.5 | [0.0789045, 0.3368167] | [-0.5214, -0.1771] U [0.0742, 0.3508] |
 | ivmodels 0.10.0 on numpy 2.5.5 | raises | same as above |
 
@@ -126,13 +129,14 @@ gives 0.1321 (0.0485). 2SLS with HC1 errors gives 0.1323 (0.0486).
 4. **StatsPAI 1.65.0, `sp.weakrobust` K set, default call.** The default single-regressor path inverts K on a fixed grid. Here it reports
    one interval [-0.3249, 0.3508] and flags it unbounded. The true set is two bounded pieces (table above). The printed
    interval contains 0 while the K test of 0 in the same output has p = 0.0025. `test_vcov="classic"` or `"robust"`
-   gives the correct pieces. AR and CLR are not affected. Fixed in 1.66.0.
+   gives the correct pieces. AR and CLR are not affected. Fixed in 1.66.0:
+   1.67.0 returns both pieces in `k_set`, equal to ivmodels to the digits shown.
 5. **StatsPAI 1.65.0, first-stage F with `absorb=`.** In the fixed-effects case the row "First-stage F" is 48.7288
    (17.2214 unweighted). The rows "KP rk Wald F" and "Olea-Pflueger effective F" are 48.3909 (17.1020), which is what
    fixest, pyfixest, linearmodels and hdfe-stream report, and what StatsPAI itself reports when the fixed effects enter
    as dummies. The "First-stage F" and Hausman rows do not charge the absorbed fixed effects as degrees of freedom:
    the classical F is 596.678 against 592.540, a ratio of exactly 1442/1432, and the Hausman F is 73.358 against 72.849.
-   Fixed in 1.66.0.
+   Fixed in 1.66.0: with 1.67.0 the rows read 48.3909, 17.1020, 592.540 and 72.849.
 6. **AR intervals differ in the third decimal by convention.** Classical F with n - k (R ivmodel, StatsPAI,
    ivmodels with `critical_values="f"`): [0.0863, 0.3166]. Chi-squared critical values (ivmodels default):
    [0.0864, 0.3164]. hdfe-stream: [0.0866, 0.3159]. Robust versions: StatsPAI [0.0850, 0.3136], ivDiag [0.0851, 0.3133],
@@ -165,7 +169,7 @@ The rest comes from the sources in section 8, read 2026-12-27. "No" means it was
 
 linearmodels has an `anderson_rubin` property. It is the over-identification test for LIML, not a weak-IV interval.
 In StatsPAI the stand-alone functions `sp.effective_f_test`, `sp.anderson_rubin_test`, `sp.anderson_rubin_ci`,
-`sp.weakrobust` and `sp.iv_diag` take no weights in 1.65.0. The weighted statistics are printed by `sp.ivreg` itself.
+`sp.weakrobust` and `sp.iv_diag` take no weights in 1.67.0. The weighted statistics are printed by `sp.ivreg` itself.
 
 ### Evidence of agreement with R or Stata, and agent support
 

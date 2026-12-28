@@ -1,4 +1,4 @@
-VERSION statspai 1.65.0
+VERSION statspai 1.67.0
 VERSION statspai-hdfe 0.9.1
 VERSION numpy 2.5.5
 VERSION scipy 1.18.1
@@ -25,6 +25,7 @@ RESULT just clr_ci.2 0.261105606988
 RESULT just k_ci_default_call.1 0.0384400193911
 RESULT just k_ci_default_call.2 0.261105606988
 NOTE just k_is_unbounded False
+NOTE just k_set default call [(0.0384400193910841, 0.2611056069880411)]
 NOTE just k_set test_vcov='classic' [(0.038493986563583237, 0.2610039531514561)]
 RESULT over b 0.160848728367
 RESULT over se_iid 0.0486290882259
@@ -47,17 +48,18 @@ RESULT over ar_rob_ci.1 0.0849683954344
 RESULT over ar_rob_ci.2 0.313588441481
 RESULT over clr_ci.1 0.0789042325582
 RESULT over clr_ci.2 0.336816685537
-RESULT over k_ci_default_call.1 -0.324876370244
+RESULT over k_ci_default_call.1 -0.521392295249
 RESULT over k_ci_default_call.2 0.350754380225
-NOTE over k_is_unbounded True
+NOTE over k_is_unbounded False
+NOTE over k_set default call [(-0.5213922952491018, -0.17711783165883477), (0.07421280629085175, 0.3507543802249691)]
 NOTE over k_set test_vcov='classic' [(-0.5224999049239775, -0.1768356206759662), (0.07422974125696805, 0.3507023035047667)]
 RESULT adh_w b -0.537641604746
 RESULT adh_w se_cl 0.0922195905221
 RESULT adh_w F_cl 48.3908558635
 RESULT adh_w Feff 48.3908558635
-RESULT adh_w F_cl_first_stage_row 48.7287808346
-RESULT adh_w F_iid_first_stage_row 596.678088104
-RESULT adh_w wu 73.3577896241
+RESULT adh_w F_cl_first_stage_row 48.3908558635
+RESULT adh_w F_iid_first_stage_row 592.540237285
+RESULT adh_w wu 72.8487140542
 RESULT adh_w b_dummies -0.537641604746
 RESULT adh_w se_cl_dummies 0.0922195905221
 RESULT adh_w F_cl_dummies 48.3908558635
@@ -69,9 +71,9 @@ RESULT adh_u b -0.323858604695
 RESULT adh_u se_cl 0.118107484799
 RESULT adh_u F_cl 17.1019713834
 RESULT adh_u Feff 17.1019713834
-RESULT adh_u F_cl_first_stage_row 17.2213985579
-RESULT adh_u F_iid_first_stage_row 663.536711156
-RESULT adh_u wu 35.7109109771
+RESULT adh_u F_cl_first_stage_row 17.1019713834
+RESULT adh_u F_iid_first_stage_row 658.935208305
+RESULT adh_u wu 35.4630906372
 RESULT adh_u b_dummies -0.323858604695
 RESULT adh_u se_cl_dummies 0.118107484799
 RESULT adh_u F_cl_dummies 17.1019713834

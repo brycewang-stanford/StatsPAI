@@ -10,7 +10,7 @@ description: Python 做双重机器学习（DML）用哪个包？我们在同一
 
 - **数据**。1991 年 SIPP 的 401(k) 数据（9,915 户，看参加资格对净金融资产的影响，九个控制变量），宾夕法尼亚州再就业奖金实验（5,099 份申领记录），以及效应已知的模拟数据。
 - **两组比较**。第一组让每个包用同样的分折和同样的 scikit-learn 学习器。第二组用各包自己的默认设置，各跑十个种子。
-- **版本**。DoubleML 0.11.5、EconML 0.17.1、CausalML 0.18.0、Causalis 1.2.0、StatsPAI 1.65.1，Python 3.11 和 3.12。参照是 R 的 DoubleML 1.0.3、R 的 ddml 1.0.0 和 Stata 的 ddml 1.4.4。全部在 2026-12-27 实跑。
+- **版本**。DoubleML 0.11.5、EconML 0.17.1、CausalML 0.18.0、Causalis 1.2.0、StatsPAI 1.67.0，Python 3.11 和 3.12。参照是 R 的 DoubleML 1.0.3、R 的 ddml 1.0.0 和 Stata 的 ddml 1.4.4。全部在 2026-12-27 实跑。StatsPAI 在 2026-12-28 用 1.67.0 重跑，数字没有变化。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/dml_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/dml_packages)。
 
 StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -161,7 +161,7 @@ EconML 的 `groups` 参数只保证同一个聚类分在同一折，不改变标
 | --- | --- | --- | --- | --- | --- |
 | 怎么核对数值 | 存档的 R 和 Python 结果 | 自己重写一遍对照，R 姊妹版，公开的覆盖率模拟 | 模拟数据测试，蒙特卡洛脚本 | 模拟数据测试 | 测试对照 DoubleML |
 | 首次发布 | 2025-07-26 | 2020-12-04 | 2019-03-06 | 2019-08-12 | 2025-10-14 |
-| 最近发布 | 2026-12-27 | 2026-12-01 | 2026-11-18 | 2026-10-12 | 2026-12-05 |
+| 最近发布 | 2026-12-28 | 2026-12-01 | 2026-11-18 | 2026-10-12 | 2026-12-05 |
 | Python 版本 | 3.10 及以上 | 3.10 及以上 | 3.9 及以上 | 3.11 及以上 | 3.10 到 3.14 |
 | 智能体支持 | MCP 服务器、函数 schema、`llms.txt` | — | — | — | `llms.txt` |
 | 许可证 | MIT | BSD-3 | MIT | Apache-2.0 | MIT |
@@ -194,6 +194,6 @@ DoWhy 的 DML 估计由 EconML 完成，返回同样的 5,905.19。PyPI 上名�
 
 ---
 
-*2026-12-27 用上面列出的版本实跑。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/dml_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-28。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/dml_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [Double machine learning in Python: which package?](../../tasks/dml-python-packages.md)。

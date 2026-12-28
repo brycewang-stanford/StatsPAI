@@ -1,4 +1,4 @@
-rdhonest 0.0.1 statspai 1.65.0
+rdhonest 0.0.1 statspai 1.67.0
 columns: estimate std.error maximum.bias conf.low conf.high bandwidth
 Using Armstrong & Kolesar (2020) ROT for smoothness constant M
 defaults

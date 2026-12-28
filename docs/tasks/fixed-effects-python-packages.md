@@ -29,7 +29,7 @@ StatsPAI is our own package, so check what matters to you with the scripts below
   interacted effect (`region^year`), weights, iid, HC1, one-way and two-way
   clustered errors, singletons, Poisson, and IV.
 - **Versions.** pyfixest 0.70.1, fereg 0.5.1, hdfe-stream 0.13.4, fasthdfe 0.2.2,
-  linearmodels 7.1, statsmodels 0.15.0, StatsPAI 1.65.0, on Python 3.12. The
+  linearmodels 7.1, statsmodels 0.15.0, StatsPAI 1.67.0, on Python 3.12. The
   reference is R `fixest` 0.14.0. The Stata `reghdfe` row quotes the
   [castle-doctrine replication](../guides/mixtape_castle_replication.md).
 - **Reproduce.** The scripts, raw logs and the full report are in
@@ -57,7 +57,7 @@ standard error that differs from R `fixest`.
 | statsmodels with dummies | 0.0694 (**0.0586**) | 0.0755 (**0.0348**) | 0.9606 (**0.0205**) | 0.2682 (0.0128) |
 
 Over all 21 models the largest relative gap in a coefficient is 2e-13. Against R,
-the largest gap in a standard error is 6e-8 for `sp.feols` and `sp.fepois`, 2e-7
+the largest gap in a standard error is 2e-8 for `sp.feols` and `sp.fepois`, 2e-7
 for fereg and 2e-6 for pyfixest. The pyfixest gap is in Poisson models only and falls to 2e-8 with
 tighter tolerances. No reader of a paper would see any of these.
 
@@ -142,7 +142,7 @@ no documented option.
 | Regression tables | Word, Excel, LaTeX | `etable` | `etable` | `etable` | text summary | `compare` | `summary_col` |
 | GPU or out of core | GPU function, not tested | GPU, experimental | — | out of core | — | — | — |
 
-`sp.feols` runs most models on StatsPAI's own engine. In 1.65.0 it hands
+`sp.feols` runs most models on StatsPAI's own engine. It hands
 `f1^f2` effects, `split=`, `{"CRV3": ...}` and Poisson offsets to pyfixest, which
 is an optional install (`pip install "statspai[fixest]"`). Two of our 21 models, the
 `region^year` ones, took that route.
@@ -233,7 +233,7 @@ covers Python econometrics beyond fixed effects.
 
 ---
 
-*Run on 2026-12-27 with the versions above. Package facts come from each
+*Run on 2026-12-27, StatsPAI on 2026-12-29, with the versions above. The timings are those of 2026-12-27. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/fixed_effects_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

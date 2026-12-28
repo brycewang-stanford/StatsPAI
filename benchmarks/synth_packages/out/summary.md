@@ -61,9 +61,9 @@
 | R, Synth 1.1-10, default | -18.71948 | -18.71948 | 1.791390 | 2.9e-03 | Utah 0.343, Nevada 0.236, Montana 0.182, Colorado 0.175, Connecticut 0.062 |
 | R, MSCMT 1.4.4, best of 5 seeds | -18.98160 | -18.98160 | 1.754042 | 0.0e+00 | Utah 0.335, Nevada 0.236, Montana 0.202, Colorado 0.160, Connecticut 0.068 |
 | R, tidysynth 0.2.1, README recipe | -18.84561 | -18.84561 | 1.779382 | 5.1e-05 | Utah 0.342, Nevada 0.238, Montana 0.209, Colorado 0.149, Connecticut 0.062 |
-| StatsPAI, default | -18.94698 | -18.94698 | 1.756155 | 4.2e-03 | Utah 0.336, Nevada 0.236, Montana 0.200, Colorado 0.160, Connecticut 0.068 |
+| StatsPAI, default | -18.98160 | -18.98160 | 1.754042 | 0.0e+00 | Utah 0.335, Nevada 0.236, Montana 0.202, Colorado 0.160, Connecticut 0.068 |
 | StatsPAI, v_method='regression' | -17.96890 | -17.96890 | 2.037850 | 0.0e+00 | Colorado 0.356, Utah 0.344, Nevada 0.217, Connecticut 0.083 |
-| StatsPAI, v_search='global' | -18.98160 | -18.98160 | 1.754042 | 0.0e+00 | Utah 0.335, Nevada 0.236, Montana 0.202, Colorado 0.160, Connecticut 0.068 |
+| StatsPAI, v_search='multistart' | -18.94698 | -18.94698 | 1.756155 | 4.2e-03 | Utah 0.336, Nevada 0.236, Montana 0.200, Colorado 0.160, Connecticut 0.068 |
 | diff-diff, default (nested) | -18.92330 | -18.92330 | 1.761341 | 0.0e+00 | Utah 0.333, Nevada 0.237, Montana 0.200, Colorado 0.156, Connecticut 0.066 |
 | diff-diff, n_starts=20 | -18.92330 | -18.92330 | 1.761341 | 0.0e+00 | Utah 0.333, Nevada 0.237, Montana 0.200, Colorado 0.156, Connecticut 0.066 |
 | mlsynth, default | -18.98160 | -18.98160 | 1.754042 | 0.0e+00 | Utah 0.335, Nevada 0.236, Montana 0.202, Colorado 0.160, Connecticut 0.068 |
@@ -81,9 +81,9 @@ V, rescaled to sum to one
 | R, Synth 1.1-10, default | 0.00058 | 0.0034 | 0.031 | 0.012 | 0.49 | 0.39 | 0.068 |
 | R, MSCMT 1.4.4, best of 5 seeds | 3.3e-09 | 0.33 | 0.33 | 2.5e-07 | 0.33 | 3.3e-09 | 3.7e-07 |
 | R, tidysynth 0.2.1, README recipe | 0.00029 | 0.0073 | 0.055 | 0.02 | 0.47 | 0.41 | 0.037 |
-| StatsPAI, default | 6.5e-05 | 0.0048 | 0.3 | 0.0045 | 0.67 | 0.018 | 0.0077 |
+| StatsPAI, default | 3.3e-09 | 0.33 | 0.33 | 2.5e-07 | 0.33 | 4.1e-09 | 3.7e-07 |
 | StatsPAI, v_method='regression' | 0.0024 | 0.00033 | 0.0021 | 0.0021 | 0.53 | 0.4 | 0.068 |
-| StatsPAI, v_search='global' | 3.3e-09 | 0.33 | 0.33 | 2.5e-07 | 0.33 | 4.1e-09 | 3.7e-07 |
+| StatsPAI, v_search='multistart' | 6.5e-05 | 0.0048 | 0.3 | 0.0045 | 0.67 | 0.018 | 0.0077 |
 | diff-diff, default (nested) | 8.4e-15 | 1.8e-06 | 0.26 | 0.24 | 0.5 | 1.2e-12 | 8.5e-13 |
 | diff-diff, n_starts=20 | 8.4e-15 | 1.8e-06 | 0.26 | 0.24 | 0.5 | 1.2e-12 | 8.5e-13 |
 | mlsynth, default | 3.3e-09 | 0.33 | 0.33 | 2.5e-07 | 0.33 | 1.2e-08 | 3.7e-07 |
@@ -99,9 +99,9 @@ V, rescaled to sum to one
 |---|---|---|---|---|---|
 | R, Synth 1.1-10, default | -0.58468 | -0.58468 | 0.088758 | 4.1e-07 | Cataluna 0.831, Madrid (Comunidad De) 0.169 |
 | R, MSCMT 1.4.4, best of 5 seeds | -0.87648 | -0.87648 | 0.075942 | 0.0e+00 | Madrid (Comunidad De) 0.485, Baleares (Islas) 0.303, Rioja (La) 0.213 |
-| StatsPAI, default | -0.74479 | -0.74479 | 0.081618 | 5.7e-04 | Madrid (Comunidad De) 0.414, Baleares (Islas) 0.295, Cantabria 0.177, Cataluna 0.115 |
+| StatsPAI, default | -0.87648 | -0.87648 | 0.075942 | 0.0e+00 | Madrid (Comunidad De) 0.485, Baleares (Islas) 0.303, Rioja (La) 0.213 |
 | StatsPAI, v_method='regression' | -1.44363 | -1.44363 | 0.259483 | 0.0e+00 | Baleares (Islas) 0.640, Cataluna 0.329, Madrid (Comunidad De) 0.031 |
-| StatsPAI, v_search='global' | -0.87648 | -0.87648 | 0.075942 | 0.0e+00 | Madrid (Comunidad De) 0.485, Baleares (Islas) 0.303, Rioja (La) 0.213 |
+| StatsPAI, v_search='multistart' | -0.74479 | -0.74479 | 0.081618 | 5.7e-04 | Madrid (Comunidad De) 0.414, Baleares (Islas) 0.295, Cantabria 0.177, Cataluna 0.115 |
 | diff-diff, default (nested) | -0.58418 | -0.58418 | 0.088778 | distance 5.8e-16, smallest 5.8e-16 | Cataluna 0.833, Madrid (Comunidad De) 0.167 |
 | diff-diff, n_starts=20 | -0.86119 | -0.86119 | 0.076630 | distance 3.1e-16, smallest 3.1e-16 | Madrid (Comunidad De) 0.439, Baleares (Islas) 0.279, Rioja (La) 0.183, Cataluna 0.100 |
 | mlsynth, default | -0.87648 | -0.87648 | 0.075942 | 0.0e+00 | Madrid (Comunidad De) 0.485, Baleares (Islas) 0.303, Rioja (La) 0.213 |
@@ -118,9 +118,9 @@ V, rescaled to sum to one
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R, Synth 1.1-10, default | 0.0058 | 0.0053 | 0.00068 | 0.0042 | 5.2e-05 | 0.0015 | 0.2 | 0.09 | 0.058 | 0.052 | 0.0023 | 0.01 | 0.14 | 0.43 |
 | R, MSCMT 1.4.4, best of 5 seeds | 1.4e-06 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1 | 1e-08 | 1e-08 | 1e-08 | 1.8e-07 | 1e-08 | 1e-08 | 2.8e-07 |
-| StatsPAI, default | 1e-08 | 1e-08 | 1.4e-08 | 2.2e-08 | 1.6e-08 | 5.2e-08 | 0.0042 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1 |
+| StatsPAI, default | 1.2e-06 | 7.1e-07 | 2.2e-08 | 1.6e-08 | 1e-08 | 1e-08 | 1 | 1e-08 | 1.2e-08 | 1e-08 | 1.5e-07 | 1e-08 | 1e-08 | 1.3e-08 |
 | StatsPAI, v_method='regression' | 0.00081 | 0.024 | 0.028 | 0.11 | 0.05 | 0.0017 | 0.76 | 0.0011 | 0.00025 | 0.0036 | 0.00069 | 0.0048 | 0.0035 | 0.0054 |
-| StatsPAI, v_search='global' | 1.2e-06 | 7.1e-07 | 2.2e-08 | 1.6e-08 | 1e-08 | 1e-08 | 1 | 1e-08 | 1.2e-08 | 1e-08 | 1.5e-07 | 1e-08 | 1e-08 | 1.3e-08 |
+| StatsPAI, v_search='multistart' | 1e-08 | 1e-08 | 1.4e-08 | 2.2e-08 | 1.6e-08 | 5.2e-08 | 0.0042 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1e-08 | 1 |
 | diff-diff, default (nested) | 7.5e-21 | 6.6e-22 | 1.2e-19 | 4.6e-18 | 1e-18 | 2.1e-17 | 1 | 8.2e-18 | 5.5e-17 | 1.1e-17 | 2.7e-16 | 1.8e-17 | 5.7e-16 | 3.1e-19 |
 | diff-diff, n_starts=20 | 4.7e-30 | 2.1e-26 | 1.2e-16 | 1.8e-19 | 6.1e-91 | 2.4e-18 | 1 | 2.1e-21 | 1.3e-49 | 8e-21 | 1.6e-16 | 3.5e-27 | 3.5e-22 | 3.1e-11 |
 | mlsynth, default | 2.4e-06 | 1.4e-05 | 8.8e-08 | 3.9e-08 | 1e-08 | 1e-08 | 1 | 1.1e-08 | 1.6e-08 | 1e-08 | 1.3e-07 | 3.2e-08 | 1e-08 | 2.3e-08 |
@@ -136,9 +136,9 @@ V, rescaled to sum to one
 |---|---|---|---|---|---|
 | R, Synth 1.1-10, default | -1.47040 | -1.47040 | 0.099784 | 2.9e+03 | Austria 0.478, USA 0.174, Switzerland 0.155, Japan 0.093, Norway 0.019, UK 0.011, Australia 0.010 |
 | R, MSCMT 1.4.4, best of 5 seeds | -1.53485 | -1.53485 | 0.104054 | 0.0e+00 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
-| StatsPAI, default | -1.53485 | -1.53485 | 0.104054 | 5.1e-03 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
+| StatsPAI, default | -1.53485 | -1.53485 | 0.104054 | 0.0e+00 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
 | StatsPAI, v_method='regression' | -1.61121 | -1.61121 | 0.112686 | 0.0e+00 | Austria 0.415, USA 0.186, Japan 0.159, Switzerland 0.136, Netherlands 0.104 |
-| StatsPAI, v_search='global' | -1.53485 | -1.53485 | 0.104054 | 0.0e+00 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
+| StatsPAI, v_search='multistart' | -1.53485 | -1.53485 | 0.104054 | 5.1e-03 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
 | diff-diff, default (nested) | -1.53485 | -1.53485 | 0.104054 | distance 4.5e-15, smallest 4.5e-15 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
 | diff-diff, n_starts=20 | -1.53485 | -1.53485 | 0.104054 | distance 1.4e-15, smallest 1.4e-15 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
 | mlsynth, default | -1.53485 | -1.53485 | 0.104054 | 0.0e+00 | Austria 0.459, Switzerland 0.158, USA 0.151, Japan 0.123, Netherlands 0.108 |
@@ -155,9 +155,9 @@ V, rescaled to sum to one
 |---|---|---|---|---|---|
 | R, Synth 1.1-10, default | 0.88 | 0.0015 | 1.5e-07 | 0.072 | 0.042 |
 | R, MSCMT 1.4.4, best of 5 seeds | 1.9e-07 | 1e-08 | 1.9e-07 | 1 | 1.4e-06 |
-| StatsPAI, default | 2e-07 | 1e-08 | 1.4e-07 | 1 | 9.9e-07 |
+| StatsPAI, default | 1.9e-07 | 1e-08 | 1.9e-07 | 1 | 1.4e-06 |
 | StatsPAI, v_method='regression' | 0.97 | 0.0012 | 0.0084 | 0.0092 | 0.0071 |
-| StatsPAI, v_search='global' | 1.9e-07 | 1e-08 | 1.9e-07 | 1 | 1.4e-06 |
+| StatsPAI, v_search='multistart' | 2e-07 | 1e-08 | 1.4e-07 | 1 | 9.9e-07 |
 | diff-diff, default (nested) | 1.5e-13 | 8e-15 | 1.5e-13 | 1 | 1.1e-12 |
 | diff-diff, n_starts=20 | 4.6e-14 | 2.5e-15 | 4.6e-14 | 1 | 3.4e-13 |
 | mlsynth, default | 1.9e-07 | 1e-08 | 1.9e-07 | 1 | 1.4e-06 |

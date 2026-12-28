@@ -26,21 +26,21 @@ ASCM pysyncon 1.7.1 | lambda = 1000, four covariates | lambda 1000.000000 ATT -1
 PI scpi_pkg 4.0.0 | seed 1 | effect 1991 [-0.6721, 1.3277] effect 2003 [-5.9198, -0.6798] mean width 3.7908 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 1.4039, 2001 19832, 2003 479.9 | seconds
 PI scpi_pkg 4.0.0 | seed 2 | effect 1991 [-0.6927, 1.3299] effect 2003 [-5.9348, -0.6277] mean width 3.8406 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 1.4039, 2001 19832, 2003 479.9 | seconds
 PI scpi_pkg 4.0.0 | seed 3 | effect 1991 [-0.7189, 1.3149] effect 2003 [-5.8809, -0.5831] mean width 3.8143 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 1.4039, 2001 19832, 2003 479.9 | seconds
-PLACEBO statspai 1.65.1 | sp.synth default, no predictors | p 0.0769 | {'treated_ratio': 12.439968892785044} | seconds
-ASCM statspai 1.65.1 | lambda by CV | lambda 429.837583 ATT -15.952567 | seconds
-ASCM statspai 1.65.1 | lambda = 100 | lambda 100.000000 ATT -14.343341 | seconds
-ASCM statspai 1.65.1 | lambda = 1000 | lambda 1000.000000 ATT -16.755836 | seconds
-ASCM statspai 1.65.1 | lambda = 1000, unit intercept | lambda 1000.000000 ATT -10.892614 | seconds
-ASCM statspai 1.65.1 | lambda = 1000, four covariates | lambda 1000.000000 ATT -12.442847 | seconds
-PI statspai 1.65.1 | seed 1 | effect 1991 [-0.6626, 1.3135] effect 2003 [-5.3129, -1.2686] mean width 3.2459 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 0.05904, 2001 0.056291, 2003 0.00059188 | seconds
-PI statspai 1.65.1 | seed 2 | effect 1991 [-0.6668, 1.3427] effect 2003 [-5.3286, -1.2482] mean width 3.2535 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 0.05904, 2001 0.056291, 2003 0.00059188 | seconds
-PI statspai 1.65.1 | seed 3 | effect 1991 [-0.6643, 1.3095] effect 2003 [-5.2426, -1.3451] mean width 3.1623 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 0.05904, 2001 0.056291, 2003 0.00059188 | seconds
-FACTOR statspai 1.65.1 | r = 1, treated_unit | ATT -13.891223 | seconds
-FACTOR statspai 1.65.1 | r = 1, treat= | ATT -13.891223 | seconds
-FACTOR statspai 1.65.1 | r = 2, treated_unit | ATT -0.404207 | seconds
-FACTOR statspai 1.65.1 | r = 2, treat= | ATT -0.404207 | seconds
-FACTOR statspai 1.65.1 | r = 3, treated_unit | ATT -1.872775 | seconds
-FACTOR statspai 1.65.1 | r = 3, treat= | ATT -1.872775 | seconds
+PLACEBO statspai 1.67.0 | sp.synth default, no predictors | p 0.0769 | {'treated_ratio': 12.439968892785044} | seconds
+ASCM statspai 1.67.0 | lambda by CV | lambda 429.837583 ATT -15.952567 | seconds
+ASCM statspai 1.67.0 | lambda = 100 | lambda 100.000000 ATT -14.343341 | seconds
+ASCM statspai 1.67.0 | lambda = 1000 | lambda 1000.000000 ATT -16.755836 | seconds
+ASCM statspai 1.67.0 | lambda = 1000, unit intercept | lambda 1000.000000 ATT -10.892614 | seconds
+ASCM statspai 1.67.0 | lambda = 1000, four covariates | lambda 1000.000000 ATT -12.442847 | seconds
+PI statspai 1.67.0 | seed 1 | effect 1991 [-0.6626, 1.3135] effect 2003 [-5.3129, -1.2686] mean width 3.2459 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 0.05904, 2001 0.056291, 2003 0.00059188 | seconds
+PI statspai 1.67.0 | seed 2 | effect 1991 [-0.6668, 1.3427] effect 2003 [-5.3286, -1.2482] mean width 3.2535 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 0.05904, 2001 0.056291, 2003 0.00059188 | seconds
+PI statspai 1.67.0 | seed 3 | effect 1991 [-0.6643, 1.3095] effect 2003 [-5.2426, -1.3451] mean width 3.1623 rho 0.071640 out-of-sample variance 1991 0.029157, 1995 0.05904, 2001 0.056291, 2003 0.00059188 | seconds
+FACTOR statspai 1.67.0 | r = 1, treated_unit | ATT -13.891223 | seconds
+FACTOR statspai 1.67.0 | r = 1, treat= | ATT -13.891223 | seconds
+FACTOR statspai 1.67.0 | r = 2, treated_unit | ATT -0.404207 | seconds
+FACTOR statspai 1.67.0 | r = 2, treat= | ATT -0.404207 | seconds
+FACTOR statspai 1.67.0 | r = 3, treated_unit | ATT -1.872775 | seconds
+FACTOR statspai 1.67.0 | r = 3, treat= | ATT -1.872775 | seconds
 SPARSE SparseSC 0.2.0 | estimate_effects, fast=True | ATT -17.574912 p 0.10256410256410256 | seconds
 Traceback (most recent call last):
   File "HERE/scripts/run_extra.py", line 16, in show

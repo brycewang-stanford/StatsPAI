@@ -1,6 +1,7 @@
 # Python packages for synthetic control: an executed comparison
 
-Run on 2026-12-27. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
+Its default search for V is now the global one; every other number is the same. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`, and
 `out/summary.md` is the table that `scripts/collect_sc.py` builds from them.
 We maintain one of the packages compared (StatsPAI). GPL packages (scpi_pkg and
@@ -25,7 +26,7 @@ the package has an MIT or Apache licence.
 | scpi_pkg | 4.0.0 | 2022-02-19 | 2026-06-02 | GPL-3.0-only | https://nppackages.github.io/scpi/ |
 | mlsynth | 1.0.0 | 2026-06-20 | 2026-06-20 | MIT | https://mlsynth.readthedocs.io/en/latest/ |
 | diff-diff | 4.3.0 | 2026-01-02 | 2026-12-25 | MIT | https://diff-diff.readthedocs.io/en/stable/api/synthetic_control.html |
-| StatsPAI | 1.65.1 | 2025-07-26 | 2026-12-27 | MIT | https://pypi.org/project/statspai/ |
+| StatsPAI | 1.67.0 | 2025-07-26 | 2026-12-28 | MIT | https://pypi.org/project/statspai/ |
 | CausalPy | 0.9.0 (1.0.0rc2 is a pre-release) | 2022-11-01 | 2026-07-28 | Apache-2.0 | https://causalpy.readthedocs.io/en/stable/ |
 | augsynth-py | 0.6.0 (alpha, by its own README) | 2026-08-04 | 2026-10-12 | MIT | https://pypi.org/project/augsynth-py/ |
 | synthdid-py | 0.1.0 | 2026-07-26 | 2026-07-26 | BSD-3-Clause | https://pypi.org/project/synthdid-py/ |
@@ -110,8 +111,8 @@ the same recipe, the lower one is the better solution, whoever found it.
 |---|---|---|---|
 | R `MSCMT`, best of 5 seeds | −18.982 (1.75404) | −0.8765 (0.075942) | −1.5349 (0.104054) |
 | mlsynth, default | −18.982 (1.75404) | −0.8765 (0.075942) | −1.5349 (0.104054) |
-| StatsPAI, `v_search="global"` | −18.982 (1.75404) | −0.8765 (0.075942) | −1.5349 (0.104054) |
-| StatsPAI, default | −18.947 (1.75616) | −0.7448 (0.081618) | −1.5349 (0.104054) |
+| StatsPAI, default | −18.982 (1.75404) | −0.8765 (0.075942) | −1.5349 (0.104054) |
+| StatsPAI, `v_search="multistart"` (default up to 1.65) | −18.947 (1.75616) | −0.7448 (0.081618) | −1.5349 (0.104054) |
 | diff-diff, default (4 starts) | −18.923 (1.76134) | −0.5842 (0.088778) | −1.5349 (0.104054) |
 | diff-diff, `n_starts=20` | −18.923 (1.76134) | −0.8612 (0.076630) | −1.5349 (0.104054) |
 | R `Synth`, default | −18.719 (1.79139) | −0.5847 (0.088758) | −1.4704 (0.099784), see below |
@@ -121,14 +122,14 @@ the same recipe, the lower one is the better solution, whoever found it.
 | pysyncon, default | −19.996 (4.65471) | −0.0323 (0.331514) | −1.5610 (0.105511) |
 | StatsPAI, `v_method="regression"` (no search) | −17.969 (2.03785) | −1.4436 (0.259483) | −1.6112 (0.112686) |
 
-- **Which solution is best.** MSCMT, mlsynth and StatsPAI's global search are
+- **Which solution is best.** MSCMT, mlsynth and StatsPAI's default search are
   three separate programs. They reach the same lowest objective on all three
   panels.
-- **StatsPAI's default search stops early on two of the three.** On the Basque
-  data its RMSPE is 7.5% above the best one and the ATT is −0.745 instead of
-  −0.876. It gives no warning that a better V exists. The documentation says
-  the default can stop at a local minimum. This is version 1.65.1. From 1.66 on
-  the global search is the default.
+- **StatsPAI's old default search stops early on two of the three.** On the
+  Basque data its RMSPE is 7.5% above the best one and the ATT is −0.745 instead
+  of −0.876, with no warning that a better V exists. This was the default up to
+  1.65.1 and is still there as `v_search="multistart"`. We changed the default
+  to the global search in 1.66 because of this result.
 - **pysyncon starts one search from one point.** Its own Basque notebook
   reproduces here (Cataluna 0.851, Madrid 0.149, RMSPE 0.0942 on 1960 to 1969).
   Donor order made no difference. Removing Spain as a whole, a donor with zero

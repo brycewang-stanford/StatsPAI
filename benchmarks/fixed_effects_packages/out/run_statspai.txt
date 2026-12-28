@@ -1,4 +1,4 @@
-statspai 1.65.0 {'available': True, 'version': '0.9.1', 'api_version': 3, 'min_api_version': 2, 'threads': 2, 'reason': None, 'location': 'WORKDIR/.venv/lib/python3.12/site-packages/statspai_hdfe/__init__.py'}
+statspai 1.67.0 {'available': True, 'version': '0.9.1', 'api_version': 3, 'min_api_version': 2, 'threads': 2, 'reason': None, 'location': 'WORKDIR/.venv/lib/python3.12/site-packages/statspai_hdfe/__init__.py'}
   engine castle_1way_iid statspai-native
 RESULT|statspai|castle_1way_iid|-0.00787790758208955|0.0277755790786516|550|
   engine castle_2way_iid statspai-native
@@ -16,7 +16,7 @@ RESULT|statspai|castle_regyear_cl|0.0576707911760156|0.0658646689441781|550|
   engine castle_regyear_iid pyfixest
 RESULT|statspai|castle_regyear_iid|0.0576707911760156|0.0388290430702328|550|
   engine castle_pois_cl statspai-native
-RESULT|statspai|castle_pois_cl|0.0404916705295857|0.0395871084665328|550|
+RESULT|statspai|castle_pois_cl|0.0404916705295857|0.0395871084665967|550|
   engine jobs_3way_iid statspai-native
 RESULT|statspai|jobs_3way_iid|0.960640299070267|0.0188856985463049|7184|
   engine jobs_3way_hc1 statspai-native
@@ -32,11 +32,11 @@ RESULT|statspai|jobs_iv_hc1|0.581682055932568|0.0188070246883019|7184|
   engine jobs_iv_cl statspai-native
 RESULT|statspai|jobs_iv_cl|0.581682055932568|0.0203169487112273|7184|
   engine jobs_pois_iid statspai-native
-RESULT|statspai|jobs_pois_iid|0.26816722275159|0.0126931090466086|7118|
+RESULT|statspai|jobs_pois_iid|0.26816722275159|0.0126931095154982|7118|
   engine jobs_pois_hc1 statspai-native
-RESULT|statspai|jobs_pois_hc1|0.26816722275159|0.0118119348605888|7118|
+RESULT|statspai|jobs_pois_hc1|0.26816722275159|0.0118119357412159|7118|
   engine jobs_pois_cl statspai-native
-RESULT|statspai|jobs_pois_cl|0.26816722275159|0.0127909445908887|7118|
+RESULT|statspai|jobs_pois_cl|0.26816722275159|0.0127909455380353|7118|
   engine jobs_single_iid statspai-native
 RESULT|statspai|jobs_single_iid|1.00971321538131|0.0201739108102631|7184|
   engine jobs_single_cl statspai-native

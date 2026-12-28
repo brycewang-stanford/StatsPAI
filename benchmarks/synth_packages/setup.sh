@@ -6,7 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; WORK="${1:-${SCCMP_WORK:-${TMPDIR:-/tmp}/
 UV="${UV:-uv}"; R="${RSCRIPT:-Rscript}"
 mkdir -p "$WORK/data" "$WORK/rlib"; WORK="$(cd "$WORK" && pwd)"
 new() { "$UV" venv -q --clear --python "$2" "$WORK/$1"; n="$1"; shift 2; VIRTUAL_ENV="$WORK/$n" "$UV" pip install -q "$@"; }
-new venv_sp 3.12 statspai==1.65.1
+new venv_sp 3.12 statspai==1.67.0
 new venv 3.12 pysyncon==1.7.1 scpi-pkg==4.0.0 mlsynth==1.0.0 synthdid-py==0.1.0 azcausal==0.2.5 sdid==0.5.1 diff-diff==4.3.0 \
     causaltensor==0.2.0 augsynth-py==0.6.0 numpy==1.26.4 scipy==1.17.1 pandas==2.3.3 cvxpy==1.7.5 clarabel==0.11.1
 new venv_cp 3.12 causalpy==0.9.0

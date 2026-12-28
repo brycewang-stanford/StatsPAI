@@ -4,13 +4,13 @@ description: Python 做合成控制用哪个包？我们在加州控烟、巴斯
 
 # Python 做合成控制用哪个包？同一份数据实测对比
 
-**简短回答。** 如果只用处理前的结果变量来拟合权重，选哪个包差别不大。2026-12-27 实跑，八个 Python 包在加州控烟数据上给出同一个效应。加了预测变量就不一样了，因为各包搜索预测变量权重的办法不同，有的会提前停下。**mlsynth** 用默认设置就在三份数据上都找到了最好的拟合，估计量也最多。**StatsPAI** 用 `v_search="global"` 能找到同样的拟合。因为这次对比，1.66 版起它成了默认设置。1.65 版的默认搜索在三份数据里有两份停在了局部最优。**diff-diff** 的经典合成控制文档清楚，带安慰剂检验和共形检验。**pysyncon** 小而易读，做法接近 R `Synth`，但不要依赖它的默认搜索。**scpi_pkg** 出自预测区间方法的作者之手。**CausalPy** 拟合贝叶斯模型。做合成双重差分（SDID）时，如果只有一个处理单位，**sdid** 的标准误最干净。
+**简短回答。** 如果只用处理前的结果变量来拟合权重，选哪个包差别不大。2026-12-27 实跑，八个 Python 包在加州控烟数据上给出同一个效应。加了预测变量就不一样了，因为各包搜索预测变量权重的办法不同，有的会提前停下。**mlsynth** 用默认设置就在三份数据上都找到了最好的拟合，估计量也最多。**StatsPAI** 从 1.66 版起，默认设置就能找到同样的拟合。1.65 版的默认搜索在三份数据里有两份停在了局部最优，我们因为这次对比改了默认值。**diff-diff** 的经典合成控制文档清楚，带安慰剂检验和共形检验。**pysyncon** 小而易读，做法接近 R `Synth`，但不要依赖它的默认搜索。**scpi_pkg** 出自预测区间方法的作者之手。**CausalPy** 拟合贝叶斯模型。做合成双重差分（SDID）时，如果只有一个处理单位，**sdid** 的标准误最干净。
 
 ## 怎么比的
 
 - **数据**。加州烟草税（39 个州，1970–2000）、巴斯克地区（17 个地区，1955–1997）和两德统一（17 个国家，1960–2003）。每个包读的都是同一批文件。加州数据由 StatsPAI 自带，是真实数据。StatsPAI 自带的巴斯克和德国面板是模拟数据，所以这次比较用的是真实数据，分别取自 R `Synth` 和 R `scpi`。
 - **衡量办法**。我们取出每个包报告的供体权重，自己计算平均效应和处理前的拟合误差（RMSPE）。搜索预测变量权重，目标就是让 RMSPE 尽量小。所以 RMSPE 低的解更好，不管是哪个程序找到的。
-- **版本**。pysyncon 1.7.1、scpi_pkg 4.0.0、mlsynth 1.0.0、diff-diff 4.3.0、StatsPAI 1.65.1、CausalPy 0.9.0、augsynth-py 0.6.0、causaltensor 0.2.0、SyntheticControlMethods 1.1.17、SparseSC 0.2.0、synthdid-py 0.1.0、synthdid 0.10.1、azcausal 0.2.5、sdid 0.5.1。R 一侧是 Synth 1.1-10、MSCMT 1.4.4、synthdid 0.0.9、augsynth 0.2.0、scpi 4.0.1 和 gsynth 1.4.0。
+- **版本**。pysyncon 1.7.1、scpi_pkg 4.0.0、mlsynth 1.0.0、diff-diff 4.3.0、StatsPAI 1.67.0、CausalPy 0.9.0、augsynth-py 0.6.0、causaltensor 0.2.0、SyntheticControlMethods 1.1.17、SparseSC 0.2.0、synthdid-py 0.1.0、synthdid 0.10.1、azcausal 0.2.5、sdid 0.5.1。R 一侧是 Synth 1.1-10、MSCMT 1.4.4、synthdid 0.0.9、augsynth 0.2.0、scpi 4.0.1 和 gsynth 1.4.0。
 - **复现**。脚本、原始日志和完整报告在 [`benchmarks/synth_packages/`](https://github.com/brycewang-stanford/StatsPAI/tree/main/benchmarks/synth_packages)。先跑 `sh setup.sh`，再跑 `sh run_all.sh`，每个包和 R 都会重跑一遍。
 
 StatsPAI 由我们维护。如果下面哪一格有误或过时，请[提交 issue](https://github.com/brycewang-stanford/StatsPAI/issues)。
@@ -72,8 +72,8 @@ mlsynth、diff-diff、pysyncon、augsynth-py 和 causaltensor 给出的安慰剂
 | --- | --- | --- | --- |
 | R `MSCMT`，全局搜索（参照） | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
 | mlsynth，默认 | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
-| StatsPAI，`v_search="global"`（1.66 起为默认） | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
-| StatsPAI 1.65，默认（`v_search="multistart"`） | −18.95 (1.7562) | −0.745 (0.0816) | −1.535 (0.1041) |
+| StatsPAI，默认 | −18.98 (1.7540) | −0.876 (0.0759) | −1.535 (0.1041) |
+| StatsPAI，`v_search="multistart"`（1.65 及以前的默认） | −18.95 (1.7562) | −0.745 (0.0816) | −1.535 (0.1041) |
 | diff-diff，`n_starts=20` | −18.92 (1.7613) | −0.861 (0.0766) | −1.535 (0.1041) |
 | diff-diff，默认 | −18.92 (1.7613) | −0.584 (0.0888) | −1.535 (0.1041) |
 | R `Synth`，默认 | −18.72 (1.7914) | −0.585 (0.0888) | −1.470 (0.0998)，见下文 |
@@ -142,7 +142,7 @@ mlsynth、diff-diff、pysyncon、augsynth-py 和 causaltensor 给出的安慰剂
 | scpi_pkg | 方法的作者同时维护 Python、R 和 Stata 版 | — | 2022-02 | 2026-06-02 | GPL-3.0 |
 | mlsynth | 与已发表数字和参考代码对照的基准案例 | `llms.txt` | 2026-06 | 2026-06-20 | MIT |
 | diff-diff | 方法审查文档，SDID 以 R `synthdid` 为对齐目标 | LLM 指南、`llms.txt` | 2026-01 | 2026-12-25 | MIT |
-| StatsPAI | 测试里存有 R 和 Stata 的结果 | MCP 服务器、函数 schema、`llms.txt` | 2025-07 | 2026-12-27 | MIT |
+| StatsPAI | 测试里存有 R 和 Stata 的结果 | MCP 服务器、函数 schema、`llms.txt` | 2025-07 | 2026-12-28 | MIT |
 | CausalPy | 不是移植版 | 智能体 skill | 2022-11 | 2026-07-28 | Apache-2.0 |
 | augsynth-py | 会调用 R 的验证测试，自称 alpha 阶段 | — | 2026-08 | 2026-10-12 | MIT |
 | causaltensor | 自己的测试和教程 | — | 2023-01 | 2026-12-19 | Apache-2.0 |
@@ -177,6 +177,6 @@ mlsynth、diff-diff、pysyncon、augsynth-py 和 causaltensor 给出的安慰剂
 
 ---
 
-*2026-12-27 用上面列出的版本实跑。没有比较速度，也没有跑 Stata。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/synth_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
+*2026-12-27 用上面列出的版本实跑，StatsPAI 部分为 2026-12-29。没有比较速度，也没有跑 Stata。各包的功能信息来自它们自己的文档，链接见[完整报告](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/synth_packages/RESULTS.md)。本页的 StatsPAI 代码由 `tests/test_docs_task_pages.py` 运行。[报告错误](https://github.com/brycewang-stanford/StatsPAI/issues)。*
 
 本页英文版见 [Synthetic control in Python: which package?](../../tasks/synthetic-control-python-packages.md)。

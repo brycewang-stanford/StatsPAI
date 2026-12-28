@@ -22,4 +22,4 @@ def fit(**kw):
     return f
 
 run("StatsPAI", sp.__version__, {"default": fit(), "v_method='regression'": fit(v_method="regression"),
-                                 "v_search='global'": fit(v_search="global")})
+                                 "v_search='multistart'": fit(v_search="multistart")})   # the default up to 1.65

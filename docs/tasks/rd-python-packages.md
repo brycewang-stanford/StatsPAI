@@ -30,7 +30,7 @@ bandwidth to you.
   mass-point adjustment. These are the defaults of R `rdrobust`.
 - **Versions.** rdrobust 2.1.4, rddensity 3.0.1, rdlocrand 3.0.1, rdpower
   2.0.1, diff-diff 4.3.0, rdrobust-rust 0.1.1, StataFlow 1.4.0, StatsPAI
-  1.65.0, DoubleML 0.11.5, rdhonest 0.0.1, CausalPy 0.9.0, rdd 0.0.3, DoWhy
+  1.67.0, DoubleML 0.11.5, rdhonest 0.0.1, CausalPy 0.9.0, rdd 0.0.3, DoWhy
   0.14, on Python 3.12. The reference is R rdrobust 4.1.4, rddensity 3.0 and RDHonest
   1.0.3. We also ran R rdrobust 4.0.0, because three packages target it.
 - **Reproduce.** The scripts, raw logs and the full report are in
@@ -48,7 +48,7 @@ We maintain StatsPAI. If a cell below is wrong or out of date, please
 | rdrobust 2.1.4 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | diff-diff 4.3.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | rdrobust-rust 0.1.1 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
-| StatsPAI 1.65.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
+| StatsPAI 1.67.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | −0.2270 (0.1346) | [−0.5166, 0.0385] |
 | StataFlow 1.4.0 | 7.4141 (1.4587) | [4.0937, 10.9193] | needs a given bandwidth | |
 
 The estimate is the conventional one and the interval is the robust
@@ -231,7 +231,7 @@ econometrics beyond RD.
 
 ---
 
-*Run on 2026-12-27 with the versions above. Package facts come from each
+*Run on 2026-12-27, StatsPAI on 2026-12-29, with the versions above. The timings are those of 2026-12-27. Package facts come from each
 package's own documentation, linked in the
 [full report](https://github.com/brycewang-stanford/StatsPAI/blob/main/benchmarks/rd_packages/RESULTS.md).
 The StatsPAI code on this page is run by `tests/test_docs_task_pages.py`.

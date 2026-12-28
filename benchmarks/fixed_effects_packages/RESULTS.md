@@ -1,6 +1,8 @@
 # Python packages for fixed-effects regression: an executed comparison
 
-Run on 2026-12-27. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-29 with 1.67.0 from PyPI.
+Coefficients did not change, and the Poisson standard errors moved closer to fixest (largest gap 1.6e-08, was 5.8e-08).
+The timings are those of 2026-12-27. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`.
 The author of this comparison maintains StatsPAI.
 
@@ -19,7 +21,7 @@ The author of this comparison maintains StatsPAI.
 
 | Package | Version tested | Latest upload | First release | Licence | Note |
 |---|---|---|---|---|---|
-| statspai | 1.65.0 | 2026-12-26 | 2025-07-26 | MIT | with statspai-hdfe 0.9.1 (Rust kernels) and pyfixest installed |
+| statspai | 1.67.0 | 2026-12-28 | 2025-07-26 | MIT | with statspai-hdfe 0.9.1 (Rust kernels) and pyfixest installed |
 | pyfixest | 0.70.1 | 2026-12-03 | 2023-04-27 | MIT | needs Python >= 3.11 |
 | fereg | 0.5.1 | 2026-11-23 | 2026-10-14 | MIT | the GitHub project is now `leoliu0/fixreg`; PyPI has no `fixreg` |
 | hdfe-stream | 0.13.4 | 2026-11-27 | 2026-10-01 | MIT | reads Parquet and polars |
@@ -86,7 +88,7 @@ Largest relative gap from fixest over the 21 specifications:
 | Run | Cases | Coefficient | SE | Where the SE gap exceeds 1e-6 |
 |---|---|---|---|---|
 | R fixest at its own default tolerance | 21 | 9.8e-14 | 2.4e-07 | none |
-| StatsPAI `sp.feols` / `sp.fepois` | 21 | 7.4e-15 | 5.8e-08 | none |
+| StatsPAI `sp.feols` / `sp.fepois` | 21 | 7.4e-15 | 1.6e-08 | none |
 | fereg | 21 | 4.4e-14 | 2.4e-07 | none |
 | pyfixest | 21 | 6.0e-14 | 2.2e-06 | 3 Poisson cases. 1.5e-08 with tighter tolerances |
 | hdfe-stream, `fe_dof="pyfixest"` | 21 | 6.0e-14 | 2.2e-06 | 3 Poisson cases |

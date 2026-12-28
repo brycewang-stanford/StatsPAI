@@ -1,6 +1,7 @@
 # Python packages for double machine learning: an executed comparison
 
-Run on 2026-12-27. Every number below comes from the scripts in this folder
+Run on 2026-12-27. The StatsPAI scripts ran again on 2026-12-28 with 1.67.0, and no
+number in this report changed. Every number below comes from the scripts in this folder
 (`setup.sh`, `run_all.sh`, `scripts/`). Raw outputs are in `out/`, and
 `out/summary.md` holds the full side-by-side tables.
 We maintain StatsPAI, one of the packages compared.
@@ -13,12 +14,12 @@ We maintain StatsPAI, one of the packages compared.
 | DoubleML, EconML, DoWhy | Python 3.12.11, NumPy 2.4.6, scikit-learn 1.9.1 |
 | CausalML | Python 3.12.11, NumPy 2.5.5, scikit-learn 1.9.1 |
 | Causalis, paneldml | Python 3.12.11, NumPy 2.5.5, scikit-learn 1.10.0 |
-| StatsPAI | Python 3.11.15, NumPy 2.4.6, scikit-learn 1.9.1. Run from the development tree after 1.65.1. Its `dml` folder is unchanged since the 1.65.1 release |
+| StatsPAI | Python 3.11.15, NumPy 2.4.6, scikit-learn 1.9.1. Run from the source of the 1.67.0 release |
 | R references | R 4.5.2, DoubleML 1.0.3, ddml 1.0.0, mlr3 1.6.0, mlr3learners 0.14.0, grf 2.6.1 |
 | Stata reference | Stata 18 with ddml 1.4.4 |
 
 `out/versions.txt` lists every Python dependency. `setup.sh` rebuilds these environments, with one
-difference. It puts StatsPAI 1.65.1 from PyPI in Python 3.12. Set `STATSPAI_PYTHON` to use another install.
+difference. It puts StatsPAI 1.67.0 from PyPI in Python 3.12. Set `STATSPAI_PYTHON` to use another install.
 
 ### Releases and licences (`out/pypi.txt`, `out/github.txt`, fetched 2026-12-27)
 
@@ -30,7 +31,7 @@ difference. It puts StatsPAI 1.65.1 from PyPI in Python 3.12. Set `STATSPAI_PYTH
 | [DoWhy](https://www.pywhy.org/dowhy/) | 0.14 | 2019-07-15 | 2025-11-08 | MIT | >=3.9, <3.14 | 8,461 |
 | [Causalis](https://causalis.causalcraft.com/) | 1.2.0 | 2025-10-14 | 2026-12-05 | MIT | >=3.10, <3.15 | not logged |
 | [paneldml](https://pypi.org/project/paneldml/) | 0.1.2 | 2026-12-20 | 2026-12-25 | Apache-2.0 | >=3.9 | not logged |
-| [StatsPAI](https://github.com/brycewang-stanford/StatsPAI) | 1.65.1 | 2025-07-26 | 2026-12-27 | MIT | >=3.10 | 400 |
+| [StatsPAI](https://github.com/brycewang-stanford/StatsPAI) | 1.67.0 | 2025-07-26 | 2026-12-28 | MIT | >=3.10 | 400 |
 
 ### Looked at and not compared
 
