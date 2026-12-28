@@ -345,6 +345,12 @@ def bayes_garch(
             f"positive; got {nu_prior!r}.",
             recovery_hint="nu_prior=0.01 is vague.",
         )
+    if dist == "normal" and nu_prior != 0.01:
+        raise MethodIncompatibility(
+            f"{FN}: nu_prior is the prior of the degrees of freedom, which "
+            "dist='normal' does not have.",
+            recovery_hint="Use dist='t' or drop nu_prior.",
+        )
     ctl = ChainRun(
         "bayes_garch",
         inits=inits,

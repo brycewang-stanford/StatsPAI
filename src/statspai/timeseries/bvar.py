@@ -513,6 +513,11 @@ def bvar(
             "bvar: ssvs_covariance needs prior='ssvs'.",
             recovery_hint="Pass prior='ssvs' or drop ssvs_covariance.",
         )
+    if prior != "ssvs" and (ssvs_prob != 0.5 or tuple(ssvs_scales) != (0.1, 10.0)):
+        raise MethodIncompatibility(
+            "bvar: ssvs_scales and ssvs_prob belong to prior='ssvs'.",
+            recovery_hint="Pass prior='ssvs' or drop them.",
+        )
     if volatility == "constant" and volatility_prior is not None:
         raise MethodIncompatibility(
             "bvar: volatility_prior needs volatility='sv'.",

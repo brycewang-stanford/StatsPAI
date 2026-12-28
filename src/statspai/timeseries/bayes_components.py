@@ -211,6 +211,18 @@ def bayes_ucm(
             f"{FN}: volatility_prior needs volatility='sv'.",
             recovery_hint="Set the constant variances with variance_prior=.",
         )
+    unused = {
+        "phi_prior": cycle is None and phi_prior is not None,
+        "cycle_initial": cycle is None and cycle_initial != "stationary",
+        "drift_prior": trend != "rwdrift" and drift_prior is not None,
+    }
+    wrong = [k for k, v in unused.items() if v]
+    if wrong:
+        raise MethodIncompatibility(
+            f"{FN}: {wrong} do not apply to trend={trend!r}, cycle={cycle!r}.",
+            recovery_hint="phi_prior and cycle_initial need cycle='ar1' or 'ar2', "
+            "drift_prior needs trend='rwdrift'.",
+        )
     sd = float(np.sqrt(dv))
     parts = (["irregular"] if irregular else []) + ["trend"]
     parts += (["slope"] if trend == "lltrend" else []) + (["cycle"] if cycle else [])

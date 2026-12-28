@@ -592,13 +592,16 @@
    "evidence": "tests/test_weights_options.py::test_causal_impact_and_sar_refuse_weights"
   },
   "prior_level_sd": {
-   "status": "stochastic",
-   "reason": "Prior of the random-walk variance of a Gibbs sampler. At 0.1 and 70 periods before the event the mean effect was 0.1244 (Monte Carlo error 0.0009) against 0.1246 of CausalImpact with 100,000 iterations, its standard deviation 0.2856 against 0.2871."
+   "status": "compared",
+   "reference": "R CausalImpact(model.args = list(prior.level.sd = )): guess, degrees of freedom and upper limit of the prior in the bsts object. The draws are random: at 0.1 the mean effect was 0.1244 (Monte Carlo error 0.0009) against 0.1246",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_opt27_ts_review_R_parity.py::test_prior_of_the_level_is_the_one_causal_impact_builds"
   },
   "season_duration": {
-   "status": "stochastic",
-   "reason": "A posterior from a Gibbs sampler; both programs sit on the exact posterior.",
-   "evidence": "tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_both_samplers_sit_on_the_exact_posterior"
+   "status": "compared",
+   "reference": "R bsts, four seasons of three periods: the log likelihood it records at each of its draws. The posterior draws are random; both programs sit on the exact posterior (test_both_samplers_sit_on_the_exact_posterior)",
+   "worst": 1e-09,
+   "evidence": "tests/reference_parity/test_causal_impact_bsts_seasonal.py::test_log_likelihood_matches_bsts"
   }
  },
  "cointreg": {
@@ -972,7 +975,7 @@
  "nnar": {
   "start": {
    "status": "compared",
-   "reference": "R nnet::nnet(Wts=): value of the objective, weights and fitted values",
+   "reference": "R nnet::nnet(): value of the objective, weights and fitted values, our search started 3% away from its solution (from a far start the two searches end in different local minima)",
    "worst": 1e-06,
    "evidence": "tests/reference_parity/test_opt27_ts_multivariate_R_parity.py::test_neural_autoregression_from_given_weights_matches_nnet"
   },
@@ -1018,9 +1021,10 @@
    "evidence": "tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_utility_with_part_of_the_budget_left_uninvested"
   },
   "risk_budgets=risk_parity": {
-   "status": "known_truth",
-   "reason": "The shares of the variance are the budgets, the defining equations; equal budgets are the plain risk parity.",
-   "evidence": "tests/reference_parity/test_option_values_multi_R_parity.py::test_risk_parity_budgets; tests/reference_parity/test_opt27_ts_risk_R_parity.py::test_equal_risk_budgets_are_risk_parity"
+   "status": "compared",
+   "reference": "R cccp::rp(mrc = )",
+   "worst": 1e-10,
+   "evidence": "tests/reference_parity/test_opt27_ts_review_R_parity.py::test_risk_budgets_match_cccp"
   }
  },
  "portfolio_risk": {
@@ -1296,12 +1300,12 @@
   },
   "bootstrap=fixed": {
    "status": "stochastic",
-   "reason": "Only the simulated p-value depends on it; the statistic is compared.",
+   "reason": "Only the simulated p-value depends on it; the statistic is compared. With 1,500 samples each the p-value is 0.763 here and 0.763 in tsDyn.",
    "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_test_of_two_columns_matches_hstest"
   },
   "bootstrap=residual": {
    "status": "stochastic",
-   "reason": "Only the simulated p-value depends on it; the statistic is compared.",
+   "reason": "Only the simulated p-value depends on it; the statistic is compared. With 10,000 samples each the p-value is 0.812 here and 0.785 in tsDyn, the 95% critical value 21.5 and 21.1, more than the simulation error. Starting from zero, no constant, or residuals drawn without replacement do not explain it; tsDyn does not document how TVECM.sim is started.",
    "evidence": "tests/reference_parity/test_opt27_ts_nonlinear_R_parity.py::test_tvecm_test_of_two_columns_matches_hstest"
   }
  },

@@ -1334,6 +1334,22 @@ def arima(
             recovery_hint="Pass auto=True, or drop ic=.",
             diagnostics={"ic": ic},
         )
+    if not auto:
+        bounds = {
+            "max_p": (max_p, 5),
+            "max_q": (max_q, 5),
+            "max_d": (max_d, 2),
+            "max_P": (max_P, 2),
+            "max_Q": (max_Q, 2),
+            "max_D": (max_D, 1),
+        }
+        idle = [k for k, (v, default) in bounds.items() if v != default]
+        if idle:
+            raise MethodIncompatibility(
+                f"arima: {idle} bound the search over orders and need auto=True; "
+                f"without it the model is order={order!r}.",
+                recovery_hint="Pass auto=True, or give the order itself.",
+            )
 
     if trend is not None and trend not in ("c", "n"):
         raise MethodIncompatibility(

@@ -263,6 +263,13 @@ def tvp_var(
             f"tvp_var: method={method!r} is not 'kalman' or 'forgetting'.",
             recovery_hint="Use method='kalman' or method='forgetting'.",
         )
+    if method == "kalman" and sigma0 is not None:
+        raise MethodIncompatibility(
+            "tvp_var: sigma0 is the first error covariance of method='forgetting'; "
+            "method='kalman' estimates the variances.",
+            recovery_hint="Fix the variances with obs_var= and state_var=, or use "
+            "method='forgetting'.",
+        )
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility("tvp_var: data must be a pandas DataFrame.")
     if not 0.0 < alpha < 1.0:

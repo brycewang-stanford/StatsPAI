@@ -284,6 +284,8 @@ def mgarch(
             "rotation": not (isinstance(rotation, str) and rotation == "ica")
             and model != "gogarch",
             "lam": lam is not None and model not in ("ewma", "cholesky"),
+            "p": p != 1 and model in ("ewma", "cholesky"),
+            "q": q != 1 and model in ("ewma", "cholesky"),
             "window": window is not None
             and not (model in ("vcc", "cholesky") or copula == "angles"),
             "dist": dist != "normal" and model in ("cholesky", "gogarch"),

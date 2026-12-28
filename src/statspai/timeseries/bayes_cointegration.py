@@ -394,6 +394,9 @@ def bayes_vecm(
         for k, v in (space_only if prior == "linear" else linear_only).items()
         if v is not None
     ]
+    if prior == "linear":
+        given = (("space_tau", space_tau, 1.0), ("shrink", shrink, 10.0))
+        wrong += [k for k, v, default in given if v != default]
     if wrong:
         raise MethodIncompatibility(
             f"{FN}: {wrong} do not apply to prior={prior!r}.",
