@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._default_change import external_stacklevel
 from .._input_validation import require_choice
 from ..core._binned_kde import binned_density_at, silverman_bandwidth
 from ..exceptions import (
@@ -37,7 +38,9 @@ def bootstrap_or_none(inference: str, function: str) -> str:
             "inference='none' (the default) does; write that instead. Use "
             "inference='bootstrap' for standard errors.",
             DeprecationWarning,
-            stacklevel=3,
+            # the user's line, also through sp.decompose: Python shows a
+            # DeprecationWarning only when it points at the script
+            stacklevel=external_stacklevel(),
         )
         return "none"
     require_choice(

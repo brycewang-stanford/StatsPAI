@@ -14,7 +14,7 @@ r = sp.decompose(
     data=df, y='log_wage', group='female',
     x=['education', 'experience'],
     stat='quantile', tau=0.5,
-    inference='analytical',       # 'analytical' | 'bootstrap' | 'none'
+    inference='bootstrap',        # standard errors; the default 'none' gives none
 )
 r.summary(); r.plot(); r.to_latex()
 ```

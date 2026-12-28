@@ -60,8 +60,11 @@ def test_analytical_is_a_deprecated_none(
         warnings.simplefilter("error", DeprecationWarning)
         default = call()
         none = call(inference="none")
-    with pytest.warns(DeprecationWarning, match="inference='none'"):
+    with pytest.warns(DeprecationWarning, match="inference='none'") as caught:
         old = call(inference="analytical")
+    # Python's default filter hides the warning unless it names the caller's file
+    where = [w.filename for w in caught if w.category is DeprecationWarning]
+    assert where == [__file__]
     for res in (default, none, old):
         assert res.se is None and res.ci is None
         np.testing.assert_array_equal(_values(name, res), _values(name, default))
