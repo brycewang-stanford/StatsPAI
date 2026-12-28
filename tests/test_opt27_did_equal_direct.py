@@ -258,3 +258,20 @@ def test_periods_two_years_apart_equal_consecutive_periods(panel, name):
         a, b = [a.estimate, a.se], [b.estimate, b.se]
     assert np.isfinite(a).all()
     np.testing.assert_allclose(a, b, rtol=1e-12)
+
+
+@pytest.mark.parametrize("name", ["ddd_heterogeneous", "did_timevarying_covariates"])
+def test_missing_cohort_is_never_treated_when_periods_have_gaps(panel, name):
+    """Whatever code never_value= names, on numbered periods as on others."""
+    d = panel[(panel["year"] % 2 == 1) & panel["g"].isin([0, 2005, 2007])]
+    d = d.assign(sub=(d["region"] > 1).astype(int), g=d["g"].astype(float))
+    kw = dict(unit="id", time="year", cohort="g")
+    if name == "ddd_heterogeneous":
+        kw.update(subgroup="sub", n_boot=5, seed=1)
+    else:
+        kw.update(covariates=["x1"], vce="analytic")
+    run = getattr(sp, name)
+    want = run(d, "y", **kw)
+    for missing in (np.nan, np.inf, 9999):
+        coded = d.assign(g=d["g"].replace(0, missing))
+        _same(run(coded, "y", never_value=9999, **kw), want)

@@ -22,7 +22,7 @@
       "status": "compared",
       "reference": "R didimputation 0.5.1 and Stata 18 did_imputation, fe()",
       "worst": 4.5e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_didimputation; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_didimputation; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata; tests/reference_parity/test_opt27_did_first_stage_parity.py::test_imputation_matches_stata"
     },
     "horizon": {
       "status": "compared",
@@ -127,7 +127,7 @@
       "status": "compared",
       "reference": "Stata 18 did_imputation, autosample",
       "worst": 4.5e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata"
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_imputation_against_stata; tests/reference_parity/test_opt27_did_first_stage_parity.py::test_imputation_matches_stata"
     },
     "shift": {
       "status": "compared",
@@ -283,7 +283,7 @@
       "status": "compared",
       "reference": "R did2s 1.2.1",
       "worst": 1e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_fixed_effects_and_terms; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_drops_what_the_first_stage_cannot_predict"
+      "evidence": "tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_fixed_effects_and_terms; tests/reference_parity/test_opt27_did_imputation_R_parity.py::test_two_stage_drops_what_the_first_stage_cannot_predict; tests/reference_parity/test_opt27_did_first_stage_parity.py::test_two_stage_matches_did2s"
     },
     "second_stage": {
       "status": "compared",

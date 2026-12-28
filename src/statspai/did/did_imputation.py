@@ -47,6 +47,7 @@ from ._bjs_variance import bjs_se_for_target as _bjs_se
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import normalize_se_method as _normalize_se_method
+from ._normal_equations import identified_rows
 from ._validate import duplicate_unit_period_rows as _duplicate_unit_period_rows
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
@@ -555,7 +556,7 @@ def did_imputation(
     df = _drop_unusable_rows(
         df,
         columns=[y, time, group, *control_names, *unit_cov_names, *time_cov_names]
-        + [c for c in (weights, cluster, *fe_columns) if c in df.columns],
+        + [c for c in (weights, cluster, *fe_columns) if c and c in df.columns],
         function="did_imputation",
         reset_index=False,
     )
@@ -911,6 +912,30 @@ def did_imputation(
         ),
     )
 
+    # Every level can have untreated rows and the prediction still be unknown:
+    # units and periods that no untreated row links, or a covariate that varies
+    # only once treated. The solver then returns one of many solutions.
+    # Stata did_imputation stops here (rc 481), with autosample as well.
+    in_fit = _wei_all[~treated_mask] > 0
+    known = identified_rows(X_u_design[in_fit], X_all[treated_mask])
+    known |= _wei_all[treated_mask] == 0
+    if not known.all():
+        lost = df.loc[treated_mask, [group, time]].to_numpy()[~known]
+        raise MethodIncompatibility(
+            f"did_imputation: Y(0) of {int((~known).sum())} treated "
+            "observation(s) is not identified. The untreated observations do "
+            "not link their fixed effects to one another, or a covariate is "
+            "collinear with the fixed effects among the untreated "
+            "observations only.",
+            recovery_hint=(
+                "Drop that covariate, use coarser fixed effects, or remove "
+                f"these observations, e.g. ({group!r}, {time!r}) = "
+                + ", ".join(f"({u}, {t})" for u, t in lost[:3])
+                + "."
+            ),
+            diagnostics={"n_unidentified": int((~known).sum())},
+        )
+
     # These arguments are retained for the existing SE helper API.  The
     # helper only needs the untreated counts and residuals; fitted values
     # now come from the exact sparse TWFE solve above.
@@ -984,7 +1009,9 @@ def did_imputation(
         # Resample the estimation sample (post-hbalance if balanced=True),
         # not the raw input — otherwise replicates would refit on units
         # the point estimate excluded.
-        boot_data = df.drop(columns=[c for c in df.columns if c.startswith("_")])
+        # The names kept are the caller's: a column of theirs may start with
+        # an underscore.
+        boot_data = df[[c for c in df.columns if c in data.columns]]
         se_boot = _didimp_cluster_bootstrap(
             boot_data,
             y,

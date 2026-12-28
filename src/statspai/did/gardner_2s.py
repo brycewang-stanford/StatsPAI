@@ -67,6 +67,7 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import scaled_pinv as _scaled_pinv
 from ._crit import conventions
+from ._normal_equations import identified_rows, solve_normal_equations
 from ._validate import duplicate_unit_period_rows as _duplicate_unit_period_rows
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
@@ -94,6 +95,16 @@ def _drop_unidentified_cells(
     unit_ok = df[group].isin(df.loc[~treated, group].unique()).to_numpy()
     time_ok = df[time].isin(df.loc[~treated, time].unique()).to_numpy()
     bad = treated & ~(unit_ok & time_ok)
+    # Units and periods that no untreated row links to one another: each has an
+    # effect, up to a constant that the data do not fix.
+    at = np.flatnonzero(~bad)
+    design, _, _ = _build_fe_design(
+        df[group].to_numpy()[at], df[time].to_numpy()[at], None
+    )
+    linked = np.ones(len(df), dtype=bool)
+    linked[at] = identified_rows(design[~treated[at]], design)
+    n_unlinked = int((~linked).sum())
+    bad |= ~linked
     if not bad.any():
         return df, None
     periods = sorted(pd.unique(df.loc[treated & ~time_ok, time]).tolist())
@@ -122,6 +133,12 @@ def _drop_unidentified_cells(
             f"{n_units} unit(s) are treated in every row, so their unit "
             "effect is not identified"
         )
+    if n_unlinked:
+        reasons.append(
+            f"{n_unlinked} observation(s) pair a unit and a period that no chain "
+            "of untreated observations links, so the sum of their effects is "
+            "not identified"
+        )
     warnings.warn(
         f"gardner_did: dropped {n_bad} of {n_treated} treated observations: "
         + "; ".join(reasons)
@@ -134,6 +151,7 @@ def _drop_unidentified_cells(
         "n_treated_before": n_treated,
         "periods_without_untreated": periods,
         "n_always_treated_units": n_units,
+        "n_unlinked": n_unlinked,
     }
     return df.loc[~bad].reset_index(drop=True), info
 
@@ -268,6 +286,7 @@ def _did2s_vcov(
     e2_w: np.ndarray,
     untreated_mask: np.ndarray,
     cluster: np.ndarray,
+    n_controls: int = 0,
 ) -> np.ndarray:
     """Butts-Gardner (2022) two-stage corrected clustered covariance.
 
@@ -293,6 +312,7 @@ def _did2s_vcov(
     e2_w : (n,) Stage-2 residuals.
     untreated_mask : (n,) bool, True where the row entered Stage 1.
     cluster : (n,) cluster labels.
+    n_controls : number of covariates, the last columns of the Stage-1 design.
     """
     n, k = X2_w.shape
     cl_codes, cl_idx = np.unique(cluster, return_inverse=True)
@@ -319,7 +339,7 @@ def _did2s_vcov(
     # Sparse normal equations of the Stage-1 design (the dense Cholesky
     # of an (N+T) x (N+T) matrix built from dense dummies did not scale).
     atx2 = np.asarray(A_full_w.T @ X2_w)
-    gamma = _sparse_normal_solve(sparse.csr_matrix(A_un_w), atx2)
+    gamma = _sparse_normal_solve(sparse.csr_matrix(A_un_w), atx2, n_controls=n_controls)
 
     # Per-observation influence contributions, one row per observation:
     #   IF_i = e1_i a_i' Γ M  -  e2_i x2_i' M      (M symmetric)
@@ -379,15 +399,21 @@ def _build_fe_design(
 
 
 def _sparse_normal_solve(
-    A: sparse.csr_matrix, B: np.ndarray, *, keep: Optional[np.ndarray] = None
+    A: sparse.csr_matrix,
+    B: np.ndarray,
+    *,
+    keep: Optional[np.ndarray] = None,
+    n_controls: int = 0,
 ) -> np.ndarray:
     """``(A'A)^+ B`` for a sparse FE design, one row per column of ``A``.
 
     Columns of ``A`` that are identically zero (a unit seen only in treated
     rows) get zero rows -- the minimum-norm answer ``lstsq`` gave them --
     and are dropped before a sparse LU of the column-equilibrated normal
-    matrix. Falls back to a dense least-squares solve if that matrix is
-    singular (collinear FE beyond the zero columns).
+    matrix. Collinear columns beyond those (unit effects next to state-year
+    effects, a covariate that is constant within the unit) are left at zero;
+    of a covariate and the fixed effects it is the covariate, one of the last
+    ``n_controls`` columns.
     """
     p = A.shape[1]
     if keep is None:
@@ -400,16 +426,11 @@ def _sparse_normal_solve(
     M = (As.T @ As).tocsc()
     B2 = np.asarray(B, dtype=float).reshape(p, -1)
     out = np.zeros_like(B2)
-    rhs = D @ B2[keep]
-    try:
-        from scipy.sparse.linalg import splu
-
-        sol = splu(M).solve(rhs)
-        if not np.all(np.isfinite(sol)):
-            raise RuntimeError("non-finite sparse solve")
-    except (RuntimeError, ValueError):
-        dense = As.toarray()
-        sol = np.linalg.lstsq(dense.T @ dense, rhs, rcond=None)[0]
+    # ⚠️ correctness fix (2026-12-28): the LU of a singular matrix does not
+    # always stop with an error. With fe=['id', 'state#year'], a covariate and
+    # weights it returned an ATT of 2.72 where R did2s has 0.988.
+    n_last = int(keep[p - n_controls :].sum()) if n_controls else 0
+    sol = solve_normal_equations(M, D @ B2[keep], n_last=n_last)
     out[keep] = D @ sol
     return out[:, 0] if B.ndim == 1 else out
 
@@ -734,7 +755,9 @@ def gardner_did(
     sw_un = sw[untreated_mask]
     A_un_w = A_un if weights is None else sparse.diags(sw_un) @ A_un
 
-    coefs = _sparse_normal_solve(A_un_w, A_un_w.T @ (y_un * sw_un))
+    coefs = _sparse_normal_solve(
+        A_un_w, A_un_w.T @ (y_un * sw_un), n_controls=X_all.shape[1]
+    )
 
     # Predict counterfactual Y(0) for all rows using Stage-1 coefficients.
     A_full, _, _ = _build_fe_design(
@@ -822,6 +845,7 @@ def gardner_did(
             e2 * sw,
             untreated_mask,
             cl,
+            n_controls=X_all.shape[1],
         )
         se_supported = np.sqrt(np.clip(np.diag(V), 0.0, None))
         for nm, s in zip(supported_names, se_supported):

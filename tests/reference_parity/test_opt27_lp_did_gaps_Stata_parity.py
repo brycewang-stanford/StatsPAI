@@ -123,6 +123,30 @@ def test_pooled_leads_do_not_ask_for_the_outcome_at_entry(panel, stata):
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
+@pytest.mark.parametrize("spec", ["rw", "rww"])
+def test_equally_weighted_effect_is_lpdids_regression_adjustment(panel, stata, spec):
+    """``lpdid, rw`` has two routes to one estimand, and they part on holes.
+
+    Without covariates it reweights a regression; with covariates it takes the
+    period means of the clean controls off the treated changes. Handing it a
+    constant as the covariate selects the second route, whose estimate is ours.
+    The first is up to 5% away when units skip periods (its weights are not
+    those of the rows in the regression), and equal without holes
+    (``test_lp_did_reweight_stata.py``). The standard errors of the second
+    route are of another kind and are not compared.
+    """
+    fit = _fit(panel, reweight=True, weights="wt" if spec == "rww" else None)
+    es = fit.model_info["event_study"].set_index("relative_time")
+    ref = stata[stata["kind"] == "event"].set_index(["spec", "h"])["b"]
+    ours = [es.loc[h, "att"] for h in (-3, -2, 0, 1, 2)]
+    np.testing.assert_allclose(ours, ref[f"{spec}_ra"].loc[[-3, -2, 0, 1, 2]], 1e-9)
+    assert np.abs(ref[spec] / ref[f"{spec}_ra"] - 1).max() > 1e-3
+    post = stata[stata["kind"] == "post"].set_index("spec")["b"]
+    got = fit.model_info["pooled"]["post"]["estimate"]
+    np.testing.assert_allclose(got, post[f"{spec}_ra"], rtol=1e-9)
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
 def test_a_skipped_period_is_a_row_of_missing_values(panel):
     """Leaving a row out and leaving its cells empty are the same data."""
     grid = pd.MultiIndex.from_product(

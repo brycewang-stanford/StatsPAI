@@ -25,6 +25,7 @@ from ..core._reference_dist import critical_value, two_sided_p
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._crit import conventions
+from ._normal_equations import identified_rows
 
 __all__ = ["did2s_general"]
 
@@ -73,7 +74,7 @@ def _stage1_design(
 def _imputable(
     df: pd.DataFrame, fe: Sequence[str], untreated: np.ndarray
 ) -> np.ndarray:
-    """Rows whose level of every fixed effect has an untreated row.
+    """Rows whose fixed effects the untreated rows identify.
 
     The others have no first-stage prediction. R ``did2s`` leaves them out of
     the second stage. Stata ``did2s`` sets their effect to zero, so that its
@@ -88,7 +89,17 @@ def _imputable(
         if not seen[codes].all():
             lost[spec] = int((~seen[codes]).sum())
             ok &= seen[codes]
-    if not lost:
+    # Every level can have an untreated row and the sum of the effects still be
+    # unknown: a set of units and a set of cells that no untreated row links.
+    at, unlinked = np.flatnonzero(ok), 0
+    if len(fe) > 1:
+        kept = df.iloc[at].reset_index(drop=True)
+        design = _stage1_design(kept, fe, [])
+        known = identified_rows(design[untreated[at]], design)
+        if not known.all():
+            unlinked = int((~known).sum())
+            ok[at[~known]] = False
+    if not lost and not unlinked:
         return ok
     n_treated = int((~untreated).sum())
     if not (ok & ~untreated).any():
@@ -98,10 +109,21 @@ def _imputable(
             recovery_hint="Use coarser fixed effects in fe=.",
             diagnostics={"rows_without_untreated_level": lost},
         )
+    n_levels = int(((~ok) & ~untreated).sum()) - unlinked
+    reasons = []
+    if n_levels:
+        reasons.append(
+            "no untreated observation has their level of "
+            + ", ".join(f"'{k}' ({v})" for k, v in lost.items())
+        )
+    if unlinked:
+        reasons.append(
+            f"no chain of untreated observations links the levels of {unlinked}"
+        )
     warnings.warn(
         f"gardner_did: dropped {int((~ok).sum())} of {n_treated} treated "
-        "observations: no untreated observation has their level of "
-        + ", ".join(f"'{k}' ({v})" for k, v in lost.items())
+        "observations: "
+        + "; ".join(reasons)
         + ". The estimand is the ATT over the remaining treated cells.",
         UserWarning,
         stacklevel=5,
@@ -251,7 +273,9 @@ def did2s_general(
     A_full_w = sparse.csr_matrix(sparse.diags(sw) @ A_full)
     A_un_w = A_full_w[untreated]
     y_all = df[y].to_numpy(dtype=float)
-    coefs = _sparse_normal_solve(A_un_w, A_un_w.T @ (y_all * sw)[untreated])
+    coefs = _sparse_normal_solve(
+        A_un_w, A_un_w.T @ (y_all * sw)[untreated], n_controls=len(controls)
+    )
     y_tilde = y_all - A_full @ coefs
     e1_un = y_tilde[untreated]
 
@@ -285,7 +309,14 @@ def did2s_general(
     se = np.full(len(kept), np.nan)
     if vce == "analytic":
         V = _did2s_vcov(
-            A_un_w, e1_un * sw[untreated], A_full_w, X2_w, e2 * sw, untreated, cl
+            A_un_w,
+            e1_un * sw[untreated],
+            A_full_w,
+            X2_w,
+            e2 * sw,
+            untreated,
+            cl,
+            n_controls=len(controls),
         )
         se = np.sqrt(np.clip(np.diag(V), 0.0, None))
 

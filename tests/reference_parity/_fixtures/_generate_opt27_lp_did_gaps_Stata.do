@@ -12,6 +12,7 @@ replace state = . if inlist(key, 81352003, 78842004)
 replace wt = . if inlist(key, 74892003, 11222002)
 replace d = . if inlist(key, 60252003, 46332006, 24782009, 24662003)
 drop key
+gen one = 1
 xtset id year
 file open h using "`fx'/opt27_lp_did_gaps_Stata.csv", write replace
 file write h "spec,kind,h,b,se,n" _n
@@ -22,7 +23,12 @@ local never nevertreated
 local ylag ylags(1)
 local dylag dylags(1)
 local absorb absorb(region)
-foreach spec in plain x1 weights never ylag dylag absorb {
+* rw without covariates, and the same estimand by lpdid's regression adjustment
+local rw rw
+local rw_ra rw controls(one)
+local rww rw weights(wt)
+local rww_ra rw weights(wt) controls(one)
+foreach spec in plain x1 weights never ylag dylag absorb rw rw_ra rww rww_ra {
     lpdid y, unit(id) time(year) treat(d) cluster(state) pre(3) post(2) ``spec''
     matrix R = e(results)
     local nm : rownames R

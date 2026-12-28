@@ -1423,7 +1423,7 @@ def calendar_time_aware(
     not consecutive is numbered the same way
     (:func:`index_gapped_integer_time`). ``never`` names the parameter that
     holds the estimator's own code for never-treated units; that code is not
-    a period and is left as it is.
+    a period, and missing and infinite cohorts take it too.
     """
 
     def decorate(fn: _F) -> _F:
@@ -1453,13 +1453,15 @@ def calendar_time_aware(
                 )
                 if info is None:
                     return fn(*args, **kwargs)
-                if never is not None and g_name in data.columns:
-                    code = a.get(never, sig.parameters[never].default)
-                    coded = (data[g_name] == code).to_numpy()
-                    if coded.any():
-                        a["data"][g_name] = a["data"][g_name].where(~coded, code)
             else:
                 return fn(*args, **kwargs)
+            if never is not None and g_name in data.columns:
+                # The numbering writes 0 for a missing or infinite cohort.
+                code = a.get(never, sig.parameters[never].default)
+                own = data[g_name]
+                coded = own.isna() | own.isin([code, np.inf, -np.inf])
+                if coded.any():
+                    a["data"][g_name] = a["data"][g_name].mask(coded, code)
             result = fn(*bound.args, **bound.kwargs)
             model_info = getattr(result, "model_info", None)
             if info is not None and isinstance(model_info, dict):

@@ -40,7 +40,8 @@ from typing import Literal, Optional, Tuple, Union, overload
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from scipy.sparse.linalg import splu
+
+from ._normal_equations import solve_normal_equations
 
 __all__ = ["bjs_weight_vector", "bjs_exact_se", "bjs_cluster_scores"]
 
@@ -83,16 +84,9 @@ def bjs_weight_vector(
     # treated rows would send the whole weight vector to zero and report
     # a standard error of exactly 0.
     rhs = np.asarray(design_all.T @ w).ravel()
-    try:
-        solved = splu(gram).solve(rhs)
-    except (RuntimeError, ValueError):
-        # Singular only if the untreated sample fails to identify the
-        # Y(0) model, which the caller's coverage checks already reject;
-        # fall back to a least-squares solve rather than returning a
-        # confident-looking number from a deficient system.
-        solved = np.asarray(
-            np.linalg.lstsq(gram.toarray(), rhs, rcond=None)[0], dtype=float
-        )
+    # fe=['unit', 'state#year'] and the like are collinear by construction, and
+    # the LU of a singular matrix does not always stop with an error.
+    solved = solve_normal_equations(gram, rhs)
 
     # tau = sum_S w_i (y_i - Z_i a) with a = (Z0'Z0)^-1 Z0'y. The second
     # term loads only on untreated rows, because that is the sample the
