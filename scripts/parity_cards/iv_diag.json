@@ -20,13 +20,26 @@
       "version": "18 MP",
       "evidence": [
         "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_anderson_rubin_matches_stata_testparm",
-        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv"
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv",
+        "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_the_clr_ends_with_more_instruments"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/iv_diag_test_vcov_Stata.csv",
+        "tests/reference_parity/_fixtures/iv_diag_clr4_Stata.csv",
         "tests/reference_parity/_fixtures/opt27_iv_data.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_Stata.do"
+      "generator": [
+        "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_Stata.do",
+        "tests/reference_parity/_fixtures/_generate_iv_diag_clr4_Stata.do"
+      ],
+      "exceptions": [
+        {
+          "kind": "reference_numerics",
+          "quantity": "the ends of the CLR set with four instruments (about 3e-5)",
+          "reason": "weakiv approximates the integral behind the conditional CLR p-value. The two statistics it reports, e(clr_stat) and e(rk), put through the adaptive quadrature of Mata give our ends to 6e-10",
+          "evidence": "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_the_clr_ends_with_more_instruments"
+        }
+      ]
     }
   },
   "quantities": {
@@ -355,42 +368,62 @@
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-fe-HC0-]": {
         "n": 6,
-        "worst": 1.1171264169902867e-08,
+        "worst": 1.1171263522299723e-08,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-fe-HC1-small]": {
         "n": 6,
-        "worst": 1.0675496416191734e-08,
+        "worst": 1.0675495252872646e-08,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-x-HC0-]": {
         "n": 6,
-        "worst": 8.836877857904953e-09,
+        "worst": 8.836878283956856e-09,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[2-x-HC1-small]": {
         "n": 6,
-        "worst": 8.822885774349122e-09,
+        "worst": 8.82288605935771e-09,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-fe-HC0-]": {
         "n": 6,
-        "worst": 7.658521242926508e-07,
+        "worst": 7.658521247104445e-07,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-fe-HC1-small]": {
         "n": 6,
-        "worst": 8.449873542760442e-07,
+        "worst": 8.449873544934464e-07,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-x-HC0-]": {
         "n": 6,
-        "worst": 5.298881901698802e-07,
+        "worst": 5.298881891655425e-07,
         "outcome": "passed"
       },
       "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_clr_and_k_sets_match_stata_weakiv[3-x-HC1-small]": {
         "n": 6,
-        "worst": 5.389720334598393e-07,
+        "worst": 5.389720322817401e-07,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_the_clr_ends_with_more_instruments[3-HC0-]": {
+        "n": 6,
+        "worst": 2.12951881089922e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_the_clr_ends_with_more_instruments[3-HC1-small]": {
+        "n": 6,
+        "worst": 2.1497611737397756e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_the_clr_ends_with_more_instruments[4-HC0-]": {
+        "n": 6,
+        "worst": 1.8165092068357339e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py::test_the_clr_ends_with_more_instruments[4-HC1-small]": {
+        "n": 6,
+        "worst": 1.8383149815783504e-09,
         "outcome": "passed"
       }
     },
@@ -742,12 +775,14 @@
     ],
     "unread": [],
     "inputs": {
+      "tests/reference_parity/_fixtures/_generate_iv_diag_clr4_Stata.do": "c4cdb87a57f7067ae36ac237c617f06c27416e7b99a72cffff15c6582b837663",
       "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_R.R": "1a81ccda84e5bd7bd15ef04d9d543464a422aff4990987fb0d5ea4e08829ff2a",
       "tests/reference_parity/_fixtures/_generate_iv_diag_test_vcov_Stata.do": "3230c580344ce487ea1b06538c60ee1387810339cf8ac0227d6ab26c2117c06f",
+      "tests/reference_parity/_fixtures/iv_diag_clr4_Stata.csv": "932a5e2ec4e5792909b25e34f4a9eb68d8c022ad6e45ce5985989df52570e7b0",
       "tests/reference_parity/_fixtures/iv_diag_test_vcov_R.json": "f477cf5838afbe8f1cb5c99d7decb4520ead2a1c3dd5fa913e10204540268fd1",
       "tests/reference_parity/_fixtures/iv_diag_test_vcov_Stata.csv": "8be9be3f38b3cc13b430ea70de97dac562d078e4280b9ab8e1c48152aeb9325c",
       "tests/reference_parity/_fixtures/opt27_iv_data.csv": "b5e1d2d58cd64f199f36357b4884118d56413a004ec0bb781f2aabbef6688310",
-      "tests/reference_parity/test_iv_diag_test_vcov_parity.py": "cf201f80a8cb192acb9a163966b0a2195624e7293e8d57cffd98e33b1843b834"
+      "tests/reference_parity/test_iv_diag_test_vcov_parity.py": "ac2dc7c415c7c8d56249a1b36de42822933fe06293ad7fdac039059873cd4f38"
     }
   }
 }

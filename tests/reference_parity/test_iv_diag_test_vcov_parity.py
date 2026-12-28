@@ -10,8 +10,9 @@ whatever ``vcov`` says. ``test_vcov="vcov"`` makes them follow it:
   Stata ``regress, vce(robust)`` and ``testparm``.
 * CLR and K: Stata ``weakiv ..., robust`` (HC0) and ``robust small`` (HC1).
 
-Generators: ``_fixtures/_generate_iv_diag_test_vcov_R.R`` and
-``_generate_iv_diag_test_vcov_Stata.do``, on ``opt27_iv_data.csv`` (369 rows
+Generators: ``_fixtures/_generate_iv_diag_test_vcov_R.R``,
+``_generate_iv_diag_test_vcov_Stata.do`` and ``_generate_iv_diag_clr4_Stata.do``
+(four instruments), on ``opt27_iv_data.csv`` (369 rows
 with missing values, 23 firms).
 """
 
@@ -30,6 +31,9 @@ R = json.loads((FX / "iv_diag_test_vcov_R.json").read_text(encoding="utf-8"))
 S = pd.read_csv(
     FX / "iv_diag_test_vcov_Stata.csv", index_col="key", skipinitialspace=True
 )["value"]
+S4 = pd.read_csv(FX / "iv_diag_clr4_Stata.csv", index_col="key", skipinitialspace=True)[
+    "value"
+]
 Z = ["z1", "z2", "z3"]
 SPECS = {
     "none": {},
@@ -121,6 +125,39 @@ def test_clr_and_k_sets_match_stata_weakiv(raw, k, spec, vcov, small):
         np.testing.assert_allclose(np.ravel(pieces), ends, rtol=tol)
     assert out.clr_ci == (out.clr_set[0][0], out.clr_set[-1][1])
     assert out.k_ci == (out.k_set[0][0], out.k_set[-1][1])
+
+
+@pytest.mark.parametrize("vcov, small", [("HC0", ""), ("HC1", "small")])
+@pytest.mark.parametrize("k", [3, 4])
+def test_the_clr_ends_with_more_instruments(raw, k, vcov, small):
+    """The CLR ends of ``weakiv`` drift with the number of instruments, 3e-5
+    with four, because it approximates the integral behind the p-value.
+
+    ``clrx`` are the ends in Stata when the two statistics that ``weakiv``
+    itself reports, CLR and rk, go through the adaptive quadrature of Mata.
+    Those agree with ours, and so do the K ends, which need no integral."""
+    data = raw.dropna().assign(z4=lambda d: d["z1"] * d["z2"])
+    out = sp.iv_diag(
+        data,
+        "y",
+        "d",
+        ["z1", "z2", "z3", "z4"][:k],
+        ["x1", "x2"],
+        vcov=vcov,
+        n_boot=0,
+        test_vcov="vcov",
+        include_clr_ci=True,
+        include_k_ci=True,
+    )
+
+    def ends(name):
+        key = f"{name}.{k}.{small}"
+        return np.array([S4[f"{key}.{j + 1}"] for j in range(int(S4[f"{key}.n"]))])
+
+    np.testing.assert_allclose(np.ravel(out.k_set), ends("k"), rtol=1e-8)
+    np.testing.assert_allclose(np.ravel(out.clr_set), ends("clrx"), rtol=1e-8)
+    drift = np.max(np.abs(ends("clr") / ends("clrx") - 1))
+    assert (1e-7 < drift < 1e-6) if k == 3 else (1e-6 < drift < 1e-4)
 
 
 def test_hc0_is_the_robust_test_of_weakrobust(raw):
