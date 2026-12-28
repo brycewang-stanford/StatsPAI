@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import (
     ConvergenceFailure,
@@ -187,6 +188,7 @@ def _logit_fit(
     )
 
 
+@weight_rule("gformula_survival", bad="refuse")
 def gformula_survival(
     data: pd.DataFrame,
     duration: str,
