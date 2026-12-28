@@ -50,7 +50,8 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
-from ..core._collinear import independent_columns, warn_omitted
+from ..core._collinear import independent_columns, scaled_qr, warn_omitted
+from ..exceptions import IdentificationFailure, MethodIncompatibility
 
 
 @dataclass
@@ -182,6 +183,13 @@ def spatial_iv(
         those that repeat the ones before them; ``detail["omitted"]`` the
         regressors left out as collinear, with the reason.
 
+    Raises
+    ------
+    MethodIncompatibility
+        A variable listed as endogenous and as exogenous.
+    IdentificationFailure
+        Fewer independent instruments than regressors.
+
     Notes
     -----
     Collinear regressors are omitted with a note, as in Stata
@@ -191,7 +199,9 @@ def spatial_iv(
     regressor that depends on the endogenous ones goes from the regression
     but stays an instrument. The coefficients of the other regressors are
     those of the fit without the column. ``sphet::spreg`` stops with an
-    error on such a design.
+    error on such a design. A name listed twice in ``exog`` is one more case of
+    this. One in ``exog`` and in ``instruments`` counts once. A name in
+    ``endog`` that is also in ``exog`` or ``instruments`` raises, as in Stata.
 
     Stata ``spivregress y x (d = z), gs2sls dvarlag(W) heteroskedastic``
     is ``sp.spatial_iv(df, "y", endog=["d"], exog=["x"], W=W,
@@ -228,8 +238,25 @@ def spatial_iv(
     >>> res.n_obs
     60
     """
+    endogenous = [y] + list(endog)
+    exogenous = list(exog) + list(instruments or [])
+    both = [v for v in dict.fromkeys(endogenous) if v in exogenous]
+    if both or y in endog:
+        raise MethodIncompatibility(
+            f"spatial_iv: {(both[0] if both else y)!r} is listed as "
+            + (
+                "both endogenous (y, endog) and exogenous (exog, instruments)."
+                if both
+                else "the outcome and as a regressor."
+            ),
+            recovery_hint="Give each variable one role: endog for a regressor "
+            "that needs instruments, exog for one that is its own instrument.",
+            diagnostics={"variables": both or [y]},
+        )
+    # a name may repeat within exog or instruments, or be in both: it is one
+    # column of the data, and the scans below omit the repeats
     df = (
-        data[[y] + list(endog) + list(exog) + list(instruments or [])]
+        data[list(dict.fromkeys(endogenous + exogenous))]
         .dropna()
         .reset_index(drop=True)
     )
@@ -304,42 +331,43 @@ def spatial_iv(
     # adds nothing, or stands in for the endogenous regressor that replaced
     # it). Repeated ones go: a lag of a collinear column, a row-standardised
     # W with W 1 = W^2 1 = 1, an instrument that is a regressor already.
+    # The constant is among them, so the others can be taken from their means:
+    # the same space, with powers of a calendar year further from collinear.
     full_instruments = np.column_stack([included, instr_block] + extra)
+    size = np.linalg.norm(full_instruments, axis=0)
+    full_instruments[:, 1:] -= full_instruments[:, 1:].mean(axis=0)
+    full_instruments[:, np.linalg.norm(full_instruments, axis=0) <= 1e-9 * size] = 0.0
     keep_z, _ = independent_columns(full_instruments, instr_names)
     full_instruments = full_instruments[:, keep_z]
     instr_names = [instr_names[j] for j in keep_z]
 
-    # 2SLS
-    PZ = (
-        full_instruments
-        @ np.linalg.pinv(full_instruments.T @ full_instruments)
-        @ full_instruments.T
-    )
-    X_hat = PZ @ full_design
+    # 2SLS, through orthonormal columns: the cross-products of an instrument
+    # set that holds powers of a calendar year, or very large next to very
+    # small columns, are singular in double precision, and their
+    # pseudo-inverse would leave instruments out without a word
+    Qz, _ = scaled_qr(full_instruments)
+    X_hat = Qz @ (Qz.T @ full_design)
     # Order / rank condition: the projected regressors must have full column
     # rank. Through 1.40.2 an under-identified design (e.g. no exogenous
     # regressor and no excluded instrument) went through ``pinv`` and came
     # back as a minimum-norm solution with finite standard errors.
     n_reg = full_design.shape[1]
-    rank_hat = int(np.linalg.matrix_rank(X_hat))
+    length = np.linalg.norm(full_design, axis=0)
+    rank_hat = int(np.linalg.matrix_rank(X_hat / np.where(length > 0, length, 1.0)))
     if rank_hat < n_reg:
-        from ..exceptions import IdentificationFailure
-
         raise IdentificationFailure(
             f"spatial_iv: {n_reg} regressors but the instruments identify only "
             f"{rank_hat} of them (instrument rank "
-            f"{int(np.linalg.matrix_rank(full_instruments))}).",
+            f"{len(instr_names)}).",
             recovery_hint="Add excluded instruments, or exogenous regressors whose "
             "spatial lags WX, W^2X instrument WY; set include_WY=False if there is "
             "no spatial lag of y.",
             diagnostics={"n_regressors": n_reg, "rank": rank_hat},
         )
-    beta = np.linalg.pinv(X_hat.T @ full_design) @ X_hat.T @ Y
+    Q, G = scaled_qr(X_hat)
+    beta = G @ (Q.T @ Y)
     resid = Y - full_design @ beta
-
-    XtX_inv = np.linalg.pinv(X_hat.T @ full_design)
-    meat = (X_hat * (resid**2)[:, None]).T @ X_hat
-    vcov = XtX_inv @ meat @ XtX_inv.T
+    vcov = G @ ((Q * (resid**2)[:, None]).T @ Q) @ G.T
     se = np.sqrt(np.diag(vcov))
 
     from scipy.stats import norm
