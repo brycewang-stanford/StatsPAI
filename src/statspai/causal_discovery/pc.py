@@ -25,6 +25,7 @@ Order-independent constraint-based causal structure learning.
 JMLR, 15, 3921-3962. [@colombo2014order]
 """
 
+import warnings
 from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -33,7 +34,7 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
-from ..exceptions import MethodIncompatibility
+from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._ci import DISCRETE_TESTS as _DISCRETE_TESTS
 from ._ci import (
     canonical_ci_test,
@@ -100,8 +101,10 @@ def pc_algorithm(
     forbidden : list of (str, str), optional
         Background knowledge: edges that must NOT appear in the final
         graph (treated as undirected — both ``(a, b)`` and ``(b, a)`` are
-        forbidden when either is given). The skeleton phase keeps these
-        absent regardless of CI test outcomes. The pair is not tested, so it
+        forbidden when either is given). A pair that names no variable of
+        the analysis is ignored with a warning, also in ``required``.
+        The skeleton phase keeps these absent regardless of CI test
+        outcomes. The pair is not tested, so it
         has no separating set and orients no collider;
         ``pcalg::pc(fixedGaps=)`` takes every common neighbour of such a
         pair for a collider, also in a chain.
@@ -369,10 +372,21 @@ class PCAlgorithm:
         max_k = self.max_cond_size if self.max_cond_size is not None else d - 2
 
         # Resolve background-knowledge name pairs to integer index pairs.
-        # Unknown names are silently ignored — callers may pass edges
-        # over a superset (e.g. an LLM-proposed edge involving a column
-        # the user excluded) and shouldn't get a hard error.
+        # Unknown names do not raise: callers may pass edges over a superset
+        # (e.g. an LLM-proposed edge involving a column the user excluded).
         name_to_idx = {n: i for i, n in enumerate(var_names)}
+        unknown = [
+            (a, b)
+            for a, b in [*self.forbidden, *self.required]
+            if a not in name_to_idx or b not in name_to_idx
+        ]
+        if unknown:
+            warnings.warn(
+                f"pc_algorithm: {unknown[:5]} in forbidden= or required= name "
+                f"no variable of the analysis and are ignored; it has {var_names}.",
+                AssumptionWarning,
+                stacklevel=3,
+            )
         forbidden_idx: set[tuple[int, int]] = set()
         for a, b in self.forbidden:
             ia = name_to_idx.get(a)

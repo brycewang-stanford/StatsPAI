@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import DataInsufficient
+from ..exceptions import ConvergenceWarning, DataInsufficient
 
 
 def _bic_score_local(data: np.ndarray, j: int, parents: List[int]) -> float:
@@ -271,7 +271,7 @@ def ges(
     data : pd.DataFrame or (n, p) ndarray
     max_iter : int
         Maximum number of operators applied (forward insertions plus
-        backward deletions).
+        backward deletions). A search cut short warns.
 
     Returns
     -------
@@ -429,6 +429,13 @@ def ges(
                 g[x, v], g[v, x] = 1, 0
         g = _dag_to_cpdag(_pdag_to_dag(g))
         n_steps += 1
+    else:
+        warnings.warn(
+            f"ges: the search was cut short at max_iter={max_iter} steps; "
+            "raise max_iter.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
 
     adj = g
     dag = _pdag_to_dag(g)

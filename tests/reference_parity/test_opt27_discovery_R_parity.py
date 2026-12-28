@@ -59,6 +59,14 @@ def test_required_edge_gives_the_graph_of_add_bg_knowledge(ref, rule):
         np.testing.assert_array_equal(got["cpdag"], np.array(known["cpdag"]))
 
 
+def test_background_knowledge_on_an_unknown_variable_warns():
+    plain = _pc("g0")
+    for option in ("required", "forbidden"):
+        with pytest.warns(sp.AssumptionWarning, match="v_typo"):
+            got = _pc("g0", **{option: [("v0", "v_typo")]})
+        np.testing.assert_array_equal(got["cpdag"], plain["cpdag"])
+
+
 def test_the_kite_needs_meeks_fourth_rule():
     ref = REF["bk"][0]
     known = {(k["from"], k["to"]): np.array(k["cpdag"]) for k in ref["known"]}
@@ -265,6 +273,16 @@ def test_gam_k_is_the_basis_size_of_mgcv(ref):
             X[[ref["x"]]], y, env, method="nonlinear", test="ks", gam_k=6
         ).accepted_subsets
     assert (frozenset([ref["x"]]) in fit) is (ref["p"] >= 0.05)
+
+
+@pytest.mark.parametrize("name", ["hill_climb", "ges"])
+def test_a_search_cut_short_warns(name):
+    search = getattr(sp, name)
+    with pytest.warns(sp.ConvergenceWarning, match="max_iter=2"):
+        search(_part("g3"), max_iter=2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", sp.ConvergenceWarning)
+        search(_part("g3"))
 
 
 # --------------------------------------------------- bootstrap of edges

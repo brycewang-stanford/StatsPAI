@@ -19,13 +19,14 @@ The ``cpdag`` in the result shows which directions are determined.
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._viz import DAGDict
 
 __all__ = ["hill_climb", "bootstrap_edges"]
@@ -207,6 +208,7 @@ def hill_climb(
     seed : int, optional
         Seed of the restarts.
     max_iter : int, default 10000
+        Largest number of changes of one climb. A search cut short warns.
 
     Returns
     -------
@@ -340,6 +342,7 @@ def hill_climb(
     cap = d if max_parents is None else int(max_parents)
     tol = 1e-8
     n_iter = 0
+    cut_short = False
 
     def total(pa: List[set]) -> float:
         return float(sum(local(i, pa[i]) for i in range(d)))
@@ -427,7 +430,7 @@ def hill_climb(
         return None
 
     def climb() -> None:
-        nonlocal n_iter
+        nonlocal n_iter, cut_short
         for _ in range(int(max_iter)):
             op = best_move()
             if op is None:
@@ -441,6 +444,8 @@ def hill_climb(
                     break
             apply(op)
             n_iter += 1
+        else:
+            cut_short = True
 
     climb()
     if restarts:
@@ -469,6 +474,13 @@ def hill_climb(
                 best_total = total(parents)
                 best_pa = [set(x) for x in parents]
         parents[:] = best_pa
+    if cut_short:
+        warnings.warn(
+            f"hill_climb: the search was cut short at max_iter={max_iter} "
+            "changes; raise max_iter.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
 
     dag = np.zeros((d, d), dtype=int)
     for b in range(d):
