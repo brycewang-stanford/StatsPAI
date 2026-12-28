@@ -91,7 +91,8 @@ def test_matches_stata(panel, undated, key):
     ref = STATA.loc[key]
     rows = {"effect_1": 0, "effect_2": 1, "effect_3": 2, "placebo_1": -1}
     for name, k in rows.items():
-        np.testing.assert_allclose(es.loc[k, ["att", "se"]], ref.loc[name], rtol=1e-9)
+        got = es.loc[k, ["att", "se"]].astype(float)  # object in pandas 2
+        np.testing.assert_allclose(got, ref.loc[name], rtol=1e-9)
     np.testing.assert_allclose([fit.estimate, fit.se], ref.loc["ate"], rtol=1e-9)
     if key in SE_OF_STATA:
         gap = np.abs(es.loc[[0, 1, 2], "se"] / R[key]["effects"]["se"] - 1)

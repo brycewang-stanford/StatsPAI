@@ -73,7 +73,8 @@ def test_horizons_and_pooled_post_match_lpdid(panel, stata, spec):
             # The lagged change is the long difference: nothing to estimate.
             assert np.isnan(es.loc[r.h, "att"]) and abs(r.b) < 1e-10
             continue
-        np.testing.assert_allclose(es.loc[r.h, ["att", "se"]], [r.b, r.se], rtol=1e-9)
+        got = es.loc[r.h, ["att", "se"]].astype(float)  # object in pandas 2
+        np.testing.assert_allclose(got, [r.b, r.se], rtol=1e-9)
         checked += 1
     assert checked >= 4
     post = ref[ref["kind"] == "post"].iloc[0]

@@ -54,7 +54,9 @@ def _exact_mammen_p(d, j):
     """p-value over all 2^6 draws, each with its Mammen probability.
 
     Null imposed, dummies for the firms, statistic studentised by the
-    clustered variance: written out, no package code.
+    clustered variance: written out, no package code. A draw that multiplies all
+    residuals by one number gives the observed statistic again (probability
+    0.144 here); it does not count as larger, whatever its last digit.
     """
     firms = pd.get_dummies(d.firm).to_numpy(float)
     within = np.eye(len(d)) - firms @ np.linalg.pinv(firms)
@@ -77,7 +79,7 @@ def _exact_mammen_p(d, j):
     for draw in itertools.product((0, 1), repeat=g.max() + 1):
         draw = np.array(draw)
         star = fitted + (y - fitted) * value[draw][g]
-        p += share[draw].prod() * (t(star) > observed)
+        p += share[draw].prod() * (t(star) > observed * (1 + 1e-10))
     return p
 
 

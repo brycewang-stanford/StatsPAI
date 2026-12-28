@@ -444,16 +444,18 @@ def test_weighted_rank_power_is_one_normal_deviate(alpha):
 
 @at_every_level
 def test_pretrends_power_uses_the_normal_quantile(alpha):
+    # 2e-6: SciPy before 1.16 integrates with draws that cannot be seeded, and two
+    # calls on the same inputs differ by about 3e-7
     z = stats.norm.ppf(1 - alpha / 2)
     by_level = fit("pretrends_power", alpha)
     by_threshold = fit("pretrends_power", 0.05, threshold=z)
     assert by_level["threshold_tstat"] == pytest.approx(z, rel=1e-12)
-    assert by_level["power"] == pytest.approx(by_threshold["power"], rel=1e-9)
+    assert by_level["power"] == pytest.approx(by_threshold["power"], rel=2e-6)
     slopes = [
         fit("pretrends_slope_for_power", alpha)["slope"],
         fit("pretrends_slope_for_power", 0.05, threshold=z)["slope"],
     ]
-    assert slopes[0] == pytest.approx(slopes[1], rel=1e-9)
+    assert slopes[0] == pytest.approx(slopes[1], rel=2e-6)
 
 
 @at_every_level
