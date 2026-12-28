@@ -282,3 +282,15 @@ def test_concentration_of_the_bayesian_bootstrap(data):
         sd = np.sqrt(y.var() / (y.size * c + 1.0))
         # 20,000 independent draws: the sd has a relative error of 0.5 percent
         assert fit.draws.iloc[:, 0].std() == pytest.approx(sd, rel=0.02)
+
+
+def test_anova_scale_of_the_random_effects_against_bayesfactor(data):
+    # R BayesFactor averages the likelihood over random variances and prints
+    # the relative error of that average (0.4 percent and less); the exact integral
+    # above lies within four of them.
+    ref = json.loads((HERE / "opt27_bf_random_R.json").read_text(encoding="utf-8"))
+    for name, scale in (("wide", 1.0), ("narrow", 0.3)):
+        out = sp.bf_anova("y ~ a", data, random="id", scale_random=scale)
+        assert ref[name]["error"] < 0.004
+        gap = out.models["log_bf"].iloc[0] - ref[name]["log_bf"]
+        assert abs(gap) < 4 * ref[name]["error"]

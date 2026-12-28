@@ -106,5 +106,7 @@
 - **尖先验就是后验**：先验方差很小时，抽样的均值和标准差必须等于先验的。方差与标准差、精度写反时立刻露馅，新采样器的先验参数都用这一招检查（`test_opt27_bayes_limits.py`）。
 - **模型不读的选项要拒绝**：用 `_core.refuse_idle(函数名, {选项: (设了但不起作用, 属于谁)})`，不要静默忽略。
 - **`max_components` 是占用簇数的上限**：数组多留一个空位只作工作空间，占满 `cap - 1` 个后不再开新簇。先前会多出一个簇。
-- **`inla` 的 CCD 权重含体积**：每条半轴按各自的偏斜因子拉伸，权重必须乘这个体积，否则偏斜后验的均值偏到 0.29 个后验标准差。不要改回去。
+- **`inla` 的 CCD 权重含体积**：每条半轴按各自的偏斜因子拉伸，权重必须乘这个体积，否则偏斜后验的均值偏到 0.29 个后验标准差。不要改回去。五组四个方差的数据上，对精确积分的最大误差是 0.02 到 0.21 个后验标准差，不含体积时到 0.32，R-INLA 自己的 CCD 是 0.06 到 0.47，所以不要拿 R-INLA 的 CCD 当基准。
+- **参考包在哪**：`BayesFactor`、`INLA`、`BART` 都装在 `~/.cache/statspai-refs/Rlib`（`BART` 另在 `~/.statspai-rlib-pc-bayes2`），不在默认库路径里；下结论「没装」之前先 `find ~ -name <包名>`。
+- **`sp.bart` 与 `bart_causal(cut_grid='quantile'/'uniform')` 的切点就是 R `BART::bartModelMatrix` 的**（`usequants=TRUE/FALSE`）；`cut_grid='range'` 是 `dbarts` 的。两个 R 包的分位数定义不同。
 - **`keep_burnin=True` 不能动用链自己的随机数**，要写出 burn-in 行需要抽样时用生成器的副本。

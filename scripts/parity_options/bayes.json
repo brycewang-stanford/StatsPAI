@@ -256,14 +256,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=nuts": {
    "status": "stochastic",
@@ -336,14 +336,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=advi": {
    "status": "stochastic",
@@ -434,14 +434,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "draws": {
    "status": "stochastic",
@@ -482,9 +482,9 @@
    "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_cap_and_concentration_in_the_models_built_on_the_mixture"
   },
   "prior_mean": {
-   "status": "stochastic",
-   "reason": "hierarchical prior of a sampler; R bayesm::rhierMnlRwMixture agrees within simulation error",
-   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm"
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior (delta_prior holds a precision); at the default prior R bayesm::rhierMnlRwMixture agrees within simulation error",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_means_of_the_random_coefficients; tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm"
   },
   "learn_base=True": {
    "status": "stochastic",
@@ -492,9 +492,9 @@
    "evidence": "tests/test_bayes_choice.py::test_mixture_does_not_depend_on_the_units"
   },
   "delta_prior": {
-   "status": "stochastic",
-   "reason": "hierarchical prior of a sampler; R bayesm::rhierMnlRwMixture agrees within simulation error",
-   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm"
+   "status": "known_truth",
+   "reason": "a sharp prior is the posterior (delta_prior holds a precision); at the default prior R bayesm::rhierMnlRwMixture agrees within simulation error",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_sharp_priors_of_the_means_of_the_random_coefficients; tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm"
   },
   "fixed_prior": {
    "status": "known_truth",
@@ -538,16 +538,18 @@
    "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_target_group_and_effect_scale_of_the_causal_forest"
   },
   "propensity=bart": {
-   "status": "stochastic",
-   "reason": "propensity score from sampled trees, a regressor of the outcome model"
+   "status": "refused",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_propensity_score_among_the_regressors_of_the_forest",
+   "reason": "not a value: any word but 'logit' and 'none' names a column, and a missing column is refused"
   },
   "propensity=bcf": {
    "status": "not_numeric",
    "reason": "not a value of propensity=: the method it belongs to"
   },
   "propensity=none": {
-   "status": "stochastic",
-   "reason": "leaves the score out of the regressors of the sampled trees"
+   "status": "known_truth",
+   "reason": "the outcome forest has the covariates alone, one column fewer than with a score; the trees on them are sampled",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_propensity_score_among_the_regressors_of_the_forest"
   },
   "thin": {
    "status": "stochastic",
@@ -565,14 +567,14 @@
   },
   "numcut": {
    "status": "compared",
-   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_range_grid_is_the_grid_of_dbarts",
-   "reference": "R dbarts::bart(usequants=FALSE) 0.9.34: the distinct split values of its trees",
+   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_range_grid_is_the_grid_of_dbarts; tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_quantile_and_uniform_grids_are_those_of_bart",
+   "reference": "R dbarts::bart(usequants=FALSE) 0.9.34: the distinct split values of its trees; R BART 2.9.10 bartModelMatrix",
    "worst": 3e-16
   },
   "cut_grid=uniform": {
    "status": "compared",
-   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_uniform_grid_is_the_grid_of_dbarts_with_many_values; tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_uniform_grid_splits_few_values_as_dbarts_does",
-   "reference": "R dbarts::bart(usequants=FALSE) 0.9.34: the distinct split values of its trees",
+   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_uniform_grid_is_the_grid_of_dbarts_with_many_values; tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_uniform_grid_splits_few_values_as_dbarts_does; tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_quantile_and_uniform_grids_are_those_of_bart",
+   "reference": "R dbarts::bart(usequants=FALSE) 0.9.34: the distinct split values of its trees; R BART 2.9.10 bartModelMatrix",
    "worst": 3e-16
   },
   "inits": {
@@ -897,9 +899,9 @@
    "evidence": "tests/test_mcmc_chain_controls.py::test_keeping_the_burnin_does_not_change_the_draws"
   },
   "constants=False": {
-   "status": "stochastic",
-   "reason": "posterior of a sampler; R bayesm::rmnpGibbs agrees within simulation error",
-   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_multinomial_probit_with_attributes_against_rmnpgibbs"
+   "status": "equals",
+   "reason": "with dummies of the alternatives in the formula, the same draws as the default constants, whose posterior agrees with R bayesm::rmnpGibbs within simulation error",
+   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_probit_without_constants_takes_dummies_in_their_place; tests/reference_parity/test_bayes_choice_parity.py::test_multinomial_probit_with_attributes_against_rmnpgibbs"
   }
  },
  "bma": {
@@ -1077,7 +1079,7 @@
  "betel": {
   "prior_df": {
    "status": "known_truth",
-   "reason": "with a sharp prior on the scale the t prior is the posterior",
+   "reason": "a sharp t prior centred at the data is the posterior: its sd is scale sqrt(df / (df - 2))",
    "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_prior_degrees_of_freedom_of_the_moment_model"
   },
   "thin": {
@@ -1202,9 +1204,9 @@
  "bf_anova": {
   "scale_random": {
    "status": "compared",
-   "reference": "R integrate (composed: the marginal likelihood under the two-scale g prior; BayesFactor is not installed)",
+   "reference": "R integrate (composed: the marginal likelihood under the two-scale g prior); R BayesFactor 0.9.12-4.8 lmBF(rscaleRandom=), a Monte Carlo average, lies within its own error of 0.4 percent",
    "worst": 3.7e-15,
-   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_anova_scale_of_the_random_effects"
+   "evidence": "tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_anova_scale_of_the_random_effects; tests/reference_parity/test_opt27_bayes_closed_R_parity.py::test_anova_scale_of_the_random_effects_against_bayesfactor"
   }
  },
  "bf_contingency": {
@@ -1325,14 +1327,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=nuts": {
    "status": "stochastic",
@@ -1527,14 +1529,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=nuts": {
    "status": "stochastic",
@@ -1612,14 +1614,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=nuts": {
    "status": "stochastic",
@@ -1692,14 +1694,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=nuts": {
    "status": "stochastic",
@@ -1754,14 +1756,14 @@
   "rope": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "hdi_prob": {
    "status": "compared",
    "reference": "R HDInterval::hdi and a share of draws, on the same 5,001 draws",
-   "worst": 0.0,
-   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws"
+   "worst": 2e-16,
+   "evidence": "tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_of_stated_draws; tests/reference_parity/test_opt27_bayes_pymc_R_parity.py::test_interval_and_rope_options_of_every_function"
   },
   "inference=advi": {
    "status": "stochastic",
@@ -1831,9 +1833,10 @@
    "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_error_variance_prior_of_the_trees"
   },
   "numcut": {
-   "status": "known_truth",
-   "reason": "with one cutpoint the fit takes two values",
-   "evidence": "tests/reference_parity/test_opt27_bayes_limits.py::test_size_limits_of_the_trees"
+   "status": "compared",
+   "reference": "R BART 2.9.10 bartModelMatrix(numcut=, usequants=TRUE): the split points; those the sampled trees use are read off the jumps of the fit",
+   "worst": 2.3e-16,
+   "evidence": "tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_quantile_and_uniform_grids_are_those_of_bart; tests/reference_parity/test_opt27_bart_cuts_R_parity.py::test_the_trees_of_bart_split_at_those_points"
   },
   "max_depth": {
    "status": "known_truth",
@@ -2394,12 +2397,12 @@
   },
   "integration=ccd": {
    "status": "known_truth",
-   "reason": "fifteen to thirty points in place of a grid: its weights integrate a Gaussian exactly, and it is close to the dense grid that is compared with R",
-   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_central_composite_design_weighs_its_points_by_volume"
+   "reason": "twenty-five points in place of a grid of four variances: 0.02 to 0.21 posterior sd from the exact posterior (R, composed) in five data sets, where the design of R-INLA 25.10.19 is 0.06 to 0.47 away; the two designs place their points differently",
+   "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_central_composite_design_weighs_its_points_by_volume; tests/reference_parity/test_opt27_inla_R_parity.py::test_default_design_with_four_hyperparameters"
   },
   "laplace_effects=True": {
    "status": "known_truth",
-   "reason": "the distance to the exact integral (R integrate, composed) falls from more than 0.1 to less than 0.025 posterior sd; R-INLA is not installed",
+   "reason": "the largest error against the exact integral (R, composed) is 0.021 posterior sd in a mean and 1.5 percent in a sd; R-INLA 25.10.19 with strategy='laplace' is 0.018 and 5.2 percent away, so it is no reference to 1e-6",
    "evidence": "tests/reference_parity/test_opt27_inla_R_parity.py::test_laplace_effects_against_exact_integration"
   }
  },
