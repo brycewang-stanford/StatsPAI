@@ -30,7 +30,7 @@ foreach o in plain dfk small con {
 * the default stopping rule, and the first iterations
 reg3 `eqs', exog(x1 x2 w1 w2 w3) ireg3
 put `out' default
-foreach m in 1 2 3 {
+foreach m in 0 1 2 3 {
     capture noisily reg3 `eqs', exog(x1 x2 w1 w2 w3) ireg3 tolerance(0) iterate(`m')
     if !_rc put `out' iter`m'
 }

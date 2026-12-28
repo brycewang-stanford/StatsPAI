@@ -116,6 +116,23 @@ def test_the_stata_command_line():
     np.testing.assert_allclose(out.std_errors[ORDER], se, rtol=1e-6)
 
 
+@pytest.mark.parametrize(
+    "option, key",
+    [("iterate(0)", "iter0"), ("iterate(1)", "iter1"), ("iter(3)", "iter3")],
+)
+def test_the_stata_command_line_with_a_number_of_steps(option, key):
+    """``iterate(0)`` was dropped: the converged estimate without a note.
+    Stata takes one step, as with ``iterate(1)``."""
+    eqs = "(a: y1 y2 x1 x2) (b: y2 y1 y3 x2 w1) (c: y3 y1 x1 w2 w3)"
+    line = f"reg3 {eqs}, exog({' '.join(Z)}) ireg3 {option}"
+    assert not sp.from_stata(line)["notes"]
+    with pytest.warns(sp.exceptions.ConvergenceWarning):
+        out = sp.stata(line, data=D)
+    b, se = _stata(key)
+    np.testing.assert_allclose(out.params[ORDER], b, rtol=1e-9)
+    np.testing.assert_allclose(out.std_errors[ORDER], se, rtol=1e-9)
+
+
 def test_units_row_order_index_and_a_dependent_column():
     base = fit(tol=1e-11)
     moved = D.sample(frac=1, random_state=3)
@@ -145,6 +162,48 @@ def test_equations_that_become_one_are_refused():
     assert sp.three_sls(eq, D, instruments=Z).method == "3SLS"
 
 
+def _weak_system(seed):
+    """Instruments ten times weaker than the errors."""
+    rng = np.random.default_rng(seed)
+    x, u = rng.normal(size=(120, 5)), rng.normal(size=(120, 3))
+    e = u @ np.array([[1, 0.6, -0.7], [0, 0.8, 0.3], [0, 0, 0.5]])
+    index = [x[:, 0] + 0.5 * x[:, 1], x[:, 2] - x[:, 1], x[:, 3] - 0.8 * x[:, 4]]
+    system = np.array([[1, -0.4, 0], [0.4, 1, 0.4], [-0.3, 0, 1]])
+    y = np.linalg.solve(system, (0.1 * np.column_stack(index) + e).T).T
+    return pd.DataFrame(np.column_stack([y, x]), columns=["y1", "y2", "y3", *Z])
+
+
+def test_an_iteration_that_runs_away_is_refused():
+    """It was returned with coefficients of 1e49 and a warning to raise
+    ``maxiter``, which ended in a ``LinAlgError``. Whatever the outcome, it is
+    now an estimate of ordinary size or a named refusal."""
+    refused, returned = 0, 0
+    for seed in range(40):
+        data = _weak_system(seed)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                out = sp.three_sls(
+                    EQ, data, instruments=Z, method="iterative", maxiter=1000
+                )
+            except sp.exceptions.ConvergenceFailure as exc:
+                assert exc.diagnostics["equation"] in EQ
+                refused += 1
+            except sp.exceptions.IdentificationFailure:
+                pass
+            else:
+                spread = data[["y1", "y2", "y3"]].std().to_numpy()
+                assert np.all(np.sqrt(np.diag(out.sigma)) <= 1e3 * spread)
+                returned += 1
+    assert refused >= 3 and returned >= 3
+
+
+@pytest.mark.parametrize("key", list(OPTIONS))
+def test_a_divergent_iteration_is_refused_with_every_option(key):
+    with pytest.raises(sp.exceptions.ConvergenceFailure, match="diverges"):
+        fit(_weak_system(4), **OPTIONS[key])
+
+
 @pytest.mark.parametrize("method", ["3sls", "2sls"])
 @pytest.mark.parametrize("option", [{"maxiter": 5}, {"tol": 1e-4}])
 def test_iteration_arguments_warn_without_iteration(method, option):
@@ -154,7 +213,11 @@ def test_iteration_arguments_warn_without_iteration(method, option):
     np.testing.assert_allclose(out.params, plain.params, rtol=1e-15)
 
 
-@pytest.mark.parametrize("bad", [{"maxiter": 0}, {"maxiter": 2.5}, {"tol": -1.0}])
+@pytest.mark.parametrize(
+    "bad",
+    [{"maxiter": v} for v in (0, 2.5, None, np.nan, np.inf, "5", True)]
+    + [{"tol": v} for v in (-1.0, None, np.nan, np.inf, "0")],
+)
 def test_bad_iteration_arguments(bad):
     with pytest.raises(sp.exceptions.MethodIncompatibility):
         sp.three_sls(EQ, D, instruments=Z, method="iterative", **bad)

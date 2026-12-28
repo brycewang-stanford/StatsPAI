@@ -29,6 +29,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, aliased, aliased_frame
 from ..exceptions import (
+    ConvergenceFailure,
     ConvergenceWarning,
     DataInsufficient,
     IdentificationFailure,
@@ -350,8 +351,30 @@ def _sigma_settled(new: np.ndarray, old: np.ndarray, tol: float) -> bool:
     return bool(np.all(np.abs(new - old) <= tol * np.outer(sd, sd)))
 
 
-def _check_distinct(Sigma: np.ndarray, eq_names: List[str]) -> None:
-    """Refuse an iterated 3SLS whose equations have become the same one.
+def _is_number(value: Any) -> bool:
+    """A finite real number (not a truth value)."""
+    return (
+        isinstance(value, (int, float, np.integer, np.floating))
+        and not isinstance(value, bool)
+        and bool(np.isfinite(value))
+    )
+
+
+def _equation_scale(Y_list: List[np.ndarray], Sigma: np.ndarray) -> np.ndarray:
+    """The larger of the outcome's and the residuals' standard deviation."""
+    spread = np.array([float(np.std(y)) for y in Y_list])
+    return np.asarray(np.maximum(spread, np.sqrt(np.diag(Sigma))))
+
+
+def _check_iterate(Sigma: np.ndarray, start: np.ndarray, eq_names: List[str]) -> None:
+    """Refuse an iterated 3SLS that runs away or whose equations merge.
+
+    ``start`` is the scale of each equation: the larger of the standard
+    deviations of its outcome and of its first-step residuals. In simulated
+    systems with instruments from strong to very weak, iterations that settled
+    ended with residuals below fifteen times it. The others went past a thousand
+    times it and on to 1e100, the coefficients of one equation with them;
+    ``reg3, ireg3`` prints such numbers when it reaches ``iterate()``.
 
     The criterion of iterated 3SLS falls without bound as the residual
     covariance becomes singular. When one equation contains every variable of
@@ -360,6 +383,16 @@ def _check_distinct(Sigma: np.ndarray, eq_names: List[str]) -> None:
     twice, with digits that depend on the iteration they stop at.
     """
     sd = np.sqrt(np.diag(Sigma))
+    if not np.all(sd <= 1e3 * start):
+        far = eq_names[int(np.nanargmax(np.nan_to_num(sd / start, nan=np.inf)))]
+        raise ConvergenceFailure(
+            f"three_sls: method='iterative' diverges. The residuals of equation "
+            f"{far!r} have grown to more than 1,000 times the standard "
+            "deviation of its outcome, so there is no iterated estimate.",
+            recovery_hint="Use method='3sls'. Iteration runs away when the "
+            "instruments identify an equation weakly.",
+            diagnostics={"equation": far},
+        )
     corr = Sigma / np.outer(sd, sd)
     if float(np.linalg.eigvalsh(corr)[0]) > 1e-7:
         return
@@ -381,7 +414,12 @@ def _warn_not_settled(maxiter: int, caller: str = "sureg") -> None:
         ConvergenceWarning,
         f"{caller}: the residual covariance did not settle in {maxiter} "
         "iterations; the estimates are the last iterate.",
-        recovery_hint="Raise maxiter=, or loosen tol=.",
+        recovery_hint="Raise maxiter=, or loosen tol=."
+        + (
+            " If they still move, report method='3sls'."
+            if caller == "three_sls"
+            else ""
+        ),
         diagnostics={"maxiter": maxiter},
         stacklevel=4,
     )
@@ -859,6 +897,7 @@ def _sureg_constrained(
     b, _ = _constrained_gls(A, c, R, q)
     Sigma = _resid_cov(resid(b), k_list, dfk)
     Sigma_first = Sigma
+    start = _equation_scale(Y_list, Sigma)
     for _ in range(maxiter if method == "iterative" else 1):
         if method == "2sls":  # no weight across equations
             W = np.diag(1.0 / np.diag(Sigma))
@@ -873,7 +912,7 @@ def _sureg_constrained(
         settled = _sigma_settled(Sigma_new, Sigma, tol)
         Sigma = Sigma_new
         if three:
-            _check_distinct(Sigma, eq_names)
+            _check_iterate(Sigma, start, eq_names)
         if settled:
             A, c = _system_info(X_list, Y_list, np.linalg.inv(Sigma), Z_list)
             b, V = _constrained_gls(A, c, R, q)
@@ -966,9 +1005,10 @@ def three_sls(
         the 2SLS estimates. ``'iterative'`` recomputes that covariance from
         the 3SLS residuals and repeats until it settles: Stata's
         ``reg3 ..., ireg3``, R ``systemfit("3SLS", maxit = )``. It is not
-        full-information maximum likelihood. If one equation contains every
-        variable of another, the iteration can turn the two into the same
-        equation; that is refused.
+        full-information maximum likelihood. With weak instruments the
+        iteration can run away (``ConvergenceFailure``), and if one equation
+        contains every variable of another it can turn the two into the same
+        equation (``IdentificationFailure``); Stata and R print such numbers.
         ``'2sls'`` is Stata's ``reg3 ..., 2sls``: equation-by-equation
         two-stage least squares reported as one system, with a block-
         diagonal covariance (each equation's ``sigma_ii (Xhat'Xhat)^-1``;
@@ -1029,13 +1069,15 @@ def three_sls(
             recovery_hint="'iterative' is Stata's reg3 ..., ireg3.",
         )
     if method == "iterative":
-        if int(maxiter) != maxiter or maxiter < 1:
+        # as numbers first: None, nan and text would fail in the comparison
+        if not _is_number(maxiter) or maxiter < 1 or maxiter != int(maxiter):
             raise MethodIncompatibility(
                 f"three_sls: maxiter must be a positive integer, got {maxiter!r}."
             )
-        if not tol >= 0:
+        if not _is_number(tol) or tol < 0:
             raise MethodIncompatibility(
-                f"three_sls: tol must not be negative, got {tol!r}."
+                "three_sls: tol must be a finite number that is not negative, "
+                f"got {tol!r}."
             )
     elif maxiter != 100 or tol != 1e-8:
         warn(
@@ -1244,6 +1286,7 @@ def three_sls(
     if method == "iterative":
         cuts = np.cumsum(k_list)[:-1]
         n_iter = 1
+        start = _equation_scale(Y_list, Sigma)
         while True:
             E = np.column_stack(
                 [y - X @ b for y, X, b in zip(Y_list, X_list, np.split(beta_all, cuts))]
@@ -1251,7 +1294,7 @@ def three_sls(
             Sigma_new = _resid_cov(E, k_list, dfk)
             settled = _sigma_settled(Sigma_new, Sigma, tol)
             Sigma = Sigma_new
-            _check_distinct(Sigma, eq_names)
+            _check_iterate(Sigma, start, eq_names)
             if settled or n_iter >= maxiter:
                 break
             XtSX, XtSY = _system_info(X_list, Y_list, np.linalg.inv(Sigma), X_hat_list)

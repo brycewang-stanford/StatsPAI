@@ -215,9 +215,18 @@ def _h_reg3(cmd: StataCommand) -> Dict[str, Any]:
         args["method"] = "2sls"
     elif "ireg3" in opts:
         args["method"] = "iterative"
-        steps = str(opts.get("iterate") or "")
-        if steps.isdigit() and int(steps) > 0:
-            args["maxiter"] = int(steps)
+        # iter() is the shortest spelling Stata takes
+        given = [k for k in ("iterate", "iterat", "itera", "iter") if k in opts]
+        if given:
+            steps = str(opts.get(given[0])).strip()
+            if not steps.isdigit():
+                return _emit_error(
+                    f"reg3: iterate({steps}) is not a number of iterations",
+                    command="reg3",
+                    suggestions=["three_sls"],
+                )
+            # iterate(0) stops after one step, as iterate(1) does
+            args["maxiter"] = max(int(steps), 1)
     err = _common(cmd, args, notes)
     if err is not None:
         return _emit_error(err, command="reg3", suggestions=["three_sls"])
