@@ -459,6 +459,11 @@ def mediate_linear(
             f"{_FN}: m has {m_at.size} value(s) for {q} mediator(s).",
             recovery_hint="Pass one number, or one per mediator column.",
         )
+    mc.refuse_unused(
+        _FN,
+        "without post_confounders",
+        {"confounder_models": confounder_models != "linear" and not md.l_names},
+    )
     links = _links(confounder_models, md.l_names)
     for j, link in enumerate(links):
         if link == "logit" and not np.isin(md.L[:, j], (0.0, 1.0)).all():

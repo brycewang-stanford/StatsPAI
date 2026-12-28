@@ -323,7 +323,8 @@ def mediate_ipw(
         Default: logit for a 0/1 variable, else ordered logit.
     interaction : bool, default True
         Treatment x mediator product in the weighted outcome regression of
-        the controlled direct effect.
+        the controlled direct effect; the other effects have no such
+        regression and refuse ``False``.
     treat_by_covariates : bool or list of str, default False
         Treatment x covariate products in the mediator and confounder models
         (``cmed``'s ``cxd``).
@@ -435,6 +436,20 @@ def mediate_ipw(
             recovery_hint="Combine the confounders into one category, or use "
             "sp.mediate_linear, which takes several.",
         )
+    mc.refuse_unused(
+        _FN,
+        f"for effect={effect!r} with density={density!r}",
+        {
+            "m": m != 0 and effect != "cde",
+            "interaction=False": not interaction and effect != "cde",
+            "mediator_model": mediator_model is not None and not needs_m,
+            "treat_by_covariates": bool(treat_by_covariates) and not needs_m,
+            "treat_by_confounders": bool(treat_by_confounders)
+            and not (needs_m and md.l_names),
+            "confounder_model": confounder_model is not None
+            and effect != "interventional",
+        },
+    )
     m_family = l_family = ""
     if needs_m:
         m_family = dens.check_family(

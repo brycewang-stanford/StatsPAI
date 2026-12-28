@@ -135,7 +135,9 @@ def fit_density(X: np.ndarray, v: np.ndarray, w: np.ndarray, family: str) -> Den
         return Density(family, beta, cuts=cuts, levels=levels)
     beta = mc.wls(X, v, w)
     r = v - X @ beta
-    # root mean squared error with the degrees of freedom of the regression
-    dof = len(v) - X.shape[1]
-    sigma = float(np.sqrt(np.sum(w * r * r) / np.mean(w) / dof))
+    # root mean squared error with the degrees of freedom of the regression; a
+    # row of weight zero is not an observation (R lm, Stata regress)
+    used = w > 0
+    dof = int(np.count_nonzero(used)) - X.shape[1]
+    sigma = float(np.sqrt(np.sum(w * r * r) / np.mean(w[used]) / dof))
     return Density(family, beta, sigma=max(sigma, 1e-300))

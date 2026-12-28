@@ -342,7 +342,8 @@ out$cf_int_flat <- crossfit(TRUE, TRUE, df$w)
 dens <- function(fo, v, wt, at = df) {
   if (v == "m1") { p <- predict(glm(fo, quasibinomial, df, weights = wt, control = ctl), at, type = "response")
     ifelse(df$m1 == 1, p, 1 - p)
-  } else { m <- lm(fo, df); dnorm(df[[v]], predict(m, at), summary(m)$sigma) }
+  } else { df$wn <- wt / mean(wt[wt > 0]); m <- lm(fo, df, weights = wn)
+    dnorm(df[[v]], predict(m, at), summary(m)$sigma) }
 }
 set_d <- function(a) { z <- df; z$trt <- a; z }
 wd <- function(v, wt) {
@@ -365,6 +366,9 @@ if (abs(wcde("m1", df$w, 1, TRUE) / out$ipw_cde_none - 1) > 1e-7)
   stop("composed controlled direct effect differs from cmedR ipwcde")
 out$wd_m1 <- wd("m1", df$w); out$wd_m2 <- wd("m2", one)
 out$wcde_m1 <- wcde("m1", df$w, 1, FALSE); out$wcde_m2 <- wcde("m2", one, .5, FALSE)
+# a normal density with weights, some of them zero (rows lm does not count)
+out$wd_m2_w <- wd("m2", df$w); out$wd_m2_fw <- wd("m2", df$fw)
+out$wcde_m2_fw <- wcde("m2", df$fw, .5, FALSE)
 out$versions <- list(R = R.version.string, cmedR = "0.1.1",
   geex = as.character(packageVersion("geex")), SuperLearner = as.character(packageVersion("SuperLearner")))
 write_json(out, file.path(fx, "opt27_mediation_R.json"), digits = NA, auto_unbox = TRUE, pretty = TRUE)

@@ -537,6 +537,17 @@ def check_choice(
     return v
 
 
+def refuse_unused(function: str, reason: str, given: Dict[str, bool]) -> None:
+    """Stop when an option was set that this estimate would not read."""
+    names = [k for k, is_set in given.items() if is_set]
+    if names:
+        raise MethodIncompatibility(
+            f"{function}: {', '.join(names)} would not be used {reason}.",
+            recovery_hint=f"Drop {', '.join(names)}; the estimate is the same.",
+            diagnostics={"unused": names},
+        )
+
+
 def path_names(K: int) -> List[str]:
     """Names of the ``K + 1`` path-specific effects plus the total."""
     return ["direct"] + [f"via_M{j}" for j in range(K, 0, -1)] + ["total"]

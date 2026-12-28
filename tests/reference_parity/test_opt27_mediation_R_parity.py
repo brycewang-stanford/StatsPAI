@@ -120,6 +120,25 @@ def test_weights_from_the_mediator_density(med, m):
     assert a.estimate == b.estimate
 
 
+@pytest.mark.parametrize("wt", ["w", "fw"])
+def test_normal_mediator_density_with_weights(wt):
+    """``fw`` holds zeros. ``lm`` does not count those rows in its residual
+    standard error; they used to enter ours, and with it the ratio of the
+    densities."""
+    kw = dict(density="mediator", n_boot=2, weights=wt)
+    r = sp.mediate_ipw(D, "y", "trt", "m2", C, effect="natural", **kw)
+    np.testing.assert_allclose(_table(r, NAT), R[f"wd_m2_{wt}"], rtol=1e-9)
+    if wt == "fw":
+        a, b = (
+            sp.mediate_ipw(
+                d, "y", "trt", "m2", C, effect="cde", m=0.5, interaction=False,
+                n_boot=2, weights=wt,
+            ).estimate
+            for d in (D, D[D[wt] > 0])
+        )  # fmt: skip
+        np.testing.assert_allclose([a, b], R["wcde_m2_fw"], rtol=1e-9)
+
+
 def test_multiply_robust_estimates_of_cmedr():
     """Integer weights are cmedR on the repeated rows (zeros: left out)."""
     a = sp.mediate_mr(D, "y", "trt", "m2", C, effect="natural", weights="fw")
@@ -219,6 +238,28 @@ def test_learners_without_a_regression_to_fit_are_refused():
         sp.mediate_mr(D, "y", "trt", "m2", C, nested_learner=LinearRegression())
     with pytest.raises(MethodIncompatibility, match="confounder_learner has nothing"):
         sp.mediate_mr(D, "y", "trt", "m2", C, confounder_learner=_logit())
+
+
+@pytest.mark.parametrize(
+    "function, options, named",
+    [
+        ("mediate_mr", dict(outcome_learner=1, interaction=False), "interaction"),
+        ("mediate_mr", dict(outcome_learner=1, treat_by_covariates=True), "treat_by"),
+        ("mediate_shift", dict(outcome_learner=1, interaction=False), "interaction"),
+        ("mediate_shift", dict(nested_learner=1), "nested_learner"),
+        ("mediate_ipw", dict(interaction=False), "interaction"),
+        ("mediate_ipw", dict(mediator_model="linear"), "mediator_model"),
+        ("mediate_ipw", dict(treat_by_covariates=True), "treat_by_covariates"),
+        ("mediate_ipw", dict(m=1), "m would"),
+        ("mediate_linear", dict(confounder_models="logit"), "confounder_models"),
+    ],
+)
+def test_options_the_estimate_would_not_read_are_refused(function, options, named):
+    """All of them used to be accepted and to change nothing."""
+    kw = {k: LinearRegression() if "learner" in k else v for k, v in options.items()}
+    with pytest.raises(MethodIncompatibility, match="would not be used") as err:
+        getattr(sp, function)(D, "y", "trt", "m2", C, **kw)
+    assert named in str(err.value)
 
 
 SHIFT = {

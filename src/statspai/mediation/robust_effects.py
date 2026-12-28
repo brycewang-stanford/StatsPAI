@@ -401,7 +401,8 @@ def mediate_mr(
         Factorization of the score: through ``P(D | M, C)`` (any mediators),
         or through a logit model of one 0/1 mediator (``cmed mr ..., rmpw``).
     interaction : bool, default True
-        Treatment x mediator products in the outcome working model.
+        Treatment x mediator products in the outcome working model. ``False``
+        is refused with an ``outcome_learner``, which has no such product.
     treat_by_covariates : bool or list of str, default False
         Treatment x covariate products in the outcome and nested working
         models (``cxd``).
@@ -538,6 +539,18 @@ def mediate_mr(
             f"{_FN}: nested_learner needs an outcome_learner; the working models "
             "use least squares (or a logit) for the nested regression.",
             recovery_hint="Pass outcome_learner= as well, or drop nested_learner.",
+        )
+    if outcome_learner is not None:
+        inter = effect == "interventional"
+        mc.refuse_unused(
+            _FN,
+            "with an outcome_learner, which is fitted arm by arm on the plain columns",
+            {
+                "interaction=False": not interaction,
+                "treat_by_covariates": bool(treat_by_covariates)
+                and not (inter and confounder_learner is None),
+                "mediator_by_covariates": bool(mediator_by_covariates) and inter,
+            },
         )
     if (treat_learner is not None or confounder_learner is not None) and (
         md.C.shape[1] == 0

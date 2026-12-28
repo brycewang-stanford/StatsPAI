@@ -247,6 +247,18 @@ def mediate_shift(
             recovery_hint="Use outcome_model='linear'.",
         )
     any_learner = outcome_learner is not None or treat_learner is not None
+    if not any_learner:
+        mc.refuse_unused(
+            _FN,
+            "without an outcome_learner or a treat_learner",
+            {"nested_learner": nested_learner is not None},
+        )
+    if outcome_learner is not None:
+        mc.refuse_unused(
+            _FN,
+            "with an outcome_learner, which is fitted arm by arm",
+            {"interaction=False": not interaction},
+        )
     nested_learner = nu.nested_default(outcome_learner, nested_learner, _FN)
     folds = nu.resolve_folds(
         md, len(data), n_folds, fold_indices, any_learner, seed, _FN
