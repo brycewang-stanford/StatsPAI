@@ -508,3 +508,46 @@ def test_first_stage_panel_keeps_every_control_with_absorbed_effects():
     r0 = sp.iv.iv_diag(df, "y", "d", ["z1"], absorb="firm", n_boot=0)
     assert r0.raw["W_no_const"] is None
     assert r0.plot("diagnostic") is not None
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  Redundant controls
+# ═══════════════════════════════════════════════════════════════════════
+
+
+@pytest.mark.parametrize("test_vcov", [None, "vcov"])
+@pytest.mark.parametrize(
+    "absorb, extra",
+    [
+        (None, "copy"),
+        (None, "constant"),
+        ("firm", "copy"),
+        ("firm", "constant"),
+        ("firm", "of_firm"),
+        (["firm", "year"], "of_year"),
+    ],
+)
+def test_a_redundant_control_is_omitted(absorb, extra, test_vcov):
+    """Every statistic is that of the fit without it, as in Stata and R.
+
+    Through 1.67.0 it was counted in the residual degrees of freedom."""
+    df = _make_iv_data(n=240, seed=3)
+    df["firm"], df["year"] = np.arange(240) % 12, np.arange(240) // 48
+    df["copy"] = 3 * df["x"] - 2
+    df["constant"] = 0.1
+    df["of_firm"], df["of_year"] = np.sqrt(df["firm"]), np.log(1.7 + df["year"])
+    options = dict(
+        absorb=absorb,
+        test_vcov=test_vcov,
+        include_clr_ci=True,
+        include_k_ci=True,
+        n_boot=0,
+    )
+    base = sp.iv.iv_diag(df, "y", "d", ["z1", "z2"], exog=["x"], **options)
+    with pytest.warns(UserWarning, match=f"{extra} omitted because of collinearity"):
+        out = sp.iv.iv_diag(df, "y", "d", ["z1", "z2"], exog=["x", extra], **options)
+    assert out.exog == ["x"] and out.n_exog == 1
+    for name in ("se_2sls", "se_ols", "ar_stat", "effective_F", "kp_rk_f"):
+        assert getattr(out, name) == pytest.approx(getattr(base, name), rel=1e-10)
+    for name in ("ar_ci", "clr_ci", "k_ci"):
+        assert getattr(out, name) == pytest.approx(getattr(base, name), rel=1e-8)

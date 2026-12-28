@@ -649,6 +649,25 @@ def _prep_inputs(
     return df, Y, D, Z, W, cluster_arr
 
 
+def _omit_redundant(
+    df: pd.DataFrame, exog: List[str], W: np.ndarray, absorbed: bool
+) -> Tuple[List[str], np.ndarray]:
+    """The independent controls and their columns of ``W``, with a note."""
+    from ..core._collinear import drop_collinear
+
+    if not exog:
+        return exog, W
+    if absorbed:
+        # what demeaning leaves of a control the effects span is rounding
+        raw = df[exog].to_numpy(dtype=float)
+        spread = np.linalg.norm(raw - raw.mean(axis=0), axis=0)
+        rounding = 1e-7 * spread + 1e-12 * np.linalg.norm(raw, axis=0)
+        W = np.where(np.linalg.norm(W, axis=0) <= rounding, 0.0, W)
+    design = np.column_stack([np.ones(len(W)), W]) if absorbed else W
+    _, kept, _, at = drop_collinear(design, ["_cons", *exog], "iv_diag", stacklevel=6)
+    return kept[1:], design[:, at[1:] if absorbed else at]
+
+
 def _two_sls_point(
     Y: np.ndarray, D: np.ndarray, Z: np.ndarray, W: np.ndarray
 ) -> Tuple[float, np.ndarray, np.ndarray]:
@@ -1080,6 +1099,11 @@ def iv_diag(
         # each further effect loses one level to the previous ones)
         fe_rank = int(sum(info.n_fe)) - (len(absorb_l) - 1)
 
+    # A control that the others (or the absorbed effects) already span is not
+    # a regressor: Stata and R leave it out, as ``sp.iv`` does. Through 1.67.0
+    # it was counted in the degrees of freedom of every statistic below.
+    exog_l, W = _omit_redundant(df_clean, exog_l, W, bool(absorb_l))
+
     # A redundant instrument makes Z'Z singular; the rank statistics would
     # be computed from a rounding-level inverse (and their failure only
     # logged). Refused here, as the confidence-set routines refuse it.
@@ -1507,7 +1531,7 @@ def iv_compare(
     >>> list(tab['method'])
     ['2sls', 'liml', 'fuller', 'jive']
     >>> [round(b, 2) for b in tab['estimate']]  # true beta 1.5
-    [1.41, 1.41, 1.42, 1.33]
+    [1.41, 1.41, 1.42, 1.39]
     """
     from scipy import stats
 
