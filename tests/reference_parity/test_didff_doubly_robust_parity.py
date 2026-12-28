@@ -10,9 +10,9 @@ cross-sections, the unbalanced panel after dropping the incomplete units
 (``full``) and with all rows (``none``), each with ``dr``, ``ipw``, ``reg``,
 ``drimp`` and Abadie's IPW, with and without covariates; then weights, other
 aggregations, anticipation, missing values and a panel without never-treated
-units, complete and with incomplete units. The authors' function is run unchanged except that it also returns the
-standard errors, the statistic, and the standard error ``did::aggte`` reports
-for the same bin.
+units, complete and with incomplete units. The authors' function is run
+unchanged except that it also returns the standard errors, the statistic, and
+the standard error ``did::aggte`` reports for the same bin.
 
 The two standard errors of R differ where some units do not enter the
 estimate: didFF divides by the units with a nonzero influence function, did by
