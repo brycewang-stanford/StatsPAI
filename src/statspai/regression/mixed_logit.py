@@ -467,6 +467,7 @@ class _MixedLogitFitter:
             else np.empty((len(df), 0))
         )
         Xr = df[self.x_random].values.astype(float)
+        self._check_identified(Xf, Xr, sit_idx, sit_sizes)
 
         return {
             "Xf": Xf,
@@ -482,6 +483,55 @@ class _MixedLogitFitter:
             "n_rows": len(df),
             "order": order,  # row -> position in the caller's frame
         }
+
+    def _check_identified(
+        self, Xf: np.ndarray, Xr: np.ndarray, sit: np.ndarray, sizes: np.ndarray
+    ) -> None:
+        """Only differences within a choice situation identify a coefficient.
+
+        A column without them, or a dependent set of columns whose mean
+        coefficients shift the utility linearly, left the likelihood flat: the
+        fit returned an arbitrary point with standard errors of 0 or 1e4.
+        Stata's ``mixlogit`` refuses both.
+        """
+        names = [*self.x_fixed, *self.x_random]
+        X = np.column_stack([Xf, Xr])
+        within = X.copy()
+        for j in range(X.shape[1]):
+            mean = np.bincount(sit, weights=X[:, j], minlength=len(sizes)) / sizes
+            within[:, j] -= mean[sit]
+        flat = [
+            name
+            for j, name in enumerate(names)
+            if np.abs(within[:, j]).max() <= 1e-12 * np.abs(X[:, j]).max()
+        ]
+        dists = [self.random_dist.get(name, "normal") for name in self.x_random]
+        linear = [True] * len(self.x_fixed)
+        linear += [d in ("normal", "triangular", "uniform") for d in dists]
+        at = np.flatnonzero(linear)
+        lost: List[Dict[str, str]] = []
+        if not flat and len(at) > 1:
+            from ..core._collinear import independent_columns
+
+            lost = independent_columns(within[:, at], [names[j] for j in at])[1]
+        if flat or lost:
+            raise MethodIncompatibility(
+                "mixlogit: "
+                + (
+                    f"{flat} do not vary within any choice situation."
+                    if flat
+                    else "the regressors are collinear within choice situations: "
+                    + "; ".join(f"{o['variable']!r} is {o['reason']}" for o in lost)
+                    + "."
+                ),
+                recovery_hint="Interact a variable that is constant within a "
+                "choice situation with the alternatives; drop a redundant "
+                "regressor.",
+                diagnostics={
+                    "constant_within_choice": flat,
+                    "collinear": [o["variable"] for o in lost],
+                },
+            )
 
     # ---------------------- optimization ------------------------------
 

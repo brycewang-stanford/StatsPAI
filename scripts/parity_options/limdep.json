@@ -98,14 +98,16 @@
       "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_column_names_and_formula_are_the_same_call"
     },
     "exposure": {
-      "status": "known_truth",
-      "reason": "SSC qcount has neither option and R's quantreg/lqmm jittering none for a count offset. With the same uniform draws an offset of 0.3 x1 must take exactly 0.3 from that coefficient and leave its standard error.",
-      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_qcount_offset_shifts_the_index"
+      "status": "compared",
+      "reference": "R Qtools 1.6.0 rq.counts(offset = ), estimates on the noise that R drew",
+      "worst": 4.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_limdep_review_parity.py::test_qcount_offset_matches_rq_counts;tests/reference_parity/test_opt27_limdep_R_parity.py::test_qcount_offset_shifts_the_index"
     },
     "offset": {
-      "status": "known_truth",
-      "reason": "SSC qcount has neither option and R's quantreg/lqmm jittering none for a count offset. With the same uniform draws an offset of 0.3 x1 must take exactly 0.3 from that coefficient and leave its standard error.",
-      "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_qcount_offset_shifts_the_index"
+      "status": "compared",
+      "reference": "R Qtools 1.6.0 rq.counts(offset = ), estimates on the noise that R drew",
+      "worst": 4.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_limdep_review_parity.py::test_qcount_offset_matches_rq_counts;tests/reference_parity/test_opt27_limdep_R_parity.py::test_qcount_offset_shifts_the_index"
     }
   },
   "hevlogit": {
@@ -586,13 +588,13 @@
       "status": "compared",
       "reference": "Stata mixlogit (Hole) on the same Halton draws",
       "worst": 1e-06,
-      "evidence": "tests/reference_parity/test_panel_mixlogit_parity.py::test_matches_stata_mixlogit"
+      "evidence": "tests/reference_parity/test_panel_mixlogit_parity.py::test_matches_stata_mixlogit;tests/reference_parity/test_opt27_limdep_review_parity.py::test_mixlogit_vce_words_are_the_robust_switch"
     },
     "vce=robust": {
       "status": "compared",
       "reference": "Stata mixlogit (Hole) on the same Halton draws",
       "worst": 1e-06,
-      "evidence": "tests/reference_parity/test_panel_mixlogit_parity.py::test_matches_stata_mixlogit"
+      "evidence": "tests/reference_parity/test_panel_mixlogit_parity.py::test_matches_stata_mixlogit;tests/reference_parity/test_opt27_limdep_review_parity.py::test_mixlogit_vce_words_are_the_robust_switch"
     }
   },
   "logit": {
@@ -688,7 +690,7 @@
   "liml": {
     "robust=manyweak": {
       "status": "known_truth",
-      "reason": "Alias of many_weak. R ivmodel 1.9.1 (manyweakSE) puts the regressors' leverages where the paper has the instruments'; no program computes the published formula, which is checked by its identities, ivmodel's variant and coverage.",
+      "reason": "Alias of many_weak. R ivmodel 1.9.1 (manyweakSE) puts the regressors' leverages where the paper has the instruments'. Stata's user command mivreg (hom, robust) is documented as this variance; it is not installed here, so that comparison is open. Checked by the formula's identities, ivmodel's variant and coverage.",
       "evidence": "tests/reference_parity/test_opt27_limdep_R_parity.py::test_liml_manyweak_is_many_weak;tests/test_liml_many_weak_se.py::test_ivmodel_many_weak_se_is_the_regressor_leverage_variant"
     }
   },

@@ -160,6 +160,16 @@ def biprobit(
 
     y1_data = df[y1].values.astype(float)
     y2_data = df[y2].values.astype(float)
+    # a 1/2 coding was read as two kinds of success: signs reversed, no message
+    for name, values in ((y1, y1_data), (y2, y2_data)):
+        found = np.unique(values)
+        if not np.array_equal(found, [0.0, 1.0]):
+            raise MethodIncompatibility(
+                f"biprobit: the outcome '{name}' must be 0/1 with both values "
+                f"present; found {found[:5].tolist()}.",
+                recovery_hint="Recode it as 0 and 1.",
+                diagnostics={"outcome": name, "values": found[:5].tolist()},
+            )
     X1 = np.column_stack([np.ones(n), df[x1].values.astype(float)])
     X2 = np.column_stack([np.ones(n), df[x2_names].values.astype(float)])
     k1 = X1.shape[1]

@@ -1732,7 +1732,9 @@ def clogit(
     if cluster and cluster not in cols:
         cols.append(cluster)
     df = data[cols].dropna().copy()
-    Y = df[y_name].values.astype(float)
+    # Stata clogit: a nonzero outcome is a positive one. The groups followed
+    # this, the likelihood took the number itself (2 counted twice).
+    Y = (df[y_name].values.astype(float) != 0).astype(float)
     G_vals = df[group_name].values
     X = np.column_stack([df[v].values.astype(float) for v in x_names])
     n, k = X.shape
@@ -1745,8 +1747,7 @@ def clogit(
     # a Python loop over groups (thousands of choice sets per likelihood
     # evaluation).
     codes_all, _ = pd.factorize(G_vals, sort=True)
-    # Stata clogit: a nonzero outcome is a positive one
-    positive = Y != 0
+    positive = Y > 0
     chosen_per_group = np.bincount(codes_all, weights=positive.astype(float))
     group_size = np.bincount(codes_all)
     # Groups whose outcomes are all positive or all negative carry no

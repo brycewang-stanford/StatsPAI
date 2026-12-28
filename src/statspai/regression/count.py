@@ -157,6 +157,17 @@ def _positive_exposure(data: pd.DataFrame, exposure: str) -> np.ndarray:
     return values
 
 
+def _refuse_negative_outcome(y: np.ndarray, function: str, dep_var: Any) -> None:
+    if (y < 0).any():
+        raise MethodIncompatibility(
+            f"{function}: the outcome '{dep_var}' has {int((y < 0).sum())} "
+            "negative value(s); a count model needs a non-negative outcome.",
+            recovery_hint="Check the outcome coding, or use sp.regress.",
+            diagnostics={"n_negative": int((y < 0).sum()), "y_min": float(y.min())},
+            alternative_functions=_COUNT_ALTERNATIVES,
+        )
+
+
 def _validate_count_inputs(
     y: np.ndarray,
     w: Optional[np.ndarray],
@@ -196,14 +207,7 @@ def _validate_count_inputs(
                 recovery_hint="Pass a column of non-negative weights.",
                 diagnostics={"n_negative": int((w < 0).sum())},
             )
-    if (y < 0).any():
-        raise MethodIncompatibility(
-            f"{function}: the outcome '{dep_var}' has {int((y < 0).sum())} "
-            "negative value(s); a count model needs a non-negative outcome.",
-            recovery_hint="Check the outcome coding, or use sp.regress.",
-            diagnostics={"n_negative": int((y < 0).sum()), "y_min": float(y.min())},
-            alternative_functions=_COUNT_ALTERNATIVES,
-        )
+    _refuse_negative_outcome(y, function, dep_var)
     used = y if w is None else y[w > 0]
     if not (used > 0).any():
         raise DataInsufficient(
@@ -3766,6 +3770,10 @@ def ppmlhdfe(
     n_before_sep = None
     if sep_mode == "drop" or (drop_singletons and absorb):
         _y0, _X0, _vn0, _fe0, _data0 = _ppmlhdfe_design(formula, data, y, x, absorb)
+        # before a singleton with a negative outcome is dropped unseen
+        _refuse_negative_outcome(
+            _y0, "ppmlhdfe", y or str(formula).split("~", 1)[0].strip()
+        )
         _keep, sep_counts = _ppml_separation_mask(
             _y0,
             _X0,
@@ -3934,6 +3942,10 @@ def ppmlhdfe(
     w_arr = None
     if weights is not None:
         w_arr = data[weights].values.astype(np.float64)
+    # Negative weights and outcomes used to be fitted without a word.
+    _validate_count_inputs(
+        y_arr, w_arr, np.zeros(1), "ppmlhdfe", dep_var, weights, offset
+    )
 
     # Cluster variable(s) — a single column (one-way) or a pair (two-way CGM).
     cluster_arr = None

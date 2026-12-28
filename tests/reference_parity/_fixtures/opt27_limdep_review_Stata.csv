@@ -1,0 +1,41 @@
+key,coef,b,se
+two_oim,price,       -.774759838078416,      .07405320552888534
+two_oim,time,       .4000730489859329,      .06174376454956279
+two_robust,price,       -.774759838078416,      .07461657080720528
+two_robust,time,       .4000730489859329,      .05772599911549068
+many_oim,price,      -.6148930799314506,       .0670041926256592
+many_oim,time,       .3009162185557793,      .05614160132187818
+many_robust,price,      -.6148930799314506,      .06708940863947363
+many_robust,time,       .3009162185557793,      .05351794378047153
+fmm_regress,2.Class:_cons,      -.7960484621779749,        .292139013133844
+fmm_regress,cost:1bn.Class#c.x1,       .1558542048483193,      .07657729481709719
+fmm_regress,cost:2.Class#c.x1,       .6768249104680012,       .3946838350489781
+fmm_regress,cost:1bn.Class,         1.7676614588405,       .1844104938480443
+fmm_regress,cost:2.Class,        5.52397007631872,       .8004942477777138
+fmm_regress,/var(e.cost)#1bn.Class,       1.260776342321347,       .2818577539084254
+fmm_regress,/var(e.cost)#2.Class,         10.365657420289,       3.349003906558512
+fmm_regress,N,                     574,
+fmm_poisson,2.Class:_cons,       .6918483222570692,        .194024152025653
+fmm_poisson,yn:1bn.Class#c.x1,       .2335781889104132,      .04028288932216187
+fmm_poisson,yn:2.Class#c.x1,       .2859836796377052,       .1337378289974857
+fmm_poisson,yn:1bn.Class,       1.931297861903527,      .08213093053887012
+fmm_poisson,yn:2.Class,       .2590008573366864,        .147982542282568
+fmm_poisson,N,                     570,
+fmm_frequency,2.Class:_cons,       -.676667003361153,       .1104329149725551
+fmm_frequency,cost:1bn.Class#c.x1,       .1977955550598205,      .03764054114850395
+fmm_frequency,cost:2.Class#c.x1,       .5756040214508661,       .1521819767406729
+fmm_frequency,cost:1bn.Class,       1.612452088312689,      .05229821266218344
+fmm_frequency,cost:2.Class,       4.989974504370469,       .1979181365770094
+fmm_frequency,/var(e.cost)#1bn.Class,       1.030044385362398,      .08466247662592999
+fmm_frequency,/var(e.cost)#2.Class,       8.335011561825333,       .5641767536073689
+fmm_frequency,N,                    1619,
+count_reg_nb1,yn:x1,       .2422677288588296,      .09640849901520239
+count_reg_nb1,yn:x2,      -.2262375727100779,      .09969273451932957
+count_reg_nb1,yn:_cons,        1.27425290098816,      .06639467172768805
+count_reg_nb1,/lndelta,       1.093687645476283,      .09807210810509319
+count_reg_nb1,N,                     570,
+gpoisson,xb:x1,       .4015447040436251,      .05299682436301743
+gpoisson,xb:x2,      -.4829548943323181,       .1238948117505915
+gpoisson,xb:_cons,        .734187915974252,       .1095974216841011
+gpoisson,a:_cons,       .1933401060831629,      .02585146207173916
+gpoisson,N,                     569,

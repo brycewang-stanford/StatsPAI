@@ -65,10 +65,12 @@ def prepare(
     ok = data[used + named].notna().all(axis=1).to_numpy()
     if weights is not None:
         v = data[weights].to_numpy(dtype=float)
-        if np.any(v[ok] < 0) or not np.any(v[ok] > 0):
+        if not np.isfinite(v[ok]).all() or np.any(v[ok] < 0) or not np.any(v[ok] > 0):
             raise MethodIncompatibility(
-                f"sp.{who}: weights must be non-negative with a positive sum.",
-                recovery_hint="Drop or fix the rows with negative weights.",
+                f"sp.{who}: weights must be finite and non-negative with a "
+                "positive sum.",
+                recovery_hint="Drop or fix the rows with negative or infinite "
+                "weights.",
             )
         ok = ok & (v > 0)
     frame = data.loc[ok]
