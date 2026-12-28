@@ -11,11 +11,13 @@ import pandas as pd
 from scipy.optimize import minimize
 from scipy.stats import qmc
 
+from .._default_change import external_stacklevel
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
 from ..core._units import binary_scale
 from ..core.results import EconometricResults
 from ..exceptions import (
+    AssumptionWarning,
     ConvergenceWarning,
     DataInsufficient,
     IdentificationFailure,
@@ -36,6 +38,7 @@ __all__ = ["single_index", "SingleIndexResult"]
 
 _TINY = 1e-300
 _CLIP = 1e-12
+_NARROW = 0.5  # of the rule of thumb: a narrower maximum gives a warning
 
 
 class _Index:
@@ -46,11 +49,12 @@ class _Index:
         self.y, self.X, self.binary = y, X, binary
         self.n, self.k = X.shape
         self.kern = continuous_kernel(kernel, 2, "single_index")
+        self.smooth = self.kern.name == "gaussian" and self.kern.order == 2
 
     def _kernel(self, v: np.ndarray, h: float) -> Tuple[np.ndarray, np.ndarray]:
         """``K(u)`` and ``K'(u)`` with ``u_ij = (v_j - v_i) / h``."""
         u = (v[None, :] - v[:, None]) / h
-        if self.kern.name == "gaussian" and self.kern.order == 2:
+        if self.smooth:
             K = np.exp(-0.5 * u * u)
             return K, -u * K
         return np.asarray(self.kern(u)), np.asarray(self.kern.deriv(u))
@@ -70,6 +74,17 @@ class _Index:
         np.fill_diagonal(K, 0.0)
         np.fill_diagonal(dK, 0.0)
         D = K.sum(axis=1)
+        far = np.flatnonzero(D <= _TINY)
+        if self.binary and self.smooth and far.size:
+            # More than 37 bandwidths from every other row, where the kernel
+            # underflows. The likelihood is still defined: the prediction is
+            # a ratio, so the row is computed relative to its nearest row.
+            u = (v[None, :] - v[far, None]) / h
+            q = u * u
+            q[np.arange(far.size), far] = np.inf
+            K[far] = np.exp(-0.5 * (q - q.min(axis=1)[:, None]))
+            dK[far] = -u * K[far]
+            D[far] = K[far].sum(axis=1)
         if np.any(D <= _TINY):
             return float("inf"), np.zeros(self.k)
         G = K @ y / D
@@ -93,7 +108,7 @@ class _Index:
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """``(G, G', weights)`` of the regression at the points ``v0``."""
         u = (v[None, :] - v0[:, None]) / h
-        if self.kern.name == "gaussian" and self.kern.order == 2:
+        if self.smooth:
             K = np.exp(-0.5 * u * u)
             dK = u * K / h
         else:
@@ -268,10 +283,10 @@ def single_index(
     n_starts : int, default 4
         Local searches. The criterion often has several minima. For
         ``"ichimura"`` the candidates are the least-squares ratios, the signs
-        and a fixed set of directions. For ``"klein-spady"`` they are the best
-        of 256 (two regressors), 1,024 (three) or 2,048 directions, each on 14
-        bandwidths; values above 4 raise the number of directions in
-        proportion.
+        and a fixed set of directions. For ``"klein-spady"`` they start from the best
+        of these and from the best of 256 (two regressors), 1,024 (three) or
+        2,048 directions, each on 14 bandwidths; above 4 the screen is repeated
+        with twice the directions, above 8 with four times as many, and so on.
     alpha : float, default 0.05
         Significance level of the intervals.
 
@@ -288,21 +303,40 @@ def single_index(
     standard errors that are too small. For ``"klein-spady"`` the
     information is ``sum r_i r_i' / (G_i (1 - G_i))``. Standard errors take
     the bandwidth as given. In small samples they are too short with the
-    cross-validated bandwidth: in a simulation the 95% intervals covered
-    86% at ``n = 150`` and 91% at ``n = 400``; with ``1.06 s n^(-1/5)``
-    given as ``bandwidth`` they covered 95%.
+    cross-validated bandwidth: in a simulation with ``"ichimura"`` the 95%
+    intervals covered 86% at ``n = 150`` and 91% at ``n = 400``; with
+    ``1.06 s n^(-1/5)`` given as ``bandwidth`` they covered 95%. With
+    ``"klein-spady"`` the problem is larger, see below.
 
     The likelihood of ``"klein-spady"`` has many local maxima. With two or
-    three regressors the search ends at the highest one that a search of many
-    times its size finds (50 of 50 simulated samples); with four or five and
-    60 to 400 observations it did in 12 of 20, and a larger ``n_starts``
-    helps. The highest maximum is what defines the estimator, but in small
-    samples it is often a small bandwidth that follows the noise. In a
-    simulation with three regressors the typical angle between the estimated
-    and the true coefficients was 18 degrees at ``n = 100`` and 19 at
-    ``n = 300``, against 14 and 8 for the lower maxima that a few local
-    searches stop at; from ``n = 1000`` both are the same point. Look at
-    ``result.bandwidth``, and set ``bandwidth`` when it is implausibly small.
+    three regressors the search nearly always ends at the highest one that a
+    search of many times its size finds (one miss in about 160 simulated
+    samples); with four or five and 60 to 400 observations it missed 8 of 20.
+    A larger ``n_starts`` never ends lower and often helps.
+
+    The highest maximum is what defines the estimator, but in small samples
+    it is often at a small bandwidth that follows the noise, and its standard
+    errors are then far too short. In a simulation with normal regressors and
+    logistic errors the 95% intervals covered
+
+    ==========  =====  ================  =====================================
+    regressors  ``n``  coverage of 95%   angle to the true coefficients (RMS)
+    ==========  =====  ================  =====================================
+    2           150    75%               14 degrees
+    2           400    78%               7
+    3           150    52%               19
+    3           400    71%               10
+    4           200    16%               23
+    5           300    15%               21
+    ==========  =====  ================  =====================================
+
+    The bandwidth tells the two cases apart: below half the rule of thumb
+    ``1.06 s n^(-1/5)`` the intervals covered 24%, above it 89%. The function
+    warns in the first case. Refitting those samples with the rule of thumb as
+    ``bandwidth`` raised the coverage with three to five regressors to between
+    86% and 95%, and brought the coefficients nearer to the truth. From
+    ``n = 1000`` with three regressors the highest maximum and the one that a
+    few local searches find were the same point.
 
     Stata ``sls`` restricts the bandwidth to 0.4-1.6 times a pilot value
     and trims 1% at each end: at its bandwidth, without trimming, the
@@ -320,7 +354,10 @@ def single_index(
     .. versionchanged:: 1.68.0
         ``method="klein-spady"`` with the gaussian kernel searches the whole
         sphere of directions. It stopped at a lower maximum of the likelihood
-        in 12 of 30 simulated samples.
+        in 12 of 30 simulated samples. Rows more than 37 bandwidths from every
+        other row, common with heavy-tailed regressors, no longer rule a
+        bandwidth out. A bandwidth below half the rule of thumb gives a
+        warning.
 
     References
     ----------
@@ -461,6 +498,10 @@ def single_index(
     )
     if binary:
         res.diagnostics["Log-Likelihood (leave-one-out)"] = -value * n
+        rule = _rule_of_thumb(v)
+        res.diagnostics["Bandwidth / rule of thumb"] = h_index / rule
+        if fixed is None and h_index < _NARROW * rule:
+            _warn_narrow(h_index, rule)
         res._citation_keys = ("klein1993efficient",)  # type: ignore[misc]
     res.alpha = alpha
     res.index_coefficients = full
@@ -481,6 +522,30 @@ def single_index(
         )
     )
     return res
+
+
+def _rule_of_thumb(v: np.ndarray) -> float:
+    """``1.06 s n^(-1/5)``, ``s`` the smaller of the standard deviation and
+    the interquartile range over 1.349 (heavy tails)."""
+    low, high = np.quantile(v, [0.25, 0.75])
+    sd, robust = float(np.std(v, ddof=1)), float(high - low) / 1.349
+    return 1.06 * (min(sd, robust) if robust > 0 else sd) * v.size ** (-0.2)
+
+
+def _warn_narrow(h: float, rule: float) -> None:
+    warnings.warn(
+        AssumptionWarning(
+            f"single_index: the likelihood is highest at the bandwidth {h:.4g}, "
+            f"{h / rule:.2g} times the rule of thumb 1.06 s n^(-1/5) = {rule:.4g}. "
+            "A maximum this narrow often follows the noise: in simulations the "
+            "95% intervals of such fits covered the truth 24% of the time, "
+            "against 89% for the other fits. Do not rely on the standard errors "
+            f"before comparing with a wider bandwidth: bandwidth={rule:.4g}.",
+            recovery_hint=f"Refit with bandwidth={rule:.4g} and compare.",
+            diagnostics={"bandwidth": h, "rule_of_thumb": rule},
+        ),
+        stacklevel=external_stacklevel(),
+    )
 
 
 def _check_design(X: np.ndarray, xs: List[str], fn: str) -> None:
@@ -556,12 +621,14 @@ def _search(
     compact = e.kern.support is not None
     if e.binary and not compact:
         given = [v for v in trials if v[1] is first][:1]  # trials are sorted
-        rest = n_starts - len(given)
-        chosen = given
-        if rest or not np.isfinite(given[0][0]):
-            starts = _starts(e, first)
-            chosen = given + screen_klein_spady(e, h, starts, max(rest, 1))
-    wall = 10.0 * (abs(chosen[-1][0]) + 1.0)
+        if n_starts == 1 and given and np.isfinite(given[0][0]):
+            chosen = given
+        else:
+            # The local searches of 1.67 stay in the pool: with many
+            # regressors they can end below the best point of the screen.
+            screened = screen_klein_spady(e, h, _starts(e, first), n_starts)
+            chosen = given + [c for c in chosen if c[1] is not first] + screened
+    wall = 10.0 * (max(abs(c[0]) for c in chosen) + 1.0)
 
     def f(p: np.ndarray) -> Tuple[float, np.ndarray]:
         lh = p[m] if h is None else np.log(h)

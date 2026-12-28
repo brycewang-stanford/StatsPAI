@@ -599,9 +599,9 @@
       "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_np_reports_the_same_optimum_from_there"
     },
     "n_starts": {
-      "status": "equals",
-      "reason": "more searches end at the same optimum",
-      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_more_starts_never_need_the_global_random_state"
+      "status": "not_numeric",
+      "reason": "Size of a search; the optimum is compared. A larger value never ends at a higher criterion and can end at a lower one, mostly with four or more regressors.",
+      "evidence": "tests/reference_parity/test_klein_spady_search_parity.py::test_a_larger_search_never_ends_higher"
     },
     "start": {
       "status": "compared",

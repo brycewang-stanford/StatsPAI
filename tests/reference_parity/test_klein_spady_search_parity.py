@@ -8,6 +8,8 @@ optimum; and ``optim()`` on the leave-one-out likelihood written out in R, from
 the same place. ``_fixtures/_generate_klein_spady_search.R``.
 """
 
+import warnings
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +25,7 @@ SAMPLES = sorted(DATA["sample"].unique())
 COLS = ["a", "b", "c"]
 
 
+@lru_cache(maxsize=None)
 def _fit(sample: int, **kw):
     d = DATA[DATA["sample"] == sample].reset_index(drop=True)
     return d, sp.single_index(d, "p", COLS, method="klein-spady", **kw)
@@ -96,17 +99,101 @@ def test_a_given_bandwidth_is_searched_over_all_directions() -> None:
 def test_one_search_from_given_values_stays_at_the_lower_maximum() -> None:
     # the optimum of np's own search, which 1.67 reported too
     ref = R.loc[(25, "search")]
-    _, r = _fit(25, start=[ref["b"], ref["c"]], bandwidth=ref["h"], n_starts=1)
+    _, r = _fit(25, start=(ref["b"], ref["c"]), bandwidth=ref["h"], n_starts=1)
     np.testing.assert_allclose(r.params.to_numpy(), ref[["b", "c"]], rtol=1e-6)
     np.testing.assert_allclose(r.diagnostics["Criterion"], ref["value"], rtol=2e-8)
 
 
-def test_more_starts_never_need_the_global_random_state() -> None:
+def test_the_global_random_state_is_not_used() -> None:
     np.random.seed(5)
     before = np.random.get_state()[1].copy()
-    _, a = _fit(6)
+    _fit.__wrapped__(6)
     np.testing.assert_array_equal(np.random.get_state()[1], before)
+
+
+def _normal(k: int, n: int, seed: int) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    X = rng.normal(size=(n, k))
+    b = np.append(1.0, rng.normal(size=k - 1))
+    v = X @ b
+    y = (v - np.median(v) + rng.logistic(size=n) > 0).astype(int)
+    return pd.DataFrame(X, columns=[f"x{i}" for i in range(k)]).assign(y=y)
+
+
+def test_a_larger_search_never_ends_higher() -> None:
+    # 1.67 made the first four searches only; it ended at 0.471395 here,
+    # below the best point of the screen alone (0.476068)
+    d = _normal(5, 300, 701)
+    x = list(d.columns[:-1])
+    few, many = (
+        sp.single_index(d, "y", x, method="klein-spady", n_starts=m) for m in (4, 8)
+    )
+    assert few.diagnostics["Criterion"] <= 0.471395 * (1 + 1e-5)
+    assert many.diagnostics["Criterion"] <= few.diagnostics["Criterion"] * (1 + 1e-9)
+    _, a = _fit(6)
     _, b = _fit(6, n_starts=8)
     np.testing.assert_allclose(
         b.diagnostics["Criterion"], a.diagnostics["Criterion"], rtol=1e-10
     )
+
+
+def test_a_narrow_maximum_gives_a_warning_with_the_wider_bandwidth() -> None:
+    """Below half of 1.06 s n^(-1/5): their 95% intervals covered 24%."""
+    with pytest.warns(sp.AssumptionWarning, match="follows the noise") as caught:
+        d, r = _fit.__wrapped__(25)
+    v = r.index
+    s = min(v.std(ddof=1), np.subtract(*np.quantile(v, [0.75, 0.25])) / 1.349)
+    rule = 1.06 * s * len(d) ** -0.2
+    assert r.bandwidth < 0.5 * rule
+    share = r.diagnostics["Bandwidth / rule of thumb"]
+    np.testing.assert_allclose(share, r.bandwidth / rule, rtol=1e-12)
+    note = [w.message for w in caught if w.category is sp.AssumptionWarning][0]
+    np.testing.assert_allclose(note.diagnostics["rule_of_thumb"], rule, rtol=1e-12)
+    # neither a given bandwidth nor a wide optimum is commented on
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", sp.AssumptionWarning)
+        _fit.__wrapped__(25, bandwidth=float(rule))
+        wide = sp.single_index(
+            _normal(2, 400, 3), "y", ["x0", "x1"], method="klein-spady"
+        )
+    assert wide.diagnostics["Bandwidth / rule of thumb"] > 0.5
+
+
+HEAVY = pd.read_csv(HERE / "klein_spady_heavy_tails.csv")
+HEAVY_R = pd.read_csv(HERE / "klein_spady_heavy_tails_R.csv").set_index(
+    ["sample", "run"]
+)
+
+
+@pytest.mark.parametrize("sample", list(HEAVY["sample"].unique()))
+def test_heavy_tailed_regressors(sample: str) -> None:
+    """Rows more than 37 bandwidths from every other row are part of the fit.
+
+    The kernel underflows there, and a search that took this for an infinite
+    criterion returned its own failure value of 1000 as a converged optimum.
+    The reference is the likelihood in R with each row relative to its largest
+    weight, minimised by ``optim()``; np's own search ends above it.
+    ``_generate_klein_spady_heavy_tails.R``.
+    """
+    d = HEAVY[HEAVY["sample"] == sample].reset_index(drop=True)
+    r = sp.single_index(d, "p", COLS, method="klein-spady")
+    _agrees(r, HEAVY_R.loc[(sample, "optim")], 1e-9)
+    assert r.model_info["converged"]
+    assert np.isfinite(r.std_errors).all() and np.isfinite(r.predict()).all()
+    ref = HEAVY_R.loc[(sample, "search")]
+    assert r.diagnostics["Criterion"] < ref["value"]
+    # np's end point, evaluated here: isolated rows included
+    b = ref[["b", "c"]].to_numpy(float)
+    from statspai.nonparametric.single_index import _Index
+
+    e = _Index(d["p"].to_numpy(float), d[COLS].to_numpy(float), "gaussian", True)
+    value, slope = e.criterion(b, float(np.log(ref["h"])))
+    np.testing.assert_allclose(value, ref["likelihood"], rtol=1e-10)
+    # and the gradient of that criterion, by central differences
+    p = np.append(b, np.log(ref["h"]))
+    for j in range(3):
+        step = np.zeros(3)
+        step[j] = 1e-5 * max(abs(p[j]), 0.1)
+        up, down = p + step, p - step
+        diff = e.criterion(up[:2], up[2])[0] - e.criterion(down[:2], down[2])[0]
+        np.testing.assert_allclose(slope[j], diff / (2 * step[j]), rtol=1e-4, atol=1e-8)

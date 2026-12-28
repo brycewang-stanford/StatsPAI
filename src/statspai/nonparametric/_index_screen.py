@@ -9,7 +9,9 @@ starting values miss the highest one. The search here is in three steps.
    is evaluated on directions spread evenly over the half sphere and, for each
    direction, on a grid of bandwidths. A kernel sum on a grid of 512 points
    (linear binning and a fast Fourier transform) costs O(n) per value and is
-   accurate to about 1e-4 of the criterion.
+   accurate to about 1e-4 of the criterion. With heavy tails the standard
+   deviation says little about the bulk of the index, and bandwidths are
+   measured by the quartiles instead.
 2. *Refinement.* The best directions of every bandwidth level are improved by
    random steps of shrinking size. Keeping candidates at every level matters:
    the narrow maxima at small bandwidths would lose their places otherwise.
@@ -31,21 +33,30 @@ __all__ = ["screen_klein_spady"]
 
 _GRID = 512
 _BLOCK = 64
-_LEVELS = 2.0 * np.sqrt(0.5) ** np.arange(14)  # bandwidths, in sd of the index
+_LEVELS = 2.0 * np.sqrt(0.5) ** np.arange(14)  # bandwidths, in spreads of the index
 _PER_LEVEL = 12
 _CHILDREN = 8
 _ROUNDS = 8
 _POLISHED = 24
+_FAILED = 1e3  # above any value of the criterion, which is at most 27.6
+
+
+def _spread(V: np.ndarray) -> np.ndarray:
+    """Scale of each column: its standard deviation, or with heavy tails
+    1.48 times the interquartile range (never below 1/64 of the former)."""
+    sd = V.std(axis=0)
+    low, high = np.quantile(V, [0.25, 0.75], axis=0)
+    return np.asarray(np.clip((high - low) * 2.0 / 1.349, sd / 64.0, sd))
 
 
 def _binned(X: np.ndarray, y: np.ndarray, D: np.ndarray, H: np.ndarray) -> np.ndarray:
     """Minus the mean leave-one-out log likelihood with the gaussian kernel.
 
-    ``D`` holds one direction per row and ``H`` its bandwidths in standard
-    deviations of the index; the result has the shape of ``H``.
+    ``D`` holds one direction per row and ``H`` its bandwidths in spreads of
+    the index; the result has the shape of ``H``.
     """
     V = X @ D.T
-    V = (V / V.std(axis=0)).T
+    V = (V / _spread(V)).T
     B, n = V.shape
     order = np.argsort(V, axis=1, kind="stable")
     V, Y = np.take_along_axis(V, order, axis=1), y[order]
@@ -108,7 +119,7 @@ def _apart(
 def screen_klein_spady(
     e: Any, h: Optional[float], starts: List[np.ndarray], n_best: int
 ) -> List[Tuple[float, np.ndarray, float]]:
-    """The ``n_best`` lowest points found, as ``(criterion, theta, log h)``.
+    """The lowest points found, as ``(criterion, theta, log h)``.
 
     Parameters
     ----------
@@ -120,23 +131,33 @@ def screen_klein_spady(
     starts : list of ndarray
         Coefficients to include in the screen.
     n_best : int
-        Points returned. Beyond 4 the numbers of directions and of local
-        searches grow with it.
+        Points returned by a screen. Beyond 4 the screen is repeated with
+        twice the directions and local searches, four times, and so on. The
+        points of the smaller screens are kept, so that a larger ``n_best``
+        never ends higher.
     """
+    out: List[Tuple[float, np.ndarray, float]] = []
+    for i in range(1 + int(np.ceil(np.log2(max(n_best, 4) / 4.0)))):
+        out += _screen(e, h, starts, n_best, 2**i)
+    return out
+
+
+def _screen(
+    e: Any, h: Optional[float], starts: List[np.ndarray], n_best: int, effort: int
+) -> List[Tuple[float, np.ndarray, float]]:
+    """One screen, with ``effort`` times the usual number of directions."""
     k, n = e.k, e.n
     # a local generator: the answer is a function of the data alone
     rng = np.random.default_rng(20240101)
     first = np.array([np.append(1.0, t) for t in starts])
     first /= np.linalg.norm(first, axis=1)[:, None]
-    # more starts than the default of 4 also widen the screen
-    effort = 2 ** int(np.ceil(np.log2(max(n_best, 4) / 4.0)))
     m = effort * (256 if k == 2 else 1024 if k == 3 else 2048)
     D = np.vstack([first, _directions(k, m)])
 
     def width(Q: np.ndarray) -> np.ndarray:
-        """The given bandwidth in standard deviations of the index."""
+        """The given bandwidth in spreads of the index."""
         lead = np.maximum(np.abs(Q[:, 0]), 1e-6)
-        return np.asarray(float(h or 0.0) * lead / (e.X @ Q.T).std(axis=0))
+        return np.asarray(float(h or 0.0) * lead / _spread(e.X @ Q.T))
 
     def score(Q: np.ndarray, H: np.ndarray) -> np.ndarray:
         parts = [
@@ -180,7 +201,7 @@ def screen_klein_spady(
         theta = c[1:] / lead
         v, g = e.criterion(theta, -float(np.log(abs(lead))))
         if not np.isfinite(v):
-            return 1e3, np.zeros(p.size)
+            return _FAILED, np.zeros(p.size)
         if h is not None:
             return v, g[:-1]
         return v, np.append(-(theta @ g[:-1]) - g[-1], g[:-1]) / lead
@@ -192,10 +213,12 @@ def screen_klein_spady(
     order = np.argsort(best, kind="stable")
     for i in _apart(P, order, 0.03, count, lh):
         if h is None:
-            p = P[i] / (np.exp(lh[i]) * (e.X @ P[i]).std())
+            p = P[i] / (np.exp(lh[i]) * float(_spread(e.X @ P[i])))
         else:
             p = P[i, 1:] / (P[i, 0] if abs(P[i, 0]) > 1e-6 else 1e-6)
         s = minimize(exact, p, jac=True, method="L-BFGS-B", options={"maxiter": 15})
+        if not s.fun < _FAILED:
+            continue
         c = s.x if h is None else np.append(1.0, s.x) / h
         lead = c[0] if abs(c[0]) > 1e-12 else 1e-12
         found.append((float(s.fun), c[1:] / lead, -float(np.log(abs(lead)))))
