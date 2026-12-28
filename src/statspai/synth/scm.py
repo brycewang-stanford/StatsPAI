@@ -487,7 +487,9 @@ def _dispatch_synth_impl(
         * ``'penscm'`` / ``'abadie_lhour'`` — Penalized SCM with
           pairwise discrepancy (Abadie & L'Hour 2021).
         * ``'fdid'`` / ``'forward_did'`` — Forward DID
-          (Li 2024).
+          (Li 2024). ``se`` is the spread of the in-space placebos;
+          ``placebo=False`` gives the standard error of Li (2024) that
+          Stata ``fdid`` prints, often much smaller.
         * ``'rcm'`` / ``'hcw'`` — regression control method, the panel
           data approach of Hsiao, Ching & Wan (2012): an unrestricted
           regression on control units chosen by best subset and AICc.

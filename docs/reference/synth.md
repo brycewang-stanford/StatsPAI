@@ -32,7 +32,7 @@ r.summary(); r.plot(); r.to_latex()
 | Bayesian | `bayesian_synth` | Dirichlet-prior MCMC |
 | State space | `bsts_synth`, `causal_impact` | Brodersen et al. (2015) |
 | Penalised | `penscm` | Abadie & L'Hour (2021) |
-| Forward DID | `fdid` | Li (2023) |
+| Forward DID | `fdid` | Li (2024) |
 | Cluster | `cluster_synth` | For large donor pools |
 | Sparse | `sparse_synth` | LASSO-style weight selection |
 | Kernel | `kernel_synth`, `kernel_ridge_synth` | Hazlett & Xu (2018) |

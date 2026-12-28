@@ -51,7 +51,7 @@ of the 20 variants with the same API and return type.
 | `bayesian` | Vives & Martinez (2024) | Want full posterior; Dirichlet prior + MCMC credible intervals. |
 | `bsts` / `causal_impact` | Brodersen et al. (2015) | Structural TS with level/trend and a normal prior on the donor coefficients. The sampler of R `CausalImpact` is `sp.causal_impact`. |
 | `penscm` | Abadie & L'Hour (2021) | Many similar donors; pairwise discrepancy penalty ensures interpretability. |
-| `fdid` | Li (2024) | Want a *subset* of donors, not weights — simple to communicate. |
+| `fdid` | Li (2024) | Want a *subset* of donors, not weights — simple to communicate. Two standard errors: [see below](#two-standard-errors-for-forward-did). |
 | `cluster` | Rho (2024) | Large donor pool; cluster first, then SCM within best cluster. |
 | `sparse` / `lasso` | Amjad, Shah & Shen (2018) | High-dimensional donors; L1 picks a handful. |
 | `kernel` | RKHS / MMD matching | Nonlinear donor relationships. |
@@ -188,6 +188,48 @@ unchanged.
   Prop 99 with four covariates and Montana as the treated unit the
   pre-treatment sum of squares is 12,417 under this rule and 34,345 under
   `v_search='multistart'`; for Georgia it is 122 against 1,203.
+
+### Two standard errors for forward DID
+
+`method='fdid'` reports the same estimate as Stata `fdid` and, by default,
+another standard error.
+
+```python
+W = dict(outcome="cigsale", unit="state", time="year",
+         treated_unit="California", treatment_time=1989, method="fdid")
+df = sp.datasets.california_prop99()
+sp.synth(df, **W).se                  # 9.94, spread of the placebos
+sp.synth(df, placebo=False, **W).se   # 0.46, Li (2024), what Stata prints
+```
+
+The estimate is -13.65 packs in both calls.
+
+- **Placebo (default).** The estimator runs on each donor as if it had been
+  treated. `se` is the standard deviation of those effects and `pvalue` the
+  treated unit's rank among them (0.13 here). This is the size of effect the
+  method finds where there is none. It covers the choice of donors, dependence
+  over time, and a unit drifting away from its controls. It needs donors
+  comparable to the treated unit. If they are harder to fit, it is too wide.
+- **Li (2024), `placebo=False`.** The formula is `s * sqrt(1/T0 + 1/T1)`, with
+  `s` the pre-treatment RMSE, `T0` periods before and `T1` after. It uses the
+  treated unit alone. It treats the errors around the fit as uncorrelated over
+  time, with the same variance after the treatment, and the donors as given.
+  Forward selection picks the donors that make `s` small, and the formula does
+  not correct for that.
+
+In a simulation with 15 donors that follow the same model as the treated unit,
+20 periods before and 10 after, 95% intervals covered the true effect this
+often (1,000 samples):
+
+| Errors | Placebo | Li (2024) |
+|---|---|---|
+| Independent over time | 95% | 84% |
+| Autocorrelation 0.5 | 95% | 59% |
+| Autocorrelation 0.8 | 94% | 37% |
+
+Use `placebo=False` to reproduce a Stata result or the paper's formula, and say
+so next to the number. `sp.geolift(method='fdid')` runs without placebos unless
+you pass `placebo=True`, so it reports the formula.
 
 ### Staggered adoption and covariates with SDID
 
