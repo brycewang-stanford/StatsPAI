@@ -290,8 +290,18 @@ Flagship R mappings:
 | `gsynth` with `force = "two-way"` | `sp.gsynth` |
 | `rdrobust`, `rddensity` | `sp.rdrobust`, `sp.rddensity` |
 | `t.test`, `wilcox.test`, `kruskal.test`, `oneway.test`, `shapiro.test`, `cor.test`, `var.test`, `prop.test`, `binom.test` | `sp.ttest`, `sp.ranksum` / `sp.signrank`, `sp.kwallis`, `sp.oneway`, `sp.swilk`, `sp.cor_test`, `sp.sdtest`, `sp.prtest`, `sp.bitest` |
+| `aov`, `anova(lm(...))`, `Anova(lm(...), type = )` (car) | `sp.anova` with `typ=1`, `2` or `3` |
+| `fisher.test` | `sp.fisher_test` |
+| `coeftest(fit, vcov = )` (lmtest, sandwich), `summary(fit)`, `df %>% lm(...)` | the call that fits the model |
 | `att_gt` / `did` | `sp.callaway_santanna` |
 | `matchit` (MatchIt) | `sp.match` |
+
+**Expressions inside an R formula** are read with R's grammar and rewritten:
+`I(x^2)`, `log(x, 2)`, `ifelse()`, `%in%`, `&`, `|`, `!`, `cut()` with break points,
+`relevel()`, `C(g, contr.sum)`, `df$x`, `offset()`. One without a counterpart is
+refused with the reason. A `data =` that chooses rows (`subset(df, g == 1)`,
+`df[df$g == 1, ]`, `na.omit(df)`) comes back in `dropped`, and the note gives the
+filter to run first.
 
 ## Known limitations
 

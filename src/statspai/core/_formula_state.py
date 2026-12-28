@@ -234,7 +234,7 @@ def _fitted_design_info(
     if fitted.index.is_unique:
         built = patsy.dmatrix(
             rhs,
-            _coerce_string_extension_dtypes(fitted, rhs),
+            _coerce_string_extension_dtypes(fitted, rhs, undecided="keep"),
             eval_env=formula_eval_env(),
             NA_action="drop",
             return_type="dataframe",

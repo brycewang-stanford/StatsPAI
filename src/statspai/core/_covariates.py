@@ -202,7 +202,12 @@ def _evaluate_I(data: pd.DataFrame, entry: str, function: str) -> pd.Series:
         ) from exc
     if not isinstance(value, pd.Series):
         value = pd.Series(value, index=data.index)
-    return value.astype(float)
+    from ._formula_missing import undecided_rows
+
+    # I(x > 0) is missing where x is, not False
+    undecided = undecided_rows(data, [expr])
+    value = value.astype(float)
+    return value if undecided is None else value.mask(undecided)
 
 
 def _refuse_intervened_terms(

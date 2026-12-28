@@ -295,8 +295,8 @@ def no_native_route_error(
         )
         alt = (
             f"Without fixed effects, sp.regress(formula, data, "
-            f"robust={v.lower()!r}) gives it; fixest and pyfixest refuse "
-            f"{v} once fixed effects are absorbed."
+            f"robust={v.lower()!r}) gives it; with them, write the effects "
+            "as C(fe) there."
         )
     elif ssc is not None:
         why = (

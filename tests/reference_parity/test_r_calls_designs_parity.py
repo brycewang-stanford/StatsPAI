@@ -75,6 +75,8 @@ def test_statistic_pvalue_interval(call, frames):
         assert out["dropped"] == ["alternative"] and not out["complete"]
         _near(getattr(res, f"pvalue_{one_sided.group(1)}"), ref["p"])
         assert any(f"pvalue_{one_sided.group(1)}" in n for n in out["notes"])
+    elif "data = df[" in call:
+        assert out["dropped"] == ["data"] and not out["complete"]
     else:
         assert out["complete"], out["dropped"]
     fn = call.split("(", 1)[0]

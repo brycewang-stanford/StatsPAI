@@ -1,4 +1,4 @@
-"""R's ``poly()`` and ``ns()`` as patsy stateful transforms.
+"""R's ``poly()``, ``ns()`` and ``scale()`` as patsy stateful transforms.
 
 Both are memorised on the data the model is fitted from: the
 orthogonal-polynomial recurrence coefficients of ``poly(x, 3)`` and the
@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 from patsy import stateful_transform
 
-__all__ = ["poly", "ns"]
+__all__ = ["poly", "ns", "scale", "center"]
 
 
 def _finite(chunks: List[np.ndarray]) -> np.ndarray:
@@ -224,5 +224,65 @@ class _NS:
         return _as_frame(basis @ q[:, 2:], x)
 
 
+class _Scale:
+    """``scale(x, center=True, rescale=True, ddof=1)``: R's ``scale``.
+
+    The mean and the standard deviation (divisor ``n - 1``) of the rows on
+    which ``x`` is observed. patsy's own ``scale`` divides by ``n`` and
+    returns nothing but missing values once ``x`` has one.
+    """
+
+    _rescale = True
+
+    def __init__(self) -> None:
+        self._chunks: List[np.ndarray] = []
+        self._mean: Optional[float] = None
+        self._sum2 = float("nan")
+        self._n = 0
+
+    def memorize_chunk(self, x: Any, *args: Any, **kwargs: Any) -> None:
+        self._chunks.append(np.asarray(x, dtype=float).ravel())
+
+    def memorize_finish(self) -> None:
+        x = _finite(self._chunks)
+        self._chunks = []
+        self._n = len(x)
+        self._mean = float(np.mean(x)) if len(x) else float("nan")
+        self._sum2 = float(np.sum((x - self._mean) ** 2))
+
+    def fit_state(self) -> Dict[str, Any]:
+        """The mean, the sum of squares about it and the number of rows."""
+        return _fitted_attributes(self, done=True)
+
+    def transform(
+        self, x: Any, center: bool = True, rescale: bool = True, ddof: int = 1
+    ) -> Any:
+        if not center and rescale:
+            from ..exceptions import MethodIncompatibility
+
+            raise MethodIncompatibility(
+                "scale(center=False) divides by the root mean square in R and "
+                "by the standard deviation in patsy.",
+                recovery_hint="Write I(x / x.std()) or I(x / np.sqrt(...)).",
+            )
+        out = np.asarray(x, dtype=float)
+        if center:
+            out = out - self._mean
+        if rescale and self._rescale:
+            out = out / np.sqrt(self._sum2 / (self._n - ddof))
+        index = getattr(x, "index", None)
+        if index is None:
+            return out
+        return pd.Series(out, index=index) if out.ndim == 1 else _as_frame(out, x)
+
+
+class _Center(_Scale):
+    """``center(x)``: ``x`` less the mean of the rows on which it is observed."""
+
+    _rescale = False
+
+
 poly = stateful_transform(_Poly)
 ns = stateful_transform(_NS)
+scale = stateful_transform(_Scale)
+center = stateful_transform(_Center)

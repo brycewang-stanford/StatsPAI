@@ -342,6 +342,9 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
     formula = pos[0] if pos else kw.get("fml") or kw.get("formula")
     if not formula:
         return _emit_error("feols requires a formula as the first argument")
+    offset_notes: List[str] = []
+    if kw.get("__fn__") != "count":
+        formula = _less_offset(_strip_quotes(formula), kw, offset_notes)
     decomp = _parse_fixest_formula(formula)
     main = decomp["main"]
     fe_terms = decomp["fe_terms"]
@@ -358,11 +361,17 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
         rest = pos[1:] if "data" in kw else pos[2:]
         if rest:
             vcov_r = rest[0]
+    if vcov_r is None and "se" in kw:  # the older name of the same choice
+        vcov_r = kw["se"]
     vcov_py: Any = None
     vcov_note: Optional[str] = None
+    vcov_kwargs: Dict[str, Any] = {}
     if vcov_r is not None:
         v = vcov_r.strip()
-        if v.startswith("~"):
+        panel = _hac_request(v, kw)
+        if panel is not None:
+            vcov_py, vcov_kwargs = panel
+        elif v.startswith("~"):
             clusters = [t.strip() for t in v.lstrip("~").split("+")]
         else:
             name = _strip_quotes(v).lower()
@@ -372,10 +381,23 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
                 "hetero": "hetero",
                 "hc1": "hetero",
                 "white": "hetero",
+                "hc2": "HC2",
+                "hc3": "HC3",
             }
-            if name in named and v != name:
+            absorbed = [t for t in fe_terms if re.fullmatch(_R_NAME, t)]
+            needed = {"cluster": 1, "twoway": 2, "threeway": 3, "fourway": 4}.get(name)
+            if name in ("hc2", "hc3") and fe_terms:
+                vcov_note = (
+                    f"R `vcov = {v}` with absorbed effects: write them as factor() in "
+                    f"sp.regress(..., vcov={name.upper()!r})."
+                )
+            elif name in named and v != name:
                 vcov_py = named[name]
-            elif name in ("cluster", "twoway"):
+            elif needed and len(absorbed) == len(fe_terms) >= needed and not clusters:
+                clusters = absorbed[:needed]
+            elif needed and clusters:
+                pass  # cluster = names the columns
+            elif needed:
                 vcov_note = (
                     f"R `vcov = {v}` clusters on the fixed effects; name the "
                     "cluster column(s) with cluster= or vcov={'CRV1': '...'}."
@@ -383,6 +405,16 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
             else:
                 vcov_note = f"R `vcov = {v}` was not translated; see sp.feols `vcov=`."
     clusters = _clean_cluster_terms(clusters)
+    if any("^" in c for c in clusters):
+        return _emit_error(
+            f"clusters {clusters}: build the crossed cluster as a column first",
+            command="feols",
+        )
+    if str(vcov_py) in ("HC2", "HC3") and "weights" in kw:
+        vcov_note = (
+            f"R fixest computes a weighted {vcov_py} with the leverage of the "
+            "unweighted design; sp.feols gives that of sandwich::vcovHC and Stata."
+        )
     if re.search(r"\bsunab\s*\(", main):
         return _feols_sunab(decomp, kw, clusters, vcov_r)
 
@@ -390,7 +422,7 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
     # callable — it is a package). feols carries FE / IV inside the formula.
     fml = _pyfixest_fml(main, fe_terms, iv_lhs, iv_rhs)
     args: Dict[str, Any] = {"fml": fml}
-    notes: List[str] = []
+    notes: List[str] = list(offset_notes)
     unread_weights = False
     if len(clusters) == 1:
         args["cluster"] = clusters[0]
@@ -399,8 +431,18 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
         args["vcov"] = {"CRV1": " + ".join(clusters)}
     elif vcov_py is not None:
         args["vcov"] = vcov_py
+    if vcov_kwargs:
+        args["vcov_kwargs"] = vcov_kwargs
     if vcov_note:
         notes.append(vcov_note)
+    small = _fixest_ssc(kw)
+    if small:
+        args["ssc"] = small
+    singles = _strip_quotes(kw.get("fixef.rm", "")).strip()
+    if singles == "none":
+        args["fixef_rm"] = "none"
+    elif singles and singles not in ("perfect_fit", "singletons", "singleton"):
+        notes.append(f"R `fixef.rm = {singles}` has no counterpart here.")
     if "weights" in kw:
         # fixest takes a one-sided formula (``~w``) or a vector; only a
         # column name can be carried over.
@@ -414,25 +456,98 @@ def _h_feols(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
             )
             unread_weights = True
     code_pairs = [repr(fml), "data=df"]
-    if "cluster" in args:
-        code_pairs.append(f"cluster={args['cluster']!r}")
-    if "vcov" in args:
-        code_pairs.append(f"vcov={args['vcov']!r}")
-    if "weights" in args:
-        code_pairs.append(f"weights={args['weights']!r}")
+    for key in ("cluster", "vcov", "vcov_kwargs", "ssc", "fixef_rm", "weights"):
+        if key in args:
+            code_pairs.append(f"{key}={args[key]!r}")
     python = f"sp.feols({', '.join(code_pairs)})"
     out = _emit("feols", args, python, notes)
     untranslated = (["weights"] if unread_weights else []) + (
         ["vcov"] if vcov_note else []
     )
+    if "ssc" in kw and small is None:
+        untranslated.append("ssc")
+        notes.append(f"R `ssc = {kw['ssc']}` was not translated; see sp.ssc.")
     if untranslated:
         out["untranslated_arguments"] = untranslated
     return out
 
 
+def _hac_request(v: str, kw: Dict[str, str]) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """``NW(2) ~ id + t`` / ``DK(2) ~ t``, the ids also from ``panel.id =``.
+
+    Without a lag R takes ``floor(n_t ^ (1/4))`` from the data; that call is not
+    translated.
+    """
+    m = re.fullmatch(r"(NW|DK|newey_west|driscoll_kraay)\((\d+)L?\)\s*(?:~(.*))?", v)
+    if m is None:
+        return None
+    ids = [t.strip() for t in (m.group(3) or "").split("+") if t.strip()]
+    if not ids and "panel.id" in kw:
+        text = kw["panel.id"].strip().lstrip("~")
+        ids = [_strip_quotes(t) for p in text.split("+") for t in _parse_c_vector(p)]
+    kind = "NW" if m.group(1) in ("NW", "newey_west") else "DK"
+    if not all(re.fullmatch(_R_NAME, t) for t in ids):
+        return None
+    out: Dict[str, Any] = {"lag": int(m.group(2))}
+    if len(ids) == 2:
+        out["panel_id"], out["time_id"] = ids
+    elif len(ids) == 1:
+        out["time_id"] = ids[0]
+    else:
+        return None
+    return kind, out
+
+
+_SSC_NAMES = {
+    **{"adj": "k_adj", "K.adj": "k_adj", "fixef.K": "k_fixef", "K.fixef": "k_fixef"},
+    **{"cluster.adj": "G_adj", "G.adj": "G_adj"},
+    **{"cluster.df": "G_df", "G.df": "G_df"},
+}
+
+
+def _fixest_ssc(kw: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    """``ssc = ssc(adj = FALSE, cluster.df = "conventional")``, all four switches."""
+    m = re.fullmatch(r"(?:ssc|dof)\((.*)\)", kw.get("ssc", "").strip(), flags=re.S)
+    if m is None:
+        return None
+    out: Dict[str, Any] = {
+        "k_adj": True,
+        "k_fixef": "nonnested",
+        "G_adj": True,
+        "G_df": "min",
+    }
+    for part in _split_top_level(m.group(1)):
+        name, eq, value = part.partition("=")
+        key = _SSC_NAMES.get(name.strip())
+        value = _strip_quotes(value.strip())
+        if not eq or key is None:
+            return None
+        if key in ("k_adj", "G_adj"):
+            if value not in ("TRUE", "FALSE", "T", "F"):
+                return None
+            out[key] = value.startswith("T")
+        else:
+            allowed = {"nested": "nonnested", "nonnested": "nonnested"}
+            allowed.update({"none": "none", "full": "full"})
+            if key == "G_df":
+                allowed = {"min": "min", "conventional": "conventional"}
+            if value not in allowed:
+                return None
+            out[key] = allowed[value]
+    return out
+
+
 def _h_felm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     """felm uses the same | structure as feols but is from the lfe package."""
-    return _h_feols(pos, kw, _)  # delegate
+    out = _h_feols(pos, kw, _)
+    vcov = (out.get("arguments") or {}).get("vcov")
+    if isinstance(vcov, dict) and "+" in vcov.get("CRV1", ""):
+        # lfe gives every term of the multiway sum its own G / (G - 1)
+        ssc = {"k_adj": True, "k_fixef": "nonnested", "G_adj": True}
+        ssc["G_df"] = "conventional"
+        out["arguments"]["ssc"] = ssc
+        out["python_code"] = out["python_code"][:-1] + f", ssc={ssc!r})"
+    return out
 
 
 class _Tracked(Dict[str, str]):
@@ -476,6 +591,10 @@ def _note_untranslated(
             continue
         listed.append(k)
         hint = _R_HINTS.get(k)
+        if k == "subset":
+            hint = row_filter(dict.__getitem__(kw, k).strip().lstrip("~"))
+        elif k == "data":
+            hint = data_restriction(dict.__getitem__(kw, k))
         out["notes"].append(
             f"R argument `{k} = {dict.__getitem__(kw, k)}` was not translated"
             + (f"; {hint}." if hint else ".")
@@ -526,23 +645,60 @@ def _column(expr: Optional[str]) -> Optional[str]:
     if not expr:
         return None
     name = _strip_quotes(expr).strip()
+    of_frame = re.fullmatch(rf"{_R_NAME}\$({_R_NAME})", name)
+    if of_frame:  # weights = df$w
+        return of_frame.group(1)
     return name if re.fullmatch(r"(?:[^\W\d]|\.)[\w.]*", name) else None
+
+
+def _offset_argument(kw: Dict[str, str]) -> Optional[Tuple[str, str]]:
+    """``offset = log(e)`` -> ``('exposure', 'e')``; a column -> ``('offset', x)``."""
+    if "offset" not in kw:
+        return None
+    text = kw["offset"].strip().lstrip("~").strip()
+    logged = re.fullmatch(r"log\((.*)\)", text)
+    column = _column(logged.group(1) if logged else text)
+    return (("exposure" if logged else "offset"), column) if column else None
+
+
+def _less_offset(formula: str, kw: Dict[str, str], notes: List[str]) -> str:
+    """Least squares with an offset is the regression of ``y - offset``."""
+    if "offset" not in kw:
+        return formula
+    lhs, _, rest = formula.partition("~")
+    try:
+        shift = rewrite_value(kw["offset"].strip().lstrip("~").strip())
+        outcome = rewrite_value(lhs.strip())
+    except RTermError:
+        return formula
+    notes.append(
+        "The offset is subtracted from the outcome: same coefficients and standard "
+        "errors; the R-squared is that of the shifted outcome."
+    )
+    return f"I({outcome} - ({shift})) ~{rest}"
 
 
 def _h_lm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     formula = pos[0] if pos else kw.get("formula")
     if not formula:
         return _emit_error("lm requires a formula as the first argument")
-    formula = _strip_quotes(formula)
+    notes: List[str] = []
+    shifted = _less_offset(_strip_quotes(formula), kw, notes)
+    read = ["formula"] + (["offset"] if notes else [])
+    formula = shifted
+    if re.match(r"\s*cbind\(", formula):
+        return _emit_error(
+            "lm with several outcomes, cbind(y1, y2): fit one regression for each",
+            command="lm",
+        )
     args: Dict[str, Any] = {"formula": formula}
     code = f"sp.regress({formula!r}, data=df"
-    read = ["formula"]
     weights = _column(kw.get("weights"))
     if weights:
         read.append("weights")
         args["weights"] = weights
         code += f", weights={weights!r}"
-    return _unread(_emit("regress", args, code + ")"), kw, tuple(read))
+    return _unread(_emit("regress", args, code + ")", notes), kw, tuple(read))
 
 
 def _h_did(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
@@ -684,17 +840,35 @@ def _h_glm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     weights = _column(kw.get("weights"))
     extra = f", weights={weights!r}" if weights else ""
     read = ("formula", "family") + (("weights",) if weights else ())
+    offset = _offset_argument(kw)
+    if offset:
+        extra += f", {offset[0]}={offset[1]!r}"
+        read += ("offset",)
+    elif "offset" in kw:
+        return _emit_error(
+            f"glm: the offset {kw['offset']!r} is an expression; make it a column",
+            command="glm",
+        )
+    if re.match(r"\s*cbind\(", formula):
+        return _emit_error(
+            "glm with cbind(successes, failures): add the columns share = successes "
+            "/ (successes + failures) and total, then glm(share ~ x, binomial, "
+            "weights = total)",
+            command="glm",
+        )
 
     def _out(tool: str, args: Dict[str, Any], code: str) -> Dict[str, Any]:
         if weights:
             args["weights"] = weights
+        if offset:
+            args[offset[0]] = offset[1]
         return _unread(_emit(tool, args, code, notes), kw, read)
 
     # R's standard errors come from Fisher scoring, the expected information.
     # It equals the observed one for the canonical link only.
     canonical = {**_R_DEFAULT_LINK, "gamma": "inverse"}.get(name) == link
     info = "" if canonical else ", information='expected'"
-    if name == "binomial" and link in ("logit", "probit") and not quasi:
+    if name == "binomial" and link in ("logit", "probit") and not quasi and not offset:
         args = {"formula": formula}
         if info:
             args["information"] = "expected"
@@ -793,6 +967,47 @@ def _h_plm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     return _unread(_emit("panel", args, python), kw, read)
 
 
+def _matching_covariates(rhs: str) -> Optional[List[str]]:
+    """The terms of ``~ rhs`` as ``covariates=`` takes them, or None."""
+    import patsy
+
+    if not rhs:
+        return []
+    plain: List[str] = [c.strip() for c in rhs.split("+")]
+    if all(re.fullmatch(r"\.?[^\W\d][\w.]*", c) for c in plain):
+        return plain  # columns, with the dots R names may have
+    rhs = re.sub(r"\bas\.factor\(", "factor(", rhs)
+    if re.search(r"(?<!\d)\.(?!\d)|[^\W\d]\w*(?<!\bnp)\.\w", rhs):
+        return None
+    try:
+        terms = patsy.ModelDesc.from_formula(f"~ {rhs}").rhs_termlist
+    except patsy.PatsyError:
+        return None
+
+    def written(factor: Any) -> Optional[str]:
+        code = str(factor.name())
+        if re.fullmatch(r"[A-Za-z_]\w*", code):
+            return code
+        categorical = re.fullmatch(r"(?:factor|C)\((\w+)\)", code)
+        if categorical:
+            return f"C({categorical.group(1)})"
+        # I(...) in covariates= does arithmetic, comparisons and these functions
+        code = re.sub(r"\bnp\.(?=(?:log|exp|sqrt|abs)\()", "", code)
+        called = set(re.findall(r"([\w.]+)\(", code))
+        if called - {"I", "log", "exp", "sqrt", "abs"} or "'" in code:
+            return None
+        return code if code.startswith("I(") else f"I({code})"
+
+    out: List[str] = []
+    for term in terms:
+        names = [written(f) for f in term.factors]
+        if None in names:
+            return None
+        if names:
+            out.append(":".join(str(n) for n in names))
+    return out
+
+
 def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     """R ``MatchIt::matchit(treat ~ x1 + x2, data = df)`` → ``sp.match``.
 
@@ -820,7 +1035,19 @@ def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, An
     negated = treat.startswith("!")
     if negated:
         treat = treat.lstrip("!").strip()
-    covariates = [c.strip() for c in rhs.split("+") if c.strip()]
+    if treat and not re.fullmatch(r"[A-Za-z_]\w*", treat):
+        return _emit_error(
+            f"matchit: the treatment {treat!r} is computed in the formula; "
+            "sp.match needs a column, so make it one first",
+            command="matchit",
+        )
+    covariates = _matching_covariates(rhs)
+    if covariates is None:
+        return _emit_error(
+            f"matchit: the covariates {rhs!r} cannot be read as a list of terms; "
+            "name the columns, and make computed ones columns first",
+            command="matchit",
+        )
     if not treat or not covariates:
         return _emit_error(
             "matchit formula must declare the treatment (`treat ~`) and at "
@@ -835,7 +1062,6 @@ def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, An
     # Map MatchIt method names → sp.match's actual method names.
     method_alias = {
         "nearest": "nearest",
-        "exact": "subclass",  # sp.match's exact-style falls under subclass
         "cem": "cem",
         "subclass": "subclass",
         "optimal": "optimal",
@@ -845,6 +1071,13 @@ def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, An
         "cardinality": "cardinality",
         "cbps": "cbps",
     }
+    if method == "exact":
+        return _emit_error(
+            "matchit(method = 'exact') compares within the cells of the covariates: "
+            "make the cell a column (df.groupby([...]).ngroup()) and call "
+            "sp.match(method='stratify', strata=<cell>)",
+            command="matchit",
+        )
     sp_method = method_alias.get(method, method)
     source = "df"
     if negated:
@@ -1394,6 +1627,36 @@ R_FUNCTION_MAP: Dict[
 }
 
 
+_READS_ITS_NAME = frozenset("heckit selection anova Anova".split())
+
+# Functions that show a fit and change nothing in it
+_PRINTS = frozenset("summary print tidy coeftable coef".split())
+
+
+def _printed_fit(fn: str, pos: List[str], kw: Dict[str, str]) -> Optional[str]:
+    """``summary(feols(...), cluster = ~id)`` -> ``feols(..., cluster = ~id)``.
+
+    fixest takes the variance at the print; elsewhere an argument of ``summary``
+    stays an argument, and is then reported as not carried over.
+    """
+    call = pos[0].strip()
+    if _parse_call(call) is None or not call.endswith(")"):
+        return None
+    extra = ", ".join(f"{k} = {v}" for k, v in kw.items())
+    return f"{call[:-1]}, {extra})" if extra else call
+
+
+def _unpiped(line: str) -> str:
+    """``df %>% lm(y ~ x, data = .)`` and ``df |> lm(y ~ x, data = _)``."""
+    m = re.fullmatch(rf"\s*({_R_NAME})\s*(?:%>%|\|>)\s*(.*)", line, flags=re.S)
+    if m is None or re.search(r"%>%|\|>", m.group(2)):
+        return line
+    call = re.sub(
+        r"(\b(?:data|df)\s*=\s*)[._](?=\s*[,)])", rf"\g<1>{m.group(1)}", m.group(2)
+    )
+    return call if call != m.group(2) else line
+
+
 def from_r(line: str) -> Dict[str, Any]:
     """Translate one R / fixest / felm call to a StatsPAI tool-call payload.
 
@@ -1420,7 +1683,11 @@ def from_r(line: str) -> Dict[str, Any]:
     >>> out["python_code"]
     "sp.feols('y ~ x | id', data=df)"
     """
-    parsed = _parse_call(line)
+    parsed = _parse_call(_unpiped(line))
+    if parsed is not None and parsed[0] in _PRINTS and len(parsed[1]) == 1:
+        inner = _printed_fit(*parsed)
+        if inner is not None:
+            return from_r(inner)
     if parsed is None:
         return _emit_error(
             "R input did not match `fn(...)` shape. Pass one R "
@@ -1448,8 +1715,12 @@ def from_r(line: str) -> Dict[str, Any]:
     # A few handlers serve several R entry points that differ only in which
     # StatsPAI function they map to (staggered / staggered_cs / staggered_sa,
     # didFF / distDD), so they need to know which name was called.
-    if handler in (_h_staggered, _h_didff) or fn in ("heckit", "selection"):
+    if handler in (_h_staggered, _h_didff) or fn in _READS_ITS_NAME:
         kw = {**kw, "__fn__": fn}
+    try:
+        pos, kw = read_formula_arguments(fn, pos, kw)
+    except RTermError as exc:
+        return _emit_error(f"{fn}: {exc}.", command=fn)
     names = name_positionals(fn, pos, kw)
     if pos and FORMALS.get(fn) and names[0] != FORMALS[fn][0]:
         # f(df, formula = y ~ x): the first argument was named
@@ -1477,6 +1748,10 @@ def from_r(line: str) -> Dict[str, Any]:
         ]
         if never_read:
             _note_untranslated(out, kw, never_read)
+        frames = [v for k, v in kw.items() if k in DATA_NAMES]
+        frames += [v for n, v in zip(names, pos) if n in DATA_NAMES]
+        if frames and data_restriction(frames[0]) is not None:
+            _note_untranslated(out, {"data": frames[0]}, ["data"])
     return mark_completeness(out)
 
 
@@ -1487,6 +1762,13 @@ from ._r_formals import DATA_NAMES, FORMALS, name_positionals  # noqa: E402
 from ._r_models import HANDLERS as _MODEL_HANDLERS  # noqa: E402
 from ._r_more import HANDLERS as _MORE_HANDLERS  # noqa: E402
 from ._r_more import R_GUIDANCE  # noqa: E402
+from ._r_terms import (  # noqa: E402
+    RTermError,
+    data_restriction,
+    read_formula_arguments,
+    rewrite_value,
+    row_filter,
+)
 from ._r_tests import HANDLERS as _TEST_HANDLERS  # noqa: E402
 
 R_FUNCTION_MAP.update(_MORE_HANDLERS)

@@ -28,6 +28,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._formula_missing import drop_undecided_rows
+from ..core.utils import formula_eval_env, r_formula_idioms
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 __all__ = ["fracpoly"]
@@ -152,11 +154,13 @@ def fracpoly(
         raise MethodIncompatibility(f"fracpoly: {formula!r} is not 'y ~ terms'.")
     if not data.index.is_unique:  # rows are taken back from data by label
         data = data.reset_index(drop=True)
+    formula = r_formula_idioms(formula)
+    data = drop_undecided_rows(data, formula)
     try:
         y_df, X_df = patsy.dmatrices(
             formula,
             data.loc[data[variable].notna()],
-            eval_env=patsy.EvalEnvironment([{"np": np}]),
+            eval_env=formula_eval_env(),
             NA_action="drop",
             return_type="dataframe",
         )

@@ -2,8 +2,8 @@
 # matches unnamed arguments by position. Run from this directory:
 #   Rscript _generate_r_formals.R
 where <- list(
-  did = c("aggte", "att_gt"), betareg = "betareg", stats = c("binom.test", "glm",
-  "lm", "prop.test", "oneway.test"), censReg = "censReg", survival = c("clogit",
+  did = c("aggte", "att_gt"), betareg = "betareg", stats = c("aov", "binom.test",
+  "fisher.test", "glm", "lm", "prop.test", "oneway.test"), censReg = "censReg", survival = c("clogit",
   "coxph", "survreg"), lmtest = "coeftest", didFF = "didFF", etwfe = c("emfx",
   "etwfe"), fixest = c("feglm", "feols", "fepois"), lfe = "felm", geepack = "geeglm",
   MASS = c("glm.nb"), lme4 = c("glmer", "lmer"), sampleSelection = c("heckit",
@@ -20,7 +20,8 @@ where <- list(
 method <- list(MASS = c(polr = "polr", rlm = "rlm.formula"),
   stats = c(t.test = "t.test.default", wilcox.test = "wilcox.test.default",
     cor.test = "cor.test.default", var.test = "var.test.default",
-    kruskal.test = "kruskal.test.default", shapiro.test = "shapiro.test"))
+    kruskal.test = "kruskal.test.default", shapiro.test = "shapiro.test",
+    anova = "anova.lm"), car = c(Anova = "Anova.lm"))
 rows <- data.frame(fn = character(), formals = character())
 add <- function(fn, f) rows[nrow(rows) + 1, ] <<-
   list(fn, paste(names(formals(f)), collapse = " "))

@@ -67,8 +67,49 @@ All notable changes to StatsPAI will be documented in this file.
   the name R gives them, for every translated function
   (`names(formals(f))`), and one that has no translation is reported.
 
+- **A comparison in a formula kept the rows where its variable is missing.**
+  `y ~ I(x > 0)` counted a missing `x` as `x <= 0`, because `nan > 0` is `False`
+  in Python. R drops the row, and so do all our other terms. Every estimator that
+  takes a formula was affected, and `covariates=["I(x > 0)"]` as well. The rows
+  now leave the sample. R's three-valued logic decides which:
+  `I((x > 0) & (g == 1))` keeps a row with a missing `x` when `g` is not 1. Terms
+  that say what a missing value means (`x.isna()`, `x.fillna(0)`, `x.isin(...)`)
+  are not touched. Without missing values nothing changes.
+- **`scale(x)` in a formula divided by `n`**, except in `sp.feols`. R's `scale`
+  divides by `n - 1`, and now so does every formula here. One missing `x` used to
+  turn the whole column into missing values; the mean and the standard deviation
+  are now taken over the observed rows.
+- **`vcov="HC2"` and `vcov="HC3"` in `sp.feols`, `sp.fepois` and `sp.feglm`** were
+  multiplied by `n / (n - k)` on top of the leverage correction. They now equal
+  `sp.regress`, R `fixest` and `sandwich`, and Stata. An explicit `ssc=` is still
+  followed.
+- **`poly()`, `ns()` and `scale()` next to `C(g)`** were computed on the complete
+  rows. R computes them on every row that has the variable, and so do we now. The
+  fitted values do not change.
+- **`sp.from_r` dropped the rows chosen in `data =`** and called the translation
+  complete: `lm(y ~ x, data = subset(df, g == 1))`, `data = df[df$g == 1, ]`,
+  `data = na.omit(df)`. It now reports `data` as left out and writes the filter to
+  run first. `matchit(method = "exact")` was sent to matching on propensity-score
+  strata and is refused, and terms of `matchit` such as `x1 * x2`, `factor(g)` and
+  `log(x)` reach `sp.match` in a form it reads. In a `fixest` formula `x^2` is a square (it was read as
+  `x`), and `lfe::felm` with two cluster variables uses the factors of `lfe`.
+
 ### Changed
 
+- **`sp.from_r` reads the expressions inside a formula with R's own grammar**:
+  `%in%`, `ifelse`, `as.numeric`, `&`, `|`, `!`, `%%`, `pmin`, `pmax`, `cut` with
+  break points, `relevel`, `C(g, contr.sum)`, `is.na`, `mean(x)`, `log(x, 2)`,
+  `df$x`, `offset()`. They used to pass through and stop with a Python error.
+  `feols` also takes `se=`, `vcov = "twoway"`, `NW(2)`, `DK(2)`, `HC2`, `HC3`,
+  `ssc = ssc(...)`, `fixef.rm`, `offset` and `c(y1, y2) ~`. `summary(fit)`,
+  `coeftest(lm(...), ...)` and `df %>% lm(..., data = .)` are read too. New are
+  `aov`, `anova(lm(...))`, `car::Anova(lm(...), type =)` and `fisher.test`; the
+  terms of a sequential table are written in the order R fits them. What has no
+  counterpart is refused with what to do instead. 196 calls are run in R and here
+  (`tests/reference_parity/test_r_formula_terms_parity.py`).
+- **`sp.anova`, `sp.nnest` and `sp.fracpoly` read the formula like the
+  regressions**: `factor(g)`, `log(x)`, `ns()`, `poly()` and the other R spellings
+  work there too.
 - **Five modules rewritten from public sources.** They said they followed the
   code of a program whose licence does not allow it (Stata's `rreg.ado`, the
   SSC files `psmatch2.ado` and `nnmatch.ado`, R `simex`). They are behind

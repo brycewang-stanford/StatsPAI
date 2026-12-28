@@ -31,6 +31,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._formula_missing import drop_undecided_rows
+from ..core.utils import r_formula_idioms
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 __all__ = ["anova"]
@@ -39,11 +41,9 @@ _C_CALL = re.compile(r"^C\(\s*([^,()]+?)\s*(?:,.*)?\)$")
 
 
 def _env() -> Dict[str, Any]:
-    env: Dict[str, Any] = {"np": np, "numpy": np}
-    from ..core import _formula_splines
+    from ..core.utils import _FORMULA_FUNCTIONS
 
-    env.update({"poly": _formula_splines.poly, "ns": _formula_splines.ns})
-    return env
+    return {**_FORMULA_FUNCTIONS, "numpy": np}
 
 
 def _factor_sets(terms: Sequence[Any]) -> List[frozenset]:
@@ -74,7 +74,7 @@ def _used_rows(frame: pd.DataFrame, formula: str, env: Any) -> pd.DataFrame:
     """The rows the design keeps, whatever the index of ``frame``."""
     import patsy
 
-    plain = frame.reset_index(drop=True)
+    plain = drop_undecided_rows(frame, formula).reset_index(drop=True)
     y_df, _ = patsy.dmatrices(
         formula, plain, eval_env=env, NA_action="drop", return_type="dataframe"
     )
@@ -131,7 +131,7 @@ def _formula_and_data(
             "anova: absorbed fixed effects ('| fe') are not supported; enter "
             "them as C(fe) terms.",
         )
-    return formula, data, weights
+    return r_formula_idioms(formula), data, weights
 
 
 def _compared_models(
@@ -339,6 +339,7 @@ def anova(
     frame = data
     if weights is not None:
         frame = data.loc[data[weights].notna()]
+    frame = drop_undecided_rows(frame, formula)
     recode = (lambda c: _sum_coded(c, frame)) if typ == 3 else (lambda c: c)
     lhs = " + ".join(t.name() for t in desc.lhs_termlist)
     fit_formula = f"{lhs} ~ {_rhs(terms, recode)}"

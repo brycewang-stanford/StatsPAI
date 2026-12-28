@@ -43,3 +43,13 @@
 - 有项匹配不上（复杂 patsy 写法）时保持 patsy 原序，不报错。
 - 共线时丢掉书写靠后的列，与 Stata / R 一致；Stata 的「基准水平」规则另由 `sp.regress(collinear='stata')`（P29）给出，不设为默认。
 - **去掉截距的公式（2026-12-29）**：总带截距的估计器只读回归元名字，`y ~ x - 1` 曾在 16 个函数里被悄悄当成带截距拟合。新写这类函数时，读公式之前先调用 `core.utils.refuse_no_intercept(formula, "函数名")`；支持无截距的函数走 `create_design_matrices`，它自己会去掉截距；按列名工作的估计器用 `formula_has_constant(...)`，并给 `drop_collinear_names(constant=False)`。`qreg` / `tobit` / `truncreg` / `intreg` / `survreg` 已按后一种写法支持（对 R 与 Stata，`test_noconst_parity.py`），其余 11 个拒绝。`tests/test_formula_without_constant.py` 按函数列名单。
+
+## 公式里的比较、`scale()` 与缺失值（2026-12-29）
+
+- `I(x > 0)` 在 `x` 缺失时没有答案，这一行要离开样本。规则在 `core/_formula_missing.py::undecided_rows`，按 R 的三值逻辑（`NA & FALSE` 是 `FALSE`，`NA | TRUE` 是 `TRUE`）。公式走 `_coerce_string_extension_dtypes(data, formula)` 时自动删行，`covariates=["I(...)"]` 走 `_evaluate_I`，fixest 家族走 `_float_generated_fixest`。
+- **按位置数行的调用方**（`survey/estimators.py`）和 `NA_action="raise"` 的调用方（`postestimation/_design.py`）要传 `undecided="keep"`，自己处理这些行，否则权重会错位。
+- 新写一处 `patsy.dmatrix` 时，要么经过上面的入口，要么调用 `drop_undecided_rows`。`test_a_comparison_with_a_missing_value_drops_the_row` 逐个估计器检查，新增公式估计器时加一行。
+- 作者自己写明缺失含义的项（`x.isna()`、`x.fillna(0)`、`x.isin([...])`）不动。
+- `poly` / `ns` / `scale` / `x.mean()` 先在所有有 `x` 的行上计算，再删缺失行，与 R 的 `model.frame` 一致。所以公式里有这些项时不能先删行：普通公式给因子列去掉水平，或用辅助列标记；`feols` 把结果变量设为缺失。
+- 公式里的 `scale()` / `center()` 是我们自己的（除以 n−1，忽略缺失），不是 patsy 的。`standardize()` 仍是 patsy 的（除以 n）。
+- `HC2` / `HC3` 的修正只有杠杆值，不再乘 `n/(n-k)`。pyfixest 默认会乘，`fixest/wrapper.py::_leverage_ssc` 负责关掉。加权时我们等于 `sandwich::vcovHC` 与 Stata，R `fixest` 0.14.0 用的是未加权设计的杠杆值，两者不同，翻译会提示。

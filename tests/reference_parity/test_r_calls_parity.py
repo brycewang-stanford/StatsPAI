@@ -125,9 +125,16 @@ def test_translation_gives_the_numbers_of_r(call, data):
     fn = call.split("(", 1)[0]
     out = sp.from_r(call)
     assert out["ok"], out.get("error")
-    assert not out["dropped"], out["dropped"]
-    assert out["complete"]
-    df = data[data["y"] > 0] if "subset(" in call else data
+    df = data
+    if "subset(" in call:
+        # the call reads df; the note has the filter that makes the rows R uses
+        assert out["dropped"] == ["data"] and not out["complete"]
+        rows_of = next(n for n in out["notes"] if "data = subset(" in n)
+        code = rows_of.split("df = ", 1)[1].rstrip(".")
+        df = eval(code, {"df": data})
+        assert 0 < len(df) < len(data)
+    else:
+        assert out["complete"], out["dropped"]
     result = eval(out["python_code"], {"sp": sp, "df": df})
     params, ses = dict(result.params), dict(result.std_errors)
     compared = 0

@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._formula_missing import drop_undecided_rows
+from ..core.utils import formula_eval_env, r_formula_idioms
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["levpredict", "nnest", "xttest0"]
@@ -24,7 +26,7 @@ __all__ = ["levpredict", "nnest", "xttest0"]
 
 def _formula_of(model: Any, which: str) -> str:
     if isinstance(model, str):
-        return model
+        return r_formula_idioms(model)
     mi = getattr(model, "model_info", None) or {}
     formula = mi.get("formula")
     mtype = str(mi.get("model_type", "")).lower()
@@ -34,7 +36,7 @@ def _formula_of(model: Any, which: str) -> str:
             "with a formula.",
             recovery_hint="sp.nnest('y ~ x1 + x2', 'y ~ z1 + z2', data=df).",
         )
-    return formula
+    return r_formula_idioms(formula)
 
 
 def _ols(X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray, int]:
@@ -155,9 +157,10 @@ def nnest(
         raise MethodIncompatibility(
             f"nnest: the models explain different outcomes ({lhs1!r}, {lhs2!r}).",
         )
-    env = patsy.EvalEnvironment([{"np": np}])
+    env = formula_eval_env()
     # the two samples are intersected by row, not by the caller's labels
-    data = data.reset_index(drop=True)
+    data = drop_undecided_rows(data, f1)
+    data = drop_undecided_rows(data, f2).reset_index(drop=True)
     try:
         y1, X1 = patsy.dmatrices(f1, data, eval_env=env, return_type="dataframe")
         _, X2 = patsy.dmatrices(f2, data, eval_env=env, return_type="dataframe")

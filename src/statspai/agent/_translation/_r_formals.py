@@ -13,6 +13,13 @@ from typing import Dict, List, Tuple
 __all__ = ["FORMALS", "name_positionals"]
 
 _TABLE = {
+    "Anova": "mod error type white.adjust vcov. singular.ok",
+    "anova": "object",
+    "aov": "formula data projections qr contrasts",
+    "fisher.test": (
+        "x y workspace hybrid hybridPars control or alternative conf.int conf.level "
+        "simulate.p.value B"
+    ),
     "aggte": (
         "MP type balance_e min_e max_e na.rm bstrap biters cband alp clustervars"
     ),

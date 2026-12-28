@@ -11,10 +11,12 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from ._r import (
+    _column,
     _dollar_column,
     _emit,
     _emit_error,
     _parse_c_vector,
+    _split_top_level,
     _strip_quotes,
     _unread,
 )
@@ -276,7 +278,112 @@ def _h_prop_test(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, 
     )
 
 
+def _in_r_order(formula: str) -> str:
+    """
+    The formula with its terms in the order R fits them.
+
+    Sequential sums of squares depend on the order. ``sp.anova`` takes the
+    terms as written (Stata's rule); R puts every main effect before the
+    interactions, those of two factors before those of three, and so on.
+    """
+    import patsy
+
+    left, right = formula.split("~", 1)
+    try:
+        terms = list(patsy.ModelDesc.from_formula(f"~ {right}").rhs_termlist)
+    except patsy.PatsyError:  # sp.anova reports what is wrong with it
+        return formula
+    ordered = sorted(terms, key=lambda t: len(t.factors))
+    if ordered == terms:
+        return formula
+    names = [t.name() for t in ordered if t.factors]
+    no_constant = [] if any(not t.factors for t in terms) else ["0"]
+    return f"{left.strip()} ~ {' + '.join(no_constant + names)}"
+
+
+def _h_aov(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
+    """``aov(y ~ factor(g) + x, data)``: sequential sums of squares."""
+    formula = _strip_quotes(pos[0] if pos else kw.get("formula", "")).strip()
+    if "~" not in formula or re.search(r"\bError\s*\(", formula):
+        return _emit_error(
+            "aov: a formula without Error() strata is translated", command="aov"
+        )
+    formula = _in_r_order(formula)
+    args = {"model": formula, "typ": 1}
+    code = f"sp.anova({formula!r}, df, typ=1)"
+    return _finish(_emit("anova", args, code), kw, ("formula",))
+
+
+def _h_anova(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
+    """``anova(lm(...))``, type I, and ``car::Anova(lm(...), type =)``."""
+    from ._r import from_r
+
+    fn = kw.get("__fn__", "anova")
+    fit = pos[0].strip() if pos else kw.get("mod", kw.get("object", ""))
+    m = re.match(r"(?:stats::)?(lm|aov)\s*\(", fit)
+    kind = {"1": 1, "2": 2, "II": 2, "3": 3, "III": 3}.get(
+        _strip_quotes(kw.get("type", "2")) if fn == "Anova" else "1"
+    )
+    if m is None or len(pos) > 1 or kind is None:
+        return _emit_error(
+            f"{fn}: the table of one model written in the call, {fn}(lm(y ~ x, "
+            "df)), is translated; sp.anova(m1, m2) compares fitted models",
+            command=fn,
+            suggestions=["anova"],
+        )
+    model = from_r(fit)
+    if not model["ok"]:
+        return model
+    if model["dropped"] or set(model["arguments"]) - {"formula", "model", "typ"}:
+        return _emit_error(
+            f"{fn}: a fit with weights, an offset or a chosen sample is not "
+            "translated; see sp.anova(formula, data, weights=)",
+            command=fn,
+        )
+    formula = model["arguments"].get("formula") or model["arguments"]["model"]
+    if kind == 1:
+        formula = _in_r_order(formula)
+    args = {"model": formula, "typ": kind}
+    notes = []
+    if kind == 3:
+        notes.append(
+            "R gives this table when the factors have sum-to-zero contrasts "
+            "(contr.sum); with its default contrasts the type III rows of the terms "
+            "inside an interaction have no meaning."
+        )
+    code = f"sp.anova({formula!r}, df, typ={kind})"
+    return _finish(_emit("anova", args, code, notes), kw, ("type", "mod", "object"))
+
+
+def _h_fisher(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
+    """``fisher.test(table(df$a, df$b))`` or ``fisher.test(df$a, df$b)``."""
+    given = [pos[0] if pos else kw.get("x", "")]
+    given += [pos[1] if len(pos) > 1 else kw.get("y", "")]
+    m = re.fullmatch(r"table\((.*)\)", given[0].strip(), flags=re.S)
+    if m:
+        given = _split_top_level(m.group(1))
+    names = [_column(g) for g in given if g]
+    args: Dict[str, Any] = {}
+    if len(names) != 2 or None in names or not _level(kw, args):
+        return _emit_error(
+            "fisher.test: two columns, fisher.test(table(df$a, df$b)), are translated",
+            command="fisher.test",
+            suggestions=["fisher_test"],
+        )
+    args = {"row": names[0], "col": names[1], **args}
+    return _finish(
+        _emit("fisher_test", args, _call("fisher_test", args)),
+        kw,
+        ("x", "y", "conf.level"),
+        "`pvalue_{}`",
+    )
+
+
 HANDLERS = {
+    "aov": _h_aov,
+    "anova": _h_anova,
+    "Anova": _h_anova,
+    "fisher.test": _h_fisher,
     "t.test": _h_t_test,
     "wilcox.test": _h_wilcox,
     "kruskal.test": _h_group_test("kwallis", "kruskal.test"),

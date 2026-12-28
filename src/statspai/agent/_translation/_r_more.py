@@ -465,15 +465,22 @@ def _h_coeftest(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, A
             f"{fn}(): arguments {sorted(sub)} are not translated.",
             command="coeftest",
         )
-    out = _emit(
-        "vcov",
-        {"vce": vce},
-        f"sp.vcov({model}, {vce!r})",
-        [
-            f"`{model}` is the fitted StatsPAI result; sp.vcov refits it "
-            f"with vce={vce!r}."
-        ],
+    left_out: List[str] = []
+    note = (
+        f"`{model}` is the fitted StatsPAI result; sp.vcov refits it with vce={vce!r}."
     )
+    if model.endswith(")"):  # coeftest(lm(y ~ x, df), ...): the fit is in the call
+        from ._r import from_r
+
+        fit = from_r(model)
+        if not fit["ok"]:
+            return fit
+        left_out = fit["dropped"]
+        note = " ".join([f"sp.vcov refits the model with vce={vce!r}."] + fit["notes"])
+        model = fit["python_code"]
+    out = _emit("vcov", {"vce": vce}, f"sp.vcov({model}, {vce!r})", [note])
+    if left_out:
+        out["untranslated_arguments"] = list(left_out)
     return _unread(out, kw, ("vcov", "vcov."))
 
 
@@ -817,6 +824,12 @@ R_GUIDANCE: Dict[str, Tuple[str, List[str]]] = {
         "call sp.synthdid_estimate(data, y=, unit=, time=, treat_unit=, "
         "treat_time=) (an alias of sp.sdid) on the long panel instead.",
         ["synthdid_estimate", "sdid"],
+    ),
+    "chisq.test": (
+        "sp.tab(data, row, col) prints Pearson's chi-squared of the table, the "
+        "chisq.test(correct = FALSE) of R; R corrects a 2 x 2 table for "
+        "continuity unless told not to.",
+        ["tab"],
     ),
     "mediate": (
         "mediation::mediate(model.m, model.y, treat=, mediator=) takes two "

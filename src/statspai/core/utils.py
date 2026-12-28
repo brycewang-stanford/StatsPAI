@@ -16,7 +16,7 @@ from ._formula_dtypes import (
     formula_factor_codes,
     warn_wrapped_integer_columns,
 )
-from ._formula_splines import ns, poly
+from ._formula_splines import center, ns, poly, scale
 
 _BARE_NAME_RE = re.compile(r"^[^\W\d]\w*$")
 
@@ -35,6 +35,9 @@ _FORMULA_FUNCTIONS: Dict[str, Any] = {
     # estimation sample (core/_formula_splines.py)
     "poly": poly,
     "ns": ns,
+    # the standard deviation of R's scale() has the divisor n - 1
+    "scale": scale,
+    "center": center,
 }
 
 
@@ -758,7 +761,7 @@ def parse_formula(formula: str) -> Dict[str, Any]:
 
 
 def _coerce_string_extension_dtypes(
-    data: pd.DataFrame, formula: Any = None
+    data: pd.DataFrame, formula: Any = None, undecided: str = "drop"
 ) -> pd.DataFrame:
     """Cast pandas string-extension columns to ``object`` for patsy.
 
@@ -777,8 +780,17 @@ def _coerce_string_extension_dtypes(
     pandas nullable numeric / boolean columns (``Int64``, ``boolean``) fail
     in the same sniffer and are cast to numpy types
     (:func:`~statspai.core._formula_columns.numpy_nullable_columns`).
+
+    Rows on which a comparison of the formula reads a missing value leave
+    with the other incomplete rows
+    (:func:`~statspai.core._formula_missing.undecided_rows`);
+    ``undecided="keep"`` is for callers that count rows by position.
     """
     from ._formula_columns import numpy_nullable_columns
+    from ._formula_missing import drop_undecided_rows
+
+    if formula is not None and undecided == "drop":
+        data = drop_undecided_rows(data, formula)
 
     offenders = {}
     for col in data.columns:
@@ -832,6 +844,13 @@ def _widen_narrow_integers(data: pd.DataFrame) -> pd.DataFrame:
     return data
 
 
+# terms computed from the whole column, not row by row
+_READS_ALL_ROWS = re.compile(
+    r"(?<![\w.])(?:poly|ns|bs|cr|cc|te|center|standardize|scale)\("
+    r"|\.(?:mean|std|var|median|min|max|sum|quantile)\("
+)
+
+
 def _complete_cases_for_factors(formula: str, data: pd.DataFrame) -> pd.DataFrame:
     """Drop the rows that listwise deletion will drop before the levels of
     a categorical term are read.
@@ -855,9 +874,26 @@ def _complete_cases_for_factors(formula: str, data: pd.DataFrame) -> pd.DataFram
     if not used:
         return data
     keep = data[used].notna().all(axis=1)
-    return data if bool(keep.all()) else data.loc[keep]
+    if bool(keep.all()):
+        return data
+    factors = [
+        m.group(1) for m in re.finditer(r"(?<![\w.])C\(\s*([^\W\d]\w*)\s*[,)]", formula)
+    ]
+    if (
+        _READS_ALL_ROWS.search(formula)
+        and len(factors) == len(re.findall(r"(?<![\w.])C\(", formula))
+        and all(f in data.columns for f in factors)
+    ):
+        # poly(z, 2) and z.mean() are computed on every row with z, as in R's
+        # model.frame, so the rows stay and lose their level instead
+        blank = {
+            f: data[f].astype(object).where(keep, None) for f in dict.fromkeys(factors)
+        }
+        return data.assign(**blank)
+    return data.loc[keep]
 
 
+_KEPT_ROW = "_sp_kept_row"
 _KEYWORD_SUFFIX = "__pykw"
 
 
@@ -1073,11 +1109,26 @@ def create_design_matrices(
         return fast
 
     refuse_object_columns(data, formula)
-    data = _coerce_string_extension_dtypes(data, formula)
+    # R's model.frame evaluates poly(z, 2) on every row with z and drops the
+    # incomplete rows afterwards, so the rows without an answer to a
+    # comparison are only marked here
+    marked = None
+    if return_type == "dataframe" and _READS_ALL_ROWS.search(formula):
+        from ._formula_missing import undecided_rows
+
+        marked = undecided_rows(data, formula_factor_codes(formula))
+    data = _coerce_string_extension_dtypes(
+        data, formula, undecided="drop" if marked is None else "keep"
+    )
+    if marked is not None:
+        data = data.assign(**{_KEPT_ROW: np.where(marked, np.nan, 0.0)})
     data = _complete_cases_for_factors(formula, data)
 
     safe_formula, safe_data, aliases = _alias_keyword_columns(formula, data)
     safe_formula = shallow_formula(safe_formula)
+    if marked is not None:
+        lhs, rhs = safe_formula.split("~", 1)
+        safe_formula = f"{lhs.strip()} + {_KEPT_ROW} ~ {rhs.strip()}"
     from ._factor_levels import categorical_labels, fast_factor_levels
 
     safe_data = categorical_labels(safe_data, formula_factor_codes(safe_formula))
@@ -1097,6 +1148,8 @@ def create_design_matrices(
         if aliases and return_type == "dataframe":
             for frame in (y, X):
                 frame.columns = [_unalias(str(c), aliases) for c in frame.columns]
+        if marked is not None:
+            y = y.drop(columns=_KEPT_ROW)
         y = _logical_outcome_as_indicator(y, return_type)
     except Exception as patsy_error:
         # A misspelled column is the common failure: name it, with a

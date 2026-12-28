@@ -48,4 +48,6 @@
 - `geepack` 的 `ar1` 用簇内所有配对估计相关系数，`sp.gee` 与 `gee::gee` 只用相邻配对，因此拒绝，不要改成近似翻译。
 - 没写名字的参数按 R 的位置规则配名：`_r_formals.py` 是各函数 `names(formals(f))` 的清单，由 `_generate_r_formals.R` 生成。**新加一个 R 函数必须同时加进这张表**，否则位置参数会被悄悄丢掉（`test_every_function_with_a_formula_has_its_arguments_listed` 会拦）。
 - 经典检验在 `_r_tests.py`，DiD / 合成控制 / 密度检验在 `_r_designs.py`，对照见 `test_r_calls_designs_parity.py`。单侧检验只报告「p 值在哪个字段」，不算完整翻译。
+- 公式里的 R 表达式由 `_r_terms.py` 按 R 的语法读取，在分派到处理器之前改写，只替换需要改的片段。没有对应写法的抛 `RTermError`，变成拒绝。**不要把看不懂的 R 函数原样放行**：`&` 在 Python 里比 `==` 结合更紧，`x^2` 在 `lm` 里等于 `x`，在 `fixest` 里是平方。对照见 `test_r_formula_terms_parity.py`。
+- `data = subset(...)` / `df[...]` / `filter(...)` / `na.omit(...)` 会选行，而翻译出的调用读的是整个 `df`，所以一律列入 `dropped`，并在说明里给出要先执行的筛选。测试里**不要自己先筛好数据再比**，以前就是这样漏掉的。
 - `_finish(read=...)` 里只有 `_HARMLESS` 列出的选项（迭代次数、停止容差、是否存 Hessian）可以只声明不处理；其余没读到的选项会被列入 `untranslated_arguments`。

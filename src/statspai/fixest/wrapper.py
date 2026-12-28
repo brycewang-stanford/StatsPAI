@@ -107,11 +107,29 @@ def _float_generated_fixest(data: Any, fml: Any) -> Any:
         coerce_formula_value_columns,
         float_generated_code_columns,
     )
+    from ..core._formula_missing import undecided_rows
+    from ..core.utils import _READS_ALL_ROWS
 
     codes = _fixest_codes(fml)
     # Decimal / Python-int object columns are numbers (pyfixest made them
     # factors), and int64 beyond 2**53 is flagged before float64 rounds it
     data = coerce_formula_value_columns(data, codes, stacklevel=5)
+    undecided = undecided_rows(data, codes)
+    if undecided is not None:
+        outcome = fml.split("~", 1)[0].strip()
+        if (
+            _READS_ALL_ROWS.search(fml)
+            and outcome in data.columns
+            and not re.search(
+                rf"(?<!\w){re.escape(outcome)}(?!\w)", fml.split("~", 1)[1]
+            )
+        ):
+            # z.mean() is taken over every row with z, as in R; a missing
+            # outcome takes the row out after the terms are evaluated
+            y = data[outcome].astype(float).mask(undecided)
+            data = data.assign(**{outcome: y})
+        else:
+            data = data.loc[~undecided]
     return float_generated_code_columns(data, codes)
 
 
@@ -1278,6 +1296,18 @@ def _note_weights(result: Any, data: pd.DataFrame, vcov: Any, weights: Any) -> N
         stacklevel=5,
     )
     result.model_info = info
+
+
+def _leverage_ssc(vcov: Any, ssc: Any) -> Any:
+    """No further factor on HC2 / HC3 unless ``ssc=`` asks for one.
+
+    The leverage is the whole correction (R ``fixest`` and ``sandwich``, Stata
+    ``vce(hc2 | hc3)``, ``sp.regress``); pyfixest multiplies by ``n / (n - K)``
+    on top of it.
+    """
+    if ssc is None and isinstance(vcov, str) and vcov.upper() in ("HC2", "HC3"):
+        return {"k_adj": False, "k_fixef": "nonnested", "G_adj": False, "G_df": "min"}
+    return ssc
 
 
 def _one_variance(vcov: Any, cluster: Optional[str], entry: str) -> Optional[str]:
@@ -2567,6 +2597,7 @@ def feols(
     if fixef_rm is None:  # explicit None: the default
         fixef_rm = "singleton"
     vcov = stata_vce_to_fixest(vcov, function="feols")
+    ssc = _leverage_ssc(vcov, ssc)
     cluster = _one_variance(vcov, cluster, "sp.feols")
     _require_hac_ids(vcov, kwargs, data, "feols", delegated=False)
     if weights_as is not None:
@@ -3283,6 +3314,7 @@ def fepois(
     if fixef_rm is None:  # explicit None: the default
         fixef_rm = "singleton"
     vcov = stata_vce_to_fixest(vcov, function="fepois")
+    ssc = _leverage_ssc(vcov, ssc)
     cluster = _one_variance(vcov, cluster, "sp.fepois")
     _require_hac_ids(vcov, kwargs, data, "fepois")
     # numpy integer arithmetic wraps around silently: I(x**2) on an int16
@@ -3597,6 +3629,9 @@ def feglm(
     True
     """
     vcov = stata_vce_to_fixest(vcov, function="feglm")
+    leverage = _leverage_ssc(vcov, kwargs.get("ssc"))
+    if leverage is not None:
+        kwargs["ssc"] = leverage
     cluster = _one_variance(vcov, cluster, "sp.feglm")
     _require_hac_ids(vcov, kwargs, data, "feglm")
     # numpy integer arithmetic wraps around silently: I(x**2) on an int16

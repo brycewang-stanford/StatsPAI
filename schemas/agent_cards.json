@@ -194850,7 +194850,7 @@
       "tests/reference_parity/test_intervals_misc_parity.py",
       "tests/reference_parity/test_option_values_rest_parity.py",
       "tests/reference_parity/test_probe_epi_parity.py",
-      "tests/reference_parity/test_survey_replicate_parity.py"
+      "tests/reference_parity/test_r_formula_terms_parity.py"
     ],
     "validation_status": "certified"
   },

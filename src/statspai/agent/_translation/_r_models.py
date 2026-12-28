@@ -20,6 +20,7 @@ from ._r import (
     _emit,
     _emit_error,
     _h_feols,
+    _offset_argument,
     _split_top_level,
     _strip_quotes,
     _unread,
@@ -189,6 +190,12 @@ def _h_glmer(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
 # ------------------------------------------------------------ fixest glm
 def _h_fepois(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     """``fepois(y ~ x | f, data, vcov / cluster)``: read as ``feols``."""
+    if "offset" in kw:
+        return _emit_error(
+            "the offset of a count or binary model with absorbed effects is not "
+            "translated; sp.poisson(offset=) takes the effects as C(fe)",
+            command=kw.get("__fn__"),
+        )
     out = _h_feols(pos, kw, _)
     if not out.get("ok"):
         return out
@@ -223,6 +230,12 @@ def _h_feglm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
             "logit and probit",
             command="feglm",
         )
+    if "offset" in kw:
+        return _emit_error(
+            "the offset of a count or binary model with absorbed effects is not "
+            "translated; sp.poisson(offset=) takes the effects as C(fe)",
+            command=kw.get("__fn__"),
+        )
     out = _h_feols(pos, kw, _)
     if not out.get("ok") or out.get("tool") != "feols":
         return _emit_error("feglm: only `y ~ x | f` is translated", command="feglm")
@@ -244,10 +257,13 @@ def _h_glm_nb(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any
     if lhs is None or _strip_quotes(kw.get("link", "log")) != "log":
         return _emit_error("glm.nb needs a formula and the log link", command="glm.nb")
     args = {"formula": f"{lhs} ~ {rhs}", "information": "expected"}
+    offset = _offset_argument(kw)
+    if offset:
+        args[offset[0]] = offset[1]
     return _finish(
         _emit("nbreg", args, _call("nbreg", args, ("formula",))),
         kw,
-        ("formula", "link", "control"),
+        ("formula", "link", "control") + (("offset",) if offset else ()),
     )
 
 

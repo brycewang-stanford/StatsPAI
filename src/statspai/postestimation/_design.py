@@ -294,9 +294,18 @@ class _FormulaDesign:
 
         if self._levels:
             frame = _apply_levels(frame, self._levels, strict=True)
+        from ..core._formula_dtypes import formula_factor_codes
+        from ..core._formula_missing import undecided_rows
+
+        if undecided_rows(frame, formula_factor_codes(self.design_info)) is not None:
+            raise MethodIncompatibility(
+                "A comparison in the formula reads a missing value on some "
+                "rows, so the design has no value there.",
+                recovery_hint="Drop the rows with missing values first.",
+            )
         (X,) = patsy.build_design_matrices(
             [self.design_info],
-            _coerce_string_extension_dtypes(frame, self.design_info),
+            _coerce_string_extension_dtypes(frame, self.design_info, undecided="keep"),
             NA_action="raise",
         )
         X = np.asarray(X, dtype=float)
@@ -348,7 +357,7 @@ def _design_info(
         raise_if_formula_names_missing,
     )
 
-    frame = _coerce_string_extension_dtypes(frame, rhs)
+    frame = _coerce_string_extension_dtypes(frame, rhs, undecided="keep")
     try:
         spec = rhs if frozen is None else frozen_model_desc(rhs, frozen)
         return patsy.dmatrix(

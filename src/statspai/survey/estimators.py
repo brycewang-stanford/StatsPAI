@@ -803,14 +803,17 @@ def svyglm(
     """
     from patsy import dmatrices
 
+    # pandas >= 3.0 string columns are StringDtype, which patsy cannot sniff.
+    from ..core._formula_dtypes import formula_factor_codes
+    from ..core._formula_missing import undecided_rows
     from ..core.utils import (
         _coerce_string_extension_dtypes,
         formula_eval_env,
         r_formula_idioms,
     )
 
-    # pandas >= 3.0 string columns are StringDtype, which patsy cannot sniff.
-    _data = _coerce_string_extension_dtypes(design.data, r_formula_idioms(formula))
+    _text = r_formula_idioms(formula)
+    _data = _coerce_string_extension_dtypes(design.data, _text, undecided="keep")
     # Positions, not labels: a repeated index label (pd.concat without
     # ignore_index) cannot be looked up, and the design is positional.
     _data = _data.reset_index(drop=True)
@@ -823,6 +826,11 @@ def svyglm(
     # Rows patsy kept (complete cases), intersected with the domain; the
     # rest of the design contributes zero scores but keeps its PSUs.
     pos = np.asarray(X_df.index, dtype=np.intp)
+    undecided = undecided_rows(_data, formula_factor_codes(_text))
+    if undecided is not None:  # I(x > 0) with x missing
+        known = ~undecided[pos]
+        pos = pos[known]
+        y_df, X_df = y_df.iloc[known], X_df.iloc[known]
     dom = _domain_mask(design, subpop)
     if dom is not None:
         keep = dom[pos]

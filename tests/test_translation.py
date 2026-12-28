@@ -2799,7 +2799,9 @@ def test_r_arguments_that_change_the_estimate_leave_a_trace():
     assert "weights" not in out["arguments"]
     assert "weights" not in out["python_code"]
     out = from_r("glm(y ~ x, data = d, family = poisson, offset = log(n))")
-    assert out["untranslated_arguments"] == ["offset"]
+    assert out["complete"] and out["arguments"]["exposure"] == "n"
+    out = from_r("glm(y ~ x, data = d, family = poisson, offset = log(n) + z)")
+    assert not out["ok"] and "offset" in out["error"]
 
 
 def test_r_matchit_left_hand_side_is_the_treatment():
@@ -2839,7 +2841,7 @@ def test_r_unread_arguments_are_reported_for_every_handler():
         'plm(y ~ x, data = d, index = c("id","t"), subset = z > 0)': ["subset"],
         "lmer(y ~ x + (1 | g), data = d, weights = w)": ["weights"],
         "glmer(y ~ x + (1|g), data = d, family = binomial, offset = o)": ["offset"],
-        "felm(y ~ x | id | 0 | id, data = d, weights = d$w)": ["weights"],
+        "felm(y ~ x | id | 0 | id, data = d, weights = 1 / d$w)": ["weights"],
     }
     for line, expected in cases.items():
         out = from_r(line)
@@ -2878,3 +2880,43 @@ def test_r_att_gt_carries_what_changes_the_estimate():
         assert f"{key}={value!r}" in out["python_code"]
     assert from_r(base + ", xformla=~log(x))")["ok"] is False
     assert from_r(base + ', control_group="never")')["ok"] is False
+
+
+def test_r_a_frame_that_chooses_rows_is_reported():
+    """``data = subset(df, ...)`` fits other rows than ``df``."""
+    for line in (
+        "lm(y ~ x, data = subset(df, g == 1))",
+        "lm(y ~ x, data = df[df$g == 1, ])",
+        "lm(y ~ x, df[df$g == 1, ])",
+        "feols(y ~ x | id, dplyr::filter(df, g == 1), cluster = ~id)",
+        "glm(y ~ x, family = binomial, data = df %>% filter(g == 1))",
+    ):
+        out = from_r(line)
+        assert out["dropped"] == ["data"] and not out["complete"], line
+        assert any("df.eval('g == 1'" in n for n in out["notes"]), line
+    out = from_r("lm(y ~ x, data = na.omit(df))")
+    assert out["dropped"] == ["data"] and "dropna" in out["notes"][-1]
+    for line in ("lm(y ~ x, data = dat)", "lm(y ~ x, data = as.data.frame(dat))"):
+        assert from_r(line)["complete"], line
+
+
+def test_r_the_fit_inside_another_call():
+    want = from_r("feols(y ~ x | id, data = df, cluster = ~id)")["python_code"]
+    for line in (
+        "summary(feols(y ~ x | id, data = df), cluster = ~id)",
+        "df %>% feols(y ~ x | id, data = ., cluster = ~id)",
+        "df |> feols(y ~ x | id, data = _, cluster = ~id)",
+    ):
+        assert from_r(line)["python_code"] == want, line
+    out = from_r('coeftest(lm(y ~ x, df), vcov = vcovHC(lm(y ~ x, df), type = "HC1"))')
+    assert out["python_code"] == "sp.vcov(sp.regress('y ~ x', data=df), 'hc1')"
+    out = from_r(
+        "coeftest(lm(y ~ x, df, subset = g == 1), vcov = vcovCL(m, cluster = ~g))"
+    )
+    assert out["dropped"] == ["subset"] and not out["complete"]
+
+
+def test_r_exact_matching_is_refused():
+    """It was sent to matching on propensity-score strata."""
+    out = from_r('matchit(d ~ x1 + x2, data = df, method = "exact")')
+    assert not out["ok"] and "stratify" in out["error"]

@@ -24,6 +24,12 @@ Internal version-to-version migrations are at the top; the long-form
 | `sp.from_r` of `lmer` / `glmer` with random slopes, several groups or a probit link; of `glm` with a non-canonical link or a `quasi` family | the translated call; run it again | none; the old call was another model or other standard errors |
 | `sp.from_r` of a call with unnamed arguments after the data or formula, `glm(y ~ x, binomial, df)`, `rq(y ~ x, 0.25, df)` | the translated call; run it again | none; the argument was lost |
 | `sp.from_r` of `plm(model = "fd")`, or `effect = "time"` | refused | `sp.panel(method="fd")`, which has no constant; `sp.feols("y ~ x \| t")` |
+| a comparison in a formula, `y ~ I(x > 0)`, where `x` has missing values, in every estimator | those rows leave the sample, as in R | `np.where(x.fillna(0) > 0, 1, 0)` counts them as `x <= 0` |
+| `scale(x)` in a formula, except in `sp.feols`, **ordinary data** | the coefficient, by the factor `sqrt(n / (n - 1))`; the fit is the same | `standardize(x)` divides by `n` |
+| `vcov="HC2"` / `"HC3"` in `sp.feols`, `sp.fepois`, `sp.feglm`, **ordinary data** | standard errors, smaller by `sqrt((n - k) / n)` | `ssc=sp.ssc()` |
+| `poly()`, `ns()`, `scale()` together with `C(g)` and missing values | the coefficients of those terms; the fit is the same | none |
+| `sp.from_r` of a call whose `data =` chooses rows, `data = subset(df, g == 1)` | reported in `dropped`, with the filter to run first | none; the old call used all rows |
+| `sp.from_r` of `matchit(method = "exact")` | refused | `sp.match(method="stratify", strata=<cell>)` |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)
 
