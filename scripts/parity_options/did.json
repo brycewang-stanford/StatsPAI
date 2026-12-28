@@ -595,16 +595,18 @@
       "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
     },
     "panel=False": {
-      "status": "compared",
-      "reference": "R didFF 0.1.0 on did 2.5.1, panel = FALSE, regression and IPW (the doubly robust standard error with covariates keeps the delta-method convention of this package)",
-      "worst": 1e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
+      "status": "convention",
+      "reference": "R didFF 0.1.0 on did 2.5.1, panel = FALSE, all five est_method with and without covariates; only the doubly robust standard error with covariates needs the switch",
+      "worst": 8e-09,
+      "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_implied_density_matches_didff; tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff",
+      "switch": "variance_convention='reference'"
     },
     "allow_unbalanced_panel=True": {
-      "status": "compared",
-      "reference": "R didFF 0.1.0 on did 2.5.1, allow_unbalanced_panel = TRUE, same remark on the doubly robust standard error",
-      "worst": 1e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff"
+      "status": "convention",
+      "reference": "R didFF 0.1.0 on did 2.5.1, allow_unbalanced_panel = TRUE, all five est_method with and without covariates; only the doubly robust standard error with covariates needs the switch",
+      "worst": 8e-09,
+      "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_implied_density_matches_didff; tests/reference_parity/test_opt27_did_functional_R_parity.py::test_implied_density_matches_didff",
+      "switch": "variance_convention='reference'"
     }
   },
   "distributional_did": {
@@ -615,16 +617,18 @@
       "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd"
     },
     "panel=False": {
-      "status": "compared",
-      "reference": "R didFF distDD 0.1.0 on did 2.5.1, panel = FALSE, regression and IPW (the doubly robust standard error with covariates keeps the delta-method convention of this package)",
-      "worst": 1e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd"
+      "status": "convention",
+      "reference": "R didFF distDD 0.1.0 on did 2.5.1, panel = FALSE, all five est_method with and without covariates; only the doubly robust standard error with covariates needs the switch",
+      "worst": 8e-09,
+      "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd; tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd",
+      "switch": "variance_convention='reference'"
     },
     "allow_unbalanced_panel=True": {
-      "status": "compared",
-      "reference": "R didFF distDD 0.1.0 on did 2.5.1, allow_unbalanced_panel = TRUE, same remark on the doubly robust standard error",
-      "worst": 1e-08,
-      "evidence": "tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd"
+      "status": "convention",
+      "reference": "R didFF distDD 0.1.0 on did 2.5.1, allow_unbalanced_panel = TRUE, all five est_method with and without covariates; only the doubly robust standard error with covariates needs the switch",
+      "worst": 8e-09,
+      "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd; tests/reference_parity/test_opt27_did_functional_R_parity.py::test_distributional_effects_match_distdd",
+      "switch": "variance_convention='reference'"
     }
   },
   "aggte": {

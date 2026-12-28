@@ -52,7 +52,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Union
+from typing import Any, Dict, List, Literal, NamedTuple, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -530,6 +530,8 @@ def functional_form_test(
     n_sims: int = 100_000,
     alpha: float = 0.05,
     random_state: Optional[int] = 0,
+    balance: Optional[Literal["pair", "full", "none"]] = None,
+    variance_convention: Literal["delta", "reference"] = "delta",
 ) -> FunctionalFormResult:
     """Test whether parallel trends can hold for every monotonic transform.
 
@@ -581,6 +583,26 @@ def functional_form_test(
     random_state : int, optional
         Seed for the simulation. Fixed by default so the p-value is
         reproducible; pass ``None`` for a fresh draw.
+    balance : {'pair', 'full', 'none'}, optional
+        How an unbalanced panel is used, as in :func:`callaway_santanna`.
+        ``'pair'`` (what ``None`` means) compares each unit with itself
+        wherever both periods of a cell are observed. ``'full'`` first drops
+        every unit that misses a period, which is what ``didFF`` does unless it
+        is given ``allow_unbalanced_panel = TRUE``. ``'none'`` keeps all rows
+        and is that option.
+
+        .. versionadded:: 1.68.0
+    variance_convention : {'delta', 'reference'}, default 'delta'
+        Matters for ``estimator='dr'`` with covariates on repeated
+        cross-sections (``panel=False``, or an unbalanced panel under
+        ``balance='none'``). ``'delta'`` is the influence function of
+        Sant'Anna and Zhao (2020, Appendix B). ``'reference'`` reproduces
+        ``DRDID``, ``did`` and so ``didFF``, where one term has the opposite
+        sign: standard errors are too small when the propensity model is
+        misspecified. The estimates are the same. See
+        :func:`callaway_santanna`.
+
+        .. versionadded:: 1.68.0
 
     Returns
     -------
@@ -643,6 +665,8 @@ def functional_form_test(
         weights=weights,
         control_group=control_group,
         anticipation=anticipation,
+        panel=panel,
+        balance=balance,
         context=context,
     )
     df = sample.frame
@@ -686,6 +710,8 @@ def functional_form_test(
             anticipation=anticipation,
             panel=panel,
             allow_unbalanced_panel=allow_unbalanced_panel,
+            balance=balance,
+            variance_convention=variance_convention,
         ),
         agg_kwargs=dict(
             type=aggregation, balance_e=balance_e, min_e=min_e, max_e=max_e
@@ -754,6 +780,7 @@ def functional_form_test(
             "n_bins_dropped": n_bin_total - len(kept),
             "estimator": estimator,
             "control_group": control_group,
+            "variance_convention": variance_convention,
             "discrete_outcome": bool(binning.discrete),
             "weighted": weights is not None,
             "n_rows_missing": sample.n_missing,
@@ -902,6 +929,8 @@ def distributional_did(
     min_e: float = -np.inf,
     max_e: float = np.inf,
     alpha: float = 0.05,
+    balance: Optional[Literal["pair", "full", "none"]] = None,
+    variance_convention: Literal["delta", "reference"] = "delta",
 ) -> DistributionalDiDResult:
     """Treatment effect on the **distribution** of the outcome, bin by bin.
 
@@ -951,6 +980,26 @@ def distributional_did(
         Passed through to :func:`callaway_santanna` and :func:`aggte`.
     alpha : float, default 0.05
         Level for the confidence intervals drawn by ``.plot()``.
+    balance : {'pair', 'full', 'none'}, optional
+        How an unbalanced panel is used, as in :func:`callaway_santanna`.
+        ``'pair'`` (what ``None`` means) compares each unit with itself
+        wherever both periods of a cell are observed. ``'full'`` first drops
+        every unit that misses a period, which is what ``distDD`` does unless it
+        is given ``allow_unbalanced_panel = TRUE``. ``'none'`` keeps all rows
+        and is that option.
+
+        .. versionadded:: 1.68.0
+    variance_convention : {'delta', 'reference'}, default 'delta'
+        Matters for ``estimator='dr'`` with covariates on repeated
+        cross-sections (``panel=False``, or an unbalanced panel under
+        ``balance='none'``). ``'delta'`` is the influence function of
+        Sant'Anna and Zhao (2020, Appendix B). ``'reference'`` reproduces
+        ``DRDID``, ``did`` and so ``distDD``, where one term has the opposite
+        sign: standard errors are too small when the propensity model is
+        misspecified. The estimates are the same. See
+        :func:`callaway_santanna`.
+
+        .. versionadded:: 1.68.0
 
     Returns
     -------
@@ -999,6 +1048,8 @@ def distributional_did(
         weights=weights,
         control_group=control_group,
         anticipation=anticipation,
+        panel=panel,
+        balance=balance,
         context=context,
     )
     df = sample.frame
@@ -1029,6 +1080,8 @@ def distributional_did(
             anticipation=anticipation,
             panel=panel,
             allow_unbalanced_panel=allow_unbalanced_panel,
+            balance=balance,
+            variance_convention=variance_convention,
         ),
         agg_kwargs=dict(
             type=aggregation, balance_e=balance_e, min_e=min_e, max_e=max_e
@@ -1080,6 +1133,7 @@ def distributional_did(
             "n_bins_dropped": n_bin_total - len(kept),
             "estimator": estimator,
             "control_group": control_group,
+            "variance_convention": variance_convention,
             "discrete_outcome": bool(binning.discrete),
             "weighted": weights is not None,
             "n_rows_missing": sample.n_missing,

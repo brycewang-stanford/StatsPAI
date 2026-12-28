@@ -44607,6 +44607,27 @@ def _build_registry() -> None:
                 ParamSpec("min_e", "float", False, None),
                 ParamSpec("max_e", "float", False, None),
                 ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "balance",
+                    "str",
+                    False,
+                    None,
+                    "Unbalanced panel: 'pair' (the default) uses the units "
+                    "seen in both periods of a cell, 'full' drops incomplete "
+                    "units first (R didFF's default), 'none' keeps every row "
+                    "(allow_unbalanced_panel=True)",
+                    enum=["pair", "full", "none"],
+                ),
+                ParamSpec(
+                    "variance_convention",
+                    "str",
+                    False,
+                    "delta",
+                    "estimator='dr' with covariates on repeated "
+                    "cross-sections: 'delta' is Sant'Anna and Zhao (2020), "
+                    "'reference' reproduces R DRDID / did / didFF",
+                    enum=["delta", "reference"],
+                ),
             ],
             returns=(
                 "DistributionalDiDResult with the per-bin effect table, "
@@ -44746,6 +44767,27 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("alpha", "float", False, 0.05),
                 ParamSpec("random_state", "int", False, 0),
+                ParamSpec(
+                    "balance",
+                    "str",
+                    False,
+                    None,
+                    "Unbalanced panel: 'pair' (the default) uses the units "
+                    "seen in both periods of a cell, 'full' drops incomplete "
+                    "units first (R didFF's default), 'none' keeps every row "
+                    "(allow_unbalanced_panel=True)",
+                    enum=["pair", "full", "none"],
+                ),
+                ParamSpec(
+                    "variance_convention",
+                    "str",
+                    False,
+                    "delta",
+                    "estimator='dr' with covariates on repeated "
+                    "cross-sections: 'delta' is Sant'Anna and Zhao (2020), "
+                    "'reference' reproduces R DRDID / did / didFF",
+                    enum=["delta", "reference"],
+                ),
             ],
             returns=(
                 "FunctionalFormResult with pvalue, the per-bin implied "
