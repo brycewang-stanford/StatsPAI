@@ -267,8 +267,8 @@ def did2s_general(
         w = pd.to_numeric(df[weights], errors="coerce").to_numpy(float)
         if not np.all(np.isfinite(w)) or np.any(w <= 0):
             raise MethodIncompatibility(
-                f"weights column '{weights}' must be finite and strictly "
-                "positive; drop zero-weight rows before calling gardner_did",
+                f"weights column '{weights}' must not hold negative or "
+                "infinite values",
                 diagnostics={"weights": weights},
             )
     else:

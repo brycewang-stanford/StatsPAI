@@ -29,6 +29,7 @@ from .._input_validation import (
     checks_input,
     missing_named_columns,
     require_choice,
+    weight_rule,
 )
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
@@ -151,6 +152,7 @@ def _raise_missing(df: pd.DataFrame, columns: Dict[str, Any], what: str) -> None
 )
 @_calendar_time_aware(time="time", cohort="first_treat")
 @_expands_categorical("controls")
+@weight_rule("did_imputation")
 def did_imputation(
     data: pd.DataFrame,
     y: str,

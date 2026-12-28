@@ -65,7 +65,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -100,6 +100,7 @@ from ._lp_did_wild import wild_lp_did
 @accepts_aliases(_strict=True, id="unit", treat="treatment", covariates="controls")
 @accepts_vce(default="cluster")
 @_expands_categorical("controls")
+@weight_rule("lp_did", unit="unit")
 def lp_did(
     data: pd.DataFrame,
     y: str,

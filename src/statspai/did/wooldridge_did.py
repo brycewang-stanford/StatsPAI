@@ -45,7 +45,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._deprecated_keywords import deprecated_keywords as _deprecated_keywords
-from .._input_validation import check_columns, missing_named_columns
+from .._input_validation import check_columns, missing_named_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -858,6 +858,7 @@ def _etwfe_glm(
 @accepts_vce(default="cluster")
 @_calendar_time_aware(time="time", cohort="first_treat")
 @_expands_categorical("controls")
+@weight_rule("etwfe")
 def etwfe(
     data: pd.DataFrame,
     y: str,
@@ -2483,6 +2484,7 @@ def _drdid_all(data: pd.DataFrame, **common: Any) -> CausalResult:
     weightsname="weights",
 )
 @_expands_categorical("covariates")
+@weight_rule("drdid", unit="id")
 def drdid(
     data: pd.DataFrame,
     y: str,

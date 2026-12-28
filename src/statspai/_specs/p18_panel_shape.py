@@ -372,7 +372,12 @@ SPECS = [
             _need("y", "str", "Outcome and regressor"),
             _need("x", "str", "Outcome and regressor"),
             _opt("increasing", "bool", True, "Direction"),
-            _opt("weights", "str", None, "Column of positive weights"),
+            _opt(
+                "weights",
+                "str",
+                None,
+                "Column of weights; zero or missing drops the row",
+            ),
         ],
         returns="IsotonicResult",
         example='sp.isotonic(df, "response", "dose")',
@@ -390,7 +395,7 @@ SPECS = [
             FailureMode(
                 symptom="'weights must be positive'",
                 exception="MethodIncompatibility",
-                remedy="Drop the rows with zero weight.",
+                remedy="Recode the negative or infinite weights.",
                 alternative="",
             ),
             FailureMode(

@@ -28,7 +28,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._dict_result import DictResult
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 from ._core import calendar_time_aware as _calendar_time_aware
@@ -91,6 +91,7 @@ def _by_type_tables(decomp: pd.DataFrame) -> dict:
 
 @accepts_aliases(_strict=True, unit="id", i="id", controls="covariates")
 @_calendar_time_aware(time="time")
+@weight_rule("bacon_decomposition", unit="id")
 def bacon_decomposition(
     data: pd.DataFrame,
     y: str,
@@ -157,7 +158,8 @@ def bacon_decomposition(
         ``beta_between``.
     weights : str, optional
         Column of sampling (analytic) weights, e.g. state population. The
-        weight must be positive and constant within each unit. The
+        weight must be constant within each unit; units of zero weight are
+        dropped with a warning. The
         decomposition is then that of the weighted TWFE coefficient
         (``sp.feols(..., weights=)``, Stata ``bacondecomp ... [aw=w]``):
         timing-group shares become weight shares and every 2x2 estimate

@@ -32,6 +32,7 @@ from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence, Set,
 import pandas as pd
 
 from .._export_path import checks_export_path
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._result_access import ResultAccessorUnavailable
@@ -572,6 +573,7 @@ def _check_absorb(absorb: Any, data: Any, estimator: Optional[str]) -> List[str]
 
 @records_call("did_workflow")
 @records_provenance("sp.did.did_workflow", record_defaults=("seed",))
+@weight_rule("did_workflow", unit="id", bad="refuse")
 def did_workflow(
     data: pd.DataFrame,
     y: str,

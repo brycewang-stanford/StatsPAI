@@ -40,7 +40,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import attach_result_protocol
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -352,6 +352,7 @@ def _norm_diff(
 
 
 @accepts_aliases(id="i", time="t")
+@weight_rule("did_balance", unit="i", zero="keep", bad="refuse")
 def did_balance(
     data: pd.DataFrame,
     covariates: Sequence[str],
@@ -394,6 +395,9 @@ def did_balance(
         alongside the unweighted ones, exactly as the paper does — the
         two answer different questions and neither is a check on the
         other.
+        A unit of zero weight has no part in the weighted columns and
+        stays in the unweighted ones and in the counts; a unit without a
+        weight is dropped with a warning; negative weights are refused.
 
         .. note::
            The weighted statistic uses **weighted variances** in the

@@ -55,7 +55,7 @@ import pandas as pd
 from scipy import sparse
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
@@ -447,6 +447,7 @@ def _sparse_normal_solve(
 )
 @_expands_categorical("controls")
 @_calendar_time_aware(time="time", cohort="first_treat")
+@weight_rule("gardner_did")
 def gardner_did(
     data: pd.DataFrame,
     y: str,
@@ -515,7 +516,8 @@ def gardner_did(
     boot_seed : int, default 0
         Seed for the cluster bootstrap (deterministic results).
     weights : str, optional
-        Column of strictly positive estimation weights applied to both
+        Column of estimation weights (rows with a missing or zero weight
+        are dropped with a warning) applied to both
         stages (weighted least squares), the counterpart of R
         ``did2s(weights=)`` and Stata ``did2s [aw=]``. In event-study mode
         the overall ATT is the weight-share average of the post-treatment
@@ -711,8 +713,8 @@ def gardner_did(
         w = df[weights].to_numpy(dtype=float)
         if not np.all(np.isfinite(w)) or np.any(w <= 0):
             raise MethodIncompatibility(
-                f"weights column '{weights}' must be finite and strictly "
-                "positive; drop zero-weight rows before calling gardner_did",
+                f"weights column '{weights}' must not hold negative or "
+                "infinite values",
                 diagnostics={"weights": weights},
             )
     else:

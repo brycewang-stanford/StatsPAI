@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns, missing_named_columns
+from .._input_validation import check_columns, missing_named_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -47,6 +47,7 @@ from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
 @accepts_vce(default="cluster")
 @_expands_categorical("controls")
 @_calendar_time_aware(time="time", cohort="first_treat", numeric_gaps=True)
+@weight_rule("stacked_did")
 def stacked_did(
     data: pd.DataFrame,
     y: str,

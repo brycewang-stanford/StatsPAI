@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import CausalResult
@@ -82,6 +83,7 @@ def _did2x2_bayes_engine(
 
 @records_call("did_2x2")
 @accepts_aliases(_strict=True, controls="covariates")
+@weight_rule("did_2x2", bad="refuse")
 def did_2x2(
     data: pd.DataFrame,
     y: str,

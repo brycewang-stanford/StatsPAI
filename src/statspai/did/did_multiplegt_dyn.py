@@ -194,7 +194,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import missing_named_columns
+from .._input_validation import missing_named_columns, weight_rule
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
@@ -235,6 +235,7 @@ _REPLICATE_ERRORS = (
     weight="weights",
 )
 @accepts_vce(default=None, native={"bootstrap": {"se_method": "bootstrap"}})
+@weight_rule("did_multiplegt_dyn", unit="group", bad="refuse")
 def did_multiplegt_dyn(
     data: pd.DataFrame,
     y: str,
@@ -338,8 +339,9 @@ def did_multiplegt_dyn(
         switcher mean, control mean, cohort weight and the switcher counts
         used by ``aggregation='switchers'`` become weighted; ``detail``
         keeps the raw count in ``n_switchers`` and the weighted one in
-        ``w_switchers``. Must be non-negative; a zero or missing weight
-        drops the row.
+        ``w_switchers``. Must be non-negative; a row with a zero
+        or missing weight does not count, and a group without any positive
+        weight leaves the data with a warning.
     n_boot : int, default 500
         Bootstrap replications.
     alpha : float, default 0.05
