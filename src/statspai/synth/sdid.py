@@ -66,6 +66,7 @@ def sdid(
     backend: Literal["native", "synthdid", "r"] = "native",
     treat: Optional[str] = None,
     covariate_method: Optional[str] = None,
+    ci_method: Literal["normal", "placebo"] = "normal",
 ) -> CausalResult:
     """
     Synthetic Difference-in-Differences estimator (and SC / DID variants).
@@ -140,6 +141,15 @@ def sdid(
 
         .. versionchanged:: 1.62
            ``'optimized_standardized'`` added.
+    ci_method : {'normal', 'placebo'}, default 'normal'
+        How the p-value and the interval are formed. ``'normal'`` is the
+        estimate plus or minus 1.96 standard errors, as in Arkhangelsky et
+        al. (2021), R ``synthdid`` and Stata ``sdid``. ``'placebo'`` reads
+        both off the placebo estimates themselves and needs
+        ``se_method='placebo'``: see *Few controls and one treated unit*
+        below. The estimate and the standard error do not depend on it.
+
+        .. versionadded:: 1.68
 
     Returns
     -------
@@ -176,6 +186,32 @@ def sdid(
     from ``seed``; R's random stream cannot be reproduced, so the SE agrees
     with R's only within simulation error, while each replication agrees
     with R's replication for the same draw to machine precision.
+
+    **Few controls and one treated unit.** With one treated unit there are
+    only as many distinct placebo estimates as controls, so the placebo
+    standard error is itself an estimate from ``N0`` numbers, taken with
+    divisor ``N0``, and 1.96 of them is too few. In 10,000 simulated panels
+    with 20 controls the default interval covered 0.922 at ``n_reps=100``
+    and 0.926 in the limit; R ``synthdid`` gives the same intervals and
+    covers as often. Raising ``n_reps`` does not help: it only redraws the
+    same ``N0`` numbers. ``ci_method='placebo'`` covered 0.941 there, with
+    intervals 10% longer
+    (``tests/reliability/sdid_placebo_interval.py``).
+
+    ``ci_method='placebo'`` uses the placebo estimates as the reference
+    distribution, the approach of Conley and Taber
+    [@conley2011inference] for few treated groups, which Arkhangelsky et
+    al. (2021, Section 5) name as the source of their placebo variance and
+    Imbens and Viviano [@imbens2023identification] write out for SDID with
+    one treated unit. The p-value is
+    ``(1 + #{|placebo| >= |estimate|}) / (n + 1)`` and the interval is the
+    set of effects that test does not reject at ``alpha``: the estimate plus
+    or minus the ``floor(alpha (n + 1))``-th largest ``|placebo|``. With one
+    treated unit every control is used exactly once and nothing is random;
+    with more, the ``n = n_reps`` random draws of the standard error are
+    used. It needs at least ``1 / alpha - 1`` placebos (19 at 95%) for a
+    bounded interval. Like the placebo standard error it assumes that the
+    treated units are as noisy as the controls.
 
     Through 1.28.0 all three differed from ``synthdid``: the placebo SE
     re-estimated every control in turn from scratch (recomputing the noise
@@ -221,7 +257,8 @@ def sdid(
     Arkhangelsky, D., Athey, S., Hirshberg, D. A., Imbens, G. W. and Wager, S.
     (2021). Synthetic difference-in-differences. *American Economic Review*.
     [@arkhangelsky2021synthetic]; staggered adoption, covariates and the
-    ``treat=`` interface: [@clarke2024synthetic].
+    ``treat=`` interface: [@clarke2024synthetic]; the placebo distribution
+    as reference: [@conley2011inference], [@imbens2023identification].
     """
     # --- Resolve canonical/legacy parameter names ---------------------
     if outcome is None:
@@ -235,6 +272,7 @@ def sdid(
         raise TypeError("sdid: provide `outcome` (or legacy alias `y`)")
     if unit is None or time is None:
         raise TypeError("sdid: `unit` and `time` are required")
+    _check_ci_method(ci_method, se_method, backend)
     sc_jackknife = method == "sc" and se_method == "jackknife"
     if treat is not None:
         if treated_unit is not None or treatment_time is not None:
@@ -264,6 +302,7 @@ def sdid(
                 n_reps=n_reps,
                 seed=seed,
                 alpha=alpha,
+                ci_method=ci_method,
             ),
             sc_jackknife,
         )
@@ -299,6 +338,7 @@ def sdid(
                 n_reps=n_reps,
                 seed=seed,
                 alpha=alpha,
+                ci_method=ci_method,
             ),
             sc_jackknife,
         )
@@ -443,6 +483,33 @@ def sdid(
         pvalue = float("nan")
         ci = (float("nan"), float("nan"))
 
+    placebo_info = None
+    if ci_method == "placebo" and np.isfinite(se):
+        if n_tr == 1:
+            # The random draws above repeat the same n_co refits; take each
+            # control exactly once.
+            order = np.arange(n_co)
+            tau_reps = np.array(
+                [
+                    _synthdid_placebo_theta(
+                        Y_full,
+                        n_co,
+                        T_pre,
+                        omega,
+                        lam,
+                        fit_opts,
+                        np.append(np.delete(order, k), k),
+                    )
+                    for k in order
+                ]
+            )
+        placebo_info, pvalue, ci = _placebo_inference(
+            tau,
+            tau_reps,
+            alpha,
+            panel.index[control_mask].tolist() if n_tr == 1 else None,
+        )
+
     # --- Build synthetic trajectory for plotting ----------------------
     control_names = panel.index[control_mask].tolist()
     treated_names = panel.index[treated_mask].tolist()
@@ -530,6 +597,9 @@ def sdid(
             "n_reps": model_info["n_reps"],
             "se": float(se),
         }
+    if placebo_info is not None:
+        model_info["ci_method"] = "placebo"
+        model_info["placebo_distribution"] = placebo_info
 
     return _flag_sc_jackknife(
         CausalResult(
@@ -546,6 +616,60 @@ def sdid(
         ),
         sc_jackknife,
     )
+
+
+def _check_ci_method(ci_method: str, se_method: str, backend: str) -> None:
+    """Refuse ``ci_method='placebo'`` where there is no placebo distribution."""
+    if ci_method not in ("normal", "placebo"):
+        raise MethodIncompatibility(
+            f"sdid: ci_method must be 'normal' or 'placebo', got {ci_method!r}.",
+            recovery_hint="Use ci_method='normal' (the default) or 'placebo'.",
+            diagnostics={"ci_method": ci_method},
+        )
+    if ci_method == "normal":
+        return
+    if se_method != "placebo":
+        raise MethodIncompatibility(
+            "sdid: ci_method='placebo' reads the interval off the placebo "
+            f"estimates and needs se_method='placebo'; got {se_method!r}.",
+            recovery_hint="Pass se_method='placebo', or ci_method='normal'.",
+            diagnostics={"ci_method": ci_method, "se_method": se_method},
+        )
+    if backend.lower() != "native":
+        raise MethodIncompatibility(
+            "sdid: ci_method='placebo' runs the native estimator only; R "
+            "synthdid returns the standard error, not the placebo estimates.",
+            recovery_hint="Use backend='native', which reproduces synthdid.",
+            diagnostics={"ci_method": ci_method, "backend": backend},
+        )
+
+
+def _placebo_inference(
+    estimate: float, draws: np.ndarray, alpha: float, units: Optional[list]
+) -> Tuple[dict, float, Tuple[float, float]]:
+    """``ci_method='placebo'``: what is stored, the p-value and the interval.
+
+    ``units`` names the control behind each placebo when each control was
+    used once (one treated unit); ``None`` means random draws.
+    """
+    from ..core._placebo_inversion import invert_placebo_test
+
+    out = invert_placebo_test(estimate, draws, alpha, tie_tol=1e-12)
+    pvalue, ci = out.pop("pvalue"), out.pop("ci")
+    if not np.isfinite(out["half_width"]):
+        warnings.warn(
+            f"sdid(ci_method='placebo'): {out['n_draws']} placebo estimates "
+            f"cannot support a {100 * (1 - alpha):g}% interval (the smallest "
+            f"attainable p-value is 1/{out['n_draws'] + 1}); the interval is "
+            "unbounded. Use a larger alpha or more control units.",
+            UserWarning,
+            stacklevel=external_stacklevel(),
+        )
+    out["each_control_once"] = units is not None
+    out["estimates"] = pd.Series(
+        np.asarray(draws, dtype=float), index=units, name="placebo_estimate"
+    )
+    return out, pvalue, ci
 
 
 def _flag_sc_jackknife(result: CausalResult, flagged: bool) -> CausalResult:

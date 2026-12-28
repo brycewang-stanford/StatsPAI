@@ -1,0 +1,461 @@
+{
+  "programs": {
+    "R": {
+      "status": "compared",
+      "reference": "synthdid::synthdid_estimate, refitted for every control as synthdid:::placebo_se does; the test and its inversion written out in base R (a composed reference: synthdid prints no interval from the placebo distribution)",
+      "version": "synthdid 0.0.9",
+      "evidence": [
+        "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid",
+        "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_rule_on_the_draws_of_r_with_five_treated_units",
+        "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_normal_is_the_rule_of_both_programs"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/sdid_placebo_ci_R.json",
+        "tests/reference_parity/_fixtures/did_synth_R.json"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_sdid_placebo_ci_R.R"
+    },
+    "Stata": {
+      "status": "compared",
+      "reference": "sdid, vce(noinference) on the controls-only panel, once per control (a composed reference: sdid keeps the standard error of vce(placebo), not the placebo estimates)",
+      "version": "sdid 2.0.2, Stata 18 MP",
+      "evidence": [
+        "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid"
+      ],
+      "fixtures": [
+        "tests/reference_parity/_fixtures/sdid_placebo_ci_Stata.csv"
+      ],
+      "generator": "tests/reference_parity/_fixtures/_generate_sdid_placebo_ci_Stata.do"
+    }
+  },
+  "quantities": {
+    "estimate": "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid",
+    "std_error": "none: ci_method does not change it (tests/test_sdid_placebo_ci.py::test_only_the_interval_and_the_p_value_change)",
+    "interval": "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid",
+    "p_value": "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid"
+  },
+  "options_not_compared": {},
+  "measured": {
+    "tests": {
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid[did-one_of_five]": {
+        "n": 35,
+        "worst": 1.792979362532334e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid[did-prop99]": {
+        "n": 48,
+        "worst": 3.42689644777179e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid[sc-one_of_five]": {
+        "n": 35,
+        "worst": 2.0044184948681991e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid[sc-prop99]": {
+        "n": 48,
+        "worst": 3.770664540238364e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid[sdid-one_of_five]": {
+        "n": 35,
+        "worst": 5.319401842744729e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_against_r_synthdid[sdid-prop99]": {
+        "n": 48,
+        "worst": 7.902175189876721e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_normal_is_the_rule_of_both_programs": {
+        "n": 2,
+        "worst": 1.5798960556240243e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_rule_on_the_draws_of_r_with_five_treated_units[did]": {
+        "n": 6,
+        "worst": 9.957312752106883e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_rule_on_the_draws_of_r_with_five_treated_units[sc]": {
+        "n": 6,
+        "worst": 3.5014964985638547e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_rule_on_the_draws_of_r_with_five_treated_units[sdid]": {
+        "n": 6,
+        "worst": 9.957312752106883e-16,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[one_of_five-did-]": {
+        "n": 29,
+        "worst": 1.530928532623759e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[one_of_five-sc-]": {
+        "n": 29,
+        "worst": 4.0043203395287006e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[one_of_five-sdid-]": {
+        "n": 29,
+        "worst": 1.277682110389161e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[prop99-did-]": {
+        "n": 42,
+        "worst": 2.2121435118486836e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[prop99-sc-]": {
+        "n": 42,
+        "worst": 1.653127161884104e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[prop99-sdid-]": {
+        "n": 42,
+        "worst": 9.776064757254163e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py::test_treat_path_against_stata_sdid[prop99-sdid-retprice]": {
+        "n": 42,
+        "worst": 1.2238514242156208e-10,
+        "outcome": "passed"
+      }
+    },
+    "calls": [
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "method": "'sdid'",
+        "covariates": "<list>",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "covariate_method": "'projected'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.05",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.1",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.2",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.05",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.1",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.2",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.05",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.1",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'cigsale'",
+        "unit": "'state'",
+        "time": "'year'",
+        "treated_unit": "'California'",
+        "treatment_time": "1989",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.2",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "treat": "'treated'",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.05",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.1",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'did'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.2",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.05",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.1",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'sc'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.2",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.05",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.1",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "'u26'",
+        "treatment_time": "2010",
+        "method": "'sdid'",
+        "n_reps": "2",
+        "seed": "0",
+        "alpha": "0.2",
+        "ci_method": "'placebo'"
+      },
+      {
+        "data": "<DataFrame>",
+        "outcome": "'y'",
+        "unit": "'unit'",
+        "time": "'year'",
+        "treated_unit": "<list>",
+        "treatment_time": "2010",
+        "se_method": "'jackknife'",
+        "ci_method": "'normal'"
+      }
+    ],
+    "unread": [],
+    "inputs": {
+      "tests/reference_parity/_fixtures/_generate_sdid_placebo_ci_R.R": "3ff3395fa221183302f3ae0b5327edef4561ffe191331b5956763a8b820f517a",
+      "tests/reference_parity/_fixtures/_generate_sdid_placebo_ci_Stata.do": "29b32708193bc0c8eee9986bcd5296ab8ddf733eca4d5f513aba591f7bac0f2d",
+      "tests/reference_parity/_fixtures/did_synth_R.json": "fb83e9b60681d9cdfb46fc8929b085c3f5ec4a8637826a1547b146c0d00e30e8",
+      "tests/reference_parity/_fixtures/sdid_placebo_ci_R.json": "52c2cb6b7635eabbb2615d568e55a4fe2ebdc0855f2b4fad097b5f8eb7d5c26e",
+      "tests/reference_parity/_fixtures/sdid_placebo_ci_Stata.csv": "7444daf8cd5c2ce8535dc43407475b20fb1a79c07ce490c0efcf553ff650586c",
+      "tests/reference_parity/test_sdid_placebo_ci_parity.py": "6441bd8cbdd22246ec880aecea52fe8320ded5b9a5cdcb7114775f34d05a4716"
+    }
+  }
+}

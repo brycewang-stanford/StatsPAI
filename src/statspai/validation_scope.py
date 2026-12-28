@@ -509,6 +509,7 @@ def _x_sdid(r: Any) -> Dict[str, Optional[str]]:
         "interface": "treat" if via_treat else "treated_unit",
         "design": _lower(mi.get("design")) if via_treat else "block",
         "covariates": _lower(mi.get("covariate_method")) or "none",
+        "ci_method": _lower(mi.get("ci_method")) or "normal",
     }
 
 
@@ -4909,6 +4910,7 @@ _add(
             "interface": ("treated_unit", "treat"),
             "design": ("block", "staggered"),
             "covariates": ("none", "projected"),
+            "ci_method": ("normal", "placebo"),
         },
         _x_sdid,
         (
@@ -4922,6 +4924,7 @@ _add(
                     "interface": _vals("treated_unit"),
                     "design": _vals("block"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 _EST,
                 "point ATT vs synthdid (the SE is not part of this row)",
@@ -4937,6 +4940,7 @@ _add(
                     "interface": _vals("treat"),
                     "design": _vals("block", "staggered"),
                     "covariates": _vals("none", "projected"),
+                    "ci_method": _vals("normal"),
                 },
                 _EST_SE,
                 "ATT, per-cohort tau and jackknife SE vs Stata sdid 2.0.2 "
@@ -4953,10 +4957,29 @@ _add(
                     "interface": _vals("treated_unit"),
                     "design": _vals("block"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 _COV,
                 "placebo-SE CI coverage, one treated unit",
                 "sp.sdid()",
+            ),
+            _Row(
+                "B",
+                "tests/test_reliability_sdid_placebo_interval.py",
+                {
+                    "method": _vals("sdid"),
+                    "se_method": _vals("placebo"),
+                    "code_path": _vals("native"),
+                    "interface": _vals("treated_unit"),
+                    "design": _vals("block"),
+                    "covariates": _vals("none"),
+                    "ci_method": _vals("placebo"),
+                },
+                _COV,
+                "CI coverage on the panels of the Track B row, 10,000 draws, one "
+                "treated unit and 20 controls: 0.941, against 0.922 for "
+                "ci_method='normal' (n_reps=100)",
+                "sp.sdid(ci_method='placebo')",
             ),
             _Row(
                 "T2",
@@ -4968,6 +4991,7 @@ _add(
                     "interface": _vals("treated_unit"),
                     "design": _vals("block"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 _EST_SE,
                 "ATT, unit and time weights at 1e-9 and the fixed-weight "
@@ -4987,6 +5011,7 @@ _add(
                     "interface": _vals("treated_unit"),
                     "design": _vals("block"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 _EST,
                 "point ATT vs synthdid on the shipped Prop. 99 panel",
@@ -5002,6 +5027,7 @@ _add(
                     "interface": _vals("treated_unit"),
                     "design": _vals("block"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 ("se",),
                 "placebo and bootstrap SEs, mean over five seeds x 200 draws vs "
@@ -5020,6 +5046,7 @@ _add(
                     "interface": _vals("treat"),
                     "design": _vals("block"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 ("se",),
                 "vce(placebo) SE on the Prop. 99 block design, mean over five "
@@ -5036,6 +5063,7 @@ _add(
                     "interface": _vals("treat"),
                     "design": _vals("staggered"),
                     "covariates": _vals("none"),
+                    "ci_method": _vals("normal"),
                 },
                 ("se",),
                 "vce(placebo) and vce(bootstrap) SEs on the staggered quota "
@@ -5043,13 +5071,54 @@ _add(
                 "over five seeds",
                 "sp.sdid(treat=...)",
             ),
+            _Row(
+                "T2",
+                _RP + "test_sdid_placebo_ci_parity.py",
+                {
+                    "method": _vals("sdid", "sc", "did"),
+                    "se_method": _vals("placebo"),
+                    "code_path": _vals("native"),
+                    "interface": _vals("treated_unit"),
+                    "design": _vals("block"),
+                    "covariates": _vals("none"),
+                    "ci_method": _vals("placebo"),
+                },
+                ("estimate", "interval"),
+                "every placebo estimate vs synthdid 0.0.9 refitted per control, and "
+                "the p-value and interval read off them, written out in base R (one "
+                "treated unit, 25 and 38 controls; with five, R's own draws)",
+                "sp.sdid(ci_method='placebo')",
+            ),
+            _Row(
+                "T2",
+                _RP + "test_sdid_placebo_ci_parity.py",
+                {
+                    "method": _vals("sdid", "sc", "did"),
+                    "se_method": _vals("placebo"),
+                    "code_path": _vals("native"),
+                    "interface": _vals("treat"),
+                    "design": _vals("block"),
+                    "covariates": _vals("none", "projected"),
+                    "ci_method": _vals("placebo"),
+                },
+                ("estimate", "interval"),
+                "every placebo estimate vs Stata sdid 2.0.2 with each control "
+                "treated in turn, and the p-value and interval read off them "
+                "(one treated unit)",
+                "sp.sdid(treat=..., ci_method='placebo')",
+            ),
         ),
         invariant={
             "se_method": (
                 _EST,
                 "the SE method resamples after the unit and time weights are "
                 "solved; the ATT is unchanged",
-            )
+            ),
+            "ci_method": (
+                _EST_SE,
+                "ci_method only sets the reference distribution of the p-value "
+                "and the interval (tests/test_sdid_placebo_ci.py)",
+            ),
         },
         note="Placebo and bootstrap SEs are Monte Carlo draws whose random "
         "stream no reference shares: the replication map is pinned draw for "
@@ -5058,7 +5127,12 @@ _add(
         "runs R synthdid itself and has no row by design.",
         # added with sp.sdid(treat=...); an older by-name query means the
         # treated_unit= block design without covariates
-        defaults={"interface": "treated_unit", "design": "block", "covariates": "none"},
+        defaults={
+            "interface": "treated_unit",
+            "design": "block",
+            "covariates": "none",
+            "ci_method": "normal",
+        },
     )
 )
 

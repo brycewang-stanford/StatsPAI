@@ -1,0 +1,235 @@
+data,method,covariates,unit,estimate
+prop99,sdid,,California,-1.59483888467210e+01
+prop99,sdid,,Alabama, 8.73710937363054e-01
+prop99,sdid,,Arkansas, 2.47161705840988e+00
+prop99,sdid,,Colorado, 1.96678928068505e+00
+prop99,sdid,,Connecticut, 3.58640426206927e+00
+prop99,sdid,,Delaware,-1.38190999228530e+00
+prop99,sdid,,Georgia, 5.47180938494932e+00
+prop99,sdid,,Idaho,-1.32318787081742e+00
+prop99,sdid,,Illinois, 5.30231137545498e-01
+prop99,sdid,,Indiana, 4.19809719961443e+00
+prop99,sdid,,Iowa,-5.00253480414544e-01
+prop99,sdid,,Kansas,-2.67369480432903e+00
+prop99,sdid,,Kentucky, 8.02235796317038e-01
+prop99,sdid,,Louisiana,-1.07788610928181e+00
+prop99,sdid,,Maine,-5.35355559549679e+00
+prop99,sdid,,Minnesota, 3.00233973611622e+00
+prop99,sdid,,Mississippi,-8.48345410811993e-01
+prop99,sdid,,Missouri,-4.06535116458593e+00
+prop99,sdid,,Montana,-3.66979708307233e+00
+prop99,sdid,,Nebraska, 2.61314527841621e+00
+prop99,sdid,,Nevada,-4.61279874183649e-01
+prop99,sdid,,New Hampshire,-3.56886706965760e+00
+prop99,sdid,,New Mexico,-1.81674453262872e+00
+prop99,sdid,,North Carolina, 5.72350701705513e-02
+prop99,sdid,,North Dakota, 1.28727676121793e+00
+prop99,sdid,,Ohio, 7.29261155898019e-01
+prop99,sdid,,Oklahoma,-2.85163971733885e+00
+prop99,sdid,,Pennsylvania, 3.75142618021618e-02
+prop99,sdid,,Rhode Island, 1.77080394527833e+00
+prop99,sdid,,South Carolina, 7.53516601373764e-01
+prop99,sdid,,South Dakota, 3.70081353932583e-02
+prop99,sdid,,Tennessee, 1.29555545899653e+00
+prop99,sdid,,Texas, 8.23750279508865e-01
+prop99,sdid,,Utah, 3.06699131128387e+00
+prop99,sdid,,Vermont, 4.12683074875614e+00
+prop99,sdid,,Virginia,-5.41853984772388e+00
+prop99,sdid,,West Virginia, 5.77684193878556e-02
+prop99,sdid,,Wisconsin, 2.24157929666767e-01
+prop99,sdid,,Wyoming,-1.76711453334368e+00
+prop99,sc,,California,-1.30954292782477e+01
+prop99,sc,,Alabama,-1.28750206959438e+00
+prop99,sc,,Arkansas, 1.67330130101214e+00
+prop99,sc,,Colorado,-1.75830491962676e+00
+prop99,sc,,Connecticut, 5.09152266474291e+00
+prop99,sc,,Delaware,-3.81873466423918e+00
+prop99,sc,,Georgia, 5.63465981296178e+00
+prop99,sc,,Idaho,-2.44542796925581e+00
+prop99,sc,,Illinois,-5.80557885103812e-01
+prop99,sc,,Indiana, 5.32567115764558e+00
+prop99,sc,,Iowa, 8.98324928936541e-01
+prop99,sc,,Kansas,-4.48652384875678e+00
+prop99,sc,,Kentucky, 1.24369552369764e+00
+prop99,sc,,Louisiana,-1.98947643971595e+00
+prop99,sc,,Maine,-4.29278835035698e+00
+prop99,sc,,Minnesota, 8.36821824224078e+00
+prop99,sc,,Mississippi,-5.54818049335754e-01
+prop99,sc,,Missouri,-2.71831948489892e+00
+prop99,sc,,Montana,-2.06666666666667e+00
+prop99,sc,,Nebraska, 5.62713013793469e+00
+prop99,sc,,Nevada, 1.36735908762521e+00
+prop99,sc,,New Hampshire,-2.78680716445294e+00
+prop99,sc,,New Mexico,-2.24249087451445e+00
+prop99,sc,,North Carolina, 1.10936680768178e+00
+prop99,sc,,North Dakota, 5.02742742326962e-01
+prop99,sc,,Ohio,-6.39907201961502e-01
+prop99,sc,,Oklahoma,-2.38962428422422e+00
+prop99,sc,,Pennsylvania, 2.44116965176503e+00
+prop99,sc,,Rhode Island, 3.78028016049964e+00
+prop99,sc,,South Carolina,-7.04614764832669e-01
+prop99,sc,,South Dakota,-2.20893944393902e+00
+prop99,sc,,Tennessee, 4.99521627801589e+00
+prop99,sc,,Texas,-5.43017904542602e-02
+prop99,sc,,Utah, 4.49776779486039e+00
+prop99,sc,,Vermont, 5.69584503507447e+00
+prop99,sc,,Virginia,-6.19927177882702e+00
+prop99,sc,,West Virginia,-2.21301368540062e-02
+prop99,sc,,Wisconsin,-1.94166666666666e+00
+prop99,sc,,Wyoming,-1.80402547254242e+00
+prop99,did,,California,-1.72534856879040e+01
+prop99,did,,Alabama,-1.95673304883832e+00
+prop99,did,,Arkansas,-1.00877192982460e-01
+prop99,did,,Colorado,-1.63781412991940e+00
+prop99,did,,Connecticut, 1.03200568990042e+00
+prop99,did,,Delaware,-6.07183499288767e-01
+prop99,did,,Georgia, 5.12614983404457e+00
+prop99,did,,Idaho,-9.13781412991940e+00
+prop99,did,,Illinois, 8.28402086296819e-01
+prop99,did,,Indiana, 2.61488857278331e+00
+prop99,did,,Iowa,-1.05177809388336e+00
+prop99,did,,Kansas,-3.21979611190138e+00
+prop99,did,,Kentucky, 1.14326695116168e+00
+prop99,did,,Louisiana, 4.70633001422475e+00
+prop99,did,,Maine,-1.39592223802750e+00
+prop99,did,,Minnesota, 1.20004741583689e+01
+prop99,did,,Mississippi,-7.62159791370318e+00
+prop99,did,,Missouri, 2.36083451872925e+00
+prop99,did,,Montana,-5.17520151730679e+00
+prop99,did,,Nebraska, 1.21252489331437e+01
+prop99,did,,Nevada, 1.15542911332384e+00
+prop99,did,,New Hampshire,-7.29255571360837e-01
+prop99,did,,New Mexico,-4.34457088667615e+00
+prop99,did,,North Carolina, 1.08966334755808e+00
+prop99,did,,North Dakota,-7.09435751541024e-01
+prop99,did,,Ohio, 3.77209577999052e+00
+prop99,did,,Oklahoma,-5.54592223802751e+00
+prop99,did,,Pennsylvania, 3.25227596017069e+00
+prop99,did,,Rhode Island, 2.48065433854908e+00
+prop99,did,,South Carolina,-2.85132764343291e+00
+prop99,did,,South Dakota,-4.90718349928877e+00
+prop99,did,,Tennessee, 9.32669511616790e-02
+prop99,did,,Texas,-3.29706021811287e-01
+prop99,did,,Utah, 7.14101469890943e+00
+prop99,did,,Vermont, 7.83921289710763e+00
+prop99,did,,Virginia,-5.90763394973921e+00
+prop99,did,,West Virginia,-6.52970602181129e+00
+prop99,did,,Wisconsin, 1.83290659080133e+00
+prop99,did,,Wyoming,-6.83466097676624e+00
+prop99,sdid,retprice,California,-1.60743586812652e+01
+prop99,sdid,retprice,Alabama, 6.62159200571374e-01
+prop99,sdid,retprice,Arkansas, 2.02316144882653e+00
+prop99,sdid,retprice,Colorado, 1.97226891545543e+00
+prop99,sdid,retprice,Connecticut, 3.53639346582025e+00
+prop99,sdid,retprice,Delaware,-1.34790961585974e+00
+prop99,sdid,retprice,Georgia, 5.25678548284873e+00
+prop99,sdid,retprice,Idaho,-1.58329188207132e+00
+prop99,sdid,retprice,Illinois, 4.76053056445751e-01
+prop99,sdid,retprice,Indiana, 4.39864524603492e+00
+prop99,sdid,retprice,Iowa,-7.80346891388283e-01
+prop99,sdid,retprice,Kansas,-2.61158223137065e+00
+prop99,sdid,retprice,Kentucky, 6.02361730709021e-01
+prop99,sdid,retprice,Louisiana,-9.55605236062565e-01
+prop99,sdid,retprice,Maine,-4.80669446979678e+00
+prop99,sdid,retprice,Minnesota, 3.07273207871332e+00
+prop99,sdid,retprice,Mississippi,-9.79330109959274e-01
+prop99,sdid,retprice,Missouri,-3.88619948752065e+00
+prop99,sdid,retprice,Montana,-3.67912383792019e+00
+prop99,sdid,retprice,Nebraska, 2.60713172789933e+00
+prop99,sdid,retprice,Nevada,-4.46516854752324e-01
+prop99,sdid,retprice,New Hampshire,-3.88600995926215e+00
+prop99,sdid,retprice,New Mexico,-1.27464095759512e+00
+prop99,sdid,retprice,North Carolina,-2.97202531783158e-01
+prop99,sdid,retprice,North Dakota, 1.15653350046395e+00
+prop99,sdid,retprice,Ohio, 7.21181978908738e-01
+prop99,sdid,retprice,Oklahoma,-2.68471053896618e+00
+prop99,sdid,retprice,Pennsylvania, 4.41253855027317e-01
+prop99,sdid,retprice,Rhode Island, 1.67474831027280e+00
+prop99,sdid,retprice,South Carolina, 9.31800128530984e-01
+prop99,sdid,retprice,South Dakota,-4.39242358836833e-03
+prop99,sdid,retprice,Tennessee, 1.55656243425328e+00
+prop99,sdid,retprice,Texas, 1.11930426700990e+00
+prop99,sdid,retprice,Utah, 2.80374988536550e+00
+prop99,sdid,retprice,Vermont, 4.25242547558286e+00
+prop99,sdid,retprice,Virginia,-5.47659590691029e+00
+prop99,sdid,retprice,West Virginia, 4.57414781565740e-01
+prop99,sdid,retprice,Wisconsin, 8.50580979804518e-02
+prop99,sdid,retprice,Wyoming,-1.58632896907620e+00
+one_of_five,sdid,,u26, 2.95576556843436e+00
+one_of_five,sdid,,u01, 9.02128128479902e-02
+one_of_five,sdid,,u02, 3.47276506617996e-01
+one_of_five,sdid,,u03,-6.76836280131773e-01
+one_of_five,sdid,,u04,-3.66085483913728e-01
+one_of_five,sdid,,u05, 9.65880234260311e-02
+one_of_five,sdid,,u06, 1.17080422205976e+00
+one_of_five,sdid,,u07,-9.19717323158648e-02
+one_of_five,sdid,,u08,-9.48425832320175e-02
+one_of_five,sdid,,u09,-4.94908756804216e-01
+one_of_five,sdid,,u10, 3.82929709414575e-02
+one_of_five,sdid,,u11,-4.65588497505848e-01
+one_of_five,sdid,,u12,-5.42397201427789e-01
+one_of_five,sdid,,u13, 2.61839652619322e-01
+one_of_five,sdid,,u14, 5.67726183213562e-02
+one_of_five,sdid,,u15, 6.37422918940443e-01
+one_of_five,sdid,,u16,-2.33272661950739e-01
+one_of_five,sdid,,u17, 2.58528852439121e-01
+one_of_five,sdid,,u18, 4.61175823181785e-01
+one_of_five,sdid,,u19,-4.83282091229716e-01
+one_of_five,sdid,,u20, 1.08108300011909e+00
+one_of_five,sdid,,u21,-3.47913528024324e-03
+one_of_five,sdid,,u22, 6.94736839099024e-02
+one_of_five,sdid,,u23,-1.88920887900570e-01
+one_of_five,sdid,,u24,-2.01087320676639e-01
+one_of_five,sdid,,u25,-4.29407927879255e-01
+one_of_five,sc,,u26, 3.49230974772799e+00
+one_of_five,sc,,u01,-2.00506837756155e-01
+one_of_five,sc,,u02, 6.22340435923809e-01
+one_of_five,sc,,u03,-3.97969975607330e-01
+one_of_five,sc,,u04,-2.03354743875168e-01
+one_of_five,sc,,u05,-3.96387778865851e-01
+one_of_five,sc,,u06, 1.02450195342474e+00
+one_of_five,sc,,u07, 5.68055597598759e-02
+one_of_five,sc,,u08,-8.25406368398250e-02
+one_of_five,sc,,u09,-9.63766084665220e-02
+one_of_five,sc,,u10, 4.25934984457597e-02
+one_of_five,sc,,u11,-3.48654596913624e-01
+one_of_five,sc,,u12,-1.08821650930084e+00
+one_of_five,sc,,u13, 4.37731572298227e-01
+one_of_five,sc,,u14, 3.76663585801370e-01
+one_of_five,sc,,u15, 6.55833584476514e-01
+one_of_five,sc,,u16,-1.82638446297428e-01
+one_of_five,sc,,u17, 2.19175166431891e-01
+one_of_five,sc,,u18, 3.40883829722862e-01
+one_of_five,sc,,u19, 2.28345170075322e+00
+one_of_five,sc,,u20,-2.02253271931072e-01
+one_of_five,sc,,u21, 5.24393462945787e-01
+one_of_five,sc,,u22,-3.91128330850613e-02
+one_of_five,sc,,u23,-4.10347576343968e-01
+one_of_five,sc,,u24, 7.54709950675695e-02
+one_of_five,sc,,u25,-1.23107997811346e+00
+one_of_five,did,,u26, 2.91857237546270e+00
+one_of_five,did,,u01,-1.22788822896637e-01
+one_of_five,did,,u02,-1.34818304648982e+00
+one_of_five,did,,u03,-3.22223300023795e+00
+one_of_five,did,,u04,-1.82262749502787e+00
+one_of_five,did,,u05,-1.60286496807038e+00
+one_of_five,did,,u06, 2.49406488175104e+00
+one_of_five,did,,u07, 1.06766851031651e+00
+one_of_five,did,,u08, 2.66239104301167e-01
+one_of_five,did,,u09, 4.23193749392221e-01
+one_of_five,did,,u10,-3.22602857651346e-01
+one_of_five,did,,u11,-5.03104623710734e-02
+one_of_five,did,,u12,-3.90073095290799e+00
+one_of_five,did,,u13, 1.21086057514526e+00
+one_of_five,did,,u14, 9.27277154474964e-02
+one_of_five,did,,u15, 2.55374178653433e+00
+one_of_five,did,,u16, 1.07111128308292e+00
+one_of_five,did,,u17, 1.46845399391052e-01
+one_of_five,did,,u18, 5.77435675348736e-01
+one_of_five,did,,u19, 1.83859965555169e+00
+one_of_five,did,,u20,-1.73371342924891e+00
+one_of_five,did,,u21,-1.60767302787790e+00
+one_of_five,did,,u22, 9.35075401488063e-01
+one_of_five,did,,u23,-7.31975295339727e-02
+one_of_five,did,,u24, 8.88063650091602e-01
+one_of_five,did,,u25, 2.24129820447178e+00

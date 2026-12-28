@@ -154,6 +154,7 @@ unchanged.
 | Conformal | `method='conformal'` or `conformal_synth()` | Want finite-sample coverage guarantees (Chernozhukov et al. 2021). |
 | Prediction intervals | `scpi()` | Account for parameter + residual + design uncertainty. |
 | Bootstrap / jackknife | SDID internal | Inference for SDID. |
+| Placebo distribution | `sdid(ci_method='placebo')` | SDID with one treated unit; no normal quantile. |
 | Bayesian posterior | `bayesian_synth()` | Full credible intervals from MCMC. |
 | BSTS posterior | `bsts_synth()` | Kalman filter / smoother posterior draws. |
 
@@ -262,6 +263,35 @@ res = sp.sdid(df, outcome="y", unit="country", time="year", treat="w",
   returns the point estimate only.
 - `sp.did(method="sdid")` reads cohorts from its `treat` column (first
   treated period, 0 = never) and uses this path when there are several.
+
+### One treated unit: the interval of SDID
+
+With one treated unit the placebo standard error is the spread of as many
+numbers as there are controls. It is right on average and noisy, so
+1.96 standard errors cover too little. In 10,000 simulated panels with 20
+controls the default interval covered 92.2%. R `synthdid` gives the same
+estimate and the same placebo estimates, and covers 92.9% against our 92.8%
+on the same 1,000 panels, so this is the method and not the port.
+
+`ci_method="placebo"` drops the normal quantile and reads the interval and
+the p-value from the placebo estimates themselves, as Conley and Taber do for
+few treated groups [@conley2011inference] and Imbens and Viviano for SDID
+[@imbens2023identification]. It covered 94.1% on those panels.
+
+```python
+df = sp.datasets.california_prop99()
+res = sp.sdid(df, outcome="cigsale", unit="state", time="year",
+              treated_unit="California", treatment_time=1989,
+              se_method="placebo", ci_method="placebo", seed=1)
+res.ci, res.pvalue
+res.model_info["placebo_distribution"]["estimates"]   # one per control
+```
+
+On Proposition 99 the default interval is (-37.0, 5.8) with p = 0.153, and
+the placebo interval is (-47.4, 16.1) with p = 0.051. The estimate and the
+standard error are the same in both. A 95% interval needs at least 19
+controls; with fewer it is unbounded, because no effect can be rejected.
+The default stays the normal interval, as in R and Stata.
 
 ## Research workflow
 

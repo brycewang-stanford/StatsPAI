@@ -376,7 +376,7 @@ def _resampling_se(
     se_method: str,
     n_reps: int,
     rng: np.random.Generator,
-) -> Tuple[float, Dict[int, float], int]:
+) -> Tuple[float, Dict[int, float], np.ndarray]:
     """Bootstrap (Algorithm 2) or placebo (Algorithm 4) standard errors.
 
     Bootstrap: draw ``N`` units with replacement; a draw without treated
@@ -388,7 +388,7 @@ def _resampling_se(
     releases.) The standard error is the standard deviation of the ``B``
     replicate ATTs with divisor ``B`` (the algorithms' variance); each
     cohort's is the same over the replicates in which it appears.
-    Returns ``(se, cohort_se, B)``.
+    Returns ``(se, cohort_se, replicate ATTs)``.
     """
     Y, X, adopt = panel.Y, panel.X, panel.adopt
     N = Y.shape[0]
@@ -419,7 +419,25 @@ def _resampling_se(
         arr = np.asarray(values, dtype=float)
         return float(arr.std(ddof=0)) if arr.size >= 2 else float("nan")
 
-    return sd(atts), {a: sd(taus[a]) for a in fit.tau}, len(atts)
+    return sd(atts), {a: sd(taus[a]) for a in fit.tau}, np.asarray(atts)
+
+
+def _every_control_once(panel: _Panel, method: str) -> np.ndarray:
+    """The placebo ATT of each never-treated unit, for one treated unit.
+
+    The same refit as a placebo replicate of :func:`_resampling_se`, in the
+    order of the panel's units.
+    """
+    never = np.flatnonzero(panel.adopt < 0)
+    (date,) = panel.adopt[panel.adopt >= 0]
+    Y = panel.Y[never]
+    X = None if panel.X is None else panel.X[never]
+    out = np.empty(never.size)
+    for k in range(never.size):
+        adopt = np.full(never.size, -1)
+        adopt[k] = date
+        out[k], _ = _replicate(Y, X, adopt, method)
+    return out
 
 
 def _check_se_method(panel: _Panel, se_method: str) -> None:
@@ -475,6 +493,7 @@ def sdid_from_treatment(
     n_reps: int,
     seed: Optional[int],
     alpha: float,
+    ci_method: str = "normal",
 ) -> CausalResult:
     """Entry point behind ``sp.sdid(..., treat=...)``; see module docstring."""
     if se_method not in _SE_METHODS:
@@ -535,11 +554,11 @@ def sdid_from_treatment(
 
     rng = np.random.default_rng(seed)
     cohort_se: Dict[int, float] = {a: float("nan") for a in fit.tau}
-    draws = None
+    replicates = None
     if se_method == "jackknife":
         se, cohort_se = _jackknife(panel, method, fit)
     elif se_method in ("bootstrap", "placebo"):
-        se, cohort_se, draws = _resampling_se(
+        se, cohort_se, replicates = _resampling_se(
             panel, method, fit, se_method, n_reps, rng
         )
     else:
@@ -554,6 +573,17 @@ def sdid_from_treatment(
 
     times, units = panel.times, panel.units
     never_units = [u for u, a in zip(units, panel.adopt) if a < 0]
+    placebo_info = None
+    if ci_method == "placebo" and replicates is not None and np.isfinite(se):
+        from .sdid import _placebo_inference
+
+        one = int((panel.adopt >= 0).sum()) == 1
+        placebo_info, pvalue, ci = _placebo_inference(
+            fit.att,
+            _every_control_once(panel, method) if one else replicates,
+            alpha,
+            never_units if one else None,
+        )
     cohorts = sorted(fit.tau)
     total_w = sum(fit.weight.values())
     tau_table = pd.DataFrame(
@@ -601,7 +631,7 @@ def sdid_from_treatment(
         "all_times": times,
         "se_method": se_method,
         "n_reps": n_reps if se_method in ("placebo", "bootstrap") else None,
-        "resampling_draws": draws,
+        "resampling_draws": None if replicates is None else len(replicates),
         "covariates": covariates or None,
         "covariate_method": covariate_method,
         "covariate_iterations": getattr(fit, "iterations", None),
@@ -609,6 +639,9 @@ def sdid_from_treatment(
             pd.Series(fit.beta, index=covariates) if fit.beta is not None else None
         ),
     }
+    if placebo_info is not None:
+        model_info["ci_method"] = "placebo"
+        model_info["placebo_distribution"] = placebo_info
     return CausalResult(
         method=f"{labels[method]} (Arkhangelsky et al. 2021; Clarke et al. 2024)",
         estimand="ATT",

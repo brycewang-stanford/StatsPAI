@@ -63,6 +63,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._placebo_inversion import invert_placebo_test
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._ferman_pinto import FP_VARIANTS, fp_bootstrap
@@ -511,8 +512,8 @@ def did_few_treated(
     lo = float(np.quantile(draws, alpha / 2.0))
     hi = float(np.quantile(draws, 1.0 - alpha / 2.0))
     quantile_ci = (estimate - hi, estimate - lo)
-    gap = abs(estimate - float(null_value))
-    pvalue = float((1 + np.sum(np.abs(draws) >= gap)) / (1 + n_draws))
+    inverted = invert_placebo_test(estimate, draws, alpha, null_value=null_value)
+    pvalue = inverted["pvalue"]
 
     # The interval is the set of nulls the test above does not reject:
     # p(a) > alpha  <=>  at least m of the |W| are >= |alphahat - a|, with
@@ -525,13 +526,9 @@ def did_few_treated(
     # control groups those sit between the two most extreme order
     # statistics, the interval covered 88% at a nominal 95%, and a null
     # could fall outside it while the reported p-value was above alpha.
-    m_reject = int(np.floor(alpha * (n_draws + 1) + 1e-12))
-    if m_reject >= 1:
-        half_width = float(np.sort(np.abs(draws))[::-1][m_reject - 1])
-        ci = (estimate - half_width, estimate + half_width)
-    else:
-        half_width = float("inf")
-        ci = (float("-inf"), float("inf"))
+    half_width = inverted["half_width"]
+    ci = inverted["ci"]
+    if not np.isfinite(half_width):
         warnings.warn(
             f"did_few_treated: {n_draws} placebo draws cannot support a "
             f"{100 * (1 - alpha):g}% interval (the smallest attainable "
