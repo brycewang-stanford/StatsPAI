@@ -4575,9 +4575,9 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
         {
             "exception": "statspai.DataInsufficient",
             "remedy": "Drop that unit or the term that is constant in it.",
-            "symptom": "<fn>: the regressors of unit <design.unit_labels[i]> "
-            "are collinear, so its coefficients are not "
-            "identified.",
+            "symptom": "<fn>: the regressors of unit <units_partial[0]> are "
+            "collinear, so no slope can be averaged over the "
+            "units.",
         }
     ],
     "xtoverid": [
@@ -4607,20 +4607,15 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.MethodIncompatibility",
             "remedy": "Use offset=log(exposure) or exposure= alone.",
             "symptom": "sp.xtpoisson: pass offset= or exposure=, not " "both.",
-        },
-        {
-            "exception": "statspai.MethodIncompatibility",
-            "remedy": "Drop collinear regressors.",
-            "symptom": "sp.xtpoisson: the regressors are collinear (with "
-            "the constant).",
-        },
+        }
     ],
     "xtrc": [
         {
             "exception": "statspai.DataInsufficient",
-            "remedy": "Remove the term from the formula.",
-            "symptom": "<fn>: no unit can estimate <bad>; the term is collinear "
-            "in every unit.",
+            "remedy": "Add a regressor that varies within units.",
+            "symptom": "<fn>: no unit can estimate <[o['variable'] for o in "
+            "omitted]>; the terms do not vary within units, or are "
+            "collinear.",
         }
     ],
     "xtserial": [
