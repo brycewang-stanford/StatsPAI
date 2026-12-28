@@ -293,6 +293,13 @@ class DoubleMLPLR(_DoubleMLBase):
             "y_resid": y_resid,
             "d_resid": d_resid,
         }
+        if not self._is_twoway():
+            # The partition behind them, so that dml_diagnostics can fit its
+            # benchmark on the same training rows.
+            fold = np.empty(n, dtype=np.int32)
+            for k, (_, test_idx) in enumerate(splits):
+                fold[test_idx] = k
+            self._last_rep_residuals["fold"] = fold
         # Out-of-fold record for store_oof=True (_residual_retention.py).
         self._last_rep_oof = {"y_resid": y_resid, "d_resid": d_resid}
         if self.score == "IV-type":

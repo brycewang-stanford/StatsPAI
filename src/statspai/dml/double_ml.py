@@ -310,6 +310,19 @@ def dml(
     fit with ``store_oof=True`` and regress ``y_resid`` on ``d_resid``
     from ``get_residuals()`` with an intercept and HC1.
 
+    Choosing and checking a learner. Cross-fitting does not repair a badly
+    tuned learner. On the Track B PLR design (n = 500) gradient boosting
+    with 100 trees covers 0.88, and R ``DoubleML`` with the same trees
+    covers 0.88 on the same data. The trees overfit the treatment equation
+    (out-of-fold R2 0.10, against 0.17 with 20 trees and 0.19 for a linear
+    regression), which pulls the estimate towards zero by half a standard
+    error. ``sp.dml_diagnostics(result)`` prints the out-of-fold R2 of both
+    nuisances next to that of a linear regression and warns when the
+    learner loses. Choosing the number of trees by that R2 gives 0.945 and
+    ``score='IV-type'`` gives 0.948 there; ten folds or five repetitions
+    leave the bias unchanged, and two folds make it worse
+    (``tests/coverage_monte_carlo/mechanisms/dml_plr_boosting.py``).
+
     Default learners and coverage. When no learners are passed, the PLR
     nuisances are fitted by short stacking over Lasso, Ridge, random
     forest and gradient boosting, and the nuisances of the other models
@@ -331,8 +344,8 @@ def dml(
     orthogonal score makes nuisance error second order, not zero; pass
     learners suited to the problem, and check ``sp.validation_scope`` for
     which learner configurations carry evidence.
-    A PLR fit that used the defaults records this in
-    ``model_info["learner_note"]``, which ``summary()`` prints.
+    A PLR fit that used the defaults, or ``ml_g='gbm', ml_m='gbm'``, records
+    this in ``model_info["learner_note"]``, which ``summary()`` prints.
 
     .. versionchanged:: 1.45
        A PLR nuisance left unset (``ml_g`` or ``ml_m``) is fitted by short

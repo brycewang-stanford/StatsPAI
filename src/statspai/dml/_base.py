@@ -89,6 +89,18 @@ _DEFAULT_PLR_LEARNER_NOTE = (
     "gives the default before 1.45."
 )
 
+#: Printed on a PLR fit with ``ml_g='gbm', ml_m='gbm'``, one fixed
+#: configuration (100 trees, depth 3) whose coverage is measured in
+#: ``tests/coverage_monte_carlo``.
+_GBM_PLR_LEARNER_NOTE = (
+    "gradient boosting with 100 trees on both nuisances; its 95% CI covered "
+    "0.88 in the package's Track B simulation (n = 500), because the trees "
+    "overfit the treatment equation, not because of the standard error. "
+    "sp.dml_diagnostics prints the out-of-fold R2 of both nuisances: choose "
+    "the number of trees by it, or leave ml_g and ml_m unset (short stacking "
+    "covered 0.95 there)."
+)
+
 
 def _splits_to_fold_labels(
     fold_indices: Any, n: int, context: str
@@ -1558,6 +1570,11 @@ class _DoubleMLBase:
             # nominal in some designs, so the result says so where
             # summary() prints it.
             model_info["learner_note"] = _DEFAULT_PLR_LEARNER_NOTE
+        elif self._MODEL_TAG == "PLR" and model_info["learner_aliases"] == [
+            "gbm",
+            "gbm",
+        ]:
+            model_info["learner_note"] = _GBM_PLR_LEARNER_NOTE
         if svy_df is not None:
             from ..survey.linearization import design_info
 
@@ -1608,6 +1625,8 @@ class _DoubleMLBase:
             model_info["_pscore"] = last_residuals.get("pscore")
             if last_residuals.get("dr_scores") is not None:
                 model_info["_dr_scores"] = last_residuals["dr_scores"]
+            if last_residuals.get("fold") is not None:
+                model_info["_fold"] = last_residuals["fold"]
         if sens_reps:
             model_info["_sens"] = sens_reps
         if self._last_rep_ar:

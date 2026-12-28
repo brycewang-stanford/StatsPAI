@@ -1,7 +1,7 @@
 """DML diagnostics: overlap, residual density, balance, and test status.
 
 Provides :func:`dml_diagnostics` returning a :class:`DMLDiagnostics`
-report bundling four standard ML-causal diagnostics:
+report bundling five standard ML-causal diagnostics:
 
 1. **Overlap** — distribution of the cross-fitted propensity (IRM) or
    :math:`D - m̂(X)` residual (PLR). Flags propensity values within
@@ -14,7 +14,11 @@ report bundling four standard ML-causal diagnostics:
    ``corr(X_k, d_resid)`` and ``corr(X_k, y_resid)``. Large values
    indicate the nuisance learner left structure in the data that the
    orthogonalisation cannot remove.
-4. **Orthogonality status** — explicitly reports that a solved estimating
+4. **Nuisance fit** (PLR) -- out-of-fold R2 of each learner next to that of
+   a linear regression. A learner that loses to it is badly tuned for the
+   data, and its error biases the estimate in a way no standard error
+   reports.
+5. **Orthogonality status** — explicitly reports that a solved estimating
    equation does not test Neyman orthogonality or identification.
 
 Each diagnostic ships with a ``.plot()`` that produces a publication-
@@ -89,6 +93,10 @@ class DMLDiagnostics(ResultProtocolMixin):
     # Balance after residualisation
     balance_table: pd.DataFrame = field(default_factory=pd.DataFrame)
 
+    # Out-of-fold fit of each nuisance against a linear regression (PLR)
+    nuisance_table: pd.DataFrame = field(default_factory=pd.DataFrame)
+    nuisance_warning: Optional[str] = None
+
     # Stored score/residual description
     score_mean: float = 0.0
     score_sd: float = 0.0
@@ -140,6 +148,14 @@ class DMLDiagnostics(ResultProtocolMixin):
         ]
         if self.orth_warning:
             lines.append(f"  ⚠ {self.orth_warning}")
+        if not self.nuisance_table.empty:
+            lines += [
+                "",
+                "[Nuisance fit, out of fold]",
+                self.nuisance_table.round(4).to_string(index=False),
+            ]
+            if self.nuisance_warning:
+                lines.append(f"  ⚠ {self.nuisance_warning}")
         if not self.balance_table.empty:
             lines += [
                 "",
@@ -243,6 +259,99 @@ class DMLDiagnostics(ResultProtocolMixin):
         return fig, axes
 
 
+#: A nuisance is flagged when the linear regression's squared error is lower
+#: by at least this share and by this many standard errors of the paired
+#: difference (one-sided 5%).
+_LINEAR_GAIN = 0.01
+_LINEAR_Z = 1.645
+
+
+def _nuisance_fit(
+    info: Dict[str, Any], y_resid: np.ndarray, d_resid: np.ndarray
+) -> Any:
+    """Out-of-fold R2 of the PLR nuisances and of a linear regression.
+
+    The residuals of the fit (its last repetition) are the learner's
+    out-of-fold errors. The linear regression is cross-fitted here on the
+    same folds and compared row by row, so a learner that is itself linear
+    shows no difference. Skipped (empty table) where unweighted errors of
+    independent rows are not what the fit was about: other models, clusters,
+    weights, survey designs; and with too many covariates for a
+    least-squares fit to mean anything.
+    """
+    empty = pd.DataFrame(), None
+    y, d, X = info.get("_Y"), info.get("_T"), info.get("_X_design")
+    fold = info.get("_fold")
+    if (
+        str(info.get("dml_model", "")).upper() != "PLR"
+        or any(v is None for v in (y, d, X, fold))
+        or info.get("cluster") is not None
+        or info.get("survey_design") is not None
+        or (info.get("diagnostics") or {}).get("weighted")
+    ):
+        return empty
+    X = np.asarray(X, dtype=float)
+    n = len(y_resid)
+    fold = np.asarray(fold)
+    if X.ndim != 2 or X.shape[0] != n or fold.shape != (n,):
+        return empty
+    labels, size = np.unique(fold, return_counts=True)
+    if 2 * (X.shape[1] + 1) > n - size.max():
+        return empty
+    # Columns of order one, so that the rank decision of lstsq does not
+    # depend on their units.
+    centre, scale = X.mean(axis=0), X.std(axis=0)
+    A = np.column_stack([np.ones(n), (X - centre) / np.where(scale > 0, scale, 1.0)])
+    rows: List[Dict[str, Any]] = []
+    flagged: List[str] = []
+    for label, arg, target, resid in [
+        ("outcome", "ml_g", y, y_resid),
+        ("treatment", "ml_m", d, d_resid),
+    ]:
+        target = np.asarray(target, dtype=float).ravel()
+        total = float(np.mean((target - target.mean()) ** 2))
+        if target.size != n or total <= 0:
+            return empty
+        fitted = np.empty(n)
+        for j in labels:
+            train = fold != j
+            beta = np.linalg.lstsq(A[train], target[train], rcond=None)[0]
+            fitted[~train] = A[~train] @ beta
+        gain = resid**2 - (target - fitted) ** 2
+        spread = float(gain.std(ddof=1)) / np.sqrt(n)
+        z = float(gain.mean()) / spread if spread > 0 else 0.0
+        mse = float(np.mean(resid**2))
+        r2, r2_linear = 1 - mse / total, 1 - (mse - float(gain.mean())) / total
+        better = bool(z > _LINEAR_Z and gain.mean() > _LINEAR_GAIN * mse)
+        rows.append(
+            {
+                "nuisance": label,
+                "learner": info.get(arg),
+                "r2": r2,
+                "r2_linear": r2_linear,
+                "z_linear_better": z,
+                "linear_better": better,
+            }
+        )
+        if better:
+            flagged.append(
+                f"the {label} (R2 {r2_linear:.2f} against {r2:.2f} for "
+                f"{arg}={info.get(arg)})"
+            )
+    warning = None
+    if flagged:
+        warning = (
+            "A linear regression predicts "
+            + " and ".join(flagged)
+            + " better out of fold. The learner is over- or under-fitted on "
+            "these data, which biases the estimate and which the standard "
+            "error does not show. Compare with short stacking (ml_g='stack', "
+            "ml_m='stack', the default) or tune it by this R2 (for boosting, "
+            "the number of trees)."
+        )
+    return pd.DataFrame(rows), warning
+
+
 def dml_diagnostics(result: Any, clip: float = 0.02) -> DMLDiagnostics:
     """Build a :class:`DMLDiagnostics` report from a DML CausalResult.
 
@@ -260,6 +369,17 @@ def dml_diagnostics(result: Any, clip: float = 0.02) -> DMLDiagnostics:
     Returns
     -------
     DMLDiagnostics
+        For ``model='plr'`` without weights, clusters or a survey design,
+        ``nuisance_table`` compares the out-of-fold R2 of each learner with
+        that of a linear regression cross-fitted on the same rows, and
+        ``nuisance_warning`` says so when the linear regression is better by
+        at least 1% of the squared error and 1.645 standard errors of the
+        difference. The check needs no knowledge of the truth. It does not
+        clear a learner that passes: a structure that both miss, such as an
+        interaction, stays invisible.
+
+        .. versionadded:: 1.68
+           ``nuisance_table`` and ``nuisance_warning``.
 
     Examples
     --------
@@ -387,6 +507,7 @@ def dml_diagnostics(result: Any, clip: float = 0.02) -> DMLDiagnostics:
                 }
             )
     bal_table = pd.DataFrame(rows)
+    nuisance_table, nuisance_warning = _nuisance_fit(info, y_resid, d_resid)
 
     diag = DMLDiagnostics(
         n_obs=n,
@@ -398,6 +519,8 @@ def dml_diagnostics(result: Any, clip: float = 0.02) -> DMLDiagnostics:
         n_clipped_high=n_high,
         overlap_warning=overlap_warning,
         balance_table=bal_table,
+        nuisance_table=nuisance_table,
+        nuisance_warning=nuisance_warning,
         score_mean=score_mean,
         score_sd=score_sd,
         score_skew=score_skew,

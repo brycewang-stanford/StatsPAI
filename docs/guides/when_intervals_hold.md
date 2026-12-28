@@ -133,6 +133,14 @@ b = sp.dml(df, y="y", treat="d", covariates=xs, model="plr",
 abs(a.estimate - b.estimate) / a.se
 ```
 
+There is a second check, before any refit. `sp.dml_diagnostics(a)` prints
+the out-of-fold R2 of both nuisances next to that of a linear regression and
+warns when the learner loses. Boosting with 100 trees covers 88% on a
+two-covariate design where it loses for the treatment in 84% of the samples;
+with the number of trees chosen by out-of-fold R2 it covers 94.5%. R
+`DoubleML` gives 88% with the same trees on the same data. Details are in
+[sp.dml and DoubleML](sp_dml_vs_doubleml.md).
+
 Since 1.45 the default of `sp.dml(model="plr")` is short stacking, the
 estimator `sp.dml_model_averaging` fits, so the comparison above needs a
 second learner passed by hand (`ml_g="gbm", ml_m="gbm"` is the default
