@@ -58,7 +58,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._core import calendar_time_aware
@@ -509,6 +509,7 @@ def _cut(y_all: np.ndarray, edges: np.ndarray) -> _Binning:
 
 @accepts_aliases(id="i", time="t", seed="random_state", cohort="g", first_treat="g")
 @calendar_time_aware(time="t", cohort="g")
+@weight_rule("functional_form_test", unit="i", bad="refuse")
 def functional_form_test(
     data: pd.DataFrame,
     y: str,
@@ -953,6 +954,7 @@ class DistributionalDiDResult(ResultProtocolMixin):
 
 @accepts_aliases(id="i", time="t", cohort="g", first_treat="g")
 @calendar_time_aware(time="t", cohort="g")
+@weight_rule("distributional_did", unit="i", bad="refuse")
 def distributional_did(
     data: pd.DataFrame,
     y: str,
