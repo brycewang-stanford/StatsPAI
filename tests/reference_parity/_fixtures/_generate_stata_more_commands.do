@@ -76,6 +76,10 @@ ref heckprobit trs x1, select(sel = x1 x2) vce(robust) @ `t'
 ref heckprob trs x1, select(sel = x1 x2) @ `t'
 ref treatreg yy x1, treat(tr = x1 x2) @ `t'
 ref treatreg yy x1, treat(tr = x1 x2) twostep
+* the two-step estimate of rho is outside [-1, 1]
+ref treatreg yy x1, treat(bb = x1 x2) twostep
+ref treatreg y x1, treat(tr2 = x1 x2) twostep
+ref treatreg yy, treat(tr2 = x1) twostep
 ref mixed yy x1 i.g || grp: @ , `t'
 ref mixed yy x1 x2 || grp:, reml @ `t'
 ref mixed yy x1 || grp: x1 @ , `t'

@@ -49,7 +49,8 @@ PREFIX = {
     "biprobit": {"tr": "eq1:", "tr2": "eq2:"},
     "heckprobit": {"sel": "select:"},
     "heckprob": {"sel": "select:"},
-    "treatreg": {"tr": "tr:"},  # the two-step keeps the first step apart
+    # the two-step keeps the first step apart
+    "treatreg": {"tr": "tr:", "tr2": "tr:", "bb": "tr:"},
 }
 PLAIN = ("inflate", "lnsigma", "hazard", "scale")
 
@@ -170,6 +171,17 @@ def test_command_matches_stata(command, data):
 def test_what_is_not_the_same_fit_is_refused(line, word):
     out = sp.from_stata(line)
     assert not out["ok"] and word in out["error"]
+
+
+def test_two_step_rho_outside_the_interval(data):
+    """Stata sets rho to 1 or -1 for the standard errors and leaves sigma alone."""
+    line = "treatreg yy x1, treat(bb = x1 x2) twostep"
+    with pytest.warns(sp.exceptions.AssumptionWarning, match="outside"):
+        fit = sp.stata(line, data=data)
+    found = fit.diagnostics
+    assert abs(found["rho_two_step"]) > 1 and found["rho_truncated"]
+    assert abs(found["rho"]) == 1
+    assert found["lambda"] == fit.params["hazard:lambda"]
 
 
 def test_panel_commands_ask_for_the_declaration():

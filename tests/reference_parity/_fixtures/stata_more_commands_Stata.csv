@@ -151,6 +151,25 @@ treatreg yy x1, treat(tr = x1 x2) twostep;tr:x1;.59173307409827958;.101821215595
 treatreg yy x1, treat(tr = x1 x2) twostep;tr:x2;.37282123515722976;.1111276807419174;240
 treatreg yy x1, treat(tr = x1 x2) twostep;tr:_cons;-.61174749495566572;.2095563348107336;240
 treatreg yy x1, treat(tr = x1 x2) twostep;hazard:lambda;-1.1527747372009263;.77520459296599042;240
+treatreg yy x1, treat(bb = x1 x2) twostep;yy:x1;.13007002408405627;.23777589010438499;240
+treatreg yy x1, treat(bb = x1 x2) twostep;yy:bb;6.8588023294113807;2.1425149614170564;240
+treatreg yy x1, treat(bb = x1 x2) twostep;yy:_cons;-2.2948304176199175;.96438424177779658;240
+treatreg yy x1, treat(bb = x1 x2) twostep;bb:x1;.2328680096669323;.081535250831835215;240
+treatreg yy x1, treat(bb = x1 x2) twostep;bb:x2;.22237429391886107;.09699399193505566;240
+treatreg yy x1, treat(bb = x1 x2) twostep;bb:_cons;-.49642193450403987;.18884462925687162;240
+treatreg yy x1, treat(bb = x1 x2) twostep;hazard:lambda;-2.4651814344690735;1.3323380870717947;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;y:x1;.6507491350330763;.072195615188693843;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;y:tr2;1.6833387117918786;.35916616892183018;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;y:_cons;-.40371394899495933;.30492469410427137;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;tr2:x1;.091598589852735848;.10651630949665503;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;tr2:x2;1.1514679395586029;.17883462341475775;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;tr2:_cons;-.55518865843892773;.23830533222948572;240
+treatreg y x1, treat(tr2 = x1 x2) twostep;hazard:lambda;-.24735688308538253;.24093144910905592;240
+treatreg yy, treat(tr2 = x1) twostep;yy:tr2;361.44742775254804;5289.2753256855367;240
+treatreg yy, treat(tr2 = x1) twostep;yy:_cons;-286.17607236877581;4209.3920167088227;240
+treatreg yy, treat(tr2 = x1) twostep;tr2:x1;.0056827195505654423;.089429101898408234;240
+treatreg yy, treat(tr2 = x1) twostep;tr2:_cons;.82067438064072418;.13337986337666935;240
+treatreg yy, treat(tr2 = x1) twostep;hazard:lambda;-206.17004474997771;3032.1175376012325;240
 mixed yy x1 i.g || grp:;yy:x1;.68674895968769034;.10335822784220518;240
 mixed yy x1 i.g || grp:;yy:1b.g;0;0;240
 mixed yy x1 i.g || grp:;yy:2.g;.47455511659770255;.26136361436449124;240

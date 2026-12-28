@@ -31,7 +31,12 @@ from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliase
 from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..exceptions import ConvergenceWarning, MethodIncompatibility, warn
+from ..exceptions import (
+    AssumptionWarning,
+    ConvergenceWarning,
+    MethodIncompatibility,
+    warn,
+)
 from ._optim_helpers import newton_convergence, robust_convergence
 
 
@@ -694,8 +699,23 @@ def etregress(
         # through it, every standard error.
         sigma2 = (resid @ resid + beta[-1] ** 2 * np.sum(delta_i)) / n
         sigma = np.sqrt(sigma2)
-        rho = beta[-1] / sigma
+        rho = rho_two_step = beta[-1] / sigma
         sigma = sigma * c_y
+        if abs(rho) > 1.0:
+            # 1 - rho^2 delta_i would be negative weights. Stata's etregress puts
+            # rho at the end of the interval and leaves sigma as it is.
+            rho = float(np.sign(rho))
+            warn(
+                AssumptionWarning,
+                f"etregress: the two-step estimate of rho is {rho_two_step:.4f}, "
+                f"outside [-1, 1]; it is set to {rho:+.0f} for the standard errors, "
+                "as Stata does.",
+                recovery_hint="Such an estimate usually means that z has no "
+                "variable that is excluded from the outcome equation, or that the "
+                "model does not fit. method='mle' keeps rho inside the interval.",
+                diagnostics={"rho_two_step": float(rho_two_step)},
+                stacklevel=5,
+            )
         probit_info = np.linalg.inv((Z * delta_i[:, None]).T @ Z)
         cross = (Wa * delta_i[:, None]).T @ Z
         Q = (rho**2) * cross @ probit_info @ cross.T
@@ -712,7 +732,10 @@ def etregress(
         std_errors = pd.Series(se_all, index=params.index)
         loglik = None
         converged = True
-        extra = {}
+        extra = {
+            "rho_two_step": float(rho_two_step),
+            "rho_truncated": bool(abs(rho_two_step) > 1.0),
+        }
     else:
         theta, hessian, loglik = _etregress_fit_mle(
             y_data, W, Z, D_data, maxiter=maxiter, tol=tol
@@ -763,7 +786,7 @@ def etregress(
         "ate_se": ate_se,
         "rho": float(rho),
         "sigma": float(sigma),
-        "lambda": float(rho * sigma),
+        "lambda": float(rho * sigma if method == "mle" else beta[-1]),
         "converged": converged,
     }
     diagnostics.update(extra)
