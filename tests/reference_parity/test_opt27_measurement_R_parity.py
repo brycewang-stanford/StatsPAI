@@ -66,6 +66,36 @@ def test_simex_zero_weight_is_the_same_as_leaving_the_row_out():
     assert a.data_info["nobs"] == b.data_info["nobs"]
 
 
+@pytest.mark.parametrize("family", sorted(OUTCOME))
+@pytest.mark.parametrize("variance", ["jackknife", "asymptotic"])
+def test_simex_zero_weight_with_simulated_error(
+    simex_data, monkeypatch, variance, family
+):
+    """The same with the simulated error, row by row the same on both sides.
+    The asymptotic variance counted the rows of weight zero as well."""
+    draws = pd.read_csv(FX / "simex_det_draws.csv.gz").to_numpy(dtype=float)
+    keep = simex_data["fw"].to_numpy() > 0
+
+    def fit(rows):
+        order = iter(range(draws.shape[1]))
+        monkeypatch.setattr(
+            MODULE, "_pseudo_errors", lambda *_: draws[rows][:, [next(order)]]
+        )
+        kw = dict(error_sd={"w": 0.5}, weights="fw", B=20, variance=variance)
+        data = simex_data[rows]
+        return sp.simex(f"{OUTCOME[family]} ~ w + z", data, family=family, **kw)
+
+    a, b = fit(np.ones(len(keep), dtype=bool)), fit(keep)
+    np.testing.assert_allclose(a.params, b.params, rtol=1e-11)
+    np.testing.assert_allclose(a.std_errors, b.std_errors, rtol=1e-11)
+
+
+def test_simex_regressor_that_varies_in_dropped_rows_only(simex_data):
+    d = simex_data.assign(k=(simex_data["fw"] == 0) * simex_data["z"])
+    with pytest.raises(MethodIncompatibility, match="rows of positive weight"):
+        sp.simex("y ~ w + z + k", d, error_sd={"w": 0.5}, weights="fw", B=2)
+
+
 # ------------------------------------------------- latent regressor equation
 
 MIS = json.loads((FX / "opt27_mismeasured_R.json").read_text(encoding="utf-8"))

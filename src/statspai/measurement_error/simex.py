@@ -571,11 +571,17 @@ def simex(
     else:
         w = np.ones(n)
     # a row of weight zero is not an observation, as in R lm
-    n_used = int(np.count_nonzero(w))
+    used = w > 0
+    n_used = int(np.count_nonzero(used))
     if n_used <= k:
         raise DataInsufficient(
             f"sp.simex: {n_used} rows of positive weight for {k} coefficients.",
             recovery_hint="Use fewer regressors or more data.",
+        )
+    if n_used < n and np.linalg.matrix_rank(X[used]) < k:
+        raise MethodIncompatibility(
+            "sp.simex: the regressors are collinear in the rows of positive weight.",
+            recovery_hint="Drop the redundant regressors.",
         )
 
     beta0, V0 = _fit(X, y, w, family, vce)
@@ -587,9 +593,11 @@ def simex(
     psi_blocks: List[np.ndarray] = []
     jac_blocks: List[np.ndarray] = []
     if asymptotic:
-        psi0, jac0 = _simex_asymptotic.score_parts(X, y, w, family, beta0)
+        psi0, jac0 = _simex_asymptotic.score_parts(
+            X[used], y[used], w[used], family, beta0
+        )
         psi_blocks.append(psi0)
-        jac_blocks.append(jac0 / n)
+        jac_blocks.append(jac0 / n_used)
     sd_mat = np.column_stack(sds) if sds else np.zeros((n, 0))
     if mc_specs:
         no_error = all(
@@ -611,7 +619,7 @@ def simex(
             draws = np.empty((B, k))
             covs = np.zeros((k, k))
             powers = [_simex_misclass.mc_power(P, lam) for _, P, _ in mc_specs]
-            psi_sum = np.zeros((n, k))
+            psi_sum = np.zeros((n_used, k))
             jac_sum = np.zeros((k, k))
             for b in range(B):
                 Xb = X.copy()
@@ -635,7 +643,7 @@ def simex(
                 covs += Vb
                 if asymptotic:
                     psi_b, jac_b = _simex_asymptotic.score_parts(
-                        Xb, yb, w, family, draws[b]
+                        Xb[used], yb[used], w[used], family, draws[b]
                     )
                     psi_sum += psi_b
                     jac_sum += jac_b
@@ -643,7 +651,7 @@ def simex(
             var_path[g] = covs / B - np.cov(draws, rowvar=False, ddof=1).reshape(k, k)
             if asymptotic:
                 psi_blocks.append(psi_sum / B)
-                jac_blocks.append(jac_sum / (B * n))
+                jac_blocks.append(jac_sum / (B * n_used))
         estimate, failed = _extrapolate(grid, path, extrapolant)
         flat, failed_v = _extrapolate(
             grid, var_path.reshape(grid.size, k * k), jackknife_extrapolant
