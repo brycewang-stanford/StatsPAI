@@ -44625,8 +44625,9 @@ def _build_registry() -> None:
                     "delta",
                     "estimator='dr' with covariates on repeated "
                     "cross-sections: 'delta' is Sant'Anna and Zhao (2020), "
-                    "'reference' reproduces R DRDID / did / didFF",
-                    enum=["delta", "reference"],
+                    "'reference' is R DRDID / did and Stata csdid; 'didff' "
+                    "also divides by the contributing units only, as R didFF",
+                    enum=["delta", "reference", "didff"],
                 ),
             ],
             returns=(
@@ -44785,8 +44786,9 @@ def _build_registry() -> None:
                     "delta",
                     "estimator='dr' with covariates on repeated "
                     "cross-sections: 'delta' is Sant'Anna and Zhao (2020), "
-                    "'reference' reproduces R DRDID / did / didFF",
-                    enum=["delta", "reference"],
+                    "'reference' is R DRDID / did and Stata csdid; 'didff' "
+                    "also divides by the contributing units only, as R didFF",
+                    enum=["delta", "reference", "didff"],
                 ),
             ],
             returns=(

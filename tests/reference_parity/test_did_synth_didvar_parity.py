@@ -582,7 +582,10 @@ def test_distdd_crashes_on_balance_e_and_manual_recipe_is_distdd(mpdta):
         _num(man_dyn["se"]), _num(_REF["distdd"]["dynamic"]["se"]), rtol=1e-12
     )
     man = _REF["distdd_manual"]["dynamic_balance"]
-    res = _dist(mpdta, aggregation="dynamic", balance_e=1)
+    # didFF divides by the units that enter the estimate, and balance_e leaves
+    # a cohort out
+    options = dict(aggregation="dynamic", balance_e=1)
+    res = _dist(mpdta, variance_convention="didff", **options)
     np.testing.assert_allclose(
         res.table["estimate"].to_numpy(float),
         _num(man["estimates"]),

@@ -9,9 +9,9 @@ cross-section, and all units kept although some periods are missing.
 Without ``allow_unbalanced_panel`` did drops every unit that misses a period
 and ``sp.callaway_santanna`` (``balance='pair'``) only drops it from the cells
 it cannot enter, so those two cases use the units seen in all nine periods.
-The doubly robust standard error with covariates on unmatched rows follows
-``variance_convention='delta'`` and is not in these cases; regression and IPW
-have one convention.
+``variance_convention='didff'`` sets didFF's divisor of the standard errors, the
+number of units that enter the estimate. The doubly robust estimator with
+covariates is in ``test_didff_doubly_robust_parity.py``.
 
 Seven bins: with five, the outcome (two decimals) has values on an edge, and
 the last bit of the edge decides their bin.
@@ -62,7 +62,16 @@ def _run(function, panel, key):
         # Two small cells of the panel make did, and sp.callaway_santanna,
         # warn about few treated units.
         warnings.simplefilter("ignore")
-        return function(panel, "y", g="g", t="year", i=unit, n_bins=7, **CASES[key])
+        return function(
+            panel,
+            "y",
+            g="g",
+            t="year",
+            i=unit,
+            n_bins=7,
+            variance_convention="didff",
+            **CASES[key],
+        )
 
 
 def _numbers(values):

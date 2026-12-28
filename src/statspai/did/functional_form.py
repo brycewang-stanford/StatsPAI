@@ -531,7 +531,7 @@ def functional_form_test(
     alpha: float = 0.05,
     random_state: Optional[int] = 0,
     balance: Optional[Literal["pair", "full", "none"]] = None,
-    variance_convention: Literal["delta", "reference"] = "delta",
+    variance_convention: Literal["delta", "reference", "didff"] = "delta",
 ) -> FunctionalFormResult:
     """Test whether parallel trends can hold for every monotonic transform.
 
@@ -592,15 +592,21 @@ def functional_form_test(
         and is that option.
 
         .. versionadded:: 1.68.0
-    variance_convention : {'delta', 'reference'}, default 'delta'
-        Matters for ``estimator='dr'`` with covariates on repeated
-        cross-sections (``panel=False``, or an unbalanced panel under
-        ``balance='none'``). ``'delta'`` is the influence function of
-        Sant'Anna and Zhao (2020, Appendix B). ``'reference'`` reproduces
-        ``DRDID``, ``did`` and so ``didFF``, where one term has the opposite
-        sign: standard errors are too small when the propensity model is
-        misspecified. The estimates are the same. See
-        :func:`callaway_santanna`.
+    variance_convention : {'delta', 'reference', 'didff'}, default 'delta'
+        ``'delta'`` and ``'reference'`` are those of
+        :func:`callaway_santanna` and differ for ``estimator='dr'`` with
+        covariates on repeated cross-sections (``panel=False``, or an
+        unbalanced panel under ``balance='none'``). ``'delta'`` is the
+        influence function of Sant'Anna and Zhao (2020, Appendix B). In
+        ``'reference'``, that of R ``DRDID`` / ``did`` and Stata ``csdid``,
+        one term has the opposite sign: standard errors are too small when
+        the propensity model is misspecified. ``'didff'`` is ``'reference'``
+        with the divisor of ``didFF`` / ``distDD``: the number of units with
+        a nonzero influence function (``n_units``) in place of all units.
+        Its standard errors are larger than those of ``did::aggte`` for the
+        same bin when units do not enter the estimate, as with rows of
+        periods that no cell uses, weights of zero, or ``min_e`` above some
+        cohorts' last event time. The estimates are the same under all three.
 
         .. versionadded:: 1.68.0
 
@@ -610,6 +616,15 @@ def functional_form_test(
 
     Notes
     -----
+    The standard error of a bin divides by all units, as ``did::aggte`` does;
+    ``didFF`` counts only those that enter the estimate. Pass
+    ``variance_convention='didff'`` for its statistic and p-value.
+
+    .. versionchanged:: 1.68.0
+       The divisor was that of ``didFF``. Where units did not enter the
+       estimate, standard errors were too large and the test rejected too
+       rarely.
+
     A failure to reject is not evidence *for* functional-form insensitivity.
     The test compares an estimated density against zero, so with few units,
     coarse bins, or a short panel it will fail to reject almost regardless of
@@ -711,7 +726,7 @@ def functional_form_test(
             panel=panel,
             allow_unbalanced_panel=allow_unbalanced_panel,
             balance=balance,
-            variance_convention=variance_convention,
+            variance_convention=_cs_convention(variance_convention, context),
         ),
         agg_kwargs=dict(
             type=aggregation, balance_e=balance_e, min_e=min_e, max_e=max_e
@@ -736,10 +751,7 @@ def functional_form_test(
             diagnostics={"context": context, "n_effective_units": n_eff},
         )
 
-    # Sigmahat is the covariance of the *estimates*, so it carries 1/n twice:
-    # once for the asymptotic variance and once for the sample size.
-    asy_var = inf_matrix.T @ inf_matrix / n_eff
-    sigma = asy_var / n_eff
+    sigma = _estimate_covariance(inf_matrix, n_eff, variance_convention)
     se = np.sqrt(np.diag(sigma))
 
     density = np.asarray([estimates[b] for b in kept], dtype=float)
@@ -788,6 +800,35 @@ def functional_form_test(
             "density_sum": float(np.sum(estimates)),
         },
     )
+
+
+def _cs_convention(variance_convention: str, context: str) -> str:
+    """The setting of ``callaway_santanna`` behind ``variance_convention``."""
+    if variance_convention not in ("delta", "reference", "didff"):
+        raise MethodIncompatibility(
+            f"{context}: `variance_convention` must be 'delta', 'reference' or "
+            f"'didff'; got {variance_convention!r}.",
+            recovery_hint="Use 'delta' (the default); 'didff' is R didFF.",
+            diagnostics={
+                "context": context,
+                "variance_convention": variance_convention,
+            },
+        )
+    return "reference" if variance_convention == "didff" else variance_convention
+
+
+def _estimate_covariance(
+    inf_matrix: np.ndarray, n_eff: int, variance_convention: str
+) -> np.ndarray:
+    """Covariance of the per-bin estimates, ``sum_i psi_i psi_i' / n^2``.
+
+    An estimate is its limit plus the mean of ``psi`` over all ``n`` units, so
+    ``n`` counts the units with ``psi = 0`` too. That is what ``did::aggte``
+    and Stata ``csdid`` do. ``didFF`` divides by ``n_eff``, the units with a
+    nonzero ``psi``, which inflates its standard errors by ``n / n_eff``.
+    """
+    n = n_eff if variance_convention == "didff" else inf_matrix.shape[0]
+    return np.asarray(inf_matrix.T @ inf_matrix / float(n) ** 2, dtype=float)
 
 
 def _cov_to_corr(sigma: np.ndarray) -> np.ndarray:
@@ -930,7 +971,7 @@ def distributional_did(
     max_e: float = np.inf,
     alpha: float = 0.05,
     balance: Optional[Literal["pair", "full", "none"]] = None,
-    variance_convention: Literal["delta", "reference"] = "delta",
+    variance_convention: Literal["delta", "reference", "didff"] = "delta",
 ) -> DistributionalDiDResult:
     """Treatment effect on the **distribution** of the outcome, bin by bin.
 
@@ -946,7 +987,8 @@ def distributional_did(
     lost. A mean ATT of zero is perfectly consistent with large offsetting
     movements in the tails, and this is what shows them.
 
-    This is R ``didFF::distDD``. Unlike :func:`functional_form_test` it runs
+    This is R ``didFF::distDD`` (its standard errors under
+    ``variance_convention='didff'``). Unlike :func:`functional_form_test` it runs
     no test and returns no p-value: the reference reports point estimates and
     standard errors only.
 
@@ -989,15 +1031,21 @@ def distributional_did(
         and is that option.
 
         .. versionadded:: 1.68.0
-    variance_convention : {'delta', 'reference'}, default 'delta'
-        Matters for ``estimator='dr'`` with covariates on repeated
-        cross-sections (``panel=False``, or an unbalanced panel under
-        ``balance='none'``). ``'delta'`` is the influence function of
-        Sant'Anna and Zhao (2020, Appendix B). ``'reference'`` reproduces
-        ``DRDID``, ``did`` and so ``distDD``, where one term has the opposite
-        sign: standard errors are too small when the propensity model is
-        misspecified. The estimates are the same. See
-        :func:`callaway_santanna`.
+    variance_convention : {'delta', 'reference', 'didff'}, default 'delta'
+        ``'delta'`` and ``'reference'`` are those of
+        :func:`callaway_santanna` and differ for ``estimator='dr'`` with
+        covariates on repeated cross-sections (``panel=False``, or an
+        unbalanced panel under ``balance='none'``). ``'delta'`` is the
+        influence function of Sant'Anna and Zhao (2020, Appendix B). In
+        ``'reference'``, that of R ``DRDID`` / ``did`` and Stata ``csdid``,
+        one term has the opposite sign: standard errors are too small when
+        the propensity model is misspecified. ``'didff'`` is ``'reference'``
+        with the divisor of ``didFF`` / ``distDD``: the number of units with
+        a nonzero influence function (``n_units``) in place of all units.
+        Its standard errors are larger than those of ``did::aggte`` for the
+        same bin when units do not enter the estimate, as with rows of
+        periods that no cell uses, weights of zero, or ``min_e`` above some
+        cohorts' last event time. The estimates are the same under all three.
 
         .. versionadded:: 1.68.0
 
@@ -1081,7 +1129,7 @@ def distributional_did(
             panel=panel,
             allow_unbalanced_panel=allow_unbalanced_panel,
             balance=balance,
-            variance_convention=variance_convention,
+            variance_convention=_cs_convention(variance_convention, context),
         ),
         agg_kwargs=dict(
             type=aggregation, balance_e=balance_e, min_e=min_e, max_e=max_e
@@ -1106,7 +1154,7 @@ def distributional_did(
             diagnostics={"context": context, "n_effective_units": n_eff},
         )
 
-    sigma = (inf_matrix.T @ inf_matrix / n_eff) / n_eff
+    sigma = _estimate_covariance(inf_matrix, n_eff, variance_convention)
     se = np.sqrt(np.diag(sigma))
 
     table = pd.DataFrame(

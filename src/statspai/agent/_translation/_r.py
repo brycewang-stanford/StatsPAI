@@ -1615,6 +1615,17 @@ def _h_didff(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]
     if aggte_type in {"simple", "group", "dynamic", "calendar"}:
         args["aggregation"] = aggte_type
         extra += f", aggregation={aggte_type!r}"
+    # didFF's rules where they are not StatsPAI's defaults: incomplete units
+    # are dropped first, and the divisor of the standard errors.
+    if _strip_quotes(kw.get("panel", "TRUE")).upper() in ("FALSE", "F"):
+        args["panel"] = False
+        extra += ", panel=False"
+    else:
+        keep = _strip_quotes(kw.get("allow_unbalanced_panel", "FALSE")).upper()
+        args["balance"] = "none" if keep in ("TRUE", "T") else "full"
+        extra += f", balance={args['balance']!r}"
+    args["variance_convention"] = "didff"
+    extra += ", variance_convention='didff'"
 
     python = (
         f"sp.{target}(data=df, y={yname!r}, g={gname!r}, "

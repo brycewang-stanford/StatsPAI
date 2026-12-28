@@ -11,10 +11,14 @@ cross-sections, the unbalanced panel after dropping the incomplete units
 ``drimp`` and Abadie's IPW, with and without covariates; then weights, other
 aggregations, anticipation, missing values and a panel without never-treated
 units. The authors' function is run unchanged except that it also returns the
-standard errors and the statistic.
+standard errors, the statistic, and the standard error ``did::aggte`` reports
+for the same bin.
 
-Only ``estimator='dr'`` with covariates on unmatched rows needs
-``variance_convention='reference'``; every other case is run with the default.
+The two standard errors of R differ where some units do not enter the
+estimate: didFF divides by the units with a nonzero influence function, did by
+all of them. ``variance_convention='didff'`` is the first. The default is the
+second, which is also that of Stata ``csdid``; there only ``estimator='dr'``
+with covariates on unmatched rows needs ``variance_convention='reference'``.
 
 Tolerances: relative 1e-7 against R, 1e-6 against Stata, whose tilting and
 logit iterations stop earlier (largest seen 3e-10 and 4e-8). Shares below
@@ -36,9 +40,6 @@ import statspai as sp
 FIX = pathlib.Path(__file__).resolve().parent / "_fixtures"
 R = json.loads((FIX / "didff_dr_R.json").read_text(encoding="utf-8"))
 STATA = pd.read_csv(FIX / "didff_dr_Stata.csv", keep_default_na=False)
-#: Part of the units do not enter these estimates.
-PARTIAL = ("late", "rows_late", "zero", "rows_zero")
-FULL_USE = [key for key in R if key.split("|")[0] not in PARTIAL]
 EDGES = [-10, -1, 0.5, 2, 12]
 
 
@@ -98,9 +99,10 @@ def _close(got, want, rtol):
     np.testing.assert_allclose(got, want, rtol=rtol, atol=1e-10)
 
 
-@pytest.mark.parametrize("key", FULL_USE)
+@pytest.mark.parametrize("key", list(R))
 def test_implied_density_matches_didff(panel, key):
     data, options = _call(panel, key)
+    options["variance_convention"] = "didff"
     fit = _fit(sp.functional_form_test, data, options, n_bins=6)
     ref = R[key]["didff"]
     _close(fit.table["implied_density"], ref["estimate"], 1e-7)
@@ -109,14 +111,88 @@ def test_implied_density_matches_didff(panel, key):
     assert fit.n_units == ref["n_units"]
 
 
-@pytest.mark.parametrize("key", FULL_USE)
+@pytest.mark.parametrize("key", list(R))
 def test_distributional_effects_match_distdd(panel, key):
     data, options = _call(panel, key)
+    options["variance_convention"] = "didff"
     fit = _fit(sp.distributional_did, data, options, n_bins=6)
     ref = R[key]["distdd"]
     _close(fit.table["estimate"], ref["estimate"], 1e-7)
     _close(fit.table["se"], ref["se"], 1e-7)
     assert fit.n_units == ref["n_units"]
+
+
+@pytest.mark.parametrize("key", list(R))
+def test_standard_errors_match_did_aggte(panel, key):
+    data, options = _call(panel, key)
+    test = _fit(sp.functional_form_test, data, options, n_bins=6)
+    effects = _fit(sp.distributional_did, data, options, n_bins=6)
+    _close(test.table["se"], R[key]["didff"]["did_se"], 1e-7)
+    _close(effects.table["se"], R[key]["distdd"]["did_se"], 1e-7)
+
+
+@pytest.mark.parametrize("estimator", ["dr", "drimp"])
+def test_units_of_weight_zero_change_nothing(panel, estimator):
+    options = dict(i="unit", estimator=estimator, x=["x1", "x2"], weights="w_zero")
+    options["binpoints"] = EDGES
+    everyone = _fit(sp.functional_form_test, panel, options)
+    weighted = _fit(sp.functional_form_test, panel[panel["w_zero"] > 0], options)
+    assert everyone.n_units < panel["unit"].nunique()
+    _close(everyone.table["se"], weighted.table["se"], 1e-9)
+    _close(everyone.statistic, weighted.statistic, 1e-9)
+
+
+@pytest.mark.parametrize("convention", ["delta", "reference"])
+def test_convention_is_the_one_of_callaway_santanna(panel, convention):
+    # doubly robust on rows: the two differ, and each bin's standard error is
+    # the one of aggte on the bin indicator
+    options = dict(i="row", panel=False, x=["x1", "x2"], estimator="dr")
+    options["variance_convention"] = convention
+    fit = _fit(sp.distributional_did, panel, options, binpoints=EDGES)
+    for row in fit.table.itertuples():
+        inside = (panel["y"] > row.bin_lower) & (panel["y"] <= row.bin_upper)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            cs = sp.callaway_santanna(
+                panel.assign(y=inside.astype(float)), "y", g="g", t="year", **options
+            )
+            group = sp.aggte(cs, type="group", bstrap=False, cband=False)
+        _close(row.estimate, group.estimate, 1e-9)
+        _close(row.se, group.se, 1e-9)
+
+
+def test_unknown_convention_is_refused(panel):
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="variance_conv"):
+        _fit(
+            sp.distributional_did,
+            panel,
+            dict(i="unit", variance_convention="r"),
+            n_bins=6,
+        )
+
+
+@pytest.mark.parametrize(
+    "arguments, key",
+    [
+        ("", "full|dr|none"),
+        (", allow_unbalanced_panel = TRUE", "none|dr|none"),
+    ],
+)
+def test_translated_call_gives_the_numbers_of_r(panel, arguments, key):
+    call = sp.from_r(
+        "distDD(data = d, yname = 'y', tname = 'year', idname = 'unit',"
+        f" gname = 'g', nbins = 6{arguments})"
+    )
+    assert call["complete"]
+    fit = _fit_translated(call, panel[panel["keep"] == 1])
+    _close(fit.table["estimate"], R[key]["distdd"]["estimate"], 1e-7)
+    _close(fit.table["se"], R[key]["distdd"]["se"], 1e-7)
+
+
+def _fit_translated(call, data):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return eval(call["python_code"], {"sp": sp, "df": data})
 
 
 _CSDID = {
@@ -152,5 +228,44 @@ def test_panel_matches_csdid_on_the_bin_indicators(
         "ff": (sp.functional_form_test, "implied_density"),
     }[function]
     fit = _fit(name, panel, options, binpoints=EDGES)
+    _close(fit.table[column], ref["b"].astype(float), 1e-6)
+    _close(fit.table["se"], ref["se"].astype(float), 1e-6)
+
+
+@pytest.mark.parametrize("function", ["dd", "ff"])
+@pytest.mark.parametrize("method", ["dripw", "drimp"])
+@pytest.mark.parametrize("sample", ["late", "zero", "pair", "rows"])
+def test_part_of_the_units_matches_csdid(panel, sample, method, function):
+    # units that do not enter the estimate: cohorts without a second year of
+    # treatment, weights of zero, units without the needed pair of periods,
+    # rows of a year that no cell uses
+    ref = STATA.query(
+        "sample == @sample and agg == 'simple'"
+        if sample != "late"
+        else "sample == 'panel' and agg == 'late'"
+    )
+    ref = ref.query("method == @method and fn == @function").sort_values("bin")
+    assert len(ref) == 4
+    data = panel
+    options = dict(i="unit", x=["x1", "x2"], aggregation="simple")
+    options["estimator"] = _CSDID[method]
+    if sample == "late":
+        options.update(aggregation="dynamic", min_e=2, max_e=2)
+    if sample == "zero":
+        options["weights"] = "w_zero"
+    if sample in ("pair", "rows"):
+        data = data[data["g"].isin([0, 2003]) & (data["year"] <= 2003)]
+    if sample == "pair":
+        data = data[data["keep"] == 1]
+        options["balance"] = "pair"
+    if sample == "rows":
+        options.update(i="row", panel=False, weights="w_row")
+        options["variance_convention"] = "reference"
+    name, column = {
+        "dd": (sp.distributional_did, "estimate"),
+        "ff": (sp.functional_form_test, "implied_density"),
+    }[function]
+    fit = _fit(name, data, options, binpoints=EDGES)
+    assert fit.n_units < data[options["i"]].nunique()
     _close(fit.table[column], ref["b"].astype(float), 1e-6)
     _close(fit.table["se"], ref["se"].astype(float), 1e-6)

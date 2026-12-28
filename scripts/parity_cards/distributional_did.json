@@ -2,10 +2,11 @@
   "programs": {
     "R": {
       "status": "compared",
-      "reference": "didFF::distDD with est_method, allow_unbalanced_panel and panel",
+      "reference": "didFF::distDD with est_method, allow_unbalanced_panel and panel; did::aggte overall.se of the same bin for the default standard error",
       "version": "didFF 0.1.0, did 2.5.1, DRDID 1.3.0",
       "evidence": [
-        "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd"
+        "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/didff_dr_R.json",
@@ -15,10 +16,11 @@
     },
     "Stata": {
       "status": "compared",
-      "reference": "csdid on the indicator of each bin, estat simple / calendar (Stata has no command for the whole function)",
+      "reference": "csdid on the indicator of each bin, estat simple / calendar / event (Stata has no command for the whole function)",
       "version": "18 MP, csdid 1.81",
       "evidence": [
-        "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators"
+        "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators",
+        "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid"
       ],
       "fixtures": [
         "tests/reference_parity/_fixtures/didff_dr_Stata.csv",
@@ -96,6 +98,16 @@
         "worst": 8.331665970588691e-15,
         "outcome": "passed"
       },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[late|drimp|x]": {
+        "n": 12,
+        "worst": 1.5226771082906368e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[late|dr|x]": {
+        "n": 12,
+        "worst": 1.0771605849623927e-13,
+        "outcome": "passed"
+      },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[missing_full|drimp|x]": {
         "n": 12,
         "worst": 1.4994423742203685e-09,
@@ -108,7 +120,7 @@
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[missing_none|drimp|x]": {
         "n": 12,
-        "worst": 5.027846019314468e-10,
+        "worst": 5.027847391544683e-10,
         "outcome": "passed"
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[missing_none|dr|x]": {
@@ -138,7 +150,7 @@
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[nobody_never|drimp|x]": {
         "n": 12,
-        "worst": 7.87261553543336e-13,
+        "worst": 7.874061378506902e-13,
         "outcome": "passed"
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[nobody_never|dr|x]": {
@@ -218,7 +230,7 @@
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[panel|drimp|none]": {
         "n": 12,
-        "worst": 3.462872022195658e-10,
+        "worst": 3.4628734941978986e-10,
         "outcome": "passed"
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[panel|drimp|x]": {
@@ -296,6 +308,16 @@
         "worst": 1.3185373471616293e-13,
         "outcome": "passed"
       },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows_late|drimp|x]": {
+        "n": 12,
+        "worst": 1.275453096248848e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows_late|dr|x]": {
+        "n": 12,
+        "worst": 1.0786006392203638e-13,
+        "outcome": "passed"
+      },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows_simple|drimp|x]": {
         "n": 12,
         "worst": 9.937189548956553e-10,
@@ -316,6 +338,16 @@
         "worst": 1.243204644796994e-11,
         "outcome": "passed"
       },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows_zero|drimp|x]": {
+        "n": 12,
+        "worst": 3.0836338318228947e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows_zero|dr|x]": {
+        "n": 12,
+        "worst": 6.592923904762395e-11,
+        "outcome": "passed"
+      },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows|drimp|none]": {
         "n": 12,
         "worst": 1.075443476310951e-14,
@@ -323,7 +355,7 @@
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows|drimp|x]": {
         "n": 12,
-        "worst": 5.768249659865986e-10,
+        "worst": 5.768251214837612e-10,
         "outcome": "passed"
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[rows|dr|none]": {
@@ -366,6 +398,16 @@
         "worst": 1.4648328944260256e-14,
         "outcome": "passed"
       },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[zero|drimp|x]": {
+        "n": 12,
+        "worst": 3.6160177070891485e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_distributional_effects_match_distdd[zero|dr|x]": {
+        "n": 12,
+        "worst": 6.491981973240258e-11,
+        "outcome": "passed"
+      },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators[calendar-drimp-none-dd]": {
         "n": 8,
         "worst": 3.2041406972241906e-08,
@@ -373,7 +415,7 @@
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators[calendar-drimp-none-ff]": {
         "n": 8,
-        "worst": 2.647633330280915e-08,
+        "worst": 2.6476333157008613e-08,
         "outcome": "passed"
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators[calendar-drimp-x-dd]": {
@@ -563,7 +605,457 @@
       },
       "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators[simple-stdipw-x-ff]": {
         "n": 8,
-        "worst": 5.397486913054424e-10,
+        "worst": 5.397488143895257e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[late-drimp-dd]": {
+        "n": 8,
+        "worst": 1.776710834915145e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[late-drimp-ff]": {
+        "n": 8,
+        "worst": 1.7488754910994159e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[late-dripw-dd]": {
+        "n": 8,
+        "worst": 3.3467074308726897e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[late-dripw-ff]": {
+        "n": 8,
+        "worst": 3.29316927258046e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[pair-drimp-dd]": {
+        "n": 8,
+        "worst": 1.7128810854823712e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[pair-drimp-ff]": {
+        "n": 8,
+        "worst": 1.439550082960817e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[pair-dripw-dd]": {
+        "n": 8,
+        "worst": 5.497542503447471e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[pair-dripw-ff]": {
+        "n": 8,
+        "worst": 8.233537198828326e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[rows-drimp-dd]": {
+        "n": 8,
+        "worst": 9.16512582091496e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[rows-drimp-ff]": {
+        "n": 8,
+        "worst": 3.2360499671681206e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[rows-dripw-dd]": {
+        "n": 8,
+        "worst": 6.597383669972587e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[rows-dripw-ff]": {
+        "n": 8,
+        "worst": 8.275953602124189e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[zero-drimp-dd]": {
+        "n": 8,
+        "worst": 1.4184047249212903e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[zero-drimp-ff]": {
+        "n": 8,
+        "worst": 1.406888506337903e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[zero-dripw-dd]": {
+        "n": 8,
+        "worst": 5.488650960743096e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_part_of_the_units_matches_csdid[zero-dripw-ff]": {
+        "n": 8,
+        "worst": 5.105107359706204e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[early|drimp|x]": {
+        "n": 12,
+        "worst": 4.5141728345235953e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[early|dr|x]": {
+        "n": 12,
+        "worst": 2.0313277575781078e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|drimp|none]": {
+        "n": 12,
+        "worst": 3.723932925577648e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|drimp|x]": {
+        "n": 12,
+        "worst": 5.12577857767863e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|dr|none]": {
+        "n": 12,
+        "worst": 1.972286004224102e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|dr|x]": {
+        "n": 12,
+        "worst": 2.1153008486978038e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|ipw_abadie|none]": {
+        "n": 12,
+        "worst": 3.7020274377801325e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|ipw_abadie|x]": {
+        "n": 12,
+        "worst": 1.0718881915793782e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|ipw|none]": {
+        "n": 12,
+        "worst": 1.972286004224102e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|ipw|x]": {
+        "n": 12,
+        "worst": 1.0323428241301593e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|reg|none]": {
+        "n": 12,
+        "worst": 1.972286004224102e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[full|reg|x]": {
+        "n": 12,
+        "worst": 1.5759522948273413e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[late|drimp|x]": {
+        "n": 12,
+        "worst": 2.3363193588178027e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[late|dr|x]": {
+        "n": 12,
+        "worst": 8.652736935783493e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[missing_full|drimp|x]": {
+        "n": 12,
+        "worst": 2.1963299104449676e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[missing_full|dr|x]": {
+        "n": 12,
+        "worst": 2.5447693749154e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[missing_none|drimp|x]": {
+        "n": 12,
+        "worst": 7.427836415589437e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[missing_none|dr|x]": {
+        "n": 12,
+        "worst": 2.9416461566004216e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[missing_rows|drimp|x]": {
+        "n": 12,
+        "worst": 6.0803778305111e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[missing_rows|dr|x]": {
+        "n": 12,
+        "worst": 3.0915218774406614e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[nobody_never_rows|drimp|x]": {
+        "n": 12,
+        "worst": 7.801960632905248e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[nobody_never_rows|dr|x]": {
+        "n": 12,
+        "worst": 1.4924433665938796e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[nobody_never|drimp|x]": {
+        "n": 12,
+        "worst": 1.7485686035340008e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[nobody_never|dr|x]": {
+        "n": 12,
+        "worst": 3.335137584728413e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none_w|drimp|x]": {
+        "n": 12,
+        "worst": 2.7677633613106727e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none_w|dr|x]": {
+        "n": 12,
+        "worst": 1.7748933944328698e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|drimp|none]": {
+        "n": 12,
+        "worst": 3.2566775242106425e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|drimp|x]": {
+        "n": 12,
+        "worst": 7.204272943092321e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|dr|none]": {
+        "n": 12,
+        "worst": 3.5398668741420028e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|dr|x]": {
+        "n": 12,
+        "worst": 1.3526971506482043e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|ipw_abadie|none]": {
+        "n": 12,
+        "worst": 1.8556106530755363e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|ipw_abadie|x]": {
+        "n": 12,
+        "worst": 6.990193352534959e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|ipw|none]": {
+        "n": 12,
+        "worst": 3.5398668741420028e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|ipw|x]": {
+        "n": 12,
+        "worst": 1.0303277400620056e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|reg|none]": {
+        "n": 12,
+        "worst": 3.2566775242106425e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[none|reg|x]": {
+        "n": 12,
+        "worst": 1.7674239554016583e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel_w|drimp|x]": {
+        "n": 12,
+        "worst": 3.985373486199096e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel_w|dr|x]": {
+        "n": 12,
+        "worst": 1.9222584101400665e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|drimp|none]": {
+        "n": 12,
+        "worst": 6.420795507891362e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|drimp|x]": {
+        "n": 12,
+        "worst": 1.0779379008704705e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|dr|none]": {
+        "n": 12,
+        "worst": 2.4829768709085498e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|dr|x]": {
+        "n": 12,
+        "worst": 2.4392219467964316e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|ipw_abadie|none]": {
+        "n": 12,
+        "worst": 6.417924122499334e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|ipw_abadie|x]": {
+        "n": 12,
+        "worst": 3.201100338818766e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|ipw|none]": {
+        "n": 12,
+        "worst": 1.8436483705392458e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|ipw|x]": {
+        "n": 12,
+        "worst": 6.563082674637663e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|reg|none]": {
+        "n": 12,
+        "worst": 1.8436483705392458e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[panel|reg|x]": {
+        "n": 12,
+        "worst": 3.6165916221259584e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_anticipation|drimp|x]": {
+        "n": 12,
+        "worst": 7.053241319134988e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_anticipation|dr|x]": {
+        "n": 12,
+        "worst": 1.936739616253383e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_calendar|drimp|x]": {
+        "n": 12,
+        "worst": 1.659544584616959e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_calendar|dr|x]": {
+        "n": 12,
+        "worst": 1.7364125610430612e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_dynamic|drimp|x]": {
+        "n": 12,
+        "worst": 1.6251470819944678e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_dynamic|dr|x]": {
+        "n": 12,
+        "worst": 1.477117881713834e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_late|drimp|x]": {
+        "n": 12,
+        "worst": 2.2194552180295726e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_late|dr|x]": {
+        "n": 12,
+        "worst": 1.014958131317618e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_simple|drimp|x]": {
+        "n": 12,
+        "worst": 1.337352035084692e-09,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_simple|dr|x]": {
+        "n": 12,
+        "worst": 1.8052219556485042e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_w|drimp|x]": {
+        "n": 12,
+        "worst": 9.673038871720303e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_w|dr|x]": {
+        "n": 12,
+        "worst": 3.2823944434520527e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_zero|drimp|x]": {
+        "n": 12,
+        "worst": 3.7695004273018775e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows_zero|dr|x]": {
+        "n": 12,
+        "worst": 5.486849174030879e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|drimp|none]": {
+        "n": 12,
+        "worst": 7.590178696503666e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|drimp|x]": {
+        "n": 12,
+        "worst": 8.379476219070325e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|dr|none]": {
+        "n": 12,
+        "worst": 2.5629727196332008e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|dr|x]": {
+        "n": 12,
+        "worst": 2.5302201323236086e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|ipw_abadie|none]": {
+        "n": 12,
+        "worst": 6.423214137780221e-10,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|ipw_abadie|x]": {
+        "n": 12,
+        "worst": 6.220780419465765e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|ipw|none]": {
+        "n": 12,
+        "worst": 7.379340399378565e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|ipw|x]": {
+        "n": 12,
+        "worst": 8.641024975661378e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|reg|none]": {
+        "n": 12,
+        "worst": 7.590178696503666e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[rows|reg|x]": {
+        "n": 12,
+        "worst": 7.297667996327278e-15,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[zero|drimp|x]": {
+        "n": 12,
+        "worst": 3.61604229531125e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_didff_doubly_robust_parity.py::test_standard_errors_match_did_aggte[zero|dr|x]": {
+        "n": 12,
+        "worst": 4.0204400568224957e-11,
         "outcome": "passed"
       }
     },
@@ -574,6 +1066,47 @@
         "g": "'g'",
         "t": "'year'",
         "i": "'row'",
+        "binpoints": "<list>",
+        "aggregation": "'simple'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w_row'",
+        "panel": "False",
+        "variance_convention": "'reference'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "binpoints": "<list>",
+        "aggregation": "'simple'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w_row'",
+        "panel": "False",
+        "variance_convention": "'reference'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'calendar'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
         "n_bins": "6",
         "aggregation": "'calendar'",
         "estimator": "'dr'",
@@ -601,6 +1134,60 @@
         "t": "'year'",
         "i": "'row'",
         "n_bins": "6",
+        "aggregation": "'calendar'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "panel": "False",
+        "min_e": "2",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "panel": "False",
+        "min_e": "2",
+        "variance_convention": "'reference'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
         "aggregation": "'dynamic'",
         "estimator": "'dr'",
         "x": "<list>",
@@ -618,7 +1205,61 @@
         "estimator": "'drimp'",
         "x": "<list>",
         "panel": "False",
+        "min_e": "2",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "panel": "False",
+        "min_e": "2",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'simple'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -645,6 +1286,32 @@
         "x": "<list>",
         "panel": "False",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "aggregation": "'simple'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -671,7 +1338,34 @@
         "x": "<list>",
         "weights": "'w_row'",
         "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "weights": "'w_row'",
+        "panel": "False",
         "variance_convention": "'reference'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "anticipation": "1",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -696,6 +1390,44 @@
         "estimator": "'dr'",
         "x": "<list>",
         "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'reference'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "panel": "False",
         "variance_convention": "'reference'"
       },
       {
@@ -717,11 +1449,36 @@
         "t": "'year'",
         "i": "'row'",
         "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "None",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
         "estimator": "'drimp'",
         "control_group": "'notyettreated'",
         "x": "<list>",
         "panel": "False",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -745,6 +1502,20 @@
         "i": "'row'",
         "n_bins": "6",
         "estimator": "'drimp'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "weights": "'w_row'",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
         "x": "<list>",
         "anticipation": "1",
         "panel": "False",
@@ -759,8 +1530,59 @@
         "n_bins": "6",
         "estimator": "'drimp'",
         "x": "<list>",
+        "anticipation": "1",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
         "panel": "False",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "panel": "False",
+        "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -781,6 +1603,18 @@
         "t": "'year'",
         "i": "'row'",
         "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "None",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
         "estimator": "'ipw'",
         "x": "<list>",
         "panel": "False",
@@ -794,9 +1628,33 @@
         "i": "'row'",
         "n_bins": "6",
         "estimator": "'ipw'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'ipw'",
         "x": "None",
         "panel": "False",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'ipw'",
+        "x": "None",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -818,9 +1676,33 @@
         "i": "'row'",
         "n_bins": "6",
         "estimator": "'ipw_abadie'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'ipw_abadie'",
         "x": "None",
         "panel": "False",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'ipw_abadie'",
+        "x": "None",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -842,9 +1724,33 @@
         "i": "'row'",
         "n_bins": "6",
         "estimator": "'reg'",
+        "x": "<list>",
+        "panel": "False",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'reg'",
         "x": "None",
         "panel": "False",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'row'",
+        "n_bins": "6",
+        "estimator": "'reg'",
+        "x": "None",
+        "panel": "False",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -973,10 +1879,48 @@
         "t": "'year'",
         "i": "'unit'",
         "binpoints": "<list>",
+        "aggregation": "'dynamic'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "min_e": "2",
+        "max_e": "2"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "binpoints": "<list>",
+        "aggregation": "'dynamic'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "min_e": "2",
+        "max_e": "2"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "binpoints": "<list>",
         "aggregation": "'simple'",
         "estimator": "'dr'",
         "x": "<list>",
         "balance": "'pair'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "binpoints": "<list>",
+        "aggregation": "'simple'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w_zero'"
       },
       {
         "data": "<DataFrame>",
@@ -1001,6 +1945,18 @@
         "estimator": "'drimp'",
         "x": "<list>",
         "balance": "'pair'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "binpoints": "<list>",
+        "aggregation": "'simple'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w_zero'"
       },
       {
         "data": "<DataFrame>",
@@ -1085,6 +2041,62 @@
         "estimator": "'reg'",
         "x": "None",
         "balance": "'pair'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "min_e": "2",
+        "balance": "'full'",
+        "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "min_e": "2",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "min_e": "2",
+        "balance": "'full'",
+        "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "aggregation": "'dynamic'",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "min_e": "2",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1098,6 +2110,19 @@
         "x": "<list>",
         "balance": "'full'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1121,9 +2146,47 @@
         "i": "'unit'",
         "n_bins": "6",
         "estimator": "'dr'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "weights": "'w'",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
         "x": "<list>",
         "balance": "'full'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1148,6 +2211,19 @@
         "x": "<list>",
         "weights": "'w'",
         "balance": "'none'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w'",
+        "balance": "'none'",
         "variance_convention": "'reference'"
       },
       {
@@ -1158,9 +2234,47 @@
         "i": "'unit'",
         "n_bins": "6",
         "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "balance": "'full'",
+        "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
         "x": "None",
         "balance": "'full'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "None",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1181,11 +2295,36 @@
         "t": "'year'",
         "i": "'unit'",
         "n_bins": "6",
+        "estimator": "'dr'",
+        "x": "None",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
         "estimator": "'drimp'",
         "control_group": "'notyettreated'",
         "x": "<list>",
         "balance": "'full'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1209,6 +2348,20 @@
         "i": "'unit'",
         "n_bins": "6",
         "estimator": "'drimp'",
+        "control_group": "'notyettreated'",
+        "x": "<list>",
+        "weights": "'w'",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
         "x": "<list>",
         "balance": "'full'",
         "variance_convention": "'delta'"
@@ -1222,8 +2375,32 @@
         "n_bins": "6",
         "estimator": "'drimp'",
         "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1246,9 +2423,60 @@
         "i": "'unit'",
         "n_bins": "6",
         "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w'",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "balance": "'full'",
+        "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "<list>",
+        "weights": "'w_zero'",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
         "x": "None",
         "balance": "'full'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "None",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1269,6 +2497,18 @@
         "t": "'year'",
         "i": "'unit'",
         "n_bins": "6",
+        "estimator": "'drimp'",
+        "x": "None",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
         "estimator": "'ipw'",
         "x": "<list>",
         "balance": "'full'",
@@ -1283,8 +2523,32 @@
         "n_bins": "6",
         "estimator": "'ipw'",
         "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw'",
+        "x": "<list>",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw'",
+        "x": "<list>",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1307,8 +2571,32 @@
         "n_bins": "6",
         "estimator": "'ipw'",
         "x": "None",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw'",
+        "x": "None",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw'",
+        "x": "None",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1331,8 +2619,32 @@
         "n_bins": "6",
         "estimator": "'ipw_abadie'",
         "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw_abadie'",
+        "x": "<list>",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw_abadie'",
+        "x": "<list>",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1355,8 +2667,32 @@
         "n_bins": "6",
         "estimator": "'ipw_abadie'",
         "x": "None",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw_abadie'",
+        "x": "None",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'ipw_abadie'",
+        "x": "None",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1379,8 +2715,32 @@
         "n_bins": "6",
         "estimator": "'reg'",
         "x": "<list>",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'reg'",
+        "x": "<list>",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'reg'",
+        "x": "<list>",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       },
       {
         "data": "<DataFrame>",
@@ -1403,8 +2763,32 @@
         "n_bins": "6",
         "estimator": "'reg'",
         "x": "None",
+        "balance": "'full'",
+        "variance_convention": "'didff'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'reg'",
+        "x": "None",
         "balance": "'none'",
         "variance_convention": "'delta'"
+      },
+      {
+        "data": "<DataFrame>",
+        "y": "'y'",
+        "g": "'g'",
+        "t": "'year'",
+        "i": "'unit'",
+        "n_bins": "6",
+        "estimator": "'reg'",
+        "x": "None",
+        "balance": "'none'",
+        "variance_convention": "'didff'"
       }
     ],
     "unread": [],
@@ -1414,7 +2798,7 @@
       "tests/reference_parity/_fixtures/didff_dr_R.json": "8abe5f379626829430d4ca596231b9161afeb768ebd34a47ed3a5f53dae618ac",
       "tests/reference_parity/_fixtures/didff_dr_Stata.csv": "75d5e77546d4c8eda7e051c3de5e9fd53c2e309a3e3217b309604ba7a70bfb53",
       "tests/reference_parity/_fixtures/didff_dr_panel.csv": "613afd6e5ec4e862b36a98b25a9cb17a5e24d8a76012aa81250aa138ad6fbf1c",
-      "tests/reference_parity/test_didff_doubly_robust_parity.py": "7982bc513bc3b0cb64158e4885937ccf974148df736a2ae40cfbd3c250b65eff"
+      "tests/reference_parity/test_didff_doubly_robust_parity.py": "d89121d015f06d52eef1f4d247d9875a62a925f1b48f2b218f3460b8f2258c55"
     }
   }
 }
