@@ -19,6 +19,7 @@ import pytest
 from scipy import integrate, stats
 
 import statspai as sp
+from statspai.exceptions import MethodIncompatibility
 from statspai.mendelian.frontier import _mrlap
 from statspai.mendelian.frontier.grapple import (
     _grapple_vcov,
@@ -114,6 +115,12 @@ def test_bma_prior_standard_deviation(cell):
     np.testing.assert_allclose(r.model_priors, ref["pp"], rtol=1e-11)
     np.testing.assert_allclose(r.marginal_inclusion, ref["pp_marginal"], rtol=1e-11)
     np.testing.assert_allclose(r.model_averaged_estimate, ref["bma"], rtol=1e-11)
+
+
+def test_bma_bic_weights_refuse_a_prior_standard_deviation():
+    """``method='bic'`` used to ignore it."""
+    with pytest.raises(MethodIncompatibility, match="prior_sd"):
+        sp.mr_bma(BMA, exposures=THREE, method="bic", prior_sd=2.0)
 
 
 @pytest.mark.parametrize("size", [1, 2])
@@ -219,6 +226,17 @@ def test_lap_number_of_markers(markers):
     expected = markers * (pi * selected(causal) + (1 - pi) * selected(1 / na))
     observed = np.sum(np.array(LAP["ivs"]["Z_exp"]) ** 2) / na
     np.testing.assert_allclose(expected, observed, rtol=1e-8)
+
+
+@pytest.mark.parametrize(
+    "option",
+    [{"threshold": 1e-5}, {"n_markers": 500_000}, {"n_exposure": 5e4}, {"n_sim": 100}],
+)
+def test_lap_closed_form_refuses_the_inputs_of_mrlap(option):
+    """The default method used to ignore them: the call returned the closed
+    form, without overlap even the uncorrected estimate."""
+    with pytest.raises(MethodIncompatibility, match="method='bdt2016'"):
+        sp.mr_lap(BX, BY, SX, SY, **option)
 
 
 def test_clust_junk_scale():

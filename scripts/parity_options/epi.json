@@ -262,7 +262,7 @@
       "status": "compared",
       "reference": "R cmedR 0.1.1 mrmed(interaction = FALSE)",
       "worst": 6.1e-11,
-      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_estimates_of_cmedr"
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_multiply_robust_estimates_of_cmedr; tests/reference_parity/test_opt27_mediation_R_parity.py::test_options_the_estimate_would_not_read_are_refused"
     },
     "estimator=tmle": {
       "status": "compared",
@@ -320,7 +320,7 @@
       "status": "compared",
       "reference": "R, composed (lm / glm, the influence function written out; the script stops unless it returns medshift's number where medshift has the cell)",
       "worst": 4.4e-15,
-      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options"
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_incremental_shift_options; tests/reference_parity/test_opt27_mediation_R_parity.py::test_options_the_estimate_would_not_read_are_refused"
     },
     "n_folds": {
       "status": "stochastic",
@@ -372,19 +372,19 @@
       "status": "compared",
       "reference": "R, composed (lm / glm densities, checked against cmedR ipwcde)",
       "worst": 8.2e-14,
-      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weights_from_the_mediator_density"
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weights_from_the_mediator_density; tests/reference_parity/test_opt27_mediation_R_parity.py::test_normal_mediator_density_with_weights"
     },
     "interaction=False": {
       "status": "compared",
       "reference": "R, composed (lm / glm densities, checked against cmedR ipwcde)",
       "worst": 8.2e-14,
-      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weights_from_the_mediator_density"
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weights_from_the_mediator_density; tests/reference_parity/test_opt27_mediation_R_parity.py::test_options_the_estimate_would_not_read_are_refused"
     },
     "weights": {
       "status": "compared",
       "reference": "R cmedR 0.1.1 ipwmed, ipwpath, ipwcde, ipwvent; geex for the errors",
       "worst": 1.3e-08,
-      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_ipw; tests/reference_parity/test_opt27_mediation_R_parity.py::test_ipw_robust_standard_errors"
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_weighted_ipw; tests/reference_parity/test_opt27_mediation_R_parity.py::test_ipw_robust_standard_errors; tests/reference_parity/test_opt27_mediation_R_parity.py::test_normal_mediator_density_with_weights"
     },
     "cluster": {
       "status": "compared",
@@ -410,7 +410,7 @@
       "status": "compared",
       "reference": "R geex 1.1.1 m_estimate on the stacked estimating equations",
       "worst": 5.6e-11,
-      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_linear_interventional_standard_errors"
+      "evidence": "tests/reference_parity/test_opt27_mediation_R_parity.py::test_linear_interventional_standard_errors; tests/reference_parity/test_opt27_mediation_R_parity.py::test_options_the_estimate_would_not_read_are_refused"
     },
     "weights": {
       "status": "compared",
@@ -577,7 +577,7 @@
       "status": "compared",
       "reference": "R, the authors' script summary_mvMR_BF(sigma = )",
       "worst": 1.5e-14,
-      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_bma_prior_standard_deviation"
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_bma_prior_standard_deviation; tests/reference_parity/test_opt27_mr_R_parity.py::test_bma_bic_weights_refuse_a_prior_standard_deviation"
     },
     "max_model_size": {
       "status": "known_truth",
@@ -613,12 +613,12 @@
       "status": "reference_numerics",
       "reference": "R MRlap 0.0.3.3 (its correction step at 5e-8, 1e-6 and 1e-5)",
       "reason": "MRlap stops its search for the polygenicity short of the root: 3.5e-6 on the effect; at its own polygenicity 1e-12.",
-      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_selection_threshold"
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_selection_threshold; tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_closed_form_refuses_the_inputs_of_mrlap"
     },
     "n_markers": {
       "status": "known_truth",
       "reason": "MRlap has 1,150,000 written in; the equation it solves is integrated numerically for other numbers.",
-      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_number_of_markers"
+      "evidence": "tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_number_of_markers; tests/reference_parity/test_opt27_mr_R_parity.py::test_lap_closed_form_refuses_the_inputs_of_mrlap"
     }
   },
   "mr_multivariable": {
@@ -752,7 +752,7 @@
       "status": "compared",
       "reference": "R simex 1.8 with weighted lm / glm fits, on the same simulated errors",
       "worst": 1.6e-09,
-      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_weights_and_robust_covariance; tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_zero_weight_is_the_same_as_leaving_the_row_out"
+      "evidence": "tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_weights_and_robust_covariance; tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_zero_weight_is_the_same_as_leaving_the_row_out; tests/reference_parity/test_opt27_measurement_R_parity.py::test_simex_zero_weight_with_simulated_error"
     },
     "vce=robust": {
       "status": "compared",
@@ -873,13 +873,13 @@
       "status": "compared",
       "reference": "R glm: centre and covariance of the parameter draw, and the probabilities of the categories (the draws themselves are random)",
       "worst": 3.2e-08,
-      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_model_of_the_draw; tests/reference_parity/test_opt27_mice_R_parity.py::test_categories_follow_the_probabilities"
+      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_model_of_the_draw; tests/reference_parity/test_opt27_mice_R_parity.py::test_categories_follow_the_probabilities; tests/reference_parity/test_opt27_mice_R_parity.py::test_collinear_predictors_keep_the_ridge"
     },
     "method=polyreg": {
       "status": "compared",
       "reference": "R VGAM multinomial: centre and covariance of the parameter draw, and the probabilities of the categories (the draws themselves are random)",
       "worst": 4.8e-15,
-      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_model_of_the_draw; tests/reference_parity/test_opt27_mice_R_parity.py::test_categories_follow_the_probabilities"
+      "evidence": "tests/reference_parity/test_opt27_mice_R_parity.py::test_model_of_the_draw; tests/reference_parity/test_opt27_mice_R_parity.py::test_categories_follow_the_probabilities; tests/reference_parity/test_opt27_mice_R_parity.py::test_collinear_predictors_keep_the_ridge"
     },
     "method=sample": {
       "status": "stochastic",

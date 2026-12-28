@@ -617,7 +617,8 @@ def mr_bma(
         ``p^s (1 - p)^(k - s)``.
     prior_sd : float, default 0.5
         Standard deviation ``sigma`` of the independent normal prior on
-        each causal effect (Zuber et al.'s ``sigma``).
+        each causal effect (Zuber et al.'s ``sigma``). Refused with
+        ``method='bic'``, which has no such prior.
     method : {'bf', 'bic'}, default 'bf'
         ``'bf'`` is MR-BMA as Zuber, Colijn, Klaver & Burgess (2020) define
         and implement it (their ``summary_mvMR_BF``): the IVW-scaled
@@ -691,6 +692,12 @@ def mr_bma(
         raise MethodIncompatibility(
             f"prior_sd must be positive; got {prior_sd}",
             recovery_hint="Pass a positive prior standard deviation such as 0.5.",
+        )
+    if method == "bic" and prior_sd != 0.5:
+        raise MethodIncompatibility(
+            "mr_bma: method='bic' has no prior on the effects, so prior_sd "
+            "would not be used.",
+            recovery_hint="Drop prior_sd, or use method='bf'.",
         )
     if exposures is None:
         exposures = [

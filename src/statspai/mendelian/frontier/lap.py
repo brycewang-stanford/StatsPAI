@@ -224,7 +224,8 @@ def mr_lap(
         the six inputs that follow and ignores ``overlap_fraction`` and
         ``overlap_rho`` (the LD-score intercept carries the overlap).
     n_exposure, n_outcome : float, optional
-        ``method="mrlap"``: GWAS sample sizes.  Associations are put on
+        ``method="mrlap"`` (this and the arguments below; ``"bdt2016"``
+        refuses them): GWAS sample sizes.  Associations are put on
         MRlap's standardised scale, ``z / sqrt(n)`` with SE ``1 / sqrt(n)``.
     ldsc_intercept, ldsc_intercept_se : float, optional
         ``method="mrlap"``: intercept of cross-trait LD-score regression
@@ -340,6 +341,25 @@ def mr_lap(
         raise MethodIncompatibility(
             f"method must be 'bdt2016' or 'mrlap'; got {method!r}",
             recovery_hint="Use method='bdt2016' (closed form) or method='mrlap'.",
+        )
+    only_mrlap = {
+        "n_exposure": n_exposure is not None,
+        "n_outcome": n_outcome is not None,
+        "ldsc_intercept": ldsc_intercept is not None,
+        "ldsc_intercept_se": ldsc_intercept_se is not None,
+        "h2_exposure": h2_exposure is not None,
+        "h2_exposure_se": h2_exposure_se is not None,
+        "threshold": threshold != 5e-8,
+        "n_markers": n_markers != _mrlap.N_MARKERS_MRLAP,
+        "n_sim": n_sim is not None,
+    }
+    unused = [k for k, is_set in only_mrlap.items() if is_set]
+    if unused:
+        raise MethodIncompatibility(
+            f"mr_lap: {', '.join(unused)} would not be used by method='bdt2016'.",
+            recovery_hint="Add method='mrlap' for the correction with LD-score "
+            f"inputs, or drop {', '.join(unused)}.",
+            diagnostics={"unused": unused},
         )
 
     if not 0.0 <= overlap_fraction <= 1.0:
