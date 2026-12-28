@@ -11,20 +11,25 @@ versions, and the pooled CCE estimator (``plm::pcce(model = "p")``, Stata
 from __future__ import annotations
 
 import warnings
+from dataclasses import replace
 from typing import Any, Dict, List, Literal, Optional
 
 import numpy as np
 import pandas as pd
 
+from ..core._collinear import independent_columns, warn_omitted
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._hetero_core import (
     PanelDesign,
     build_result,
-    independent_columns,
+    keep_columns,
+    omit_dependent,
+    omit_unit_dependent,
     panel_design,
     pooltest,
     require_unit_rows,
+    unit_columns,
     unit_ols,
 )
 
@@ -84,7 +89,15 @@ def xtrc(
 
     Notes
     -----
-    A unit whose regressors are collinear (a variable constant within it)
+    A regressor that no unit can estimate (collinear with the others, or
+    constant within every unit) is omitted with a note and listed in
+    ``model_info['omitted']``, as Stata does. In the whole sample the one
+    written last goes; within units (``x`` and ``2 * x + z``, ``z`` constant
+    within units) the one with the least variation. The degrees of freedom of
+    the constancy test count the coefficients that are left; Stata counts the
+    omitted columns as well, although its statistic does not change.
+
+    A unit whose own regressors are collinear (a variable constant within it)
     cannot estimate every coefficient. Its missing coefficients are set to
     the mean of the other units when ``Delta`` is computed, and get no
     weight in its GLS term: the column of ``W_i`` is zero there. This is
@@ -122,39 +135,49 @@ def xtrc(
             f"{fn}: delta must be 'xtrc' or 'swamy', got {delta!r}."
         )
     design = panel_design(formula, data, id, time, fn)
-    names = design.names
-    k = len(names)
     N = len(design.groups)
     if N < 2:
         raise DataInsufficient(
             f"{fn}: the random-coefficients variance needs at least two units, got {N}."
         )
+    # Stata: _rmcoll on the whole sample (the later column goes), then the
+    # unit regressions choose for themselves (the smaller one goes)
+    design, omitted = omit_dependent(design, "written")
+    design, late = omit_unit_dependent(design, "largest")
+    keep, never = unit_columns(design.X, design.names, design.groups)
+    if never.any():
+        late = late + _never_estimated(design.names, never)
+        design = keep_columns(design, [int(j) for j in np.flatnonzero(~never)])
+        keep = keep[:, ~never]
+    omitted = omitted + late
+    names = design.names
+    k = len(names)
+    if omitted and names == ["Intercept"]:
+        raise DataInsufficient(
+            f"{fn}: no unit can estimate {[o['variable'] for o in omitted]}; the "
+            "terms do not vary within units, or are collinear.",
+            recovery_hint="Add a regressor that varies within units.",
+            diagnostics={"omitted": omitted},
+        )
+    if omitted:
+        warn_omitted(fn, omitted)
     require_unit_rows(design, k, fn)
 
     B = np.full((N, k), np.nan)
     V = np.zeros((N, k, k))
-    keep = np.zeros((N, k), dtype=bool)
     resid = np.empty(len(design.y))
     fitted = np.empty(len(design.y))
     partial: List[Any] = []
     for i, g in enumerate(design.groups):
         Xi, yi = design.X[g], design.y[g]
-        kk = independent_columns(Xi)
+        kk = keep[i]
         if kk.sum() < k:
             partial.append(design.unit_labels[i])
         b, v, e, _ = unit_ols(yi, Xi[:, kk])
         B[i, kk] = b
         V[i][np.ix_(kk, kk)] = v
-        keep[i] = kk
         resid[g] = e
         fitted[g] = yi - e
-    if (~keep).all(axis=0).any():
-        estimable: List[bool] = [bool(keep[:, j].any()) for j in range(k)]
-        bad = [n for n, ok in zip(names, estimable) if not ok]
-        raise DataInsufficient(
-            f"{fn}: no unit can estimate {bad}; the term is collinear in every unit.",
-            recovery_hint="Remove the term from the formula.",
-        )
     if partial:
         warnings.warn(
             f"{fn}: {len(partial)} unit(s) cannot estimate every coefficient "
@@ -227,6 +250,7 @@ def xtrc(
         "df_constancy": df_c,
         "p_constancy": p_c,
         "units_partial": partial,
+        "omitted": omitted,
         "formula": formula,
     }
     diagnostics: Dict[str, Any] = {
@@ -245,6 +269,26 @@ def xtrc(
         diagnostics=diagnostics,
         alpha=alpha,
     )
+
+
+def _never_estimated(names: List[str], never: np.ndarray) -> List[Dict[str, str]]:
+    return [
+        {"variable": names[j], "reason": "collinear with the others in every unit"}
+        for j in np.flatnonzero(never)
+    ]
+
+
+def _require_regressor(
+    names: List[str], omitted: List[Dict[str, str]], function: str
+) -> None:
+    """Raise when the omissions leave nothing but the intercept."""
+    if omitted and not [n for n in names if n != "Intercept"]:
+        raise DataInsufficient(
+            f"{function}: no unit can estimate {[o['variable'] for o in omitted]}; "
+            "they do not vary within units, or are collinear.",
+            recovery_hint="Add a regressor that varies within units.",
+            diagnostics={"omitted": omitted},
+        )
 
 
 def _period_means(design: PanelDesign, M: np.ndarray) -> np.ndarray:
@@ -325,7 +369,10 @@ def xtmg(
         otherwise). ``"plm"`` divides ``sum X'MX`` by the number of rows and
         the dispersion term by ``min(T_i)^2``, as ``plm::pcce``; ``"unit"``
         scales each unit by its own ``T_i``, as ``xtdcce2``. The two agree
-        on balanced panels.
+        on balanced panels. In a unit whose regressors are collinear the
+        missing coefficient enters the dispersion term as that program has
+        it: the shortest solution (``"plm"``), or zero for the later column
+        (``"unit"``).
     alpha : float, default 0.05
         Significance level of the confidence intervals.
 
@@ -348,7 +395,23 @@ def xtmg(
     With ``method="cce"`` the augmented terms are named ``<y>_bar`` and
     ``<x>_bar``. Stata ``xtmg, trend`` numbers its trend from 0, so its
     intercept differs from this one (and plm's) by one trend coefficient;
-    the slopes are the same.
+    the slopes are the same. Its trend is calendar time, so on a panel with
+    gaps put the period in the formula instead to reproduce it.
+
+    A regressor that depends on the others in the whole sample, or within
+    every unit (one that is constant within units), is omitted with a note
+    and listed in ``model_info['omitted']``. As in Stata ``xtmg`` the one with
+    the least variation goes (``x`` rather than ``2 * x``); with
+    ``"cce_pooled"`` the one written last, as in ``xtdcce2``.
+
+    A regressor that is collinear in some units only stays in the
+    regressions of the others, but has no average over the units. It is
+    left out of the results as well, where ``plm::pmg`` prints ``NA``;
+    ``model_info['unit_coefs']`` has the estimates of the other units and
+    ``model_info['units_partial']`` names the units concerned. In those
+    units its effect goes to the regressors it is collinear with. Stata
+    ``xtmg`` counts the missing coefficients as zeros, which pulls the
+    average towards zero, and is not followed.
 
     Examples
     --------
@@ -382,47 +445,96 @@ def xtmg(
         raise DataInsufficient(
             f"{fn}: a mean group variance needs at least two units, got {N}."
         )
-    names = list(design.names)
-    X = design.X
-    y = design.y
-    slopes = [j for j, n in enumerate(names) if n != "Intercept"]
-    if not slopes:
+    if not [n for n in design.names if n != "Intercept"]:
         raise MethodIncompatibility(
             f"{fn}: the formula has no regressor besides the intercept."
         )
-    tvec = _unit_trend(design)[:, None]
-
     if method == "cce_pooled":
-        return _cce_pooled(design, slopes, trend, cce_scaling, formula, id, alpha)
+        return _cce_pooled(design, trend, cce_scaling, formula, id, alpha)
 
+    design, omitted = omit_dependent(design, "largest")
+    _require_regressor(design.names, omitted, fn)
+    y = design.y
+    bars: Optional[np.ndarray] = None
+    bar_names: List[str] = []
+    size = np.sqrt(np.einsum("ij,ij->j", design.X, design.X))
+    slopes = [j for j, n in enumerate(design.names) if n != "Intercept"]
     if method == "dmg":
         y = y - _period_means(design, y[:, None])[:, 0]
-        X = X.copy()
+        X = design.X.copy()
         X[:, slopes] = X[:, slopes] - _period_means(design, X[:, slopes])
+        X[np.abs(X) <= 1e-12 * np.abs(design.X).max(axis=0)] = 0.0  # rounding noise
+        design = replace(design, X=X)
     elif method == "cce":
-        bars = _period_means(design, np.column_stack([y, X[:, slopes]]))
-        X = np.column_stack([X, bars])
-        names = names + [f"{design.yname}_bar"] + [f"{names[j]}_bar" for j in slopes]
+        # the period mean of a regressor constant within units still varies
+        # over time on an unbalanced panel, and stays (xtmg, plm::pmg)
+        bars = _period_means(design, np.column_stack([y, design.X[:, slopes]]))
+        bar_names = [f"{design.yname}_bar"]
+        bar_names += [f"{design.names[j]}_bar" for j in slopes]
+    design, late = omit_unit_dependent(design, "largest", size)
+    omitted = omitted + late
+    _require_regressor(design.names, omitted, fn)
+    X = design.X
+    names = list(design.names)
+    if bars is not None:
+        ones = np.ones((len(y), 1))
+        means, gone = omit_unit_dependent(
+            replace(
+                design,
+                X=np.column_stack([ones, bars]),
+                names=["Intercept"] + bar_names,
+                written=list(range(1 + len(bar_names))),
+            ),
+            "largest",
+        )
+        omitted = omitted + gone
+        X = np.column_stack([X, means.X[:, 1:]])
+        names += means.names[1:]
     if trend:
-        X = np.column_stack([X, tvec])
-        names = names + ["trend"]
+        X = np.column_stack([X, _unit_trend(design)])
+        names += ["trend"]
+    keep, never = unit_columns(X, names, design.groups)
+    if never.any():
+        omitted = omitted + _never_estimated(names, never)
+        X, keep = X[:, ~never], keep[:, ~never]
+        names = [names[j] for j in np.flatnonzero(~never)]
     k = X.shape[1]
     require_unit_rows(design, k, fn)
 
-    C = np.empty((N, k))
+    C = np.full((N, k), np.nan)
     resid = np.empty(len(y))
     for i, g in enumerate(design.groups):
-        Xi = X[g]
-        if np.linalg.matrix_rank(Xi) < k:
-            raise DataInsufficient(
-                f"{fn}: the regressors of unit {design.unit_labels[i]!r} are "
-                "collinear, so its coefficients are not identified.",
-                recovery_hint="Drop that unit or the term that is constant in it.",
-                diagnostics={"unit": design.unit_labels[i], "method": method},
-            )
-        b, _, e, _ = unit_ols(y[g], Xi)
-        C[i] = b
+        C[i, keep[i]], _, e, _ = unit_ols(y[g], X[g][:, keep[i]])
         resid[g] = e
+    # A coefficient that some unit cannot estimate has no average over the
+    # units: plm::pmg reports NA. Stata xtmg counts the missing ones as zeros.
+    everywhere = np.asarray(keep.all(axis=0))
+    units_partial = [design.unit_labels[i] for i in np.flatnonzero(~keep.all(axis=1))]
+    unit_coefs = pd.DataFrame(
+        C, index=pd.Index(design.unit_labels, name=id), columns=names
+    )
+    if units_partial:
+        for j in np.flatnonzero(~everywhere):
+            missing = [design.unit_labels[i] for i in np.flatnonzero(~keep[:, j])]
+            omitted.append(
+                {
+                    "variable": names[j],
+                    "reason": f"collinear in {len(missing)} of {N} units (first: "
+                    f"{missing[:5]}), so it has no average over the units; "
+                    "model_info['unit_coefs'] has the others",
+                }
+            )
+        names = [n for n, ok in zip(names, everywhere) if ok]
+        C = C[:, everywhere]
+        if not set(names) & {n for n in design.names if n != "Intercept"}:
+            raise DataInsufficient(
+                f"{fn}: the regressors of unit {units_partial[0]!r} are "
+                "collinear, so no slope can be averaged over the units.",
+                recovery_hint="Drop that unit or the term that is constant in it.",
+                diagnostics={"units": units_partial[:20], "method": method},
+            )
+    if omitted:
+        warn_omitted(fn, omitted)
     beta = C.mean(axis=0)
     cov = _mean_group_cov(C)
     labels = {
@@ -438,9 +550,9 @@ def xtmg(
         "trend": trend,
         "id": id,
         "time": time,
-        "unit_coefs": pd.DataFrame(
-            C, index=pd.Index(design.unit_labels, name=id), columns=names
-        ),
+        "unit_coefs": unit_coefs,
+        "units_partial": units_partial,
+        "omitted": omitted,
         "formula": formula,
     }
     diagnostics: Dict[str, Any] = {
@@ -448,7 +560,7 @@ def xtmg(
         "Root MSE": float(np.sqrt(np.mean(resid**2))),
     }
     if method == "mg" and not trend:
-        tests = pooltest(design, float(resid @ resid))
+        tests = pooltest(design, float(resid @ resid), int(keep.sum()))
         model_info["pooltest"] = tests
         for kind, res in tests.items():
             label = f"Poolability F vs {kind} ({res['df1']:.0f}, {res['df2']:.0f})"
@@ -466,9 +578,35 @@ def xtmg(
     )
 
 
+def _annihilator(bars: np.ndarray, trend: bool) -> np.ndarray:
+    """``I - H H^+`` with ``H`` a unit's period means, constant (and trend)."""
+    T = len(bars)
+    H = np.column_stack([bars, np.ones(T)])
+    if trend:
+        H = np.column_stack([H, np.arange(1.0, T + 1.0)])
+    # unit lengths: which direction counts as redundant must not depend on units
+    length = np.sqrt(np.einsum("ij,ij->j", H, H))
+    H = H / np.where(length > 0, length, 1.0)
+    M: np.ndarray = np.eye(T) - H @ np.linalg.pinv(H)
+    return M
+
+
+def _off_period_means(
+    design: PanelDesign, slopes: List[int], bars: np.ndarray, trend: bool
+) -> np.ndarray:
+    """``M_i X_i`` stacked, a column left with rounding noise set to zero."""
+    X = design.X[:, slopes]
+    out = np.empty_like(X)
+    for g in design.groups:
+        out[g] = _annihilator(bars[g], trend) @ X[g]
+        noise = np.sqrt(np.einsum("ij,ij->j", X[g], X[g])) * 1e-9
+        left = np.sqrt(np.einsum("ij,ij->j", out[g], out[g]))
+        out[np.ix_(g, np.flatnonzero(left <= noise))] = 0.0
+    return out
+
+
 def _cce_pooled(
     design: PanelDesign,
-    slopes: List[int],
     trend: bool,
     cce_scaling: str,
     formula: str,
@@ -477,10 +615,31 @@ def _cce_pooled(
 ) -> EconometricResults:
     """Pooled CCE with Pesaran's nonparametric covariance (``xtmg`` helper)."""
     fn = "sp.xtmg(method='cce_pooled')"
+    design, omitted = omit_dependent(design, "written")
+    _require_regressor(design.names, omitted, fn)
+    y = design.y
+    slopes = [j for j, n in enumerate(design.names) if n != "Intercept"]
+    bars = _period_means(design, np.column_stack([y, design.X[:, slopes]]))
+    projected = _off_period_means(design, slopes, bars, trend)
+    kept, late = independent_columns(
+        projected,
+        [design.names[j] for j in slopes],
+        [slopes.index(j) for j in design.written if j in slopes],
+    )
+    if late:
+        for o in late:
+            o["reason"] = (
+                "no variation left within units given the period means"
+                if o["reason"] == "zero column"
+                else f"{o['reason']} within units, given the period means"
+            )
+        omitted = omitted + late
+        slopes = [slopes[j] for j in kept]
+        _require_regressor([design.names[j] for j in slopes], omitted, fn)
+    if omitted:
+        warn_omitted(fn, omitted, stacklevel=4)
     names = [design.names[j] for j in slopes]
     X = design.X[:, slopes]
-    y = design.y
-    bars = _period_means(design, np.column_stack([y, X]))
     k = X.shape[1]
     h = bars.shape[1] + 1 + int(trend)
     require_unit_rows(design, k + h, fn, what="regressors and cross-sectional means")
@@ -489,24 +648,37 @@ def _cce_pooled(
     XMy: List[np.ndarray] = []
     Ms: List[np.ndarray] = []
     Ti = np.array([len(g) for g in design.groups], dtype=float)
-    C = np.empty((N, k))
+    C = np.zeros((N, k))
+    partial: List[Any] = []
     for i, g in enumerate(design.groups):
-        H = np.column_stack([bars[g], np.ones(len(g))])
-        if trend:
-            H = np.column_stack([H, np.arange(1.0, len(g) + 1.0)])
-        M = np.eye(len(g)) - H @ np.linalg.pinv(H)
+        M = _annihilator(bars[g], trend)
         Xi = X[g]
         A = Xi.T @ M @ Xi
-        if np.linalg.matrix_rank(A) < k:
-            raise DataInsufficient(
-                f"{fn}: unit {design.unit_labels[i]!r} has regressors that are "
-                "collinear with the cross-sectional means.",
-                recovery_hint="Drop that unit.",
-            )
         XMX.append(A)
         XMy.append(Xi.T @ M @ y[g])
         Ms.append(M)
-        C[i] = np.linalg.solve(A, XMy[-1])
+        MX = projected[g][:, kept]
+        unit_kept, gone = independent_columns(MX, names)
+        if not gone:
+            C[i] = np.linalg.solve(A, XMy[-1])
+            continue
+        # The pooled slopes need no unit estimate; their variance compares
+        # the unit estimates. Those of a collinear unit are a convention.
+        partial.append(design.unit_labels[i])
+        if cce_scaling == "unit":  # xtdcce2: the later column is zero
+            sub = np.ix_(unit_kept, unit_kept)
+            C[i, unit_kept] = np.linalg.solve(A[sub], XMy[-1][unit_kept])
+        else:  # plm::pcce: the shortest solution
+            C[i] = np.linalg.pinv(A, rcond=np.sqrt(np.finfo(float).eps)) @ XMy[-1]
+    if partial:
+        warnings.warn(
+            f"{fn}: {len(partial)} unit(s) cannot estimate every coefficient "
+            f"(collinear regressors; first: {partial[:5]}). The pooled slopes "
+            "are not affected; the standard errors use a convention for the "
+            "missing unit coefficients (see cce_scaling).",
+            UserWarning,
+            stacklevel=3,
+        )
     sXMX = np.sum(XMX, axis=0)
     beta = np.linalg.solve(sXMX, np.sum(XMy, axis=0))
     dev = C - C.mean(axis=0)
@@ -536,6 +708,8 @@ def _cce_pooled(
         "unit_coefs": pd.DataFrame(
             C, index=pd.Index(design.unit_labels, name=id), columns=names
         ),
+        "units_partial": partial,
+        "omitted": omitted,
         "formula": formula,
     }
     diagnostics = {"Units": N, "Balanced": balanced}
