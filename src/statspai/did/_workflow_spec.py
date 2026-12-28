@@ -30,7 +30,11 @@ import pandas as pd
 
 from .._input_validation import check_columns
 from ..exceptions import MethodIncompatibility
-from ._validate import normalized_cohort, require_constant_cohort
+from ._validate import (
+    known_treatment_status,
+    normalized_cohort,
+    require_constant_cohort,
+)
 
 __all__ = [
     "PROTOCOL",
@@ -331,8 +335,8 @@ def _cohort_from_indicator(
             diagnostics={"treat": treat, "n_values": len(values)},
             alternative_functions=["sp.did_multiplegt_dyn", "sp.continuous_did"],
         )
-    d = raw.fillna(0).astype(int)
-    varies = d.groupby(data[id].to_numpy()).nunique() > 1
+    raw = raw.astype(float)
+    varies = raw.groupby(data[id].to_numpy()).nunique() > 1
     periods = np.sort(pd.unique(data[time].dropna()))
     if not bool(varies.any()):
         # A group dummy: constant within every unit. Timing is only
@@ -349,10 +353,11 @@ def _cohort_from_indicator(
                 ),
                 diagnostics={"treat": treat, "n_periods": int(len(periods))},
             )
-        on = d.groupby(data[id].to_numpy()).transform("max").to_numpy() == 1
+        on = raw.groupby(data[id].to_numpy()).transform("max").to_numpy() == 1
         cohort = pd.Series(np.where(on, periods[1], np.nan), index=data.index)
         return cohort, 0, []
 
+    d = known_treatment_status(data, unit=id, time=time, treat=treat, function=_FN)
     frame = pd.DataFrame(
         {"_i": data[id].to_numpy(), "_t": data[time].to_numpy(), "_d": d.to_numpy()}
     ).sort_values(["_i", "_t"], kind="mergesort")

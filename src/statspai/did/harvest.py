@@ -53,6 +53,7 @@ from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound
+from ._validate import known_treatment_status
 
 __all__ = [
     "harvest_did",
@@ -155,7 +156,11 @@ def _build_cohort(
     if cohort is not None:
         return df[[unit, cohort]].drop_duplicates().rename(columns={cohort: "__g__"})
     # Derive first-treatment time from the binary `treat` column.
-    treated = df[df[treat].astype(bool)]
+    # A missing value is not a treated one, though ``bool(nan)`` is True.
+    status = known_treatment_status(
+        df, unit=unit, time=time, treat=treat, function="harvest_did"
+    )
+    treated = df[status != 0]
     if treated.empty:
         raise ValueError("No treated observations found — check `treat` column.")
     first = treated.groupby(unit)[time].min().rename("__g__").reset_index()
@@ -298,7 +303,12 @@ def harvest_did(
         Column names.
     treat : str, optional
         Binary treatment indicator.  If provided, the cohort (first
-        treatment time) is inferred per unit.
+        treatment time) is inferred per unit.  A missing value is read
+        off the unit's other periods; where these leave the period of
+        adoption open, a warning says so.
+
+        .. versionchanged:: 1.67
+           A missing value used to count as treated.
     cohort : str, optional
         Alternative to ``treat``: a column containing the already-computed
         cohort (first treatment time) per unit.

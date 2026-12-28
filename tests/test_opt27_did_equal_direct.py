@@ -275,3 +275,58 @@ def test_missing_cohort_is_never_treated_when_periods_have_gaps(panel, name):
     for missing in (np.nan, np.inf, 9999):
         coded = d.assign(g=d["g"].replace(0, missing))
         _same(run(coded, "y", never_value=9999, **kw), want)
+
+
+def _path_with_missing_status(kind):
+    rng = np.random.default_rng(1)
+    first = np.repeat(rng.choice([0, 2004, 2006], 80), 8)
+    d = pd.DataFrame(
+        {
+            "id": np.repeat(np.arange(80), 8),
+            "t": np.tile(np.arange(2001, 2009), 80),
+            "g": first,
+        }
+    )
+    d["d"] = ((d["g"] > 0) & (d["t"] >= d["g"])).astype(float)
+    d["y"] = 0.2 * d["t"] + d["d"] + rng.normal(size=len(d))
+    some = (d["id"] % 4 == 0) & (d["g"] > 0)
+    if kind == "between":  # the period of adoption stays known
+        d.loc[some & (d["t"] == d["g"] + 1), "d"] = np.nan
+        d.loc[(d["id"] % 5 == 1) & (d["t"] == 2001), "d"] = np.nan
+    else:  # 0, missing, 1
+        d.loc[some & (d["t"] == d["g"]), "d"] = np.nan
+        d["g"] += some.astype(int)
+    assert d["d"].isna().sum() > 5
+    return d.sample(frac=1, random_state=0)
+
+
+@pytest.mark.parametrize("kind", ["between", "open"])
+@pytest.mark.parametrize("name", ["harvest_did", "did"])
+def test_a_missing_treatment_status_is_not_a_treated_one(name, kind):
+    """The cohort read off the 0/1 path is the one passed by hand. Until 1.66
+    ``harvest_did`` took a missing status for a treated one."""
+    d = _path_with_missing_status(kind)
+
+    def fit(**kw):
+        if name == "harvest_did":
+            return sp.harvest_did(d, unit="id", time="t", outcome="y", **kw)
+        return sp.did(d, y="y", time="t", id="id", treat=kw.get("cohort", "d"))
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        got = fit(treat="d")
+    want = fit(cohort="g")
+    assert got.estimate == pytest.approx(want.estimate, rel=1e-12)
+    assert got.se == pytest.approx(want.se, rel=1e-12)
+    said = [w for w in caught if "may have adopted" in str(w.message)]
+    assert len(said) == (kind == "open")
+
+
+def test_the_workflow_reads_a_missing_status_as_the_path_does():
+    from statspai.did._workflow_spec import _cohort_from_indicator
+
+    d = _path_with_missing_status("between")
+    cohort, reversals, _ = _cohort_from_indicator(d, id="id", time="t", treat="d")
+    # treated, missing, treated used to count as a treatment switched off
+    assert reversals == 0
+    assert cohort.fillna(0).tolist() == d["g"].tolist()

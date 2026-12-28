@@ -158,6 +158,49 @@ def require_constant_cohort(
     )
 
 
+def known_treatment_status(
+    data: pd.DataFrame,
+    *,
+    unit: str,
+    time: str,
+    treat: str,
+    function: str,
+) -> pd.Series:
+    """The 0/1 treatment indicator with its missing values read off the path.
+
+    A missing status between two periods of equal status has that status; with
+    a treatment that is not undone, one before a known 0 is a 0 and one after a
+    known 1 is a 1. Elsewhere the period of adoption is not known: such a row
+    counts as untreated, so that the unit is dated by its first period known to
+    be treated, as if the row were absent, and a warning gives the number of
+    units. Returned as float, on the index of ``data``.
+    """
+    status = pd.Series(data[treat].to_numpy(), index=range(len(data))).astype(float)
+    if not bool(status.isna().any()):
+        return status.set_axis(data.index)
+    keys = pd.DataFrame({"u": data[unit].to_numpy(), "t": data[time].to_numpy()})
+    path = status.loc[keys.sort_values(["u", "t"], kind="stable").index]
+    units = keys["u"].loc[path.index]
+    before = path.groupby(units).ffill()
+    after = path.groupby(units).bfill()
+    filled = path.fillna(before.where(before == after))
+    filled = filled.fillna(after.where(after == 0)).fillna(before.where(before == 1))
+    open_rows = filled.isna()
+    if bool(open_rows.any()):
+        n_units = int(units[open_rows].nunique())
+        warnings.warn(
+            f"{function}: {treat!r} is missing where {n_units} unit(s) may have "
+            "adopted the treatment (before the first period known to be "
+            "treated, or after the last one known not to be). They are dated by "
+            "the first period known to be treated; without one they count as "
+            "never treated. Pass the adoption periods if you know them, or "
+            "leave these units out.",
+            AssumptionWarning,
+            stacklevel=4,
+        )
+    return filled.fillna(0.0).sort_index().set_axis(data.index)
+
+
 def duplicate_unit_period_rows(
     data: pd.DataFrame,
     *,

@@ -47,6 +47,7 @@ from ._staggered_rollout import (
     staggered_rollout,
     staggered_sa,
 )
+from ._validate import known_treatment_status
 from ._workflow_spec import DiDStep, did_protocol
 from ._xtevent_smpath import xtevent_smpath
 from .aggte import aggte
@@ -264,7 +265,9 @@ def _indicator_to_cohort(
     which estimator they mean.
     """
     d = data[[id, time, treat]].copy()
-    d[treat] = d[treat].astype(float)
+    d[treat] = known_treatment_status(
+        d, unit=id, time=time, treat=treat, function="sp.did"
+    )
     first = d[d[treat] == 1].groupby(id)[time].min().rename("_first")
     merged = d.merge(first, left_on=id, right_index=True, how="left")
     # Absorbing check: once treated, a unit must stay treated.

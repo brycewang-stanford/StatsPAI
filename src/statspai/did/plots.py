@@ -31,6 +31,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns, warn_unused
 from ..core._critical import level_label
+from ._validate import known_treatment_status
 
 
 def _ensure_mpl() -> Tuple[Any, Any]:
@@ -1069,8 +1070,11 @@ def treatment_rollout_plot(
     # Check if treat is binary or first-treat-period
     if treat_vals <= {0, 1, True, False}:
         # Binary: infer first treatment period from data
+        status = known_treatment_status(
+            df, unit=id, time=time, treat=treat, function="treatment_rollout_plot"
+        )
         unit_treat_time = (
-            df[df[treat].astype(bool)]
+            df[(status != 0).to_numpy()]
             .groupby(id)[time]
             .min()
             .reset_index()
