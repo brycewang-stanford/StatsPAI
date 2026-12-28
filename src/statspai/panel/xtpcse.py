@@ -24,6 +24,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._collinear import largest_columns, warn_omitted
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
 from ..exceptions import (
@@ -91,7 +92,9 @@ def xtpcse(
     y : str
         Dependent variable.
     x : str or list of str
-        Regressors (a constant is added unless ``noconstant``).
+        Regressors (a constant is added unless ``noconstant``). Collinear
+        ones are omitted with a note and listed in
+        ``model_info['omitted']``; the choice is Stata's, see Notes.
     id, time : str
         Panel and time identifiers (integer-spaced time; a gap breaks the
         AR(1) chain, as in Stata).
@@ -126,6 +129,16 @@ def xtpcse(
         Coefficients with z inference. ``model_info`` holds the AR(1)
         coefficient(s) (``rho``), the panel covariance ``sigma`` (an array),
         the number of panels and the periods used for it.
+
+    Notes
+    -----
+    Of a set of collinear regressors the one with the least variation goes
+    (``x`` rather than ``2 * x``), whatever the order in ``x=``. This is what
+    Stata's ``xtpcse`` does; ``sp.regress`` omits the one written last unless
+    ``collinear='stata'``. With ``correlation='ar1'`` or ``'psar1'`` the
+    choice is made on the transformed data, where the constant can be the
+    column that goes. Fitted values and the other coefficients do not depend
+    on the choice when the dependence does not involve them.
 
     Examples
     --------
@@ -253,14 +266,25 @@ def xtpcse(
         Xs = np.where(
             gap_free[:, None], X - r[:, None] * lagX, np.sqrt(1 - r * r)[:, None] * X
         )
+    # Stata runs regress on the (transformed) data and lets it choose the
+    # column to omit. After the Prais-Winsten transform the constant is a
+    # column like any other, so it can be the one that goes.
+    kept, omitted = largest_columns(
+        Xs, names, intercept=not noconstant and corr == "independent"
+    )
+    if omitted:
+        if not kept:
+            raise DataInsufficient(
+                "xtpcse: every regressor is zero in the estimation sample.",
+                recovery_hint="Pass at least one regressor that varies.",
+                diagnostics={"omitted": omitted},
+            )
+        warn_omitted("xtpcse", omitted, stacklevel=5)
+        X, Xs = X[:, kept], Xs[:, kept]
+        names = [names[j] for j in kept]
+        k = X.shape[1]
+    info["omitted"] = omitted
     XtX = Xs.T @ Xs
-    if np.linalg.matrix_rank(Xs) < k:
-        raise MethodIncompatibility(
-            "xtpcse: the regressors are perfectly collinear (rank "
-            f"{np.linalg.matrix_rank(Xs)} < {k} columns).",
-            recovery_hint="Drop the redundant regressor(s); Stata xtpcse "
-            "omits them.",
-        )
     XtX_inv = np.linalg.inv(XtX)
     beta = XtX_inv @ (Xs.T @ ys)
     e = ys - Xs @ beta

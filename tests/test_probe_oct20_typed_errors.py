@@ -44,8 +44,10 @@ def ring():
 
 
 def test_xtpcse_collinear_regressors(panel):
-    with pytest.raises(MethodIncompatibility, match="collinear"):
-        sp.xtpcse(panel, y="y", x=["x", "x2"], id="c", time="t")
+    # raised through 1.67.0; Stata omits the column, and so does this now
+    with pytest.warns(UserWarning, match="omitted because of collinearity"):
+        res = sp.xtpcse(panel, y="y", x=["x", "x2"], id="c", time="t")
+    assert len(res.params) == 2 and np.isfinite(res.std_errors).all()
 
 
 def test_xtpcse_ar1_without_consecutive_periods(panel):
