@@ -937,9 +937,11 @@
  },
  "distributional_did": {
   "side": "Stata",
-  "status": "no_reference",
-  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
-  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+  "status": "compared",
+  "reference": "csdid 1.81 on the indicator of each bin, estat simple / calendar / event",
+  "worst": 4e-08,
+  "compares": "Stata has no command for the function; csdid is run bin by bin. Five method() with and without covariates on a panel, weights of zero, an event window, incomplete units and repeated cross-sections: per-bin effects and standard errors. estat group is left out: csdid holds the cohort shares fixed.",
+  "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators"
  },
  "dlm": {
   "side": "Stata",
@@ -1209,9 +1211,11 @@
  },
  "functional_form_test": {
   "side": "Stata",
-  "status": "no_reference",
-  "reason": "Difference-in-differences variants: no Stata implementation of the same estimand found.",
-  "searched": "ssc describe panelmatch r(601); search \"panel matching\", \"matrix completion\", \"honest confidence\", \"triple difference\" (SSC lpddd, a stacked local projection), \"continuous treatment difference-in-differences\"; contdid, triplediff, qtet r(601); no Stata port of the method's reference package found"
+  "status": "compared",
+  "reference": "csdid 1.81 on the indicator of each bin, estat simple / calendar / event",
+  "worst": 4e-08,
+  "compares": "Stata has no command for the function; csdid is run bin by bin. Five method() with and without covariates on a panel, weights of zero, an event window, incomplete units and repeated cross-sections: implied densities and standard errors; the simulated p-value has no Stata counterpart. estat group is left out: csdid holds the cohort shares fixed.",
+  "evidence": "tests/reference_parity/test_didff_doubly_robust_parity.py::test_panel_matches_csdid_on_the_bin_indicators"
  },
  "g_computation": {
   "side": "Stata",
