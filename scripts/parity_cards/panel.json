@@ -2,215 +2,358 @@
   "programs": {
     "R": {
       "status": "compared",
-      "reference": "confint(level=) after fixest::feols, plm::plm and lm",
-      "version": "fixest 0.14.0, plm 2.6.7, ivreg 0.6.7 (R 4.5.2)",
+      "reference": "plm::piest (minimum_distance, both robust=); plm::plm(model='random') with the regressors of every period added by hand (gls)",
+      "version": "plm 2.6.7",
       "evidence": [
-        "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R"
+        "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest",
+        "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_plm_random"
       ],
       "fixtures": [
-        "tests/reference_parity/_fixtures/level90_R.csv",
-        "tests/reference_parity/_fixtures/level90_panel.csv"
+        "tests/reference_parity/_fixtures/chamberlain_R.json",
+        "tests/reference_parity/_fixtures/chamberlain_data.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_level90_R.R"
+      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.R",
+      "exceptions": [
+        {
+          "kind": "convention",
+          "quantity": "standard errors and test of minimum_distance",
+          "reason": "plm::piest takes the weight from the residuals of the T unrestricted regressions, as we do, and then evaluates the same variance again at the restricted residuals for the standard errors and the test. The default keeps one variance throughout, as the Stata gmm fit; both are consistent under the restrictions.",
+          "switch": "ssc='none'",
+          "evidence": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest"
+        }
+      ]
     },
     "Stata": {
       "status": "compared",
-      "reference": "xtreg and regress, level()",
+      "reference": "xtreg, re with the regressors of every period added by hand (gls); restricted gmm with the inverse variance of the reduced form as weight (minimum_distance; its standard errors are (R' V^-1 R)^-1 from e(V) of the reduced form). SSC randcoef, method(CRE), is not used: its weight sets the covariances between the T equations to zero, checked on its own output 2026-12-28",
       "version": "18 MP",
       "evidence": [
-        "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata"
+        "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg",
+        "tests/reference_parity/test_chamberlain_parity.py::test_gls_with_period_dummies_matches_xtreg",
+        "tests/reference_parity/test_chamberlain_parity.py::test_gls_balance_keeps_the_complete_units",
+        "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm"
       ],
       "fixtures": [
-        "tests/reference_parity/_fixtures/level90_Stata.csv",
-        "tests/reference_parity/_fixtures/level90_panel.csv"
+        "tests/reference_parity/_fixtures/chamberlain_Stata.csv",
+        "tests/reference_parity/_fixtures/chamberlain_data.csv"
       ],
-      "generator": "tests/reference_parity/_fixtures/_generate_level90_Stata.do"
+      "generator": "tests/reference_parity/_fixtures/_generate_chamberlain.do"
     }
   },
   "quantities": {
-    "estimate": "none: alpha does not enter the estimate; the centre of the compared interval is the estimate",
-    "std_error": "none: alpha does not enter it; the width of the compared interval contains it",
-    "interval": "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata",
-    "p_value": "none: alpha does not enter it"
+    "estimate": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest",
+    "std_error": "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm",
+    "interval": "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg",
+    "p_value": "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg"
   },
   "options_not_compared": {},
   "measured": {
     "tests": {
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_fe]": {
-        "n": 4,
-        "worst": 4.2129474375257e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_gls_balance_keeps_the_complete_units": {
+        "n": 26,
+        "worst": 1.7414104368965239e-12,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_pooled]": {
-        "n": 4,
-        "worst": 1.1033408770956647e-15,
+      "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_plm_random": {
+        "n": 100,
+        "worst": 1.548046202688113e-12,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_re]": {
-        "n": 4,
-        "worst": 4.086268010245421e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg[gls_cluster_st]": {
+        "n": 104,
+        "worst": 2.6055595800182283e-12,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_R[panel_twoway]": {
-        "n": 4,
-        "worst": 1.7159305762562254e-15,
+      "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg[gls_robust]": {
+        "n": 104,
+        "worst": 2.583526827230958e-12,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_be]": {
-        "n": 4,
-        "worst": 8.017336487690279e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg[gls_unadjusted]": {
+        "n": 104,
+        "worst": 8.754368413740009e-13,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_fd]": {
-        "n": 4,
-        "worst": 6.230119577665344e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_gls_with_period_dummies_matches_xtreg": {
+        "n": 46,
+        "worst": 1.2963650325772522e-13,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_fe]": {
-        "n": 4,
-        "worst": 8.425894875051389e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest[md-nonrobust]": {
+        "n": 149,
+        "worst": 1.7242698773009782e-12,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_fe_cluster]": {
-        "n": 4,
-        "worst": 4.553594141488665e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest[md-robust]": {
+        "n": 149,
+        "worst": 1.7242698773009782e-12,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_pooled]": {
-        "n": 4,
-        "worst": 7.607511840651702e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest[md_complete-nonrobust]": {
+        "n": 100,
+        "worst": 1.3122340305414607e-13,
         "outcome": "passed"
       },
-      "tests/reference_parity/test_level90_parity.py::test_panel_levels_match_Stata[panel_re]": {
-        "n": 4,
-        "worst": 4.0862680102454176e-16,
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest[md_complete-robust]": {
+        "n": 100,
+        "worst": 5.144999089743253e-13,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest[md_one-nonrobust]": {
+        "n": 51,
+        "worst": 1.9538510383168082e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_piest[md_one-robust]": {
+        "n": 51,
+        "worst": 6.655396147077861e-14,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm[ + z-nonrobust]": {
+        "n": 44,
+        "worst": 9.13412250834802e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm[ + z-robust]": {
+        "n": 44,
+        "worst": 3.4620614164651673e-12,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm[-nonrobust]": {
+        "n": 42,
+        "worst": 5.44222161874225e-11,
+        "outcome": "passed"
+      },
+      "tests/reference_parity/test_chamberlain_parity.py::test_minimum_distance_matches_stata_gmm[-robust]": {
+        "n": 42,
+        "worst": 1.6431579334392586e-11,
         "outcome": "passed"
       }
     },
     "calls": [
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + C(t)'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'be'",
-        "alpha": "0.01"
+        "method": "'chamberlain'",
+        "robust": "'robust'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + z'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'be'",
-        "alpha": "0.1"
+        "method": "'chamberlain'",
+        "cluster": "'entity'",
+        "ssc": "'none'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + z'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'fd'",
-        "alpha": "0.01"
+        "method": "'chamberlain'",
+        "cre_estimator": "'gls'",
+        "cluster": "'st'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + z'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'fd'",
-        "alpha": "0.1"
+        "method": "'chamberlain'",
+        "cre_estimator": "'gls'",
+        "robust": "'robust'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + z'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'fe'",
-        "alpha": "0.01",
-        "cluster": "'i'"
+        "method": "'chamberlain'",
+        "cre_estimator": "'gls'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + z'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'fe'",
-        "alpha": "0.01"
+        "method": "'chamberlain'",
+        "robust": "'nonrobust'",
+        "cre_estimator": "'minimum_distance'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h + z'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'fe'",
-        "alpha": "0.1",
-        "cluster": "'i'"
+        "method": "'chamberlain'",
+        "robust": "'robust'",
+        "cre_estimator": "'minimum_distance'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'fe'",
-        "alpha": "0.1"
+        "method": "'chamberlain'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "False"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'pooled'",
-        "alpha": "0.01"
+        "method": "'chamberlain'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "False"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'pooled'",
-        "alpha": "0.1"
+        "method": "'chamberlain'",
+        "robust": "'nonrobust'",
+        "cre_estimator": "'minimum_distance'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'re'",
-        "alpha": "0.01"
+        "method": "'chamberlain'",
+        "robust": "'robust'",
+        "cre_estimator": "'minimum_distance'"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'re'",
-        "alpha": "0.1"
+        "method": "'chamberlain'",
+        "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "False"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2 + h'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'twoway'",
-        "alpha": "0.01"
+        "method": "'chamberlain'",
+        "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "False"
       },
       {
         "data": "<DataFrame>",
-        "formula": "'y ~ x'",
-        "entity": "'i'",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
         "time": "'t'",
-        "method": "'twoway'",
-        "alpha": "0.1"
+        "method": "'chamberlain'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "robust": "'robust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1 + x2m'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "True"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'nonrobust'",
+        "balance": "False"
+      },
+      {
+        "data": "<DataFrame>",
+        "formula": "'y ~ x1'",
+        "entity": "'id'",
+        "time": "'t'",
+        "method": "'chamberlain'",
+        "ssc": "'none'",
+        "cre_estimator": "'minimum_distance'",
+        "robust": "'robust'",
+        "balance": "False"
       }
     ],
     "unread": [],
     "inputs": {
-      "tests/reference_parity/_fixtures/_generate_level90_R.R": "5f14cc20c433de8290ff066df5938705d2d1c910ff2176528312322594b8ddb4",
-      "tests/reference_parity/_fixtures/_generate_level90_Stata.do": "1ffe3073d02258bae519bde9d6f459c8e43fe1b3f2c11f5f57aa36e4407e7942",
-      "tests/reference_parity/_fixtures/level90_R.csv": "1841ad8761833de27c979f90c43529ada6df474bab3b32555e70e8aa95bda3a2",
-      "tests/reference_parity/_fixtures/level90_Stata.csv": "2bff140a9b2c81ecd6e127c2012c9dc0fa09e4252f29ef6ed8090fbed35370f5",
-      "tests/reference_parity/_fixtures/level90_panel.csv": "74aa3aa4c1d23b3d296399420fa1b9b59c64d471c64c6c8ac95d87a1a8f3afa1",
-      "tests/reference_parity/test_level90_parity.py": "1dd8343f0bf44b9e34ab2152388717147480002359a50638c4ad69adf30166f7"
+      "tests/reference_parity/_fixtures/_generate_chamberlain.R": "93331d9f6e8edf8194238d5fc80cb27ed60f9edfe136b1decdefce5ede098116",
+      "tests/reference_parity/_fixtures/_generate_chamberlain.do": "e17be7f3e79f55ff26163130125d3965f2aa94dd2157aa30a519bdea04e15e96",
+      "tests/reference_parity/_fixtures/chamberlain_R.json": "ced9105249bb1ca2c81588d2c5f234514a05e32ca32d008e0164d418a565d3a5",
+      "tests/reference_parity/_fixtures/chamberlain_Stata.csv": "15ebf6a7addc70bfce844db8888a4d4334f1d10d8b7c5858fb5824e0a5b81903",
+      "tests/reference_parity/_fixtures/chamberlain_data.csv": "86b4f591d3af354d0cc023fe8877a4de1500f604fceb01b8b598550469ca2063",
+      "tests/reference_parity/test_chamberlain_parity.py": "49000cb45f3f15598b277f77fc88aeedd8ce8f1a8b33ab0d1fa2ff627221f03f"
     }
   }
 }

@@ -6,15 +6,22 @@ The numbers are compared with Stata and R in
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.exceptions import DataInsufficient, MethodIncompatibility
+from statspai.exceptions import (
+    AssumptionWarning,
+    DataInsufficient,
+    MethodIncompatibility,
+)
 
 HOW = dict(entity="id", time="t", method="chamberlain")
-BOTH = pytest.mark.parametrize("how", [HOW], ids=["gls"])
+MD = dict(HOW, cre_estimator="minimum_distance")
+BOTH = pytest.mark.parametrize("how", [HOW, MD], ids=["gls", "md"])
 
 
 @pytest.fixture(scope="module")
@@ -73,6 +80,29 @@ def test_mundlak_is_the_projection_with_equal_coefficients(d):
     assert "_lambda_z_t1" in chamberlain.model_info["projection_omitted"]
 
 
+def test_the_projection_leaves_the_other_periods(d):
+    """The reduced form implied by the estimates: Pi_ts = 1[t = s] b + l_s.
+    With one regressor and an outcome that satisfies it exactly, minimum
+    distance returns b and l."""
+    x = d["x1"].to_numpy().reshape(-1, 4)
+    lam = np.array([0.4, -0.2, 0.0, 0.7])
+    noise = np.random.default_rng(5).normal(size=x.shape)
+    design = np.column_stack([np.ones(len(x)), x])
+    noise -= design @ np.linalg.lstsq(design, noise, rcond=None)[0]
+    y = np.array([1.0, 2.0, 3.0, 4.0]) + 0.5 * x + (x @ lam)[:, None] + noise
+    fit = sp.panel(d.assign(y=y.ravel()), "y ~ x1", **MD)
+    np.testing.assert_allclose(fit.params["x1"], 0.5, rtol=1e-10)
+    names = [f"_lambda_x1_t{s}" for s in range(1, 5)]
+    np.testing.assert_allclose(fit.params[names], lam, atol=1e-10)
+    np.testing.assert_allclose(
+        list(fit.model_info["period_intercepts"].values()), [1, 2, 3, 4], rtol=1e-9
+    )
+    assert fit.diagnostics["Minimum distance chi2"] == pytest.approx(0, abs=1e-10)
+    assert fit.diagnostics["Minimum distance df"] == 4 * 4 - 5
+    pi = fit.data_info["pi"].to_numpy()
+    np.testing.assert_allclose(pi, 0.5 * np.eye(4) + lam, atol=1e-10)
+
+
 @BOTH
 def test_predict(d, how):
     fit = sp.panel(d, "y ~ x1 + x2 + z", **how)
@@ -92,7 +122,11 @@ def test_predict(d, how):
     with pytest.raises(MethodIncompatibility, match="more than one row"):
         fit.predict(pd.concat([d, d.iloc[:1]]))
     later = pd.concat([d, d[d["t"] == 4].assign(t=5)])
-    assert np.isfinite(fit.predict(later)).all()
+    if how is MD:
+        with pytest.raises(MethodIncompatibility, match="no intercept for period"):
+            fit.predict(later)
+    else:
+        assert np.isfinite(fit.predict(later)).all()
 
 
 @BOTH
@@ -115,11 +149,42 @@ def test_balance_uses_the_units_left_after_missing_values(d):
     gap = d.copy()
     gap.loc[[0, 401], "x1"] = np.nan
     whole = d[~d["id"].isin([0, 100])]
-    for how in (HOW,):
+    for how in (HOW, MD):
         fit = sp.panel(gap, "y ~ x1", balance=True, **how)
         ref = sp.panel(whole, "y ~ x1", **how)
         np.testing.assert_allclose(fit.params, ref.params, rtol=1e-12)
         assert fit.diagnostics["N entities"] == 118
+
+
+def test_cre_estimator_belongs_to_chamberlain(d):
+    with pytest.raises(MethodIncompatibility, match="does not use it"):
+        sp.panel(d, "y ~ x1", entity="id", time="t", cre_estimator="minimum_distance")
+    with pytest.raises(MethodIncompatibility, match="is not one of"):
+        sp.panel(d, "y ~ x1", cre_estimator="gmm", **HOW)
+
+
+def test_minimum_distance_refusals_and_warnings(d):
+    d = d.assign(st=d["id"] % 20, age=d["t"] + d["id"] % 7)
+    for bad in (dict(cluster="st"), dict(robust="driscoll-kraay")):
+        with pytest.raises(MethodIncompatibility, match="another variance"):
+            sp.panel(d, "y ~ x1", **MD, **bad)
+    with pytest.raises(MethodIncompatibility, match="ssc='linearmodels'"):
+        sp.panel(d, "y ~ x1", ssc="linearmodels", **MD)
+    with pytest.raises(MethodIncompatibility, match="no slope is identified"):
+        sp.panel(d, "y ~ z", **MD)
+    # what the period intercepts take: a trend, period dummies, age
+    plain = sp.panel(d, "y ~ x1", **MD)
+    for term in ("t", "C(t)", "age"):
+        with pytest.warns(UserWarning, match="period intercepts absorb"):
+            fit = sp.panel(d, f"y ~ x1 + {term}", **MD)
+        np.testing.assert_allclose(fit.params, plain.params, rtol=1e-9)
+    # 32 coefficients of the reduced form from 120 units
+    with pytest.warns(AssumptionWarning, match="fewer than ten units"):
+        sp.panel(d, "y ~ x1 + x2", robust="robust", **MD)
+    with pytest.raises(DataInsufficient, match="singular"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            sp.panel(d[d["id"] < 30], "y ~ x1 + x2", robust="robust", **MD)
 
 
 def test_joint_test_needs_enough_clusters(d):

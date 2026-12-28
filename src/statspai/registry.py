@@ -8234,6 +8234,19 @@ def _build_registry() -> None:
                     "sa, or maximum likelihood (imle)",
                     ["swar", "amemiya", "walhus", "nerlove", "sa", "imle"],
                 ),
+                ParamSpec(
+                    "cre_estimator",
+                    "str",
+                    False,
+                    "gls",
+                    "Estimator of method='chamberlain' (balanced panels): "
+                    "'gls', random effects with the regressors of every period "
+                    "added (xtreg, re; the slope is the within estimate), or "
+                    "'minimum_distance', the common slope closest to the "
+                    "regressions of each period (R plm::piest), weighted by "
+                    "their variance under robust='nonrobust' or 'robust'",
+                    ["gls", "minimum_distance"],
+                ),
             ],
             returns="PanelResults",
             example=(

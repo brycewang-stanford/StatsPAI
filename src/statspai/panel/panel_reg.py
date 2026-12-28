@@ -28,7 +28,7 @@ Blundell, R. and Bond, S. (1998). "Initial Conditions and Moment Restrictions."
 
 import re
 import warnings
-from typing import Any, Dict, List, Optional, Tuple, TypeVar, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, TypeVar, Union
 
 import numpy as np
 import pandas as pd
@@ -45,9 +45,13 @@ from ..exceptions import (
     MethodIncompatibility,
 )
 from ._chamberlain import (
+    CRE_ESTIMATORS,
     PREFIX,
+    BalancedPanel,
     balanced_layout,
     between_rank,
+    fit_minimum_distance,
+    period_label,
     projection_predict,
     require_between_df,
     wide_columns,
@@ -239,7 +243,8 @@ class PanelResults(EconometricResults):
         hold the variables of the formula. After ``method='chamberlain'``
         they also hold the entity and time columns, because the prediction
         uses the regressors of every period of the fit: each unit needs a
-        row in all of them.
+        row in all of them. The minimum-distance fit adds the intercept of
+        the row's period.
 
         Parameters
         ----------
@@ -928,6 +933,7 @@ def panel(
     random_method: Optional[str] = None,
     effect: str = "individual",
     iterate: bool = False,
+    cre_estimator: Literal["gls", "minimum_distance"] = "gls",
 ) -> PanelResults:
     """Public ``sp.panel`` entry point — see ``_dispatch_panel_impl``
     for the full docstring on methods and parameters.
@@ -980,6 +986,7 @@ def panel(
             random_method=random_method,
             effect=effect,
             iterate=iterate,
+            cre_estimator=cre_estimator,
         )
     _panel_design_checks(_result, data, formula, entity, time, method, robust, cluster)
     _result = _public_term_labels(_result)
@@ -1012,6 +1019,7 @@ def panel(
                 "random_method": random_method,
                 "effect": effect,
                 "iterate": iterate,
+                "cre_estimator": cre_estimator,
             },
             data=data,
             overwrite=False,
@@ -1077,6 +1085,7 @@ def _dispatch_panel_impl(
     random_method: Optional[str] = None,
     effect: str = "individual",
     iterate: bool = False,
+    cre_estimator: Literal["gls", "minimum_distance"] = "gls",
 ) -> PanelResults:
     """
     Unified panel regression with Stata-style syntax.
@@ -1133,7 +1142,7 @@ def _dispatch_panel_impl(
           time-invariant regressors (``_lambda_x_t<period>``) next to
           ``x_it``. The slope of ``x`` is the within estimate. Balanced
           panels only (``balance=True`` keeps the complete units), as R
-          ``plm::piest``. Up to StatsPAI 1.67 this
+          ``plm::piest``; see ``cre_estimator``. Up to StatsPAI 1.67 this
           name fitted a slope for each period instead.
 
         **Dynamic panel GMM**:
@@ -1277,6 +1286,28 @@ def _dispatch_panel_impl(
         degrees of freedom of the coefficients, at the restricted maximum
         likelihood ones (two-way panels too). ``model_info['re_iterations']``
         counts the steps.
+    cre_estimator : {'gls', 'minimum_distance'}, default 'gls'
+        ``method='chamberlain'`` only. ``'gls'`` is random-effects GLS with
+        the regressors of every period added (Stata ``xtreg, re`` with these
+        columns). ``'minimum_distance'`` regresses the outcome of each
+        period on the regressors of all periods and finds the common slope
+        and projection closest to those T regressions in the metric of the
+        inverse of their variance (R ``plm::piest``). It has an intercept
+        for each period (``model_info['period_intercepts']``), so it allows
+        for period effects, and it is efficient when the errors are
+        correlated over time. ``robust='nonrobust'`` takes that variance
+        with errors homoskedastic across units, ``robust='robust'`` (or
+        ``cluster='entity'``) without; here ``robust`` therefore also
+        changes the coefficients, as ``plm::piest(robust=)`` does. The
+        minimised distance is the chi-square test of the common slope and
+        projection, ``diagnostics['Minimum distance chi2']``, and
+        ``data_info['pi']`` the matrix of the T regressions. ``ssc='none'``
+        evaluates the variance again at the restricted residuals for the
+        standard errors and the test, which is what plm reports; the
+        coefficients do not change. The robust weight needs many units: with
+        fewer than ten for each entry of ``data_info['pi']`` a warning says
+        that the standard errors are too small.
+
     Returns
     -------
     PanelResults
@@ -1382,6 +1413,21 @@ def _dispatch_panel_impl(
     random_method, effect = _resolve_re_variant(
         random_method, effect, canonical, iterate
     )
+    if cre_estimator not in CRE_ESTIMATORS:
+        raise _panel_method_error(
+            f"sp.panel: cre_estimator={cre_estimator!r} is not one of "
+            f"{list(CRE_ESTIMATORS)}.",
+            diagnostics={"cre_estimator": cre_estimator},
+            recovery_hint="Pass 'gls' or 'minimum_distance' (with "
+            "method='chamberlain').",
+        )
+    if cre_estimator != "gls" and canonical != "chamberlain":
+        raise _panel_method_error(
+            "sp.panel: cre_estimator= chooses the estimator of "
+            f"method='chamberlain'; method={canonical!r} does not use it.",
+            diagnostics={"method": canonical, "cre_estimator": cre_estimator},
+            recovery_hint="Use method='chamberlain', or drop cre_estimator=.",
+        )
 
     # --- Parse formula ---
     if not isinstance(formula, str) or "~" not in formula:
@@ -1689,6 +1735,7 @@ def _dispatch_panel_impl(
                 alpha=alpha,
                 ssc=ssc_key,
                 balance=balance,
+                cre_estimator=cre_estimator,
             ),
             term_labels,
         )
@@ -3294,6 +3341,7 @@ def _fit_cre(
     alpha: float,
     ssc: Optional[str] = None,
     balance: bool = False,
+    cre_estimator: str = "gls",
 ) -> PanelResults:
     """
     Correlated Random Effects: adds unit-level regressors to a RE model.
@@ -3342,6 +3390,20 @@ def _fit_cre(
 
     if cre_method == "chamberlain":
         wide, wide_names = wide_columns(df, indep_vars, layout)
+    if cre_estimator == "minimum_distance":
+        return _fit_chamberlain_md(
+            df=df,
+            dep_var=dep_var,
+            indep_vars=indep_vars,
+            entity=entity,
+            time=time,
+            formula=formula,
+            robust=robust,
+            cluster=cluster,
+            ssc=ssc,
+            layout=layout,
+        )
+
     if cre_method == "mundlak":
         # Mundlak: add entity-level means of each X
         mundlak_vars = []
@@ -3447,6 +3509,7 @@ def _fit_cre(
         ]
         _cre_wald(result, "_mean_", "Mundlak terms")
     else:
+        result.model_info["cre_estimator"] = "gls"
         result.model_info["projection_omitted"] = cre_means_omitted
         result.model_info["omitted"] = omitted
         _cre_wald(result, PREFIX, "Chamberlain terms")
@@ -3493,6 +3556,177 @@ def _cre_wald(result: PanelResults, prefix: str, label: str) -> None:
     diagnostics["CRE interpretation"] = (
         "Reject H0: use FE" if wald_p < 0.05 else "Cannot reject H0: RE is efficient"
     )
+
+
+def _fit_chamberlain_md(
+    df: pd.DataFrame,
+    dep_var: str,
+    indep_vars: List[str],
+    entity: str,
+    time: str,
+    formula: str,
+    robust: str,
+    cluster: Any,
+    ssc: Optional[str],
+    layout: BalancedPanel,
+) -> PanelResults:
+    """Chamberlain's minimum-distance estimator (see :mod:`._chamberlain`)."""
+    if cluster not in (None, "entity", entity) or robust not in (
+        "nonrobust",
+        "robust",
+    ):
+        raise _panel_method_error(
+            "sp.panel(cre_estimator='minimum_distance') treats the units as "
+            "independent and allows any covariance over time within a unit; "
+            f"robust={robust!r}, cluster={cluster!r} is another variance.",
+            diagnostics={"robust": robust, "cluster": cluster},
+            recovery_hint="Pass robust='nonrobust' or 'robust' (the same as "
+            "cluster='entity'), or use cre_estimator='gls'.",
+        )
+    if ssc is None:
+        raise _panel_method_error(
+            "ssc='linearmodels' is not defined for "
+            "cre_estimator='minimum_distance'.",
+            diagnostics={"ssc": "linearmodels"},
+            recovery_hint="Omit ssc=, or pass ssc='none' for the standard "
+            "errors of R plm::piest.",
+        )
+    is_robust = robust == "robust" or cluster is not None
+    x = df[indep_vars].to_numpy(dtype=float)[layout.rows]
+    fixed = (x == x[:, :1]).all(axis=(0, 1))
+    varying = [v for v, f in zip(indep_vars, fixed) if not f]
+    # every period has its intercept: what does not vary within both units
+    # and periods has no slope of its own
+    slopes, omitted = _drop_absorbed_regressors(
+        df, dep_var, varying, entity, time, "twoway"
+    )
+    if not slopes:
+        raise MethodIncompatibility(
+            "sp.panel(method='chamberlain', cre_estimator='minimum_distance'): "
+            f"no regressor of {indep_vars} varies within units and periods, "
+            "so no slope is identified.",
+            recovery_hint="Use cre_estimator='gls' or method='re'.",
+            diagnostics={"omitted": omitted},
+            alternative_functions=_PANEL_ALTERNATIVES,
+        )
+    if omitted:
+        warnings.warn(
+            "sp.panel(method='chamberlain', cre_estimator='minimum_distance'): "
+            f"{omitted} omitted because the period intercepts absorb them (no "
+            "variation left within units and periods, or collinear with the "
+            "other regressors).",
+            UserWarning,
+            stacklevel=5,
+        )
+        indep_vars = [v for v in indep_vars if v not in omitted]
+        x = df[indep_vars].to_numpy(dtype=float)[layout.rows]
+    wide, wide_names = wide_columns(df, indep_vars, layout)
+    require_between_df(layout.n_units, between_rank(wide))
+    independent = _independent_columns(
+        np.column_stack([np.ones(layout.n_units), wide]), ["const", *wide_names]
+    )
+    used = [name for name in wide_names if name in independent]
+    n_moments = len(used) * layout.n_periods
+    if is_robust and layout.n_units < 10 * n_moments:
+        warnings.warn(
+            "sp.panel(cre_estimator='minimum_distance', robust='robust'): "
+            f"the weight matrix estimates the variance of {n_moments} "
+            f"coefficients from {layout.n_units} units. With fewer than ten "
+            "units per coefficient the standard errors are too small and the "
+            "test rejects too often (coverage of 95% intervals was 77% with "
+            "3 units per coefficient in simulations). Prefer robust='nonrobust' "
+            "or cre_estimator='gls'.",
+            AssumptionWarning,
+            stacklevel=5,
+        )
+    fit = fit_minimum_distance(
+        y=df[dep_var].to_numpy(dtype=float)[layout.rows],
+        x=x,
+        x_names=indep_vars,
+        w=wide[:, [wide_names.index(name) for name in used]],
+        w_names=used,
+        robust=is_robust,
+        restricted_omega=ssc == "none",
+        independent=_independent_columns,
+    )
+
+    index = pd.Index(fit["names"])
+    cov = pd.DataFrame(fit["cov"], index=index, columns=index)
+    fitted, residuals = np.empty(len(df)), np.empty(len(df))
+    fitted[layout.rows] = fit["fitted"]
+    residuals[layout.rows] = fit["residuals"]
+    p_value = float(stats.chi2.sf(fit["chi2"], fit["df"]))
+    labels = [period_label(p) for p in layout.periods]
+    model_info: Dict[str, Any] = {
+        "model_type": "Chamberlain CRE (minimum distance)",
+        "method": "chamberlain",
+        "cre_estimator": "minimum_distance",
+        "robust": robust,
+        "cluster": cluster,
+        "link": "identity",
+        "formula": formula,
+        "ssc": ssc,
+        "ssc_reference": (
+            "R plm::piest: variance of the reduced form at the restricted residuals"
+            if ssc == "none"
+            else "variance of the reduced form at its own residuals, divisor N"
+        )
+        + (
+            ""
+            if is_robust
+            else "; errors homoskedastic across units, any covariance over time"
+        ),
+        "vce_type": "robust" if is_robust else "unadjusted",
+        "period_intercepts": dict(zip(labels, map(float, fit["intercepts"]))),
+        "projection_omitted": [n for n in wide_names if n not in fit["names"]],
+        "omitted": omitted,
+    }
+    result = PanelResults(
+        params=pd.Series(fit["theta"], index=index),
+        std_errors=pd.Series(np.sqrt(np.diag(fit["cov"])), index=index),
+        model_info=model_info,
+        data_info={
+            "nobs": int(len(df)),
+            "n_groups": layout.n_units,
+            "df_model": len(index),
+            "df_resid": int(len(df) - len(index) - layout.n_periods),
+            "dependent_var": dep_var,
+            "fitted_values": fitted,
+            "residuals": residuals,
+            "sample_index": df.index,
+            "vcov": cov,
+            "inference": "z",
+            "pi": pd.DataFrame(fit["pi"], index=labels, columns=used),
+        },
+        diagnostics={
+            "R-squared": float("nan"),
+            "N entities": layout.n_units,
+            "N time periods": layout.n_periods,
+            "Minimum distance chi2": fit["chi2"],
+            "Minimum distance df": fit["df"],
+            "Minimum distance p-value": p_value,
+        },
+        _panel_data=df,
+        _formula=formula,
+        _entity=entity,
+        _time=time,
+        _dep_var=dep_var,
+        _indep_vars=list(indep_vars),
+        _method="chamberlain",
+        _lm_result=None,
+    )
+    added = pd.DataFrame(
+        wide[layout.unit][:, [wide_names.index(n) for n in used]],
+        index=df.index,
+        columns=used,
+    )
+    _use_xtreg_rsquared(
+        result, pd.concat([df, added], axis=1), dep_var, [*indep_vars, *used], entity
+    )
+    del result.model_info["r2_linearmodels"]
+    del result.diagnostics["R-squared"]
+    _cre_wald(result, PREFIX, "Chamberlain terms")
+    return result
 
 
 # ======================================================================

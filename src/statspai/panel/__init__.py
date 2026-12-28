@@ -184,7 +184,8 @@ def panel(
           ``be`` / ``between``, ``fd`` / ``first_difference``,
           ``pooled`` / ``pooled_ols``, ``twoway`` / ``two_way``.
         - **Correlated random effects:** ``mundlak`` (unit means),
-          ``chamberlain`` (the regressors of every period; balanced panels).
+          ``chamberlain`` (the regressors of every period; balanced panels;
+          ``cre_estimator='gls'`` or ``'minimum_distance'``).
         - **Dynamic GMM:** ``ab`` / ``arellano_bond`` / ``gmm``,
           ``system`` / ``blundell_bond`` / ``system_gmm``.
         - **HDFE absorption:** ``hdfe`` / ``feols`` / ``reghdfe``

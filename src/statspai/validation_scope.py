@@ -1634,7 +1634,8 @@ _add(
                 "stata",
                 "none",
                 _EST_SE,
-                "coefficients and SEs vs Stata xtreg, re with x of every period",
+                "coefficients and SEs vs Stata xtreg, re with x of every period; "
+                "minimum distance vs Stata gmm (coefficients also vs plm::piest)",
                 "sp.panel(d, 'y ~ x1 + x2 + h + z', method='chamberlain')",
             ),
             _panel_row(

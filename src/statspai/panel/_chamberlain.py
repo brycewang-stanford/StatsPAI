@@ -1,20 +1,33 @@
-"""Chamberlain's projection of the unit effect.
+"""Chamberlain's projection of the unit effect, by GLS and minimum distance.
 
 Chamberlain [@chamberlain1982multivariate] replaces the unit effect of
 
     y_it = x_it'b + c_i + u_it
 
 by its linear projection on the regressors of *every* period,
-``c_i = a + x_i1'l_1 + ... + x_iT'l_T + v_i``. ``method='chamberlain'`` is
-random-effects GLS of ``y_it`` on ``x_it`` and the time-invariant block
-``x_i1 ... x_iT`` (Stata ``xtreg, re`` with these columns added). On a
-balanced panel ``b`` is the within estimate.
+``c_i = a + x_i1'l_1 + ... + x_iT'l_T + v_i``. Two estimators use it:
+
+* ``cre_estimator='gls'``: random-effects GLS of ``y_it`` on ``x_it`` and the
+  time-invariant block ``x_i1 ... x_iT`` (Stata ``xtreg, re`` with these
+  columns added). On a balanced panel ``b`` is the within estimate.
+* ``cre_estimator='minimum_distance'``: the regressions of ``y_i1 ... y_iT``
+  on ``(1, x_i1 ... x_iT)`` give the T x KT matrix Pi, and ``b`` and ``l`` are
+  the values whose implied ``Pi_ts = 1[t = s] b + l_s`` is closest to it in
+  the metric of the inverse of its asymptotic variance ``Omega``. The
+  minimised distance is a chi-square test of the restrictions.
+
+``Omega`` is ``Sigma (x) Phi^-1`` (``robust='nonrobust'``: errors
+homoskedastic across units with any covariance over time) or
+``E[e e' (x) Phi^-1 x x' Phi^-1]`` (``robust='robust'``), from the residuals
+of the unrestricted regressions, with divisor N. The coefficients are those
+of R ``plm::piest``. ``plm`` then evaluates ``Omega`` again at the restricted
+residuals for the standard errors and the test; ``ssc='none'`` does the same.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
@@ -22,6 +35,7 @@ import pandas as pd
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 PREFIX = "_lambda_"
+CRE_ESTIMATORS = ("gls", "minimum_distance")
 _ALTERNATIVES = ["sp.panel(method='mundlak')", "sp.panel(method='fe')"]
 
 
@@ -144,6 +158,123 @@ def require_between_df(n_units: int, rank: int) -> None:
         )
 
 
+def _omega(resid: np.ndarray, w: np.ndarray, robust: bool) -> np.ndarray:
+    """Asymptotic variance of the reduced form, ordered period by period."""
+    n = len(resid)
+    phi_inv = np.linalg.inv(w.T @ w / n)
+    if robust:
+        scores = np.einsum("it,ip->itp", resid, w @ phi_inv).reshape(n, -1)
+        return np.asarray(scores.T @ scores / n)
+    return np.asarray(np.kron(resid.T @ resid / n, phi_inv))
+
+
+def _whitener(omega: np.ndarray, robust: bool, n: int) -> np.ndarray:
+    """Inverse Cholesky factor of ``omega``; refuses a singular one."""
+    d = np.sqrt(np.diag(omega))
+    ok = bool(np.all(np.isfinite(d)) and np.all(d > 0))
+    if ok:
+        eigen = np.linalg.eigvalsh(omega / np.outer(d, d))
+        ok = bool(eigen[0] > 1e-11 * eigen[-1])
+    if not ok:
+        raise DataInsufficient(
+            "sp.panel(method='chamberlain', cre_estimator='minimum_distance'): "
+            f"the variance of the {len(omega)} reduced-form coefficients is "
+            f"singular with {n} units.",
+            recovery_hint=(
+                "robust='nonrobust' needs far fewer units (its weight matrix "
+                "has one free block of periods x periods); otherwise use "
+                "cre_estimator='gls' or fewer regressors / periods."
+                if robust
+                else "Use cre_estimator='gls', or fewer regressors / periods."
+            ),
+            diagnostics={"n_units": n, "n_moments": len(omega)},
+            alternative_functions=_ALTERNATIVES,
+        )
+    return np.asarray(np.linalg.inv(np.linalg.cholesky(omega)))
+
+
+def fit_minimum_distance(
+    y: np.ndarray,
+    x: np.ndarray,
+    x_names: List[str],
+    w: np.ndarray,
+    w_names: List[str],
+    robust: bool,
+    restricted_omega: bool,
+    independent: Any,
+) -> Dict[str, Any]:
+    """Optimal minimum distance fit.
+
+    ``y`` is N x T, ``x`` N x T x K and ``w`` the N x p block of linearly
+    independent projection columns (with the constant). ``independent`` is
+    ``panel_reg._independent_columns``.
+    """
+    n, t = y.shape
+    p = w.shape[1]
+    # an intercept for each period: everything in deviations from it
+    y_mean, x_mean, w_mean = y.mean(axis=0), x.mean(axis=0), w.mean(axis=0)
+    yc, xc = y - y_mean, x - x_mean
+    scale = np.sqrt(((w - w_mean) ** 2).mean(axis=0))
+    wc = (w - w_mean) / scale
+
+    pi = np.linalg.lstsq(wc, yc, rcond=None)[0].T  # T x p
+    resid = yc - wc @ pi.T
+    # x_it = C_t w_i exactly: the regressors are columns of w
+    coef_x = np.linalg.lstsq(wc, xc.reshape(n, -1), rcond=None)[0]
+    coef_x = coef_x.reshape(p, t, -1).transpose(1, 0, 2)  # T x p x K
+    largest = np.abs(coef_x).max(axis=(0, 1), keepdims=True)
+    coef_x = np.where(np.abs(coef_x) < 1e-12 * largest, 0.0, coef_x)
+    restrict = np.hstack([coef_x.reshape(t * p, -1), np.tile(np.eye(p), (t, 1))])
+    names = [*x_names, *w_names]
+    kept = independent(restrict, names)
+    restrict = restrict[:, [names.index(k) for k in kept]]
+
+    white = _whitener(_omega(resid, wc, robust), robust, n)
+    q, r = np.linalg.qr(white @ restrict)
+    theta = np.linalg.solve(r, q.T @ (white @ pi.ravel()))
+    gap = pi.ravel() - restrict @ theta
+    # The intercepts are free, so they do not move theta; but under the
+    # heteroskedastic weight their moments are correlated with the slopes'
+    # and take up part of the gap (as in a gmm with the constants in it).
+    level = y_mean
+    if robust:
+        z = wc @ np.linalg.inv(wc.T @ wc / n)
+        cross = np.einsum("is,it,ip->stp", resid, resid, z).reshape(t, -1) / n
+        level = y_mean - cross @ white.T @ (white @ gap)
+    if restricted_omega:
+        implied = (restrict @ theta).reshape(t, p)
+        white = _whitener(_omega(yc - wc @ implied.T, wc, robust), robust, n)
+        r = np.linalg.qr(white @ restrict)[1]
+    r_inv = np.linalg.inv(r)
+    cov = r_inv @ r_inv.T / n
+    distance = float(n * np.sum((white @ gap) ** 2))
+
+    fitted = level + wc @ (restrict @ theta).reshape(t, p).T
+    # back to the units of the projection columns
+    unit = np.array(
+        [1.0 if k in x_names else 1.0 / scale[w_names.index(k)] for k in kept]
+    )
+    theta = theta * unit
+    cov = cov * np.outer(unit, unit)
+    is_x = np.array([k in x_names for k in kept])
+    x_at = [x_names.index(k) for k in kept if k in x_names]
+    w_at = [w_names.index(k) for k in kept if k not in x_names]
+    intercepts = (
+        level - x_mean[:, x_at] @ theta[is_x] - float(w_mean[w_at] @ theta[~is_x])
+    )
+    return {
+        "names": kept,
+        "theta": theta,
+        "cov": cov,
+        "pi": pi / scale,
+        "fitted": fitted,
+        "residuals": y - fitted,
+        "intercepts": intercepts,
+        "chi2": distance,
+        "df": int(t * p - len(kept)),
+    }
+
+
 def projection_predict(result: Any, new: pd.DataFrame, what: str) -> np.ndarray:
     """``x'b`` on new data, with the projection columns built from the rows
     of each unit in the periods of the fit."""
@@ -191,4 +322,15 @@ def projection_predict(result: Any, new: pd.DataFrame, what: str) -> np.ndarray:
                     diagnostics={"regressor": var, "n_units": n_units},
                 )
             out = out + params[name] * value
+    intercepts = result.model_info.get("period_intercepts")
+    if intercepts is not None:
+        unknown = sorted(set(labels) - set(intercepts))
+        if unknown:
+            raise MethodIncompatibility(
+                f"predict(): the fit has no intercept for period(s) {unknown}.",
+                recovery_hint="Predict within the periods of the fit, or use "
+                "cre_estimator='gls'.",
+                diagnostics={"periods": unknown},
+            )
+        out = out + np.array([intercepts[k] for k in labels])
     return np.asarray(out, dtype=float)

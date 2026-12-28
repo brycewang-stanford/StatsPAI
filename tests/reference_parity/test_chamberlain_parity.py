@@ -5,8 +5,14 @@ period, on ``_fixtures/chamberlain_data.csv`` (150 units, 5 periods, shuffled
 rows, errors heteroskedastic and serially correlated, period effects, a state
 shock).
 
-* ``xtreg, re`` and ``plm(model='random')`` with the
+* ``cre_estimator='gls'``: ``xtreg, re`` and ``plm(model='random')`` with the
   regressors of every period added by hand.
+* ``cre_estimator='minimum_distance'``: ``plm::piest`` (coefficients, Pi, and
+  with ``ssc='none'`` its standard errors and test); in Stata the restricted
+  ``gmm`` with the inverse variance of the reduced form as weight.
+  SSC ``randcoef`` is not a reference: its CRE weight sets the covariances
+  between the T equations to zero.
+
 Generators: ``_generate_chamberlain.R`` (also writes the data) and ``.do``.
 """
 
@@ -27,6 +33,7 @@ _S = pd.read_csv(_FIX / "chamberlain_Stata.csv")
 _S["term"] = _S["term"].str.strip()
 STATA = {k: g.set_index("term") for k, g in _S.groupby("case")}
 HOW = dict(entity="id", time="t", method="chamberlain")
+MD = dict(HOW, cre_estimator="minimum_distance")
 TOL = 1e-6
 
 
@@ -75,7 +82,7 @@ VCE = {
 
 @pytest.mark.parametrize("case", list(VCE))
 def test_gls_matches_xtreg(d, case):
-    fit = sp.panel(d, "y ~ x1 + x2 + h + z", **HOW, **VCE[case])
+    fit = sp.panel(d, "y ~ x1 + x2 + h + z", cre_estimator="gls", **HOW, **VCE[case])
     ref = _table(case)
     assert set(ref.index) == set(fit.params.index)
     np.testing.assert_allclose(fit.params[ref.index], ref["b"], rtol=TOL)
@@ -111,7 +118,7 @@ def test_gls_balance_keeps_the_complete_units(d):
 
 
 def test_gls_matches_plm_random(d):
-    fit = sp.panel(d, "y ~ x1 + x2 + h + z", **HOW)
+    fit = sp.panel(d, "y ~ x1 + x2 + h + z", cre_estimator="gls", **HOW)
     cr0 = sp.panel(d, "y ~ x1 + x2 + h + z", cluster="entity", ssc="none", **HOW)
     for got, ref in ((fit, R["gls"]), (cr0, R["gls_cr0"])):
         names = [_r_name(k) for k in ref["b"]]
@@ -138,9 +145,72 @@ def test_gls_slopes_are_the_within_estimates(d):
     )
 
 
+# --------------------------------------------------------------------------
+# Minimum distance
+# --------------------------------------------------------------------------
+_MD_R = {
+    "md": "y ~ x1 + x2 + h",
+    "md_one": "y ~ x1",
+    "md_complete": "y ~ x1 + x2m",
+}
+
+
+@pytest.mark.parametrize("robust", ["robust", "nonrobust"])
+@pytest.mark.parametrize("model", list(_MD_R))
+def test_minimum_distance_matches_piest(d, model, robust):
+    ref = R[f"{model}_{robust}"]
+    how = dict(MD, robust=robust, balance=model == "md_complete")
+    fit = sp.panel(d, _MD_R[model], ssc="none", **how)
+    names = [_r_name(k) for k in ref["b"]]
+    assert set(names) == set(fit.params.index)
+    np.testing.assert_allclose(fit.params[names], [*ref["b"].values()], rtol=TOL)
+    np.testing.assert_allclose(fit.std_errors[names], [*ref["se"].values()], rtol=TOL)
+    np.testing.assert_allclose(fit.pvalues[names], [*ref["p"].values()], rtol=TOL)
+    # Pi, one row for each period's regression (plm: regressor within period)
+    lambdas = [n for n in names if n.startswith("_lambda_")]
+    pi = fit.data_info["pi"][lambdas].to_numpy()
+    np.testing.assert_allclose(pi.ravel(), ref["pi"], rtol=TOL)
+    assert fit.diagnostics["Minimum distance df"] == ref["df"]
+    assert fit.diagnostics["Minimum distance chi2"] == pytest.approx(
+        ref["chi2"], rel=TOL
+    )
+    assert fit.diagnostics["Minimum distance p-value"] == pytest.approx(
+        ref["pvalue"], rel=TOL
+    )
+    # the default differs in the variance only
+    own = sp.panel(d, _MD_R[model], **how)
+    np.testing.assert_allclose(own.params[names], [*ref["b"].values()], rtol=TOL)
+
+
+@pytest.mark.parametrize("robust", ["robust", "nonrobust"])
+@pytest.mark.parametrize("z", ["", " + z"])
+def test_minimum_distance_matches_stata_gmm(d, robust, z):
+    case = ("md_z_" if z else "md_") + robust
+    fit = sp.panel(d, f"y ~ x1 + x2 + h{z}", robust=robust, **MD)
+    ref = _table(case)
+    assert set(ref.index) == set(fit.params.index)
+    np.testing.assert_allclose(fit.params[ref.index], ref["b"], rtol=TOL)
+    np.testing.assert_allclose(fit.std_errors[ref.index], ref["se"], rtol=TOL)
+    scalar = STATA[case]["b"]
+    assert fit.diagnostics["Minimum distance df"] == scalar["J_df"]
+    assert fit.diagnostics["Minimum distance chi2"] == pytest.approx(
+        scalar["J"], rel=TOL
+    )
+    # the period intercepts are gmm's equation constants
+    for year, value in fit.model_info["period_intercepts"].items():
+        assert value == pytest.approx(scalar[f"a{year}:_cons"], rel=TOL)
+
+
+def test_cluster_on_the_unit_is_the_robust_weight(d):
+    a = sp.panel(d, "y ~ x1 + x2", robust="robust", **MD)
+    b = sp.panel(d, "y ~ x1 + x2", cluster="entity", **MD)
+    np.testing.assert_allclose(b.params, a.params, rtol=1e-14)
+    np.testing.assert_allclose(b.std_errors, a.std_errors, rtol=1e-14)
+
+
 def test_unbalanced_panel_is_refused_as_in_plm(d):
     assert R["unbalanced"] == "'piest' not implemented for unbalanced data"
-    for how in (HOW,):
+    for how in (HOW, MD):
         with pytest.raises(sp.exceptions.MethodIncompatibility, match="balanced"):
             sp.panel(d.iloc[1:], "y ~ x1", **how)
         with pytest.raises(sp.exceptions.MethodIncompatibility, match="12 of 150"):

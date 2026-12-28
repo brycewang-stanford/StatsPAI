@@ -108,7 +108,7 @@ accept the obvious aliases:
 | `'pooled'`    | `'pooled_ols'`, `'ols'`              | Plain OLS ignoring panel structure                            | Benchmark only                                                        |
 | `'twoway'`    | `'two_way'`, `'2way'`                | Entity + time FE                                              | Common shocks (recessions, policy years) hit all units                |
 | `'mundlak'`   | `'mundlak_cre'`                      | Correlated random effects [@mundlak1978pooling]               | Want FE-consistent slopes *and* time-invariant regressors             |
-| `'chamberlain'` | `'chamberlain_cre'`                | Projection of the unit effect on the regressors of every period [@chamberlain1982multivariate]; balanced panels | The within slope with the effect related to the regressors period by period |
+| `'chamberlain'` | `'chamberlain_cre'`                | Projection of the unit effect on the regressors of every period [@chamberlain1982multivariate]; balanced panels | The within slope together with a test of that model (`cre_estimator="minimum_distance"`) |
 | `'ab'`        | `'arellano_bond'`, `'gmm'`           | Difference GMM [@arellano1991some]                            | Lagged dependent variable on the RHS (see §7)                         |
 | `'hdfe'`      | `'feols'`, `'reghdfe'`               | High-dimensional FE absorption (routes to `sp.hdfe_ols`)      | Many / large FE dimensions (see §5)                                   |
 
@@ -263,16 +263,26 @@ print(m.params.round(4))
 step from the effect to the regressors: the regressors of every period
 enter, not only their mean. On a balanced panel the slope is again the FE
 estimate, and `_lambda_x_t<period>` is the coefficient of `x` in that
-period (Stata `xtreg, re` with these columns added).
+period (Stata `xtreg, re` with these columns added). The minimum-distance
+version also tests the model: is one slope, with one projection, compatible
+with the regressions of each period on all of `x`? It reproduces R
+`plm::piest`.
 
 ```python
 c = sp.panel(df, "log_wage ~ training", entity="worker", time="year",
              method="chamberlain")
+md = sp.panel(df, "log_wage ~ training", entity="worker", time="year",
+              method="chamberlain", cre_estimator="minimum_distance")
+print(md.params["training"], md.std_errors["training"])
+print(md.diagnostics["Minimum distance chi2"],
+      md.diagnostics["Minimum distance p-value"])
 ```
 
 An unbalanced panel is refused, as in `plm`: the projection needs `x` in
 every period. `balance=True` keeps the complete units; `method="mundlak"`
-uses all rows.
+uses all rows. With `robust="robust"` the weight matrix needs at least ten
+units for each regressor-period-period combination, or the standard errors
+are too small (a warning says so).
 
 As a bonus, the CRE framework lets you keep time-invariant regressors
 (like `female` above) in the model — something FE itself cannot do
