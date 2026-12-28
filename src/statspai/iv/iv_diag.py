@@ -97,7 +97,8 @@ class IVDiagResult(ResultProtocolMixin):
         effective F (the robust / cluster first-stage Wald F, matching the
         variance of ``se_2sls``), as R ``ivDiag`` computes it. ``inf`` if
         that F is below 4; ``nan`` with more than one instrument, where
-        the tF procedure is not defined.
+        the tF procedure is not defined, and with ``alpha`` other than 0.05,
+        for which Lee et al. give no table.
     ar_stat, ar_pvalue : float
         Anderson–Rubin (1949) F-statistic and p-value at ``h0``.
     ar_ci : tuple[float, float]
@@ -121,7 +122,8 @@ class IVDiagResult(ResultProtocolMixin):
         ``gamma_var = (gamma_sd) ** 2``.
     tF_adjusted_ci : tuple[float, float] | None
         ``beta ± tF_critical_value × se``. ``±inf`` when the effective F
-        is below 4, ``nan`` with more than one instrument.
+        is below 4, ``nan`` with more than one instrument or ``alpha``
+        other than 0.05.
     tsls_late_caveat : str | None
         BBMT (2022/2025) / Słoczyński (2024) caveat text whenever the
         specification is at risk of negative-weight LATE pathologies.
@@ -317,7 +319,7 @@ class IVDiagResult(ResultProtocolMixin):
             f"  N = {d.n}, k_endog = {d.n_endog}, k_instr = {d.n_instruments}, "
             f"k_exog = {d.n_exog}"
         )
-        lines.append(f"  level                       : {100 * (1 - d.alpha):.0f} %")
+        lines.append(f"  level                       : {100 * (1 - d.alpha):g} %")
         lines.append("-" * 70)
         lines.append("Strength:")
         lines.append(f"  First-stage F (classical)   : {d.first_stage_F:10.4f}")
@@ -335,10 +337,12 @@ class IVDiagResult(ResultProtocolMixin):
                 f"   (effective F = {d.effective_F:.2f})"
             )
         else:
-            lines.append(
-                "  LMMP 2022 tF adjusted crit. : not defined with more than "
-                "one instrument"
+            why = (
+                "not defined with more than one instrument"
+                if d.n_instruments > 1
+                else "tabulated for a 95% interval only"
             )
+            lines.append(f"  LMMP 2022 tF adjusted crit. : {why}")
         lines.append("-" * 70)
         lines.append("Point estimate:")
         lines.append(
@@ -348,7 +352,7 @@ class IVDiagResult(ResultProtocolMixin):
         )
         ci_lo, ci_hi = d.ci_analytic_2sls
         lines.append(
-            f"  Wald  {100 * (1 - d.alpha):.0f}% CI                : "
+            f"  Wald  {100 * (1 - d.alpha):g}% CI                : "
             f"[{ci_lo:.4f}, {ci_hi:.4f}]"
         )
         if tf_defined:
@@ -379,19 +383,19 @@ class IVDiagResult(ResultProtocolMixin):
             f"   p = {d.ar_pvalue:.4f}"
         )
         lines.append(
-            f"  AR  {100 * (1 - d.alpha):.0f}% confidence set    : "
+            f"  AR  {100 * (1 - d.alpha):g}% confidence set    : "
             f"[{lo:.4f}, {hi:.4f}]"
         )
         if d.clr_ci is not None:
             lo, hi = d.clr_ci
             lines.append(
-                f"  Moreira CLR  {100 * (1 - d.alpha):.0f}% set    : "
+                f"  Moreira CLR  {100 * (1 - d.alpha):g}% set    : "
                 f"[{lo:.4f}, {hi:.4f}]"
             )
         if d.k_ci is not None:
             lo, hi = d.k_ci
             lines.append(
-                f"  Kleibergen K  {100 * (1 - d.alpha):.0f}% set   : "
+                f"  Kleibergen K  {100 * (1 - d.alpha):g}% set   : "
                 f"[{lo:.4f}, {hi:.4f}]"
             )
         for label, pieces in (("CLR", d.clr_set), ("K", d.k_set)):
@@ -403,7 +407,7 @@ class IVDiagResult(ResultProtocolMixin):
             lines.append("-" * 70)
             lines.append("Plausibly exogenous (Conley–Hansen–Rossi 2012, LTZ):")
             lines.append(
-                f"  LTZ  {100 * (1 - d.alpha):.0f}% CI            : "
+                f"  LTZ  {100 * (1 - d.alpha):g}% CI            : "
                 f"[{lo:.4f}, {hi:.4f}]"
             )
             if d.ltz_warning:
@@ -1060,10 +1064,12 @@ def iv_diag(
     # instrument is the Olea-Pflueger effective F. That is what R ivDiag
     # passes to its tF(); through 1.28.0 this used the homoskedastic
     # first-stage F whatever ``vcov`` / ``cluster`` said.
-    if k_z != 1:
+    # Through 1.66.0 another alpha gave ``inf`` and an unbounded interval,
+    # which is what an effective F below 4 looks like.
+    if k_z != 1 or not np.isclose(alpha, 0.05):
         tF_c = np.nan
         tF_ci = (np.nan, np.nan)
-    elif not np.isclose(alpha, 0.05) or not np.isfinite(effective_F):
+    elif not np.isfinite(effective_F):
         tF_c = np.inf
         tF_ci = (-np.inf, np.inf)
     else:

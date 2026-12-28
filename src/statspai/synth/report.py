@@ -347,7 +347,7 @@ def _format_text(
     lines.append("2. MAIN RESULTS")
     ci = result.ci if hasattr(result, "ci") else (np.nan, np.nan)
     ci_lo, ci_hi = ci if ci is not None else (np.nan, np.nan)
-    pct = int((1 - alpha) * 100)
+    pct = f"{(1 - alpha) * 100:g}"
     box = [
         f"   \u250c{'─' * 38}\u2510",
         f"   \u2502 {'ATT Estimate:':<20s} {result.estimate:>12.4f}   \u2502",
@@ -462,7 +462,7 @@ def _format_text(
             else:
                 lines.append(
                     f"   b) Time placebos: {n_sig}/{len(tp_df)} "
-                    f"significant at {alpha:.0%}"
+                    f"significant at {100 * alpha:g}%"
                 )
         else:
             lines.append("   b) Time placebos: N/A")
@@ -535,7 +535,7 @@ def _format_markdown(
     # 2. Main Results
     ci = result.ci if hasattr(result, "ci") else (np.nan, np.nan)
     ci_lo, ci_hi = ci if ci is not None else (np.nan, np.nan)
-    pct = int((1 - alpha) * 100)
+    pct = f"{(1 - alpha) * 100:g}"
 
     lines.append("## 2. Main Results")
     lines.append("")
@@ -646,7 +646,7 @@ def _format_markdown(
             else:
                 lines.append(
                     f"**b) Time placebos:** {n_sig}/{len(tp_df)} "
-                    f"significant at {alpha:.0%}"
+                    f"significant at {100 * alpha:g}%"
                 )
             lines.append("")
 
@@ -729,7 +729,7 @@ def _format_latex(
     # 2. Main Results
     ci = result.ci if hasattr(result, "ci") else (np.nan, np.nan)
     ci_lo, ci_hi = ci if ci is not None else (np.nan, np.nan)
-    pct = int((1 - alpha) * 100)
+    pct = f"{(1 - alpha) * 100:g}"
 
     lines.append(r"\subsection*{2. Main Results}")
     lines.append(r"\begin{tabular}{lr}")
@@ -847,7 +847,7 @@ def _format_latex(
             else:
                 lines.append(
                     f"\\textbf{{b) Time placebos:}} {n_sig}/{len(tp_df)} "
-                    f"significant at {alpha:.0%}"
+                    f"significant at {100 * alpha:g}%"
                 )
             lines.append("")
 

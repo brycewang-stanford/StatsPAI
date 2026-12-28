@@ -164,6 +164,8 @@ def positive_correlation_test(
     cluster : str, optional
         Cluster variable for the variance of the test.
     alpha : float, default 0.05
+        Not used: the result has p-values and no interval. It is kept on the
+        result as ``alpha``.
 
     Returns
     -------

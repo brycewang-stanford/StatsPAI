@@ -47,6 +47,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import with_level
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..exceptions import MethodIncompatibility
 
@@ -525,6 +526,7 @@ def genmatch(
             ),
         },
     )
+    with_level(_result, alpha)
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 

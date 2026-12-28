@@ -15,8 +15,9 @@ than inventing one; ``glance`` (the scalar fields, one row) always works.
 
 from __future__ import annotations
 
+import warnings
 from inspect import signature
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, TypeVar
 
 import numpy as np
 import pandas as pd
@@ -69,13 +70,64 @@ def _as_series(values: Any, index: pd.Index) -> Optional[pd.Series]:
     return pd.Series(arr, index=index)
 
 
+_T = TypeVar("_T")
+
+
+def with_level(result: _T, alpha: float) -> _T:
+    """Keep the level of the limits on a result that has no field for it."""
+    result._level_alpha = float(alpha)  # type: ignore[attr-defined]
+    return result
+
+
+def _recorded_alpha(obj: Any) -> Optional[float]:
+    """One minus the level of the limits a result stores, if it says."""
+    info = getattr(obj, "model_info", None)
+    info = info if isinstance(info, dict) else {}
+    level = _number(getattr(obj, "level", None))
+    for value in (
+        # first: ``alpha`` is the adjustment matrix of a VECResult
+        getattr(obj, "_level_alpha", None),
+        getattr(obj, "alpha", None),
+        info.get("alpha"),
+        getattr(obj, "_alpha", None),
+        None if level is None or level <= 0.5 else round(1 - level, 12),
+    ):
+        alpha = _number(value)
+        if alpha is not None and 0 < alpha < 1:
+            return alpha
+    return None
+
+
 def _fit_alpha(obj: Any) -> float:
     """Level of the intervals a result stores (0.05 unless it says)."""
-    alpha = _number(getattr(obj, "alpha", None))
-    if alpha is None:
-        info = getattr(obj, "model_info", None)
-        alpha = _number(info.get("alpha")) if isinstance(info, dict) else None
-    return alpha if alpha is not None and 0 < alpha < 1 else 0.05
+    alpha = _recorded_alpha(obj)
+    return 0.05 if alpha is None else alpha
+
+
+def check_stored_level(conf_level: Optional[float], level: float) -> None:
+    """Refuse another level for limits that exist at one level only."""
+    if conf_level is not None and abs(float(conf_level) - level) > 1e-9:
+        from .exceptions import MethodIncompatibility
+
+        raise MethodIncompatibility(
+            f"the intervals of this result have level {level:g}; got "
+            f"{conf_level:g}. They are not estimate -/+ crit * se.",
+            recovery_hint=f"Refit with alpha={1 - float(conf_level):.6g}.",
+        )
+
+
+def warn_wald_instead(alpha: float, fit_alpha: float, category: Any = None) -> None:
+    """The stored interval is of another kind than the one returned."""
+    from .exceptions import StatsPAIWarning
+
+    warnings.warn(
+        f"the {100 * (1 - alpha):g}% interval returned here is estimate -/+ crit * "
+        f"se. The {100 * (1 - fit_alpha):g}% interval of the fit is of another kind "
+        "(bootstrap percentiles, bias-corrected, an inverted test); refit with "
+        f"alpha={alpha:.6g} for that interval at this level.",
+        StatsPAIWarning,
+        stacklevel=4,
+    )
 
 
 def _wald(
@@ -87,13 +139,15 @@ def _wald(
     conf_level: float,
     fit_alpha: float,
     recorded: Any = (),
+    says: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """``estimate -/+ crit * se`` at ``conf_level``, row by row.
 
     ``crit`` comes from the distribution the row's own p-value and stored
     interval use (t with the fit's degrees of freedom, or the normal); the
     normal where they do not determine one. A ratio whose own p-value and
-    interval are built on the log scale stays there.
+    interval are built on the log scale stays there. At the level of the fit,
+    when the result ``says`` which it is, the stored limits come back.
     """
     from .core._reference_dist import (
         critical_value,
@@ -108,12 +162,22 @@ def _wald(
     dfs = np.where(np.isnan(dfs), np.inf, dfs)
     crit = np.array([critical_value(1 - conf_level, d) for d in dfs])
     lower, upper = b - crit * s, b + crit * s
-    if pv is not None and lo is not None and hi is not None:
-        p, low, high = (np.asarray(v, dtype=float).ravel() for v in (pv, lo, hi))
+    if lo is None or hi is None:
+        return lower, upper
+    low, high = (np.asarray(v, dtype=float).ravel() for v in (lo, hi))
+    if says and abs(1 - conf_level - fit_alpha) < 1e-9:
+        stored = np.isfinite(low) & np.isfinite(high)
+        return np.where(stored, low, lower), np.where(stored, high, upper)
+    other = np.abs((low + high) / 2 - b) > 1e-6 * s
+    if pv is not None:
+        p = np.asarray(pv, dtype=float).ravel()
         for i in range(b.size):
             on_log = log_scale_fit(b[i], s[i], p[i], low[i], high[i], fit_alpha)
             if on_log is not None:
                 lower[i], upper[i] = log_scale_interval(b[i], *on_log, 1 - conf_level)
+                other[i] = False
+    if other.any():
+        warn_wald_instead(1 - conf_level, fit_alpha)
     return lower, upper
 
 
@@ -158,6 +222,7 @@ def frame_rows(
     conf_level: Optional[float],
     fit_alpha: float = 0.05,
     recorded: Any = (),
+    says: bool = False,
 ) -> Optional[pd.DataFrame]:
     """Tidy rows from a coefficient table with estimate and SE columns.
 
@@ -182,7 +247,7 @@ def frame_rows(
     lo = _frame_column(table, _FRAME_LO)
     hi = _frame_column(table, _FRAME_HI)
     if conf_level is not None:
-        lo_v, hi_v = _wald(est, se, pv, lo, hi, conf_level, fit_alpha, recorded)
+        lo_v, hi_v = _wald(est, se, pv, lo, hi, conf_level, fit_alpha, recorded, says)
         lo = pd.Series(lo_v, index=table.index)
         hi = pd.Series(hi_v, index=table.index)
     return pd.DataFrame(
@@ -220,8 +285,9 @@ def _vector_rows(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame
 
     params = getattr(obj, "params", None)
     fit_alpha = _fit_alpha(obj)
+    says = _recorded_alpha(obj) is not None
     if isinstance(params, pd.DataFrame):
-        return frame_rows(params, conf_level, fit_alpha, recorded_dfs(obj))
+        return frame_rows(params, conf_level, fit_alpha, recorded_dfs(obj), says)
     if not isinstance(params, pd.Series) or params.empty:
         return None
     se = None
@@ -245,7 +311,7 @@ def _vector_rows(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame
             conf_level = 1 - fit_alpha  # the p-values name the distribution
     if conf_level is not None:
         lo_v, hi_v = _wald(
-            est, se, pv, lo, hi, conf_level, fit_alpha, recorded_dfs(obj)
+            est, se, pv, lo, hi, conf_level, fit_alpha, recorded_dfs(obj), says
         )
         lo = pd.Series(lo_v, index=params.index)
         hi = pd.Series(hi_v, index=params.index)
@@ -308,10 +374,13 @@ def _scalar_row(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame]
             conf_level,
             _fit_alpha(obj),
             recorded_dfs(obj),
+            _recorded_alpha(obj) is not None,
         )
         lo, hi = float(lo_v[0]), float(hi_v[0])
     elif est is not None:
         lo, hi = _scalar_ci(obj)
+        if np.isfinite([lo, hi]).any():
+            check_stored_level(conf_level, 1 - _fit_alpha(obj))
     else:
         lo, hi = np.nan, np.nan
     row = {

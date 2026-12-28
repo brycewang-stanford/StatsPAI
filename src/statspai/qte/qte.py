@@ -158,7 +158,7 @@ class QTEResult(ResultProtocolMixin):
         lines.append("━" * 64)
         lines.append(f"  {self.method}")
         lines.append("━" * 64)
-        pct = int(100 * (1 - self.alpha))
+        pct = f"{100 * (1 - self.alpha):g}"
         lines.append(
             f"  {'τ':>6s}  {'QTE':>10s}  {'SE':>9s}  "
             f"{'[' + str(pct) + '% CI]':>22s}"
@@ -188,7 +188,7 @@ class QTEResult(ResultProtocolMixin):
 
     def _repr_html_(self) -> str:
         """Jupyter notebook HTML rendering."""
-        pct = int(100 * (1 - self.alpha))
+        pct = f"{100 * (1 - self.alpha):g}"
         rows = ""
         for i, tau in enumerate(self.quantiles):
             eff = self.effects[i]

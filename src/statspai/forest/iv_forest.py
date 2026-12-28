@@ -235,7 +235,7 @@ class IVForestResult(GRFFamilyForest):
             f"  trees          : {self.num_trees}\n"
             f"  ACLATE         : {self.late:.4f}\n"
             f"  SE             : {self.se:.4f}\n"
-            f"  {100 * (1 - self.alpha):.0f}% CI         : [{lo:.4f}, {hi:.4f}]\n"
+            f"  {100 * (1 - self.alpha):g}% CI         : [{lo:.4f}, {hi:.4f}]\n"
             f"  p-value        : {self.pvalue:.4g}\n"
             f"  CATE (OOB)     : mean {np.mean(self.cate):.4f}, "
             f"sd {np.std(self.cate):.4f}"

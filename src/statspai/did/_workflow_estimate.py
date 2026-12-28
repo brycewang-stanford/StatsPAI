@@ -196,7 +196,7 @@ def run_estimate(wf: "DiDWorkflow", step: DiDStep) -> None:
         control_group=o["control_group"],
         n_obs=int(getattr(fit, "n_obs", facts_of(wf)["n_obs"])),
     )
-    level = int(round(100 * (1 - o["alpha"])))
+    level = f"{100 * (1 - o['alpha']):g}"
     step.status = "pass"
     step.finding = (
         f"{ESTIMATOR_LABEL[o['estimator']]}: {head['estimand']} = "
@@ -279,7 +279,7 @@ def run_event_study(wf: "DiDWorkflow", step: DiDStep) -> None:
     )
     lead = (
         f"{len(post)} post-treatment and {len(pre)} pre-treatment event "
-        f"times; the simultaneous {int(round(100 * (1 - o['alpha'])))}% band "
+        f"times; the simultaneous {100 * (1 - o['alpha']):g}% band "
         f"(critical value {fmt(attrs.get('crit_uniform'), 3)} against "
         f"{fmt(attrs.get('crit_pointwise'), 3)} pointwise) excludes zero at "
         f"{outside} of {len(post)} post-treatment event times."

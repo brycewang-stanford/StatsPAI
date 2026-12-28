@@ -4534,8 +4534,8 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.DataInsufficient",
             "remedy": "Raise maxorder (at most 10) or lower level.",
             "symptom": "No polynomial of order up to <maxorder> lies "
-            "in the <level> Wald region of the event-time "
-            "coefficients.",
+            "in the <100 * level>% Wald region of the "
+            "event-time coefficients.",
         },
         {
             "exception": "statspai.MethodIncompatibility",

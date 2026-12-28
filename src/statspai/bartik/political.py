@@ -768,7 +768,7 @@ class ShiftSharePoliticalPanelResult(ResultProtocolMixin):
             f"  Industries              : {self.n_industries}",
             f"  Pooled 2SLS estimate    : {self.estimate:+.6f}",
             f"  SE ({cluster_label})     : {self.se:.6f}",
-            f"  {int((1 - self.alpha) * 100)}% CI                 : "
+            f"  {(1 - self.alpha) * 100:g}% CI                 : "
             f"[{lo:+.6f}, {hi:+.6f}]",
             "",
             "  Per-period estimates (event study):",

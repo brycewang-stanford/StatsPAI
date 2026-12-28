@@ -108,7 +108,7 @@ class HarvestDIDResult(ResultProtocolMixin):
             "-" * 62,
             f"  Aggregate ATT          : {self.estimate:+.6f}",
             f"  Standard error         : {self.se:.6f}",
-            f"  {100 * (1 - self.alpha):.0f}% CI                 : "
+            f"  {100 * (1 - self.alpha):g}% CI                 : "
             f"[{lo:+.6f}, {hi:+.6f}]",
             f"  # 2x2 comparisons      : {self.n_comparisons}",
             "  Pre-trend joint p-value: "

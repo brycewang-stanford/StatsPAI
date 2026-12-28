@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import stats
 
 from ..._result_serialize import ResultProtocolMixin
+from ..._result_tidy import with_level
 from ...core._units import unit_scale
 from ._common import as_float_arrays, harmonize_signs
 
@@ -377,7 +378,7 @@ def mr_cml(
         se = float(ses[k_hat])
     z = stats.norm.ppf(1.0 - alpha / 2.0)
     p_value = float(2.0 * stats.norm.sf(abs(estimate / se))) if se > 0 else float("nan")
-    return MRcMLResult(
+    out = MRcMLResult(
         estimate=estimate,
         se=se,
         ci_lower=estimate - z * se,
@@ -391,3 +392,4 @@ def mr_cml(
         n_samples=None if n is None else int(n),
         model_average=bool(model_average),
     )
+    return with_level(out, alpha)

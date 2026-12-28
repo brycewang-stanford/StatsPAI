@@ -82,7 +82,8 @@ def vec(
         (a quadratic trend in the levels). Stata's names ``constant`` /
         ``rconstant`` / ``none`` / ``rtrend`` / ``trend`` are accepted.
     alpha : float, default 0.05
-        One minus the confidence level (kept on the result for reporting).
+        One minus the confidence level of the limits of ``tidy()``. The
+        attribute ``alpha`` of the result is the adjustment matrix.
     alpha_constraints : str, list of str or dict, optional
         Linear restrictions on the adjustment coefficients (Stata's ``vec
         ..., aconstraints()``), written ``"[D_<variable>]L._ce<j> = value"``
@@ -422,5 +423,6 @@ def vec(
         exog_names=extra_names,
         season=phase,
         index=sample_index,
+        level_alpha=float(alpha),
         **fields,
     )

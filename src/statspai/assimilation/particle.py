@@ -281,6 +281,7 @@ def particle_filter(
             "alpha": float(alpha),
             "log_likelihood": float(log_lik),
         },
+        alpha=float(alpha),
     )
 
 

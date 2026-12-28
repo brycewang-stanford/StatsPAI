@@ -39,6 +39,7 @@ from typing import Any, ClassVar, Dict, List, Literal, Optional, Sequence, Tuple
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import with_level
 from ..exceptions import MethodIncompatibility
 from ._sem_engine import fit_sem
 from ._sem_multi import EQUAL, fit_sem_multi
@@ -637,7 +638,7 @@ def path_analysis(
             weights=weights,
             cluster=cluster,
         )
-        return PathAnalysisResult(model=model, se=se, **pieces)
+        return with_level(PathAnalysisResult(model=model, se=se, **pieces), alpha)
     per_group = [
         t
         for key in ("loadings", "regressions", "covariances", "intercepts")
@@ -663,4 +664,4 @@ def path_analysis(
         missing=how,
         rmsea_divisor=divisor,
     )
-    return PathAnalysisResult(model=model, se=se, **pieces)
+    return with_level(PathAnalysisResult(model=model, se=se, **pieces), alpha)

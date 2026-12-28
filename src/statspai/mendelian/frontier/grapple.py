@@ -35,6 +35,7 @@ import numpy as np
 from scipy import integrate, optimize, stats
 
 from ..._result_serialize import ResultProtocolMixin
+from ..._result_tidy import with_level
 from ...exceptions import MethodIncompatibility
 from ._common import as_float_arrays
 
@@ -553,7 +554,7 @@ def grapple(
     z = stats.norm.ppf(1.0 - alpha / 2.0)
     p_value = float(2.0 * stats.norm.sf(abs(beta / se))) if se > 0 else float("nan")
     objective = -float(np.sum(rho(_t_values(beta, tau2, bx, by, vx, vy))))
-    return GrappleResult(
+    out = GrappleResult(
         estimate=float(beta),
         se=se,
         ci_lower=float(beta - z * se),
@@ -566,3 +567,4 @@ def grapple(
         tau2_se=tau2_se,
         loss=loss,
     )
+    return with_level(out, alpha)

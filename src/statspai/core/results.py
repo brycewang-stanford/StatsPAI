@@ -24,6 +24,7 @@ from .._export_path import checks_export_path
 from .._frame_input import accepts_frames
 from .._frame_output import BoundaryFrame, boundary_method, wrap_table_methods
 from ..exceptions import MethodIncompatibility
+from ._critical import level_label
 from ._diag_keys import with_key_synonyms
 from ._method_access import array_method
 from ._result_access import DiDAccessorsMixin
@@ -164,7 +165,7 @@ class ScalarEffect(float):
         )
         parts.append(f"{se_label} = {self.se:.4f}")
         if self.ci is not None:
-            parts.append(f"{level:.0f}% CI [{self.ci[0]:.4f}, {self.ci[1]:.4f}]")
+            parts.append(f"{level:g}% CI [{self.ci[0]:.4f}, {self.ci[1]:.4f}]")
         if self.pvalue is not None:
             parts.append(f"p = {self.pvalue:.4f}")
         return f"{base} ({', '.join(parts)})"
@@ -4389,7 +4390,10 @@ class CausalResult(DiDAccessorsMixin):
         ``model_info['df_resid']``). This is the interval
         :meth:`tidy` (``conf_level=1 - alpha``) and :meth:`summary`
         (``alpha=``) report; before 1.42 this method always used the
-        normal.
+        normal. A warning says so when the interval of the fit is of
+        another kind (percentiles, bias-corrected, an inverted test), and
+        bounds on a partially identified effect are refused: refit with
+        ``alpha=`` for those.
 
         Parameters
         ----------
@@ -4428,6 +4432,8 @@ class CausalResult(DiDAccessorsMixin):
             lo, hi = self._headline_interval(a)
             lower = pd.Series([lo], index=params.index)
             upper = pd.Series([hi], index=params.index)
+        elif len(params) == 1:
+            self._warn_other_interval(a)
         return pd.DataFrame(
             {f"{a / 2:.3f}": lower, f"{1 - a / 2:.3f}": upper},
             index=params.index,
@@ -4706,6 +4712,7 @@ class CausalResult(DiDAccessorsMixin):
         # the form estimate -/+ crit * se is rescaled, as tidy() does;
         # any other (bootstrap, bias-corrected, test inversion) cannot be,
         # and is printed at its own level with a note.
+        asked = alpha
         fit_alpha = self._fit_alpha()
         fit_se, _, ci_lo, ci_hi = self._inference_or_nan()
         level_note: Optional[str] = None
@@ -4730,7 +4737,7 @@ class CausalResult(DiDAccessorsMixin):
         lines.append(f"  {self.estimand}:      {signed} {stars}")
         # A headline with no standard error (a test statistic, e.g. the
         # rddensity T) prints no empty "Std. Error: ()" / "[, ]" lines.
-        pct = int(100 * (1 - alpha))
+        pct = f"{100 * (1 - alpha):g}"
         if not _all_nan(self.se, ci_lo, ci_hi):
             lines.append(f"  Std. Error:  ({se})")
             lines.append(f"  [{pct}% CI]:    [{lo},  {hi}]")
@@ -4867,6 +4874,11 @@ class CausalResult(DiDAccessorsMixin):
             lines.append("-" * 78)
             lines.append(self.detail[cols].to_string(index=False, float_format="%.4f"))
             lines.extend(_balance_footnote(self.detail))
+            if asked != fit_alpha and {"ci_lower", "ci_low"} & set(cols):
+                lines.append(
+                    f"  (intervals of this table: {level_label(fit_alpha)}, the "
+                    "level of the fit)"
+                )
             lines.append("")
             after = self.model_info.get("balance_after")
             after_stage = _balance_stage(after)
@@ -5104,6 +5116,22 @@ class CausalResult(DiDAccessorsMixin):
         half = self._interval_crit(alpha) * self._inference_or_nan()[0]
         return self.estimate - half, self.estimate + half
 
+    def _warn_other_interval(self, alpha: float) -> None:
+        """Say that the interval at ``alpha`` is not the kind ``ci`` is."""
+        ci = self.ci
+        stored = isinstance(ci, (tuple, list, np.ndarray)) and len(ci) == 2
+        se = self._inference_or_nan()[0]
+        if not stored or not np.isfinite([ci[0], ci[1], se]).all():
+            return
+        fit_alpha = self._fit_alpha()
+        if self._log_scale() is None and not self._ci_is_symmetric(fit_alpha):
+            from .._result_tidy import check_stored_level, warn_wald_instead
+
+            if {"lower_bound", "upper_bound"} <= set(self.model_info):
+                # ``estimate`` is the middle of the identified set
+                check_stored_level(1 - alpha, 1 - fit_alpha)
+            warn_wald_instead(alpha, fit_alpha)
+
     def _interval_crit(self, alpha: float) -> float:
         """Critical value of a ``1 - alpha`` pointwise interval of this fit."""
         from ._reference_dist import critical_value
@@ -5128,7 +5156,8 @@ class CausalResult(DiDAccessorsMixin):
             every row is the pointwise ``estimate -/+ crit * se``, with
             ``crit`` from the distribution the row's own p-value and
             interval use, t or normal (uniform bands and bootstrap
-            intervals exist only at the fit-time level).
+            intervals exist only at the fit-time level; a warning says
+            when the headline is one, and bounds are refused).
 
         Columns
         -------
@@ -5164,6 +5193,7 @@ class CausalResult(DiDAccessorsMixin):
         se_main, p_main, lo, hi = self._inference_or_nan()
         if rescale:
             lo, hi = self._headline_interval(alpha)
+            self._warn_other_interval(alpha)
 
         from ._reference_dist import critical_value, reference_df, two_sided_p
 
@@ -6705,7 +6735,7 @@ class CausalResult(DiDAccessorsMixin):
     def _repr_html_(self) -> str:
         """Rich HTML display for Jupyter notebooks — model-specific layouts."""
         mi = self.model_info
-        pct = int(100 * (1 - self.alpha))
+        pct = f"{100 * (1 - self.alpha):g}"
         stars_raw = self._stars(self.pvalue)
         se, pvalue, ci_lo, ci_hi = self._inference_or_nan()
 

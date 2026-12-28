@@ -475,6 +475,8 @@ def abnormal_returns(
         with different event dates that correlation is zero by
         construction.
     alpha : float, default 0.05
+        Not used: the result has standard errors and p-values and no
+        interval. It is kept on the result as ``alpha``.
     inference : bool, default True
         ``False`` returns the abnormal returns and the CARs with no
         standard errors and no tests: ``result.ar``, ``result.aar`` and
@@ -630,7 +632,7 @@ def abnormal_returns(
         raise MethodIncompatibility(
             "abnormal_returns: alpha must lie strictly between 0 and 1, "
             f"got {alpha!r}.",
-            recovery_hint="alpha=0.05 gives 95% intervals.",
+            recovery_hint="Pass e.g. alpha=0.05.",
         )
     if not isinstance(inference, (bool, np.bool_)):
         raise MethodIncompatibility(

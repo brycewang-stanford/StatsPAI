@@ -161,7 +161,7 @@ class CATEEvalResult(ResultProtocolMixin):
                 color="#1f77b4",
                 alpha=0.12,
                 lw=0,
-                label=f"{1 - self.alpha:.0%} uniform band",
+                label=f"{100 * (1 - self.alpha):g}% uniform band",
             )
         ax.axhline(0, color="#555", lw=0.7, ls="--")
         ax.set_xlabel(r"Quantile $q$ of priority score")

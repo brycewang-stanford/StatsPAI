@@ -27,6 +27,7 @@ from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import with_level
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -657,7 +658,7 @@ def full_match(
         "n_obs": int(matched.sum()),
         "covariates": list(covariates),
     }
-    return FullMatchResult(
+    out = FullMatchResult(
         estimate=estimate,
         se=se,
         ci=ci,
@@ -674,3 +675,4 @@ def full_match(
         distance=label,
         model_info=info,
     )
+    return with_level(out, alpha)

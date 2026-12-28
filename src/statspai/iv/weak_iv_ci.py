@@ -232,7 +232,7 @@ class WeakIVConfidenceSet:
         lines = [
             f"{self.method} — weak-IV-robust confidence set",
             "-" * 60,
-            f"  level                : {int(self.level * 100)}%",
+            f"  level                : {self.level * 100:g}%",
             f"  grid                 : {len(self.beta_grid)} points on "
             f"[{self.beta_grid[0]:.3f}, {self.beta_grid[-1]:.3f}]",
         ]

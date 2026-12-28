@@ -133,7 +133,7 @@ class IVMediateResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         e = self.estimates
-        pct = int(round(100 * self.level))
+        pct = f"{100 * self.level:g}"
         vce = {"iid": "", "robust": "robust", "cluster": "cluster"}[self.vce]
         lines = [
             "Linear IV mediation analysis (Dippel, Ferrara and Heblich)",

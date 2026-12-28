@@ -21,6 +21,7 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient
+from ._conformal_core import largest_or_split_quantile
 
 
 @dataclass
@@ -121,6 +122,11 @@ def conformal_fair_ite(
     half-width among the other groups. That is a fallback without a coverage
     guarantee for the group.
 
+    The quantile of an arm in a group exists from ``ceil(2 / alpha) - 1``
+    calibration rows on (19 at ``alpha = 0.1``, 199 at ``alpha = 0.01``).
+    With fewer the largest residual is used, a warning is given, and the
+    interval is narrower than its nominal level needs.
+
     References
     ----------
     Related work, not implemented here: Guldogan, Sarna, Li and Berger
@@ -188,24 +194,24 @@ def conformal_fair_ite(
     # that have enough data -- rather than blending groups, which would
     # destroy the group-specific coverage exactly for the small groups fair
     # conformal is designed to protect.
-    def _arm_quantile(resid: np.ndarray) -> float:
-        k = int(np.ceil((len(resid) + 1) * (1 - alpha / 2)))
-        return float(np.sort(resid)[min(k, len(resid)) - 1])
-
-    def _half_width(mask_cal: np.ndarray) -> Optional[float]:
+    def _half_width(mask_cal: np.ndarray, who: str) -> Optional[float]:
         q = 0.0
         for arm, model in ((1, m1), (0, m0)):
             sel = mask_cal & (D[cal] == arm)
             if sel.sum() < 5:
                 return None
-            q += _arm_quantile(np.abs(Y[cal][sel] - model.predict(X[cal][sel])))
+            q += largest_or_split_quantile(
+                np.abs(Y[cal][sel] - model.predict(X[cal][sel])),
+                alpha / 2,
+                f"conformal_fair_ite: {who}, arm {arm}",
+            )
         return q
 
     group_q: Dict = {}
     group_widths: Dict[str, float] = {}
     group_fallback: Dict[str, bool] = {}
     for g in np.unique(G):
-        q_g = _half_width(G[cal] == g)
+        q_g = _half_width(G[cal] == g, f"group {g}")
         group_q[g] = q_g
         group_fallback[str(g)] = q_g is None
         if q_g is not None:
@@ -223,7 +229,7 @@ def conformal_fair_ite(
             "Per-group coverage guarantee does NOT hold.",
             stacklevel=2,
         )
-        pooled = _half_width(np.ones(len(cal), dtype=bool))
+        pooled = _half_width(np.ones(len(cal), dtype=bool), "all groups")
         if pooled is None:
             raise DataInsufficient(
                 "conformal_fair_ite: fewer than 5 calibration points in a "

@@ -944,7 +944,7 @@ def synth_sensitivity(
         lines.append("--- Time Placebos ---")
         lines.append(f"  Placebo times tested: {len(tp_df)}")
         lines.append(
-            f"  Naive iid-gap z p < {alpha:.0%}: {n_sig} / {n_def} "
+            f"  Naive iid-gap z p < {100 * alpha:g}%: {n_sig} / {n_def} "
             "(descriptive; ignores serial correlation)"
         )
         lines.append(f"  Max |placebo ATT|: {tp_df['att'].abs().max():.4f}")

@@ -525,7 +525,7 @@ def _rkd_summary(result: CausalResult, alpha: Optional[float] = None) -> str:
 
     mi = result.model_info
     stars = CausalResult._stars(result.pvalue)
-    pct = int((1 - a) * 100)
+    pct = f"{(1 - a) * 100:g}"
 
     lines = []
     bar = "\u2501" * 60

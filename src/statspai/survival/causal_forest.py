@@ -227,7 +227,7 @@ class CausalSurvivalForestResult(GRFFamilyForest):
             f"  trees           : {self.n_trees}\n"
             f"  n               : {self.n_obs}\n"
             f"  {label:<15} : {self.ate:.4f}  (SE={self.se:.4f})\n"
-            f"  {100 * (1 - self.alpha):.0f}% CI          : [{lo:.4f}, {hi:.4f}]\n"
+            f"  {100 * (1 - self.alpha):g}% CI          : [{lo:.4f}, {hi:.4f}]\n"
             f"  p-value         : {self.pvalue:.4g}"
         )
 

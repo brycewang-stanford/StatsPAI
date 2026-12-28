@@ -48,6 +48,7 @@ from scipy import stats
 
 from .._input_validation import clean_frame
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import with_level
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -416,7 +417,7 @@ def proximal_regression(
     ate, se = fit.pdr, fit.pdr_se
     crit = float(stats.norm.ppf(1 - alpha / 2))
     pval = float(2 * stats.norm.sf(abs(ate) / se)) if se > 0 else float("nan")
-    return ProximalRegResult(
+    out = ProximalRegResult(
         ate=ate,
         se=se,
         ci=(ate - crit * se, ate + crit * se),
@@ -426,6 +427,7 @@ def proximal_regression(
         n_obs=n,
         detail=detail,
     )
+    return with_level(out, alpha)
 
 
 def _regression_design(

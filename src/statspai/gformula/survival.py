@@ -124,7 +124,7 @@ class GFormulaSurvivalResult(ResultProtocolMixin):
             f"  persons {self.n}, person-periods {self.n_person_time}, "
             f"events {self.n_events}, horizon t = {self.horizon}\n"
             f"  {'':<22s} {'estimate':>10s} {'std.err':>10s}   "
-            f"{int(round(100 * (1 - self.alpha)))}% CI"
+            f"{100 * (1 - self.alpha):g}% CI"
         )
         return "\n".join([head] + rows)
 

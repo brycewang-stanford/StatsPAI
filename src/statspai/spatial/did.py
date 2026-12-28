@@ -228,11 +228,11 @@ class SpatialDiDResult(ResultProtocolMixin):
             f"  Total effect     : {self.total_effect: .6f}"
             f"  (SE={self.se_total:.6f}, p={self.pvalue_total:.4f})",
             "",
-            f"  Direct {int((1 - self.alpha) * 100)}% CI    : "
+            f"  Direct {(1 - self.alpha) * 100:g}% CI    : "
             f"[{self.ci_direct[0]:.6f}, {self.ci_direct[1]:.6f}]",
-            f"  Spillover {int((1 - self.alpha) * 100)}% CI : "
+            f"  Spillover {(1 - self.alpha) * 100:g}% CI : "
             f"[{self.ci_spillover[0]:.6f}, {self.ci_spillover[1]:.6f}]",
-            f"  Total {int((1 - self.alpha) * 100)}% CI     : "
+            f"  Total {(1 - self.alpha) * 100:g}% CI     : "
             f"[{self.ci_total[0]:.6f}, {self.ci_total[1]:.6f}]",
             "",
             "-" * 78,

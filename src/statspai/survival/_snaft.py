@@ -115,7 +115,7 @@ class SNAFTResult(ResultProtocolMixin):
             f"  psi minimises the statistic on [{lo:.6f}, {hi:.6f}]; "
             f"midpoint {self.psi:.6f}\n"
             f"  minimum statistic {self.objective:.6g}\n"
-            f"  {int(round(100 * (1 - self.alpha)))}% confidence set "
+            f"  {100 * (1 - self.alpha):g}% confidence set "
             f"[{self.ci[0]:.6f}, {self.ci[1]:.6f}]"
             + ("" if self.ci_convex else " (with holes)")
             + f"\n  survival-time ratio exp(-psi) = {self.time_ratio:.6f}"

@@ -243,7 +243,7 @@ class MetaRegressionResult(ResultProtocolMixin):
         out.append("-" * 76)
         out.append(
             f"{'':<18}{'coef':>11}{'std err':>11}{stat:>9}{'P>|' + stat + '|':>9}"
-            f"{'[' + format(1 - self.alpha, '.0%') + ' conf. int.]':>18}"
+            f"{f'[{100 * (1 - self.alpha):g}% conf. int.]':>18}"
         )
         for name in self.params.index:
             lo, hi = self.conf_int.loc[name]

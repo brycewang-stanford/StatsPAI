@@ -443,7 +443,7 @@ def _plot_trajectory(
                 yt_at = np.array([y_tr[time_to_idx[t]] for t in pi_times_use])
                 pi_lo = pr["pi_lower"].to_numpy()[keep]
                 pi_hi = pr["pi_upper"].to_numpy()[keep]
-                level_pct = int(round((1 - getattr(result, "alpha", 0.05)) * 100))
+                level_pct = f"{(1 - getattr(result, 'alpha', 0.05)) * 100:g}"
                 ax.fill_between(
                     pi_times_use,
                     yt_at - pi_hi,  # lower bound on synthetic
@@ -590,7 +590,7 @@ def _plot_gap(
         )
         if lo_col is not None and hi_col is not None:
             band_label = "Conformal CI" if "ci_lower" in cols else "Prediction interval"
-            level_pct = int(round((1 - getattr(result, "alpha", 0.05)) * 100))
+            level_pct = f"{(1 - getattr(result, 'alpha', 0.05)) * 100:g}"
             ax.fill_between(
                 pr["time"].values,
                 pr[lo_col].values,
@@ -990,7 +990,7 @@ def _plot_conformal(
         ci_hi,
         alpha=0.15,
         color=_PALETTE["ci_band"],
-        label=f"{int((1 - result.alpha) * 100)}% Conformal CI",
+        label=f"{(1 - result.alpha) * 100:g}% Conformal CI",
     )
 
     ax.axhline(y=0, color="gray", linestyle="--", linewidth=0.8, zorder=1)
@@ -1327,7 +1327,7 @@ def _plot_distributional(
             qe["ci_upper"].values,
             alpha=0.15,
             color=_PALETTE["ci_band"],
-            label=f"{int((1 - result.alpha) * 100)}% CI",
+            label=f"{(1 - result.alpha) * 100:g}% CI",
             zorder=2,
         )
 
@@ -1449,7 +1449,7 @@ def _plot_prediction_interval(
             pr["pi_upper"].values,
             alpha=0.12,
             color=_PALETTE["ci_band"],
-            label=f"{int((1 - result.alpha) * 100)}% PI",
+            label=f"{(1 - result.alpha) * 100:g}% PI",
             zorder=2,
         )
         ax.legend(fontsize=9.5, frameon=False)

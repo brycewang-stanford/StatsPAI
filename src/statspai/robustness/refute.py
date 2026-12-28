@@ -148,7 +148,7 @@ class RefutationResult(ResultProtocolMixin):
             f"  Original estimate        : {self.estimate: .6g}",
             f"  Mean on altered data     : {self.new_effect: .6g}"
             f"   (should be {target})",
-            f"  Central {1 - self.alpha:.0%} of reruns   : "
+            f"  Central {100 * (1 - self.alpha):g}% of reruns   : "
             f"[{self.interval[0]:.6g}, {self.interval[1]:.6g}]",
             f"  p-value                  : {self.p_value:.4g}",
             f"  Verdict (alpha = {self.alpha:g})   : {verdict}",

@@ -95,7 +95,7 @@ class ContinuousDoseResult(ResultProtocolMixin):
             f"  overall ATT      : {self.overall_att:.6f}",
             f"  overall ACRT     : {self.overall_acrt:.6f} "
             f"(se {self.overall_acrt_se:.6f}, "
-            f"{100 * (1 - self.alpha):.0f}% CI [{lo:.6f}, {hi:.6f}])",
+            f"{100 * (1 - self.alpha):g}% CI [{lo:.6f}, {hi:.6f}])",
             "",
             "ACRT is the derivative of ATT in the dose. A flat ACRT means "
             "the effect scales linearly with the dose; a falling one means "

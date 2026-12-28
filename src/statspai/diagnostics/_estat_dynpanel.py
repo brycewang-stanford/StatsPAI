@@ -75,7 +75,7 @@ def estat_abond(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
         verdict = "AR(2) could not be computed (too few usable period pairs)."
     elif ar2["reject"]:
         verdict = (
-            f"AR(2) rejects at {alpha:.0%} (p = {ar2['pvalue']:.4f}): the level "
+            f"AR(2) rejects at {100 * alpha:g}% (p = {ar2['pvalue']:.4f}): the level "
             "errors look serially correlated, so lag-2 instruments are not "
             "exogenous. Deepen gmm_lags."
         )

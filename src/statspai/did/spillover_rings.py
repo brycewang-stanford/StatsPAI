@@ -106,7 +106,7 @@ class SpilloverRingResult(ResultProtocolMixin):
             f"  ring edges        : {np.round(self.ring_edges, 4).tolist()}",
             "",
             f"  direct effect     : {self.direct:.6f} (se {self.direct_se:.6f}, "
-            f"{100 * (1 - self.alpha):.0f}% CI [{lo:.6f}, {hi:.6f}])",
+            f"{100 * (1 - self.alpha):g}% CI [{lo:.6f}, {hi:.6f}])",
             "",
             "Spillover by ring (untreated units, by distance to the nearest "
             "treated unit):",

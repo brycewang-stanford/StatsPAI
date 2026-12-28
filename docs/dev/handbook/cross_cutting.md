@@ -41,7 +41,7 @@ scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），
 
 三类静默失效一次查完，各有一条契约测试：
 
-- **置信水平。** `alpha=` / `level=` 必须传到区间，标签必须写实际水平。临界值用 `core/_critical.py` 的 `normal_crit(alpha)`，不要写 1.96；标签用 `level_label(alpha)`，不要写死 "95% CI"。只有参考实现自己用 1.96 时才保留 1.96，就地注明。每晚由 `tests/test_level_contract.py` 检查，单个函数用 `python -m tests._level_scan <名字>` 查。
+- **置信水平。** `alpha=` / `level=` 必须传到区间，标签必须写实际水平。临界值用 `core/_critical.py` 的 `normal_crit(alpha)`，不要写 1.96；标签用 `level_label(alpha)`，不要写死 "95% CI"。只有参考实现自己用 1.96 时才保留 1.96，就地注明。每晚由 `tests/test_level_contract.py` 检查，单个函数用 `python -m tests._level_scan <名字>` 查。检查的内容是三个水平（90%、95%、99%）的界限都等于同一个中心加正态或 t 分位数乘同一个标准误（常用变换尺度也算），或者是分位数区间；别的区间要在 `tests/_level_exceptions.py` 写明是什么，并在 `tests/test_level_identities.py` 或对 R / Stata 的测试里验证定义。例子里没有区间的函数，在 `tests/_level_calls.py` 补一个调用。标签不能取整：97.5% 写成 97% 或 98% 会被测试拦下。结果类要记住自己的水平（字段 `alpha`、`level`，或 `_result_tidy.with_level(结果, alpha)`），否则 `tidy(conf_level=)` 会把别的水平的界限当成 95%。拟合之后换水平时，不是「估计值加减临界值乘标准误」的区间只能给警告（`warn_wald_instead`）或拒绝（`check_stored_level`），不能悄悄返回原来的界限。
 - **选项取值。** 只有两个分支的字符串选项最容易出事：`if x == "logit": ... else: ...` 会把 `"Logit"` 算成 probit。入口用 `_input_validation.py::require_choice(value, choices, argument=, function=)`。原来接受大写的，先 `.lower()` 再查，别把旧写法挡住。`tests/test_unknown_choice_contract.py` 检查。
 - **没读的参数。** 函数体里从未用到的参数由 `tests/test_unread_arguments.py` 用语法树找出来。为兼容保留的，说明里写明「不使用」，并登记在那个文件里。
 

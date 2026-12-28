@@ -158,7 +158,7 @@ class SpatialTreatmentResult(ResultProtocolMixin):
             f"locations; {self.n_obs} outcome units.",
             f"Design-based SE, exposure radius "
             f"{self.model_info.get('max_effect_distance')}; "
-            f"{int(round(100 * (1 - self.alpha)))}% normal intervals.",
+            f"{100 * (1 - self.alpha):g}% normal intervals.",
             self.table[cols].to_string(index=False, float_format="%.4g"),
         ]
         out = "\n".join(lines)

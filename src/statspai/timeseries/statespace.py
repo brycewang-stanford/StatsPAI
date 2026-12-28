@@ -145,6 +145,10 @@ def _run(
             mask,
             sysm["F"],
         )
+        if rule == "diffuse":
+            better = core.smoothed_cov_near_diffuse(res["Pp"], sysm, mask)
+            if better is not None:
+                res["Ps"] = better
     return res
 
 

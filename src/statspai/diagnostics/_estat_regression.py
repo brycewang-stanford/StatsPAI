@@ -214,8 +214,8 @@ def _centred_ss(t: np.ndarray, w: Optional[np.ndarray] = None) -> float:
 
 def _decision(pvalue: float, alpha: float, reject: str, keep: str) -> str:
     if pvalue < alpha:
-        return f"REJECT H0 at {alpha:.0%}: {reject}"
-    return f"Cannot reject H0 at {alpha:.0%}: {keep}"
+        return f"REJECT H0 at {100 * alpha:g}%: {reject}"
+    return f"Cannot reject H0 at {100 * alpha:g}%: {keep}"
 
 
 # ------------------------------------------------------- heteroskedasticity

@@ -212,7 +212,7 @@ class ERMResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         t = self.tidy()
-        pct = int(round(100 * (1 - self.alpha)))
+        pct = f"{100 * (1 - self.alpha):g}"
         rule = "-" * 78
         lines = [
             f"{self.method}",

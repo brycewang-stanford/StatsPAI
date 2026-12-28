@@ -24,6 +24,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import require_choice
 from ..core._call_record import records_call
+from ..core._critical import level_label
 from ..exceptions import StatsPAIWarning
 
 # ======================================================================
@@ -891,7 +892,7 @@ def _print_rdsummary(results: Dict[str, Any], alpha: float, full: bool = False) 
     # Main estimate
     print(f"\n{'Estimate':>20s}: {est.estimate:.4f}")
     print(f"{'Robust SE':>20s}: {est.se:.4f}")
-    print(f"{'95% CI':>20s}: [{est.ci[0]:.4f}, {est.ci[1]:.4f}]")
+    print(f"{level_label(alpha) + ' CI':>20s}: [{est.ci[0]:.4f}, {est.ci[1]:.4f}]")
     print(f"{'p-value':>20s}: {est.pvalue:.4f}")
     bw = mi["bandwidth_h"]
     if isinstance(bw, tuple):
@@ -948,9 +949,11 @@ def _print_rdsummary(results: Dict[str, Any], alpha: float, full: bool = False) 
         if honest is not None:
             h_mi = honest.model_info
             print("\n--- Honest CI (Armstrong-Kolesar 2020) ---")
-            print(f"  Honest 95% CI:  [{honest.ci[0]:.4f}, {honest.ci[1]:.4f}]")
             print(
-                f"  Naive 95% CI:   [{h_mi['naive_ci'][0]:.4f}, "
+                f"  Honest {level_label(alpha)} CI:  [{honest.ci[0]:.4f}, {honest.ci[1]:.4f}]"
+            )
+            print(
+                f"  Naive {level_label(alpha)} CI:   [{h_mi['naive_ci'][0]:.4f}, "
                 f"{h_mi['naive_ci'][1]:.4f}]"
             )
             print(f"  Smoothness M:   {h_mi['M']:.4g}")
@@ -973,7 +976,7 @@ def _print_rdsummary(results: Dict[str, Any], alpha: float, full: bool = False) 
             n_placebos = (~placebos["is_true_cutoff"]).sum()
             print(
                 f"  {n_placebo_sig}/{n_placebos} placebo cutoffs "
-                f"significant at {alpha:.0%}"
+                f"significant at {100 * alpha:g}%"
             )
             if n_placebo_sig > 0:
                 print("  WARNING: Significant placebo effects detected.")

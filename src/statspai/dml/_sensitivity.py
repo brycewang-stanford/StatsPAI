@@ -208,7 +208,7 @@ class DMLSensitivityResult(ResultProtocolMixin):
                 lines += [
                     f"  Std. errors of the two bounds    : "
                     f"{self.se_low:.4f}, {self.se_high:.4f}",
-                    f"  {1 - self.alpha:.0%} interval for the range    : "
+                    f"  {100 * (1 - self.alpha):g}% interval for the range    : "
                     f"[{self.ci_low:+.4f}, {self.ci_high:+.4f}]",
                 ]
         if not self.benchmarks.empty:

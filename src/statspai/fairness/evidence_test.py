@@ -100,7 +100,7 @@ class EvidenceWithoutInjusticeResult(FairnessResult):
         extra = []
         if self.ci is not None:
             extra.append(
-                f"  {(1 - self.alpha) * 100:.0f}% CI  : "
+                f"  {(1 - self.alpha) * 100:g}% CI  : "
                 f"({self.ci[0]:.6f}, {self.ci[1]:.6f})"
             )
         if self.pvalue is not None:

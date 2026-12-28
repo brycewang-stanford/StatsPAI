@@ -42,6 +42,7 @@ import numpy as np
 from scipy import integrate, optimize, stats
 
 from ..._result_serialize import ResultProtocolMixin
+from ..._result_tidy import with_level
 from ._common import as_float_arrays
 
 _Arr = np.ndarray
@@ -671,7 +672,7 @@ def mr_raps(
     p_value = (
         float(2 * stats.norm.sf(abs(beta / se))) if np.isfinite(se) else float("nan")
     )
-    return MRRapsResult(
+    out = MRRapsResult(
         estimate=float(beta),
         se=float(se),
         ci_lower=float(beta - z * se),
@@ -687,3 +688,4 @@ def mr_raps(
         over_dispersion=bool(over_dispersion),
         n_pruned=n_pruned,
     )
+    return with_level(out, alpha)

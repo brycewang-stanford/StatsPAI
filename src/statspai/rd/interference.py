@@ -108,7 +108,7 @@ class RDInterferenceResult(ResultProtocolMixin):
         if self.method == _NETWORK and self.estimates is not None:
             return self._network_summary()
         z_crit = float(_stats.norm.ppf(1 - self.alpha / 2))
-        level = int(round(100 * (1 - self.alpha)))
+        level = f"{100 * (1 - self.alpha):g}"
         return (
             "Own and neighbour-score discontinuities (two local-linear fits)\n"
             + "=" * 64
@@ -133,7 +133,7 @@ class RDInterferenceResult(ResultProtocolMixin):
             "conventional": "Conventional local polynomial",
             "robust": "Robust bias-corrected local polynomial",
         }.get(str(self.estimator), str(self.estimator))
-        level = int(round(100 * (1 - self.alpha)))
+        level = f"{100 * (1 - self.alpha):g}"
         lines = [
             "Regression discontinuity under interference "
             "(Dal Torrione, Arduini and Forastiere 2024)",

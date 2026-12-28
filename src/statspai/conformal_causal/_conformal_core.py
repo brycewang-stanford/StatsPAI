@@ -13,11 +13,20 @@ An end whose rank falls outside ``1..n`` is infinite.
 
 from __future__ import annotations
 
+import warnings
 from typing import Tuple
 
 import numpy as np
 
-__all__ = ["fold_labels", "order_statistic_rank", "plus_interval", "split_quantile"]
+from ..exceptions import DataInsufficient
+
+__all__ = [
+    "fold_labels",
+    "largest_or_split_quantile",
+    "order_statistic_rank",
+    "plus_interval",
+    "split_quantile",
+]
 
 # alpha (n + 1) is often a whole number that floating point misses by an ulp
 _ROUND = 1e-9
@@ -34,6 +43,33 @@ def split_quantile(scores: np.ndarray, alpha: float) -> float:
     scores = np.sort(np.asarray(scores, dtype=float))
     _, k = order_statistic_rank(len(scores), alpha)
     return float(scores[k - 1]) if k <= len(scores) else float("inf")
+
+
+def largest_or_split_quantile(resid: np.ndarray, level: float, label: str) -> float:
+    """Split-conformal quantile ``ceil((n + 1)(1 - level))``-th residual.
+
+    With too few calibration points the finite-sample quantile does not
+    exist. The largest residual is used and the shortfall is reported.
+    ``label`` names the function and the calibration group.
+    """
+    n = len(resid)
+    if n == 0:
+        raise DataInsufficient(
+            f"{label}: no calibration observations.",
+            recovery_hint="Use more data or a coarser grouping.",
+        )
+    rank = int(np.ceil((n + 1) * (1 - level)))
+    if rank > n:
+        warnings.warn(
+            f"{label}: {n} calibration residuals cannot support level "
+            f"{1 - level:.4f} (needs {int(np.ceil(1 / level)) - 1}); using the "
+            "largest residual, so the interval is narrower than the nominal "
+            "guarantee.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        rank = n
+    return float(np.sort(resid)[rank - 1])
 
 
 def plus_interval(

@@ -168,7 +168,7 @@ class BoundsResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         """Return a formatted summary string."""
-        pct = int((1 - self.alpha) * 100)
+        pct = f"{(1 - self.alpha) * 100:g}"
         im_lo, im_hi = self.parameter_ci()
 
         lines = [
@@ -216,7 +216,7 @@ class BoundsResult(ResultProtocolMixin):
 
     def _repr_html_(self) -> str:
         """Rich HTML for Jupyter notebooks."""
-        pct = int((1 - self.alpha) * 100)
+        pct = f"{(1 - self.alpha) * 100:g}"
         im_lo, im_hi = self.parameter_ci()
 
         if self.includes_zero():

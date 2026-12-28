@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import check_stored_level
 from ..core._call_record import records_call
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._dea_batch import radial_scores
@@ -56,7 +57,8 @@ class DEABootResult(ResultProtocolMixin):
     _citation_keys = ("simar1998sensitivity",)
 
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
-        """One row per unit."""
+        """One row per unit, with the limits of the fit."""
+        check_stored_level(conf_level, 1 - self.info["alpha"])
         out = self.table.copy()
         out.insert(0, "unit", out.index)
         return out.reset_index(drop=True)

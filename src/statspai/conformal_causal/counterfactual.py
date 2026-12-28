@@ -123,7 +123,7 @@ class ConformalCounterfactualResult(ResultProtocolMixin):
         return (
             "Conformal counterfactual prediction intervals\n"
             f"  method              : {self.method}\n"
-            f"  coverage target     : {100 * (1 - self.alpha):.0f}%\n"
+            f"  coverage target     : {100 * (1 - self.alpha):g}%\n"
             f"  empirical coverage  : "
             f"{100 * self.marginal_coverage_estimate:.2f}%  (calibration arm)\n"
             f"  n test points       : {len(self.X)}\n"
@@ -184,7 +184,7 @@ class ConformalITEResult(ResultProtocolMixin):
         return (
             "Conformal prediction intervals for ITE τ(x) = Y(1) - Y(0)\n"
             f"  method              : {self.method}\n"
-            f"  coverage target     : {100 * (1 - self.alpha):.0f}%\n"
+            f"  coverage target     : {100 * (1 - self.alpha):g}%\n"
             f"  mean interval width : {_width_line(self.upper - self.lower)}\n"
             f"  n test points       : {len(self.X)}"
         )

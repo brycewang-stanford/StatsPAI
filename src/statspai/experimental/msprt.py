@@ -117,7 +117,7 @@ class MSPRTResult(ResultProtocolMixin):
             f"  looks = {len(self.path)}, tau = {self.tau:g}, "
             f"theta0 = {self.theta0:g}, variance: {self.variance}\n"
             f"  estimate = {self.estimate:.4f}, always-valid p = "
-            f"{self.p_value:.4g}, {100 * (1 - self.alpha):.0f}% CS = "
+            f"{self.p_value:.4g}, {100 * (1 - self.alpha):g}% CS = "
             f"[{self.ci[0]:.4f}, {self.ci[1]:.4f}]\n"
             f"  first crossing of alpha = {self.alpha:g}: {stop}"
         )

@@ -1508,7 +1508,7 @@ def _extrapolation_plot(
             detail["ci_upper"].values,
             alpha=ci_alpha,
             color="#2166ac",
-            label=f"{(1 - result.alpha) * 100:.0f}% CI",
+            label=f"{(1 - result.alpha) * 100:g}% CI",
         )
 
     # Shade interpolation vs extrapolation regions

@@ -131,17 +131,46 @@ def t_effect_grid(
     return x, w, v, vals[1] - np.log(mass), abs(vals[1] - vals[0])
 
 
+def panel_quantiles(
+    x: np.ndarray, p: np.ndarray, probabilities: Sequence[float]
+) -> List[float]:
+    """Quantiles of a density from its probabilities ``p`` at the nodes ``x`` of
+    :func:`panels`: inside a panel the density is the polynomial through its
+    nodes, integrated exactly. (Interpolating the cumulated weights instead was
+    off by about ``1e-4`` of the tail probability.)"""
+    size = _X.size
+    nodes, mass = x.reshape(-1, size), p.reshape(-1, size)
+    ends = np.append(0.0, np.cumsum(mass.sum(axis=1)))
+    legendre = np.polynomial.legendre
+    out = []
+    for q in probabilities:
+        j = int(np.clip(np.searchsorted(ends, q) - 1, 0, len(mass) - 1))
+        # projection of the density on the Legendre polynomials of the panel
+        k = np.arange(size)
+        coef = (k + 0.5) * (legendre.legvander(_X, size - 1).T @ mass[j])
+        primitive = legendre.legint(coef, lbnd=-1.0)
+
+        def gap(s: float, prim: np.ndarray = primitive, at: float = q - ends[j]):
+            return float(legendre.legval(s, prim)) - at
+
+        s = 1.0 if gap(1.0) <= 0 else -1.0 if gap(-1.0) >= 0 else None
+        if s is None:
+            s = float(optimize.brentq(gap, -1.0, 1.0, xtol=1e-14))
+        half = (nodes[j, -1] - nodes[j, 0]) / (_X[-1] - _X[0])
+        out.append(float(0.5 * (nodes[j, 0] + nodes[j, -1]) + half * s))
+    return out
+
+
 def grid_summary(
     x: np.ndarray, w: np.ndarray, logv: np.ndarray, level: float
 ) -> Dict[str, float]:
-    """Mean, sd and quantiles of a density given at quadrature nodes."""
+    """Mean, sd and quantiles of a density given at the nodes of ``panels``."""
     p = w * np.exp(logv - np.max(logv))
     p /= p.sum()
     mean = float(p @ x)
     sd = float(np.sqrt(p @ (x - mean) ** 2))
-    cdf = np.cumsum(p) - 0.5 * p
     a = 0.5 * (1.0 - level)
-    q = np.interp([a, 0.5, 1.0 - a], cdf, x)
+    q = panel_quantiles(x, p, [a, 0.5, 1.0 - a])
     return {
         "mean": mean,
         "sd": sd,

@@ -136,6 +136,10 @@ def examples() -> Dict[str, str]:
     }
 
 
+class _Captured(Exception):
+    """Ends an example once the call it is run for is reached."""
+
+
 def _first_call(name: str, example: str) -> Optional[Dict[str, Any]]:
     """Bound arguments of the first call to ``sp.<name>`` in the example, or
     in the docstring when the card has a template."""
@@ -145,9 +149,8 @@ def _first_call(name: str, example: str) -> Optional[Dict[str, Any]]:
     calls: List[Tuple[tuple, dict]] = []
 
     def spy(*args: Any, **kwargs: Any) -> Any:
-        if not calls:
-            calls.append((copy.deepcopy(args), copy.deepcopy(kwargs)))
-        return real(*args, **kwargs)
+        calls.append((copy.deepcopy(args), copy.deepcopy(kwargs)))
+        raise _Captured  # what the example does with the result is not needed
 
     try:
         parts = doctest.DocTestParser().get_examples(real.__doc__ or "")

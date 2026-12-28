@@ -49,6 +49,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._critical import level_label
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 
@@ -172,8 +173,16 @@ class CICResult(CausalResult):
         stars = CausalResult._stars(self.pvalue)
         lines.append(f"  ATT:          {self.estimate:.4f}{stars}")
         lines.append(f"  Bootstrap SE: {self.se:.4f}")
-        pct = int(100 * (1 - a))
-        lines.append(f"  {pct}% CI:      [{self.ci[0]:.4f}, {self.ci[1]:.4f}]")
+        # percentiles of the bootstrap draws: the level is that of the fit
+        lines.append(
+            f"  {level_label(self.alpha)} CI:      "
+            f"[{self.ci[0]:.4f}, {self.ci[1]:.4f}]"
+        )
+        if abs(a - self.alpha) > 1e-9:
+            lines.append(
+                f"  (alpha={a:g} not applied: percentile interval of the fit; "
+                "refit with alpha= for another level)"
+            )
         lines.append("")
 
         if self.detail is not None:

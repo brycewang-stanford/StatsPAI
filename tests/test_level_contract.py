@@ -1,15 +1,23 @@
 """The confidence level reaches the interval, and the label names it.
 
-The example on the card of every function that takes ``alpha=``, ``level=`` or
-``conf_level=`` is run at 90%, 95% and 99% (see ``tests/_level_scan.py``). Two
+Every function that takes ``alpha=``, ``level=`` or ``conf_level=`` is run at
+90%, 95% and 99% on the example of its card, or on the call that
+``tests/_level_calls.py`` has for it (see ``tests/_level_scan.py``). Three
 things must hold:
 
 * at least one number of the result moves with the level, unless
   ``NO_INTERVAL`` says why the example has none;
-* no printed form of the 90% result says "95%".
+* every number that moves is ``centre + q(alpha) se`` with the normal or one t
+  quantile at the three levels and a centre the result reports, on the plain
+  scale or on that of a usual transformation, or it is a percentile or a
+  bootstrap critical value; and every number named like a limit moves.
+  ``EXCEPTIONS`` of ``tests/_level_exceptions.py`` is the closed list of the
+  others, each with what it is;
+* no printed form of a 97.5% result names another level.
 
-In December 2026 eight estimators returned 95% intervals at any level, and
-about a hundred results printed "95% CI" above an interval of another level.
+In December 2026 eight estimators returned 95% intervals at any level, about a
+hundred results printed "95% CI" above an interval of another level, and about
+sixty printed 97.5% as 97% or 98%.
 """
 
 from __future__ import annotations
@@ -21,6 +29,7 @@ import inspect
 import io
 import re
 import warnings
+from pathlib import Path
 from typing import Any, Dict
 
 import numpy as np
@@ -30,8 +39,17 @@ from scipy import stats
 
 import statspai as sp
 from tests._frame_scan import _call
-from tests._level_scan import _value, level_argument, scan
-from tests._units_scan import _first_call, examples
+from tests._level_calls import CALLS
+from tests._level_exceptions import EXCEPTIONS
+from tests._level_scan import (
+    TAILS,
+    UNEXPLAINED,
+    arguments_of,
+    level_argument,
+    level_value,
+    scan,
+)
+from tests._units_scan import examples
 
 # ---------------------------------------------------------------- reasons
 TEST = "the level decides a test, and the example rejects or not at every level"
@@ -49,8 +67,6 @@ NO_INTERVAL: Dict[str, str] = {
     "balke_pearl": UNUSED,
     "binscatter": PLOT,
     "c_statistic": TEST,
-    "cate_gain_curve": SWITCH,
-    "causal_gap": SWITCH,
     "chow_test": TEST,
     "cite": SWITCH,
     "clark_west": TEST,
@@ -58,20 +74,15 @@ NO_INTERVAL: Dict[str, str] = {
     "diagnose_result": TEST,
     "dm_test": TEST,
     "dwtest": TEST,
-    "engle_granger": TEST,
     "estat": TEST,
     "esttab": SWITCH,
     "evalue": SWITCH,
-    "fect": SWITCH,
-    "ffl_decompose": SWITCH,
     "gqtest": TEST,
     "gw_test": TEST,
     "hausman": TEST,
     "hausman_test": TEST,
-    "irf": SWITCH,
     "iv_redundancy": TEST,
     "llm_dag": SEARCH,
-    "machado_mata": SWITCH,
     "mmhc": SEARCH,
     "mmpc": SEARCH,
     "mr_radial": COUNT,
@@ -91,27 +102,21 @@ NO_INTERVAL: Dict[str, str] = {
     "rdwinselect": TEST,
     "regtable": SWITCH,
     "romano_wolf": UNUSED,
-    "sobol_indices": SWITCH,
     "synth_loo": UNUSED,
     "synth_mde": TEST,
     "synth_sensitivity": COUNT,
     "synth_time_placebo": UNUSED,
     "varsoc": TEST,
-    "vec": UNUSED,
     "weighted_conformal_prediction": SMALL,
     "xtoverid": TEST,
     "xtserial": TEST,
 }
 
-#: name -> why "95%" may stand in the text of a 90% result
+#: name -> why "95%" may stand in the text of a 97.5% result
 FIXED_TEXT: Dict[str, str] = {
-    "bayes_mixture": "alpha= is the Dirichlet parameter; the interval has level=",
-    "bayes_mvn_mixture": "alpha= is the Dirichlet parameter; the interval has level=",
-}
-
-#: ``tidy()`` does not follow the level of the fit, and why.
-FIXED_TIDY: Dict[str, str] = {
-    "vec": "alpha= is documented as not used; the result holds 95% intervals",
+    "dml": "the learner note quotes the simulated coverage of 95% intervals",
+    "scpi": "covers 1 - u_alpha - e_alpha, two bounds at the level alpha: 95% at 0.025",
+    "iv_diag": "says that the tF critical values are tabulated for a 95% interval only",
 }
 
 #: Longer than a minute on the example of the card.
@@ -121,28 +126,29 @@ SLOW: frozenset = frozenset(
         "bcf_factor_exposure",
         "bcf_longitudinal",
         "bcf_ordinal",
-        "cohort_anchored_event_study",
-        "ddd_heterogeneous",
         "did_misclassified",
         "did_workflow",
-        "dose_response",
-        "lcsf",
         "ml_bounds",
         "mswitch_lrtest",
         "parallel_trends_robustness",
         "rd_boost",
         "rwd_rct_concordance",
-        "synthesise_evidence",
     }
 )
 
 FORMS = ("summary", "to_latex", "to_markdown", "to_html", "_repr_html_")
-NINETY_FIVE = re.compile(r"\b95 ?\\?%")
+#: another level than 97.5%, or that one rounded, next to the word for it
+WRONG_LEVEL = re.compile(
+    r"\b95 ?\\?%|\b9[078](\.0)? ?\\?% ?"
+    r"(conf|cred|ci\b|cs\b|pi\b|hpd|set|band|int|unif|pt)",
+    re.I,
+)
 
 
 @functools.lru_cache(maxsize=1)
 def _examples() -> Dict[str, str]:
-    return {n: e for n, e in examples().items() if level_argument(n)}
+    known = {**dict.fromkeys(CALLS, ""), **examples()}
+    return {n: e for n, e in known.items() if level_argument(n)}
 
 
 def _texts(result: Any) -> Dict[str, str]:
@@ -165,14 +171,13 @@ def _texts(result: Any) -> Dict[str, str]:
 
 def _fit(name: str, alpha: float) -> Any:
     key = level_argument(name)
-    default = inspect.signature(getattr(sp, name)).parameters[key].default
     with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("ignore")
-        args = _first_call(name, _examples()[name])
+        args = arguments_of(name, _examples()[name])
         if args is None:
             pytest.skip("the example cannot be repeated with another level")
         args = copy.deepcopy(args)
-        args[key] = _value(default, alpha)
+        args[key] = level_value(name, alpha)
         try:
             return _call(name, args)
         except (ImportError, sp.exceptions.StatsPAIError) as exc:
@@ -180,7 +185,7 @@ def _fit(name: str, alpha: float) -> Any:
 
 
 def _tidy_defaults_to_the_level_of_the_fit(fit: Any) -> None:
-    """``tidy()`` of a 90% fit has the limits of ``tidy(conf_level=0.90)``.
+    """``tidy()`` of a 97.5% fit has the limits of ``tidy(conf_level=0.975)``.
 
     Rows without stored limits, and rows whose limits are not symmetric about
     the estimate (draws, another scale), have no such identity and are left
@@ -188,7 +193,7 @@ def _tidy_defaults_to_the_level_of_the_fit(fit: Any) -> None:
     """
     try:
         known = inspect.signature(fit.tidy).parameters
-        plain, asked = fit.tidy(), fit.tidy(conf_level=0.90)
+        plain, asked = fit.tidy(), fit.tidy(conf_level=0.975)
     except (AttributeError, TypeError, ValueError, NotImplementedError):
         return
     if "conf_level" not in known or "conf_low" not in plain:
@@ -200,38 +205,83 @@ def _tidy_defaults_to_the_level_of_the_fit(fit: Any) -> None:
     np.testing.assert_allclose(
         a[use], b[use], rtol=1e-6, err_msg="tidy() is not at the level of the fit"
     )
+    # and at 95% it has other limits: a result that does not record its level
+    # would hand out the stored ones
+    with contextlib.suppress(sp.exceptions.MethodIncompatibility):
+        c = fit.tidy(conf_level=0.95)[columns].astype(float).to_numpy()
+        inner = use & (a[:, 1] > 0)
+        assert (c[inner, 3] < a[inner, 3]).all(), "tidy(conf_level=) is ignored"
 
 
 @pytest.mark.parametrize("name", sorted(set(_examples()) - SLOW))
 def test_the_level_reaches_the_result_and_its_label(name, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # some examples write a table or a figure
-    fit = _fit(name, 0.10)
-    ninety = _texts(fit)
-    if name not in FIXED_TIDY:
-        _tidy_defaults_to_the_level_of_the_fit(fit)
+    fit = _fit(name, 0.025)
+    texts = _texts(fit)
+    _tidy_defaults_to_the_level_of_the_fit(fit)
     if name not in FIXED_TEXT:
         wrong = [
             f"{form}: {line.strip()[:100]}"
-            for form, text in ninety.items()
+            for form, text in texts.items()
             for line in text.splitlines()
-            if NINETY_FIVE.search(line)
+            if WRONG_LEVEL.search(line)
         ]
-        assert not wrong, f"sp.{name} at 90% prints\n" + "\n".join(wrong[:5])
+        assert not wrong, f"sp.{name} at 97.5% prints\n" + "\n".join(wrong[:5])
     if name in NO_INTERVAL:
         return
     moved = scan(name, _examples()[name])
-    if moved is None or moved:
-        return
-    assert ninety != _texts(
-        _fit(name, 0.05)
-    ), f"no number and no text of sp.{name} depends on {level_argument(name)}="
+    if moved is None:  # e.g. critical values tabulated at two levels only
+        pytest.skip("the example cannot be repeated at 90%, 95% and 99%")
+    _every_limit_is_explained(name, moved)
+    if not moved:
+        assert texts != _texts(
+            _fit(name, 0.05)
+        ), f"no number and no text of sp.{name} depends on {level_argument(name)}="
+
+
+def _every_limit_is_explained(name: str, moved: list) -> None:
+    odd = [
+        f"{x.kind} {x.entry}"
+        for x in moved
+        if x.kind in UNEXPLAINED or x.kind.partition(" ")[0] in TAILS
+    ]
+    listed = [pattern for pattern, _ in EXCEPTIONS.get(name, [])]
+    left = [x for x in odd if not any(re.fullmatch(p, x) for p in listed)]
+    assert not left, (
+        f"sp.{name}: these numbers move with the level and are not centre + q se, "
+        f"or are named like a limit and do not move: {left[:6]}"
+    )
+    stale = [p for p in listed if not any(re.fullmatch(p, x) for x in odd)]
+    assert not stale, f"entries of _level_exceptions.py not needed any more: {stale}"
 
 
 def test_exemptions_name_functions_and_a_reason():
-    exempt = set(NO_INTERVAL) | set(FIXED_TEXT) | set(FIXED_TIDY)
+    exempt = set(NO_INTERVAL) | set(FIXED_TEXT) | set(EXCEPTIONS)
     assert exempt | SLOW <= set(_examples())
-    for why in (*NO_INTERVAL.values(), *FIXED_TEXT.values(), *FIXED_TIDY.values()):
+    assert not set(NO_INTERVAL) & set(EXCEPTIONS)
+    reasons = [why for entries in EXCEPTIONS.values() for _, why in entries]
+    for why in (*NO_INTERVAL.values(), *FIXED_TEXT.values(), *reasons):
         assert len(why) > 20
+
+
+def test_no_label_rounds_the_level():
+    """``{100 * (1 - alpha):.0f}`` prints 97.5% as 98%, ``int()`` as 97%, and a
+    decision "at 0%" when ``alpha`` is 0.001."""
+    share = r"(1(\.0)? - [\w.\[\]'\"]*alpha\b[^}]*|[\w.]*(alpha|level)\b[^}]*)"
+    rounded = re.compile(
+        rf"\{{[^{{}}]*{share}:\.0[f%]\}}"
+        r"|\bint\((round\()?[^\n]*(1(\.0)? - [\w.]*alpha|level\b)[^\n]*100"
+        r"|\bint\((round\()?\(*100(\.0)? \* \(?(1 - \w[^)]*alpha|[\w.]*level\b)"
+        r"|\bformat\([^)]*alpha, ['\"]\.0[f%]['\"]\)"
+    )
+    source = Path(sp.__file__).parent
+    found = [
+        f"{path.relative_to(source)}:{i}: {line.strip()[:90]}"
+        for path in sorted(source.rglob("*.py"))
+        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if rounded.search(line) and "Winsorize" not in line
+    ]
+    assert not found, "\n".join(found)
 
 
 @pytest.mark.parametrize("alpha, label", [(0.05, "95% CI"), (0.10, "90% CI")])
@@ -259,3 +309,22 @@ def test_panel_dml_summaries_name_the_level(alpha, label):
         assert label in text
         assert ("95% CI" in text) == (alpha == 0.05)
         assert fit.ci_upper - fit.estimate == pytest.approx(z * fit.se, rel=1e-10)
+
+
+def test_summary_at_another_level_names_the_limits_it_prints():
+    """``summary(alpha=)`` of a 95% fit: limits that cannot be rescaled (the
+    percentiles of ``cic``, a stored event-time table) keep the 95% label."""
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame({"g": np.tile([0, 1], 200), "t": np.repeat([0, 1], 200)})
+    df["y"] = rng.normal(size=400) + df["g"] * df["t"]
+    fit = sp.cic(df, "y", "g", "t", n_boot=50, seed=0)
+    text = fit.summary(alpha=0.10)
+    assert f"95% CI:      [{fit.ci[0]:.4f}, {fit.ci[1]:.4f}]" in text
+    assert "90%" not in text and "refit with alpha=" in text
+
+    panel = sp.dgp_did(seed=0, staggered=True)
+    fit = sp.callaway_santanna(panel, y="y", g="first_treat", t="time", i="unit")
+    dynamic = sp.aggte(fit, type="dynamic", bstrap=False)
+    note = "intervals of this table: 95%"
+    assert "[90% CI]" in dynamic.summary(alpha=0.10)
+    assert note in dynamic.summary(alpha=0.10) and note not in dynamic.summary()

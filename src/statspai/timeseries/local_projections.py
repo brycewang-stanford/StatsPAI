@@ -155,7 +155,7 @@ class LocalProjectionsResult(ResultProtocolMixin):
             self.ci_upper,
             alpha=0.25,
             color="C0",
-            label=f"{int((1 - self.alpha) * 100)}% CI",
+            label=f"{(1 - self.alpha) * 100:g}% CI",
         )
         ax.axhline(0, color="grey", linewidth=0.6)
         ax.set_xlabel("Horizon h")

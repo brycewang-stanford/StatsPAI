@@ -856,6 +856,8 @@ def ri_test(
     seed : int, optional
         Random seed.
     alpha : float, default 0.05
+        Not used: the result has p-values and no interval. It is kept on the
+        result as ``alpha``.
     strata : str, optional
         Randomization strata (blocks): treatment is re-randomized *within*
         each stratum, keeping its number of treated units (or clusters,

@@ -132,7 +132,7 @@ class ZeroFirstStageResult(ResultProtocolMixin):
     diagnostics: Dict[str, Any] = field(default_factory=dict)
 
     def summary(self) -> str:
-        lvl = int(round((1 - self.alpha) * 100))
+        lvl = f"{(1 - self.alpha) * 100:g}"
         lines = [
             "Zero-first-stage (ZFS) exclusion test",
             "=" * 66,

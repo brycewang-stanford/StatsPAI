@@ -62,7 +62,7 @@ class AssimilationResult(ResultProtocolMixin):
     posterior_sd : np.ndarray
         Running posterior standard deviations ``sqrt(P_t)``.
     posterior_ci : np.ndarray
-        ``(T, 2)`` array of 95% CIs.
+        ``(T, 2)`` array of intervals at level ``1 - alpha``.
     innovations : np.ndarray
         ``θ̂_t - m_{t|t-1}`` at each step (useful for diagnostics).
     ess : np.ndarray

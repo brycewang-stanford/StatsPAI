@@ -307,7 +307,7 @@ class FMMResult(ResultProtocolMixin):
     # ------------------------------------------------------------------
     def summary(self) -> str:
         rule = "-" * 78
-        pct = int(round(100 * (1 - self.alpha)))
+        pct = f"{100 * (1 - self.alpha):g}"
         se_label = {"oim": "OIM", "robust": "Robust", "cluster": "Robust"}[self.vce]
         head = [
             f"Finite mixture model ({self.family})",

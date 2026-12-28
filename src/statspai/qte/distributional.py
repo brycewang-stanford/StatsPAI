@@ -118,7 +118,7 @@ class DTEResult(ResultProtocolMixin):
     def summary(self) -> str:
         """Print and return a formatted summary."""
         z = stats.norm.ppf(1 - self.alpha / 2)
-        pct = int(100 * (1 - self.alpha))
+        pct = f"{100 * (1 - self.alpha):g}"
         lines = [
             "=" * 64,
             f"  Distributional Treatment Effects ({self.method.upper()})",
@@ -175,7 +175,7 @@ class DTEResult(ResultProtocolMixin):
             hi,
             alpha=0.2,
             color="#2c7bb6",
-            label=f"{int(100 * (1 - self.alpha))}% CI",
+            label=f"{100 * (1 - self.alpha):g}% CI",
         )
         ax.axhline(0, color="grey", linestyle="--", linewidth=0.8)
         ax.set_xlabel("y")

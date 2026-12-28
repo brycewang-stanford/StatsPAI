@@ -2561,7 +2561,7 @@ def _inference_lines(result: Any) -> List[str]:
     alpha = getattr(result, "alpha", None)
     if ci is not None and isinstance(ci, (list, tuple)) and len(ci) == 2:
         try:
-            level = int(round((1 - float(alpha)) * 100)) if alpha is not None else 95
+            level = f"{(1 - float(alpha)) * 100:g}" if alpha is not None else "95"
             lines.append(f"{level}% CI: [{float(ci[0]):.4g}, {float(ci[1]):.4g}].")
         except (TypeError, ValueError):
             pass

@@ -125,7 +125,7 @@ class MLBoundsResult(ResultProtocolMixin):
             f"  Cross-fit plug-in: [{self.adaptive_lower:.4f}, "
             f"{self.adaptive_upper:.4f}]   width="
             f"{self.adaptive_upper - self.adaptive_lower:.4f}\n"
-            f"  Bootstrap {100 * (1 - self.alpha):.0f}% band around the "
+            f"  Bootstrap {100 * (1 - self.alpha):g}% band around the "
             f"classical bounds :\n"
             f"      [{self.lower:.4f}, {self.upper:.4f}]\n"
             f"  Midpoint difference (plug-in - plain means, estimation "

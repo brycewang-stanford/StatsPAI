@@ -230,7 +230,7 @@ def rd_bias_aware_fuzzy(
     naive = (tau - z * se_tau, tau + z * se_tau)
     F = float(dD**2 / V[1, 1]) if V[1, 1] > 0 else np.inf
 
-    level = int(round((1 - alpha) * 100))
+    level = f"{(1 - alpha) * 100:g}"
     src_y = "rule of thumb" if My_est else "supplied"
     src_d = "rule of thumb" if Md_est else "supplied"
     summary = (

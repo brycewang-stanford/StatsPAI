@@ -176,6 +176,45 @@ def smooth_py(
     return xs, Ps, r, N
 
 
+def smoothed_cov_near_diffuse(
+    Pp: np.ndarray, sysm: Dict[str, np.ndarray], mask: np.ndarray
+) -> Optional[np.ndarray]:
+    """Smoothed covariances under ``P0 = kappa I``, or None when some ``R`` is
+    singular.
+
+    ``P - P N P`` of :func:`smooth_py` subtracts matrices of order ``kappa``
+    at the first dates. Here ``M_t`` is the information about the state in the
+    observations from ``t`` on, ``M_t = G' R^{-1} G + F' M_{t+1} (I + Q
+    M_{t+1})^{-1} F``, and with ``P = L L'`` the smoothed covariance is ``L (I
+    + L' M_t L)^{-1} L'``: nothing is subtracted.
+    """
+    T, m = Pp.shape[:2]
+
+    def at(key: str, t: int) -> np.ndarray:
+        out: np.ndarray = sysm[key][t if sysm[key].shape[0] > 1 else 0]
+        return out
+
+    eye = np.eye(m)
+    M = np.zeros((m, m))
+    out = np.zeros_like(Pp)
+    for t in range(T - 1, -1, -1):
+        if t + 1 < T:
+            F = at("F", t + 1)
+            M = F.T @ np.linalg.solve(eye + M @ at("Q", t + 1), M) @ F
+        seen = mask[t]
+        if seen.any():
+            G, R = at("G", t)[seen], at("R", t)[np.ix_(seen, seen)]
+            if np.linalg.eigvalsh(R)[0] <= 1e-12 * max(float(np.trace(R)), 1e-300):
+                return None
+            M = M + G.T @ np.linalg.solve(R, G)
+        M = 0.5 * (M + M.T)
+        w, U = np.linalg.eigh(Pp[t])
+        L = U * np.sqrt(np.clip(w, 0.0, None))
+        V = L @ np.linalg.solve(eye + L.T @ M @ L, L.T)
+        out[t] = 0.5 * (V + V.T)
+    return out
+
+
 _KERNELS: Dict[str, Any] = {}
 
 

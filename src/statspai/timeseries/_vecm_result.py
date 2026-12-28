@@ -115,6 +115,8 @@ class VECResult(ResultProtocolMixin):
         self.exog_names: List[str] = list(fields.get("exog_names") or [])
         # (number of seasons, position of the first sample row in data)
         self._season: Optional[Tuple[int, int]] = fields.get("season")
+        # one minus the level of the limits of tidy(); ``alpha`` is taken
+        self._level_alpha: float = float(fields.get("level_alpha", 0.05))
 
     # ---------------------------------------------------------- inference
     @property

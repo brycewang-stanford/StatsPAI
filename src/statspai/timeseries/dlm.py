@@ -110,8 +110,12 @@ def _smooth_py(
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Rauch-Tung-Striebel smoother for random-walk states.
 
-    A coefficient with zero state variance is one number: its smoothed
-    mean and variance at the last date are carried back unchanged.
+    With ``A = W R^{-1}`` and ``J = I - A = C R^{-1}`` the smoothed moments are
+    ``s' - A (s' - m)`` and ``A C A' + J W J' + J S' J'``. No large matrices
+    are subtracted: ``C + J (S' - R) J'``, the textbook form, loses every digit
+    at the first dates under a diffuse prior, where ``C`` is of order 1e7. A
+    coefficient with zero state variance is one number, and its smoothed mean
+    and variance at the last date are carried back unchanged.
     """
     n = R.shape[0]
     k = m.shape[1]
@@ -119,41 +123,24 @@ def _smooth_py(
     S = np.zeros((n + 1, k, k))
     s[n] = m[n]
     S[n] = C[n]
-    # R[t] = C[t] + diag(W) is formed by adding W to the diagonal, so the
-    # two diagonals are equal at every date exactly when W[j] is zero
-    const = np.ones(k, dtype=np.bool_)
-    any_const = False
+    # the state variances behind R[t] = C[t] + diag(W), each read at the date
+    # with the smallest C[t, j, j]: next to a prior variance of 1e7 the sum
+    # rounds a W below 1e-9 away (numba compiles no call to a plain function,
+    # so _backward_sample_py has the same loop)
+    w = np.zeros(k)
     for j in range(k):
-        for t in range(n):
-            if R[t, j, j] != C[t, j, j]:
-                const[j] = False
-                break
-        if const[j]:
-            any_const = True
+        at = 0
+        for t in range(1, n):
+            if C[t, j, j] < C[at, j, j]:
+                at = t
+        w[j] = max(R[at, j, j] - C[at, j, j], 0.0)
+    W = np.diag(w)
     for t in range(n - 1, -1, -1):
-        Rinv = np.linalg.inv(R[t])
-        J = C[t] @ Rinv
-        s[t] = m[t] + J @ (s[t + 1] - m[t])
-        if any_const:
-            # C - J R J' as (I - J) C (I - J)' + J W J' (equal because
-            # J R J' = J C = C J'): the difference of two matrices of
-            # order C0 = 1e7 does not keep the zero conditional variance
-            # of a constant coefficient
-            A = np.eye(k) - J
-            H = A @ C[t] @ A.T
-            for q in range(k):
-                wq = R[t, q, q] - C[t, q, q]
-                for a in range(k):
-                    for b in range(k):
-                        H[a, b] += J[a, q] * wq * J[b, q]
-            # C + J (S' - R) J' = (C - J R J') + J S' J'
-            S[t] = H + J @ S[t + 1] @ J.T
-            for j in range(k):
-                if const[j]:
-                    s[t, j] = s[t + 1, j]
-                    S[t, j, j] = S[t + 1, j, j]
-        else:
-            S[t] = C[t] + J @ (S[t + 1] - R[t]) @ J.T
+        A = W @ np.linalg.inv(R[t])
+        J = np.eye(k) - A
+        s[t] = s[t + 1] - A @ (s[t + 1] - m[t])
+        H = A @ C[t] @ A.T + J @ (W + S[t + 1]) @ J.T
+        S[t] = 0.5 * (H + H.T)
     return s, S
 
 
@@ -171,54 +158,36 @@ def _backward_sample_py(
     n = R.shape[0]
     k = m.shape[1]
     out = np.zeros((n + 1, k))
-    # R[t] = C[t] + diag(W) is formed by adding W to the diagonal, so the
-    # two diagonals are equal at every date exactly when W[j] is zero
-    const = np.ones(k, dtype=np.bool_)
-    any_const = False
+    # the state variances behind R[t] = C[t] + diag(W), each read at the date
+    # with the smallest C[t, j, j]: next to a prior variance of 1e7 the sum
+    # rounds a W below 1e-9 away (numba compiles no call to a plain function,
+    # so _smooth_py has the same loop)
+    w = np.zeros(k)
     for j in range(k):
-        for t in range(n):
-            if R[t, j, j] != C[t, j, j]:
-                const[j] = False
-                break
-        if const[j]:
-            any_const = True
+        at = 0
+        for t in range(1, n):
+            if C[t, j, j] < C[at, j, j]:
+                at = t
+        w[j] = max(R[at, j, j] - C[at, j, j], 0.0)
+    W = np.diag(w)
     L = np.linalg.cholesky(0.5 * (C[n] + C[n].T) + 1e-14 * np.eye(k))
     out[n] = m[n] + L @ z[n]
     for t in range(n - 1, -1, -1):
-        Rinv = np.linalg.inv(R[t])
-        J = C[t] @ Rinv
-        h = m[t] + J @ (out[t + 1] - m[t])
-        if any_const:
-            # C - J R J' as (I - J) C (I - J)' + J W J' (equal because
-            # J R J' = J C = C J'): the difference of two matrices of
-            # order C0 = 1e7 does not keep the zero conditional variance
-            # of a constant coefficient
-            A = np.eye(k) - J
-            H = A @ C[t] @ A.T
-            for q in range(k):
-                wq = R[t, q, q] - C[t, q, q]
-                for a in range(k):
-                    for b in range(k):
-                        H[a, b] += J[a, q] * wq * J[b, q]
-            # given beta[t + 1] a constant coefficient has no variance
-            # left: exact zeros keep the factor below free of rounding noise
-            for j in range(k):
-                if const[j]:
-                    for a in range(k):
-                        H[j, a] = 0.0
-                        H[a, j] = 0.0
-        else:
-            H = C[t] - J @ R[t] @ J.T
+        # the moments of _smooth_py with beta[t + 1] known
+        A = W @ np.linalg.inv(R[t])
+        J = np.eye(k) - A
+        h = out[t + 1] - A @ (out[t + 1] - m[t])
+        H = A @ C[t] @ A.T + J @ W @ J.T
         H = 0.5 * (H + H.T)
         # H can be singular where a state variance is zero
-        w, U = np.linalg.eigh(H)
+        root, U = np.linalg.eigh(H)
         for j in range(k):
-            if w[j] < 0.0:
-                w[j] = 0.0
-        out[t] = h + U @ (np.sqrt(w) * z[t])
+            if root[j] < 0.0:
+                root[j] = 0.0
+        out[t] = h + U @ (np.sqrt(root) * z[t])
         # beta[t, j] = beta[t + 1, j] exactly where W[j] = 0
         for j in range(k):
-            if const[j]:
+            if w[j] == 0.0:
                 out[t, j] = out[t + 1, j]
     return out
 

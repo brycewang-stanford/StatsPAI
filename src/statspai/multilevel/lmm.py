@@ -557,7 +557,7 @@ class MixedResult(ResultProtocolMixin):
         hdr = (
             f"{'':>18s} {'Coef':>10s} {'Std.Err':>10s} "
             f"{'t' if kr_df else 'z':>8s} {'P>|t|' if kr_df else 'P>|z|':>8s}  "
-            f"[{100 * (1 - self._alpha):.0f}% CI]"
+            f"[{100 * (1 - self._alpha):g}% CI]"
         )
         lines.append(hdr)
         lines.append("-" * w)

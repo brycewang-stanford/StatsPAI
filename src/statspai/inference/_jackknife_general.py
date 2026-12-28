@@ -85,7 +85,7 @@ class JackknifeResult(ResultProtocolMixin):
                 "Jackknife inference",
                 f"  Estimate:   {self.estimate:.6f}",
                 f"  Std. error: {self.se:.6f}",
-                f"  CI ({1 - self.alpha:.0%}):    [{self.ci_lower:.6f}, "
+                f"  CI ({100 * (1 - self.alpha):g}%):    [{self.ci_lower:.6f}, "
                 f"{self.ci_upper:.6f}]  (t, {self.n_reps - 1} df)",
                 f"  p-value:    {self.pvalue:.4f}",
                 f"  Bias:       {self.bias:.6f}",

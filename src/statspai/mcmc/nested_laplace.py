@@ -10,6 +10,7 @@ import pandas as pd
 
 from .._input_validation import check_columns, require_finite
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import check_stored_level
 from ..core._collinear import drop_collinear
 from ..core.utils import create_design_matrices
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -149,6 +150,7 @@ class INLAResult(ResultProtocolMixin):
         return self.summary()
 
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        check_stored_level(conf_level, 1 - self.alpha)
         out = self.table.reset_index().rename(
             columns={"index": "term", "mean": "estimate", "sd": "std_error"}
         )

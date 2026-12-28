@@ -789,7 +789,8 @@ class DidSimulationStudy(ResultProtocolMixin):
             f"{info['control_group']}",
             f"injected ATT : {info['truth_mean']:.6g}"
             + ("  (heterogeneous)" if info["heterogeneous_effect"] else ""),
-            f"replications : {info['n_sims']}   level: " f"{1 - info['alpha']:.0%}",
+            f"replications : {info['n_sims']}   level: "
+            f"{100 * (1 - info['alpha']):g}%",
             "",
         ]
         cols = [

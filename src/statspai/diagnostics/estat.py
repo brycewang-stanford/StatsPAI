@@ -798,10 +798,10 @@ def _estat_linktest(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
 
     reject = pval < alpha
     interp = (
-        f"REJECT H0 at {alpha:.0%}: yhat^2 is significant ({label.split('(')[0]} "
+        f"REJECT H0 at {100 * alpha:g}%: yhat^2 is significant ({label.split('(')[0]} "
         f"= {t_hatsq:.4f}). Model may be misspecified."
         if reject
-        else f"Cannot reject H0 at {alpha:.0%}: yhat^2 is not significant. "
+        else f"Cannot reject H0 at {100 * alpha:g}%: yhat^2 is not significant. "
         "No evidence of link misspecification."
     )
 
@@ -861,17 +861,19 @@ def _estat_normality(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
     interp_parts = []
     if reject_jb:
         interp_parts.append(
-            f"Jarque-Bera REJECTS normality at {alpha:.0%} "
+            f"Jarque-Bera REJECTS normality at {100 * alpha:g}% "
             f"(skewness = {skew:.4f}, excess kurtosis = {kurt_excess:.4f})."
         )
     else:
-        interp_parts.append(f"Jarque-Bera cannot reject normality at {alpha:.0%}.")
+        interp_parts.append(f"Jarque-Bera cannot reject normality at {100 * alpha:g}%.")
 
     if sw_pval is not None:
         if sw_pval < alpha:
-            interp_parts.append(f"Shapiro-Wilk REJECTS normality at {alpha:.0%}.")
+            interp_parts.append(f"Shapiro-Wilk REJECTS normality at {100 * alpha:g}%.")
         else:
-            interp_parts.append(f"Shapiro-Wilk cannot reject normality at {alpha:.0%}.")
+            interp_parts.append(
+                f"Shapiro-Wilk cannot reject normality at {100 * alpha:g}%."
+            )
     else:
         interp_parts.append("Shapiro-Wilk skipped (n > 5000).")
 
@@ -1060,10 +1062,10 @@ def _estat_endogenous(
             "df": int(df_num) if df_den is None else (int(df_num), int(df_den)),
             "pvalue": float(dm["pvalue"]),
             "interpretation": (
-                f"REJECT H0 at {alpha:.0%}: the endogenous regressors matter; "
+                f"REJECT H0 at {100 * alpha:g}%: the endogenous regressors matter; "
                 "the IV fixed-effects estimator is warranted."
                 if reject_dm
-                else f"Cannot reject H0 at {alpha:.0%}: fixed-effects OLS "
+                else f"Cannot reject H0 at {100 * alpha:g}%: fixed-effects OLS "
                 "(xtreg, fe) may be consistent."
             ),
         }
@@ -1085,12 +1087,12 @@ def _estat_endogenous(
     reject = bool(dwh_pval < alpha) if dwh_pval is not None else None
     if reject is True:
         interp = (
-            f"REJECT H0 at {alpha:.0%}: regressors are endogenous. "
+            f"REJECT H0 at {100 * alpha:g}%: regressors are endogenous. "
             "IV estimation is warranted."
         )
     elif reject is False:
         interp = (
-            f"Cannot reject H0 at {alpha:.0%}: no evidence of endogeneity. "
+            f"Cannot reject H0 at {100 * alpha:g}%: no evidence of endogeneity. "
             "OLS may be consistent and more efficient."
         )
     else:
@@ -1107,12 +1109,12 @@ def _estat_endogenous(
         reject = bool(robust_p < alpha) if robust_p is not None else None
         if reject is True:
             interp = (
-                f"REJECT H0 at {alpha:.0%}: regressors are endogenous. "
+                f"REJECT H0 at {100 * alpha:g}%: regressors are endogenous. "
                 "IV estimation is warranted."
             )
         elif reject is False:
             interp = (
-                f"Cannot reject H0 at {alpha:.0%}: no evidence of endogeneity. "
+                f"Cannot reject H0 at {100 * alpha:g}%: no evidence of endogeneity. "
                 "OLS may be consistent and more efficient."
             )
         out: Dict[str, Any] = {
@@ -1210,9 +1212,9 @@ def _estat_did_test(result: Any, which: str, *, alpha: float = 0.05) -> Dict[str
         "df2": int(stored["df_denom"]),
         "pvalue": pvalue,
         "interpretation": (
-            f"REJECT H0 at {alpha:.0%}."
+            f"REJECT H0 at {100 * alpha:g}%."
             if pvalue < alpha
-            else f"Do not reject H0 at {alpha:.0%}."
+            else f"Do not reject H0 at {100 * alpha:g}%."
         ),
     }
 
@@ -1248,12 +1250,12 @@ def _estat_overid(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
     reject = bool(sargan_pval < alpha) if sargan_pval is not None else None
     if reject is True:
         interp = (
-            f"REJECT H0 at {alpha:.0%}: instruments may not all be valid. "
+            f"REJECT H0 at {100 * alpha:g}%: instruments may not all be valid. "
             "Re-examine instrument exogeneity."
         )
     elif reject is False:
         interp = (
-            f"Cannot reject H0 at {alpha:.0%}: over-identifying restrictions "
+            f"Cannot reject H0 at {100 * alpha:g}%: over-identifying restrictions "
             "are satisfied. Instruments appear valid."
         )
     else:

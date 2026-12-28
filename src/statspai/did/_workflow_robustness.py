@@ -357,7 +357,7 @@ def run_report(wf: "DiDWorkflow", step: DiDStep) -> None:
     inp = wf._inputs
     facts = wf._facts or {}
     head = wf._headline
-    level = int(round(100 * (1 - o["alpha"])))
+    level = f"{100 * (1 - o['alpha']):g}"
     k = o["anticipation"]
     items: List[Tuple[str, str]] = []
 

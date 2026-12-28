@@ -255,7 +255,7 @@ def xtevent_smpath(
         w = N @ z
         return _path_frame(es, est_times, b, W, w, scale, powers, crit, df, level, q_by)
     raise DataInsufficient(
-        f"No polynomial of order up to {maxorder} lies in the {level:.0%} Wald "
+        f"No polynomial of order up to {maxorder} lies in the {100 * level:g}% Wald "
         "region of the event-time coefficients.",
         recovery_hint="Raise maxorder (at most 10) or lower level.",
         diagnostics={

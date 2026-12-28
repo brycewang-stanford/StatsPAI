@@ -20,7 +20,6 @@ Otherwise the arm-specific quantiles would need covariate-shift weights.
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import List, Optional
 
@@ -28,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import DataInsufficient
+from ._conformal_core import largest_or_split_quantile
 
 
 @dataclass
@@ -84,31 +83,6 @@ class MultiDPConformalResult(ResultProtocolMixin):
             f"{(self.cumulative_interval[:, 1] - self.cumulative_interval[:, 0]).mean():.4f}",
         ]
         return "\n".join(rows)
-
-
-def _conformal_quantile(resid: np.ndarray, level: float, label: str) -> float:
-    """Split-conformal quantile ``ceil((n + 1)(1 - level))``-th residual.
-
-    With too few calibration points the finite-sample quantile does not
-    exist. The largest residual is used and the shortfall is reported.
-    """
-    n = len(resid)
-    if n == 0:
-        raise DataInsufficient(
-            f"conformal_ite_multidp: no calibration observations at {label}."
-        )
-    rank = int(np.ceil((n + 1) * (1 - level)))
-    if rank > n:
-        warnings.warn(
-            f"conformal_ite_multidp: {n} calibration residuals at {label} "
-            f"cannot support level {1 - level:.4f} (needs "
-            f"{int(np.ceil(1 / level)) - 1}); using the largest residual, "
-            "so the interval is narrower than the nominal guarantee.",
-            RuntimeWarning,
-            stacklevel=3,
-        )
-        rank = n
-    return float(np.sort(resid)[rank - 1])
 
 
 def conformal_ite_multidp(
@@ -238,7 +212,8 @@ def conformal_ite_multidp(
         for arm, model in ((1, m1), (0, m0)):
             in_arm = D[cal] == arm
             resid = np.abs(Y[cal][in_arm] - model.predict(X[cal][in_arm]))
-            q += _conformal_quantile(resid, alpha_k / 2.0, f"stage {k + 1}, arm {arm}")
+            label = f"conformal_ite_multidp: stage {k + 1}, arm {arm}"
+            q += largest_or_split_quantile(resid, alpha_k / 2.0, label)
         ite_k = m1.predict(Xt) - m0.predict(Xt)
         interval_k = np.column_stack([ite_k - q, ite_k + q])
         intervals_per_stage.append(interval_k)

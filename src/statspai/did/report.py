@@ -316,7 +316,7 @@ class CSReport:
         m = self.meta
         o = self.overall
         alpha = m.get("alpha", 0.05)
-        ci_pct = int(100 * (1 - alpha))
+        ci_pct = f"{100 * (1 - alpha):g}"
 
         lines: List[str] = []
         lines.append("## Callaway–Sant'Anna Staggered-DID Report")
@@ -554,7 +554,7 @@ class CSReport:
         m = self.meta
         o = self.overall
         alpha = m.get("alpha", 0.05)
-        ci_pct = int(100 * (1 - alpha))
+        ci_pct = f"{100 * (1 - alpha):g}"
         caption = caption or "Callaway--Sant'Anna staggered-DID report."
         label = label or "tab:cs_report"
 
@@ -782,7 +782,7 @@ class CSReport:
         lines.append(
             f"Overall ATT  =  {o['estimate']:.4f}   "
             f"SE = {o['se']:.4f}   "
-            f"{int(100 * (1 - m.get('alpha', 0.05)))}% CI = "
+            f"{level_label(m.get('alpha', 0.05))} CI = "
             f"[{o['ci_lower']:.4f}, {o['ci_upper']:.4f}]   "
             f"p = {o['pvalue']:.4g}"
         )

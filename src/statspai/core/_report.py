@@ -237,7 +237,7 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
             return _refuse(
                 rep,
                 f"the instrument is too weak (first-stage F = {f_eff:.1f}) to "
-                f"bound the effect: the {level:.0%} weak-instrument-robust "
+                f"bound the effect: the {100 * level:g}% weak-instrument-robust "
                 "set is unbounded.",
             )
         rep.update(status="adjusted", ci=chosen, ci_method=name)
@@ -305,7 +305,7 @@ def _iv_report(result: Any) -> Optional[Dict[str, Any]]:
         return _refuse(
             rep,
             f"the instruments are too weak (effective F = {f_eff:.1f}, {k} "
-            f"instruments) to bound the effect: the {level:.0%} "
+            f"instruments) to bound the effect: the {100 * level:g}% "
             "Anderson-Rubin set is unbounded or disjoint.",
         )
     rep.update(status="adjusted", ci=ar["ci"], ci_method="anderson_rubin")
@@ -783,7 +783,7 @@ def report_lines(rep: Optional[Dict[str, Any]]) -> List[str]:
             "caution": "conventional interval, but a diagnostic fired",
         }[rep["status"]]
         out = [
-            f"Report: {rep['estimate']:.4g}, {rep['level']:.0%} CI "
+            f"Report: {rep['estimate']:.4g}, {100 * rep['level']:g}% CI "
             f"[{lo:.4g}, {hi:.4g}] ({tag})"
         ]
     out.extend("  - " + b for b in rep["basis"])

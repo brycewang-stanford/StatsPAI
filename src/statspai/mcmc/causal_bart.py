@@ -136,7 +136,7 @@ class BayesCausalResult(ResultProtocolMixin):
             f"Bayesian {name} -- {self.estimand}",
             "=" * 60,
             f"Posterior mean {self.estimate:.4f}  sd {self.se:.4f}  "
-            f"{100 * self.level:.0f}% interval [{self.ci[0]:.4f}, {self.ci[1]:.4f}]",
+            f"{100 * self.level:g}% interval [{self.ci[0]:.4f}, {self.ci[1]:.4f}]",
             f"Observations {self.n_obs}; chains {d['chains']}; draws per chain "
             f"{d['draws']}; R-hat {d['rhat']:.3f}; ESS {d['ess']:.0f}",
             f"Propensity: {d['propensity']}",
