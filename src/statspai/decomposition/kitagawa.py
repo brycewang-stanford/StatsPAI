@@ -108,7 +108,7 @@ class KitagawaResult(DecompResultMixin):
 # ════════════════════════════════════════════════════════════════════════
 
 
-@weight_rule("kitagawa_decompose", bad="refuse")
+@weight_rule("kitagawa_decompose", zero="keep", bad="refuse")
 def kitagawa_decompose(
     data: pd.DataFrame,
     rate: str,
@@ -135,7 +135,10 @@ def kitagawa_decompose(
         Category variable(s) defining cells.
     weights : str or None
         Cell population weights. If None, each row treated as
-        individual-level data (weight = 1).
+        individual-level data (weight = 1). A cell with zero population
+        keeps its rate, which the composition effect uses, as in R
+        ``DasGuptR``; a cell with a missing weight is dropped with a warning
+        and then has no rate (zero) in that group.
     normalize : {'symmetric', 'a', 'b'}
         - 'a': rate effect evaluated at A's composition
         - 'b': rate effect evaluated at B's composition
