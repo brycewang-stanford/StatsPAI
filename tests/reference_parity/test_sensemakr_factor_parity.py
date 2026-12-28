@@ -58,8 +58,8 @@ def _compare(table: pd.DataFrame, rows: list) -> None:
             assert ours[col] == pytest.approx(ref, rel=1e-9, abs=1e-12), col
         if "adjusted_t" in theirs:
             assert ours["adjusted_t"] == pytest.approx(theirs["adjusted_t"], rel=1e-9)
-        else:  # R reports no t statistic when the adjusted se is zero
-            assert np.isnan(ours["adjusted_t"])
+        else:  # infinite in R when the adjusted se is zero, which JSON leaves out
+            assert np.isinf(ours["adjusted_t"])
 
 
 def test_headline_statistics_with_a_factor_control(data, reference):

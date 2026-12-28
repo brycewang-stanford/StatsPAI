@@ -49,5 +49,8 @@
 - 没写名字的参数按 R 的位置规则配名：`_r_formals.py` 是各函数 `names(formals(f))` 的清单，由 `_generate_r_formals.R` 生成。**新加一个 R 函数必须同时加进这张表**，否则位置参数会被悄悄丢掉（`test_every_function_with_a_formula_has_its_arguments_listed` 会拦）。
 - 经典检验在 `_r_tests.py`，DiD / 合成控制 / 密度检验在 `_r_designs.py`，对照见 `test_r_calls_designs_parity.py`。单侧检验只报告「p 值在哪个字段」，不算完整翻译。
 - 公式里的 R 表达式由 `_r_terms.py` 按 R 的语法读取，在分派到处理器之前改写，只替换需要改的片段。没有对应写法的抛 `RTermError`，变成拒绝。**不要把看不懂的 R 函数原样放行**：`&` 在 Python 里比 `==` 结合更紧，`x^2` 在 `lm` 里等于 `x`，在 `fixest` 里是平方。对照见 `test_r_formula_terms_parity.py`。
+- 减掉的变量（`y ~ . - x`）不在模型里，但 R 仍按它的缺失删行。`removed_columns` 找出它们，代码写成 `df.dropna(subset=[...])`。`fixest` 把 `x:(z > 0)` 读成 `(x:z) > 0`，这是它自己的毛病，翻译时拒绝，建议写 `I(z > 0)`。
+- 回归之后的检验、比较和曲线在 `_r_checks.py`（`bptest`、`vif`、`lrtest`、`survfit`、`rma` 等）。里面的模型用 `_fit()` 翻译，也可以是一个变量名。对照见 `test_r_checks_parity.py`，分「无缺失」和「有缺失」两套数据。
+- **新写一条翻译，必须在有缺失值的数据上也对一遍 R**（2026-12-29）。固定的测试数据没有缺失时，下面这些都看不出来：`bs()` 算不出节点、`plm` 随机效应报维数错、复合条件多删行、`i(f, x) | f` 报错。
 - `data = subset(...)` / `df[...]` / `filter(...)` / `na.omit(...)` 会选行，而翻译出的调用读的是整个 `df`，所以一律列入 `dropped`，并在说明里给出要先执行的筛选。测试里**不要自己先筛好数据再比**，以前就是这样漏掉的。
 - `_finish(read=...)` 里只有 `_HARMLESS` 列出的选项（迭代次数、停止容差、是否存 Hessian）可以只声明不处理；其余没读到的选项会被列入 `untranslated_arguments`。

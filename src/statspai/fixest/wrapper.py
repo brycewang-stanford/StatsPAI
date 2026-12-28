@@ -1418,6 +1418,22 @@ def _prefer_compiled_demeaner(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> None:
     pf_kwargs["demeaner_backend"] = "rust"
 
 
+def _know_formula_functions(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> None:
+    """Let a formula call ``sqrt``, ``log1p`` and ``expm1`` without ``np.``.
+
+    ``sp.regress("y ~ sqrt(x)")`` reads them; formulaic knows ``log`` and ``exp``
+    only, and stopped at the others.
+    """
+    if "context" in pf_kwargs or "context" not in inspect.signature(pf_fn).parameters:
+        return
+    from ._formula_calls import FORMULA_FUNCTIONS
+
+    pf_kwargs["context"] = {f: FORMULA_FUNCTIONS[f] for f in _NOT_IN_FORMULAIC}
+
+
+_NOT_IN_FORMULAIC = ("sqrt", "log1p", "expm1")
+
+
 def _fit_glm_to_the_end(pf_fn: Any, pf_kwargs: Dict[str, Any]) -> Any:
     """Fit a pyfixest GLM one step past ``iwls_tol``.
 
@@ -2901,6 +2917,7 @@ def feols(
         pf_kwargs["ssc"] = complete_for_pyfixest(ssc)
 
     _prefer_compiled_demeaner(pf.feols, pf_kwargs)
+    _know_formula_functions(pf.feols, pf_kwargs)
     try:
         with _written_fe_order(), _first_stage_demeaner(fml, pf_kwargs):
             fit = _pyfixest_independent(
@@ -3454,6 +3471,7 @@ def fepois(
 
     try:
         _prefer_compiled_demeaner(pf.fepois, pf_kwargs)
+        _know_formula_functions(pf.fepois, pf_kwargs)
         with _written_fe_order():
             fit = _pyfixest_independent(
                 lambda tol: _fit_glm_to_the_end(
@@ -3747,6 +3765,7 @@ def feglm(
         pf_kwargs["vcov"] = vcov
 
     _prefer_compiled_demeaner(pf.feglm, pf_kwargs)
+    _know_formula_functions(pf.feglm, pf_kwargs)
     try:
         with _written_fe_order():
             fit = _fit_glm_to_the_end(pf.feglm, pf_kwargs)

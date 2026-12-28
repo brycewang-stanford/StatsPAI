@@ -1712,7 +1712,8 @@
       "additional_tests": [
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_parts_c1_anova_parity.py",
-        "tests/reference_parity/test_postest_dec05r2_parity.py"
+        "tests/reference_parity/test_postest_dec05r2_parity.py",
+        "tests/reference_parity/test_r_checks_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -14008,6 +14009,7 @@
         "tests/reference_parity/test_oct2026_fifth_pass.py",
         "tests/reference_parity/test_opt27_linear_R_parity.py",
         "tests/reference_parity/test_qiu_jiaping_methods_stata.py",
+        "tests/reference_parity/test_r_checks_parity.py",
         "tests/reference_parity/test_stata_did_commands_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
       ],
@@ -15911,6 +15913,7 @@
         "tests/reference_parity/test_accounting_research_parity.py",
         "tests/reference_parity/test_r_calls_designs_parity.py",
         "tests/reference_parity/test_r_calls_parity.py",
+        "tests/reference_parity/test_r_checks_parity.py",
         "tests/reference_parity/test_r_formula_terms_parity.py"
       ],
       "tolerance": ""
@@ -29739,6 +29742,7 @@
         "tests/reference_parity/test_panel_system_parity.py",
         "tests/reference_parity/test_parts_m1_misc_parity.py",
         "tests/reference_parity/test_postest_dec05r2_parity.py",
+        "tests/reference_parity/test_r_checks_parity.py",
         "tests/reference_parity/test_r_formula_terms_parity.py",
         "tests/reference_parity/test_scope_post_parity.py",
         "tests/reference_parity/test_side_s3_classic_parity.py",

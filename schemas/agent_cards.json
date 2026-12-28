@@ -30685,7 +30685,8 @@
       "Cross-language parity (bit-exact) vs R stats::anova.lm / anova.glm, car::Anova (type 2, type 3 with contr.sum); Stata anova (partial and sequential) [R version 4.5.2 (2025-10-31), Stata 18.0 MP, car 3.1.5]; tolerance sums of squares and F 1e-10 relative (observed 7e-15), p-values 1e-9 -- tests/reference_parity/test_pc_regression_models_parity.py",
       "tests/reference_parity/test_opt27_linear_R_parity.py",
       "tests/reference_parity/test_parts_c1_anova_parity.py",
-      "tests/reference_parity/test_postest_dec05r2_parity.py"
+      "tests/reference_parity/test_postest_dec05r2_parity.py",
+      "tests/reference_parity/test_r_checks_parity.py"
     ],
     "validation_status": "certified"
   },

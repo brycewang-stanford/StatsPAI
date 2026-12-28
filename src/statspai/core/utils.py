@@ -16,7 +16,7 @@ from ._formula_dtypes import (
     formula_factor_codes,
     warn_wrapped_integer_columns,
 )
-from ._formula_splines import center, ns, poly, scale
+from ._formula_splines import bs, cc, center, cr, ns, poly, scale, standardize, te
 
 _BARE_NAME_RE = re.compile(r"^[^\W\d]\w*$")
 
@@ -38,6 +38,12 @@ _FORMULA_FUNCTIONS: Dict[str, Any] = {
     # the standard deviation of R's scale() has the divisor n - 1
     "scale": scale,
     "center": center,
+    "standardize": standardize,
+    # patsy's smooths, with the knots read off the observed rows
+    "bs": bs,
+    "cr": cr,
+    "cc": cc,
+    "te": te,
 }
 
 

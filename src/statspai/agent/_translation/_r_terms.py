@@ -15,12 +15,13 @@ Evidence: ``tests/reference_parity/test_r_formula_terms_parity.py``.
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Set, Tuple
 
 __all__ = [
     "RTermError",
     "data_restriction",
     "read_formula_arguments",
+    "removed_columns",
     "rewrite_formula",
     "rewrite_value",
     "row_filter",
@@ -160,6 +161,7 @@ _NUMPY = {
     **{f: f for f in "sin cos tan sinh cosh tanh floor sign".split()},
     **{"ceiling": "ceil", "trunc": "trunc", "asin": "arcsin", "acos": "arccos"},
     **{"atan": "arctan", "as.integer": "trunc"},
+    **{"asinh": "arcsinh", "acosh": "arccosh", "atanh": "arctanh"},
 }
 _REDUCE = {"mean": "mean()", "median": "median()", "min": "min()", "max": "max()"}
 _REDUCE.update({"sd": "std()", "var": "var()", "sum": "sum()"})
@@ -225,7 +227,11 @@ def _named(node: _Node, formals: Tuple[str, ...]) -> Dict[str, _Node]:
 
 def _literal(node: _Node) -> str:
     """A level or number written out: ``2``, ``"2"``, ``-1``, ``"a"``."""
-    if node.kind == "unary" and node.text == "-" and node.args[0].kind == "num":
+    if (
+        node.kind == "unary"
+        and node.text == "-"
+        and (node.args[0].kind == "num" or node.args[0].text == "Inf")
+    ):
         return "-" + _literal(node.args[0])
     if node.kind == "num":
         return node.text.rstrip("L")
@@ -262,8 +268,22 @@ def _wrap(word: str) -> str:
     return word if re.fullmatch(r"[\w.]+", word) else f"({word})"
 
 
-def _missing(columns: List[str]) -> str:
-    return "".join(f" + 0 * {c}" for c in columns)
+def _open_test(node: _Node) -> bool:
+    """A condition R can decide although a column of it is missing: ``FALSE & NA``
+    is ``FALSE``, ``TRUE | NA`` is ``TRUE``."""
+    if node.kind == "call" and node.text == "is.na":
+        return True
+    if node.kind == "binary" and node.text in ("&", "&&", "|", "||"):
+        return True
+    return any(_open_test(a) for a in node.args)
+
+
+def _missing(test: _Node) -> str:
+    """Keeps a row whose condition is missing out of the sample. The rows of a
+    compound condition are found by the formula itself (core/_formula_missing.py)."""
+    if _open_test(test):
+        return ""
+    return "".join(f" + 0 * {c}" for c in _columns(test))
 
 
 def _value(node: _Node) -> str:
@@ -339,7 +359,7 @@ def _call(node: _Node) -> str:
         if not _is_logical(given["test"]):
             test = f"{_wrap(test)} != 0"
         words = f"{test}, {_value(given['yes'])}, {_value(given['no'])}"
-        return f"(np.where({words}){_missing(_columns(given['test']))})"
+        return f"(np.where({words}){_missing(given['test'])})"
     if fn in ("pmin", "pmax"):
         if any(node.names) or len(args) < 2:
             raise RTermError(f"{fn}() with named arguments")
@@ -352,7 +372,7 @@ def _call(node: _Node) -> str:
         if inner.kind == "call" and inner.text in ("factor", "as.factor", "cut"):
             raise RTermError(f"{fn}() of a factor gives its codes; build a column")
         if _is_logical(inner):
-            return f"(1 * ({_value(inner)}){_missing(_columns(inner))})"
+            return f"(1 * ({_value(inner)}){_missing(inner)})"
         if fn != "as.integer":
             return f"(1.0 * {_wrap(_value(inner))})"
     if fn in _NUMPY and len(args) == 1:
@@ -425,7 +445,106 @@ def _cut(node: _Node) -> str:
     if closed:  # the outer point belongs to the interval next to it
         words = f"np.clip({words}, 1, {len(values) - 1})"
     inside = f"({_wrap(x)} {lower}) & ({_wrap(x)} {upper})"
-    return f"C(np.where({inside}, {words}, np.nan))"
+    codes = f"np.where({inside}, {words}, np.nan)"
+    if "labels" not in given:
+        return f"C({codes})"
+    if _literal(given["labels"]) == "False":  # the number of the interval
+        return f"I({codes})"
+    raise RTermError("cut(labels =); leave the labels out, the fit is the same")
+
+
+def _number_or_flag(node: _Node, what: str) -> str:
+    word = _literal(node)
+    if not re.fullmatch(r"-?\d+(\.\d+)?(e-?\d+)?|True|False|None", word):
+        raise RTermError(f"{what} has to be written out as a number")
+    return word
+
+
+def _smooth(node: _Node) -> str:
+    """``bs()`` and ``ns()`` under the argument names of the transforms here."""
+    formals = ("x", "df", "knots") + (("degree",) if node.text == "bs" else ())
+    given = _named(node, formals + ("intercept", "Boundary.knots"))
+    if "x" not in given:
+        raise RTermError(f"{node.text}() without a variable")
+    words = {
+        k: _number_or_flag(given[k], f"{k} = of {node.text}()")
+        for k in ("df", "degree", "intercept")
+        if k in given
+    }
+    knots = [] if "knots" not in given else _vector(given["knots"])
+    if knots == ["None"]:
+        knots = []
+    if words.get("df") == "None":
+        del words["df"]
+    out = [_value(given["x"])]
+    if knots:  # R reads the knots and leaves df aside
+        out.append(f"knots=[{', '.join(knots)}]")
+    elif "df" in words:
+        out.append(f"df={words['df']}")
+    else:  # R's default: no interior knot
+        shift = int(words.get("intercept") == "True")
+        base = int(words.get("degree", "3")) if node.text == "bs" else 1
+        out.append(f"df={base + shift}")
+    if "degree" in words:
+        out.append(f"degree={words['degree']}")
+    if "intercept" in words:
+        name = "include_intercept" if node.text == "bs" else "intercept"
+        out.append(f"{name}={words['intercept']}")
+    if "Boundary.knots" in given:
+        ends = _vector(given["Boundary.knots"])
+        if len(ends) != 2:
+            raise RTermError("Boundary.knots = needs two numbers")
+        low, high = sorted(ends, key=float)
+        out.append(f"lower_bound={low}, upper_bound={high}")
+    return f"{node.text}({', '.join(out)})"
+
+
+def _scaled(node: _Node) -> str:
+    given = _named(node, ("x", "center", "scale"))
+    flags = {k: _literal(given[k]) for k in ("center", "scale") if k in given}
+    if any(v not in ("True", "False") for v in flags.values()):
+        raise RTermError("scale() by a number; write I((x - a) / b)")
+    if flags.get("center") == "False":
+        raise RTermError("scale(center = FALSE); write I(x / sqrt(mean of squares))")
+    rescale = ", rescale=False" if flags.get("scale") == "False" else ""
+    return f"scale({_value(given['x'])}{rescale})"
+
+
+def _factor(node: _Node) -> str:
+    """``factor(g, levels = c(3, 1, 2))``: the first level is the reference."""
+    given = _named(node, ("x", "levels", "labels"))
+    if given["x"].kind != "name":
+        raise RTermError("a factor of an expression; build the column first")
+    column = _value(given["x"])
+    if "labels" in given:
+        labels = _vector(given["labels"])
+        if len(set(labels)) != len(labels):
+            raise RTermError("factor(labels =) that merges levels")
+    if "levels" not in given:
+        return f"C({column})"
+    levels = _vector(given["levels"])
+    if len(set(levels)) != len(levels):
+        raise RTermError("factor(levels =) with a level twice")
+    return f"C({column}, levels=[{', '.join(levels)}])"
+
+
+def _ordered(node: _Node) -> str:
+    """R gives an ordered factor the polynomial contrasts."""
+    if len(node.args) != 1:
+        raise RTermError(f"{node.text}(levels =); order the levels in the column")
+    return f"C({_factor_column(node.args[0])}, Poly)"
+
+
+def _bound(node: _Node) -> str:
+    """``cbind(x, z)`` among the terms is one term per column."""
+    if any(node.names):
+        raise RTermError("cbind() with names inside a formula")
+    words = []
+    for arg in node.args:
+        if arg.kind == "call" and arg.text in _TERM_CALLS:
+            raise RTermError(f"cbind({arg.text}()) inside a formula")
+        words.append(_value(arg) if arg.kind == "name" else f"I({_value(arg)})")
+    return f"({' + '.join(words)})"
 
 
 def _plain(v: float) -> str:
@@ -441,7 +560,8 @@ _TERM_CALLS = frozenset(
     "rms C one_of offset l d f".split()
 )
 _TERM_REWRITE: Dict[str, Callable[[_Node], str]] = {"relevel": _relevel, "cut": _cut}
-_TERM_REWRITE.update({"fct_relevel": _relevel})
+_TERM_REWRITE.update({"fct_relevel": _relevel, "bs": _smooth, "ns": _smooth})
+_TERM_REWRITE.update({"ordered": _ordered, "as.ordered": _ordered, "cbind": _bound})
 
 
 def _foreign(node: _Node) -> bool:
@@ -459,6 +579,15 @@ def _foreign(node: _Node) -> bool:
     if node.kind == "call" and node.text == "log" and len(node.args) > 1:
         return True
     return any(_foreign(a) for a in node.args)
+
+
+def _bare_caret(node: _Node, inside: bool = False) -> bool:
+    """Whether ``^`` stands where formulas do not read it as a power: in a call
+    other than ``I()``."""
+    if node.kind == "binary" and node.text == "^" and inside:
+        return True
+    inside = inside or (node.kind == "call" and node.text != "I")
+    return any(_bare_caret(a, inside) for a in node.args)
 
 
 class _Rewriter:
@@ -480,18 +609,30 @@ class _Rewriter:
         return "".join(out) + self.text[at:end]
 
     def value(self, node: _Node) -> None:
-        if _foreign(node):
+        if _foreign(node) or _bare_caret(node):
             word = _value(node)
-            bare = node.kind == "call" and node.text in ("I",) + tuple(_NUMPY)
+            bare = node.kind == "call" and node.text in _KEEP | set(_NUMPY)
             if node.kind == "paren":
                 word = f"I{word}"
-            elif not bare and not word.startswith("np."):
+            elif not (bare and word.startswith(f"{node.text}(")) and (
+                not word.startswith("np.")
+            ):
                 closed = word.startswith("(") and _enclosed(word)
                 word = f"I{word}" if closed else f"I({word})"
             self.put(node, word)
+        elif self.square and node.kind == "binary" and node.text in _COMPARE:
+            self.put(node, f"I({_value(node)})")
 
     def term(self, node: _Node) -> None:
         kind, text, args = node.kind, node.text, node.args
+        if kind == "binary" and text == "/" and args[0].kind == "num":
+            raise RTermError("a number over a term; write I(1 / x)")
+        if self.square and kind == "binary" and text in ("*", "/", ":"):
+            for side in args:
+                if side.kind == "paren" and _is_logical(side):
+                    raise RTermError(
+                        "fixest reads x:(z > 0) as (x:z) > 0; write I(z > 0)"
+                    )
         if kind == "binary" and text in ("+", "-", "*", "/", ":"):
             self.term(args[0])
             self.term(args[1])
@@ -511,11 +652,30 @@ class _Rewriter:
                 self.term(args[0])
         elif self.square and kind == "call" and text in ("cut", "ns", "l", "d", "f"):
             raise RTermError(f"{text}() in a fixest formula; build the column first")
-        elif self.square and kind == "call" and text == "scale" and len(args) == 1:
-            if args[0].kind != "name":
+        elif self.square and kind == "call" and text == "scale":
+            words = _scaled(node)  # refuses center = FALSE
+            inner = _named(node, ("x", "center", "scale"))["x"]
+            if inner.kind != "name":
                 raise RTermError("scale() of an expression; build the column first")
-            x = _value(args[0])
-            self.put(node, f"I(({x} - {x}.mean()) / {x}.std())")
+            x = _value(inner)
+            over = "" if "rescale=False" in words else f" / {x}.std()"
+            self.put(node, f"I(({x} - {x}.mean()){over})")
+        elif self.square and kind == "call" and text in ("ordered", "as.ordered"):
+            raise RTermError(f"{text}() in a fixest formula; build the column first")
+        elif (
+            self.square
+            and kind == "call"
+            and text == "bs"
+            and "intercept" in (node.names)
+        ):
+            raise RTermError("bs(intercept = TRUE) next to the constant")
+        elif (
+            self.square
+            and kind == "call"
+            and text in ("factor", "as.factor")
+            and (len(args) > 1)
+        ):
+            raise RTermError("factor(levels =) in a fixest formula; use i(g, ref = 1)")
         elif kind == "call" and text in _TERM_REWRITE:
             self.put(node, _TERM_REWRITE[text](node))
         elif kind == "call" and text == "C" and len(args) > 1:
@@ -532,6 +692,10 @@ class _Rewriter:
             if self.square or len(args) > 1:
                 raise RTermError("a factor of an expression; build the column first")
             self.put(node, f"C({_value(args[0])})")
+        elif kind == "call" and text in ("factor", "as.factor") and len(args) > 1:
+            self.put(node, _factor(node))
+        elif kind == "call" and text == "scale" and (len(args) > 1 or _foreign(node)):
+            self.put(node, _scaled(node))
         elif kind == "call" and text in _TERM_CALLS or kind in ("index", "num"):
             for arg in args:
                 self.flags(arg)
@@ -588,6 +752,12 @@ class _Rewriter:
         if node.kind != "binary" or node.text not in ("+", "-"):
             return node
         left, right = node.args
+        if left.kind == "call" and left.text == "offset" and len(left.args) == 1:
+            if node.text == "-":
+                raise RTermError("offset() followed by a removed term")
+            self.offsets.append(self.text[left.args[0].start : left.args[0].end])
+            self.edits.append((left.start, right.start, ""))
+            return self.take_offsets(right)
         if right.kind == "call" and right.text == "offset":
             if node.text == "-" or len(right.args) != 1:
                 raise RTermError("- offset()")
@@ -623,6 +793,10 @@ def _refuse_lone_crossing(node: _Node) -> None:
             return factors(n.args[0]) + factors(n.args[1])
         if n.kind == "call" and n.text in ("factor", "as.factor") and n.args:
             return [n.args[0].text]
+        if n.kind == "call" and n.text == "I" and _is_logical(n.args[0]):
+            return [f"I({n.start})"]
+        if n.kind == "paren" and _is_logical(n):
+            return [f"I({n.start})"]
         return [""]
 
     split(node)
@@ -634,6 +808,45 @@ def _refuse_lone_crossing(node: _Node) -> None:
                 "factor(a):factor(b) without factor(a) or factor(b); write "
                 "factor(a) * factor(b), the same fit"
             )
+
+
+def _removed_columns(node: _Node) -> List[str]:
+    """Columns only a removed term names, as ``x`` in ``y ~ x + z - x`` and
+    ``y ~ . - x``. R takes them out of the model and still leaves out the rows on
+    which they are missing."""
+    kept: List[_Node] = []
+    gone: List[_Node] = []
+
+    def split(n: _Node, minus: bool) -> None:
+        if n.kind == "binary" and n.text in ("+", "-"):
+            split(n.args[0], minus)
+            split(n.args[1], minus != (n.text == "-"))
+        else:
+            (gone if minus else kept).append(n)
+
+    split(node, False)
+    dropped = [n for n in gone if n.kind != "num"]
+    same = [n._replace(start=0, end=0) for n in dropped if n.kind == "name"]
+    used: Set[str] = set()
+    for n in kept:
+        if n._replace(start=0, end=0) not in same:
+            used |= set(_columns(n))
+    found = [c for n in dropped for c in _columns(n) if c.isidentifier()]
+    return [c for c in dict.fromkeys(found) if c not in used]
+
+
+def removed_columns(text: str) -> List[str]:
+    """:func:`_removed_columns` of the right-hand side of a model formula."""
+    if "~" not in text or "-" not in text:
+        return []
+    try:
+        root = _Parser(text).parse()
+    except (_Unreadable, RTermError):
+        return []
+    if root.kind != "binary" or root.text != "~":
+        return []
+    right = root.args[1]
+    return [] if right.text == "|" else _removed_columns(right)
 
 
 def rewrite_formula(
@@ -673,7 +886,7 @@ _FIXEST = frozenset(
     "feols fepois feglm femlm feNmlm fenegbin feols.fit feglm.fit".split()
 )
 # Functions whose formula is not one of columns and terms of these
-_OWN_SYNTAX = frozenset("gam bam gamm s te brm stan_glm nls nlme gsynth".split())
+_OWN_SYNTAX = frozenset("gam bam gamm s te brm stan_glm nls nlme gsynth loess".split())
 
 
 _TREATMENT_FIRST = frozenset({"matchit", "weightit"})

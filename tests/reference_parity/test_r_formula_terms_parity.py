@@ -8,6 +8,8 @@ different number under ``complete``.
 """
 
 import csv
+import pickle
+import re
 import warnings
 from collections import OrderedDict
 from pathlib import Path
@@ -107,6 +109,119 @@ def test_the_call_gives_what_r_gives(key, frames):
         warnings.simplefilter("ignore")
         fit = eval(out["python_code"], {"sp": sp, "df": frames[which]})
     _same(fit, REFERENCE[key])
+
+
+# Written the way analysts write them, on the rows with missing values. The two lists
+# are the ones refused; every other one gives R's numbers.
+NO_COUNTERPART = (
+    "scale(x, center=FALSE)",
+    "1/x",
+    "z %in% x",
+    "I(x>0):factor(g)",
+    "as.logical(z>0)",
+    "cut(x,quantile(x,c(0,.5,1),na.rm=TRUE))",
+    "C(factor(g),contr.treatment(3,2))",
+    "pmin(x,z,na.rm=TRUE)",
+    "round(z,1)",
+    "signif(z,2)",
+    "seq_along(z)",
+    "as.numeric(factor(g))",
+    "I(cbind(x,z))",
+    "factor(g):factor(x>0)",
+    "x%in%z",
+)
+NOT_IN_FEOLS = (
+    "scale(x^2)",
+    "scale(log(z+9))",
+    "ns(I(x^2),3)",
+    "ns(x^2,3)",
+    "ns(x)",
+    "bs(x, df=5, intercept=TRUE)",
+    "ns(x, df=4, intercept=TRUE)",
+    "ns(x, knots=c(-1,0,1))",
+    "ns(x, knots=0.5)",
+    "ns(z, df=3, Boundary.knots=c(-2,2))",
+    "ns(x, df=6, knots=c(0,1))",
+    "factor(g, levels=c(3,1,2))",
+    'factor(g, labels=c("a","b","c"))',
+    'factor(g, levels=c(2,1,3), labels=c("a","b","c")) + z',
+    "ordered(g)",
+    "as.ordered(g)",
+    "x:(z>0)",
+    "(x>0)*z",
+    "x*(z>0)",
+    "x%in%c(1,2)",
+    "factor(ifelse(g==1,1,0))",
+    "cut(z,breaks=c(-Inf,0,Inf))",
+    "cut(z,breaks=c(-Inf,-1,1,Inf),labels=FALSE)",
+)
+
+
+@pytest.mark.parametrize(
+    "key", [k for k in REFERENCE if k[0] == "more"], ids=lambda k: k[1]
+)
+def test_other_spellings_of_a_term(key, frames):
+    call = key[1]
+    term = re.match(r"\w+\(y ~ (.*), data = m", call).group(1)
+    refused = NO_COUNTERPART + (NOT_IN_FEOLS if call.startswith("feols") else ())
+    out = sp.from_r(call)
+    assert out["ok"] == (term not in refused), out
+    if out["ok"]:
+        assert out["complete"], out
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fit = eval(out["python_code"], {"sp": sp, "df": frames["gaps"]})
+        _same(fit, REFERENCE[key])
+
+
+def test_the_rows_of_a_removed_variable():
+    """R's ``y ~ x + z - x`` has no ``x`` and still leaves out its missing rows."""
+    out = sp.from_r("lm(y ~ x + z - x, data = m)")
+    assert "df.dropna(subset=['x'])" in out["python_code"] and out["notes"]
+    assert "dropna" not in sp.from_r("lm(y ~ x * z - x, data = m)")["python_code"]
+    assert "dropna" not in sp.from_r("lm(y ~ x - 1, data = m)")["python_code"]
+
+
+@pytest.mark.parametrize("smooth", ["bs(x, df=4)", "cr(x, df=4)", "cc(x, df=4)"])
+def test_a_smooth_reads_its_knots_off_the_observed_rows(smooth, frames):
+    d = frames["gaps"][["y", "x"]]
+    fit = sp.regress(f"y ~ {smooth}", d)
+    # the knots are those of every row with x, whatever is missing in y
+    seen = d.dropna(subset=["x"])
+    np.testing.assert_allclose(fit.params, sp.regress(f"y ~ {smooth}", seen).params)
+    new = seen.head(7)
+    again = pickle.loads(pickle.dumps(fit))
+    np.testing.assert_allclose(again.predict(new), fit.predict(new))
+
+
+def test_te_and_standardize_with_missing_values(frames):
+    d = frames["gaps"]
+    whole = sp.regress("y ~ standardize(x)", d)
+    x = d["x"]
+    by_hand = d.assign(s=(x - x.mean()) / x.std(ddof=0))
+    np.testing.assert_allclose(whole.params, sp.regress("y ~ s", by_hand).params)
+    fit = sp.regress("y ~ te(cr(x, df=3), cr(z, df=3)) - 1", d)
+    assert fit.data_info["nobs"] == len(d.dropna(subset=["x", "y"]))
+
+
+@pytest.mark.parametrize("backend", ["native", "pyfixest"])
+def test_functions_without_a_prefix_in_feols(backend, frames):
+    d = frames["gaps"].dropna().assign(p=lambda v: v["z"] + 5)
+    for f in ("sqrt", "log1p", "expm1", "exp", "log"):
+        fit = sp.feols(f"y ~ {f}(p) | g", d, vcov="iid", backend=backend)
+        built = d.assign(q=getattr(np, f)(d["p"]))
+        want = sp.feols("y ~ q | g", built, vcov="iid")
+        assert list(fit.params.index) == [f"{f}(p)"]
+        np.testing.assert_allclose(fit.params, want.params, rtol=1e-9)
+        np.testing.assert_allclose(fit.std_errors, want.std_errors, rtol=1e-9)
+
+
+def test_the_native_engine_does_not_multiply_two_crossed_terms(frames):
+    """``np.log(p) * np.log(q)`` has two main effects; the native engine read it as
+    the one product column."""
+    d = frames["gaps"].dropna().assign(p=lambda v: v["z"] + 5, q=lambda v: v["x"] + 5)
+    with pytest.raises(sp.exceptions.MethodIncompatibility):
+        sp.feols("y ~ np.log(p) * np.log(q)", d, backend="native")
 
 
 HC = {
@@ -282,3 +397,12 @@ def test_predict_follows_the_fit():
         (new["z"] - d["z"].mean()) / d["z"].std()
     )
     np.testing.assert_allclose(np.asarray(fit.predict(new)), want, rtol=1e-10)
+
+
+def test_matchit_reads_names_that_are_not_ascii(frames):
+    d = frames["full"].rename(columns={"x1": "收入", "bb": "处理"})
+    out = sp.from_r("matchit(处理 ~ 收入 + factor(g), data = d)")
+    same = sp.from_r("matchit(bb ~ x1 + factor(g), data = d)")
+    assert out["ok"] and out["complete"] == same["complete"], out
+    code = out["python_code"].replace("收入", "x1").replace("处理", "bb")
+    assert code == same["python_code"]

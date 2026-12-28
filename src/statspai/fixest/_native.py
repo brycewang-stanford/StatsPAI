@@ -697,7 +697,9 @@ def plan(
                 return f"cluster column {c!r} has missing values"
             missing |= col.isna().to_numpy()
     n_missing = int(missing.sum())
-    held = used + [c for c in hac_cols if c not in used]
+    # A variable can be both the factor of i() and a fixed effect; asking for
+    # it twice would return it as two columns.
+    held = list(dict.fromkeys(used + hac_cols))
     work = data.loc[~missing, held] if n_missing else data
     if len(work) == 0:
         return "no complete rows"

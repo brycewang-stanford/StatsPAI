@@ -13,6 +13,49 @@ from typing import Dict, List, Tuple
 __all__ = ["FORMALS", "name_positionals"]
 
 _TABLE = {
+    "bptest": "formula varformula studentize data weights",
+    "bgtest": "formula order order.by type data fill",
+    "dwtest": "formula order.by alternative iterations exact tol data",
+    "resettest": "formula power type data vcov",
+    "vif": "mod",
+    "lrtest": "object",
+    "phtest": "x",
+    "TukeyHSD": "x which ordered conf.level",
+    "pairwise.t.test": "x g p.adjust.method pool.sd paired alternative",
+    "p.adjust": "p method n",
+    "survfit": (
+        "formula data weights subset na.action stype ctype id cluster robust istate "
+        "timefix etype model error entry time0"
+    ),
+    "survdiff": "formula data subset na.action rho timefix",
+    "ks.test": "x y",
+    "nls": (
+        "formula data start control algorithm trace subset weights na.action model "
+        "lower upper"
+    ),
+    "rma": (
+        "yi vi sei weights ai bi ci di n1i n2i x1i x2i t1i t2i m1i m2i sd1i sd2i xi "
+        "mi ri ti fi pi sdi r2i ni mods scale measure data slab subset add to drop00 "
+        "intercept method weighted test level btt att tau2 verbose digits control"
+    ),
+    "loess": (
+        "formula data weights subset na.action model span enp.target degree "
+        "parametric drop.square normalize family method control"
+    ),
+    "sensemakr": (
+        "model treatment benchmark_covariates kd ky q alpha r2dz.x r2yz.dx "
+        "bound_label reduce"
+    ),
+    "glmnet": (
+        "x y family weights offset alpha nlambda lambda.min.ratio lambda standardize "
+        "intercept thresh dfmax pmax exclude penalty.factor lower.limits upper.limits "
+        "maxit type.gaussian type.logistic standardize.response type.multinomial "
+        "relax trace.it"
+    ),
+    "cv.glmnet": (
+        "x y weights offset lambda type.measure nfolds foldid alignment grouped keep "
+        "parallel gamma relax trace.it"
+    ),
     "Anova": "mod error type white.adjust vcov. singular.ok",
     "anova": "object",
     "aov": "formula data projections qr contrasts",

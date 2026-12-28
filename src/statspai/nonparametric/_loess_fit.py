@@ -22,7 +22,7 @@ def trimmed_scale(x: np.ndarray) -> np.ndarray:
     """Standard deviation of each column without its 10% smallest and 10%
     largest values (R's ``normalize``)."""
     n = x.shape[0]
-    k = int(np.floor(0.1 * n))
+    k = -(-n // 10)  # a tenth of the rows, rounded up
     s = np.sort(x, axis=0)[k : n - k]
     return np.asarray(np.std(s, axis=0, ddof=1))
 

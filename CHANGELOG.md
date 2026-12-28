@@ -86,6 +86,26 @@ All notable changes to StatsPAI will be documented in this file.
 - **`poly()`, `ns()` and `scale()` next to `C(g)`** were computed on the complete
   rows. R computes them on every row that has the variable, and so do we now. The
   fitted values do not change.
+- **`sp.from_r` of `plm(model = "random")`** left out how the variance components
+  are estimated, so an unbalanced panel got those of Stata. It now writes
+  `random_method='swar'` (or the `random.method` of the call), which is `plm`.
+- **`sp.loess` with several regressors** scaled each one without its 10% smallest
+  and largest values, a tenth of the rows rounded down. R rounds up. Fits change
+  only when the number of rows is not a multiple of ten.
+- **`sp.feols(backend="native")`, also the default without `pyfixest`, read
+  `np.log(x) * np.log(z)` as one column**, the product, instead of two main effects
+  and their interaction. It is now refused there; with `pyfixest` installed the
+  default was right.
+- **`sp.from_r`, four terms with a missing value or another coding**:
+  `as.numeric(x > 0 & z > 0)` and `ifelse(is.na(x) | x < 0, 0, x)` lost rows R keeps
+  (`NA & FALSE` is `FALSE`); `y ~ . - x` kept the rows on which the removed `x` is
+  missing, which R leaves out; `cut(x, ..., labels = FALSE)` is the number of the
+  interval, not a factor; `I(x > 0):factor(g)` gave the same fit with other
+  coefficients and is refused.
+- **`sp.etregress(method="twostep")` when the estimate of rho is outside [-1, 1]**
+  used it as it was, and the standard errors were too small (by a quarter in one
+  case). Rho is now set to 1 or -1 for them, as Stata does, with a warning;
+  `diagnostics["rho_two_step"]` keeps the estimate. Coefficients do not change.
 - **`sp.from_r` dropped the rows chosen in `data =`** and called the translation
   complete: `lm(y ~ x, data = subset(df, g == 1))`, `data = df[df$g == 1, ]`,
   `data = na.omit(df)`. It now reports `data` as left out and writes the filter to
@@ -105,8 +125,26 @@ All notable changes to StatsPAI will be documented in this file.
   `coeftest(lm(...), ...)` and `df %>% lm(..., data = .)` are read too. New are
   `aov`, `anova(lm(...))`, `car::Anova(lm(...), type =)` and `fisher.test`; the
   terms of a sequential table are written in the order R fits them. What has no
-  counterpart is refused with what to do instead. 196 calls are run in R and here
+  counterpart is refused with what to do instead. Also `bs()` and `ns()` with
+  `knots =`, `intercept =` and `Boundary.knots =`, `factor(levels =)`, `ordered`,
+  `cbind(x, z)` and `scale(scale = FALSE)`. 480 calls are run in R and here
   (`tests/reference_parity/test_r_formula_terms_parity.py`).
+- **`sp.from_r` translates what comes after a regression**: `bptest`, `bgtest`,
+  `dwtest`, `resettest`, `vif`, `lrtest`, `phtest`, `anova(m1, m2)`, `TukeyHSD`,
+  `pairwise.t.test`, `p.adjust`; and `survfit`, `survdiff`, `ks.test`, `nls`,
+  `loess`, `glmnet`, `cv.glmnet`, `rma`, `sensemakr` and `rdbwselect`. The model is
+  written in the call or named, `bptest(m)`. 75 calls are run in R and here, with
+  and without missing values (`tests/reference_parity/test_r_checks_parity.py`).
+- **`bs()`, `cr()`, `cc()`, `te()` and `standardize()` in a formula** stopped when
+  the variable had a missing value. The knots are now read off the observed rows, as
+  R's `bs` does.
+- **`sp.feols`, `sp.fepois`, `sp.feglm`** read `sqrt(x)`, `log1p(x)` and `expm1(x)`
+  without `np.`, as `sp.regress` does, and no longer stop when a variable is both the
+  factor of `i()` and a fixed effect and some rows have missing values.
+- **`sp.panel(method="random", random_method=...)`** stopped with a shape error when
+  a row had a missing value. The row is now left out.
+- `sp.sensemakr`: `adjusted_t` is infinite, as in R, when the confounder leaves no
+  residual variance (it was missing).
 - **`sp.anova`, `sp.nnest` and `sp.fracpoly` read the formula like the
   regressions**: `factor(g)`, `log(x)`, `ns()`, `poly()` and the other R spellings
   work there too.

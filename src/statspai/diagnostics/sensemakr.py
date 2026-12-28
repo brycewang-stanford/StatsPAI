@@ -316,7 +316,7 @@ def sensemakr(
                     "r2yz_dx": float(r2yz_dx),
                     "adjusted_estimate": adj_est,
                     "adjusted_se": adj_se,
-                    "adjusted_t": adj_est / adj_se if adj_se > 0 else float("nan"),
+                    "adjusted_t": _ratio(adj_est, adj_se),
                     "adjusted_lower_CI": adj_est - t_crit * adj_se,
                     "adjusted_upper_CI": adj_est + t_crit * adj_se,
                 }
@@ -371,6 +371,13 @@ def sensemakr(
             "benchmark_groups": groups,
         }
     )
+
+
+def _ratio(estimate: float, se: float) -> float:
+    """t statistic; infinite when the confounder explains all that is left."""
+    if se > 0:
+        return estimate / se
+    return float(np.copysign(np.inf, estimate)) if estimate else float("nan")
 
 
 def _control_columns(col: pd.Series) -> np.ndarray:

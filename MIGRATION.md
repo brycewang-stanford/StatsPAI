@@ -29,6 +29,10 @@ Internal version-to-version migrations are at the top; the long-form
 | `vcov="HC2"` / `"HC3"` in `sp.feols`, `sp.fepois`, `sp.feglm`, **ordinary data** | standard errors, smaller by `sqrt((n - k) / n)` | `ssc=sp.ssc()` |
 | `poly()`, `ns()`, `scale()` together with `C(g)` and missing values | the coefficients of those terms; the fit is the same | none |
 | `sp.from_r` of a call whose `data =` chooses rows, `data = subset(df, g == 1)` | reported in `dropped`, with the filter to run first | none; the old call used all rows |
+| `sp.from_r` of `plm(model = "random")` on an unbalanced panel | coefficients and standard errors, now those of `plm` | drop `random_method=` for Stata's components |
+| `sp.loess` with several regressors, when the number of rows is not a multiple of ten | the fit, slightly | none |
+| `sp.etregress(method="twostep")` with an estimated rho outside [-1, 1] | standard errors, now those of Stata, and a warning | none; `method="mle"` keeps rho inside |
+| `sp.feols(backend="native")`, or without `pyfixest`, with `np.log(x) * np.log(z)` | refused; it had fitted the product column alone | build the two columns first, or install `pyfixest` |
 | `sp.from_r` of `matchit(method = "exact")` | refused | `sp.match(method="stratify", strata=<cell>)` |
 
 ## 1.66.0 → 1.67.0: ⚠️ options compared with R and Stata one by one (2026-12-28)

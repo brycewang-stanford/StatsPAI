@@ -1,4 +1,4 @@
-"""R's ``poly()``, ``ns()`` and ``scale()`` as patsy stateful transforms.
+"""R's ``poly()``, ``ns()``, ``bs()`` and ``scale()`` as patsy stateful transforms.
 
 Both are memorised on the data the model is fitted from: the
 orthogonal-polynomial recurrence coefficients of ``poly(x, 3)`` and the
@@ -22,8 +22,10 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import pandas as pd
 from patsy import stateful_transform
+from patsy.mgcv_cubic_splines import CC, CR, TE
+from patsy.splines import BS
 
-__all__ = ["poly", "ns", "scale", "center"]
+__all__ = ["poly", "ns", "scale", "center", "standardize", "bs", "cr", "cc", "te"]
 
 
 def _finite(chunks: List[np.ndarray]) -> np.ndarray:
@@ -282,7 +284,84 @@ class _Center(_Scale):
     _rescale = False
 
 
+class _Standardize(_Scale):
+    """patsy's ``standardize(x)``: :class:`_Scale` with the divisor ``n``."""
+
+    def transform(
+        self, x: Any, center: bool = True, rescale: bool = True, ddof: int = 0
+    ) -> Any:
+        return super().transform(x, center=center, rescale=rescale, ddof=ddof)
+
+
+def _observed(args: Sequence[Any]) -> np.ndarray:
+    """Rows on which every argument is observed."""
+    ok: Optional[np.ndarray] = None
+    for arg in args:
+        values = np.asarray(arg, dtype=float)
+        here = np.isfinite(values.reshape(len(values), -1)).all(axis=1)
+        ok = here if ok is None else ok & here
+    return np.ones(0, dtype=bool) if ok is None else ok
+
+
+class _ObservedRows:
+    """A patsy smooth that reads its knots off the observed rows.
+
+    patsy takes the quantiles and the range of ``x`` with the missing values in it,
+    so one missing value left no usable knot. R's ``bs`` sets them aside and returns
+    a row of ``NA``; the model then drops the row.
+    """
+
+    _smooths = 1  # leading arguments that are data (te() takes any number)
+
+    def _data(self, args: Sequence[Any]) -> Sequence[Any]:
+        return args if self._smooths < 0 else args[: self._smooths]
+
+    def memorize_chunk(self, *args: Any, **kwargs: Any) -> None:
+        data = self._data(args)
+        ok = _observed(data)
+        if len(ok) and not ok.all():
+            data = [np.asarray(a, dtype=float)[ok] for a in data]
+        rest = args[len(data) :]
+        super().memorize_chunk(*data, *rest, **kwargs)  # type: ignore[misc]
+
+    def transform(self, *args: Any, **kwargs: Any) -> Any:
+        data = self._data(args)
+        rest = args[len(data) :]
+        ok = _observed(data)
+        build = super().transform  # type: ignore[misc]
+        if ok.all() or not ok.any():
+            return build(*data, *rest, **kwargs)
+        inside = build(*[np.asarray(a, dtype=float)[ok] for a in data], *rest, **kwargs)
+        values = np.asarray(inside, dtype=float)
+        out = np.full((len(ok),) + values.shape[1:], np.nan)
+        out[ok] = values
+        return _as_frame(out, data[0])
+
+
+class _BS(_ObservedRows, BS):
+    """R's ``bs(x, df=, knots=, degree=)``: patsy's basis on the observed rows."""
+
+
+class _CR(_ObservedRows, CR):
+    """patsy's ``cr()`` on the observed rows."""
+
+
+class _CC(_ObservedRows, CC):
+    """patsy's ``cc()`` on the observed rows."""
+
+
+class _TE(_ObservedRows, TE):
+    """patsy's ``te()`` on the rows where every smooth is observed."""
+
+    _smooths = -1
+
+
 poly = stateful_transform(_Poly)
 ns = stateful_transform(_NS)
 scale = stateful_transform(_Scale)
 center = stateful_transform(_Center)
+standardize = stateful_transform(_Standardize)
+bs = stateful_transform(_BS)
+cr = stateful_transform(_CR)
+cc = stateful_transform(_CC)
+te = stateful_transform(_TE)

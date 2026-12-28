@@ -8,8 +8,9 @@ such term once into a generated column and rewrites the formula, and
 coefficients carry the names pyfixest gives them.
 
 Only whole ``+``-separated terms are rewritten: ``np.<f>(...)``,
-``numpy.<f>(...)`` and ``I(...)`` on either side of ``~``, in the IV part,
-not in the fixed-effect part. Infinite values (``np.log(0)``) become
+``numpy.<f>(...)``, ``I(...)`` and ``log(...)``, ``sqrt(...)`` ... on
+either side of ``~``, in the IV part, not in the fixed-effect part.
+Infinite values (``np.log(0)``) become
 missing and their rows are dropped, as fixest drops them. Anything else
 (``np.log(x):z``, a function call among the fixed effects) is left as
 written and refused with the native engine's message.
@@ -26,7 +27,30 @@ import pandas as pd
 
 from ..exceptions import MethodIncompatibility
 
-_CALL = re.compile(r"^(?:np|numpy)\.[A-Za-z_][A-Za-z0-9_.]*\(.*\)\Z|^I\(.*\)\Z", re.S)
+#: Functions a term may call without ``np.``, the ones of every other formula of sp
+FORMULA_FUNCTIONS: Dict[str, Any] = {
+    f: getattr(np, f)
+    for f in ("log", "log2", "log10", "log1p", "exp", "expm1", "sqrt", "abs")
+}
+_CALL = re.compile(
+    r"^(?:(?:np|numpy)\.[A-Za-z_][A-Za-z0-9_.]*|I|"
+    + "|".join(FORMULA_FUNCTIONS)
+    + r")\(.*\)\Z",
+    re.S,
+)
+
+
+def _is_call(term: str) -> bool:
+    """One function call and nothing else: ``np.log(x) * np.log(z)`` crosses two
+    terms."""
+    if not _CALL.match(term):
+        return False
+    depth = 0
+    for place, ch in enumerate(term):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if ch == ")" and depth == 0:
+            return place == len(term) - 1
+    return False
 
 
 def _split_top(text: str, sep: str) -> List[str]:
@@ -119,7 +143,7 @@ def _check_term(term: str) -> ast.Expression:
         elif isinstance(node, ast.Call):
             f = node.func
             bad = not (
-                (isinstance(f, ast.Name) and f.id == "I")
+                (isinstance(f, ast.Name) and f.id in {"I", *FORMULA_FUNCTIONS})
                 or isinstance(f, ast.Attribute)
             )
         elif isinstance(node, ast.Name) and node.id.startswith("__"):
@@ -139,6 +163,7 @@ def _check_term(term: str) -> ast.Expression:
 
 def _evaluate(term: str, data: pd.DataFrame) -> np.ndarray:
     env = {"__builtins__": {}, "np": np, "numpy": np, "I": lambda v: v}
+    env.update(FORMULA_FUNCTIONS)
     code = compile(_check_term(term), "<formula term>", "eval")
     try:
         # The tree was vetted by _check_term: names, numbers, operators,
@@ -205,7 +230,7 @@ def materialize_calls(
         out = []
         for raw in terms:
             t = raw.strip()
-            if t and _CALL.match(t):
+            if t and _is_call(t):
                 name = by_term.get(t)
                 if name is None:
                     name = f"__fx{len(by_term)}__"

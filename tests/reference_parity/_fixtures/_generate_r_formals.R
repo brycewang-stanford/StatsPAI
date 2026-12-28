@@ -3,8 +3,10 @@
 #   Rscript _generate_r_formals.R
 where <- list(
   did = c("aggte", "att_gt"), betareg = "betareg", stats = c("aov", "binom.test",
-  "fisher.test", "glm", "lm", "prop.test", "oneway.test"), censReg = "censReg", survival = c("clogit",
-  "coxph", "survreg"), lmtest = "coeftest", didFF = "didFF", etwfe = c("emfx",
+  "fisher.test", "glm", "lm", "prop.test", "oneway.test", "loess", "nls",
+  "p.adjust", "pairwise.t.test"), censReg = "censReg", survival = c("clogit",
+  "coxph", "survdiff", "survreg"), lmtest = c("bgtest", "bptest", "coeftest",
+  "dwtest", "resettest"), glmnet = c("cv.glmnet", "glmnet"), metafor = "rma", didFF = "didFF", etwfe = c("emfx",
   "etwfe"), fixest = c("feglm", "feols", "fepois"), lfe = "felm", geepack = "geeglm",
   MASS = c("glm.nb"), lme4 = c("glmer", "lmer"), sampleSelection = c("heckit",
   "selection"), pscl = c("hurdle", "zeroinfl"), estimatr = c("iv_robust",
@@ -21,7 +23,10 @@ method <- list(MASS = c(polr = "polr", rlm = "rlm.formula"),
   stats = c(t.test = "t.test.default", wilcox.test = "wilcox.test.default",
     cor.test = "cor.test.default", var.test = "var.test.default",
     kruskal.test = "kruskal.test.default", shapiro.test = "shapiro.test",
-    anova = "anova.lm"), car = c(Anova = "Anova.lm"))
+    anova = "anova.lm", ks.test = "ks.test.default", TukeyHSD = "TukeyHSD.aov"),
+  car = c(Anova = "Anova.lm", vif = "vif.default"), lmtest = c(lrtest =
+    "lrtest.default"), plm = c(phtest = "phtest"), sensemakr =
+    c(sensemakr = "sensemakr.lm"), survival = c(survfit = "survfit.formula"))
 rows <- data.frame(fn = character(), formals = character())
 add <- function(fn, f) rows[nrow(rows) + 1, ] <<-
   list(fn, paste(names(formals(f)), collapse = " "))

@@ -47,6 +47,8 @@
 ## 公式里的比较、`scale()` 与缺失值（2026-12-29）
 
 - `I(x > 0)` 在 `x` 缺失时没有答案，这一行要离开样本。规则在 `core/_formula_missing.py::undecided_rows`，按 R 的三值逻辑（`NA & FALSE` 是 `FALSE`，`NA | TRUE` 是 `TRUE`）。公式走 `_coerce_string_extension_dtypes(data, formula)` 时自动删行，`covariates=["I(...)"]` 走 `_evaluate_I`，fixest 家族走 `_float_generated_fixest`。
+- `bs()`、`cr()`、`cc()`、`te()`、`standardize()` 是 `core/_formula_splines.py` 里包了一层的 patsy 变换：节点只看有观测的行，缺失行返回缺失。patsy 自带的遇到一个缺失值就算不出节点，不要改回去。
+- `sp.feols` 公式里的 `sqrt`、`log1p`、`expm1` 由 `_know_formula_functions` 交给 formulaic。原生引擎的函数项在 `fixest/_formula_calls.py`，`_is_call` 只认「整项就是一个函数调用」，否则 `np.log(x) * np.log(z)` 会被当成一个乘积列。
 - **按位置数行的调用方**（`survey/estimators.py`）和 `NA_action="raise"` 的调用方（`postestimation/_design.py`）要传 `undecided="keep"`，自己处理这些行，否则权重会错位。
 - 新写一处 `patsy.dmatrix` 时，要么经过上面的入口，要么调用 `drop_undecided_rows`。`test_a_comparison_with_a_missing_value_drops_the_row` 逐个估计器检查，新增公式估计器时加一行。
 - 作者自己写明缺失含义的项（`x.isna()`、`x.fillna(0)`、`x.isin([...])`）不动。

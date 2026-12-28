@@ -582,6 +582,23 @@ _R_HINTS = {
 }
 
 
+def _less_removed_rows(out: Dict[str, Any], columns: List[str]) -> None:
+    """``y ~ . - x``: R leaves out the rows on which the removed ``x`` is missing."""
+    code = out.get("python_code", "")
+    subset = f"subset={columns!r}"
+    if re.search(r"\bdata=df(?=[,)])", code):
+        code = re.sub(r"\bdata=df(?=[,)])", f"data=df.dropna({subset})", code)
+        out["python_code"] = code
+        said = "is written out as df.dropna()"
+    else:
+        said = f"is yours to add: df = df.dropna({subset})"
+    names = ", ".join(columns)
+    out["notes"].append(
+        f"R leaves out the rows on which {names} is missing although the formula "
+        f"removes it; that {said}."
+    )
+
+
 def _note_untranslated(
     out: Dict[str, Any], kw: Dict[str, str], keys: List[str]
 ) -> None:
@@ -939,13 +956,14 @@ def _h_plm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
         ("between", "individual"): "between",
         ("pooling", "individual"): "pooled",
     }.get((model, effect))
-    swar = _strip_quotes(kw.get("random.method", "swar")) == "swar"
-    if method is None or (model == "random" and not swar):
+    components = _strip_quotes(kw.get("random.method", "swar"))
+    known = components in ("swar", "amemiya", "walhus", "nerlove")
+    if method is None or (model == "random" and not known):
         return _emit_error(
             f"plm(model = {model!r}, effect = {effect!r}) is not translated. "
             "model = 'fd' keeps a constant in R, which sp.panel(method='fd') "
             "does not; time effects alone are sp.feols('y ~ x | t'); "
-            "random.method = 'swar' is the one used here.",
+            "random.method is 'swar', 'amemiya', 'walhus' or 'nerlove'.",
             command="plm",
             model=model,
             effect=effect,
@@ -962,6 +980,10 @@ def _h_plm(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, Any]:
     if "time" in args:
         code_pairs.append(f"time={args['time']!r}")
     code_pairs.append(f"method={method!r}")
+    if method == "random":
+        # the default of sp.panel is Stata's, which differs in unbalanced panels
+        args["random_method"] = components
+        code_pairs.append(f"random_method={components!r}")
     python = f"sp.panel({', '.join(code_pairs)})"
     read = ("formula", "model", "index", "effect", "random.method")
     return _unread(_emit("panel", args, python), kw, read)
@@ -986,7 +1008,7 @@ def _matching_covariates(rhs: str) -> Optional[List[str]]:
 
     def written(factor: Any) -> Optional[str]:
         code = str(factor.name())
-        if re.fullmatch(r"[A-Za-z_]\w*", code):
+        if re.fullmatch(r"[^\W\d]\w*", code):
             return code
         categorical = re.fullmatch(r"(?:factor|C)\((\w+)\)", code)
         if categorical:
@@ -1035,7 +1057,7 @@ def _h_matchit(pos: List[str], kw: Dict[str, str], _: List[str]) -> Dict[str, An
     negated = treat.startswith("!")
     if negated:
         treat = treat.lstrip("!").strip()
-    if treat and not re.fullmatch(r"[A-Za-z_]\w*", treat):
+    if treat and not re.fullmatch(r"[^\W\d]\w*", treat):
         return _emit_error(
             f"matchit: the treatment {treat!r} is computed in the formula; "
             "sp.match needs a column, so make it one first",
@@ -1627,7 +1649,7 @@ R_FUNCTION_MAP: Dict[
 }
 
 
-_READS_ITS_NAME = frozenset("heckit selection anova Anova".split())
+_READS_ITS_NAME = frozenset("heckit selection anova Anova glmnet cv.glmnet".split())
 
 # Functions that show a fit and change nothing in it
 _PRINTS = frozenset("summary print tidy coeftable coef".split())
@@ -1717,6 +1739,8 @@ def from_r(line: str) -> Dict[str, Any]:
     # didFF / distDD), so they need to know which name was called.
     if handler in (_h_staggered, _h_didff) or fn in _READS_ITS_NAME:
         kw = {**kw, "__fn__": fn}
+    model = next((kw[k] for k in ("formula", "fml") if k in kw), (pos or [""])[0])
+    removed = [] if model[:1] in "~\"'" else removed_columns(model)
     try:
         pos, kw = read_formula_arguments(fn, pos, kw)
     except RTermError as exc:
@@ -1752,6 +1776,8 @@ def from_r(line: str) -> Dict[str, Any]:
         frames += [v for n, v in zip(names, pos) if n in DATA_NAMES]
         if frames and data_restriction(frames[0]) is not None:
             _note_untranslated(out, {"data": frames[0]}, ["data"])
+        if removed:
+            _less_removed_rows(out, removed)
     return mark_completeness(out)
 
 
@@ -1766,6 +1792,7 @@ from ._r_terms import (  # noqa: E402
     RTermError,
     data_restriction,
     read_formula_arguments,
+    removed_columns,
     rewrite_value,
     row_filter,
 )
@@ -1775,5 +1802,10 @@ R_FUNCTION_MAP.update(_MORE_HANDLERS)
 R_FUNCTION_MAP.update(_MODEL_HANDLERS)
 R_FUNCTION_MAP.update(_TEST_HANDLERS)
 R_FUNCTION_MAP.update(_DESIGN_HANDLERS)
+
+# These translate the fit inside the call with from_r, so they come last.
+from ._r_checks import HANDLERS as _CHECK_HANDLERS  # noqa: E402
+
+R_FUNCTION_MAP.update(_CHECK_HANDLERS)
 
 __all__ = ["from_r", "R_FUNCTION_MAP", "R_GUIDANCE"]

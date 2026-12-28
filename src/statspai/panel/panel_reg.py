@@ -2034,6 +2034,9 @@ def _fit_linearmodels(
     # the design as linearmodels built it: a text / category regressor is
     # already expanded into indicators (``g.10``), as in the other methods
     re_exog = lm_model.exog.dataframe if method == "re" else None
+    if re_exog is not None and len(dep) != len(re_exog):
+        # linearmodels left out the rows with a missing value
+        dep = lm_model.dependent.dataframe.iloc[:, 0]
     if re_exog is not None and random_method is not None:
         from ._cre import fit_re_variant
 
