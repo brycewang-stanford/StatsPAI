@@ -35,8 +35,7 @@ the analytic standard errors agree to better than 1e-6 relative.
    whose d stays at its pre-F value through F+l inclusive, which is
    what reproduces the R package's per-horizon samples (matching
    switcher and observation counts, not just point estimates). The
-   never-treated-only variant is exposed as ``control='never_treated'``
-   and is not separately pinned.
+   never-treated-only variant is ``control='never_treated'``.
 
 3. **Per-horizon estimate**:
 
@@ -209,7 +208,11 @@ from ..exceptions import (
 from . import _core as _dc
 from . import _dcdh_arrays as _arr
 from ._dcdh_cells import warn_uneven_calendar
-from ._dcdh_reference_sample import reference_dropped_groups
+from ._dcdh_reference_sample import (
+    cut_undated_switchers,
+    fill_missing_treatment,
+    reference_dropped_groups,
+)
 
 # What a resampled panel can raise when an event has no comparison cell or
 # a cell is empty; the replicate is then recorded as missing.
@@ -293,8 +296,18 @@ def did_multiplegt_dyn(
         Restriction 2; their count is in
         ``model_info['n_dropped_bidirectional']``).
 
+        A missing treatment is filled in where the date of the group's
+        first change stays known: with the period-one treatment before the
+        last period the group was seen at it, with the treatment of the
+        first change after that change. Other rows of unknown treatment
+        are left out, as in the reference
+        (``model_info['n_treatment_filled']`` and
+        ``model_info['n_dropped_treatment_unknown']``).
+
         .. versionchanged:: 1.39.0
            Non-binary treatments used to be refused.
+        .. versionchanged:: 1.67
+           A missing treatment counted as a change of treatment.
     placebo : int, default 0
         Number of pre-treatment placebo horizons (l = -1, ..., -placebo).
     dynamic : int, default 3
@@ -302,7 +315,14 @@ def did_multiplegt_dyn(
         i.e. ``dynamic + 1`` effects. R / Stata ``effects=k`` is
         ``dynamic=k-1`` here: their ``Effect_k`` is horizon ``k-1``.
     control : {'not_yet_treated', 'never_treated'}, default
-        ``'not_yet_treated'``.
+        ``'not_yet_treated'``. ``'never_treated'`` is the reference's
+        ``only_never_switchers``. A group whose first change is not dated,
+        because its row of the period before is absent, counts as not seen
+        to switch: it is a control up to its last period at the starting
+        treatment (``model_info['n_undated_switchers']``).
+
+        .. versionchanged:: 1.67
+           ``'never_treated'`` left the groups without a dated change out.
     cluster : str, optional
         Cluster column (defaults to ``group``). Used by the bootstrap and,
         since 1.25.1, by the analytic variance: influence contributions
@@ -426,8 +446,17 @@ def did_multiplegt_dyn(
         with the time variable first. The regression uses ``weights=``
         and is fitted within ``trends_nonparam`` cells when both are
         given, and the analytic standard errors account for the
-        estimation of its slopes, as the reference's do.
+        estimation of its slopes, as the reference's do. Rows without a
+        value for every covariate are left out, and so are the groups
+        whose period-one treatment, or that and their ``trends_nonparam``
+        cell, allows no comparison (all of them switch at the same date, or
+        none does).
 
+        .. versionchanged:: 1.67
+           Both kinds of rows used to stay: a treatment on a row without
+           covariates could date a switch, and groups without a
+           comparison changed the standard error and, with
+           ``trends_nonparam``, the slopes.
         .. versionchanged:: 1.39.0
            ⚠️ The regression is now fitted on the groups that never
            switch as well; it used only the pre-switch periods of the
@@ -684,6 +713,10 @@ def did_multiplegt_dyn(
     # later", so a panel observed every four years is handled like an
     # annual one. Everything below works on the rank.
     df = df[df[time].notna()].copy()
+    # A row without a covariate is no row at all in the reference: its
+    # treatment does not date a switch either.
+    known_x = df[[c for c in (controls or []) if c in df.columns]].notna().all(axis=1)
+    df = df[known_x].copy()
     warn_uneven_calendar(df[time], "sp.did_multiplegt_dyn")
     df["_tidx"] = pd.factorize(df[time], sort=True)[0] + 1
     time_label = time
@@ -702,6 +735,14 @@ def did_multiplegt_dyn(
     else:
         levels = np.unique(df[treatment].dropna().to_numpy(dtype=float))
         treatment_kind = "binary" if set(levels) <= {0.0, 1.0} else "discrete"
+
+    # A missing treatment used to count as a change of treatment.
+    df, n_filled, n_unknown = fill_missing_treatment(
+        df, group=group, time=time, treatment=treatment
+    )
+    df, n_undated = cut_undated_switchers(
+        df, group=group, time=time, treatment=treatment
+    )
 
     # Design Restriction 2 of dCDH (2024): drop the (g, t) cells at which
     # the group has by then had both a strictly higher and a strictly lower
@@ -1328,6 +1369,9 @@ def did_multiplegt_dyn(
             # (g, t) cells removed by Design Restriction 2: the group had by
             # then been both above and below its period-one treatment.
             "n_dropped_bidirectional": n_bidirectional,
+            "n_treatment_filled": n_filled,
+            "n_dropped_treatment_unknown": n_unknown,
+            "n_undated_switchers": n_undated,
             "parity": parity,
             "groups_reference_drops": left_out,
             "design": design_table,
@@ -1674,6 +1718,16 @@ def _residualise_on_controls(
     paper, as coded in the authors' command).
     """
     work = df.sort_values([group, time]).copy()
+    # Groups with this period-one treatment (and trends_nonparam cell) that all
+    # switch at the same date, or never do, have no slope to estimate and no
+    # effect. The reference leaves them out; kept, they would count in the
+    # variance, where every group carries a term in the slopes of the other
+    # period-one treatments, and their cells would enter the slopes.
+    first_d = work[treatment].astype(float).groupby(work[group]).transform("first")
+    share = [first_d] + ([work["_tcell"]] if "_tcell" in work.columns else [])
+    dates = work["_F"].fillna(np.inf).groupby(share).transform("nunique")
+    if (dates >= 2).any():
+        work = work[dates >= 2].copy()
     n_x = len(controls)
     cols = [y] + list(controls)
     diffs = work.groupby(group)[cols].diff()

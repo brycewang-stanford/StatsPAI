@@ -16,7 +16,7 @@ and the rule does not apply to it.
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -52,3 +52,63 @@ def reference_dropped_groups(
     mean = post.groupby(group)[["_d", "_b"]].mean()
     back = np.isclose(mean["_d"], mean["_b"], rtol=1e-12, atol=1e-12)
     return list(mean.index[back])
+
+
+def fill_missing_treatment(
+    df: pd.DataFrame, *, group: str, time: str, treatment: str
+) -> Tuple[pd.DataFrame, int, int]:
+    """Rows whose treatment is missing, as ``did_multiplegt_dyn`` uses them.
+
+    Let ``L`` be the group's last period observed at its starting treatment
+    before its first observed change, ``F``. A missing treatment between the
+    first observed one and ``L`` is the starting treatment, and one after ``F``
+    is the treatment of ``F``: when the group first changed is known in both
+    cases. Before the first observed treatment, between ``L`` and ``F``, and
+    after ``L`` for a group never seen to change it is not known, and the row
+    is left out. Read off the output of the Stata and R programs, which agree
+    (``tests/reference_parity/test_opt27_dcdh_missing_parity.py``).
+
+    ``df`` is sorted by group and time. Returns the frame, the number of
+    treatments filled in and the number of rows left out.
+    """
+    d = df[treatment].astype(float)
+    unknown = d.isna()
+    if not unknown.any():
+        return df, 0, 0
+    g, t = df[group], df[time].astype(float)
+    base = d.groupby(g).transform("first")
+    changed = d.notna() & (d != base)
+    start = t.where(~unknown).groupby(g).transform("min")
+    switch = t.where(changed).groupby(g).transform("min").fillna(np.inf)
+    last = t.where((d == base) & (t < switch)).groupby(g).transform("max")
+    at_switch = d.where(changed & (t == switch)).groupby(g).transform("first")
+    before = unknown & (t >= start) & (t <= last)
+    after = unknown & (t >= switch)
+    filled = d.where(~before, base).where(~after, at_switch)
+    keep = filled.notna().to_numpy()
+    out = df.assign(**{treatment: filled}).loc[keep].reset_index(drop=True)
+    return out, int((before | after).sum()), int((~keep).sum())
+
+
+def cut_undated_switchers(
+    df: pd.DataFrame, *, group: str, time: str, treatment: str
+) -> Tuple[pd.DataFrame, int]:
+    """End the groups whose first change is not dated before that change.
+
+    When the row of the period before the first changed treatment is absent,
+    the change may have come earlier. The group has no effect to contribute.
+    The reference keeps it up to the last period at its starting treatment, as
+    a group not seen to switch: with ``only_never_switchers`` too, it is a
+    control until then. ``df`` is sorted by group and time, with the treatments
+    known (:func:`fill_missing_treatment`). Returns the frame and the number
+    of such groups.
+    """
+    d, g, t = df[treatment].astype(float), df[group], df[time]
+    changed = d != d.groupby(g).transform("first")
+    switch = t.where(changed).groupby(g).transform("min")
+    seen_before = (t == switch - 1).groupby(g).transform("any")
+    undated = switch.notna() & ~seen_before
+    if not undated.any():
+        return df, 0
+    keep = ~(undated & (t >= switch))
+    return df.loc[keep].reset_index(drop=True), int(g[undated].nunique())

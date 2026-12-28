@@ -7,7 +7,10 @@ needs StataNow, so nothing here comes from running it.
 Two conventions separate the printed table from ``normalized=True``:
 
 * ``xtswitchdid`` drops incomplete rows but keeps the calendar. 2020 has no
-  outcome for any team, so its rows stay in, with the outcome missing.
+  outcome and no covariates for any team, so its rows stay in, with the outcome
+  missing and the covariates set to zero, where no difference uses them. Left
+  missing, the covariates would take 2020 out of the calendar: that is what the
+  authors' ``did_multiplegt_dyn`` does (last test, run in Stata 18).
 * The dose that normalizes an effect sums the treatment over *complete* rows
   only, so 2020 adds nothing to it. ``did_multiplegt_dyn`` counts the known
   2020 treatment. The test rebuilds that dose and divides the raw effect and
@@ -80,7 +83,9 @@ def complete(raw) -> pd.Series:
 
 @pytest.fixture(scope="module")
 def panel(raw, complete) -> pd.DataFrame:
-    return raw[complete | (raw["year"] == 2020)]
+    out = raw[complete | (raw["year"] == 2020)].copy()
+    out[COVARIATES] = out[COVARIATES].fillna(0.0)
+    return out
 
 
 def _fit(data, **kwargs):
@@ -242,3 +247,23 @@ def test_supergroups_pool_the_covariate_slopes(raw, complete, panel):
 def test_dropping_2020_warns_about_the_gap(raw, complete):
     with pytest.warns(UserWarning, match="gap: 2019 to 2021"):
         _fit(raw[complete], dynamic=2)
+
+
+def test_a_year_without_covariates_leaves_the_calendar(raw, complete):
+    """``did_multiplegt_dyn injdays team year safety, effects(5) placebo(2)
+    controls(lwinpct schedule) cluster(league)`` in Stata 18 (2026-12-28)."""
+    rows = raw[complete | (raw["year"] == 2020)]
+    with pytest.warns(UserWarning, match="gap: 2019 to 2021"):
+        fit = _fit(rows, dynamic=4, placebo=2, cluster="league")
+    printed = [
+        (-11.216165454979, 4.450608532779),
+        (-8.986854968889, 3.125584502250),
+        (-15.075529988759, 6.207957830426),
+        (-6.692237265944, 4.253171044833),
+        (-7.385516848834, 5.683338084338),
+    ]
+    # the file holds the outcome in single precision
+    d = _effects(fit)[["delta_l", "se"]]
+    np.testing.assert_allclose(d, printed, rtol=1e-7)
+    total = [fit.estimate, fit.se]
+    np.testing.assert_allclose(total, [-6.039044030941, 2.436097038367], rtol=1e-7)

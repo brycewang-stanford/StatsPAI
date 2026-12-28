@@ -298,11 +298,23 @@ def test_dyn_by_path_average_does_not_depend_on_aggregation_when_binary(panel):
 
 
 def test_dyn_by_path_leaves_out_groups_with_an_incomplete_path(panel):
-    hole = panel.copy()
-    hole.loc[(hole["u"] == 0) & (hole["t"] == 4), "d"] = np.nan
-    paths = dyn(hole, by_path=3, dynamic=2).model_info["by_path"]
-    assert paths[0]["path"] == (0.0, 1.0, 1.0, 1.0)
-    assert paths[0]["n_switchers"] == 29
+    def by_path(missing_period):
+        hole = panel.copy()
+        at = (hole["u"] == 0) & (hole["t"] == missing_period)
+        hole.loc[at, "d"] = np.nan
+        path = dyn(hole, by_path=3, dynamic=2).model_info["by_path"][0]
+        assert path["path"] == (0.0, 1.0, 1.0, 1.0)
+        return path
+
+    # R DIDmultiplegtDYN, by_path = 1, on the same panels: unit 0 switches in
+    # period 3. A treatment missing in period 4 is filled in and the unit
+    # stays; missing in period 2, the date of the switch is not known.
+    assert by_path(4)["n_switchers"] == 30
+    before = by_path(2)
+    assert before["n_switchers"] == 29
+    r = [(1.456447183, 0.1815128615), (1.703367628, 0.1930389970)]
+    r += [(1.803581736, 0.2409612387)]
+    np.testing.assert_allclose(before["event_study"][["att", "se"]], r, rtol=1e-8)
     # five effects need periods F-1 .. F+4: only the t=3 switchers have them
     long = dyn(panel, by_path=3, dynamic=4).model_info["by_path"]
     assert long[0]["n_switchers"] == 10 and len(long[0]["path"]) == 6
