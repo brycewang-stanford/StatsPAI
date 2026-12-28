@@ -16,13 +16,43 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import SuperLU, splu
 
-__all__ = ["identified_rows", "solve_normal_equations"]
+__all__ = ["identified_rows", "less_level_means", "solve_normal_equations"]
 
 #: A pivot of the scaled matrix is one minus the R-squared of its column on the
 #: columns before it. A slope on the calendar year beside a unit effect, two
 #: years observed, has 6e-8.
 _PIVOT_TOL = 1e-10
 _RIDGE = 1e-13
+
+
+def less_level_means(
+    x: np.ndarray, codes: Optional[np.ndarray], untreated: np.ndarray
+) -> np.ndarray:
+    """Covariates less their untreated mean at each level of a fixed effect.
+
+    The fixed effect (or the intercept, with ``codes=None``) spans what is
+    taken off, so neither the fit nor the slopes change. Left in, a covariate
+    such as a population of 1e8 that moves by 1e3 within the unit is one with
+    the unit effects to ten digits, and the pivots cannot tell it from a
+    collinear one. A covariate that is constant within the levels becomes a
+    column of zeros, not of rounding errors.
+    """
+    at = np.zeros(len(x), dtype=int) if codes is None else np.asarray(codes, dtype=int)
+    n_levels = int(at.max(initial=0)) + 1
+    count = np.bincount(at[untreated], minlength=n_levels)
+    out = np.array(x, dtype=float)
+    for j in range(out.shape[1]):
+        # twice: the second pass takes off what rounding left of the first
+        for _ in range(2):
+            total = np.bincount(
+                at[untreated], weights=out[untreated, j], minlength=n_levels
+            )
+            out[:, j] -= (total / np.maximum(count, 1))[at]
+        noise = 1e-13 * float(np.abs(x[:, j]).max(initial=0.0))
+        for rows in (np.ones(len(x), dtype=bool), untreated):
+            if not float(np.abs(out[rows, j]).max(initial=0.0)) > noise:
+                out[rows, j] = 0.0
+    return out
 
 
 def _independent_columns(m: sparse.csc_matrix, n_last: int = 0) -> np.ndarray:

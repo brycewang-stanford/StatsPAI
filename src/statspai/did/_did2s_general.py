@@ -25,7 +25,7 @@ from ..core._reference_dist import critical_value, two_sided_p
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._crit import conventions
-from ._normal_equations import identified_rows
+from ._normal_equations import identified_rows, less_level_means
 
 __all__ = ["did2s_general"]
 
@@ -49,7 +49,10 @@ def _cell_codes(df: pd.DataFrame, spec: str) -> Tuple[np.ndarray, int]:
 
 
 def _stage1_design(
-    df: pd.DataFrame, fe: Sequence[str], controls: Sequence[str]
+    df: pd.DataFrame,
+    fe: Sequence[str],
+    controls: Sequence[str],
+    untreated: Optional[np.ndarray] = None,
 ) -> sparse.csr_matrix:
     """Intercept, one block of dummies per fixed effect (first level dropped)
     and the covariates. Levels are coded over every row; ``_imputable`` has
@@ -67,7 +70,11 @@ def _stage1_design(
             )
         )
     if controls:
-        parts.append(sparse.csr_matrix(df[list(controls)].to_numpy(dtype=float)))
+        x = df[list(controls)].to_numpy(dtype=float)
+        if untreated is not None:
+            first = _cell_codes(df, fe[0])[0] if len(fe) else None
+            x = less_level_means(x, first, untreated)
+        parts.append(sparse.csr_matrix(x))
     return sparse.hstack(parts, format="csr")
 
 
@@ -269,7 +276,7 @@ def did2s_general(
     sw = np.sqrt(w)
 
     # ── Stage 1 on the untreated rows ─────────────────────────────── #
-    A_full = _stage1_design(df, fe, controls)
+    A_full = _stage1_design(df, fe, controls, untreated)
     A_full_w = sparse.csr_matrix(sparse.diags(sw) @ A_full)
     A_un_w = A_full_w[untreated]
     y_all = df[y].to_numpy(dtype=float)

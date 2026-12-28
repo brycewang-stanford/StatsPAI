@@ -28,7 +28,14 @@ local rw rw
 local rw_ra rw controls(one)
 local rww rw weights(wt)
 local rww_ra rw weights(wt) controls(one)
-foreach spec in plain x1 weights never ylag dylag absorb rw rw_ra rww rww_ra {
+* pmd(max) with missing outcomes in the rows, then with those rows left out
+local pmdmax_blank pmd(max)
+local pmdmax pmd(max)
+local pmd2 pmd(2)
+local pmd3 pmd(3)
+foreach spec in plain x1 weights never ylag dylag absorb rw rw_ra rww rww_ra ///
+    pmdmax_blank pmdmax pmd2 pmd3 {
+    if "`spec'" == "pmdmax" drop if missing(y)
     lpdid y, unit(id) time(year) treat(d) cluster(state) pre(3) post(2) ``spec''
     matrix R = e(results)
     local nm : rownames R

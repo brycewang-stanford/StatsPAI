@@ -47,7 +47,7 @@ from ._bjs_variance import bjs_se_for_target as _bjs_se
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import normalize_se_method as _normalize_se_method
-from ._normal_equations import identified_rows
+from ._normal_equations import identified_rows, less_level_means
 from ._validate import duplicate_unit_period_rows as _duplicate_unit_period_rows
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
@@ -1707,7 +1707,21 @@ def _fit_untreated_twfe_sparse(
 
     n_fe_cols = next_col
 
-    def _design(frame: pd.DataFrame, codes_list: List[np.ndarray]) -> sparse.csr_matrix:
+    # The controls, less their untreated means at each level of the first
+    # fixed effect (of the intercept without one), which leaves the fit alone.
+    x_u = untreated[controls].to_numpy(dtype=float)
+    x_all = df[controls].to_numpy(dtype=float)
+    if controls:
+        both = less_level_means(
+            np.vstack([x_u, x_all]),
+            np.concatenate([blocks[0][1], block_codes_all[0]]) if blocks else None,
+            np.arange(len(x_u) + len(x_all)) < len(x_u),
+        )
+        x_u, x_all = both[: len(x_u)], both[len(x_u) :]
+
+    def _design(
+        frame: pd.DataFrame, codes_list: List[np.ndarray], x: np.ndarray
+    ) -> sparse.csr_matrix:
         n = len(frame)
         rows_parts: List[np.ndarray] = [np.arange(n, dtype=int)]
         cols_parts: List[np.ndarray] = [np.zeros(n, dtype=int)]
@@ -1743,11 +1757,10 @@ def _fit_untreated_twfe_sparse(
         if not controls:
             return fixed
 
-        x = sparse.csr_matrix(frame[controls].values.astype(float))
-        return sparse.hstack([fixed, x], format="csr")
+        return sparse.hstack([fixed, sparse.csr_matrix(x)], format="csr")
 
     codes_u = [b[1] for b in blocks]
-    X_u = _design(untreated, codes_u)
+    X_u = _design(untreated, codes_u, x_u)
     n_cols = X_u.shape[1]
 
     # Column equilibration before the iterative solve. The FE dummies are
@@ -1779,7 +1792,7 @@ def _fit_untreated_twfe_sparse(
         iter_lim=max(2000, 8 * n_cols),
     )
     coef = fit[0] / col_norms
-    X_all = _design(df, block_codes_all)
+    X_all = _design(df, block_codes_all, x_all)
     y0_hat = np.asarray(X_all @ coef, dtype=float)
     beta = coef[-len(controls) :] if controls else np.array([])
     # The design matrices ride along for the saveweights() path — the

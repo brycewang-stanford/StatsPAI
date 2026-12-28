@@ -13,6 +13,7 @@ Sample sizes are identical; estimates and standard errors are held to 1e-9
 from __future__ import annotations
 
 import pathlib
+import sys
 
 import numpy as np
 import pandas as pd
@@ -144,6 +145,47 @@ def test_equally_weighted_effect_is_lpdids_regression_adjustment(panel, stata, s
     post = stata[stata["kind"] == "post"].set_index("spec")["b"]
     got = fit.model_info["pooled"]["post"]["estimate"]
     np.testing.assert_allclose(got, post[f"{spec}_ra"], rtol=1e-9)
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+@pytest.mark.parametrize("spec", ["pmdmax", "pmd2", "pmd3"])
+def test_pre_period_means_on_a_panel_with_holes(panel, stata, spec):
+    mean = "max" if spec == "pmdmax" else int(spec[-1])
+    es = _fit(panel.dropna(subset=["y"]), pre_mean=mean).model_info["event_study"]
+    es = es.set_index("relative_time")
+    ref = stata[(stata["spec"] == spec) & (stata["kind"] == "event")]
+    assert len(ref) == 5 and es.loc[ref["h"], "n_obs"].tolist() == ref["n"].tolist()
+    np.testing.assert_allclose(es.loc[ref["h"], ["att", "se"]], ref[["b", "se"]], 1e-9)
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_a_missing_outcome_is_no_zero_in_the_pre_period_mean(panel, stata, monkeypatch):
+    """``lpdid, pmd(max)`` divides the sum of the earlier outcomes by the number
+    of earlier *rows*: a row without an outcome counts as a zero. Doing the
+    same gives its numbers to 1e-9. Our mean is over the outcomes there are."""
+    df = panel.sort_values(["id", "year"]).reset_index(drop=True)
+    earlier = df.groupby("id")["y"].shift(1).fillna(0).groupby(df["id"]).cumsum()
+    rows = df.groupby("id").cumcount()
+    as_lpdid = pd.Series(
+        (earlier / rows).where(rows > 0).to_numpy(),
+        index=pd.MultiIndex.from_frame(df[["id", "year"]]),
+    )
+    ref = stata[(stata["spec"] == "pmdmax_blank") & (stata["kind"] == "event")]
+
+    def effects():
+        es = _fit(df, pre_mean="max").model_info["event_study"]
+        return es.set_index("relative_time").loc[ref["h"], ["att", "se"]].to_numpy()
+
+    assert np.abs(effects()[:, 0] / ref["b"].to_numpy() - 1).max() > 0.01
+
+    def baseline(frame, *_):
+        at = pd.MultiIndex.from_frame(frame[["id", "year"]])
+        return pd.Series(as_lpdid.reindex(at).to_numpy(), index=frame.index)
+
+    for name in ("lp_did", "_lp_did_core"):
+        module = sys.modules[f"statspai.did.{name}"]
+        monkeypatch.setattr(module, "_baseline", baseline, raising=True)
+    np.testing.assert_allclose(effects(), ref[["b", "se"]], rtol=1e-9)
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")

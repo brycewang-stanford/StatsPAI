@@ -67,7 +67,7 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import scaled_pinv as _scaled_pinv
 from ._crit import conventions
-from ._normal_equations import identified_rows, solve_normal_equations
+from ._normal_equations import identified_rows, less_level_means, solve_normal_equations
 from ._validate import duplicate_unit_period_rows as _duplicate_unit_period_rows
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_few_treated_clusters as _warn_few_treated_clusters
@@ -736,6 +736,7 @@ def gardner_did(
     unit_all = df[group].to_numpy()
     time_all = df[time].to_numpy()
     X_all = df[controls].to_numpy(dtype=float) if controls else np.zeros((n, 0))
+    X_all = less_level_means(X_all, pd.factorize(unit_all)[0], untreated_mask)
 
     # Stage-1 fit: design against ALL units/times seen in the data; rows from
     # untreated subset only.  Units that appear only in treated rows simply

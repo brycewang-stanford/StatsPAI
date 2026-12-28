@@ -179,3 +179,33 @@ def test_bootstrap_keeps_columns_that_start_with_an_underscore(panel):
     named = panel.rename(columns={"w1": "_w1", "x1": "_x1"})
     fit = _impute(named, weights="_w1", **{**kw, "controls": ["_x1"]})
     assert (fit.estimate, fit.se) == (plain.estimate, plain.se)
+
+
+@pytest.mark.filterwarnings(DROPS)
+@pytest.mark.parametrize("level", [1e2, 1e5, 1e8])
+def test_the_level_of_a_covariate_changes_nothing(panel, level):
+    """The fixed effects take it up. A covariate whose mean is 1e5 times its
+    variation must not pass for one that is collinear with them."""
+    moved = panel.assign(x1=panel["x1"] + level * (1 + panel["id"] % 3))
+    ref = R["w1"]
+    fit = _two_stage(moved, weights="w1")
+    # x1 has one decimal; at 1e8 it keeps eight digits of its variation
+    np.testing.assert_allclose([fit.estimate, fit.se], [ref["b"], ref["se"]], rtol=1e-7)
+    for kw in (dict(weights="w3"), dict(fe=None)):
+        a = _impute(panel, autosample=True, **kw)
+        b = _impute(moved, autosample=True, **kw)
+        np.testing.assert_allclose([b.estimate, b.se], [a.estimate, a.se], rtol=1e-7)
+
+
+@pytest.mark.filterwarnings(DROPS)
+def test_a_covariate_constant_within_the_unit_drops_out(panel):
+    draws = np.random.default_rng(3).normal(1e3, 1, 5001)
+    fixed = panel.assign(z=draws[panel["id"]])
+    for call in (_two_stage, _impute):
+        kw = {} if call is _two_stage else {"autosample": True}
+        for fe in (CELLS, ["id", "year"]):
+            with_z = call(fixed, controls=["x1", "z"], weights="w2", fe=fe, **kw)
+            without = call(fixed, controls=["x1"], weights="w2", fe=fe, **kw)
+            np.testing.assert_allclose(
+                [with_z.estimate, with_z.se], [without.estimate, without.se], rtol=1e-9
+            )
