@@ -790,6 +790,14 @@
       "reference": "R ddecompose 1.0.0 dfl_decompose(probs = , weights = )",
       "worst": 3.2e-09,
       "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_dfl_quantile_grid_with_weights"
+    },
+    "inference=none": {
+      "status": "not_numeric",
+      "reason": "the default: no standard errors are computed, and the estimates do not depend on inference= (tests/test_decomposition_inference_default.py)"
+    },
+    "inference=analytical": {
+      "status": "not_numeric",
+      "reason": "deprecated spelling of none (tests/test_decomposition_inference_default.py)"
     }
   },
   "diversity_index": {
@@ -822,6 +830,14 @@
       "worst": 9e-12,
       "evidence": "tests/reference_parity/test_opt27_post_R_parity.py::test_own_quantile_rule",
       "reason": "The former rule of the package, kept for old results. No program has it: near the default (Stata rifhdreg), never equal."
+    },
+    "inference=none": {
+      "status": "not_numeric",
+      "reason": "the default: no standard errors are computed, and the estimates do not depend on inference= (tests/test_decomposition_inference_default.py)"
+    },
+    "inference=analytical": {
+      "status": "not_numeric",
+      "reason": "deprecated spelling of none (tests/test_decomposition_inference_default.py)"
     }
   },
   "rif_decomposition": {
@@ -872,6 +888,14 @@
     "n_boot": {
       "status": "stochastic",
       "reason": "only the resampling depends on it; ten replications or fewer give no standard error, with a warning"
+    },
+    "inference=none": {
+      "status": "not_numeric",
+      "reason": "the default: no standard errors are computed, and the estimates do not depend on inference= (tests/test_decomposition_inference_default.py)"
+    },
+    "inference=analytical": {
+      "status": "not_numeric",
+      "reason": "deprecated spelling of none (tests/test_decomposition_inference_default.py)"
     }
   },
   "histogram": {
