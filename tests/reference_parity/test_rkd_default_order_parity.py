@@ -9,9 +9,10 @@ written out.
 
 Tolerances. R: 1e-6 (observed 4e-9 at p = 1 and 2, 1.1e-7 at p = 3, a cubic
 on a score with ties). Stata: release 11.1.1 multiplies a pilot bandwidth by
-``1 + sqrt(eps)``, which moves a fuzzy estimate by up to 3e-6, so it is compared
-through ``rdrobust_version="4.1.1"`` of the call that ``sp.rkd`` is, at 1e-6
-(observed 7e-9, and 9.5e-8 at p = 3).
+``1 + sqrt(eps)``. Against the default conventions that is up to 5.5e-5 on
+these cells, sharp and fuzzy, and up to 2e-3 elsewhere
+(``test_rkd_release_parity.py``), so it is compared with
+``rdrobust_version="4.1.1"``, at 1e-6 (observed 7e-9, and 9.5e-8 at p = 3).
 """
 
 import json
@@ -86,7 +87,7 @@ def test_rkd_is_rdrobust_of_Stata(data, cell):
     frame, c = DATA[data]
     ref = STATA.loc[(data, cell)]
     kw = _args(cell)
-    # sp.rkd is this call (the equality), at the release Stata has installed
+    # sp.rkd is this call (the equality), at the release of Stata's file
     same = dict(y="y", x="x", c=c, deriv=1, vce="hc1", manipulation_test=False)
     if "treatment" in kw:
         same["fuzzy"] = kw.pop("treatment")
@@ -94,9 +95,8 @@ def test_rkd_is_rdrobust_of_Stata(data, cell):
     names = "conv robust se_conv se_robust pv_conv pv_robust ll_conv ul_conv"
     want = ref[(names + " ll_robust ul_robust").split()].astype(float)
     np.testing.assert_allclose(_numbers(fit.model_info), want, rtol=1e-6)
-    ours = sp.rkd(frame, y="y", x="x", c=c, **_args(cell))
-    twin = sp.rdrobust(frame, **same, **kw)
-    np.testing.assert_array_equal(_numbers(ours.model_info), _numbers(twin.model_info))
+    ours = sp.rkd(frame, y="y", x="x", c=c, **_args(cell), rdrobust_version="4.1.1")
+    np.testing.assert_array_equal(_numbers(ours.model_info), _numbers(fit.model_info))
     assert ours.model_info["polynomial_order"] == ref["p"]
 
 

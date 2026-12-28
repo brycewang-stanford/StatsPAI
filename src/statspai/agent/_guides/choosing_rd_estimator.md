@@ -215,6 +215,13 @@ that spread (3% below for the quadratic).
 `sp.rkd` uses HC1 residuals. R and Stata use nearest-neighbour residuals when no
 variance is named; `sp.rdrobust(df, y, x, c, deriv=1)` gives that number.
 
+The numbers follow R `rdrobust` 4.0.0. Later releases changed a pilot bandwidth
+in the eighth digit, and in a small sample the selected bandwidth can be
+sensitive to that: in 150 samples of 400 rows, R's own releases 4.0.0 and 4.1.1
+differed by more than one part in a million in a third of the estimates, and by
+0.2% in the worst. To compare with current Stata, pass
+`rdrobust_version="4.1.4"` (Stata 11.1.3) or `"4.1.1"` (Stata 11.1.1).
+
 ## 8. When NOT to use RD
 
 - **No clear discontinuity**: check `sp.rdplot` first; if the plot

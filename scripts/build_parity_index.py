@@ -5797,28 +5797,34 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
     },
     "rkd": {
         "status": "bit-exact",
-        "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0; Stata "
-        "rdrobust, deriv(1) 11.1.0",
+        "reference": "R rdrobust::rdrobust(deriv = 1, vce = 'hc1') 4.0.0, 4.1.1 "
+        "and 4.1.4; Stata rdrobust, deriv(1) vce(hc1) 11.1.1 and 11.1.3",
         "reference_versions": {
             "R": "R version 4.5.2 (2025-10-31)",
-            "rdrobust": "4.0.0",
+            "rdrobust": "4.0.0; 4.1.1; 4.1.4",
             "Stata": "18 MP",
-            "rdrobust (Stata)": "11.1.0",
+            "rdrobust (Stata)": "11.1.1; 11.1.3",
         },
-        "tolerance": "conventional and robust estimate / SE, bandwidth: rel 1e-9 "
-        "(observed 5.2e-12 vs R, 6.0e-11 vs Stata)",
+        "tolerance": "conventional and robust estimate / SE / p / CI, bandwidths: rel "
+        "1e-6 (observed 3.6e-9 vs R at the default order, 1.4e-7 at p = 3; vs "
+        "Stata 9.5e-8 with the matching rdrobust_version)",
         "sides": ["py", "R", "Stata"],
         "test": [
             "tests/reference_parity/test_rd_iv_rd_R_parity.py",
             "tests/reference_parity/_fixtures/rd_iv_rd_R.json",
             "tests/reference_parity/_fixtures/rd_iv_Stata.json",
             "tests/reference_parity/test_rkd_default_order_parity.py",
+            "tests/reference_parity/test_rkd_release_parity.py",
         ],
         "note": "sp.rkd is rdrobust(deriv=1, vce='hc1') with the robust row as "
         "headline and the order rdrobust takes when none is given, p = 2 (p = 1 "
-        "through 1.67). Stata 11.1.1 widens a pilot bandwidth by sqrt(eps), up to "
-        "3e-6 on a fuzzy estimate; sp.rdrobust(rdrobust_version='4.1.1') gives "
-        "that number to 7e-9. Through 1.28.0 its default bandwidth was a rule of thumb "
+        "through 1.67). The default follows R 4.0.0. Stata 11.1.1 and R 4.1.1 "
+        "widen a pilot bandwidth by sqrt(eps), which moves a sharp or fuzzy "
+        "estimate by more than 1e-6 in about a third of small samples and by up "
+        "to 2e-3 (150 samples of 400 rows): pass rdrobust_version='4.1.1', or "
+        "'4.1.4' for Stata 11.1.3. p = 4 is compared at a given bandwidth only; a "
+        "selected one differs by about 1e-6 (rounding of the pilot polynomials). "
+        "Through 1.28.0 its default bandwidth was a rule of thumb "
         "and the fuzzy SE dropped the kink covariance (3.6% on the fixture). "
         "Sharp, fuzzy, clustered, fixed and selected bandwidth.",
     },
