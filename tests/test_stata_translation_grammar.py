@@ -701,6 +701,7 @@ def test_a_lone_hyphen_is_never_a_regressor():
     assert "-" not in out["python_code"].split("data=df")[0].replace("~", "")
 
 
+# `+ 0 * d` keeps a missing d missing, so that the row is dropped as in Stata
 @pytest.mark.parametrize(
     "line, formula",
     [
@@ -713,9 +714,12 @@ def test_a_lone_hyphen_is_never_a_regressor():
         ("reg y i.g#1.post", "y ~ C(g):post"),
         ("reg y 1.post#ibn.g x", "y ~ C(g):post + x"),
         ("reg y c.(x - x3)#i.g", "y ~ x:C(g) + x2:C(g) + x3:C(g)"),
-        ("reg y 1.d", "y ~ I(1 * (d == 1))"),
-        ("reg y c.x#1.post", "y ~ x:I(1 * (post == 1))"),
-        ("reg y c.(x x2)#1.post", "y ~ x:I(1 * (post == 1)) + x2:I(1 * (post == 1))"),
+        ("reg y 1.d", "y ~ I(1 * (d == 1) + 0 * d)"),
+        ("reg y c.x#1.post", "y ~ x:I(1 * (post == 1) + 0 * post)"),
+        (
+            "reg y c.(x x2)#1.post",
+            "y ~ x:I(1 * (post == 1) + 0 * post) + x2:I(1 * (post == 1) + 0 * post)",
+        ),
         ("ivregress 2sls y (d = i.g) x, small", "y ~ x + (d ~ C(g))"),
     ],
 )
