@@ -73,7 +73,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns
+from .._input_validation import check_columns, without_zero_weights
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._learners import learner_class_name
 from ..core.results import CausalResult
@@ -244,7 +244,9 @@ def _require_open_unit_float(value: Any, name: str, context: str) -> float:
     return out
 
 
-def _finite_array(value: Any, name: str, context: str, ndim: int) -> np.ndarray:
+def _finite_array(
+    value: Any, name: str, context: str, ndim: int, nan_ok: bool = False
+) -> np.ndarray:
     try:
         out = np.asarray(value, dtype=float)
     except (TypeError, ValueError) as exc:
@@ -257,7 +259,7 @@ def _finite_array(value: Any, name: str, context: str, ndim: int) -> np.ndarray:
             f"{context}: `{name}` must be {ndim}-D.",
             diagnostics={"context": context, name: repr(value), "shape": out.shape},
         )
-    if not np.all(np.isfinite(out)):
+    if not np.all(np.isfinite(out) | (nan_ok & np.isnan(out))):
         raise MethodIncompatibility(
             f"{context}: `{name}` contains non-finite values.",
             diagnostics={"context": context, name: out.shape},
@@ -891,9 +893,10 @@ def dml_model_averaging(
                 "sample_weight",
                 context,
                 1,
+                nan_ok=True,
             )
         else:
-            arr = _finite_array(sample_weight, "sample_weight", context, 1)
+            arr = _finite_array(sample_weight, "sample_weight", context, 1, nan_ok=True)
             if arr.ndim != 1 or len(arr) != len(data):
                 raise MethodIncompatibility(  # pragma: no cover
                     f"sample_weight must be 1-D of length {len(data)}; "
@@ -905,6 +908,12 @@ def dml_model_averaging(
                     },
                 )
             work["__sw__"] = arr
+        work["__sw__"] = without_zero_weights(
+            work["__sw__"],
+            function="dml_model_averaging",
+            label="sample_weight",
+            say_missing=True,
+        )
     clean = work.dropna()
     n_dropped = len(data) - len(clean)
     Y = clean[y].to_numpy(dtype=float)

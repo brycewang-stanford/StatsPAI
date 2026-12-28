@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expand_covariate_list
 from ..core.results import CausalResult
 from ..exceptions import (
@@ -188,6 +188,7 @@ def _period_lists(covariates: Any, K: int, data: pd.DataFrame) -> List[List[str]
     return out
 
 
+@weight_rule("dml_sequence", rows=("fold_indices",))
 def dml_sequence(
     data: pd.DataFrame,
     y: str,

@@ -1303,6 +1303,12 @@ class _DoubleMLBase:
                 work["__svy_row__"] = np.arange(len(work))
                 if self._design.cluster_col is not None:
                     work["__cl__"] = self._design._psu_codes
+            if "__sw__" in work.columns and self._design is None:
+                from .._input_validation import without_zero_weights
+
+                work["__sw__"] = without_zero_weights(
+                    work["__sw__"], function="dml", label="sample_weight"
+                )
             if store_oof:
                 identity = _retention.internal_analysis_identity(
                     n_input=len(self.data),

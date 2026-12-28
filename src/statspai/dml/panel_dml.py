@@ -73,7 +73,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import missing_named_columns
+from .._input_validation import missing_named_columns, without_zero_weights
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._learners import learner_class_name
@@ -596,6 +596,12 @@ def dml_panel(
                     },
                 )
             work["__sw__"] = arr
+        work["__sw__"] = without_zero_weights(
+            work["__sw__"],
+            function="dml_panel",
+            label="sample_weight",
+            say_missing=True,
+        )
     if fold_indices is not None:
         if isinstance(fold_indices, str):
             if fold_indices not in data.columns:
