@@ -181,6 +181,23 @@ def test_a_treated_market_with_a_gap_is_refused(panel):
         sp.geolift(gap.dropna(), placebo=False, agg="sum", **GEO)
 
 
+def test_a_gap_in_one_market_of_another_column_is_refused(panel):
+    """A second outcome summed over one market instead of two fell by half; a
+    covariate recorded in some periods only, for all markets, is fine."""
+    hole = (panel.unit == "u1") & (panel.t == 16)
+    gap = panel.assign(y2=panel.y2.mask(hole))
+    with pytest.raises(DataInsufficient, match="'y2'"):
+        sp.geolift(
+            gap, method="multi", outcomes=["y", "y2"], agg="sum", placebo=False, **GEO
+        )
+    some = panel.assign(x=panel.x.where(panel.t.isin([2, 5])))
+    how = dict(method="classic", covariates=["x"], placebo=False, **GEO)
+    assert np.isfinite(sp.geolift(some, **how).estimate)
+    some.loc[(some.unit == "u1") & (some.t == 5), "x"] = np.nan
+    with pytest.raises(DataInsufficient, match="'x'"):
+        sp.geolift(some, **how)
+
+
 def test_a_second_treatment_column_is_refused(panel):
     with pytest.raises(MethodIncompatibility, match="treatment"):
         sp.geolift(panel, method="staggered", treatment="d", placebo=False, **GEO)

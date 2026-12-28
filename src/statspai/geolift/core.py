@@ -63,7 +63,8 @@ def geolift(
         How to aggregate multiple treated geos into one treated series. Every
         column the call names (``covariates``, ``special_predictors``,
         ``outcomes``) is aggregated the same way. Each treated geo needs an
-        outcome in every period; a gap is refused, because it would change
+        outcome in every period, and those other columns in the same periods
+        as the other treated geos; a gap is refused, because it would change
         what is averaged or lower the sum.
     method : str, default 'classic'
         Synthetic-control method passed to :func:`sp.synth` (e.g. ``'classic'``,
@@ -142,7 +143,10 @@ def geolift(
     # Aggregate treated geos into one treated series.
     columns = [outcome, *_named_columns(data, synth_kwargs, {geo, time, outcome})]
     treated_rows = data[data[geo].isin(treated_list)]
-    _require_complete_treated_geos(data, treated_rows, outcome, geo, time)
+    for column in columns:
+        _require_complete_treated_geos(
+            data, treated_rows, column, geo, time, anywhere=column == outcome
+        )
     grouped = treated_rows.groupby(time)[columns]
     aggregated = grouped.sum(min_count=1) if agg == "sum" else grouped.mean()
     agg_series = aggregated.reset_index()
@@ -208,20 +212,32 @@ def _named_columns(data: pd.DataFrame, options: Any, known: Any) -> List[str]:
 
 
 def _require_complete_treated_geos(
-    data: pd.DataFrame, treated: pd.DataFrame, outcome: str, geo: str, time: str
+    data: pd.DataFrame,
+    treated: pd.DataFrame,
+    column: str,
+    geo: str,
+    time: str,
+    *,
+    anywhere: bool,
 ) -> None:
-    seen = treated.dropna(subset=[outcome]).groupby(time)[geo].nunique()
-    seen = seen.reindex(sorted(data[time].unique()), fill_value=0)
-    gaps = seen.index[seen < treated[geo].nunique()].tolist()
+    """Refuse periods in which only some treated markets have ``column``.
+
+    With ``anywhere`` (the outcome) periods in which none has it count too; a
+    covariate may be recorded in some periods only.
+    """
+    seen = treated.dropna(subset=[column]).groupby(time)[geo].nunique()
+    seen = seen.reindex(sorted(data[time].dropna().unique()), fill_value=0)
+    short = seen < treated[geo].nunique()
+    gaps = seen.index[short if anywhere else short & (seen > 0)].tolist()
     if gaps:
-        there = set(treated.loc[treated[time] == gaps[0]].dropna(subset=[outcome])[geo])
+        there = set(treated.loc[treated[time] == gaps[0]].dropna(subset=[column])[geo])
         absent = [g for g in treated[geo].unique() if g not in there]
         raise DataInsufficient(
-            f"Treated market(s) {absent[:5]!r} have no {outcome!r} at {gaps[0]!r} "
+            f"Treated market(s) {absent[:5]!r} have no {column!r} at {gaps[0]!r} "
             f"({len(gaps)} such period(s) in all); the aggregate would not describe "
             "the same markets over time.",
             recovery_hint="Impute the gaps, or drop those markets or periods.",
-            diagnostics={"periods": gaps[:20]},
+            diagnostics={"periods": gaps[:20], "column": column},
         )
 
 

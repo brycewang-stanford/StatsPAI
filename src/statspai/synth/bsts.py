@@ -47,6 +47,7 @@ from .._input_validation import check_columns
 from ..core._mvn import cholesky_psd
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._panel_checks import warn_dropped_donors
 
 
 class _CausalImpactDataTypeError(MethodIncompatibility, TypeError):
@@ -970,19 +971,15 @@ def causal_impact(
         X_pre = np.zeros((len(y_pre), 0))
         X_post = np.zeros((len(y_post), 0))
 
-    # Handle missing covariates: fill NaN with column means from pre-period
-    if X_pre.shape[1] > 0:
-        col_means = np.nanmean(X_pre, axis=0)
-        if np.any(~np.isfinite(col_means)):
-            raise DataInsufficient(
-                "Covariates must have observed pre-period values.",
-                diagnostics={"covariates": list(covariates)},
-            )
-        for k in range(X_pre.shape[1]):
-            nan_mask_pre = np.isnan(X_pre[:, k])
-            X_pre[nan_mask_pre, k] = col_means[k]
-            nan_mask_post = np.isnan(X_post[:, k])
-            X_post[nan_mask_post, k] = col_means[k]
+    n_gaps = np.isnan(np.vstack([X_pre, X_post])).sum(axis=0)
+    if n_gaps.any():
+        bad = {c: int(n) for c, n in zip(covariates, n_gaps) if n}
+        raise DataInsufficient(
+            f"Covariates must be observed in every period; missing: {bad}. They "
+            "used to be filled with their pre-period mean.",
+            recovery_hint="Drop those columns or periods, or impute them first.",
+            diagnostics={"missing_by_covariate": bad},
+        )
 
     # ------------------------------------------------------------------
     # Fit model on pre-period
@@ -1265,20 +1262,29 @@ def bsts_synth(
             recovery_hint="Include at least one untreated donor unit.",
         )
 
-    # Drop donors with too many missing values in pre-period
-    pre_times = all_times[all_times < treatment_time]
-    keep_donors = []
-    for d in donors:
-        missing_frac = panel.loc[pre_times, d].isna().mean()
-        if missing_frac < 0.5:
-            keep_donors.append(d)
-    if len(keep_donors) == 0:
+    # A gap used to be filled with the neighbouring value in silence, also in
+    # the treated unit's post-period, where the effect is read off.
+    gone = panel.index[panel[treated_unit].isna() & (panel.index >= treatment_time)]
+    if len(gone):
         raise DataInsufficient(
-            "All donor units have >50% missing data in the pre-period.",
-            recovery_hint="Add donor units with observed pre-treatment outcomes.",
+            f"sp.synth(method='bsts'): the treated unit {treated_unit!r} has no "
+            f"observed outcome in {len(gone)} post-treatment period(s): "
+            f"{gone.tolist()[:10]}.",
+            recovery_hint="Drop those periods for every unit, or impute them first.",
+            diagnostics={"missing_periods": gone.tolist()},
+        )
+    gaps = {d: int(n) for d, n in panel[donors].isna().sum().items() if n}
+    if len(gaps) == len(donors):
+        raise DataInsufficient(
+            "sp.synth(method='bsts'): every donor unit has a missing outcome in "
+            "some period, so no donor is left.",
+            recovery_hint="Add donor units with fully observed outcomes.",
             diagnostics={"n_donors": len(donors)},
         )
-    donors = keep_donors
+    dropped = warn_dropped_donors(
+        gaps, function="sp.synth(method='bsts')", n_donors=len(donors)
+    )
+    donors = [d for d in donors if d not in gaps]
 
     # Build wide DataFrame: outcome = treated, covariates = donors
     wide = pd.DataFrame(index=all_times)
@@ -1302,9 +1308,6 @@ def bsts_synth(
                 col_name = f"_cov_{cov}"
                 wide[col_name] = cov_panel[ctrl_cols].mean(axis=1).values
                 extra_cov_names.append(col_name)
-
-    # Forward/backward fill remaining NaN then fill zeros
-    wide = wide.ffill().bfill().fillna(0.0)
 
     # ------------------------------------------------------------------
     # Period boundaries
@@ -1346,5 +1349,6 @@ def bsts_synth(
     result.model_info["donor_units"] = donors
     result.model_info["n_donors"] = len(donors)
     result.model_info["interface"] = "bsts_synth"
+    result.model_info.update(dropped)
 
     return result

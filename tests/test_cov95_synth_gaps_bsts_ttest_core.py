@@ -96,10 +96,9 @@ def test_causal_impact_refuses_infinite_outcomes_and_unobserved_covariates():
     with pytest.raises(DataInsufficient, match="non-finite values"):
         _ci(bad)
     empty = _wide()
-    empty.loc[:39, "x1"] = np.nan
-    with pytest.warns(RuntimeWarning, match="Mean of empty slice"):
-        with pytest.raises(DataInsufficient, match="observed pre-period values"):
-            _ci(empty)
+    empty.loc[3, "x1"] = np.nan
+    with pytest.raises(DataInsufficient, match="missing: {'x1': 1}"):
+        _ci(empty)
 
 
 def test_kalman_filter_skips_the_update_at_a_missing_observation():

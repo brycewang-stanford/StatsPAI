@@ -204,7 +204,7 @@ _DONOR_RULE = {
     **dict.fromkeys(("mc", "matrix_completion"), "keep"),
     # the regression control method refuses missing cells with its own message
     **dict.fromkeys(("rcm", "hcw", "regression_control", "pda"), "keep"),
-    # state-space (bsts) and distributional (discos) fits handle a missing
+    # bsts applies its own rule (bsts_synth); distributional fits handle a missing
     # observation themselves; only inf is refused
     **dict.fromkeys(("bsts", "causal_impact", "discos", "distributional"), "inf"),
 }

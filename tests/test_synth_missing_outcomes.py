@@ -170,6 +170,24 @@ def test_matrix_completion_keeps_incomplete_donor():
     assert "dropped_donors" not in res.model_info
 
 
+@pytest.mark.parametrize("period", [3, T0 + 2], ids=["pre", "post"])
+def test_bsts_does_not_invent_a_missing_outcome(period):
+    """Gaps used to be filled with the neighbouring value in silence, also the
+    treated unit's own outcome in a post-treatment period."""
+    kw = dict(method="bsts", seed=1)
+    with pytest.warns(AssumptionWarning, match="1 of 11 donor"):
+        got = _fit(_with(_panel(), 3, period, np.nan), **kw)
+    want = _fit(_panel().query("unit != 3"), **kw)
+    assert got.estimate == want.estimate and got.se == want.se
+    assert got.model_info["dropped_donors"] == [3]
+    gap = _with(_panel(), 0, period, np.nan)
+    if period >= T0:
+        with pytest.raises(DataInsufficient, match="treated unit 0"):
+            _fit(gap, **kw)
+    else:  # a skipped update of the filter
+        assert np.isfinite(_fit(gap, **kw).estimate)
+
+
 def test_all_donors_incomplete_is_refused():
     df = _panel(N=4)
     for u in (1, 2, 3):

@@ -145,7 +145,7 @@ def test_causal_impact_rejects_unusable_data():
         _ci(inf)
     nox = _ts()
     nox.loc[:19, "x"] = np.nan
-    with pytest.raises(DataInsufficient, match="observed pre-period values"):
+    with pytest.raises(DataInsufficient, match="observed in every period"):
         _ci(nox, covariates=["x"])
 
 
