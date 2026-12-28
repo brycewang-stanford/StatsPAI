@@ -857,7 +857,7 @@
     "method=sde": {
       "status": "different",
       "reference": "Stata robmv sd, huber cutoff()",
-      "reason": "the outlyingness uses the plain MAD where robmv uses the modified MAD, the mean of the order statistics ceil((n+p-1)/2) and floor((n+p-1)/2)+1; the scatter weights are squared and the matrix is rescaled at the normal. Both sets of numbers are reproduced from these formulas to 1e-10 (tests/reference_parity/test_opt27_multi_R_parity.py::test_stahel_donoho_against_robmv). R rrcov CovSde uses a third weight function"
+      "reason": "two conventions. The outlyingness divides by the MAD, robmv by a modified MAD that averages two order statistics depending on the number of variables; and the covariance is rescaled to be consistent at the normal, robmv's is not. On data where the two MADs coincide the outlyingness, weights, centre and correlations equal robmv to 1e-10 and the covariance is one factor times robmv's (tests/reference_parity/test_opt27_multi_R_parity.py::test_stahel_donoho_equals_robmv_with_repeated_rows). R rrcov CovSde uses another weight function"
     },
     "n_resample": {
       "status": "stochastic",

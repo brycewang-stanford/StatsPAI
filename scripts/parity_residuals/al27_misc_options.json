@@ -37,8 +37,8 @@
   "topic": "Stahel-Donoho estimator, method='sde'",
   "kind": "not_comparable",
   "worst": null,
-  "reason": "Stata robmv sd divides by the modified MAD, the mean of two order statistics that depend on the number of variables, does not square the weights in the covariance and does not rescale at the normal; both results are reproduced from these formulas to 1e-10. R rrcov CovSde uses another weight function.",
-  "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_stahel_donoho_against_robmv"
+  "reason": "Stata robmv sd divides by the modified MAD, the mean of two order statistics that depend on the number of variables, and does not rescale the covariance at the normal. Where the two MADs coincide (repeated rows) outlyingness, weights, centre and correlations are equal to 1e-10 and the covariances differ by the consistency factor. R rrcov CovSde uses another weight function.",
+  "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_stahel_donoho_equals_robmv_with_repeated_rows"
  },
  {
   "functions": [

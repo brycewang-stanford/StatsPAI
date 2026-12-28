@@ -132,8 +132,9 @@ def test_stahel_donoho_against_robmv(p):
     Both take the largest ``|z - med| / MAD`` over the normals of the
     hyperplanes through ``p`` rows. robmv uses the modified MAD, the mean of
     the order statistics ``ceil((n+p-1)/2)`` and ``floor((n+p-1)/2) + 1``,
-    which is the MAD with one variable only. Its covariance weights are ours,
-    not squared, and it does not rescale to the normal distribution.
+    which is the MAD with one variable only, and it does not rescale the
+    covariance to the normal distribution. The covariance here had the
+    weights squared through 1.66.0.
     """
     x = json.loads((FIX / "robust_cov_parity.json").read_text(encoding="utf-8"))["x"]
     x = np.asarray(x, float)[:41, :p]
@@ -181,9 +182,32 @@ def test_stahel_donoho_against_robmv(p):
     m = w @ x / w.sum()
     close(fit.center, m, 1e-10)
     D = x - m
-    V = (D.T * w**2) @ D / (w**2).sum()
+    V = (D.T * w) @ D / w.sum()
     d2 = np.einsum("ij,ij->i", D @ np.linalg.inv(V), D)
     close(fit["cov"], V * np.median(d2) / chi2.ppf(0.5, p), 1e-10)
+
+
+@pytest.mark.parametrize("p", [2, 3])
+def test_stahel_donoho_equals_robmv_with_repeated_rows(p):
+    """Every row occurs two or four times, which makes the modified MAD of
+    robmv the plain one. Outlyingness, weights and centre are then equal, and
+    the covariance is robmv's times one factor, the consistency factor."""
+    from scipy.stats import chi2
+
+    fit = robust_cov(pd.read_csv(FIX / f"opt27_sde_ties_{p}.csv"), "sde")
+    stata = pd.read_csv(FIX / f"opt27_sde_ties_Stata_{p}.csv")
+    close(fit.outlyingness, stata["d"], 1e-10)  # 1e-12 observed
+    close(fit.weights, stata["w"], 1e-10)
+    axes = range(1, p + 1)
+    m = stata[[f"m{j}" for j in axes]].iloc[0].to_numpy()
+    V = stata[[f"v{j}{k}" for j in axes for k in axes]].iloc[0].to_numpy()
+    close(fit.center, m, 1e-10)
+    ours, V = np.asarray(fit["cov"], float), V.reshape(p, p)
+    D = pd.read_csv(FIX / f"opt27_sde_ties_{p}.csv").to_numpy() - m
+    d2 = np.einsum("ij,ij->i", D @ np.linalg.inv(V), D)
+    close(ours, V * np.median(d2) / chi2.ppf(0.5, p), 1e-10)
+    s = np.sqrt(np.diag(V))
+    close(fit["cor"], V / np.outer(s, s), 1e-10)
 
 
 def test_random_starts_of_the_robust_covariance():

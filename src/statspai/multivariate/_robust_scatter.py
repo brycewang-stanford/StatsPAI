@@ -631,8 +631,8 @@ def _directions(
 def _sde(
     X: np.ndarray, n_resample: int, rng: np.random.Generator, fn: str
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Stahel-Donoho: rows weighted by their worst univariate outlyingness
-    (Maronna and Yohai 1995)."""
+    """Stahel-Donoho: mean and covariance with the same weights, a function of
+    the worst univariate outlyingness (Maronna and Yohai 1995)."""
     from scipy.stats import chi2
 
     p = X.shape[1]
@@ -652,7 +652,7 @@ def _sde(
     w = np.where(out <= c, 1.0, (c / np.maximum(out, c)) ** 2)
     m = w @ X / w.sum()
     D = X - m
-    V = (D * (w**2)[:, None]).T @ D / float((w**2).sum())
+    V = (D * w[:, None]).T @ D / w.sum()
     # consistent at the normal through the median distance
     V = V * float(np.median(_d2(X, m, V)) / chi2.ppf(0.5, p))
     return m, V, w, out

@@ -116,8 +116,9 @@ def robust_cov(
         [@rocke1996robustness], started from the MVE. ``"t"``: maximum
         likelihood for a multivariate t with ``dof`` degrees of freedom, a
         monotone M-estimator whose breakdown point is at most ``1 / (p +
-        1)``. ``"sde"``: Stahel-Donoho, rows weighted by their largest
-        outlyingness over projections [@maronna1995behavior].
+        1)``. ``"sde"``: Stahel-Donoho, weighted mean and covariance with
+        Huber-type weights of the largest outlyingness ``|z - median| / MAD``
+        over projections [@maronna1995behavior].
     coverage : float, default 0.5
         Between 0.5 (highest breakdown point) and 1: the share of rows that
         ``"mcd"`` and ``"mve"`` fit, interpolated as in R ``h.alpha.n``.
