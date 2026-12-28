@@ -1,0 +1,3806 @@
+{
+  "abc": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "abnormal_returns": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "adaptive_inference": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "aipw": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ancova": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 confint(lm(), level), 90% and 99%",
+      "worst": 2.2e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "anderson_rubin_ci": {
+    "level": {
+      "status": "compared",
+      "reference": "R ivmodel 1.9.1 AR.test(alpha), 90% and 99%",
+      "worst": 1e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "anderson_rubin_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "test inversion: the Anderson-Rubin p-value at each limit is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_anderson_rubin_p_value_at_the_limits_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "anm": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "ardl": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "arima_outliers": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the limiting distribution of the statistic leaves alpha beyond the critical value",
+      "evidence": "tests/test_level_identities.py::test_critical_values_leave_alpha_in_the_tails; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "assimilative_causal": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "attributable_risk": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "augsynth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "average_treatment_effect": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "avg_comparisons": {
+    "conf_level": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_comparisons(conf_level), 90% and 99%",
+      "worst": 5.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "avg_predictions": {
+    "conf_level": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_predictions(conf_level), 90% and 99%",
+      "worst": 5.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "avg_slopes": {
+    "conf_level": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 avg_slopes(conf_level), 90% and 99%",
+      "worst": 5.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "bacon_decomposition": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "balance_vs_randomization": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the rejection rate is the share of simulated p-values below alpha; the intervals inside the simulations keep their own level",
+      "evidence": "tests/test_level_identities.py::test_simulated_rejection_rates_count_p_values"
+    }
+  },
+  "balke_pearl": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "bart": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bartik": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_apc": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_arima": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_bootstrap": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_changepoint": {
+    "level": {
+      "status": "known_truth",
+      "reason": "without a change the posterior is a t or gamma in closed form",
+      "evidence": "tests/test_level_identities.py::test_bayes_changepoint_limits_without_a_change; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_clogit": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_conjugate": {
+    "level": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 qgamma / qbeta / qt of the conjugate posterior (composed), 90% and 99%",
+      "worst": 4.4e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "bayes_cox": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_custom": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_dfm": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_dml": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_gam": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_garch": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_heckman": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_ivreg": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    },
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "not a level here: the concentration of the Dirichlet process prior of the errors; the level is level="
+    }
+  },
+  "bayes_mixed": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_mixlogit": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_mixture": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_mnprobit": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_mvn": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_mvn_mixture": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_mvprobit": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_nl": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_ordered_treatment": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_principal_strat": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_quadrature": {
+    "level": {
+      "status": "known_truth",
+      "reason": "normal posterior in closed form",
+      "evidence": "tests/test_level_identities.py::test_bayes_quadrature_limits_of_a_normal_posterior; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_r2": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_recurrent": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_regress": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_shrink": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_sur": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_ucm": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bayes_vecm": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "betel": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "beyond_average_late": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bf_correlation": {
+    "level": {
+      "status": "known_truth",
+      "reason": "the posterior integrated independently leaves alpha / 2 beyond each limit",
+      "evidence": "tests/test_level_identities.py::test_bf_correlation_limits_are_posterior_quantiles; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bf_ttest": {
+    "level": {
+      "status": "known_truth",
+      "reason": "the posterior integrated independently leaves alpha / 2 beyond each limit",
+      "evidence": "tests/test_level_identities.py::test_bf_ttest_limits_are_posterior_quantiles; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bidirectional_pci": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bipoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bitest": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 binom.test(conf.level), 90% and 99%",
+      "worst": 2.6e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "bivariate_count": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bjs": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "blp": {
+    "alpha": {
+      "status": "equals",
+      "reason": "only the text of summary() holds the limits: at 90%, 95% and 99% they are, to the last digit printed, centre plus normal or t quantile times one standard error",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "blp_test": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "borusyak_jaravel_spiess": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "boundary_rd": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "boxcox_ar": {
+    "level": {
+      "status": "known_truth",
+      "reason": "profile likelihood set on the grid of the function: within chi2(1)/2 of the maximum",
+      "evidence": "tests/test_level_identities.py::test_boxcox_ar_set_is_the_profile_likelihood_set; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "breakdown_frontier": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "bunching": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "c_statistic": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "calibrate_cate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "calibrate_confounding_strength": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "callaway_santanna": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R did 2.5.1 att_gt / aggte(alp), 90% and 99%",
+      "worst": 6.4e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "cate_by_group": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cate_eval": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cate_gain_curve": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "causal_impact": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "causal_survival": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "causal_survival_forest": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "causal_tree": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cbps": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cdlz_bunching": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cfregress": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cgs_continuous_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "choo_siow": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "chow_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "cic": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "clark_west": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "cloglog": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 confint.default(glm(binomial('cloglog')), level), 90% and 99%",
+      "worst": 5.6e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "cluster_cate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cluster_cross_interference": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cluster_staggered_rollout": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cme": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cnsreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cohen_kappa": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R vcd 1.4.14 confint(Kappa(), level), 90% and 99%",
+      "worst": 5.5e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "coherent_signed_rank": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the p-value at the critical gamma, computed again by the function, is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_p_value_at_the_critical_gamma_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cohort_anchored_event_study": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cointreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "comparisons": {
+    "conf_level": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 comparisons(conf_level), 90% and 99%",
+      "worst": 5.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "conditional_lr_ci": {
+    "level": {
+      "status": "compared",
+      "reference": "R ivmodel 1.9.1 CLR(alpha), its ends refined on its own p-value, 90% and 99%",
+      "worst": 6.3e-10,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "conformal_counterfactual": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the ceil((m + 1)(1 - alpha))-th smallest calibration residual, infinite when that rank does not exist",
+      "evidence": "tests/test_level_identities.py::test_conformal_counterfactual_takes_the_rank_of_its_level; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "conformal_ite_interval": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the sum of two counterfactual sets at alpha / 2 each; order statistics of the calibration residuals",
+      "evidence": "tests/test_level_identities.py::test_conformal_ite_interval_adds_two_sets_at_half_the_level"
+    }
+  },
+  "conjugate_mvreg": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "conley": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R conleyreg 0.1.9 confint(conleyreg(), level), 90% and 99%",
+      "worst": 3.7e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "conley_sensitivity": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "continuous_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "copula_fit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "count_reg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cox_frailty": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survival 3.8.3 confint(coxph(frailty(sparse = FALSE)), level), 90% and 99%",
+      "worst": 4.3e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "cpoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cr2_se": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R clubSandwich 0.6.2 conf_int(vcov = 'CR2', level), 90% and 99%",
+      "worst": 5.9e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "crosscut_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the p-value at the critical gamma, computed again by the function, is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_p_value_at_the_critical_gamma_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cs_jackknife": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ctmle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cumby_huizinga": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "cuminc": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survival 3.8.3 summary(survfit(conf.int)), 90% and 99%",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "cumulative_periodogram_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the limiting distribution of the statistic leaves alpha beyond the critical value",
+      "evidence": "tests/test_level_identities.py::test_critical_values_leave_alpha_in_the_tails; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "cuped": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ddd": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ddd_heterogeneous": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dea_boot": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "quantiles of the replicates",
+      "evidence": "tests/test_level_identities.py::test_dea_boot_limits_are_quantiles_of_the_replicates; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "demeaned_synth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "design_robust_event_study": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dfl_decompose": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "diagnose_design": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the rejection rate is the share of simulated p-values below alpha; the intervals inside the simulations keep their own level",
+      "evidence": "tests/test_level_identities.py::test_simulated_rejection_rates_count_p_values; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "diagnostic_test": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R epiR 2.0.94 epi.tests(conf.level), 90% and 99%",
+      "worst": 1.6e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_2stage": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_2x2": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_had": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_imputation": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_multiplegt": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_multiplegt_dyn": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_multiplegt_stat": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "did_timevarying_covariates": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "direct_method": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "direct_standardize": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R epitools 0.5.10.1 ageadjust.direct(conf.level), 90% and 99%",
+      "worst": 3.4e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "discos": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "discrete_hazard": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dist_iv": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "distributional_did": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "only the error bars of plot() use the level: normal limits",
+      "evidence": "tests/test_level_identities.py::test_distributional_did_draws_normal_limits"
+    }
+  },
+  "distributional_te": {
+    "alpha": {
+      "status": "equals",
+      "reason": "only the text of summary() holds the limits: at 90%, 95% and 99% they are, to the last digit printed, centre plus normal or t quantile times one standard error",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dm_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "dml": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dml_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dml_model_averaging": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dml_panel": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dnc_gnn_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dose_response": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "double_negative_control": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "doubly_robust": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "drdid": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "dwtest": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "dyadic_regression": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "normal limits from the dyadic-robust standard error",
+      "evidence": "tests/test_level_identities.py::test_dyadic_regression_interval"
+    }
+  },
+  "ebalance": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "eccm": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of the order-selection tests; the order follows from the reported p-values",
+      "evidence": "tests/test_level_identities.py::test_order_selection_reads_its_own_p_values"
+    }
+  },
+  "eintreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "eivreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "eoprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "eprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "eregress": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ergm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "etpoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "etregress": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "etwfe": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R etwfe 0.6.2 emfx(conf_level), 90% and 99%",
+      "worst": 2.3e-10,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "etwfe_emfx": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R etwfe 0.6.2 emfx(conf_level), 90% and 99%",
+      "worst": 2.3e-10,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "factorial_effects": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "fama_macbeth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "fect": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ffl_decompose": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "finegray": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R cmprsk 2.2.12 summary(crr(), conf.int), 90% and 99%",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "fmm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "forest_group_effects": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "forest_policy_tree": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "one split: normal limits; several: normal limits at alpha / 2 within the split, as the result states",
+      "evidence": "tests/test_level_identities.py::test_forest_policy_tree_takes_half_the_level_per_split; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "fortified_pci": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "fracreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "front_door": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "frontier": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "full_match": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "functional_form_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_functional_form_test_rejects_from_its_p_value_on"
+    }
+  },
+  "fuzzy_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "g_computation": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "g_estimation": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gam": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gap_closing": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gardner_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gate_test": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gee": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R geepack 1.3.13 broom::tidy(geeglm(), conf.level), 90% and 99%",
+      "worst": 3.1e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "gelbach": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gengam": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "genmatch": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "geographic_rd": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "geolift": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gformula_mc": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gformula_survival": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gmm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gmm_system": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gnbreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gns": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gologit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gp_regress": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gpoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gqtest": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "grapple": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "grf_calibration": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gsem": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gsynth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gvar": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "gw_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "hal_tmle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "harvest_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "hausman": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_p_value_decides_hausman"
+    }
+  },
+  "hausman_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "hdfe_ols": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 confint(feols(), level), 90% and 99%",
+      "worst": 2.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "heckman": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R sampleSelection 1.2.14 confint(selection(), level), 90% and 99%",
+      "worst": 5.5e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "heckprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "hegy_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "hetprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "hetregress": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "hevlogit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "horowitz_manski": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "hypotheses": {
+    "conf_level": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 hypotheses(conf_level), 90% and 99%",
+      "worst": 5.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "icc": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "importance_sampling": {
+    "level": {
+      "status": "known_truth",
+      "reason": "weighted quantiles of the returned draws at alpha / 2 and 1 - alpha / 2",
+      "evidence": "tests/test_level_identities.py::test_importance_sampling_limits_are_weighted_quantiles; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "indirect_standardize": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 poisson.test(conf.level), 90% and 99%",
+      "worst": 6.1e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "instrumental_forest": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "interactive_fe": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "interflex": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "intreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "inward_outward_spillover": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ips": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ipw": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "irf": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "its": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "iv_bounds": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "iv_diag": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "test inversion: the Anderson-Rubin p-value at each limit is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_anderson_rubin_p_value_at_the_limits_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "iv_mediate": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "iv_redundancy": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "ivpoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ivprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ivqreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ivtobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "jackknife_se": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "jive": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "jwdid": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "keane_runkle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "kink_unified": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "krippendorff_alpha": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "order statistics of the bootstrap distribution",
+      "evidence": "tests/test_level_identities.py::test_krippendorff_limits_are_order_statistics; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "kronecker_index": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of the sequential tests; the index is the first order with a p-value above it",
+      "evidence": "tests/test_level_identities.py::test_kronecker_index_is_the_first_order_not_rejected"
+    }
+  },
+  "lcsf": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "llm_annotator_correct": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "llm_dag_validate": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "lm_lin": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R estimatr 2.0.0 lm_lin(alpha), 90% and 99%",
+      "worst": 2.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "lmtp": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "local_iv": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "local_projections": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "loess": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "long_term_from_short": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "longitudinal_analyze": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "loo_r2": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "lp_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ltmle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ltmle_msm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ltmle_survival": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ltsreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "machado_mata": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "manski_bounds": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "marginal_policy_effect": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mc_panel": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mc_synth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mccrary_test": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mchange": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mdp_policy_value": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_interventional": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_ipw": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_linear": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_mr": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_paths": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_sensitivity": {
+    "conf_level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediate_shift": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mediation_decompose": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "meglm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mendelian_randomization": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "meologit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mestreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "meta_analysis": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R metafor 5.0.1 rma(level), 90% and 99%",
+      "worst": 1.1e-11,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "meta_regression": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R metafor 5.0.1 rma(mods, level), 90% and 99%",
+      "worst": 1.5e-11,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "metalearner": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mfvar": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mhbounds": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the critical gamma is the first of the grid with a bound of the p-value above alpha",
+      "evidence": "tests/test_level_identities.py::test_mhbounds_reports_the_first_gamma_of_the_grid_not_rejected"
+    }
+  },
+  "mixlogit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mmpc": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of the conditional independence tests: an edge enters exactly at the p-value of its correlation",
+      "evidence": "tests/test_level_identities.py::test_mmpc_keeps_a_neighbour_from_its_p_value_on"
+    }
+  },
+  "mmqreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "model_averaging_dml": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mr_clust": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mr_cml": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mr_egger": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R MendelianRandomization 0.10.0 mr_egger(distribution = 't-dist', alpha), 90% and 99%",
+      "worst": 1.5e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "mr_ivw": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R MendelianRandomization 0.10.0 mr_ivw(alpha), 90% and 99%",
+      "worst": 6.9e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "mr_leave_one_out": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mr_median": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mr_mode": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mr_multivariable": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R MendelianRandomization 0.10.0 mr_mvivw(alpha), 90% and 99%",
+      "worst": 8.8e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "mr_radial": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of the outlier test: chi-squared(1) tail of each contribution, divided by the number of variants when bonferroni=True",
+      "evidence": "tests/test_level_identities.py::test_mr_radial_flags_outliers_at_the_corrected_level"
+    }
+  },
+  "mr_raps": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "msm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "msprt": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "test inversion: the always-valid p-value at each limit is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_p_value_at_the_limits_of_msprt_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mswitch": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mswitch_lrtest": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_mswitch_lrtest_rejects_from_its_bootstrap_p_value_on"
+    }
+  },
+  "mtreatreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "multi_arm_forest": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "multi_cutoff_rd": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "multi_outcome_synth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "multi_score_rd": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "multi_treatment": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "mvprobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "nbreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "negative_control_exposure": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "negative_control_outcome": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "negd": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "network_exposure": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "nlcom": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R car 3.1.5 deltaMethod(level), 90% and 99%",
+      "worst": 5.6e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "nlogit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "nls": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "nlsur": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "noether_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the p-value at the critical gamma, computed again by the function, is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_p_value_at_the_critical_gamma_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "noisy_covariates": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "notch": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "npadditive": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "npcdensity": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "npdensity": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "npregress": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "npshape": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "number_needed_to_treat": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R epiR 2.0.94 epi.2by2(conf.level), 90% and 99%",
+      "worst": 2.3e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "optimal_rule": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ordinal_model": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R ordinal 2025.12.29 confint(clm(), type = 'Wald', level), 90% and 99%",
+      "worst": 1.2e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "oster_bounds": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "oster_delta": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "overlap_weighted_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "overlap_weights": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pagan_hall": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "panel_fgls": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "panel_logit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "panel_match": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "panel_probit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "panel_qtet": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "panel_system": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "particle_filter": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "conjugate normal posterior in closed form, within the Monte Carlo error of the particles",
+      "evidence": "tests/test_level_identities.py::test_particle_filter_limits_of_a_normal_posterior; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "path_analysis": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R lavaan 0.6.21 parameterEstimates(level), 90% and 99%",
+      "worst": 1.3e-11,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "pci_mtp": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "peer_effects": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "periodogram": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "chi-squared limits of a spectral ordinate",
+      "evidence": "tests/test_level_identities.py::test_periodogram_limits_are_chi_squared; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pggls": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pglm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "phillips_ouliaris": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the statistic is compared with the critical value of its own table at that level",
+      "evidence": "tests/test_level_identities.py::test_phillips_ouliaris_compares_with_the_tabulated_value"
+    }
+  },
+  "policy_tree": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "portfolio_frontier": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the tail of the expected shortfall: the mean of the worst share alpha of the losses",
+      "evidence": "tests/test_level_identities.py::test_tail_risk_of_a_portfolio"
+    }
+  },
+  "portfolio_sort": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "positive_correlation_test": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "power_case_control": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 power.prop.test(sig.level, strict = TRUE), 90% and 99%",
+      "worst": 2.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "power_did": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the noncentrality recovered from the power is the same at every alpha",
+      "evidence": "tests/test_level_identities.py::test_power_did_has_one_noncentrality; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "power_rct": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R pwr 1.3.0 pwr.norm.test(sig.level), 90% and 99%",
+      "worst": 2.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "power_two_proportions": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 power.prop.test(sig.level, strict = TRUE), 90% and 99%",
+      "worst": 2.7e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "ppi_ols": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ppmlhdfe": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "prais": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pretrends_equivalence": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_pretrends_equivalence_verdict_changes_at_the_p_value"
+    }
+  },
+  "pretrends_power": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "power of the pre-test against the normal quantile at alpha; R pretrends has no level argument",
+      "evidence": "tests/test_level_identities.py::test_pretrends_power_uses_the_normal_quantile; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pretrends_slope_for_power": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "power of the pre-test against the normal quantile at alpha; R pretrends has no level argument",
+      "evidence": "tests/test_level_identities.py::test_pretrends_power_uses_the_normal_quantile; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "pretrends_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "principal_strat": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "private_info_bound": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "probit": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 confint.default(glm(binomial('probit')), level), 90% and 99%",
+      "worst": 6.6e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "proximal": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "proximal_regression": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "proximal_surrogate_index": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "prtest": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 prop.test(conf.level), 90% and 99%",
+      "worst": 5.4e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "psmatch2": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "qcount": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "qdid": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "qqsynth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "qreg": {
+    "alpha": {
+      "status": "compared",
+      "reference": "Stata 18 qreg, level(90) and level(99), iid and robust",
+      "worst": 1e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_Stata_parity.py::test_qreg_level"
+    }
+  },
+  "qte": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "qte_hd_panel": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "qvf": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rcal": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_bias_aware_fuzzy": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R RDHonest 1.0.1.9000 RDHonest fuzzy (alpha), against the rdhonest field, 90% and 99%",
+      "worst": 4.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits; tests/test_level_identities.py::test_fuzzy_bias_aware_limits_reject_the_reduced_form"
+    }
+  },
+  "rd_compare": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_diff_in_disc": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_discrete": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R RDHonest 1.0.1.9000 RDHonest / RDHonestBME(alpha), 90% and 99%",
+      "worst": 1.9e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "rd_distribution": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_external_validity": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "rd_extrapolate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_interference": {
+    "alpha": {
+      "status": "equals",
+      "reason": "only the text of summary() holds the limits: at 90%, 95% and 99% they are, to the last digit printed, centre plus normal or t quantile times one standard error",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_lasso": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_multi_extrapolate": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_multi_score": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rd_optimized": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the half-length is the 1 - alpha quantile of a folded normal at the reported bias-to-se ratio",
+      "evidence": "tests/test_level_identities.py::test_rd_optimized_half_length_is_a_folded_normal_quantile; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rddensity": {
+    "alpha": {
+      "status": "equals",
+      "reason": "only the text of summary() holds the limits: at 90%, 95% and 99% they are, to the last digit printed, centre plus normal or t quantile times one standard error",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rdhte": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R rdhte 0.2.0 rdhte(level), 90% and 99%",
+      "worst": 2.8e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "rdhte_lincom": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rdit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rdmc": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R rdmulti 2.0.0 rdmc(level), 90% and 99%",
+      "worst": 2.1e-12,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "rdms": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rdrandinf": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "test inversion on the grid of the function: p above alpha at each limit, not above it one step outside",
+      "evidence": "tests/test_level_identities.py::test_rdrandinf_keeps_the_effects_its_test_does_not_reject; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rdsensitivity": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "each row is sp.rdrandinf in that window",
+      "evidence": "tests/test_level_identities.py::test_rdsensitivity_repeats_rdrandinf_in_every_window; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "recentered_iv": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "reg_var_errors": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rescaled_range_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the limiting distribution of the statistic leaves alpha beyond the critical value",
+      "evidence": "tests/test_level_identities.py::test_critical_values_leave_alpha_in_the_tails; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "residual_balance": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "resit": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "ri_test": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "rmst": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survRM2 1.0.5 rmst2(alpha), 90% and 99%",
+      "worst": 3.2e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "robreg": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R robustbase 0.99.7 confint(lmrob(), level), 90% and 99%",
+      "worst": 4.7e-07,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "robust_synth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "roc_curve": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R pROC 1.19.0.1 ci.auc(conf.level), 90% and 99%",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "rologit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "romano_wolf": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "rosenbaum_gamma": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R DOS2 0.5.2 senWilcox(alpha), its p-value inverted at 1 - level (the search of senWilcox stops at 1e-4), 90% and 99%",
+      "worst": 9.4e-13,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "rosenbaum_mstat": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R sensitivitymult 1.0.2 senm(), the p-value inverted at 1 - level (senmCI stops at 1e-5), 90% and 99%",
+      "worst": 1.8e-10,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "rosenbaum_stratified": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the p-value at the critical gamma, computed again by the function, is alpha",
+      "evidence": "tests/test_level_identities.py::test_the_p_value_at_the_critical_gamma_is_alpha; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rotemberg_summary": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "Anderson-Rubin set on the grid of the function",
+      "evidence": "tests/test_level_identities.py::test_rotemberg_limits_are_the_ends_of_the_accepted_grid; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "rreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sac": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sbw": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "schmidt_phillips_test": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "scpi": {
+    "alpha": {
+      "status": "stochastic",
+      "reason": "in-sample bounds are quantiles of simulated draws at the levels u_alpha and e_alpha; the seed-equivalence comparison with R scpi is at the default level"
+    }
+  },
+  "sdem": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sdid": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sdtest": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R stats 4.5.2 var.test(conf.level), square root of the limits, 90% and 99%",
+      "worst": 4.8e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "selection_bounds": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "semipar": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "semiparametric_bayes": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sensitivity_rr": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R HonestDiD 0.2.8 createSensitivityResults_relativeMagnitudes(method = 'Conditional', alpha), 90% and 99%",
+      "worst": 0.0,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "sensitivity_specificity": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R epiR 2.0.94 epi.tests(method = 'exact', conf.level), 90% and 99%",
+      "worst": 1.6e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "sequential_sdid": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "series": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "shift_share_political": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "shift_share_political_panel": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "shift_share_se": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "simex": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "single_index": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "slogit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "slopes": {
+    "conf_level": {
+      "status": "compared",
+      "reference": "R marginaleffects 0.32.0 slopes(conf_level), 90% and 99%",
+      "worst": 5.5e-08,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "slx": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "smc_filter": {
+    "level": {
+      "status": "known_truth",
+      "reason": "weighted quantiles of the particles at alpha / 2 and 1 - alpha / 2",
+      "evidence": "tests/test_level_identities.py::test_smc_filter_limits_are_weighted_quantiles; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "smooth_coef": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "smooth_spline": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "snaft": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the set of values whose score statistic is below the chi-squared(1) quantile",
+      "evidence": "tests/test_level_identities.py::test_snaft_set_is_where_the_score_test_does_not_reject; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "snet": {
+    "alpha": {
+      "status": "equals",
+      "reason": "normal limits from the helper all neural estimators share; run once with PyTorch 2.4 at 90%, 95% and 99%",
+      "evidence": "tests/test_level_identities.py::test_neural_estimators_have_a_normal_interval"
+    }
+  },
+  "snips": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sobol_indices": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "spatial_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "spatial_iv": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "spatial_treatment": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "spautolm": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "spillover": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "spillover_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sqreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "staggered_cs": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "staggered_rollout": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "staggered_sa": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "staggered_synth": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "stintreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "stochvol": {
+    "level": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "subcluster_wild_bootstrap": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "sun_abraham": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R fixest 0.14.0 confint(sunab(), level), 90% and 99%",
+      "worst": 9.3e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "surrogate_index": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "survival_tmle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "survivor_average_causal_effect": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale; numbers that are no limits of this kind are listed with what they are in tests/_level_exceptions.py",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "survreg": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survival 3.8.3 confint(survreg(), level), 90% and 99%",
+      "worst": 1.2e-12,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "svar": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "quantiles of the accepted rotations at alpha / 2 and 1 - alpha / 2",
+      "evidence": "tests/test_level_identities.py::test_sign_restricted_bands_are_draw_quantiles"
+    }
+  },
+  "svec": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "svyglm": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survey 4.5 confint(svyglm(), level, ddf = degf(design)), 90% and 99%",
+      "worst": 2.9e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "svymean": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survey 4.5 confint(svymean(), level, df = degf(design)), 90% and 99%",
+      "worst": 5.5e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "svytotal": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R survey 4.5 confint(svytotal(), level, df = degf(design)), 90% and 99%",
+      "worst": 2.6e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "synth_loo": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "synth_time_placebo": {
+    "alpha": {
+      "status": "not_numeric",
+      "reason": "documented as not used: the result has p-values or bounds and no interval, and is identical at every level",
+      "evidence": "tests/test_level_identities.py::test_documented_as_not_used"
+    }
+  },
+  "synthesise_evidence": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "tF_adjustment": {
+    "alpha": {
+      "status": "refused",
+      "reason": "the published table is for a 95% interval; any other level raises with a hint",
+      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_tabulated_level_only"
+    }
+  },
+  "tF_critical_value": {
+    "alpha": {
+      "status": "refused",
+      "reason": "the published table is for a 95% interval; any other level raises with a hint",
+      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_tabulated_level_only"
+    }
+  },
+  "test_calibration": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "three_sls": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "threshold": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "Hansen's likelihood-ratio set: its critical value has probability 1 - alpha and the set is where LR is below it; the coefficients are t limits",
+      "evidence": "tests/test_level_identities.py::test_threshold_set_is_the_likelihood_ratio_set; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "tmle": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "tmle_shift": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "tnbreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "tpoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "trim_and_fill": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R metafor 5.0.1 predict(trimfill(), level); trimfill() itself ignores the level of the fit, 90% and 99%",
+      "worst": 2e-15,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "tvp_var": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "tvp_var_sv": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "twfe_decomposition": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "two_stage_interference": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "two_step_bootstrap": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "twoway_cluster": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "twowayfeweights": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "var": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "varma": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "varsoc": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of the order-selection tests; the order follows from the reported p-values",
+      "evidence": "tests/test_level_identities.py::test_order_selection_reads_its_own_p_values"
+    }
+  },
+  "vec": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "weighted_rank_power": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "the deviate recovered from the power is the same at every alpha",
+      "evidence": "tests/test_level_identities.py::test_weighted_rank_power_is_one_normal_deviate; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "wild_cluster_boot": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R fwildclusterboot 0.14.3 boottest(sign_level), against ci_inverted, 10 clusters enumerated, 90% and 99%",
+      "worst": 8.7e-14,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  },
+  "wild_cluster_bootstrap": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "bootstrap-t limits: the quantiles of the enumerated bootstrap t statistics at that level",
+      "evidence": "tests/test_level_identities.py::test_wild_bootstrap_t_limits"
+    }
+  },
+  "wild_cluster_ci_inv": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "test inversion: the bootstrap p-value crosses alpha at each limit",
+      "evidence": "tests/test_level_identities.py::test_wild_cluster_inversion_ends_at_a_jump_of_the_p_value; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "wooldridge_did": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtabond": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtdpdsys": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtevent": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtevent_smpath": {
+    "level": {
+      "status": "known_truth",
+      "reason": "the Wald statistic of the path is the chi-squared quantile at that level",
+      "evidence": "tests/test_level_identities.py::test_smoothest_path_touches_the_wald_region; tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtfrontier": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtheckman": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xthtaylor": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtintreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtivreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtlsdvc": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtmg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtnbreg": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtoverid": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "xtpcse": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtpoisson": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtrc": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtregar": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xtserial": {
+    "alpha": {
+      "status": "known_truth",
+      "reason": "alpha is the size of a test; the decision changes exactly at the p-value the function reports, and nothing else depends on it",
+      "evidence": "tests/test_level_identities.py::test_the_decision_changes_at_the_p_value"
+    }
+  },
+  "xttobit": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "xttobit_fe": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "yu_elwert_decompose": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "zero_first_stage": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "zisf": {
+    "alpha": {
+      "status": "equals",
+      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
+      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+    }
+  },
+  "ztest": {
+    "alpha": {
+      "status": "compared",
+      "reference": "R DescTools 0.99.60 ZTest(conf.level), 90% and 99%",
+      "worst": 1.9e-16,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
+    }
+  }
+}
