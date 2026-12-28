@@ -2,7 +2,8 @@
 
 ``_fixtures/_generate_opt27_selection.R`` (glmnet, leaps) on
 ``_fixtures/penalised_R_data.csv``. R ``gamlr`` and ``distrom`` are not
-installed; at ``gamma=0`` their model is the lasso of ``glmnet``.
+installed; at ``gamma=0`` their model is the lasso of ``glmnet``, and with
+``gamma > 0`` a sequence of lassos with the weights of the step before.
 """
 
 from __future__ import annotations
@@ -59,6 +60,29 @@ def test_gamma_lasso_with_an_offset(family, rule):
     if rule != "aicc":
         np.testing.assert_allclose(fit.path["cvm"], ref["cvm"], rtol=1e-9)
         np.testing.assert_allclose(fit.path["cvsd"], ref["cvsd"], rtol=1e-8)
+
+
+@pytest.mark.parametrize("rule", ["min", "1se"])
+@pytest.mark.parametrize("family", sorted(OUTCOME))
+def test_gamma_lasso_with_an_offset_and_a_concave_penalty(family, rule):
+    ref = REF["gamma2"][family]
+    fit = sp.gamma_lasso(
+        _data(),
+        OUTCOME[family],
+        X,
+        gamma=2.0,
+        family=family,
+        offset="off",
+        n_lambda=30,
+        lambda_min_ratio=0.05,
+        select=rule,
+        foldid="fold",
+    )
+    want = ref["se1" if rule == "1se" else rule]
+    assert fit.penalty == pytest.approx(want["lambda"], rel=1e-10)
+    _same(fit.intercept, fit.params, want, tol=1e-8)
+    np.testing.assert_allclose(fit.path["cvm"], ref["cvm"], rtol=1e-8)
+    np.testing.assert_allclose(fit.path["cvsd"], ref["cvsd"], rtol=1e-7)
 
 
 def test_dmr_with_an_offset_in_place_of_the_row_total():

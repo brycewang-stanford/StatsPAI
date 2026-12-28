@@ -214,7 +214,7 @@
     },
     "max_iter": {
       "status": "not_numeric",
-      "reason": "stopping rule; the optimum it leads to is compared"
+      "reason": "stopping rule; the optimum it leads to is compared; a search cut short warns (tests/reference_parity/test_opt27_discovery_R_parity.py::test_a_search_cut_short_warns)"
     }
   },
   "hsic_test": {
@@ -269,7 +269,7 @@
   "ges": {
     "max_iter": {
       "status": "not_numeric",
-      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_ges_pcalg_parity.py)"
+      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_ges_pcalg_parity.py); a search cut short warns (tests/reference_parity/test_opt27_discovery_R_parity.py::test_a_search_cut_short_warns)"
     }
   },
   "ida": {
@@ -591,7 +591,7 @@
   "power_logistic": {
     "family=poisson": {
       "status": "compared",
-      "reference": "R WebPower wp.poisson",
+      "reference": "R WebPower 0.9.5 wp.logistic(family = 'Poisson')",
       "worst": 1e-06,
       "evidence": "tests/reference_parity/test_power_logistic_parity.py::test_power_and_sample_size_match_webpower"
     }
@@ -719,21 +719,21 @@
   "gamma_lasso": {
     "select=1se": {
       "status": "compared",
-      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22; cross-validation composed fold by fold, sd / sqrt(K - 1)",
-      "worst": 1e-09,
-      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset"
+      "reference": "R glmnet 4.1.10 at thresh 1e-22: gamma=0, and gamma=2 as a sequence of lassos with the weights of the step before (composed); cross-validation composed fold by fold, sd / sqrt(K - 1)",
+      "worst": 1.8e-09,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset_and_a_concave_penalty"
     },
     "lambda_min_ratio": {
       "status": "compared",
-      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22",
-      "worst": 1e-09,
+      "reference": "R glmnet 4.1.10 at thresh 1e-22: gamma=0, and gamma=2 as a sequence of lassos with the weights of the step before (composed)",
+      "worst": 1.8e-09,
       "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset"
     },
     "offset": {
       "status": "compared",
-      "reference": "R glmnet 4.1.10 at gamma=0, thresh 1e-22",
-      "worst": 1e-09,
-      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset"
+      "reference": "R glmnet 4.1.10 at thresh 1e-22: gamma=0, and gamma=2 as a sequence of lassos with the weights of the step before (composed)",
+      "worst": 1.8e-09,
+      "evidence": "tests/reference_parity/test_opt27_selection_R_parity.py::test_gamma_lasso_with_an_offset_and_a_concave_penalty"
     },
     "n_folds": {
       "status": "equals",
@@ -874,7 +874,7 @@
   "factor": {
     "min_eigenvalue": {
       "status": "compared",
-      "reference": "R psych principal and eigen() with the number of eigenvalues above the threshold",
+      "reference": "R psych principal (method='pcf'); eigen() of the reduced correlation matrix (composed) for method='pf'",
       "worst": 1e-09,
       "evidence": "tests/reference_parity/test_opt27_multi_R_parity.py::test_components_and_factors_kept_by_eigenvalue"
     },
@@ -937,11 +937,11 @@
   "pagerank": {
     "max_iter": {
       "status": "not_numeric",
-      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_iteration_limits_of_the_network_functions)"
+      "reason": "stopping rule of the power iteration; where it is not reached the linear system is solved, equal to R igraph page_rank at damping 0.99 and 0.999 (tests/reference_parity/test_opt27_multi_R_parity.py::test_scores_that_power_iteration_does_not_reach)"
     },
     "tol": {
       "status": "not_numeric",
-      "reason": "stopping rule; the optimum it leads to is compared (tests/reference_parity/test_opt27_multi_R_parity.py::test_iteration_limits_of_the_network_functions)"
+      "reason": "stopping rule of the power iteration; where it is not reached the linear system is solved, equal to R igraph page_rank at damping 0.99 and 0.999 (tests/reference_parity/test_opt27_multi_R_parity.py::test_scores_that_power_iteration_does_not_reach)"
     }
   },
   "community_detection": {

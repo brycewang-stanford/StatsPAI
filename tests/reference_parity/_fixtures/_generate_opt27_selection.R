@@ -8,6 +8,11 @@
 #   the penalties of the full sample, the mean deviance of the left-out rows
 #   from predict(), averaged over folds with sd / sqrt(K - 1), the standard
 #   error that cv.gamlr documents.
+# * The path with gamma = 2 and an offset (composed): the gamma lasso is a lasso
+#   whose penalty on x_j is divided by 1 + gamma |b_j|, b_j the coefficient at
+#   the penalty before, so every step is a glmnet fit with those
+#   penalty.factor (which glmnet rescales to add up to the number of columns).
+#   Cross-validated by folds as above.
 # * glmnet::cv.glmnet with lambda.min.ratio and given folds.
 # * leaps::regsubsets(nvmax = 2) and the criteria from lm().
 suppressMessages({library(glmnet); library(leaps); library(jsonlite)})
@@ -45,6 +50,35 @@ for (fam in names(y)) {
   out$offset[[fam]] <- list(last = min(f$lambda), n_lambda = length(f$lambda),
     aicc = at(f, which.min(aicc(f, fam))), cvm = cvm, cvsd = cvsd,
     min = at(f, i), se1 = at(f, se))
+}
+gpath <- function(y, family, rows, lambda, gamma) {
+  s <- apply(X[rows, ], 2, function(v) sqrt(mean((v - mean(v))^2)))
+  Z <- sweep(X, 2, s, "/")
+  b <- rep(0, ncol(X))
+  t(sapply(lambda, function(l) {
+    w <- 1 / (1 + gamma * abs(b))
+    f <- glmnet(Z[rows, ], y[rows], family = family, offset = off[rows],
+                standardize = FALSE, penalty.factor = w, thresh = 1e-22,
+                lambda = l * mean(w) * c(4, 2, 1), maxit = 1e7)
+    b <<- as.numeric(f$beta[, 3]) / s
+    c(f$a0[[3]], b)
+  }))
+}
+for (fam in names(y)) {
+  lambda <- fit(y[[fam]], fam, nlambda = 30, lambda.min.ratio = 0.05)$lambda
+  full <- gpath(y[[fam]], fam, seq_len(n), lambda, 2)
+  link <- switch(fam, gaussian = identity, binomial = plogis, poisson = exp)
+  err <- sapply(sort(unique(d$fold)), function(k) {
+    te <- which(d$fold == k)
+    B <- gpath(y[[fam]], fam, which(d$fold != k), lambda, 2)
+    apply(B, 1, function(b)
+      mean(dev_(y[[fam]][te], link(off[te] + b[1] + X[te, ] %*% b[-1]), fam)))
+  })
+  cvm <- rowMeans(err); cvsd <- apply(err, 1, sd) / sqrt(ncol(err) - 1)
+  i <- which.min(cvm); se <- which(cvm <= cvm[i] + cvsd[i])[1]
+  pick <- function(j) list(lambda = lambda[j], intercept = full[j, 1],
+                           beta = full[j, -1])
+  out$gamma2[[fam]] <- list(cvm = cvm, cvsd = cvsd, min = pick(i), se1 = pick(se))
 }
 for (j in 1:6) {
   f <- fit(d[[paste0("c", j)]], "poisson", nlambda = 30, lambda.min.ratio = 0.05)
