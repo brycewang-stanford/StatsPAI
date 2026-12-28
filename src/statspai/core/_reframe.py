@@ -1,0 +1,149 @@
+"""Fit on ordinary columns, report in the units the user gave.
+
+A likelihood or a least-squares criterion does not depend on the units or the
+origin of a regressor, but the arithmetic does. With total assets in yuan
+(1e12) or a Unix timestamp in seconds (1.7e9) among the regressors, the
+information matrix loses all its digits, a stopping rule on the coefficients
+is met at the first step, and a start value of zero is the wrong place.
+
+:func:`reframe` brings such columns to mean zero and unit size and keeps the
+linear map back::
+
+    f = reframe(X, intercept=0)
+    gamma, V = fit(f.Z)
+    beta, V = f.coef(gamma), f.vcov(V)
+
+A design whose columns are all of ordinary size is returned as it is, so that
+its results do not change by a single bit.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional, Union
+
+import numpy as np
+
+from ._units import binary_scale
+
+#: a column whose size is within these limits keeps its units
+_LOW, _HIGH = 2.0**-13, 2.0**17
+#: a column whose mean is beyond this multiple of its spread is centred
+_FAR = 2.0**10
+
+
+class Frame:
+    """``Z = (X - centre) / size``, with the maps of what is fitted on ``Z``.
+
+    ``intercept`` is the position of the constant that takes up the centring,
+    or None when the model takes it up elsewhere (cut-points, conditioning)
+    or when nothing was centred.
+    """
+
+    def __init__(
+        self,
+        X: np.ndarray,
+        centre: np.ndarray,
+        size: np.ndarray,
+        intercept: Optional[int],
+    ):
+        self.centre, self.size = centre, size
+        self.changed = bool(np.any(centre != 0) or np.any(size != 1))
+        self.Z = (X - centre) / size if self.changed else X
+        k = X.shape[1]
+        #: ``beta = T @ gamma``
+        self.T = np.diag(1.0 / size)
+        if intercept is not None and k:
+            self.T[intercept] -= centre / size / float(X[0, intercept])
+
+    def apply(self, X: np.ndarray) -> np.ndarray:
+        """New rows of the raw design in the frame of the fit."""
+        return np.asarray((X - self.centre) / self.size) if self.changed else X
+
+    def map(self, k: int, blocks: int, cuts: int) -> np.ndarray:
+        """The matrix that :meth:`coef` applies: ``blocks`` copies of the
+        coefficients, ``cuts`` cut-points of an ordered model (which take up
+        the centring), then parameters that have no units."""
+        p = self.T.shape[0]
+        out = np.eye(k)
+        for b in range(blocks):
+            out[b * p : (b + 1) * p, b * p : (b + 1) * p] = self.T
+        out[blocks * p : blocks * p + cuts, :p] += self.centre / self.size
+        return out
+
+    def coef(self, gamma: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
+        """Coefficients on ``X`` from those on ``Z``."""
+        gamma = np.asarray(gamma, dtype=float)
+        if not self.changed:
+            return gamma
+        return np.asarray(self.map(gamma.shape[0], blocks, cuts) @ gamma)
+
+    def vcov(self, V: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
+        """Covariance on ``X`` from that on ``Z``."""
+        V = np.asarray(V, dtype=float)
+        if not self.changed:
+            return V
+        T = self.map(V.shape[0], blocks, cuts)
+        return np.asarray(T @ V @ T.T)
+
+    def scores(self, S: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
+        """Per-observation scores with respect to the coefficients on ``X``."""
+        S = np.asarray(S, dtype=float)
+        if not self.changed:
+            return S
+        T = self.map(S.shape[1], blocks, cuts)
+        return np.asarray(np.linalg.solve(T.T, S.T).T)
+
+    def hessian(self, H: Any, blocks: int = 1, cuts: int = 0) -> np.ndarray:
+        """Hessian with respect to the coefficients on ``X``."""
+        H = np.asarray(H, dtype=float)
+        if not self.changed:
+            return H
+        back = np.linalg.inv(self.map(H.shape[0], blocks, cuts))
+        return np.asarray(back.T @ H @ back)
+
+
+def reframe(X: Any, intercept: Union[int, str, None] = None) -> Frame:
+    """The :class:`Frame` of a design matrix.
+
+    Parameters
+    ----------
+    X : ndarray, shape (n, k)
+    intercept : int, "find", "absorbed" or None
+        Position of the constant column; ``"find"`` looks for one;
+        ``"absorbed"`` says that the model takes up a shift of the regressors
+        without a coefficient on a constant (cut-points, a partial or
+        conditional likelihood). With None no column is centred.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from statspai.core._reframe import reframe
+    >>> t = 1.7e9 + np.arange(5.0)
+    >>> f = reframe(np.column_stack([np.ones(5), t]), intercept=0)
+    >>> f.Z[:, 1].tolist()
+    [-2.0, -1.0, 0.0, 1.0, 2.0]
+    >>> bool(np.isclose(f.coef([3.0, 1.0])[0], 3.0 - 1.7e9 - 2.0))
+    True
+    """
+    X = np.asarray(X, dtype=float)
+    n, k = X.shape
+    centre, size = np.zeros(k), np.ones(k)
+    if n == 0 or k == 0 or not np.all(np.isfinite(X)):
+        return Frame(X, centre, size, None)
+    mean, top = X.mean(axis=0), np.abs(X).max(axis=0)
+    sd = X.std(axis=0)
+    constant = sd <= 1e-12 * top
+    at: Optional[int] = None
+    if intercept == "find":
+        found = np.flatnonzero(constant & (top > 0))
+        at = int(found[0]) if found.size else None
+    elif isinstance(intercept, (int, np.integer)):
+        at = int(intercept)
+    if at is not None or intercept == "absorbed":
+        far = ~constant & (np.abs(mean) > _FAR * sd)
+        centre[far] = mean[far]
+    left = np.sqrt(np.mean((X - centre) ** 2, axis=0)) if np.any(centre) else None
+    rms = np.sqrt(np.mean(X * X, axis=0)) if left is None else left
+    odd = ~constant & ((rms < _LOW) | (rms > _HIGH))
+    size[odd] = binary_scale(rms[odd])
+    return Frame(X, centre, size, at)

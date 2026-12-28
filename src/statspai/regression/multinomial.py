@@ -38,6 +38,7 @@ from .._default_change import external_stacklevel
 from ..core._call_record import records_call
 from ..core._diag_keys import DiagnosticsDict
 from ..core._linalg import pinv as _pinv
+from ..core._reframe import reframe
 from ..core._term_names import attach_constant_synonyms
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -419,20 +420,15 @@ def _parse_se(robust: Any, cluster: Any, function: str) -> Tuple[str, Any]:
     return req.kind, req.cluster
 
 
-def _compute_se(
-    score_i: np.ndarray,
-    H_inv: np.ndarray,
-    kind: str,
-    cluster_vals: Optional[np.ndarray],
-) -> np.ndarray:
-    """Standard errors for a canonical SE ``kind`` under Stata's ML conventions.
+def _se_from_cov(V: np.ndarray) -> np.ndarray:
+    """Square roots of the diagonal; NaN with a warning where it is negative.
 
-    ``H_inv`` is the inverse observed information. ``vce(robust)`` carries
-    N/(N-1) and ``vce(cluster)`` G/(G-1) only (see ``core._vcov.ml_vcov``);
-    the cluster factor used to be the regress-family G/(G-1)*(N-1)/(N-K).
+    There is no floor: a variance has the units of the data, and the one of
+    a coefficient on a regressor in the billions is far below 1e-20.
     """
-    V = _compute_vcov(score_i, H_inv, kind, cluster_vals)
-    return _as_float_array(np.sqrt(np.maximum(np.diag(V), 1e-20)))
+    from ..inference._psd import se_from_vcov
+
+    return se_from_vcov(V, estimator="mlogit / ologit / oprobit / clogit")
 
 
 def _compute_vcov(
@@ -441,9 +437,13 @@ def _compute_vcov(
     kind: str,
     cluster_vals: Optional[np.ndarray],
 ) -> np.ndarray:
-    """The covariance matrix behind :func:`_compute_se`. The results keep
-    it (``data_info['var_cov']``) so that joint tests and linear
-    combinations work after the fit."""
+    """Covariance matrix for a canonical SE ``kind`` under Stata's ML conventions.
+
+    ``H_inv`` is the inverse observed information. ``vce(robust)`` carries
+    N/(N-1) and ``vce(cluster)`` G/(G-1) only (see ``core._vcov.ml_vcov``);
+    the cluster factor used to be the regress-family G/(G-1)*(N-1)/(N-K).
+    The results keep the matrix (``data_info['var_cov']``) so that joint
+    tests and linear combinations work after the fit."""
     from ..core._vcov import ml_vcov
     from ._optim_helpers import require_two_clusters
 
@@ -791,6 +791,12 @@ def mlogit(
 
     cluster_vals = df[cluster].values if cluster else None
 
+    # Everything up to the standard errors works on regressors of ordinary
+    # size and origin (X itself when it is). With total assets in yuan the
+    # variance of the coefficient, 1e-24, was reported as a floor of 1e-20.
+    frame = reframe(X, intercept=0)
+    X = frame.Z
+
     # --- Log-likelihood ---
     def _probs(theta: np.ndarray) -> np.ndarray:
         """Return (n, J) probability matrix."""
@@ -822,6 +828,14 @@ def mlogit(
         labels = [f"[{categories[j]}]{v}" for j in non_base for v in var_names]
         restriction = linear_restrictions(constraints, labels, "mlogit")
         b0, N_free = restriction[0], restriction[1]
+        if frame.changed:
+            # the same constraints on the coefficients of the fit; the null
+            # space of the raw ones holds them to 1e-16 in absolute terms,
+            # four digits of a slope of 1e-12
+            R_fit = restriction[3] @ frame.map(b0.size, J - 1, 0)
+            size = np.linalg.norm(R_fit, axis=1)
+            again = (R_fit / size[:, None], restriction[4] / size)
+            b0, N_free = linear_restrictions(again, labels, "mlogit")[:2]
         fit = newton_maximise(
             restricted_derivatives(
                 mlogit_derivatives(X, Y_idx, J, base)[1], b0, N_free
@@ -847,14 +861,14 @@ def mlogit(
     top = np.max(np.abs(X), axis=0)
     scale = np.tile(np.where(top > 0, top, 1.0), J - 1)
     if restriction is not None:
-        scale = np.maximum(np.max(np.abs(restriction[1]) * scale[:, None], 0), 1e-300)
+        scale = np.maximum(np.max(np.abs(N_free) * scale[:, None], 0), 1e-300)
     separation, separated_terms = check_separation(
         "mlogit",
         [f"[{categories[j]}]{v}" for j in non_base for v in var_names],
         -H,
         scale,
         lambda: (multinomial_rows(X, Y_idx, J, base), None),
-        None if restriction is None else restriction[1],
+        None if restriction is None else N_free,
     )
 
     # Null model log-likelihood (intercept only => equal probs)
@@ -868,19 +882,22 @@ def mlogit(
     # --- Standard errors ---
     H_inv = _as_float_array(inverse_information(H))
     cov_theta = _compute_vcov(S_obs, H_inv, robust, cluster_vals)
-    if restriction is None:
-        se = _compute_se(S_obs, H_inv, robust, cluster_vals)
-    else:
+    if restriction is not None:
         # the covariance of b0 + N g; a coefficient fixed by a constraint has
         # variance zero
-        N_free = restriction[1]
         cov_theta = N_free @ cov_theta @ N_free.T
+    P_hat = _probs(theta_hat)
+    # what the IIA tests and sp.mlogtest refit and compare: the coefficients
+    # on the regressors of the fit, not yet in the units of the data
+    theta_fit, cov_raw = theta_hat, cov_theta
+    theta_hat, cov_theta = frame.coef(theta_hat, J - 1), frame.vcov(cov_theta, J - 1)
+    if restriction is None:
+        se = _se_from_cov(cov_theta)
+    else:
         se = np.sqrt(np.maximum(np.diag(cov_theta), 0.0))
-        se[np.all(np.abs(N_free) < 1e-12, axis=1)] = 0.0
-    cov_raw = cov_theta
+        se[np.all(np.abs(restriction[1]) < 1e-12, axis=1)] = 0.0
 
     # --- Build results ---
-    P_hat = _probs(theta_hat)
     param_names: List[str] = []
     coefs: List[float] = []
     ses: List[float] = []
@@ -939,7 +956,7 @@ def mlogit(
         "base": base,
         "categories": list(categories),
         "names": list(var_names),
-        "theta": theta_hat,
+        "theta": theta_fit,
         "V_oim": H_inv,
         "scores": S_obs,
         "vcov": cov_raw,
@@ -1088,6 +1105,10 @@ def _ordered_model(
     )
     n, k = X_no_const.shape
     var_names = list(x_names)
+    # regressors of ordinary size; a shift goes into the cutpoints
+    X_raw = X_no_const
+    frame = reframe(X_no_const, intercept="absorbed")
+    X_no_const = frame.Z
 
     categories = outcome_categories(
         df[y_name] if y_name in df.columns else pd.Series(Y_raw, name=y_name),
@@ -1197,25 +1218,31 @@ def _ordered_model(
     # the cutpoint SEs came from the model-based block whatever ``robust`` /
     # ``cluster`` said.
     H_inv = _as_float_array(inverse_information(H_exact))
-    se_all = _compute_se(S_obs_exact, H_inv, robust, cluster_vals)
     cov_all = _compute_vcov(S_obs_exact, H_inv, robust, cluster_vals)
-    se_beta = se_all[:k]
-    se_kappa = se_all[k:]
 
     # --- Predicted probabilities ---
     P_hat = _cat_probs(beta_hat, kappa_hat)
+    xb = X_no_const @ beta_hat
+    kappa_fit = kappa_hat
+
+    # --- Back to the units of the data ---
+    theta_hat = frame.coef(theta_hat, cuts=n_cuts)
+    cov_all = frame.vcov(cov_all, cuts=n_cuts)
+    beta_hat, kappa_hat = theta_hat[:k], theta_hat[k:]
+    se_all = _se_from_cov(cov_all)
+    se_beta = se_all[:k]
+    se_kappa = se_all[k:]
 
     # --- Marginal effects (average marginal effects) ---
     # For ordered model: dP(Y=j)/dx_m = [f(kappa_{j-1} - xb) - f(kappa_j - xb)] * beta_m
-    xb = X_no_const @ beta_hat
     me_dict: Dict[Any, Dict[str, float]] = {}
     for j in range(J):
         if j > 0:
-            f_lower = pdf(kappa_hat[j - 1] - xb)
+            f_lower = pdf(kappa_fit[j - 1] - xb)
         else:
             f_lower = np.zeros(n)
         if j < n_cuts:
-            f_upper = pdf(kappa_hat[j] - xb)
+            f_upper = pdf(kappa_fit[j] - xb)
         else:
             f_upper = np.zeros(n)
         me_j = np.mean(
@@ -1241,6 +1268,7 @@ def _ordered_model(
 
         try:
             brant_test, brant_slopes = _brant(X_no_const, Y_idx, J, var_names)
+            brant_slopes = brant_slopes / frame.size
         except NumericalInstability as exc:
             # the fit stands; the diagnostic says why it is missing
             brant_error = f"{type(exc).__name__}: {exc}"
@@ -1344,7 +1372,7 @@ def _ordered_model(
         result,
         "_ordinal_state",
         {
-            "X": X_no_const,
+            "X": X_raw,
             "y": Y_idx,
             "J": J,
             "family": "cumulative",
@@ -1786,6 +1814,12 @@ def clogit(
     if choice_state is not None and omitted:
         choice_state["omitted"] = [o["variable"] for o in omitted]
         choice_state["names"] = list(var_names)
+    # Regressors of ordinary size for the search; a shift of a regressor
+    # cancels within the groups.
+    X_raw = X
+    frame = reframe(X, intercept="absorbed")
+    X = frame.Z
+
     rows = np.flatnonzero(single_rows)
     rows = rows[np.argsort(codes_all[rows], kind="stable")]
     Xs, Ys = X[rows], Y[rows]
@@ -1952,7 +1986,6 @@ def clogit(
                 "cluster; groups must be nested within clusters.",
                 recovery_hint=("Cluster on a variable that is constant within group."),
             )
-    se = _compute_se(S_obs, H_inv, robust, cluster_group)
     cov = _compute_vcov(S_obs, H_inv, robust, cluster_group)
 
     # --- Predicted choice probabilities ---
@@ -1962,6 +1995,10 @@ def clogit(
     from ._clogit_predict import bound_clogit_predict, group_softmax
 
     pred_probs = group_softmax(X @ beta_hat, G_vals)
+
+    # Back to the units of the data
+    X, beta_hat, cov = X_raw, frame.coef(beta_hat), frame.vcov(cov)
+    se = _se_from_cov(cov)
 
     # --- Build results ---
     params_series = pd.Series(beta_hat, index=var_names)
