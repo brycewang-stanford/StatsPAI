@@ -70,10 +70,11 @@ def bin_sample(
             names = [x]
     else:
         names = list(x) if x is not None else []
+    optional = names if weights is None else [*names, weights]
     n_given = len(df)
     df = drop_unusable_rows(
         df,
-        columns=[y, t, i, *(c for c in [*names, weights] if c in df)],
+        columns=[y, t, i, *(c for c in optional if c in df)],
         function=context,
         stacklevel=4,
     ).copy()
