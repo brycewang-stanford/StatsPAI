@@ -309,6 +309,13 @@ def pggls(
     y, X, names = td["y"], td["X"], td["names"]
     keep = independent_columns(X)
     dropped = [n for n, k in zip(names, keep) if not k]
+    if dropped:
+        warnings.warn(
+            f"sp.pggls(model={model!r}): {dropped} omitted because of collinearity"
+            + ("." if model == "pooling" else " within units."),
+            UserWarning,
+            stacklevel=2,
+        )
     X, names = X[:, keep], [n for n, k in zip(names, keep) if k]
     n, k = X.shape
     if n - k <= 0:

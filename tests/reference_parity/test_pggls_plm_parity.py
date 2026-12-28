@@ -52,3 +52,14 @@ def test_pggls_matches_plm(model: str) -> None:
     # 1e-9: plm's values are printed to 12 significant digits
     np.testing.assert_allclose(fit.params.to_numpy(), coef, rtol=1e-9)
     np.testing.assert_allclose(fit.std_errors.to_numpy(), se, rtol=1e-9)
+
+
+@pytest.mark.parametrize("model", sorted(REF))
+def test_a_collinear_regressor_is_omitted_with_a_warning(model: str) -> None:
+    """Same numbers as plm without the column, and the omission is announced."""
+    d = _panel().assign(x3=lambda q: 2.0 - 3.0 * q["x1"])
+    with pytest.warns(UserWarning, match="x3.*omitted"):
+        fit = sp.pggls(d, "y ~ x1 + x2 + x3", id="id", time="year", model=model)
+    coef, se = REF[model]
+    np.testing.assert_allclose(fit.params.to_numpy(), coef, rtol=1e-9)
+    np.testing.assert_allclose(fit.std_errors.to_numpy(), se, rtol=1e-9)

@@ -191,8 +191,6 @@ def panel_fgls(
     # as xtgls: rows with a missing value leave the sample (the input check
     # has already reported them)
     df = data.dropna(subset=[y, *x, id, time]).sort_values([id, time])
-    # xtgls omits a dependent regressor; with it X'X was inverted all the same
-    # and the slopes came with standard errors of 1e5
     if corr != "independent":
         # a unit seen once says nothing about rho: xtgls drops it, where a rho
         # of zero entered the common one
@@ -205,6 +203,8 @@ def panel_fgls(
                 stacklevel=3,
             )
             df = df[~once]
+    # xtgls omits a dependent regressor; with it X'X was inverted all the same
+    # and the slopes came with standard errors of 1e5
     x, _ = drop_collinear_names(df, x, "panel_fgls", stacklevel=3)
     unit_codes, units = pd.factorize(df[id], sort=False)
     time_codes, times = pd.factorize(df[time], sort=True)
