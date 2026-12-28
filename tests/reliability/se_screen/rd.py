@@ -104,9 +104,10 @@ def fit_rdrobust(**kw):
 
 
 def fit_rkd(df):
-    # The stored row ran the default before 1.45 (the conventional
-    # headline); pinned so the script reproduces it.
-    return coef(_sp().rkd(df, y="y", x="x", c=0, headline="conventional"))
+    # The stored row ran the defaults before 1.45 (the conventional headline,
+    # and p = 1, the default order until 1.67); pinned so the script
+    # reproduces it.
+    return coef(_sp().rkd(df, y="y", x="x", c=0, p=1, headline="conventional"))
 
 
 def fit_honest(df):

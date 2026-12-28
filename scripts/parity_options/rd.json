@@ -720,6 +720,12 @@
       "worst": 2e-09,
       "evidence": "tests/reference_parity/test_opt27_rd_multi_R_parity.py::test_rkd_at_a_cutoff"
     },
+    "p": {
+      "status": "compared",
+      "reference": "R rdrobust 4.0.0 rdrobust(deriv = 1, vce = \"hc1\") without p, with p = 1 and p = 3, sharp and fuzzy, with and without cluster. Stata rdrobust 11.1.1 through sp.rdrobust(deriv=1, vce=\"hc1\", rdrobust_version=\"4.1.1\"), the same call at that release (9.5e-8)",
+      "worst": 1.1e-07,
+      "evidence": "tests/reference_parity/test_rkd_default_order_parity.py::test_rkd_is_rdrobust_of_R"
+    },
     "vce=hc1": {
       "status": "not_numeric",
       "reason": "the only value: the variance rdrobust(deriv = 1, vce = \"hc1\") reports, compared in every cell of test_rkd_at_a_cutoff"

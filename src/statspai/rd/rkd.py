@@ -71,7 +71,7 @@ def rkd(
     treatment: Optional[str] = None,
     h: Optional[float] = None,
     kernel: str = "triangular",
-    p: int = 1,
+    p: int = 2,
     cluster: Optional[str] = None,
     alpha: float = 0.05,
     headline: Optional[Literal["conventional", "robust"]] = None,
@@ -101,10 +101,16 @@ def rkd(
         selected.
     kernel : str, default 'triangular'
         Kernel function: 'triangular', 'epanechnikov', or 'uniform'.
-    p : int, default 1
-        Local polynomial order (1 = local linear). R and Stata
-        ``rdrobust(deriv = 1)`` take ``p = 2`` when no order is given; pass
-        ``p=2`` for their default.
+    p : int, default 2
+        Local polynomial order (2 = local quadratic), one above the
+        derivative that is estimated: the order R and Stata
+        ``rdrobust(deriv = 1)`` take when none is given. The bias
+        correction uses order ``p + 1``.
+
+        .. versionchanged:: 1.68
+           The default is ``2``; it was ``1`` (local linear). Pass ``p=1``
+           for the earlier numbers, which also have a bias correction of
+           order 2 and their own bandwidth.
     cluster : str, optional
         Cluster variable name for clustered standard errors.
     alpha : float, default 0.05
@@ -147,14 +153,23 @@ def rkd(
     side of the kink and computes the difference in estimated slopes
     (first derivatives) at the kink point.
 
-    It is ``sp.rdrobust(..., deriv=1, vce='hc1')`` -- R / Stata
-    ``rdrobust(deriv=1)``, the kink estimator of Calonico, Cattaneo &
-    Titiunik -- reporting, with ``headline='robust'`` (the default),
-    the bias-corrected estimate with the robust standard error and
-    interval as the headline, as ``sp.rdrobust`` does, with the
-    *conventional* estimate and its HC1 (or cluster) standard error in
+    It is ``sp.rdrobust(..., deriv=1, vce='hc1')``, the kink estimator of
+    Calonico, Cattaneo & Titiunik in R / Stata ``rdrobust(deriv=1)``, with
+    their default order. They use nearest-neighbour residuals (``vce='nn'``)
+    when no variance is named; ``sp.rdrobust(..., deriv=1)`` gives that one.
+    With ``headline='robust'`` (the default) the headline is the
+    bias-corrected estimate with the robust standard error and interval, as
+    in ``sp.rdrobust``, and the *conventional* estimate with its HC1 (or
+    cluster) standard error is in
     ``model_info['conventional']``; ``headline='conventional'`` reports
     the latter.
+
+    The numbers follow release 4.0.0 of rdrobust. Release 4.1.1 (Stata
+    11.1.1) widens a pilot bandwidth by ``1.5e-8`` of itself, which moves a
+    fuzzy estimate by about ``1e-6`` relative;
+    ``sp.rdrobust(..., deriv=1, vce='hc1', rdrobust_version='4.1.1')``
+    reproduces it.
+
     Through 1.28.0 the default bandwidth was an ad hoc rule of thumb that
     no reference computes, and the fuzzy standard error was a delta
     method that dropped the covariance between the outcome and treatment
@@ -415,8 +430,12 @@ def _local_poly_fit(
     The slope estimate is coefficients[1].
     """
     n = len(Y)
-    # Design matrix: [1, X, X^2, ..., X^p]
-    Z = np.column_stack([X**j for j in range(p + 1)])  # (n, p+1)
+    # Design matrix: [1, X, X^2, ..., X^p], with X measured in units of the
+    # window. On the raw scale Z'WZ holds X^(2p): with an income score and
+    # p = 2 it is singular to working precision.
+    unit = float(np.max(np.abs(X))) if n else 1.0
+    unit = unit if unit > 0 else 1.0
+    Z = np.column_stack([(X / unit) ** j for j in range(p + 1)])  # (n, p+1)
     # Kernel weights applied by row: np.diag(w) was an n x n matrix.
 
     ZtW = (Z * w[:, None]).T  # (p+1, n)
@@ -439,7 +458,9 @@ def _local_poly_fit(
         dfc = n / max(n - (p + 1), 1)
         V = dfc * ZtWZ_inv @ meat @ ZtWZ_inv
 
-    return beta, V, resid
+    # Back to the units of X.
+    back = unit ** -np.arange(p + 1, dtype=float)
+    return beta * back, V * np.outer(back, back), resid
 
 
 def _cluster_variance(

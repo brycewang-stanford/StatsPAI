@@ -40,7 +40,9 @@ Conventions each number depends on
   were the ``p = 2`` estimate (1.3843 vs R's 0.9933 on ``sharp_p1_nn``).
 * ``sp.rkd`` is ``rdrobust(deriv=1, vce='hc1')``: headline = conventional
   estimate and HC1 (or cluster) SE; ``model_info['robust']`` = R's robust
-  bias-corrected row. Its default bandwidth is R's ``mserd``.
+  bias-corrected row. Its default bandwidth is R's ``mserd``. The rows here
+  are the ``p1`` ones; its default order, ``p = 2`` since 1.68, is compared in
+  ``test_rkd_default_order_parity.py``.
 * ``rdplot`` R indexes, returned by StatsPAI 0-based: the fixture keeps
   every 37th point of R's 2 x 500 polynomial grid with R's 1-based index.
   Mass-point adjustment (``masspoints='adjust'``) is R's default and is
@@ -182,7 +184,9 @@ def test_rdrobust_deriv1_matches_stata(key, ST, kink):
     assert _rel([mi["bandwidth_h"], mi["bandwidth_b"]], [ref["h"], ref["b"]]) < 1e-8
     assert mi["polynomial_p"] == ref["p"]
     if "fuzzy" not in _KINK[key] and _KINK[key].get("vce") == "hc1":
-        rk = sp.rkd(kink, y="y", x="x", h=_KINK[key].get("h"), headline="conventional")
+        rk = sp.rkd(
+            kink, y="y", x="x", p=1, h=_KINK[key].get("h"), headline="conventional"
+        )
         assert _rel([rk.estimate, rk.se], [ref["coef"][0], ref["se"][0]]) < 1e-9
 
 
@@ -214,8 +218,8 @@ def test_rkd_matches_r(key, kw, R, kink):
     ref = R["kink"][key]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        r = sp.rkd(kink, y="y", x="x", headline="conventional", **kw)
-        default = sp.rkd(kink, y="y", x="x", **kw)
+        r = sp.rkd(kink, y="y", x="x", p=1, headline="conventional", **kw)
+        default = sp.rkd(kink, y="y", x="x", p=1, **kw)
     # The default headline (since 1.45) is the robust row of the reference.
     assert _rel(default.estimate, ref["coef"][2]) < 1e-9
     assert _rel(default.se, ref["se"][2]) < 1e-9

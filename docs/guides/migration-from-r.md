@@ -75,7 +75,7 @@ report = sp.cs_report(data, y="y", t="t", g="g", i="id",
 | `rdmulti::rdmc(...)`                          | `sp.rdmc(...)`                                         |
 | `rdmulti::rdms(...)`                          | `sp.rdms(...)`                                         |
 | `rdhonest::RDHonest(...)`                     | `sp.rd_honest(...)` (Armstrong-Kolesár honest CI)      |
-| —                                             | `sp.rkd(...)` — Regression kink designs                |
+| `rdrobust::rdrobust(y, x, deriv = 1, vce = "hc1")` | `sp.rkd(df, y="y", x="x")` — regression kink designs, `p = 2` in both when no order is given |
 
 ---
 

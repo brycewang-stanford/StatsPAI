@@ -218,8 +218,7 @@ RKD = {
 @pytest.mark.parametrize("cell", sorted(RKD))
 def test_rkd_at_a_cutoff(cell):
     ref = R["rkd"][cell]
-    # sp.rkd fits a line unless told otherwise, R rdrobust(deriv=1) a quadratic
-    fit = sp.rkd(D, y="y", x="x", c=0.1, **{"p": 2, **RKD[cell]})
+    fit = sp.rkd(D, y="y", x="x", c=0.1, **RKD[cell])
     info = fit.model_info
     for part, k in (("conventional", 0), ("robust", 2)):
         got = [info[part]["estimate"], info[part]["se"]]

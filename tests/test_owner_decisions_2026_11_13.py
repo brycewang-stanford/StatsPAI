@@ -151,9 +151,8 @@ def test_rkd_default_is_the_robust_headline(kink_data):
 
 
 def test_rkd_robust_headline_is_rdrobust_deriv_1(kink_data):
-    """``headline='robust'`` is what ``sp.rdrobust(deriv=1, p=1)`` reports
-    (``sp.rkd`` is local linear by default; ``rdrobust`` would take
-    ``p = deriv + 1``)."""
+    """``headline='robust'`` is what ``sp.rdrobust(deriv=1)`` reports; both
+    take ``p = deriv + 1`` when no order is given."""
     rob = sp.rkd(kink_data, y="y", x="x", c=0, headline="robust")
     ref = sp.rdrobust(
         kink_data,
@@ -161,7 +160,6 @@ def test_rkd_robust_headline_is_rdrobust_deriv_1(kink_data):
         x="x",
         c=0,
         deriv=1,
-        p=1,
         vce="hc1",
         manipulation_test=False,
     )

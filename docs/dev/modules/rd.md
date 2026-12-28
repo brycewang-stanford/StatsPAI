@@ -72,6 +72,8 @@
 - **`approach="pooled"` 就是有向距离上的一次 `sp.rdrobust`**，它的选项全部原样传过去；某个 approach 用不到的选项一律报错，不要再静默忽略。
 - **`sp.rdplot` 的阴影带（⚠️）**：先丢掉核权重为 0 的行，得分居中并缩放后再取幂；均匀核用经典方差，其他核用 HC1 夹心，有聚类用 CR1。参考是 `lm` 加 `sandwich`，R 的 `rdplot` 不画这条带。
 - **`sp.rdmc(cutoffs=)` 不接受 `sp.rdrobust` 的选项**：以前 `h=`、`cluster=`、拼错的名字都被悄悄丢掉。共用得分又要这些选项时用 `sp.rdms(x1, cutoff1=[...])`。`sp.rdpower` / `rdsampsi` 的设计模式与数据模式、`sp.rd_interference` 的简化形式、`sp.rd_discrete` 的两个类同理。
-- **`sp.rkd` 默认 `p = 1`，R 与 Stata 的 `rdrobust(deriv = 1)` 默认 `p = 2`**：对照时要写明阶数。`sp.rdrobust(deriv=1)` 跟 R，默认 2。
+- **`sp.rkd` 默认 `p = 2`（1.68 起，⚠️ 默认值改动）**，偏差校正取 `p + 1 = 3`，与 R / Stata `rdrobust(deriv = 1)` 不写阶数时相同，sharp、fuzzy 一致；`p=1` 给出旧数（逐位不变）。对照 `test_rkd_default_order_parity.py`：R 4.0.0 在默认阶数下到 4e-9；Stata 11.1.1 的第一个预备带宽乘 `1 + sqrt(eps)`，fuzzy 会差到 3e-6，用 `sp.rdrobust(deriv=1, vce="hc1", rdrobust_version="4.1.1")` 对到 7e-9。残差仍是 `hc1`，R / Stata 不写 `vce` 时用 `nn`，这一点没有动。
+- **`rkd._local_poly_fit` 先把 score 除以窗口宽度再拟合**：只用于打印的两侧斜率。原始尺度的 `Z'WZ` 含 `X^(2p)`，收入一类的 score 配 `p = 2` 在双精度下已经奇异。
+- **`next_steps` 里的半带宽 kink 重估要带上 `treatment` / `p` / `kernel` / `cluster`**（`_RKD_DEFAULTS`）：以前漏了 `treatment`，fuzzy 设计重估成了 sharp 的简约式。
 - **缺失值**：`rd_lasso` / `rd_forest` / `rd_boost` 在带宽内丢掉不完整的行并告警计数。
 - **R `rdrandinf` 在窗口端点恰有观测时（2026-12-28）**：`p > 0` 且核在端点权重为 0 时，R 2.0 的标准误来自 `sandwich::vcovHC()`，后者对权重为 0 的行按错位循环取残差并给出 R 警告。去掉这些行后 R 与我们一致，我们的数不受影响，不要去凑。

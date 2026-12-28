@@ -5,10 +5,10 @@ auto/manual bandwidth, summary/detail/plot, and error paths. Real synthetic
 kink data; properties asserted (kink magnitude near truth, SE positivity).
 """
 
+import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
-import matplotlib
 
 matplotlib.use("Agg")
 
@@ -40,9 +40,13 @@ def test_rkd_sharp_properties():
     assert res.model_info["bandwidth"] > 0
     assert res.model_info["n_left"] > 0 and res.model_info["n_right"] > 0
     assert np.isfinite(res.estimate)
-    # with a reasonable manual bandwidth the kink (slope change) is recovered
+    # the outcome is linear on each side: a line over a wide window recovers
+    # the kink, and the default quadratic does within its standard error
+    line = sp.rkd(df, y="y", x="x", c=0, h=1.5, p=1)
+    assert abs(line.estimate - 0.8) < 0.4
     res_h = sp.rkd(df, y="y", x="x", c=0, h=1.5)
-    assert abs(res_h.estimate - 0.8) < 0.4
+    assert abs(res_h.estimate - 0.8) < 3 * res_h.se
+    assert res_h.model_info["polynomial_order"] == 2
 
 
 def test_rkd_fuzzy_ratio():

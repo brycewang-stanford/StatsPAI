@@ -201,6 +201,20 @@ r.glance()         # Nobs, bandwidth, kernel, estimator
 r.plot()           # Falls back to coefplot; use sp.rdplot for binscatter
 ```
 
+### Kink designs: the polynomial order
+
+`sp.rkd(df, y, x, c)` estimates a change in slope, sharp or fuzzy
+(`treatment=`). It fits a local quadratic (`p=2`), one order above the
+derivative, as R and Stata `rdrobust(deriv = 1)` do when no order is given, and
+corrects the bias with a cubic. `p=1` fits a line, the default before 1.68. In a
+simulation with a quadratic outcome, a true kink of 1 and 4,000 rows, the 95%
+interval covered the kink in 96% of 600 samples with either order. The line had
+the smaller spread (0.68 against 1.09), and a standard error that was 19% below
+that spread (3% below for the quadratic).
+
+`sp.rkd` uses HC1 residuals. R and Stata use nearest-neighbour residuals when no
+variance is named; `sp.rdrobust(df, y, x, c, deriv=1)` gives that number.
+
 ## 8. When NOT to use RD
 
 - **No clear discontinuity**: check `sp.rdplot` first; if the plot

@@ -19,7 +19,8 @@ r = sp.rdrobust(df, y='earnings', x='score', c=0,
 # 2D / boundary RD
 r = sp.rd2d(df, y='y', x1='lon', x2='lat', treatment='treated')
 
-# Regression Kink Design (Card, Lee, Pei, Weber 2015)
+# Regression Kink Design (Card, Lee, Pei, Weber 2015); local quadratic,
+# as rdrobust(deriv = 1); p=1 for a local line
 r = sp.rkd(df, y='ui_benefits', x='earnings', c=cutoff)
 
 # Regression discontinuity in time (inference="ar1" for short windows)
