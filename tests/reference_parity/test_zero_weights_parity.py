@@ -6,6 +6,12 @@ panel) have weight zero, and decides itself what to do with them. fixest,
 of freedom, in a small-sample factor or in the number of clusters. Until
 2026-12 several functions of StatsPAI counted them, so that the coefficients
 agreed and the standard errors, degrees of freedom or intervals did not.
+
+Other programs count the row, and the functions that follow them do too (the
+second half of this file): R ``interflex`` takes its cut points from all rows,
+``didFF`` its bins and the number of units, ``DasGuptR`` keeps the rate of a
+cell without population, and ``tmle`` / ``ltmle`` divide by all rows in
+``sd(IC) / sqrt(n)``.
 Fixtures: ``_fixtures/_generate_zero_weights_R.R`` and ``..._Stata.do``. The
 rule itself is held by ``tests/test_weights_contract.py``.
 """
@@ -17,6 +23,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy import stats
+from scipy.special import expit
 
 import statspai as sp
 
@@ -157,3 +164,135 @@ def test_raking_and_calibration():
     close(linear.calibrated_weights, R["calibrate"])
     for w in (raked.calibrated_weights, linear.calibrated_weights):
         np.testing.assert_array_equal(w == 0, d.bad == 1)
+
+
+# ------------------------------------------------ the reference counts the row
+
+
+@pytest.mark.parametrize("vce", ["homoscedastic", "robust"])
+def test_interflex_takes_its_cut_points_from_all_rows(vce):
+    """And the residual degrees of freedom from the rows with a weight."""
+    d, ref = read("rows"), R[f"interflex_binning_{vce}"]
+    fit = sp.interflex(d, y="y", d="d", x="x", weights="w", vce=vce)
+    close(fit.detail["x"], ref["x"])
+    close(fit.detail["me"], ref["me"])
+    n, m, k = 240, 235, 12
+    # R sandwich divides one of its sums by all rows and the other by the rows
+    # with a weight, so its errors shrink by m / n; the next test shows it
+    slip = m / n * np.sqrt((n / (n - k)) / (m / (m - k)))
+    close(fit.detail["se"] * (slip if vce == "robust" else 1), ref["se"])
+    tests = fit.model_info["tests"]
+    if vce == "homoscedastic":
+        assert round(tests["p_wald"], 3) == ref["p_wald"]  # R prints three digits
+    assert np.isfinite(tests["p_lr"])
+
+
+def test_interflex_robust_errors_are_those_of_fixest():
+    d, ref = read("rows"), R["linear_hc1"]
+    fit = sp.interflex(d, y="y", d="d", x="x", weights="w", estimator="linear")
+    se = np.sqrt(np.diag(fit.model_info["vcov"])[2:4])
+    close(se, ref["fixest"])
+    n, m, k = 240, 235, 4
+    slip = m / n * np.sqrt((n / (n - k)) / (m / (m - k)))
+    close(se * slip, ref["sandwich"])
+    # the regression itself is that of the rows with a weight
+    kept = d[d.w > 0]
+    fit = sp.interflex(kept, y="y", d="d", x="x", weights="w", estimator="linear")
+    close(se, np.sqrt(np.diag(fit.model_info["vcov"])[2:4]), 1e-10)
+
+
+def test_interflex_kernel_with_rows_of_weight_zero():
+    fit = sp.interflex(
+        read("rows"), y="y", d="d", x="x", weights="w", estimator="kernel", bw=1.0
+    )
+    close(fit.detail["x"], R["interflex_kernel"]["x"])
+    close(fit.detail["me"], R["interflex_kernel"]["me"])
+
+
+def test_didff_bins_cover_the_units_without_weight():
+    """One such unit has the highest outcomes and one the lowest."""
+    p = read("panel")
+    lowest = p.loc[p.bad == 1, "id"].min()
+    p["y2"] = p.y + np.where(p.bad == 1, np.where(p.id == lowest, -4, 4), 0)
+    kw = dict(g="first", t="t", i="id", n_bins=5, weights="w")
+    fit = sp.functional_form_test(p, "y2", n_sims=200, **kw)
+    close(fit.table["implied_density"], R["didff"]["density"])
+    fit = sp.distributional_did(p, "y2", **kw)
+    close(fit.table["estimate"], R["distdd"]["estimate"])
+    close(fit.table["se"], R["distdd"]["se"])
+
+
+def test_a_cell_without_population_keeps_its_rate():
+    cells = pd.DataFrame(
+        {
+            "group": [0] * 4 + [1] * 4,
+            "cell": [1, 2, 3, 4] * 2,
+            "rate": [0.1, 0.25, 0.4, 0.7, 0.15, 0.2, 0.55, 0.6],
+            "size": [100, 200, 0, 50, 120, 90, 60, 40],
+        }
+    )
+    fit = sp.kitagawa_decompose(cells, "rate", "group", "cell", weights="size")
+    close(fit.composition_effect, R["kitagawa"]["size"])
+    close(fit.rate_effect, R["kitagawa"]["rate"])
+
+
+@pytest.mark.parametrize("y", ["yb", "y"])
+def test_targeted_estimators_count_the_row(y):
+    d = read("rows").assign(yb=lambda d: (d.y > 1) * 1, d2=lambda d: (d.z > 0) * 1)
+    ref = R[f"tmle_{y}"]
+    fit = sp.tmle(
+        d,
+        y,
+        "d",
+        ["x", "x1"],
+        Q=np.column_stack([expit(0.3 * d.x), expit(0.3 * d.x + 0.5)]),
+        g1W=expit(0.4 * d.x).to_numpy(),
+        weights="w",
+        propensity_bounds=(0.01, 0.99),
+        fluctuation="per_arm",
+        q_bound=5e-4,
+    )
+    close([fit.estimate, fit.se], [ref["psi"], ref["se"]])
+    ref = R[f"ltmle_{y}"]
+    fit = sp.ltmle(d, y, ["d", "d2"], [["x"], ["x1"]], weights="w")
+    close(
+        [fit.psi_treated, fit.psi_control, fit.ate, fit.se],
+        [ref["psi1"], ref["psi0"], ref["ate"], ref["se"]],
+    )
+    assert fit.n_obs == len(d) == 240
+    # what the row changes is n / (n - 1), and nothing else
+    without = sp.ltmle(d[d.w > 0], y, ["d", "d2"], [["x"], ["x1"]], weights="w")
+    close(fit.se / without.se, np.sqrt((240 / 239) / (235 / 234)), 1e-9)
+
+
+@pytest.mark.parametrize("projection", [None, "empirical"])
+def test_ltmle_working_model_counts_the_row(projection):
+    d = read("rows").assign(yb=lambda d: (d.y > 1) * 1, d2=lambda d: (d.z > 0) * 1)
+    ref = R[f"ltmle_msm_{projection or 'null'}"]
+    fit = sp.ltmle_msm(
+        d,
+        "yb",
+        ["d", "d2"],
+        [["x"], ["x1"]],
+        [[0, 0], [1, 0], [0, 1], [1, 1]],
+        {"cumA": [0, 1, 1, 2]},
+        msm_weights=projection,
+        weights="w",
+    )
+    close(fit.coefficients["estimate"], ref["coef"])
+    close(fit.coefficients["se"], ref["se"])
+
+
+def test_noisy_covariates_are_cleaned_with_all_rows():
+    """The principal components of the authors' method are unweighted."""
+    d = read("rows")
+    fit = sp.noisy_covariates(
+        d,
+        "y",
+        "d",
+        ["x", "x1", "e", "z"],
+        rank=2,
+        folds=np.arange(len(d)) % 3,
+        weights="w",
+    )
+    close([fit.estimate, fit.se], [R["noisy"]["estimate"], R["noisy"]["se"]], 1e-9)

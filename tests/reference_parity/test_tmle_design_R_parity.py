@@ -34,7 +34,7 @@ with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     import statspai as sp
 
-from statspai.exceptions import MethodIncompatibility
+from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 # glm convergence leaves ~1e-9; CLAUDE.md §5.1 default budget.
@@ -110,5 +110,7 @@ def test_unsupported_combinations_fail_loudly() -> None:
     assert np.isfinite(_fit("gaussian", weights="w", estimand="ATT").estimate)
     with pytest.raises(MethodIncompatibility, match="cross-fitted"):
         _fit("gaussian", weights="w", fold_indices=np.arange(len(_data())) % 3)
-    with pytest.raises(MethodIncompatibility, match="strictly positive"):
+    with pytest.raises(DataInsufficient, match="no weight is positive"):
         _fit("gaussian", data=_data().assign(w=0.0), weights="w")
+    with pytest.raises(MethodIncompatibility, match="negative"):
+        _fit("gaussian", data=_data().assign(w=-1.0), weights="w")
