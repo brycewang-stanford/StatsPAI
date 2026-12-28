@@ -647,11 +647,18 @@ def test_certified_residuals_equal_least_squares_residuals():
     assert np.max(np.abs(fast - exact)) < 1e-10
     assert np.max(np.abs(W.T @ fast)) < 1e-7 * n
     # nearly dependent columns fail the certificate and take the SVD
-    W_bad = np.column_stack([W, W[:, 1] + 1e-7 * rng.normal(size=n)])
+    near = W[:, 1] + 1e-7 * rng.normal(size=n)
+    W_bad = np.column_stack([W, near])
     assert gram_residualize(M, W_bad) is None
     slow = residualize(M, W_bad)
-    svd = M - W_bad @ np.linalg.lstsq(W_bad, M, rcond=None)[0]
-    assert np.array_equal(slow, svd)
+    # the same space from well-conditioned columns: the small difference on
+    # its own scale and the third column centred. The SVD
+    # of the columns as they stand misses it by 3e-7.
+    basis = np.column_stack([W, (near - W[:, 1]) * 1e7])
+    basis[:, 3] -= 1925
+    q = np.linalg.qr(basis)[0]
+    want = M - q @ (q.T @ M)
+    np.testing.assert_allclose(slow, want - q @ (q.T @ want), rtol=0, atol=1e-8)
     # a short design is left to the SVD as well
     assert gram_residualize(M[:20], W[:20]) is None
 
