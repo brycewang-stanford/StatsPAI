@@ -34,12 +34,22 @@ def test_prewhitened_covariance_is_that_of_the_fitted_var():
     for _ in range(200):  # strict one-sided sum of E v_t v_{t-j}' = F^j G0
         Gj = F @ Gj
         total += Gj
-    np.testing.assert_allclose(one, total.T + G0, rtol=1e-10)
     R = np.linalg.inv(np.eye(2) - F)
     np.testing.assert_allclose(omega, R @ (e.T @ e / len(v)) @ R.T, rtol=1e-10)
-    # and the two-sided matrix is the sum of both sides, up to the sampling
-    # difference between G0 and the stationary covariance of the fitted VAR
-    np.testing.assert_allclose(omega, one + one.T - G0, atol=5e-3)
+    # one side, lag 0 included, is the two-sided matrix less the other side
+    np.testing.assert_allclose(one, omega - total, rtol=1e-10)
+    # which is the sum over that side, up to the sampling difference between
+    # G0 and the stationary covariance of the fitted VAR
+    np.testing.assert_allclose(one, total.T + G0, atol=5e-3)
+
+
+def test_prewhitened_one_sided_sum_is_free_of_the_drift():
+    """A drift of the regressor is a mean of ``v``; the long-run matrices are
+    about the deviations from it. For white noise they are its covariance."""
+    v = np.random.default_rng(1).normal(size=(4000, 2)) + [0.0, 5.0]
+    one = _long_run(v, "none", "nwfixed", 1)[1]
+    # G0 + (sum of the other lags) would have 1 + 25 here
+    assert abs(one[1, 1] - 1.0) < 0.5
 
 
 @pytest.mark.parametrize("method", ["fmols", "ccr", "dols"])

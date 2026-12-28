@@ -128,10 +128,13 @@ def _long_run(
     v_t'``, two-sided long-run covariance and the bandwidth.
 
     The divisor is the number of rows throughout. With ``prewhite`` a VAR(p)
-    with intercept is fitted first. The strict one-sided sum of ``v_t =
-    A v_{t-1} + e_t`` is, from its definition, ``sum_{j>=1} E v_t v_{t-j}' =
-    R A G0 + R (sum_{j>=1} E e_t e_{t-j}') R'`` with ``R = (I - A)^{-1}``; a
-    VAR(p) is put in companion form.
+    with intercept is fitted first. For ``v_t = A v_{t-1} + e_t`` and
+    ``R = (I - A)^{-1}`` the one-sided sum is ``R (sum_{j>=0} E e_{t-j} e_t')
+    R' - R A G0``: the two-sided sum of the fitted VAR less its other side.
+    Written so, and not as ``G0 + G0 A' R' + ...``, the mean of ``v`` (the
+    drift of a regressor) does not enter when ``A`` is zero, and the
+    coefficients are those of Stata ``cointreg, vlag(1)``. A VAR(p) is put in
+    companion form.
     """
     n, m = v.shape
     G0 = v.T @ v / n
@@ -171,9 +174,7 @@ def _long_run(
                 h = abs(i - j)
                 c = v[h:].T @ v[: n - h] / n  # E v_t v_{t-h}'
                 gz[i * m : (i + 1) * m, j * m : (j + 1) * m] = c if i <= j else c.T
-        noise = np.zeros((pm, pm))
-        noise[:m, :m] = strict
-        one = (Rz @ F @ gz + Rz @ noise @ Rz.T)[:m, :m].T + G0
+        one = R @ (S + strict.T) @ R.T - (Rz @ F @ gz)[:m, :m]
     return G0, one, 0.5 * (omega + omega.T), bw
 
 
@@ -324,14 +325,12 @@ def cointreg(
     themselves.
 
     Against Stata ``cointreg`` (st0272): estimates and standard errors are
-    the same for ``nwfixed``, a fixed or the Andrews bandwidth without
-    prewhitening. Differences: ``dlead(p) dlag(q)`` there put ``p`` lags
-    and ``q`` leads into the equation, the reverse of their names; with
-    ``vlag()`` its one-sided covariance is not the sum of the
-    autocovariances of the fitted VAR, which is what is used here, so
-    prewhitened coefficients differ; ``nodivn`` with ``est(dols)`` inflates
-    its standard errors by ``sqrt(T)``; its Newey-West automatic bandwidth
-    uses another pilot lag than :func:`sp.lrvar`. R ``cointRegFM`` multiplies
+    the same for ``nwfixed``, a fixed or the Andrews bandwidth, and with
+    ``vlag(1)``. Differences: ``dlead(p) dlag(q)`` there put ``p`` lags
+    and ``q`` leads into the equation, the reverse of their names;
+    ``nodivn`` with ``est(dols)`` inflates its standard errors by
+    ``sqrt(T)``; its Newey-West automatic bandwidth uses another pilot lag
+    than :func:`sp.lrvar`. R ``cointRegFM`` multiplies
     the one-sided covariance by ``T`` in the bias correction where the sums run
     over ``T - 1`` rows, a difference of order ``1/T`` in the coefficients
     only.

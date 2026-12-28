@@ -604,7 +604,7 @@
  "cointreg": {
   "kernel=none": {
    "status": "known_truth",
-   "reason": "The long-run matrices are the sums of the autocovariances of the fitted VAR.",
+   "reason": "The long-run matrices are those of the fitted VAR. With kernel weights on top the same formula is compared with Stata cointreg, vlag(1); that command is not installed here, so its kernel(none) was not run.",
    "evidence": "tests/test_cointreg.py::test_prewhitened_covariance_is_that_of_the_fitted_var"
   },
   "bandwidth=rule": {
@@ -614,7 +614,7 @@
   },
   "prewhite": {
    "status": "compared",
-   "reference": "Stata cointreg, vlag(1): long-run variance and standard errors, in single precision; the coefficients use another one-sided covariance, see scripts/parity_residuals",
+   "reference": "Stata cointreg, vlag(1): coefficients, standard errors and long-run variance, in single precision",
    "worst": 2e-07,
    "evidence": "tests/reference_parity/test_opt27_ts_more_R_parity.py::test_long_run_covariance_options_of_cointreg"
   }

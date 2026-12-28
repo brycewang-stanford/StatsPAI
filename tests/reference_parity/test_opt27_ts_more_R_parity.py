@@ -299,16 +299,15 @@ def test_names_labels_and_aliases():
 
 
 def test_long_run_covariance_options_of_cointreg():
-    """Prewhitened, the long-run variance and the standard errors are Stata's
-    (``vlag(1)``, single precision). Its coefficients are not compared: its
-    one-sided covariance is not the sum of the autocovariances of the fitted
-    VAR (test_cointreg.py checks ours against that sum)."""
+    """Prewhitened, against Stata's ``vlag(1)``, which keeps its results in
+    single precision."""
     data = pd.read_csv(FIX / "cointreg_data.csv")
     S = pd.read_csv(FIX / "cointreg_stata.csv", sep=";")
     S = S[S["case"].str.contains("vlag")].set_index("term")
     call = lambda **kw: sp.cointreg(data, "y", ["x1", "x2"], **kw)  # noqa: E731
     fit = call(kernel="parzen", bandwidth=6, prewhite=1, df_adjust=False)
     names = ["x1", "x2", "Intercept"]
+    close(fit.params[names], S.loc[["x1", "x2", "_cons"], "b"], 2e-7)
     close(fit.std_errors[names], S.loc[["x1", "x2", "_cons"], "se"], 2e-7)
     close(fit.long_run["lrse"], S["lrse"].iloc[0], 2e-7)
     # 'rule' is the integer number of lags plus one
