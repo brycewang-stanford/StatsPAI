@@ -39,6 +39,7 @@ from typing import (
     cast,
 )
 
+import numpy as np
 import pandas as pd
 
 from .exceptions import (
@@ -1068,9 +1069,10 @@ _AUXILIARY_ROW_PARAMS = (
 #: (``[aweight=]``, ``[pweight=]``, ``[fweight=]``; ``iweight`` keeps them)
 _ZERO_DROPPED_WEIGHTS = ("weights", "weight", "aweights", "pweights", "fweights")
 
-#: the regression commands whose references drop zero-weight rows (Stata's
-#: ``regress`` / ``glm`` / ``logit`` ... and R ``fixest``). Others keep them:
-#: R ``rdrobust`` counts a zero-weight row in N and the bandwidth selector.
+#: the functions under :func:`checks_input` whose references drop zero-weight
+#: rows (Stata's ``regress`` / ``glm`` / ``logit`` ... and R ``fixest``). Others
+#: keep them: R ``rdrobust`` counts a zero-weight row in N and the bandwidth
+#: selector. Functions outside ``checks_input`` wear :func:`weight_rule`.
 _ZERO_WEIGHT_DROPPERS = frozenset(
     {
         "regress",
@@ -1086,24 +1088,6 @@ _ZERO_WEIGHT_DROPPERS = frozenset(
         "poisson",
         "qreg",
         "tobit",
-        # wrapped by drops_zero_weights
-        "nbreg",
-        "ppmlhdfe",
-        "cloglog",
-        "count_reg",
-        "gnbreg",
-        "gpoisson",
-        "cpoisson",
-        "bivariate_count",
-        "bipoisson",
-        "fmm",
-        "gsem",
-        "mtreatreg",
-        "cme",
-        "eregress",
-        "eprobit",
-        "eoprobit",
-        "eintreg",
     }
 )
 
@@ -1164,21 +1148,191 @@ def _drop_zero_weight_rows(
 _Fn = TypeVar("_Fn", bound=Callable[..., Any])
 
 
-def drops_zero_weights(function: str, recorded: bool = True) -> Callable[[_Fn], _Fn]:
-    """Decorator: rows of weight zero leave the sample before the fit.
+def _weight_values(value: Any, frame: Any) -> Any:
+    """The weights as floats, or None when they are not one number a row."""
+    if isinstance(value, str):
+        if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
+            return None
+        if value not in frame.columns:
+            return None
+        value = frame[value]
+    if value is None or not hasattr(value, "__len__"):
+        return None
+    if isinstance(value, (dict, pd.DataFrame)):
+        return None
+    try:
+        out = pd.to_numeric(pd.Series(np.asarray(value).ravel()), errors="coerce")
+        lost = out.isna().to_numpy() & ~pd.isna(np.asarray(value, dtype=object)).ravel()
+    except (TypeError, ValueError):
+        return None
+    if lost.any():  # text: the function's own message says so
+        return None
+    return out.to_numpy(dtype=float, na_value=np.nan)
 
-    For the weighted likelihoods outside :func:`checks_input`. A row of
-    weight zero adds nothing to the likelihood, but it was counted: in the
-    ``N / (N - 1)`` of the robust variance, in ``nobs``, and, when a whole
-    cluster had weight zero, in the ``G / (G - 1)`` of the clustered one
-    (1.4% of the standard errors with 8 live clusters of 10). Stata drops
-    these rows first.
+
+def _take_rows(value: Any, keep: Any) -> Any:
+    """The kept rows of an argument with one entry per row, else ``value``."""
+    if value is None or isinstance(value, (str, bytes, dict)):
+        return value
+    if not hasattr(value, "__len__"):
+        return value
+    if len(value) != len(keep):
+        if isinstance(value, (list, tuple)):  # a list of arrays, one per regime
+            return type(value)(
+                _take_rows(v, keep) if isinstance(v, np.ndarray) else v for v in value
+            )
+        return value
+    if isinstance(value, (pd.DataFrame, pd.Series)):
+        return value.loc[keep]
+    return np.asarray(value)[keep]
+
+
+def weight_rule(
+    function: str,
+    *,
+    weights: Sequence[str] = ("weights",),
+    data_arg: str = "data",
+    rows: Sequence[str] = (),
+    missing: str = "drop",
+    zero: str = "drop",
+    bad: str = "function",
+    unit: Optional[str] = None,
+    recorded: bool = False,
+    blank: bool = False,
+) -> Callable[[_Fn], _Fn]:
+    """Decorator: the one rule for observation weights.
+
+    * a row with a **missing** weight leaves the sample, with a warning (R
+      model frames, Stata's ``marksample``);
+    * a row of **zero** weight leaves it too, with a warning. It adds nothing
+      to a weighted sum, but it was counted: in ``N``, in the residual
+      degrees of freedom, in the ``N / (N - 1)`` of a robust variance and,
+      when a whole cluster has weight zero, in ``G / (G - 1)``. Stata drops
+      it for every weighted command but ``svy``, and so does R ``lm``;
+    * a **negative** or infinite weight, or weights without a positive one,
+      are refused.
+
+    ``weights`` names the arguments, each a column of ``data_arg`` or one
+    number per row; ``rows`` names the other arguments with one entry per
+    row, which lose the same rows. ``missing="keep"`` / ``zero="keep"`` leave
+    the rows to a function that treats them itself or whose reference counts
+    them. ``bad="refuse"`` refuses negative, infinite and all-zero weights
+    here, for a function without a check of its own. ``unit`` names the
+    argument with the unit column of a panel in which a row serves other rows
+    too (a base period, a lag): only a unit none of whose weights is positive
+    leaves then, and the function reads the other rows. ``recorded``: the result
+    has a ``data_info`` to write ``n_zero_weight_dropped`` in. ``blank``: for a
+    function that deletes the rows of missing weight itself, because its result
+    has one entry per row of the data; the zeros are only turned into missing.
+    ``tests/test_weights_contract.py`` holds every function to this.
     """
     import functools
     import inspect
 
+    from .exceptions import AssumptionWarning
+
     def deco(fn: _Fn) -> _Fn:
         sig = inspect.signature(fn)
+
+        extra = [
+            name
+            for name, param in sig.parameters.items()
+            if param.kind is inspect.Parameter.VAR_KEYWORD
+        ]
+
+        def cleaned(bound: Any) -> int:
+            # the arguments by name, with those that arrived in **kwargs
+            places = [bound.arguments]
+            for name in extra:
+                if name in bound.arguments:
+                    bound.arguments[name] = dict(bound.arguments[name])
+                    places.append(bound.arguments[name])
+            given = {k: v for place in places for k, v in place.items()}
+            total_zero = 0
+            for name in weights:
+                value = given.get(name)
+                values = _weight_values(value, given.get(data_arg))
+                if values is None or len(values) == 0:
+                    continue
+                label = f"weights {value!r}" if isinstance(value, str) else name
+                if bad == "refuse":
+                    refuse_weights(values, label, function)
+                ids = given.get(unit) if unit else None
+                if isinstance(ids, str) and ids in given[data_arg].columns:
+                    alive = values > 0 if zero == "drop" else ~np.isnan(values)
+                    alive = pd.Series(alive).groupby(
+                        pd.factorize(given[data_arg][ids])[0]
+                    )
+                    empty = ~alive.transform("any").to_numpy()
+                    n_lost = int(np.isnan(values[~empty]).sum())
+                    if n_lost:
+                        warnings.warn(
+                            f"{function}: {n_lost} row(s) of a unit with other "
+                            f"weights have a missing one ({label}); they are not "
+                            "used where the weight is read.",
+                            AssumptionWarning,
+                            stacklevel=3,
+                        )
+                    if not empty.any() or empty.all() or (values < 0).any():
+                        continue
+                    n_units = int(given[data_arg].loc[empty, ids].nunique())
+                    warnings.warn(
+                        f"{function}: dropped {n_units} unit(s) "
+                        f"({int(empty.sum())} rows) without a "
+                        f"{'positive ' if zero == 'drop' else ''}weight "
+                        f"({label}).",
+                        AssumptionWarning,
+                        stacklevel=3,
+                    )
+                    for place in places:
+                        if data_arg in place:
+                            place[data_arg] = place[data_arg].loc[~empty]
+                            given[data_arg] = place[data_arg]
+                    continue
+                gone = np.zeros(len(values), dtype=bool)
+                if missing == "drop":
+                    gone |= np.isnan(values)
+                n_missing = int(gone.sum())
+                if n_missing == len(values):
+                    raise DataInsufficient(
+                        f"{function}: every row has a missing weight ({label}).",
+                        recovery_hint="Check the merge that built the weights.",
+                    )
+                # with a negative weight, or no positive one, the function
+                # refuses the data
+                if zero == "drop" and (values > 0).any() and not (values < 0).any():
+                    gone |= values == 0
+                n_zero = int(gone.sum()) - n_missing
+                if not gone.any():
+                    continue
+                said = []
+                if n_missing:
+                    said.append(f"{n_missing} row(s) with a missing weight")
+                if n_zero:
+                    said.append(f"{n_zero} row(s) with zero weight")
+                warnings.warn(
+                    f"{function}: dropped {' and '.join(said)} ({label}); the "
+                    "sample size and the degrees of freedom do not count them.",
+                    AssumptionWarning,
+                    stacklevel=3,
+                )
+                total_zero += n_zero
+                if blank:
+                    values = np.where(gone, np.nan, values)
+                    if isinstance(value, str):
+                        frame = given[data_arg].copy(deep=False)
+                        frame[value] = values
+                        name, values = data_arg, frame
+                    for place in places:
+                        if name in place:
+                            place[name] = given[name] = values
+                    continue
+                for place in places:
+                    for other in (data_arg, *rows, *weights):
+                        if other in place:
+                            place[other] = _take_rows(place[other], ~gone)
+                            given[other] = place[other]
+            return total_zero
 
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -1186,15 +1340,9 @@ def drops_zero_weights(function: str, recorded: bool = True) -> Callable[[_Fn], 
                 bound = sig.bind_partial(*args, **kwargs)
             except TypeError:
                 return fn(*args, **kwargs)
-            n_zero = _drop_zero_weight_rows(
-                bound,
-                bound.arguments,
-                data_arg="data",
-                function=function,
-                recorded=recorded,
-            )
+            n_zero = cleaned(bound)
             result = fn(*bound.args, **bound.kwargs)
-            note = getattr(result, "data_info", None)
+            note = getattr(result, "data_info", None) if recorded else None
             if n_zero and isinstance(note, dict):
                 note["n_zero_weight_dropped"] = n_zero
             return result
@@ -1202,6 +1350,55 @@ def drops_zero_weights(function: str, recorded: bool = True) -> Callable[[_Fn], 
         return cast(_Fn, wrapper)
 
     return deco
+
+
+def without_zero_weights(
+    values: Any, *, function: str, label: str = "weights", say_missing: bool = False
+) -> Any:
+    """The weights with zero turned into missing, and a warning.
+
+    For a function that collects its arguments in one frame and deletes the
+    incomplete rows of it: a row of zero weight then goes the same way, as
+    under :func:`weight_rule`. ``say_missing``: the function does not itself
+    say that rows with a missing weight go. Weights that are negative or
+    nowhere positive are returned as they are, for the function to refuse.
+    """
+    from .exceptions import AssumptionWarning
+
+    w = np.array(values, dtype=float)
+    if (w < 0).any() or not (w > 0).any():
+        return w
+    counts = [("zero weight", int((w == 0).sum()))]
+    if say_missing:
+        counts.append(("a missing weight", int(np.isnan(w).sum())))
+    said = [f"{n} row(s) with {what}" for what, n in counts if n]
+    if said:
+        warnings.warn(
+            f"{function}: dropped {' and '.join(said)} ({label}); the sample "
+            "size and the degrees of freedom do not count them.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+    w[w == 0] = np.nan
+    return w
+
+
+def refuse_weights(values: Any, label: str, function: str) -> None:
+    """Raise for weights that are negative, infinite or never positive."""
+    n_negative, n_infinite = int((values < 0).sum()), int(np.isinf(values).sum())
+    if n_negative or n_infinite:
+        raise MethodIncompatibility(
+            f"{function}: weights must be finite and non-negative; {label}: "
+            f"{n_negative} negative and {n_infinite} infinite value(s).",
+            recovery_hint="Recode the weights; a row to leave out has weight "
+            "zero or a missing one.",
+            diagnostics={"n_negative": n_negative, "n_infinite": n_infinite},
+        )
+    if not (values > 0).any():
+        raise DataInsufficient(
+            f"{function}: no weight is positive ({label}).",
+            recovery_hint="Pass weights with positive total mass.",
+        )
 
 
 def _refuse_datetime_formula_args(
