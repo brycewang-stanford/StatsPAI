@@ -49,7 +49,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, check_columns, checks_input
+from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
@@ -304,6 +304,7 @@ def _resolve_control_cohort(
 @checks_input("sun_abraham", outcome=("y",), nan_ok=("g",), inf_ok=("g",))
 @_calendar_time_aware(time="t", cohort="g", numeric_gaps=True)
 @_expands_categorical("covariates")
+@weight_rule("sun_abraham", bad="refuse")
 def sun_abraham(
     data: pd.DataFrame,
     y: str,
