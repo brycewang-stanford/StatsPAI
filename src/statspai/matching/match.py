@@ -54,7 +54,7 @@ import pandas as pd
 from scipy import stats
 from scipy.spatial.distance import cdist
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility, StatsPAIError
@@ -71,6 +71,7 @@ from ._matched_frame import (
     build_matched_frame,
     build_stratum_matched_frame,
     common_support_mask,
+    every_row_in_matched_data,
     matched_columns,
     neighbor_columns_in,
     psmatch2_se,
@@ -247,6 +248,8 @@ def _kernel_weight(u: np.ndarray, kernel: str) -> np.ndarray:
 
 
 @_expands_categorical("covariates")
+@every_row_in_matched_data
+@weight_rule("match", weights=("sampling_weights", "weights"))
 def match(
     data: pd.DataFrame,
     y: str,

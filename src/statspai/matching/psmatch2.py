@@ -43,7 +43,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._frame_output import BoundaryFrame
-from .._input_validation import require_choice
+from .._input_validation import require_choice, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult, SummaryText
@@ -1147,6 +1147,8 @@ def _apply_ties_ate(
 
 @accepts_aliases(_strict=True, controls="covariates")
 @_expands_categorical("covariates")
+@_mf.every_row_in_matched_data
+@weight_rule("psmatch2")
 def psmatch2(
     data: pd.DataFrame,
     *,

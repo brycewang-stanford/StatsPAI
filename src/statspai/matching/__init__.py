@@ -41,10 +41,11 @@ Press. [@rosenbaum1983central]
 from typing import Any, Dict, List, Optional
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input
+from .._input_validation import MissingPolicy, checks_input, weight_rule
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..exceptions import MethodIncompatibility
 from ._cem_extras import l1_imbalance
+from ._matched_frame import every_row_in_matched_data
 from .bal_tab import BalTabResult, bal_tab
 from .balance_randomization import BalanceRandomizationResult, balance_vs_randomization
 from .cbps import cbps
@@ -240,6 +241,8 @@ _MATCH_METHOD_ALIASES: Dict[str, str] = {
 @accepts_aliases(_strict=True, controls="covariates")
 @checks_input("match", outcome=("y",))
 @_expands_categorical("covariates")
+@every_row_in_matched_data
+@weight_rule("match", weights=("sampling_weights", "weights"))
 def match(
     data: Any = None,
     y: Optional[str] = None,

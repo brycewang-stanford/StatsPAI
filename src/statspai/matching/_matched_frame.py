@@ -60,12 +60,16 @@ Rosenbaum, P.R. and Rubin, D.B. (1983). Biometrika, 70(1), 41-55.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+import functools
+import inspect
+from typing import Any, Callable, Dict, List, Optional, Sequence, TypeVar, cast
 
 import numpy as np
 import pandas as pd
 
 from ._neighbor_order import nearest_first, neighbor_width
+
+_Fn = TypeVar("_Fn", bound=Callable[..., Any])
 
 # Stata-faithful column names (psmatch2).  Kept in one place so the public
 # functions, the result object and the tests all agree on the spelling.
@@ -1152,3 +1156,48 @@ def attach_matched_frame(
     for col in frame.columns:
         out[col] = aligned[col].values
     return out
+
+
+def every_row_in_matched_data(fn: _Fn) -> _Fn:
+    """Decorator, above ``weight_rule``: ``matched_data`` keeps every row.
+
+    A row that left with its missing or zero weight comes back with ``NaN`` in
+    the columns of the match, like one with a missing covariate, so the table
+    still lines up with the data that was passed in.
+    """
+    sig = inspect.signature(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        out = fn(*args, **kwargs)
+        try:
+            given = dict(sig.bind_partial(*args, **kwargs).arguments)
+        except TypeError:  # pragma: no cover - fn has raised it
+            return out
+        given = {**given, **given.get("kwargs", {})}
+        data = given.get("data")
+        name = given.get("sampling_weights") or given.get("weights")
+        info = getattr(out, "model_info", None)
+        short = getattr(out, "matched_data", None)
+        if short is None and isinstance(info, dict):
+            short = info.get("matched_data")
+        if not isinstance(name, str) or not isinstance(data, pd.DataFrame):
+            return out
+        if not isinstance(short, pd.DataFrame) or name not in data.columns:
+            return out
+        kept = (data[name].notna() & (data[name] != 0)).to_numpy(dtype=bool)
+        if kept.all() or len(short) != int(kept.sum()):
+            return out
+        new = [c for c in short.columns if c not in data.columns]
+        full = attach_matched_frame(data, short[new], kept)
+        for holder in (out, getattr(out, "result", None)):
+            info = getattr(holder, "model_info", None)
+            if isinstance(info, dict) and "matched_data" in info:
+                info["matched_data"] = full
+            for attribute in ("matched_data", "data"):
+                held = getattr(holder, attribute, None)
+                if isinstance(held, pd.DataFrame) and len(held) == len(short):
+                    setattr(holder, attribute, full)
+        return out
+
+    return cast(_Fn, wrapper)

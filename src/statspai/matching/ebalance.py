@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._validate import require_binary_treatment
@@ -35,6 +36,7 @@ from ._ebalance_se import ebalance_mestimation_se
 @records_call("ebalance")
 @accepts_aliases(_strict=True, controls="covariates")
 @_expands_categorical("covariates")
+@weight_rule("ebalance", weights=("weights", "base_weights"))
 def ebalance(
     data: pd.DataFrame,
     y: str,

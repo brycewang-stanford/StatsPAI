@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
-from .._input_validation import require_choice
+from .._input_validation import refuse_weights, require_choice
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from .ps_diagnostics import _ks_stat
@@ -389,9 +389,8 @@ def bal_tab(
 
     keep = data[[treat] + covariates].notna().all(axis=1).to_numpy(copy=True)
     if w_all is not None:
+        refuse_weights(w_all, "weights", "bal_tab")
         keep &= np.isfinite(w_all)
-        if (w_all[keep] < 0).any():
-            raise MethodIncompatibility("bal_tab: weights must be non-negative.")
     df = data.loc[keep]
     w = None if w_all is None else w_all[keep]
     X, names, is_bin = _covariate_terms(df, covariates)

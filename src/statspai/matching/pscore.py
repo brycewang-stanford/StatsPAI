@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import SummaryText
@@ -293,6 +293,7 @@ def _given_score(
 
 
 @_expands_categorical("covariates")
+@weight_rule("pscore", blank=True)
 def pscore(
     data: pd.DataFrame,
     treat: str,

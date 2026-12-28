@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import require_columns
+from .._input_validation import refuse_weights, require_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._sens_engine import fnch_moments
 from .rosenbaum_strata import SensitivityTestResult
@@ -167,9 +167,9 @@ def mhbounds(
         )
     keep = np.ones(len(d), dtype=bool)
     if weights is not None:
-        wv = np.nan_to_num(d[weights].to_numpy(dtype=float), nan=0.0)
-        if (wv < 0).any():
-            raise MethodIncompatibility("mhbounds: weights must be non-negative.")
+        wv = d[weights].to_numpy(dtype=float)
+        refuse_weights(wv, f"weights {weights!r}", "mhbounds")
+        wv = np.nan_to_num(wv, nan=0.0)
         if not np.isin(wv, (0.0, 1.0)).all():
             warnings.warn(
                 "mhbounds: only whether a weight is positive is used (as in "
