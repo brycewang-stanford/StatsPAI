@@ -138,6 +138,19 @@ def warn_omitted(who: str, omitted: List[Dict[str, str]], stacklevel: int = 3) -
     )
 
 
+def scaled_lstsq(X: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Least squares on columns of unit length, in the units of ``X``.
+
+    ``np.linalg.lstsq`` drops singular values by their size next to the
+    largest one, so without the scaling a regressor in very small units is
+    taken for a dependent one and gets a coefficient near zero.
+    """
+    size = np.linalg.norm(X, axis=0)
+    size[size == 0] = 1.0
+    out: np.ndarray = np.linalg.lstsq(X / size, y, rcond=None)[0] / size
+    return out
+
+
 def largest_columns(
     X: np.ndarray, names: Sequence[str], intercept: bool = True
 ) -> Tuple[List[int], List[Dict[str, str]]]:
@@ -298,6 +311,7 @@ __all__ = [
     "drop_collinear_names",
     "independent_columns",
     "largest_columns",
+    "scaled_lstsq",
     "stata_omissions",
     "warn_omitted",
 ]

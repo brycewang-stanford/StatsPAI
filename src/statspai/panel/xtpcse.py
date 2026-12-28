@@ -24,7 +24,7 @@ import pandas as pd
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
-from ..core._collinear import largest_columns, warn_omitted
+from ..core._collinear import largest_columns, scaled_lstsq, warn_omitted
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
 from ..exceptions import (
@@ -224,7 +224,7 @@ def xtpcse(
                 recovery_hint="Code time in unit steps (e.g. rank the "
                 "periods) or use correlation='independent'.",
             )
-        b_ols = np.linalg.lstsq(X, yv, rcond=None)[0]
+        b_ols = scaled_lstsq(X, yv)
         e = yv - X @ b_ols
         rho_i = np.zeros(m)
         pairs = np.zeros(m)
