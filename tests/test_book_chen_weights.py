@@ -206,8 +206,12 @@ def test_regress_frequency_weights_are_the_expanded_fit(table, expanded, varianc
     assert weighted.model_info["weights_as"] == "frequency"
     for key in ("R-squared", "Adj. R-squared", "F-statistic", "AIC", "BIC"):
         assert weighted.diagnostics[key] == pytest.approx(
-            reference.diagnostics[key], rel=RTOL
+            reference.diagnostics[key], rel=RTOL, nan_ok=True
         )
+    # Four slopes and three clusters in the smaller dimension: no overall F,
+    # as in Stata (regress, vce(cluster deck klass) prints a missing F)
+    lost = isinstance(variance.get("cluster"), list)
+    assert np.isnan(weighted.diagnostics["F-statistic"]) == lost
 
 
 def test_regress_frequency_classical_variance_is_wls_with_sum_w_df(table):
