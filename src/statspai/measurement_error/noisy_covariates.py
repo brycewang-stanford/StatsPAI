@@ -241,7 +241,7 @@ def _summarise(
 
 
 @refuses_label_columns("covariates")
-@weight_rule("noisy_covariates", rows=("folds",))
+@weight_rule("noisy_covariates", rows=("folds",), zero="keep")
 def noisy_covariates(
     data: pd.DataFrame,
     y: str,
@@ -322,7 +322,10 @@ def noisy_covariates(
         regression and the balancing weight are weighted too
         (``weighted_fit``), as in the authors' replication code; for the
         partially linear estimands this is the weighted-regression
-        coefficient that Stata's ``[aw=]`` reports.
+        coefficient that Stata's ``[aw=]`` reports. A row with a missing
+        weight is dropped with a warning. The covariates of a row of weight
+        zero still inform the low-rank cleaning, which is unweighted in the
+        authors' code; delete the row to keep it out.
     add_constant : bool, default True
         Append an exactly observed constant column after cleaning, so
         each arm gets its own intercept. The paper's dictionary has no
