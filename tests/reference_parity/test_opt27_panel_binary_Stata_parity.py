@@ -125,7 +125,11 @@ def test_mundlak_slopes_are_the_within_estimates(d):
     with pytest.warns(UserWarning, match="x2.*omitted because of collinearity"):
         fit = sp.panel(d, "yli ~ x + z + x2", method="mundlak", **how)
     np.testing.assert_allclose(fit.params[X], ref.loc[X, "b"], rtol=1e-9)
-    chamberlain = sp.panel(d, "yli ~ x + z", method="chamberlain", **how)
+    # Chamberlain's projection takes the units complete in every period;
+    # these data have none in all of them
+    d = d[d["t"].isin(sorted(d["t"].unique())[:3])]
+    chamberlain = sp.panel(d, "yli ~ x + z", method="chamberlain", balance=True, **how)
     used = d.dropna(subset=["yli", "x", "z"])
-    same = sp.panel(used, "yli ~ x + z", method="chamberlain", **how)
-    np.testing.assert_allclose(chamberlain.params, same.params, rtol=1e-12)
+    used = used[used.groupby("id")["t"].transform("nunique") == used["t"].nunique()]
+    within = sp.panel(used, "yli ~ x + z", method="fe", **how)
+    np.testing.assert_allclose(chamberlain.params[X], within.params[X], rtol=1e-9)

@@ -66,7 +66,7 @@ _STATA_COMMAND = {
     "re": "xtreg, re",
     "be": "xtreg, be",
     "mundlak": "xtreg ... (unit means), re",
-    "chamberlain": "xtreg ... (unit means), re",
+    "chamberlain": "xtreg ... (x of every period), re",
 }
 
 

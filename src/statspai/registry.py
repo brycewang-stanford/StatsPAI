@@ -8255,7 +8255,9 @@ def _build_registry() -> None:
             ],
             reference=(
                 "Wooldridge (2010) [@wooldridge2010econometric]; Mundlak (1978) "
-                "[@mundlak1978pooling]; Arellano & Bond (1991) [@arellano1991some]"
+                "[@mundlak1978pooling]; Chamberlain (1982) "
+                "[@chamberlain1982multivariate]; Arellano & Bond (1991) "
+                "[@arellano1991some]"
             ),
         )
     )

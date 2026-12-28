@@ -72,7 +72,7 @@
   "kind": "within",
   "worst": 8.3e-10,
   "reason": "xtreg and fixest: t for fe / be / fd, normal for re.",
-  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_panel_matches_stata; tests/reference_parity/test_intervals_linear_parity.py::test_panel_matches_fixest"
+  "evidence": "tests/reference_parity/test_intervals_linear_parity.py::test_panel_matches_stata; tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg; tests/reference_parity/test_intervals_linear_parity.py::test_panel_matches_fixest"
  },
  {
   "functions": [

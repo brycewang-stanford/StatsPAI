@@ -108,7 +108,7 @@ accept the obvious aliases:
 | `'pooled'`    | `'pooled_ols'`, `'ols'`              | Plain OLS ignoring panel structure                            | Benchmark only                                                        |
 | `'twoway'`    | `'two_way'`, `'2way'`                | Entity + time FE                                              | Common shocks (recessions, policy years) hit all units                |
 | `'mundlak'`   | `'mundlak_cre'`                      | Correlated random effects [@mundlak1978pooling]               | Want FE-consistent slopes *and* time-invariant regressors             |
-| `'chamberlain'` | `'chamberlain_cre'`                | Correlated random effects with a slope for each period (the slope printed for `x` is that of the first period) | Slopes that may differ by period; for the within slope use `'mundlak'` |
+| `'chamberlain'` | `'chamberlain_cre'`                | Projection of the unit effect on the regressors of every period [@chamberlain1982multivariate]; balanced panels | The within slope with the effect related to the regressors period by period |
 | `'ab'`        | `'arellano_bond'`, `'gmm'`           | Difference GMM [@arellano1991some]                            | Lagged dependent variable on the RHS (see §7)                         |
 | `'hdfe'`      | `'feols'`, `'reghdfe'`               | High-dimensional FE absorption (routes to `sp.hdfe_ols`)      | Many / large FE dimensions (see §5)                                   |
 
@@ -258,6 +258,21 @@ print(m.params.round(4))
 # training       0.3026   <- identical to the FE slope
 # _mean_training 0.8077   <- significant => a_i correlated with x => FE-style
 ```
+
+**Chamberlain's projection** [@chamberlain1982multivariate] relaxes the
+step from the effect to the regressors: the regressors of every period
+enter, not only their mean. On a balanced panel the slope is again the FE
+estimate, and `_lambda_x_t<period>` is the coefficient of `x` in that
+period (Stata `xtreg, re` with these columns added).
+
+```python
+c = sp.panel(df, "log_wage ~ training", entity="worker", time="year",
+             method="chamberlain")
+```
+
+An unbalanced panel is refused, as in `plm`: the projection needs `x` in
+every period. `balance=True` keeps the complete units; `method="mundlak"`
+uses all rows.
 
 As a bonus, the CRE framework lets you keep time-invariant regressors
 (like `female` above) in the model — something FE itself cannot do

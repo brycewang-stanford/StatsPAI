@@ -390,6 +390,12 @@
   }
  },
  "panel": {
+  "method=chamberlain": {
+   "status": "compared",
+   "reference": "Stata 18 xtreg, re and R plm 2.6.7 plm(model='random') with the regressors of every period added",
+   "worst": 2.7e-12,
+   "evidence": "tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_xtreg; tests/reference_parity/test_chamberlain_parity.py::test_gls_matches_plm_random"
+  },
   "robust=classical": {
    "status": "refused",
    "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_words_that_are_not_standard_errors_are_refused"

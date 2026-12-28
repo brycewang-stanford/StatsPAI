@@ -44,6 +44,14 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from ._chamberlain import (
+    PREFIX,
+    balanced_layout,
+    between_rank,
+    projection_predict,
+    require_between_df,
+    wide_columns,
+)
 from ._cre import fit_cre, fit_re, within_rank_deficient
 from ._fd_periods import FD_CLOCK_COLUMN, difference_on_clock, fd_clock
 from ._ssc import SSCInference, default_change_applies, panel_ssc_inference, resolve_ssc
@@ -215,6 +223,68 @@ class PanelResults(EconometricResults):
         if at is None:
             return text + "\n" + note
         return "\n".join(lines[:at] + [note] + lines[at:])
+
+    def predict(
+        self,
+        data: Optional[pd.DataFrame] = None,
+        what: str = "mean",
+        alpha: float = 0.05,
+        *,
+        newdata: Optional[pd.DataFrame] = None,
+        as_series: bool = False,
+    ) -> Union[np.ndarray, pd.Series, pd.DataFrame]:
+        """Linear prediction ``x'b`` (Stata ``predict, xb``).
+
+        Without data, the fitted values of the estimation sample. New data
+        hold the variables of the formula. After ``method='chamberlain'``
+        they also hold the entity and time columns, because the prediction
+        uses the regressors of every period of the fit: each unit needs a
+        row in all of them.
+
+        Parameters
+        ----------
+        data : pd.DataFrame, optional
+            New data; the estimation sample when omitted.
+        what : {'mean', 'link', 'confidence', 'prediction'}, default 'mean'
+            See :meth:`statspai.EconometricResults.predict`. After
+            ``method='chamberlain'`` with new data, ``'mean'`` and
+            ``'link'`` (the same number) are available.
+        alpha : float, default 0.05
+            One minus the coverage of an interval.
+        newdata : pd.DataFrame, optional
+            Alias of ``data``.
+        as_series : bool, default False
+            Return a Series on the row labels.
+
+        Returns
+        -------
+        np.ndarray, pd.Series or pd.DataFrame
+
+        Examples
+        --------
+        >>> import numpy as np, pandas as pd
+        >>> import statspai as sp
+        >>> rng = np.random.default_rng(0)
+        >>> d = pd.DataFrame({"id": np.repeat(range(30), 3),
+        ...                   "t": np.tile(range(3), 30),
+        ...                   "x": rng.normal(size=90)})
+        >>> d["y"] = 0.5 * d["x"] + rng.normal(size=90)
+        >>> fit = sp.panel(d, "y ~ x", entity="id", time="t",
+        ...                method="chamberlain")
+        >>> bool(np.allclose(fit.predict(d), fit.predict()))
+        True
+        """
+        new = newdata if data is None else data
+        if (
+            self._method == "chamberlain"
+            and isinstance(new, pd.DataFrame)
+            and (data is None or newdata is None)
+        ):
+            values = projection_predict(self, new, what)
+            return pd.Series(values, index=new.index) if as_series else values
+        return super().predict(
+            data, what=what, alpha=alpha, newdata=newdata, as_series=as_series
+        )
 
     def fixef(self, type: str = "level") -> Dict[str, pd.Series]:  # noqa: A002
         """Estimated unit effects of a ``method='fe'`` fit.
@@ -1057,11 +1127,14 @@ def _dispatch_panel_impl(
         **Correlated Random Effects**:
 
         - ``'mundlak'``     Mundlak (1978): RE + group means of X
-        - ``'chamberlain'`` RE + unit means + each later period's deviation
-          from the mean, so the slope of ``x`` is that of the first period
-          and ``_cham_x_t`` its change by period ``t``. This is not the
-          projection of the effect on ``x_i1 ... x_iT``, whose slope in a
-          balanced panel is the within estimate: use ``'mundlak'`` for that.
+        - ``'chamberlain'`` Chamberlain (1982)
+          [@chamberlain1982multivariate]: the unit effect is projected on
+          the regressors of every period, so ``x_i1 ... x_iT`` enter as
+          time-invariant regressors (``_lambda_x_t<period>``) next to
+          ``x_it``. The slope of ``x`` is the within estimate. Balanced
+          panels only (``balance=True`` keeps the complete units), as R
+          ``plm::piest``. Up to StatsPAI 1.67 this
+          name fitted a slope for each period instead.
 
         **Dynamic panel GMM**:
 
@@ -1204,7 +1277,6 @@ def _dispatch_panel_impl(
         degrees of freedom of the coefficients, at the restricted maximum
         likelihood ones (two-way panels too). ``model_info['re_iterations']``
         counts the steps.
-
     Returns
     -------
     PanelResults
@@ -1338,7 +1410,9 @@ def _dispatch_panel_impl(
     time = _require_panel_column(data, time, "time")
 
     # --- Balance panel if requested ---
-    if balance:
+    # (method='chamberlain' balances the complete rows itself: a unit with a
+    # missing regressor in one period is not a complete unit)
+    if balance and canonical != "chamberlain":
         n_units = data[entity].nunique()
         n_periods = data[time].nunique()
         data = balance_panel(data, entity=entity, time=time)
@@ -1614,6 +1688,7 @@ def _dispatch_panel_impl(
                 weights=weights,
                 alpha=alpha,
                 ssc=ssc_key,
+                balance=balance,
             ),
             term_labels,
         )
@@ -3218,13 +3293,14 @@ def _fit_cre(
     weights: Optional[str],
     alpha: float,
     ssc: Optional[str] = None,
+    balance: bool = False,
 ) -> PanelResults:
     """
-    Correlated Random Effects: adds group means to a RE model.
+    Correlated Random Effects: adds unit-level regressors to a RE model.
 
-    Mundlak (1978): adds entity-level means of all X variables.
-    Chamberlain: adds the means and, for each period after the first, the
-    deviation from them, which lets the slopes differ by period.
+    Mundlak (1978): the entity-level means of all X variables.
+    Chamberlain (1982): the X variables of every period (balanced panels;
+    see :mod:`._chamberlain`).
     """
     # linearmodels is a core dependency (see pyproject.toml ``dependencies``);
     # import lazily here without masking a broken install as optional.
@@ -3236,6 +3312,21 @@ def _fit_cre(
     needed = [dep_var, *indep_vars, entity, time]
     needed += [c for c in (cluster, weights) if isinstance(c, str) and c in data]
     df = data.dropna(subset=list(dict.fromkeys(needed))).copy()
+    if cre_method == "chamberlain":
+        if balance and len(df):
+            cells = df.groupby(entity)[time].transform("nunique")
+            df = df[cells == df[time].nunique()]
+            data = df  # what the result keeps for its own diagnostics
+        if len(df) == 0:
+            raise DataInsufficient(
+                "sp.panel(method='chamberlain'): no unit has complete rows in "
+                "every period.",
+                recovery_hint="Check the missing values, or use "
+                "method='mundlak' on the unbalanced panel.",
+                diagnostics={"n_rows": int(len(data))},
+                alternative_functions=_PANEL_ALTERNATIVES,
+            )
+        layout = balanced_layout(df, entity, time)
 
     kept, omitted = _drop_absorbed_regressors(
         df, dep_var, list(indep_vars), entity, time, "pooled"
@@ -3249,6 +3340,8 @@ def _fit_cre(
         )
         indep_vars = kept
 
+    if cre_method == "chamberlain":
+        wide, wide_names = wide_columns(df, indep_vars, layout)
     if cre_method == "mundlak":
         # Mundlak: add entity-level means of each X
         mundlak_vars = []
@@ -3274,23 +3367,24 @@ def _fit_cre(
         mundlak_vars = [m for m in mundlak_vars if m in independent]
         all_exog = indep_vars + mundlak_vars
     else:
-        # Chamberlain: add entity means for each time period interaction
-        # This creates T-1 additional variables per X
-        chamberlain_vars = []
-        time_vals = sorted(df[time].unique())
-        for var in indep_vars:
-            mean_col = f"_mean_{var}"
-            df[mean_col] = df.groupby(entity)[var].transform("mean")
-            chamberlain_vars.append(mean_col)
-            # Add time-specific deviations from the entity mean
-            for t_val in time_vals[1:]:  # skip first to avoid collinearity
-                t_col = f"_cham_{var}_t{t_val}"
-                df[t_col] = 0.0
-                df.loc[df[time] == t_val, t_col] = (
-                    df.loc[df[time] == t_val, var] - df.loc[df[time] == t_val, mean_col]
-                )
-                chamberlain_vars.append(t_col)
-        all_exog = indep_vars + chamberlain_vars
+        # Chamberlain: the regressors of every period, constant within unit.
+        # The copies of a regressor that does not vary within units, and
+        # those of a period dummy, add columns but no rank.
+        x = df[indep_vars].to_numpy(dtype=float)
+        require_between_df(
+            layout.n_units,
+            between_rank(np.hstack([x[layout.rows].mean(axis=1), wide])),
+        )
+        independent = _independent_columns(
+            np.column_stack([np.ones(len(df)), x, wide[layout.unit]]),
+            ["const", *indep_vars, *wide_names],
+        )
+        lambdas = [name for name in wide_names if name in independent]
+        cre_means_omitted = [name for name in wide_names if name not in lambdas]
+        at = [wide_names.index(name) for name in lambdas]
+        added = pd.DataFrame(wide[layout.unit][:, at], index=df.index, columns=lambdas)
+        df = pd.concat([df, added], axis=1)
+        all_exog = indep_vars + lambdas
 
     panel_data = df.set_index([entity, time])
     dep = _indexed_columns(panel_data, [dep_var])[dep_var]
@@ -3303,6 +3397,7 @@ def _fit_cre(
     )
     # theta from the fit without the unit means: they add columns but no
     # rank, and linearmodels' variance components count columns (see _cre).
+    # The columns of the projection do add rank to the between regression.
     lm_result = fit_cre(
         dep, exog, [c for c in exog.columns if c.startswith("_mean_")], cov_kwargs
     )
@@ -3343,14 +3438,18 @@ def _fit_cre(
         # model_info['r2_linearmodels']).
         _use_xtreg_rsquared(result, df, dep_var, list(all_exog), entity)
 
-    # Test: are the Mundlak terms jointly significant?
-    # (equivalent to Hausman test)
+    # Test: are the added terms jointly significant?
+    # (after 'mundlak', equivalent to the Hausman test)
     if cre_method == "mundlak":
         result.model_info["cre_means"] = [m[len("_mean_") :] for m in mundlak_vars]
         result.model_info["cre_means_omitted"] = [
             m[len("_mean_") :] for m in cre_means_omitted
         ]
         _cre_wald(result, "_mean_", "Mundlak terms")
+    else:
+        result.model_info["projection_omitted"] = cre_means_omitted
+        result.model_info["omitted"] = omitted
+        _cre_wald(result, PREFIX, "Chamberlain terms")
     return result
 
 

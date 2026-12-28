@@ -34,6 +34,7 @@ with warnings.catch_warnings():
 from statspai.exceptions import MethodIncompatibility
 
 from ._intervals import follows
+from ._period_slopes import period_slope_design
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
 _CLUSTER = {"cluster_id": "entity", "cluster_st": "st", "cluster_t": "time"}
@@ -41,7 +42,8 @@ _NAME = {"_cons": "const", "D.x1": "x1", "D.x2": "x2"}
 
 
 def _term(name):
-    # sp.panel names the CRE columns _mean_<x> / _cham_<x>_t<p>.
+    # sp.panel names the unit means _mean_<x>; _cham_<x>_t<p> are the columns
+    # of _period_slopes.
     if name.startswith(("mean_", "cham_")):
         return "_" + name
     return _NAME.get(name, name)
@@ -71,11 +73,15 @@ def _fit(data, key, ssc):
         kw["robust"] = "robust"
     elif vce != "unadjusted":
         kw["cluster"] = _CLUSTER[vce]
+    rhs = "x1 + x2"
+    if method == "chamberlain":  # the model of that name up to 1.67
+        data, rhs = period_slope_design(data, ["x1", "x2"], "id", "t")
+        method = "re"
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return sp.panel(
             data,
-            "y ~ x1 + x2",
+            f"y ~ {rhs}",
             entity="id",
             time="t",
             method=method,

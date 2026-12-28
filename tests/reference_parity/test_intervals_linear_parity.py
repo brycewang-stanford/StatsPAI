@@ -25,6 +25,7 @@ import pytest
 import statspai as sp
 
 from ._intervals import FIXTURES, check_fit, compare, load, summary_prints, tidy_row
+from ._period_slopes import period_slope_design
 
 STATA = load("intervals_linear_Stata.csv")
 R = load("intervals_linear_R.csv")
@@ -398,10 +399,14 @@ def _panel(data: pd.DataFrame, key: str, ssc: str) -> Any:
         kw["robust"] = "robust"
     elif vce == "cluster_st":
         kw["cluster"] = "st"
+    rhs = "x1 + x2"
+    if method == "chamberlain":  # the model of that name up to 1.67
+        data, rhs = period_slope_design(data, ["x1", "x2"], "id", "t")
+        method = "re"
     return _quiet(
         sp.panel,
         data,
-        "y ~ x1 + x2",
+        f"y ~ {rhs}",
         entity="id",
         time="t",
         method=method,

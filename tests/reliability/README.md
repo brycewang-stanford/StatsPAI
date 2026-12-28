@@ -1255,7 +1255,7 @@ cluster rows, a random-walk error for conventional first differences.
 | `panel/fe-driscoll-kraay` | `panel(method="fe", robust="driscoll-kraay")` | 3000 | 1000 | 0.879 | 0.84 | +0.04 | **yes** |
 | `panel/re-robust` | `panel(method="re", robust="robust")` | 1600 | 400 | 0.945 | 0.98 | -0.02 |  |
 | `panel/twoway-cluster` | `panel(method="twoway", cluster="id")` | 1600 | 400 | 0.958 | 1.05 | -0.04 |  |
-| `panel/chamberlain` | `panel(method="chamberlain")` | 1600 | 400 | 0.948 | 1.02 | -0.03 |  |
+| `panel/chamberlain` | `panel(method="chamberlain")` | 1600 | 400 | 0.925 | 0.94 | -0.01 |  |
 | `panel/between-robust` | `panel(method="be", robust="robust")` | 1600 | 400 | 0.960 | 1.06 | +0.03 |  |
 | `xtabond/twostep-nonrobust` | `xtabond(twostep=True, robust=False)` | 4000 | 400 | 0.943 | 0.96 | -0.20 |  |
 | `xtabond/ah` | `xtabond(method="ah")` | 4000 | 400 | 0.945 | 0.97 | -0.01 |  |

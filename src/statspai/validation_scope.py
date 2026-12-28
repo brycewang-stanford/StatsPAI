@@ -1628,14 +1628,14 @@ _add(
             ),
             _panel_row(
                 "T2",
-                _PANEL_SSC,
+                _RP + "test_chamberlain_parity.py",
                 ("chamberlain",),
-                ("cluster",),
+                ("unadjusted", "robust", "cluster"),
                 "stata",
                 "none",
                 _EST_SE,
-                "coefficients and SEs vs Stata xtreg, re with Chamberlain terms",
-                "sp.panel(data, ..., ssc=ssc)",
+                "coefficients and SEs vs Stata xtreg, re with x of every period",
+                "sp.panel(d, 'y ~ x1 + x2 + h + z', method='chamberlain')",
             ),
             _panel_row(
                 "T2",
