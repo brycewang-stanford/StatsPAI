@@ -605,7 +605,8 @@ def xtregar(
     if method == "re":
         # rho comes from the within residuals: a regressor that is constant
         # within panels stays in the model but has nothing to say there (its
-        # demeaned column is rounding noise, to be left out and not fitted)
+        # demeaned column is rounding noise, to be left out and not fitted).
+        # Nor does it count among the regressors of theil and nagar.
         varying, _ = _within_omissions(Xd, X, names, "no within-panel variation")
         Xd = Xd[:, varying]
     k = X.shape[1] + 1
@@ -623,7 +624,7 @@ def xtregar(
             "converged": True,
         }
     else:
-        rho_info = _estimate_rho(yd, Xd, lay, kind, k, twostep)
+        rho_info = _estimate_rho(yd, Xd, lay, kind, Xd.shape[1] + 1, twostep)
     rho = float(rho_info["rho"])
     if method == "fe":
         # The within regression runs without the first period of each panel.
