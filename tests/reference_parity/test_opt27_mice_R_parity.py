@@ -59,6 +59,26 @@ def test_separated_data_keep_a_finite_draw(recwarn):
         assert one.loc[[3, 50], "b"].tolist() == [0.0, 1.0]
 
 
+def test_collinear_predictors_keep_the_ridge():
+    """The information matrix is singular up to rounding; its inverse used to
+    be taken in about one data set of thirty (variances of 1e14 and more,
+    coefficients of 1e12). The redundant column changes no probability."""
+    for s in range(120, 170):
+        rng = np.random.default_rng(s)
+        n = int(rng.integers(30, 300))
+        x, z = rng.normal(size=(2, n))
+        y = (rng.random(n) < 1 / (1 + np.exp(-x + 0.5 * z))).astype(float)
+        X = np.column_stack([np.ones(n), x, z])
+        full, _ = MODULE._logit_newton(y, X)
+        codes = (y + (z > 0)).astype(int)
+        beta, cov = MODULE._logit_newton(y, np.column_stack([X, x]))
+        assert np.max(np.abs(beta)) < 10 * np.max(np.abs(full))
+        assert np.max(np.abs(cov)) < 2e6  # one over the ridge
+        np.testing.assert_allclose(np.column_stack([X, x]) @ beta, X @ full, atol=1e-2)
+        _, cov = MODULE._mlogit_fit(codes, np.column_stack([X, x]), 3)
+        assert np.max(np.abs(cov)) < 2e6
+
+
 @pytest.mark.parametrize("method, column", [("logreg", "b"), ("polyreg", "g")])
 def test_categories_follow_the_probabilities(monkeypatch, method, column):
     """With the coefficients at their centre, the category of a row changes

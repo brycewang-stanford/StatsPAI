@@ -346,18 +346,20 @@ def _without_ridge(theta: np.ndarray, score: Any, hessian: Any) -> Any:
     The ridge finds a finite point under (quasi-)separation, and moves the
     estimates by about its own size otherwise. From that point a few Newton
     steps without it reach the maximum when there is one; when there is none
-    the steps do not shrink and the ridge fit is kept.
+    the steps do not shrink and the ridge fit is kept. It is kept for
+    collinear predictors too, whose information matrix is singular up to
+    rounding.
     """
+    H = hessian(theta)
     for _ in range(6):
-        try:
-            step = np.linalg.solve(hessian(theta), score(theta))
-        except np.linalg.LinAlgError:
+        lam = np.linalg.eigvalsh(H)
+        if not lam[0] > 1e-11 * lam[-1]:
             return None
-        if not np.all(np.isfinite(step)):
-            return None
+        step = np.linalg.solve(H, score(theta))
         theta = theta + step
+        H = hessian(theta)
         if np.max(np.abs(step)) < 1e-10 * (1.0 + np.max(np.abs(theta))):
-            return theta, hessian(theta)
+            return theta, H
     return None
 
 
