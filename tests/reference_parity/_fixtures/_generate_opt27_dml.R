@@ -138,19 +138,36 @@ out$cluster <- list(plr = clustered(DoubleMLPLR, "y", "d", list(ml_l = rl(), ml_
   iivm = clustered(DoubleMLIIVM, "yb", "db", list(ml_g = rl(), ml_m = fr(), ml_r = fr(),
     trimming_threshold = .01), "z"))
 
-# ---- the cross-validated L1 logit: penalty 1 / C on a grid of ten, chosen by
-# accuracy on the folds cv_*, the intercept free
+# ---- the cross-validated L1 and L2 logits: penalty 1 / C on a grid of ten,
+# chosen by accuracy on the folds cv_*, the intercept free
 Z <- scale(X, spread(X, one)[[1]], spread(X, one)[[2]]); grid <- 10^seq(-4, 4, length.out = 10)
-l1 <- function(a, i, C) glmnet(Z[i, ], a[i], "binomial", lambda = 1 / (C * sum(i)),
+logit <- function(a, i, C, l1) glmnet(Z[i, ], a[i], "binomial", alpha = l1, lambda = 1 / (C * sum(i)),
   standardize = FALSE, thresh = 1e-20, maxit = 1e7)
 prob <- function(g, i) as.numeric(predict(g, Z[i, ], type = "response"))
-out$l1logit <- lapply(c(db = "db", rare = "rare"), function(v) {
+chosen <- function(l1) lapply(c(db = "db", rare = "rare"), function(v) {
   a <- d[[v]]; cv <- d[[paste0("cv_", v)]]
   hits <- sapply(grid, function(C) sum(sapply(0:4, function(k)
-    mean((prob(l1(a, cv != k, C), cv == k) > .5) == a[cv == k]))))
+    mean((prob(logit(a, cv != k, C, l1), cv == k) > .5) == a[cv == k]))))
   C <- grid[which(hits >= max(hits) - 1e-9)[1]]
-  list(C = C, p = prob(l1(a, rep(TRUE, n), C), rep(TRUE, n)))
+  list(C = C, p = prob(logit(a, rep(TRUE, n), C, l1), rep(TRUE, n)))
 })
+out$l1logit <- chosen(1); out$l2logit <- chosen(0)
+
+# ---- the cross-validated lasso regression on standardised columns: 100 penalties
+# from the empty model down to a thousandth of it, chosen by the mean squared
+# error on five blocks of consecutive rows
+lasso <- function(X, y, w) {
+  q <- spread(X, one[seq_along(y)]); Z <- scale(X, q[[1]], q[[2]]); n <- length(y)
+  m <- mean(y); s <- sqrt(mean((y - m)^2)); u <- (y - m) / s
+  block <- rep(1:5, n %/% 5 + (1:5 <= n %% 5))
+  path <- function(i, l) glmnet(Z[i, ], u[i], lambda = l, standardize = FALSE, thresh = 1e-22, maxit = 1e7)
+  grid <- max(abs(crossprod(Z, u))) / n * 10^seq(0, -3, length.out = 100)
+  risk <- rowMeans(sapply(1:5, function(k) colMeans(
+    (u[block == k] - predict(path(block != k, grid), Z[block == k, ]))^2)))
+  at <- which.min(risk); g <- path(rep(TRUE, n), grid[1:at])
+  function(N) m + s * as.numeric(predict(g, scale(N, q[[1]], q[[2]]))[, at])
+}
+out$lasso <- list(plr = plr(d$y - res(lasso, d$y), d$d - res(lasso, d$d)))
 
 # ---- sp.dml_did: repetitions, clipping -----------------------------------------
 atte <- function(ml, e, folds) {

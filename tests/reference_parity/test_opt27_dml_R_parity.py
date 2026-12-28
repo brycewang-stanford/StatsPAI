@@ -111,11 +111,17 @@ def test_ridge_picks_the_penalty_by_leave_one_out_error():
     close(pair(_dml("plr", "ridge", "ridge")), R["ridge"]["plr"])
 
 
+def test_lasso_is_solved_at_the_penalty_it_chose():
+    """glmnet on the same penalties and blocks. scikit-learn alone stops at a
+    duality gap of 1e-4, which was visible in the fifth digit."""
+    close(pair(_dml("plr", "lasso", "lasso")), R["lasso"]["plr"])
+
+
 @pytest.mark.parametrize("name", ["lasso", "rf", "gbm", "lgbm", "xgb"])
 @pytest.mark.parametrize("model", ["plr", "irm"])
 def test_other_names_build_an_estimator(name, model):
     """The name and the object it stands for are one fit; R has no such learner
-    or draws other random numbers (trees), or stops elsewhere (lasso)."""
+    or draws other random numbers (trees)."""
     if name in ("lgbm", "xgb"):
         pytest.importorskip({"lgbm": "lightgbm", "xgb": "xgboost"}[name])
     build = _build_classifier if model == "irm" else _build_regressor
@@ -133,6 +139,33 @@ def test_lasso_classifier_leaves_the_intercept_free(target):
     close(np.ravel(fit.estimator_.C_)[0], ref["C"])
     # 1e-6: liblinear stops by its own rule
     close(fit.predict_proba(D[X].to_numpy())[:, 1], ref["p"], 1e-6)
+
+
+@pytest.mark.parametrize("target", ["db", "rare"])
+def test_ridge_classifier_is_converged(target):
+    """scikit-learn's default stop left the probabilities off by 1e-3, and could
+    pick another penalty."""
+    ref = R["l2logit"][target]
+    fit = _build_classifier("ridge").fit(D[X].to_numpy(), D[target].to_numpy())
+    close(np.ravel(fit.estimator_.C_)[0], ref["C"])
+    close(fit.predict_proba(D[X].to_numpy())[:, 1], ref["p"], 1e-7)
+
+
+@pytest.mark.parametrize("weight", [None, 1.7])
+def test_lasso_classifier_on_a_balanced_treatment(weight):
+    """One treated and one control for every x: the strongest penalty wins,
+    no column stays, and every probability is the share of ones. The empty
+    support used to stop the fit with an error."""
+    rng = np.random.default_rng(0)
+    x, d = np.repeat(rng.normal(size=(60, 3)), 2, axis=0), np.tile([0.0, 1.0], 60)
+    w = None if weight is None else np.where(d == 1, weight, 1.0)
+    fit = _build_classifier("lasso").fit(x, d, sample_weight=w)
+    assert not fit.estimator_.coef_.any()
+    share = np.average(d, weights=w)
+    close(fit.predict_proba(x)[:, 1], share, 1e-12)
+    data = pd.DataFrame(x, columns=X).assign(d=d, y=x[:, 0] + d)
+    r = sp.dml(data, "y", "d", X, model="irm", ml_g="linear", ml_m="lasso")
+    assert np.isfinite(pair(r)).all()
 
 
 @pytest.mark.parametrize("scale", [1, 5e4])
@@ -265,3 +298,27 @@ def test_sensitivity_multiples_of_a_covariate():
             s.benchmarks.loc[0, ["adjusted_low", "adjusted_high"]].astype(float),
             ref[key],
         )
+
+
+def test_a_confounder_cannot_explain_more_than_everything():
+    """dml.sensemakr goes on with shares above one; they were cut to .999 here,
+    without a word. One is the largest share, and it is said."""
+    plain = _sensitivity(benchmark_covariates=["x1"]).benchmarks.loc[0]
+    with pytest.warns(sp.exceptions.AssumptionWarning, match="above one"):
+        s = _sensitivity(benchmark_covariates=["x1"], k_y=50)
+    row = s.benchmarks.loc[0]
+    assert row["cf_y_bench"] == 1.0
+    close(row["bias_bound"], plain["bias_bound"] / np.sqrt(plain["cf_y_bench"]))
+    with pytest.warns(sp.exceptions.AssumptionWarning, match="above one"):
+        s = _sensitivity(benchmark_covariates=["x1"], k_d=1e3)
+    assert np.isinf(s.benchmarks.loc[0, "bias_bound"])
+    # a scenario that is asked for: cf_y = 1 is allowed, more is refused
+    full, half = (_sensitivity(cf_y=v, cf_d=0.1).bias_bound for v in (1, 0.25))
+    close(full, 2 * half)
+    for bad in (
+        dict(cf_y=1.2, cf_d=0.1),
+        dict(cf_y=0.1, cf_d=1),
+        dict(cf_y=-1, cf_d=0),
+    ):
+        with pytest.raises(sp.exceptions.MethodIncompatibility, match="must lie in"):
+            _sensitivity(**bad)

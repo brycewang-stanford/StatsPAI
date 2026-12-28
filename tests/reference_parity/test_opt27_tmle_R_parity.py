@@ -263,6 +263,16 @@ def test_hal_effect_on_the_treated_is_tmle_on_the_hal_fits(estimand):
     assert got.estimate == _hal("y", estimand, n_folds=5).estimate
 
 
+def test_hal_propensity_without_a_basis_function():
+    """Under a strong penalty no basis function stays: one half for a balanced
+    treatment (the constant is penalised, as in LiblineaR). It used to stop."""
+    from statspai.tmle.hal_tmle import HALClassifier
+
+    treated = np.tile([0.0, 1.0], len(HAL) // 2)
+    g = HALClassifier(C=1e-4).fit(HAL[["x1", "x2"]][: len(treated)], treated)
+    np.testing.assert_allclose(g.predict_proba(HAL[["x1", "x2"]]), 0.5, rtol=1e-12)
+
+
 def test_hal_projection_is_refused():
     with pytest.raises(NotImplementedError, match="variant='delta'"):
         _hal("y", "ATE", variant="projection")

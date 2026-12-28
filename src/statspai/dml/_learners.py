@@ -96,7 +96,7 @@ def _is_estimator_like(obj: Any) -> bool:
 
 
 def _build_regressor(alias: str) -> Any:
-    from ..core._unit_learners import standardized, tree_units
+    from ..core._unit_learners import ExactLassoCV, standardized, tree_units
 
     a = alias.lower()
     if a in {"rf", "random_forest", "randomforest"}:
@@ -121,9 +121,7 @@ def _build_regressor(alias: str) -> Any:
             )
         )
     if a == "lasso":
-        from sklearn.linear_model import LassoCV
-
-        return standardized(LassoCV(cv=5, random_state=42))
+        return standardized(ExactLassoCV(cv=5, random_state=42))
     if a in {"rlasso", "rigorous_lasso"}:
         from ..rlasso.learner import RlassoRegressor
 
@@ -231,11 +229,7 @@ def _build_classifier(alias: str) -> Any:
         from ..core._sklearn_compat import logistic_regression_cv
 
         return standardized(
-            logistic_regression_cv(
-                cv=5,
-                max_iter=2000,
-                random_state=42,
-            )
+            logistic_regression_cv(cv=5, tol=1e-10, max_iter=10_000, random_state=42)
         )
     if a in {"linear", "logistic", "logit"}:
         return logit_learner(C=1.0)

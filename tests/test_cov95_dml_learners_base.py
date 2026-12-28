@@ -41,7 +41,7 @@ _HAS_XGB = importlib.util.find_spec("xgboost") is not None
         ("gbm", "GradientBoostingRegressor"),
         ("gbr", "GradientBoostingRegressor"),
         ("gradient_boosting", "GradientBoostingRegressor"),
-        ("lasso", "LassoCV"),
+        ("lasso", "ExactLassoCV"),
         ("ridge", "RidgeCV"),
         ("linear", "LinearRegression"),
         ("ols", "LinearRegression"),

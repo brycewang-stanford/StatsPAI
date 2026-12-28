@@ -29,11 +29,12 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin, clone
-from sklearn.linear_model import LogisticRegressionCV
+from sklearn.linear_model import LassoCV, LogisticRegressionCV
 
 from ._units import binary_scale
 
 __all__ = [
+    "ExactLassoCV",
     "LassoLogitCV",
     "UnitFreeClassifier",
     "UnitFreeRegressor",
@@ -208,6 +209,57 @@ def standardized(estimator: Any) -> Any:
 def tree_units(estimator: Any) -> Any:
     """Tree ensemble on columns and an outcome scaled by powers of two."""
     return _wrap(estimator, binary=True)
+
+
+class ExactLassoCV(LassoCV):  # type: ignore[misc]
+    """``LassoCV`` with converged fits where they matter.
+
+    scikit-learn's coordinate descent stops at a duality gap of 1e-4 of the
+    outcome's sum of squares. That moves the predictions, and on a flat
+    cross-validation curve the penalty that is chosen. Converging the whole
+    search is slow with more columns than rows, so the penalties whose error is
+    within one percent of the smallest are compared again on exact fits, and
+    the final fit is exact.
+    """
+
+    def fit(self, X: Any, y: Any, sample_weight: Any = None) -> "ExactLassoCV":
+        """Search the penalty, then solve at it."""
+        from sklearn.model_selection import check_cv
+
+        super().fit(X, y, sample_weight=sample_weight)
+        X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
+        w = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight)
+        error = self.mse_path_.mean(axis=1)
+        near = np.flatnonzero(error <= 1.01 * error.min())
+        near = np.arange(near[0], near[-1] + 1)
+        exact = []
+        for train, test in check_cv(self.cv).split(X, y):
+            fit = _lasso_at(X[train], y[train], w[train], self.alphas_[near])
+            if fit is None:
+                break
+            miss = y[test, None] - fit[1] - X[test] @ fit[0].T
+            exact.append(np.average(miss**2, axis=0, weights=w[test]))
+        else:
+            best = int(np.argmin(np.mean(exact, axis=0)))
+            self.alpha_ = self.alphas_[near[best]]
+        fit = _lasso_at(X, y, w, np.array([float(self.alpha_)]))
+        if fit is not None:  # else scikit-learn's own fit stands
+            self.coef_, self.intercept_ = fit[0][0], float(fit[1][0])
+        return self
+
+
+def _lasso_at(
+    X: np.ndarray, y: np.ndarray, w: np.ndarray, alphas: np.ndarray
+) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """Coefficients (one row a penalty) and constants of converged fits."""
+    from ..selection._lasso_cd import lasso_path
+
+    w = w * (len(w) / w.sum())
+    mx, my = np.average(X, axis=0, weights=w), float(np.average(y, weights=w))
+    root = np.sqrt(w)
+    rows = np.ascontiguousarray((X - mx) * root[:, None])
+    path, short = lasso_path(rows, (y - my) * root, alphas, 200_000, 1e-10)
+    return None if short else (path, my - path @ mx)
 
 
 class LassoLogitCV(LogisticRegressionCV):  # type: ignore[misc]

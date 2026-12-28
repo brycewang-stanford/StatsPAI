@@ -404,23 +404,24 @@
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
     },
     "model_y=lasso": {
-      "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
-      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+      "status": "compared",
+      "reference": "R glmnet 4.1 path on the same penalties, cross-validation blocks and folds, with the PLR of the generator that equals DoubleML 1.0.2 (composed)",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_lasso_is_solved_at_the_penalty_it_chose"
     },
     "model_y=gbm": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "model_y=lgbm": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R; the test skips where the package is missing (run with lightgbm 4.7.0 and xgboost 3.4.1)",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "model_y=xgb": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R; the test skips where the package is missing (run with lightgbm 4.7.0 and xgboost 3.4.1)",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "model_y=stack": {
@@ -453,28 +454,29 @@
     },
     "model_d=ridge": {
       "status": "compared",
-      "reference": "R, composed: leave-one-out ridge by its closed form with lm.ridge's penalty grid, same folds",
+      "reference": "R, composed: leave-one-out ridge by its closed form with lm.ridge's penalty grid, same folds; for a 0/1 treatment the cross-validated L2 logit equals glmnet's below 1e-7 (test_ridge_classifier_is_converged)",
       "worst": 5e-16,
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
     },
     "model_d=lasso": {
-      "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
-      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+      "status": "compared",
+      "reference": "R glmnet 4.1 path on the same penalties, cross-validation blocks and folds, with the PLR of the generator that equals DoubleML 1.0.2 (composed); for a 0/1 treatment the L1 logit equals glmnet's at 3e-10 (test_lasso_classifier_leaves_the_intercept_free)",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_lasso_is_solved_at_the_penalty_it_chose"
     },
     "model_d=gbm": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "model_d=lgbm": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R; the test skips where the package is missing (run with lightgbm 4.7.0 and xgboost 3.4.1)",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "model_d=xgb": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object (the lasso classifier also equals cv.glmnet's path at the chosen penalty, 2e-10); random or grid-tuned learners have no shared fit in R. lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R; the test skips where the package is missing (run with lightgbm 4.7.0 and xgboost 3.4.1)",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "model_d=stack": {
@@ -494,23 +496,24 @@
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_ridge_picks_the_penalty_by_leave_one_out_error"
     },
     "ml_g=lasso": {
-      "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
-      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
+      "status": "compared",
+      "reference": "R glmnet 4.1 path on the same penalties, cross-validation blocks and folds, with the PLR of the generator that equals DoubleML 1.0.2 (composed)",
+      "worst": 1e-12,
+      "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_lasso_is_solved_at_the_penalty_it_chose"
     },
     "ml_g=rf": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "ml_g=lgbm": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R; the test skips where the package is missing (run with lightgbm 4.7.0 and xgboost 3.4.1)",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "ml_g=xgb": {
       "status": "equals",
-      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; lgbm / xgb run only where lightgbm / xgboost can be imported",
+      "reason": "the name builds an estimator and gives the numbers of that estimator passed as an object; boosting and forests draw or grow differently in R; the test skips where the package is missing (run with lightgbm 4.7.0 and xgboost 3.4.1)",
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_other_names_build_an_estimator"
     },
     "ml_g=stack": {
@@ -829,13 +832,13 @@
     },
     "k_y": {
       "status": "compared",
-      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds",
+      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds; above a share of one dml.sensemakr goes on, StatsPAI stops at one and warns",
       "worst": 3e-16,
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_sensitivity_multiples_of_a_covariate"
     },
     "k_d": {
       "status": "compared",
-      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds",
+      "reference": "R dml.sensemakr 0.2.3.9000 (robustness_value, benchmark_bounds), same folds; above a share of one dml.sensemakr goes on, StatsPAI stops at one and warns",
       "worst": 3e-16,
       "evidence": "tests/reference_parity/test_opt27_dml_R_parity.py::test_sensitivity_multiples_of_a_covariate"
     }
@@ -950,7 +953,7 @@
   "dist_iv": {
     "se=analytic": {
       "status": "known_truth",
-      "reason": "Stata ivqte prints a variance for its own plug-in only; the truth is the closed-form large-sample variance of a normal design, 200,000 rows, within 3 percent (kernel density)",
+      "reason": "Stata ivqte prints a variance for its own plug-in only (kernel densities and local regressions of its own: 3 to 6 percent above ours on 30,000 rows without a covariate, 9 to 35 percent with one, where a simulation of 400 samples sides with ours); the truth is the closed-form large-sample variance of a normal design, 200,000 rows, within 3 percent (kernel density)",
       "evidence": "tests/reference_parity/test_opt27_qte_R_parity.py::test_analytic_se_of_the_complier_effects"
     },
     "n_boot": {

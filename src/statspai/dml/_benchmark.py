@@ -25,12 +25,13 @@ that fits well.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
 
-from ..exceptions import MethodIncompatibility
+from ..exceptions import AssumptionWarning, MethodIncompatibility
 
 _FOLD_COL = "__fold__"
 _CLUSTER_COL = "__cl__"
@@ -138,6 +139,12 @@ def benchmark_table(
 ) -> pd.DataFrame:
     """One row per benchmark: a covariate name, or a list of names left out
     together."""
+    if not (k_y >= 0 and k_d >= 0):
+        raise MethodIncompatibility(
+            f"dml_sensitivity: k_y={k_y!r} and k_d={k_d!r} must not be negative.",
+            recovery_hint="They say how many times as strong as the benchmark "
+            "covariate the confounder is.",
+        )
     refit: Optional[ShortRefit] = info.get("_benchmark_refit")
     long_reps = info.get("_sens")
     cov_names = list(info.get("_covariate_names") or [])
@@ -171,9 +178,25 @@ def benchmark_table(
     for group in sets:
         short = refit.fit(group)
         gain = gain_statistics(long_reps, short.model_info["_sens"], var_y)
-        cf_y_b = float(np.clip(k_y * gain["cf_y"], 0.0, 0.999))
-        cf_d_b = float(np.clip(k_d * gain["cf_d"], 0.0, 0.999))
-        bias_b = float(np.sqrt(cf_y_b * cf_d_b / (1.0 - cf_d_b)) * s)
+        cf_y_b, cf_d_b = float(k_y * gain["cf_y"]), float(k_d * gain["cf_d"])
+        if cf_y_b > 1.0 or cf_d_b >= 1.0:
+            warnings.warn(
+                AssumptionWarning(
+                    f"dml_sensitivity: no confounder can be {k_y:g} and {k_d:g} "
+                    f"times as strong as {'+'.join(group)}: it would explain "
+                    f"{cf_y_b:.3g} of the outcome's and {cf_d_b:.3g} of the "
+                    "treatment's remaining variation. Shares above one are set "
+                    "to one.",
+                    recovery_hint="Lower k_y or k_d.",
+                    diagnostics={"cf_y": cf_y_b, "cf_d": cf_d_b},
+                ),
+                stacklevel=3,
+            )
+            cf_y_b, cf_d_b = min(cf_y_b, 1.0), min(cf_d_b, 1.0)
+        if cf_d_b == 1.0:
+            bias_b = float("inf") if cf_y_b > 0 else 0.0
+        else:
+            bias_b = float(np.sqrt(cf_y_b * cf_d_b / (1.0 - cf_d_b)) * s)
         rows.append(
             {
                 "variable": "+".join(group),

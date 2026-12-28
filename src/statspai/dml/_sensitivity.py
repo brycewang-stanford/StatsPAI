@@ -426,7 +426,9 @@ def dml_sensitivity(
         construction because ``X_k`` is among the regressors behind
         them, and unknown names were skipped silently.
     k_y, k_d : float
-        Multipliers for the benchmark strengths.
+        Multipliers for the benchmark strengths. A product above one is no
+        share: ``cf_y`` is then set to one and ``cf_d`` to one (an infinite
+        bound), with a warning.
     rho : float, default 1.0
         Degree of adversity, between -1 and 1: the correlation between the
         confounding the omitted variable creates in the outcome regression
@@ -561,8 +563,14 @@ def dml_sensitivity(
     se_low = se_high = ci_low = ci_high = float("nan")
     adj_low = adj_high = bias_bound = float("nan")
     if cf_y is not None and cf_d is not None:
-        cf_d = float(np.clip(cf_d, 0.0, 0.999))
-        cf_y = float(np.clip(cf_y, 0.0, 0.999))
+        cf_y, cf_d = float(cf_y), float(cf_d)
+        if not (0.0 <= cf_y <= 1.0 and 0.0 <= cf_d < 1.0):
+            raise MethodIncompatibility(
+                f"dml_sensitivity: cf_y={cf_y:g} must lie in [0, 1] and "
+                f"cf_d={cf_d:g} in [0, 1).",
+                recovery_hint="Both are shares of the variation that the "
+                "confounder explains; at cf_d=1 the bound is infinite.",
+            )
         strength = rho_abs * float(np.sqrt(cf_y * cf_d / (1 - cf_d)))
         bias_bound = strength * s
         if bounds is not None:

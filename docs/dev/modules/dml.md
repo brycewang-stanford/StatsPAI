@@ -25,3 +25,7 @@
 - **`ml_m='lasso'` 的截距不受惩罚**（`core/_unit_learners.py::LassoLogitCV`，同 glmnet）。liblinear 会惩罚截距，`LogisticRegressionCV` 的 refit 又会丢掉 `intercept_scaling`，所以自己 refit 并在支撑集上做 Newton。惩罚仍按准确率选（sklearn 默认），稀有处理下会选到最强惩罚；改用 deviance 是默认值变更，等 Bryce 定。
 - **`sp.dist_iv(se='analytic')` 的影响函数**：`pi` 是估计量（没有协变量时是 Z=1 的份额），密度用带符号的 kappa（`kernel_density_at(signed=True)`）。只取正 kappa 得到的是含 always-taker 的混合密度。
 - R `qte` 2.1.0 的 `unc_qte` 从表里读分位数，离样本次序统计量最多 6e-3；对照用加权次序统计量。`sl3` 1.4.5 的 `Lrnr_nnls` 不用观测权重。
+- **`'lasso'`（回归）是 `core/_unit_learners.py::ExactLassoCV`**：sklearn 的 `LassoCV` 停在 1e-4 的对偶间隙，会改变预测，在平坦的交叉验证曲线上还会改变选中的惩罚。误差在最小值 1% 以内的惩罚用收敛解重比一次，最后一次拟合也是收敛解。整条路径都收紧在 p > n 时要慢 5 到 8 倍，不要那样做。
+- **L1 logit 的支撑集可以是空的**（平衡处理、强惩罚）：`tmle/_l1_fits.py::_logit_on_support` 里不受惩罚的截距永远在活动集内。改这里要跑 `test_lasso_classifier_on_a_balanced_treatment`。
+- **`tmle/_fluctuation.py::solve_epsilon`**：一个极端密度比（1e8 量级）会让截断的 Newton 步走不到解，之后用括号法求根。
+- `dml_sensitivity` 的 `cf_y`、`cf_d` 是份额：基准乘 `k_y` / `k_d` 超过 1 时取 1 并警告，直接给出的 `cf_y` / `cf_d` 越界时拒绝。

@@ -61,7 +61,10 @@ def _logit_on_support(
     result solves ``min ||theta||_1 + C sum log(1 + exp(-y z'theta))``.
     ``C`` may differ by row; ``free_last`` takes the last coefficient out of
     the penalty."""
-    active = np.flatnonzero(theta)
+    in_model = theta != 0
+    if free_last:  # also when the start has it at zero: it is not selected
+        in_model[-1] = True
+    active = np.flatnonzero(in_model)
     s, Za = np.sign(theta[active]), Z[:, active]
     penalised = np.ones(len(active), dtype=bool)
     if free_last:
@@ -79,7 +82,9 @@ def _logit_on_support(
         b = b - step
         if not np.all((np.sign(b) == s)[penalised]):
             return None
-        if np.max(np.abs(step), initial=0.0) <= 1e-12 * max(1.0, np.abs(b).max()):
+        # an empty support (a balanced outcome under a strong penalty) is solved
+        size = np.max(np.abs(b), initial=1.0)
+        if np.max(np.abs(step), initial=0.0) <= 1e-12 * size:
             break
     else:
         return None
