@@ -269,6 +269,14 @@ def _(a):
     return limits(r, "/cut1", "/cut2", "/cut3", "d", "x1", "x2")
 
 
+@case("gologit")
+def _(a):
+    # clm models P(Y <= j), gologit P(Y > j): other sign, ends exchanged
+    r = sp.gologit(cd, formula="ord ~ d + x1 + x2", alpha=a)
+    rows = [f"{j}:{x}" for x in ("_cons", "d", "x1", "x2") for j in range(3)]
+    return -limits(r, *rows).to_numpy()[:, ::-1]
+
+
 @case("survreg")
 def _(a):
     data = d.assign(event=(d["ev"] == 1).astype(int))
@@ -457,8 +465,6 @@ SUBSET = {
     "rosenbaum_gamma": lambda r: [r["1"]["limits"], r["1.3"]["limits"]],
     "rdmc": lambda r: [r["1"], r["2"], r["3"]],
 }
-#: looser than 1e-7, and why
-TOLERANCE = {"robreg": 1e-6}  # lmrob ends its S step at a relative 1e-7
 
 
 @pytest.mark.parametrize("level", ["90", "99"])
@@ -466,12 +472,10 @@ TOLERANCE = {"robreg": 1e-6}  # lmrob ends its S step at a relative 1e-7
 def test_limits(name, level):
     want = numbers(SUBSET.get(name, lambda r: r)(R[name][level]))
     got = np.asarray(CASES[name](1 - int(level) / 100), dtype=float).ravel()
-    np.testing.assert_allclose(got, want, rtol=TOLERANCE.get(name, 1e-7))
+    np.testing.assert_allclose(got, want, rtol=1e-7)
 
 
 def test_every_case_of_the_fixture_is_compared():
     #: mr_ivw and mr_egger have one distribution each: normal, and t
     other = {"mr_ivw_fixed_t", "mr_ivw_random_t", "mr_egger_normal"}
-    # VGAM's gologit has the expected information, sp.gologit the observed one
-    other |= {"gologit", "versions"}
-    assert set(R) - set(CASES) == other
+    assert set(R) - set(CASES) == other | {"versions"}

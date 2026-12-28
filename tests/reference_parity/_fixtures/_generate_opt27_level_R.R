@@ -228,9 +228,12 @@ keep("path_analysis", "lavaan", function(l) {
   two(p[p$op %in% c("~", ":="), c("ci.lower", "ci.upper")])
 })
 keep("robreg", "robustbase", function(l) {
+  # the constants for a breakdown point of 0.5 and an efficiency of 0.95 to all
+  # digits: the defaults of lmrob are 1.54764 and 4.685061, which moves the
+  # scale and the standard errors by about 1e-6
   set.seed(1)
   m <- robustbase::lmrob(y ~ d + x1 + x2, cd, control = robustbase::lmrob.control(
-    rel.tol = 1e-13, refine.tol = 1e-13, max.it = 5000, k.max = 5000, nResample = 1000))
+    tuning.chi = 1.5476449809282264, tuning.psi = 4.685064948543196, rel.tol = 1e-13, refine.tol = 1e-13, max.it = 5000, k.max = 5000, nResample = 1000))
   two(confint(m, level = l))
 })
 keep("cox_frailty", "survival", function(l) {
@@ -249,9 +252,13 @@ keep("cuminc", "survival", function(l) {
   }
   list(plain = at3("plain"), `log-log` = at3("log-log"))
 })
-keep("gologit", "VGAM", function(l) two(confint(
-  VGAM::vglm(ordered(ord) ~ d + x1 + x2, VGAM::cumulative(link = "logitlink", parallel = FALSE, reverse = TRUE),
-             data = cd, epsilon = 1e-12, maxit = 200), level = l)))
+# generalized ordered logit: every effect nominal; the observed information, as
+# in sp.gologit (VGAM's cumulative() has the expected one). clm models
+# P(Y <= j), so signs are turned and the two ends exchanged in the test
+keep("gologit", "ordinal", function(l) two(confint(
+  ordinal::clm(factor(ord) ~ 1, nominal = ~ d + x1 + x2, data = cd,
+               control = ordinal::clm.control(gradTol = 1e-12, maxIter = 200)),
+  type = "Wald", level = l)))
 mset <- rep(1:90, 2); trt <- rep(1:0, each = 90)
 yy <- c(cd$y[cd$d == 1][1:90], cd$y[cd$d == 0][1:90])
 write.csv(data.frame(y = yy, treat = trt, set = mset), file.path(fx, "opt27_level_pairs.csv"), row.names = FALSE)

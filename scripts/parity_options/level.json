@@ -196,7 +196,7 @@
   "bayes_conjugate": {
     "level": {
       "status": "compared",
-      "reference": "R stats 4.5.2 qgamma / qbeta / qt of the conjugate posterior (composed), 90% and 99%",
+      "reference": "R stats 4.5.2 qgamma / qbeta of the conjugate posterior (composed), 90% and 99%",
       "worst": 4.4e-16,
       "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
     }
@@ -1427,9 +1427,10 @@
   },
   "gologit": {
     "alpha": {
-      "status": "equals",
-      "reason": "the limits at 90%, 95% and 99% have the centre and the standard error (or the draws) of the 95% interval and the quantile of the same distribution, plain or on its transformed scale",
-      "evidence": "tests/test_level_contract.py::test_the_level_reaches_the_result_and_its_label"
+      "status": "compared",
+      "reference": "R ordinal 2025.12.29 confint(clm(nominal = ~ ...), type = 'Wald', level), 90% and 99%",
+      "worst": 1.8e-10,
+      "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
     }
   },
   "gp_regress": {
@@ -2979,8 +2980,8 @@
   "robreg": {
     "alpha": {
       "status": "compared",
-      "reference": "R robustbase 0.99.7 confint(lmrob(), level), 90% and 99%",
-      "worst": 4.7e-07,
+      "reference": "R robustbase 0.99.7 confint(lmrob(tuning.chi, tuning.psi), level), 90% and 99%",
+      "worst": 3.2e-11,
       "evidence": "tests/reference_parity/test_opt27_level_R_parity.py::test_limits"
     }
   },
@@ -3073,8 +3074,9 @@
   },
   "scpi": {
     "alpha": {
-      "status": "stochastic",
-      "reason": "in-sample bounds are quantiles of simulated draws at the levels u_alpha and e_alpha; the seed-equivalence comparison with R scpi is at the default level"
+      "status": "equals",
+      "reason": "alpha sets u_alpha and e_alpha; both are compared with R scpi 4.0.1 at 0.1 and 0.2 on R's own draws (case simplex_alphas): the out-of-sample bounds to 1e-9, the in-sample quantiles as identities",
+      "evidence": "tests/test_level_identities.py::test_scpi_alpha_sets_both_parts; tests/reference_parity/test_scpi_cleanroom_parity.py::test_out_of_sample_bounds_vs_exact_lp"
     }
   },
   "sdem": {
@@ -3453,15 +3455,15 @@
   "tF_adjustment": {
     "alpha": {
       "status": "refused",
-      "reason": "the published table is for a 95% interval; any other level raises with a hint",
-      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_tabulated_level_only"
+      "reason": "the 5% table is implemented, as in R ivDiag; any other level raises with a hint (the 1% table of the paper is not implemented)",
+      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_implemented_level_only"
     }
   },
   "tF_critical_value": {
     "alpha": {
       "status": "refused",
-      "reason": "the published table is for a 95% interval; any other level raises with a hint",
-      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_tabulated_level_only"
+      "reason": "the 5% table is implemented, as in R ivDiag; any other level raises with a hint (the 1% table of the paper is not implemented)",
+      "evidence": "tests/test_level_identities.py::test_the_tf_interval_exists_at_the_implemented_level_only"
     }
   },
   "test_calibration": {
