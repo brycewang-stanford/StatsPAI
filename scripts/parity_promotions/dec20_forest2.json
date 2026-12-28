@@ -225,15 +225,14 @@
  },
  "hal_tmle": {
   "status": "aligned",
-  "reference": "R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) + LiblineaR L1 logit + tmle::tmle given those fits",
+  "reference": "R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) for the outcome and, with family = binomial, the propensity + tmle::tmle given those fits",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",
    "hal9001": "0.4.6",
-   "LiblineaR": "2.50.2",
    "tmle": "2.1.1",
    "glmnet": "4.1.10"
   },
-  "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 1.4e-8); initial fits 1e-6 absolute, glmnet's distance from the lasso optimum",
+  "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings (observed 3.1e-8); outcome fit 1e-6 absolute, propensity 1e-6 relative (observed 4.8e-7), glmnet's distance from the lasso optimum",
   "sides": [
    "py",
    "R"

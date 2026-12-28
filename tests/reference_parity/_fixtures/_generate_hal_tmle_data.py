@@ -5,7 +5,7 @@ a confounded binary treatment and a continuous outcome with a smooth and a
 step component (true additive effect 0.8).
 
     python tests/reference_parity/_fixtures/_generate_hal_tmle_data.py
-    R_LIBS=~/.statspai-rlib-pc-forest2 Rscript \
+    R_LIBS=~/.cache/statspai-refs/Rlib Rscript \
         tests/reference_parity/_fixtures/_generate_hal_tmle_R.R
 """
 

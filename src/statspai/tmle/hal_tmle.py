@@ -46,21 +46,23 @@ from typing import Any, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._l1_fits import lasso_fit, polish_l1_logit
+from ._l1_fits import l1_logit, lasso_fit
 
 __all__ = ["hal_tmle", "HALRegressor", "HALClassifier"]
 
 # Both penalised fits are taken to their optimum (``_l1_fits``). At
 # scikit-learn's default tolerances the L1 logit's fitted propensities were up
 # to 0.024 from the solution of the problem it states (200 rows), the lasso's
-# fitted values 7e-4. The penalty search of the cross-validated lasso keeps a
+# fitted values 7e-4. The intercept of both is free, as in glmnet: until 1.67
+# the logit penalised it, and the propensities then depended on whether a step
+# is written x <= a or x >= a. The penalty search of the cross-validated lasso keeps a
 # loose rule, because it only ranks penalties.
 _CV_TOL = 1e-4
-_LOGIT_MAX_ITER = 200_000
 
 
 # ---------------------------------------------------------------------------
@@ -401,17 +403,20 @@ class HALClassifier(_BaseHAL):
     """L1-penalised HAL logistic classifier (sklearn-compatible duck-typed API).
 
     Fits an L1-penalised logistic regression on a main-effects HAL basis of
-    per-feature step functions. Exposes ``.fit`` / ``.predict`` /
+    per-feature step functions; the intercept is not penalised. Exposes ``.fit`` / ``.predict`` /
     ``.predict_proba`` so it can serve as the propensity learner in
     :func:`sp.tmle` and :func:`sp.hal_tmle`.
 
     Parameters
     ----------
     C : float, default 1.0
-        Inverse L1 penalty (larger = less shrinkage), as in scikit-learn.
+        Inverse L1 penalty (larger = less shrinkage), as in scikit-learn. The
+        penalty per row, ``lambda`` of R ``glmnet`` and ``hal9001``, is
+        ``1 / (C * n)``.
     max_anchors_per_col : int, default 40
         Cap on step-function anchor points per feature.
     random_state : int, default 0
+        Has no effect: the solution is unique and nothing is drawn.
 
     Examples
     --------
@@ -483,47 +488,24 @@ class HALClassifier(_BaseHAL):
                 ),
                 diagnostics={"classes": classes.tolist()},
             )
-        y = y_float.astype(int)
         B, anchors = _hal_basis(
             X,
             anchors=None,
             max_anchors_per_col=max_anchors,
         )
-        from ..core._sklearn_compat import logistic_regression
-
-        def make(tol: float) -> Any:
-            return logistic_regression(
-                l1=True,
-                solver="liblinear",
-                C=self.C,
-                max_iter=_LOGIT_MAX_ITER,
-                tol=tol,
-                random_state=self.random_state,
-            )
-
-        model = polish_l1_logit(make, B, y, float(self.C))
-        self._model = model
+        # glmnet's penalty per row; its intercept carries none
+        self._theta = l1_logit(B, y_float, 1.0 / (C * len(y_float)))
         self._anchors = anchors
-        self.classes_ = model.classes_
+        self.classes_ = classes.astype(int)
         self.n_features_in_ = X.shape[1]
         return self
 
     def predict(self, X: Any) -> np.ndarray:
-        if not hasattr(self, "_model") or not hasattr(self, "_anchors"):
-            raise MethodIncompatibility(
-                "HALClassifier.predict() requires a fitted model.",
-                recovery_hint="Call fit() before predict().",
-            )
-        X = _coerce_hal_matrix(
-            X,
-            context="HALClassifier.predict()",
-            expected_features=self.n_features_in_,
-        )
-        B, _ = _hal_basis(X, anchors=self._anchors)
-        return np.asarray(self._model.predict(B))
+        """Most probable class."""
+        return np.asarray((self.predict_proba(X)[:, 1] > 0.5).astype(int))
 
     def predict_proba(self, X: Any) -> np.ndarray:
-        if not hasattr(self, "_model") or not hasattr(self, "_anchors"):
+        if not hasattr(self, "_theta") or not hasattr(self, "_anchors"):
             raise MethodIncompatibility(
                 "HALClassifier.predict_proba() requires a fitted model.",
                 recovery_hint="Call fit() before predict_proba().",
@@ -534,7 +516,8 @@ class HALClassifier(_BaseHAL):
             expected_features=self.n_features_in_,
         )
         B, _ = _hal_basis(X, anchors=self._anchors)
-        return np.asarray(self._model.predict_proba(B))
+        p = expit(B @ self._theta[:-1] + self._theta[-1])
+        return np.column_stack([1.0 - p, p])
 
 
 @accepts_aliases(seed="random_state")
@@ -576,7 +559,8 @@ def hal_tmle(
         Outcome-model L1 penalty; None selects it via 5-fold CV.
     C_propensity : float, default 1.0
         Inverse L1 penalty for the propensity classifier (larger = less
-        shrinkage).
+        shrinkage). The penalty per row, ``lambda`` of R ``hal9001``, is
+        ``1 / (C_propensity * n)``; the intercept is not penalised.
     max_anchors_per_col : int, default 40
         Cap on the number of HAL anchor points per covariate.  The full
         cumulative-distribution anchors are used up to this cap; above it

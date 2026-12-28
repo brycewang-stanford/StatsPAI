@@ -1,6 +1,7 @@
 """Tests for HAL-TMLE (Qian-van der Laan 2025)."""
 
 import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -161,3 +162,37 @@ def test_hal_classifier_contract_errors_and_predict_proba():
     with pytest.raises(MethodIncompatibility) as wrong_shape:
         clf.predict(np.ones((2, 3)))
     assert wrong_shape.value.diagnostics["expected_features"] == 2
+
+
+def _all_steps(X, d, C=1.0):
+    model = sp.HALClassifier(C=C, max_anchors_per_col=len(X)).fit(X, d)
+    return model.predict_proba(X)[:, 1]
+
+
+def test_hal_propensity_does_not_depend_on_how_a_step_is_written():
+    """``x <= a`` and ``x > a`` span the same functions. A penalised constant
+    told them apart: turning the covariates over moved the propensities."""
+    df = _tmle_data(n=150, seed=3)
+    X, d = df[["x0", "x1", "x2"]].to_numpy(), df["a"].to_numpy()
+    p = _all_steps(X, d)
+    np.testing.assert_allclose(_all_steps(-X, d), p, rtol=1e-9)
+    np.testing.assert_allclose(1 - _all_steps(X, 1 - d), p, rtol=1e-9)
+    # the score of the free constant
+    assert p.mean() == pytest.approx(d.mean(), rel=1e-12)
+
+
+@pytest.mark.parametrize("C", [0.1, 1.0, 20.0])
+def test_hal_propensity_solves_its_problem_with_dependent_columns(C):
+    """Ties, a repeated covariate and a constant one leave the coefficients
+    not unique; the propensities are, and meet the optimality conditions."""
+    rng = np.random.default_rng(4)
+    x = np.round(rng.normal(size=(300, 2)))
+    X = np.column_stack([x, x[:, 0], np.ones(300), x.sum(axis=1)])
+    d = (rng.uniform(size=300) < 1 / (1 + np.exp(1 - x[:, 0]))).astype(int)
+    p = _all_steps(X, d, C)
+    steps = np.column_stack([X[:, [j]] <= np.unique(X[:, j]) for j in range(5)])
+    score = np.abs(steps.T @ (d - p)) * C
+    assert score.max() == pytest.approx(1.0, rel=1e-8)  # and none above it
+    order = rng.permutation(300)
+    np.testing.assert_allclose(_all_steps(X[order], d[order], C), p[order], rtol=1e-8)
+    np.testing.assert_allclose(_all_steps(x, d, C).mean(), d.mean(), rtol=1e-12)

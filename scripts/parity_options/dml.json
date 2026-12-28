@@ -642,26 +642,26 @@
     },
     "C_propensity": {
       "status": "compared",
-      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
-      "worst": 2.1e-07,
+      "reference": "R hal9001 0.4.6 (fit_hal; gaussian, and binomial at lambda = 1 / (C n)) fits passed to R tmle 2.1.1",
+      "worst": 1.4e-07,
       "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
     },
     "propensity_bounds": {
       "status": "compared",
-      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
-      "worst": 2.1e-07,
+      "reference": "R hal9001 0.4.6 (fit_hal; gaussian, and binomial at lambda = 1 / (C n)) fits passed to R tmle 2.1.1",
+      "worst": 1.4e-07,
       "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
     },
     "estimand=RR": {
       "status": "compared",
-      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
-      "worst": 2.1e-07,
+      "reference": "R hal9001 0.4.6 (fit_hal; gaussian, and binomial at lambda = 1 / (C n)) fits passed to R tmle 2.1.1",
+      "worst": 1.4e-07,
       "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
     },
     "estimand=OR": {
       "status": "compared",
-      "reference": "R hal9001 0.4.6 (fit_hal) and LiblineaR (type 6, same cost) fits passed to R tmle 2.1.1",
-      "worst": 2.1e-07,
+      "reference": "R hal9001 0.4.6 (fit_hal; gaussian, and binomial at lambda = 1 / (C n)) fits passed to R tmle 2.1.1",
+      "worst": 1.4e-07,
       "evidence": "tests/reference_parity/test_opt27_tmle_R_parity.py::test_hal_cost_bounds_and_ratios"
     },
     "estimand=ATT": {

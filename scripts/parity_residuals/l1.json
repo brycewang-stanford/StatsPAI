@@ -148,7 +148,7 @@
  "hal_tmle": {
   "kind": "reference_numerics",
   "worst": 5.7e-07,
-  "reason": "glmnet stops its lasso short of the optimum (score condition 2.5e-9 against 1e-16 for ours). The TMLE estimates, standard errors and intervals agree to 1.4e-8.",
+  "reason": "glmnet stops its lasso and its L1 logit short of the optimum (score conditions 2.5e-9 and 2.1e-9 against 1e-16 for ours). The TMLE estimates, standard errors and intervals agree to 3.1e-8.",
   "evidence": "tests/reference_parity/test_hal_tmle_R_parity.py::test_glmnet_stops_short_of_the_lasso_optimum"
  },
  "honest_did_from_moments": {

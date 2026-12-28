@@ -1,14 +1,14 @@
 # Options of sp.tmle, sp.ctmle and sp.hal_tmle.
 #
-#   R_LIBS=<library with hal9001 and LiblineaR> Rscript _generate_opt27_tmle.R
+#   R_LIBS=<library with hal9001> Rscript _generate_opt27_tmle.R
 #
 # tmle::tmle with the initial fits given: out-of-fold lm / glm for the
 # cross-fitted TMLE; lm / glm refitted on the resampled rows of
 # opt27_tmle_boot*.csv for the bootstrap; one call a level, with the influence
 # curves combined, for the contrasts of three arms against a chosen level.
-# ctmle::ctmleDiscrete with gbound and alpha that bind. hal9001 / LiblineaR fits
-# as in _generate_hal_tmle_R.R, with other costs and bounds.
-suppressMessages({library(survey); library(tmle); library(ctmle); library(hal9001); library(LiblineaR); library(jsonlite)})
+# ctmle::ctmleDiscrete with gbound and alpha that bind. hal9001 fits as
+# in _generate_hal_tmle_R.R, with other costs and bounds.
+suppressMessages({library(survey); library(tmle); library(ctmle); library(hal9001); library(jsonlite)})
 args <- commandArgs(FALSE)
 here <- dirname(sub("^--file=", "", args[grep("^--file=", args)]))
 rd <- function(f, ...) read.csv(file.path(here, f), ...)
@@ -88,21 +88,21 @@ f <- ctmleDiscrete(Y = x$y, A = x$a, W = W, detailed = TRUE, gbound = .05, alpha
 out$ctmle_library <- list(terms = f$candidates$terms, estimates = as.numeric(unlist(f$candidates$results.all$est)))
 # ---- hal_tmle: cost, bounds, ratios
 d <- rd("hal_tmle_data.csv"); W <- as.matrix(d[, c("x1", "x2", "x3")]); A <- d$d; LAMBDA <- .002
-step <- function(x) { v <- sort(unique(x)); outer(x, v, "<=") * 1 }
-B <- cbind(step(W[, 1]), step(W[, 2]), step(W[, 3])); X <- cbind(d = A, W)
+X <- cbind(d = A, W)
 basis <- enumerate_basis(X, max_degree = 1, smoothness_orders = rep(0, 4), num_knots = NULL)
+ctl_hal <- list(cv_select = FALSE, thresh = 1e-15, maxit = 1e7, prediction_bounds = c(-Inf, Inf))
 hal <- function(y) { fit <- fit_hal(X, y, family = "gaussian", lambda = LAMBDA, basis_list = basis,
-    max_degree = 1, smoothness_orders = 0, reduce_basis = 1e-9, fit_control = list(cv_select = FALSE,
-    thresh = 1e-15, maxit = 1e7, prediction_bounds = c(-Inf, Inf)))
+    max_degree = 1, smoothness_orders = 0, reduce_basis = 1e-9, fit_control = ctl_hal)
   cbind(as.vector(predict(fit, new_data = cbind(d = 0, W))), as.vector(predict(fit, new_data = cbind(d = 1, W)))) }
 span <- max(d$y) - min(d$y) + 1e-10; Q <- list(y = hal((d$y - min(d$y)) / span) * span + min(d$y))
 b <- as.numeric(d$y > median(d$y)); Q$b <- hal(b)
-prop <- function(cost) predict(LiblineaR(B, A, type = 6, cost = cost, bias = 1, epsilon = 1e-12), B,
-                               proba = TRUE)$probabilities[, "1"]
+gbasis <- enumerate_basis(W, max_degree = 1, smoothness_orders = rep(0, 3), num_knots = NULL)
+prop <- function(cost) as.vector(predict(fit_hal(W, A, family = "binomial", lambda = 1 / (cost * nrow(W)),
+    basis_list = gbasis, max_degree = 1, smoothness_orders = 0, reduce_basis = 1e-9, fit_control = ctl_hal), new_data = W))
 for (cost in c(.3, 4)) { g1 <- prop(cost); for (gb in c(.025, .3)) for (y in names(Q))
   out[[paste("hal", cost, gb, y, sep = "_")]] <- c(all_of(tmle(if (y == "y") d$y else b, A, W, Q = Q[[y]],
     g1W = g1, gbound = c(gb, 1 - gb), alpha = 1 - 1e-5, family = if (y == "y") "gaussian" else "binomial")),
     list(q_range = range(Q[[y]]))) }
 v <- function(p) as.character(packageVersion(p))
-out$versions <- list(R = R.version.string, tmle = v("tmle"), ctmle = v("ctmle"), hal9001 = v("hal9001"), LiblineaR = v("LiblineaR"))
+out$versions <- list(R = R.version.string, tmle = v("tmle"), ctmle = v("ctmle"), hal9001 = v("hal9001"))
 write_json(out, file.path(here, "opt27_tmle_R.json"), digits = 17, auto_unbox = TRUE)

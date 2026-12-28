@@ -130,10 +130,14 @@ generic random-forest nuisance:
 ```python
 r = sp.hal_tmle(
     df, y="y", treat="d", covariates=["x1","x2","x3","x4"],
-    variant="delta",            # or "projection" for tangent-space shrinkage
+    variant="delta",            # "projection" is reserved and raises
     max_anchors_per_col=40,
 )
 ```
+
+`C_propensity` sets the L1 penalty of the propensity model:
+`1 / (C_propensity * n)` per row, the `lambda` of R `hal9001`. The
+intercept is not penalised.
 
 Citation: arXiv:2506.17214.
 

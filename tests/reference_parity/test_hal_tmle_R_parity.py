@@ -1,4 +1,4 @@
-"""``sp.hal_tmle`` against hal9001, LIBLINEAR and ``tmle`` in R.
+"""``sp.hal_tmle`` against hal9001 and ``tmle`` in R.
 
 ``sp.hal_tmle`` is a TMLE whose initial fits are L1-penalised regressions
 on step functions of each covariate (the main-terms, zero-order highly
@@ -8,8 +8,8 @@ assembles the same construction from the packages that compute each step:
 * outcome regression: ``hal9001::fit_hal`` (0.4.6) with ``max_degree = 1``,
   ``smoothness_orders = 0``, a knot at every observed value, no basis
   reduction and a fixed ``lambda``;
-* propensity score: LIBLINEAR's L1 logistic regression through
-  ``LiblineaR`` (2.50.2), which also penalises the intercept;
+* propensity score: the same call with ``family = "binomial"`` and
+  ``lambda = 1 / (C n)``; the intercept carries no penalty;
 * targeting and variance: ``tmle::tmle`` (2.1.1) given those fits.
 
 What is compared, and at what level:
@@ -68,7 +68,7 @@ def _fit(data, ref, estimand):
         )
 
 
-def test_initial_fits_match_hal9001_and_liblinear(ref, data):
+def test_initial_fits_match_hal9001(ref, data):
     W = data[COV].to_numpy()
     A = data["d"].to_numpy()
     y = data["y"].to_numpy()
@@ -83,8 +83,7 @@ def test_initial_fits_match_hal9001_and_liblinear(ref, data):
         ours = q.predict(np.column_stack([np.full(n, arm), W]))
         np.testing.assert_allclose(ours, ref[name], rtol=0, atol=1e-6)
     g = sp.HALClassifier(C=1.0, max_anchors_per_col=n).fit(W, A)
-    # The same LIBLINEAR problem through two interfaces (observed 5e-9).
-    np.testing.assert_allclose(g.predict_proba(W)[:, 1], ref["g"], rtol=0, atol=1e-6)
+    np.testing.assert_allclose(g.predict_proba(W)[:, 1], ref["g"], rtol=1e-6)
 
 
 def test_glmnet_stops_short_of_the_lasso_optimum(ref, data):
@@ -106,6 +105,15 @@ def test_glmnet_stops_short_of_the_lasso_optimum(ref, data):
 
     assert violation(q.predict(X)) < 1e-14
     assert violation(theirs) > 1e-9
+    # and the same for the propensity score, at lambda = 1 / n
+    S, _ = _hal_basis(W, anchors=None, max_anchors_per_col=n)
+
+    def score(p):
+        return float(np.max(np.abs(S.T @ (A - p) / n)) - 1 / n)
+
+    g = sp.HALClassifier(C=1.0, max_anchors_per_col=n).fit(W, A)
+    assert score(g.predict_proba(W)[:, 1]) < 1e-14
+    assert score(np.array(ref["g"])) > 1e-9
 
 
 def test_bounds_are_inactive_in_the_fixture(ref):

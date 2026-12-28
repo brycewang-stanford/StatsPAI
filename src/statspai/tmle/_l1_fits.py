@@ -3,10 +3,10 @@
 On a step-function basis with hundreds of correlated columns, first-order
 solvers stop well short of the optimum at their default tolerances, and
 running them to convergence takes far longer than the rest of the estimator.
-Both fits below let the solver find the support and then solve the
-first-order conditions on it, which are smooth there. The result is accepted
-only if it keeps the signs and satisfies the optimality conditions of the
-columns left out, so it is the solution and not an approximation to it.
+Both fits below find the support and solve the first-order conditions on it,
+which are smooth there. The result is accepted only if it keeps the signs and
+satisfies the optimality conditions of the columns left out, so it is the
+solution and not an approximation to it.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import warnings
 from typing import Any, Optional, Tuple
 
 import numpy as np
+from scipy.special import expit
 
 from ..core._linalg import lstsq as _lstsq
 from ..exceptions import ConvergenceWarning
@@ -22,6 +23,7 @@ from ..exceptions import ConvergenceWarning
 _PATH_POINTS = 30
 _TOL = 1e-10
 _MAX_SWEEPS = 200_000
+_MAX_ROUNDS = 20_000
 
 
 def lasso_fit(B: np.ndarray, y: np.ndarray, alpha: float) -> Tuple[np.ndarray, float]:
@@ -96,25 +98,138 @@ def _logit_on_support(
     return out if np.max(np.abs(score), initial=0.0) <= 1.0 + 1e-9 else None
 
 
-def polish_l1_logit(make: Any, B: np.ndarray, y: np.ndarray, C: float) -> Any:
-    """Fit ``make(tol)`` (liblinear's L1 logit, intercept penalised) and take
-    its coefficients to the optimum. Tightens the solver's own tolerance until
-    it has the right support."""
-    Z = np.column_stack([B, np.ones(B.shape[0])])
-    tol = 1e-4
-    while True:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            model = make(tol).fit(B, y)
-        t = (np.asarray(y) == model.classes_[1]).astype(float)
-        theta = np.append(model.coef_[0], model.intercept_[0])
-        exact = _logit_on_support(Z, t, C, theta)
-        if exact is not None:
-            model.coef_ = exact[None, :-1]
-            model.intercept_ = exact[-1:]
-            return model
-        if tol <= 1e-10:
-            # the solver's own solution at its tightest rule (columns that
-            # are collinear on the support have no unique coefficients)
-            return model
-        tol /= 100.0
+class L1LogitPath:
+    """``min (1/n) sum log(1 + exp(-+ z'theta)) + lam sum |theta_j|``, exactly.
+
+    The problem of ``glmnet(family = "binomial", standardize = FALSE)``: the
+    last coefficient is the constant and carries no penalty. An active-set
+    Newton method: solve on the columns in the model with their signs held,
+    drop a column whose coefficient reaches zero, add columns that violate
+    the optimality conditions, stop when none does. Every accepted step lowers
+    the objective, so no support comes back and the search ends. Successive
+    calls to :meth:`solve` start from the last solution.
+    """
+
+    def __init__(self, B: np.ndarray, t: np.ndarray):
+        self.Z = np.column_stack([B, np.ones(len(t))])
+        self.t = np.asarray(t, dtype=float)
+        share = float(self.t.mean())
+        self.theta = np.zeros(self.Z.shape[1])
+        self.theta[-1] = np.log(share / (1.0 - share))
+        self.sign = np.zeros(len(self.theta))
+        self.active = np.zeros(len(self.theta), dtype=bool)
+        self.active[-1] = True
+
+    def strongest(self) -> float:
+        """The smallest penalty that keeps every column out."""
+        score = self.Z[:, :-1].T @ (self.t - self.t.mean())
+        return float(np.max(np.abs(score), initial=0.0)) / len(self.t)
+
+    def loss(self) -> float:
+        """Twice the negative log likelihood per row."""
+        eta = self.Z @ self.theta
+        return 2.0 * float(np.mean(np.logaddexp(0.0, eta) - self.t * eta))
+
+    def solve(self, lam: float) -> np.ndarray:
+        """Coefficients at the penalty ``lam``."""
+        pen, batch = lam * len(self.t), 8
+        self._pen = pen
+        for _ in range(_MAX_ROUNDS):
+            before = self.theta.copy()
+            self._on_support()
+            score = self.Z.T @ (expit(self.Z @ self.theta) - self.t)
+            excess = np.where(self.active, 0.0, np.abs(score) - pen)
+            worst = np.argsort(-excess, kind="stable")[:batch]
+            worst = worst[excess[worst] > 1e-9 * pen]
+            if not worst.size:
+                return np.array(self.theta)
+            if np.array_equal(before, self.theta):
+                batch = 1  # a single column always moves the way it should
+                worst = worst[:1]
+            self.active[worst] = True
+            self.sign[worst] = -np.sign(score[worst])
+        warnings.warn(
+            "HALClassifier: the L1 logit did not converge.",
+            ConvergenceWarning,
+            stacklevel=4,
+        )
+        return np.array(self.theta)
+
+    def _objective(self, Za: np.ndarray, b: np.ndarray) -> float:
+        eta = Za @ b
+        fit = float(np.sum(np.logaddexp(0.0, eta) - self.t * eta))
+        return fit + self._pen * float(np.sum(np.abs(b[:-1])))
+
+    def _on_support(self) -> None:
+        """Solve for the columns in the model; drop those that reach zero."""
+        for _ in range(_MAX_ROUNDS):
+            idx = np.flatnonzero(self.active)
+            Za, b, s = self.Z[:, idx], self.theta[idx], self.sign[idx]
+            p = expit(Za @ b)
+            grad = Za.T @ (p - self.t) + self._pen * s
+            hess = (Za * np.maximum(p * (1.0 - p), 1e-15)[:, None]).T @ Za
+            step, bounded = _descent(hess, grad, 1e-9 * self._pen)
+            stuck = (b == 0) & (s != 0) & (step * s <= 0)
+            if stuck.any():
+                self.active[idx[stuck]] = False
+                self.sign[idx[stuck]] = 0.0
+                continue
+            shrinks = step * s < 0
+            room = np.full(len(b), np.inf)
+            room[shrinks] = -b[shrinks] / step[shrinks]
+            j = int(np.argmin(room))
+            size = min(1.0, room[j]) if bounded else float(room[j])
+            if not np.isfinite(size):
+                return
+            hit = size == room[j]
+            value = self._objective(Za, b)
+            slack = 1e-13 * abs(value)
+            while not self._objective(Za, b + size * step) <= value + slack:
+                size, hit = size / 2, False
+                if size < 1e-12:
+                    return
+            b = b + size * step
+            if hit:
+                b[j] = 0.0
+                self.active[idx[j]] = False
+                self.sign[idx[j]] = 0.0
+            self.theta[idx] = b
+            # the gradient itself carries rounding of about 1e-15 a row
+            solved = max(1e-11 * self._pen, 1e-15 * len(self.t))
+            if bounded and not hit and np.max(np.abs(grad)) <= solved:
+                return
+
+
+def _descent(hess: np.ndarray, grad: np.ndarray, tol: float) -> Tuple[np.ndarray, bool]:
+    """Newton step, and whether its length means anything.
+
+    Columns that are linearly dependent leave directions along which the
+    likelihood is flat. If the penalty falls along one, that is the step and
+    it runs until a coefficient reaches zero.
+    """
+    d = np.sqrt(np.diag(hess))
+    scaled = hess / np.outer(d, d)
+    try:
+        root = np.linalg.cholesky(scaled)
+        if np.min(np.diag(root)) > 1e-5:
+            half = np.linalg.solve(root, grad / d)
+            return -np.linalg.solve(root.T, half) / d, True
+    except np.linalg.LinAlgError:
+        pass
+    values, vectors = np.linalg.eigh(scaled)
+    along = vectors.T @ (grad / d)
+    flat = values < 1e-10
+    if np.max(np.abs(along[flat]), initial=0.0) > tol:
+        return -(vectors[:, flat] @ along[flat]) / d, False
+    keep = ~flat
+    return -(vectors[:, keep] @ (along[keep] / values[keep])) / d, True
+
+
+def l1_logit(B: np.ndarray, t: np.ndarray, lam: float) -> np.ndarray:
+    """Coefficients of the L1 logit at one penalty, the constant last."""
+    path = L1LogitPath(B, t)
+    top = path.strongest()
+    if lam < top:
+        for step in np.geomspace(top, lam, _PATH_POINTS)[1:-1]:
+            path.solve(float(step))
+    return path.solve(lam)
