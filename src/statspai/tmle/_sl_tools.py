@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from ..core._learners import bare_learner
 from ..exceptions import MethodIncompatibility
 
@@ -430,6 +431,7 @@ def _loss(
 
 
 @accepts_aliases(weights="sample_weight", seed="random_state")
+@weight_rule("sl_importance", weights=("sample_weight",), rows=("X", "y"))
 def sl_importance(
     learner: Any,
     X: Any,
