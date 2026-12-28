@@ -37,6 +37,7 @@ from typing import Any, Dict, List, Optional, Tuple, cast
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 
 # Optional Rust kernels (weighted demean, separation pre-pass, native
@@ -531,6 +532,7 @@ def _drop_separation(y: np.ndarray, fe_codes_list: List[np.ndarray]) -> np.ndarr
 # ---------------------------------------------------------------------------
 
 
+@weight_rule("sp.fast.fepois")
 def fepois(
     formula: str,
     data: pd.DataFrame,

@@ -40,6 +40,7 @@ from typing import Any, Dict, List, Optional, Tuple, cast
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._result_protocol import jsonable as _jsonable
@@ -259,6 +260,7 @@ class FeolsResult(ResultProtocolMixin):
 # ---------------------------------------------------------------------------
 
 
+@weight_rule("sp.fast.feols")
 def feols(
     formula: str,
     data: pd.DataFrame,

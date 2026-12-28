@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._result_protocol import distribution_summary as _distribution_summary
@@ -205,6 +206,7 @@ def _make_jax_kernels() -> tuple[Any, Any, Any]:
 # ---------------------------------------------------------------------------
 
 
+@weight_rule("sp.fast.feols_jax")
 def feols_jax(
     formula: str,
     data: pd.DataFrame,
@@ -1033,6 +1035,7 @@ def _jax_prep_inputs(
     }
 
 
+@weight_rule("sp.fast.feols_jax_bootstrap")
 def feols_jax_bootstrap(
     formula: str,
     data: "pd.DataFrame",
