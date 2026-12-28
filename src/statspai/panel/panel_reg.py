@@ -35,6 +35,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases, accepts_formula_first
+from .._default_change import external_stacklevel
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
@@ -51,6 +52,7 @@ from ._chamberlain import (
     BalancedPanel,
     balanced_layout,
     between_rank,
+    few_units_messages,
     fit_minimum_distance,
     period_label,
     projection_predict,
@@ -1311,9 +1313,10 @@ def _dispatch_panel_impl(
         standard errors and the J statistic of a Stata ``gmm`` fit of the
         same moments; its test rejects a true model too often unless there
         are many units per restriction. The coefficients are the same. The
-        robust weight needs many units: with
-        fewer than ten for each entry of ``data_info['pi']`` a warning says
-        that the standard errors are too small.
+        weight is estimated, so the standard errors are too small when there
+        are few units, and a warning says so: with ``robust='robust'`` below
+        ten units for each entry of ``data_info['pi']``, otherwise when the
+        units less the projection columns are fewer than ten times ``T - 1``.
 
     Returns
     -------
@@ -3395,7 +3398,7 @@ def _fit_cre(
             f"sp.panel(method={cre_method!r}): {omitted} omitted because of "
             "collinearity with the constant and the other regressors.",
             UserWarning,
-            stacklevel=4,
+            stacklevel=external_stacklevel(),
         )
         indep_vars = kept
 
@@ -3561,7 +3564,7 @@ def _cre_wald(result: PanelResults, prefix: str, label: str) -> None:
             f"from result.diagnostics. The coefficient estimates are "
             f"unaffected.",
             RuntimeWarning,
-            stacklevel=3,
+            stacklevel=external_stacklevel(),
         )
         return
     diagnostics["CRE Wald chi2"] = wald
@@ -3630,7 +3633,7 @@ def _fit_chamberlain_md(
             "variation left within units and periods, or collinear with the "
             "other regressors).",
             UserWarning,
-            stacklevel=5,
+            stacklevel=external_stacklevel(),
         )
         indep_vars = [v for v in indep_vars if v not in omitted]
         x = df[indep_vars].to_numpy(dtype=float)[layout.rows]
@@ -3640,19 +3643,6 @@ def _fit_chamberlain_md(
         np.column_stack([np.ones(layout.n_units), wide]), ["const", *wide_names]
     )
     used = [name for name in wide_names if name in independent]
-    n_moments = len(used) * layout.n_periods
-    if is_robust and layout.n_units < 10 * n_moments:
-        warnings.warn(
-            "sp.panel(cre_estimator='minimum_distance', robust='robust'): "
-            f"the weight matrix estimates the variance of {n_moments} "
-            f"coefficients from {layout.n_units} units. With fewer than ten "
-            "units per coefficient the standard errors are too small and the "
-            "test rejects too often (coverage of 95% intervals was 77% with "
-            "3 units per coefficient in simulations). Prefer robust='nonrobust' "
-            "or cre_estimator='gls'.",
-            AssumptionWarning,
-            stacklevel=5,
-        )
     fit = fit_minimum_distance(
         y=df[dep_var].to_numpy(dtype=float)[layout.rows],
         x=x,
@@ -3663,6 +3653,16 @@ def _fit_chamberlain_md(
         restricted_omega=ssc == "none",
         independent=_independent_columns,
     )
+    few_units = few_units_messages(
+        n=layout.n_units,
+        t=layout.n_periods,
+        p=len(used),
+        df=fit["df"],
+        robust=is_robust,
+        restricted_omega=ssc == "none",
+    )
+    for message in few_units:
+        warnings.warn(message, AssumptionWarning, stacklevel=external_stacklevel())
 
     index = pd.Index(fit["names"])
     cov = pd.DataFrame(fit["cov"], index=index, columns=index)
@@ -3692,6 +3692,8 @@ def _fit_chamberlain_md(
             else "; errors homoskedastic across units, any covariance over time"
         ),
         "vce_type": "robust" if is_robust else "unadjusted",
+        # shown with the standard errors in summary() and the agent payload
+        "convention_notes": few_units,
         "projection_periods": labels,
         "period_intercepts": dict(zip(labels, map(float, fit["intercepts"]))),
         "projection_omitted": [n for n in wide_names if n not in fit["names"]],

@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -274,6 +275,58 @@ def fit_minimum_distance(
         "chi2": distance,
         "df": int(t * p - len(kept)),
     }
+
+
+def few_units_messages(
+    n: int, t: int, p: int, df: int, robust: bool, restricted_omega: bool
+) -> List[str]:
+    """What an estimated weight does to the inference with few units.
+
+    ``p`` projection columns, ``t`` periods, ``df`` restrictions. The weight
+    has a ``t x t`` block (``robust=False``) or ``t * p`` moments. In
+    simulations of a true model with normal errors (400 to 1,000 samples, 24
+    designs) the ratio of the standard error to the standard deviation was
+    close to ``1 - (t - 1) / (n - p - 1)`` for the former; for the latter
+    it passed 0.9 at about ten units per moment. The size of the test with
+    the variance of the weight followed ``chi2(df)`` inflated by
+    ``n / (n - m - 1)``, ``m`` being ``p + t`` or ``t * p``; with the
+    variance at the restricted residuals it stayed at or below 6%.
+    """
+    who = "sp.panel(cre_estimator='minimum_distance')"
+    out = []
+    left = n - p - 1
+    few_for_plain = left < 10 * (t - 1)
+    if robust and n < 10 * t * p:
+        other = "" if few_for_plain else "robust='nonrobust' or "
+        out.append(
+            f"{who}, robust='robust': the weight matrix estimates the variance "
+            f"of {t * p} coefficients from {n} units. With fewer than ten units "
+            "per coefficient the standard errors are too small (coverage of 95% "
+            "intervals was 78% with 3 units per coefficient in simulations). "
+            f"Prefer {other}cre_estimator='gls'."
+        )
+    elif not robust and few_for_plain:
+        out.append(
+            f"{who}: {n} units leave {left} degrees of freedom to estimate the "
+            f"{t} x {t} weight matrix after {p} projection columns. With fewer "
+            f"than {10 * (t - 1)} the standard errors are too small, here by "
+            f"about {min(100.0 * (t - 1) / left, 99.0):.0f}%. "
+            "Prefer cre_estimator='gls'."
+        )
+    if not restricted_omega:
+        spare = n - (t * p if robust else p + t) - 1
+        size = 1.0
+        if spare > 0:
+            size = float(stats.chi2.sf(stats.chi2.ppf(0.95, df) * spare / n, df))
+        if size > 0.10:
+            out.append(
+                f"{who}, ssc='stata': with {n} units the chi-square test of the "
+                f"{df} restrictions rejects a true model in about "
+                f"{100 * size:.0f}% of samples at the 5% level, because it uses "
+                "the variance at the unrestricted residuals. Omit ssc= for the "
+                "test of R plm::piest, which keeps its size."
+            )
+    return out
 
 
 def projection_predict(result: Any, new: pd.DataFrame, what: str) -> np.ndarray:

@@ -212,13 +212,46 @@ def test_minimum_distance_refusals_and_warnings(d):
         with pytest.warns(UserWarning, match="period intercepts absorb"):
             fit = sp.panel(d, f"y ~ x1 + {term}", **MD)
         np.testing.assert_allclose(fit.params, plain.params, rtol=1e-9)
-    # 32 coefficients of the reduced form from 120 units
-    with pytest.warns(AssumptionWarning, match="fewer than ten units"):
-        sp.panel(d, "y ~ x1 + x2", robust="robust", **MD)
     with pytest.raises(DataInsufficient, match="singular"):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             sp.panel(d[d["id"] < 30], "y ~ x1 + x2", robust="robust", **MD)
+
+
+def _few_units(d, n, formula="y ~ x1 + x2", **how):
+    """The warnings about few units of a fit on the first ``n`` units."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit = sp.panel(d[d["id"] < n], formula, **MD, **how)
+    caught = [w for w in caught if issubclass(w.category, AssumptionWarning)]
+    # they name the user's line and stay with the result
+    assert all(w.filename == __file__ for w in caught)
+    messages = [str(w.message) for w in caught]
+    assert fit.model_info["convention_notes"] == messages
+    for message in messages:
+        assert message[:40] in " ".join(fit.summary().split())
+    return messages
+
+
+def test_few_units_are_reported(d):
+    """T = 4 and two regressors: 8 projection columns, 32 moments. The 4 x 4
+    weight matrix has N - 9 degrees of freedom and should have 30."""
+    assert _few_units(d, 39) == []
+    (plain,) = _few_units(d, 38)
+    assert "38 units leave 29 degrees of freedom" in plain
+    assert "about 10%" in plain and "Prefer cre_estimator='gls'" in plain
+    # 32 coefficients of the reduced form from 120 and from 38 units
+    (robust,) = _few_units(d, 120, robust="robust")
+    assert "of 32 coefficients from 120 units" in robust
+    assert "Prefer robust='nonrobust' or cre_estimator='gls'" in robust
+    (robust,) = _few_units(d, 38, robust="robust")
+    assert "Prefer cre_estimator='gls'" in robust  # nonrobust is no way out
+    assert _few_units(d, 120, "y ~ x1", cluster="entity")  # 16 of them
+    # the variance of the weight: the standard errors and also the test
+    plain, test = _few_units(d, 38, ssc="stata")
+    assert "chi-square test of the 22 restrictions" in test
+    size = stats.chi2.sf(stats.chi2.ppf(0.95, 22) * (38 - 13) / 38, 22)
+    assert f"about {100 * size:.0f}% of samples" in test
 
 
 def test_the_default_test_keeps_its_size():
