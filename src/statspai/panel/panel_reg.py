@@ -1057,7 +1057,11 @@ def _dispatch_panel_impl(
         **Correlated Random Effects**:
 
         - ``'mundlak'``     Mundlak (1978): RE + group means of X
-        - ``'chamberlain'`` Chamberlain (1982): RE + time-specific group means
+        - ``'chamberlain'`` RE + unit means + each later period's deviation
+          from the mean, so the slope of ``x`` is that of the first period
+          and ``_cham_x_t`` its change by period ``t``. This is not the
+          projection of the effect on ``x_i1 ... x_iT``, whose slope in a
+          balanced panel is the within estimate: use ``'mundlak'`` for that.
 
         **Dynamic panel GMM**:
 
@@ -3212,8 +3216,8 @@ def _fit_cre(
     Correlated Random Effects: adds group means to a RE model.
 
     Mundlak (1978): adds entity-level means of all X variables.
-    Chamberlain (1982): adds entity-level means separately for each
-    time period (more flexible, uses more degrees of freedom).
+    Chamberlain: adds the means and, for each period after the first, the
+    deviation from them, which lets the slopes differ by period.
     """
     # linearmodels is a core dependency (see pyproject.toml ``dependencies``);
     # import lazily here without masking a broken install as optional.

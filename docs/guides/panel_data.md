@@ -108,7 +108,7 @@ accept the obvious aliases:
 | `'pooled'`    | `'pooled_ols'`, `'ols'`              | Plain OLS ignoring panel structure                            | Benchmark only                                                        |
 | `'twoway'`    | `'two_way'`, `'2way'`                | Entity + time FE                                              | Common shocks (recessions, policy years) hit all units                |
 | `'mundlak'`   | `'mundlak_cre'`                      | Correlated random effects [@mundlak1978pooling]               | Want FE-consistent slopes *and* time-invariant regressors             |
-| `'chamberlain'` | `'chamberlain_cre'`                | Chamberlain projection CRE [@chamberlain1982multivariate]     | CRE with period-specific projections                                  |
+| `'chamberlain'` | `'chamberlain_cre'`                | Correlated random effects with a slope for each period (the slope printed for `x` is that of the first period) | Slopes that may differ by period; for the within slope use `'mundlak'` |
 | `'ab'`        | `'arellano_bond'`, `'gmm'`           | Difference GMM [@arellano1991some]                            | Lagged dependent variable on the RHS (see §7)                         |
 | `'hdfe'`      | `'feols'`, `'reghdfe'`               | High-dimensional FE absorption (routes to `sp.hdfe_ols`)      | Many / large FE dimensions (see §5)                                   |
 

@@ -3,8 +3,12 @@
 Reference: SSC reghdfe 6.13.1, ``tolerance()`` from 1e-4 to 1e-10
 (``_fixtures/_generate_opt27_panel_absorb.do``). A regressor goes when its sum of
 squares within the fixed effects is at most ``min(1e-6, tol / 10)`` of its total.
+
+The wild cluster bootstrap with Mammen weights, against SSC boottest and against
+its exact distribution (``_fixtures/_generate_opt27_panel_mammen.do``).
 """
 
+import itertools
 from pathlib import Path
 
 import numpy as np
@@ -44,3 +48,58 @@ def test_collinearity_screen(d, row):
     if ref["b_q"] != 0:
         # a regressor that is 1 - 1e-7 firm effect amplifies its rounding 1e3 times
         np.testing.assert_allclose(fit["coef"][1], ref["b_q"], rtol=1e-9)
+
+
+def _exact_mammen_p(d, j):
+    """p-value over all 2^6 draws, each with its Mammen probability.
+
+    Null imposed, dummies for the firms, statistic studentised by the
+    clustered variance: written out, no package code.
+    """
+    firms = pd.get_dummies(d.firm).to_numpy(float)
+    within = np.eye(len(d)) - firms @ np.linalg.pinv(firms)
+    y, x = within @ d.y.to_numpy(), within @ d[["x1", "x2"]].to_numpy()
+    g = pd.factorize(d.region)[0]
+    bread = np.linalg.inv(x.T @ x)
+
+    def t(outcome):
+        b = bread @ x.T @ outcome
+        e = outcome - x @ b
+        score = np.array([x[g == c].T @ e[g == c] for c in range(g.max() + 1)])
+        return abs(b[j]) / np.sqrt((bread @ score.T @ score @ bread)[j, j])
+
+    other = x[:, 1 - j]
+    fitted = other * (other @ y / (other @ other))
+    root = np.sqrt(5)
+    value = np.array([(1 - root) / 2, (1 + root) / 2])
+    share = np.array([(root + 1) / (2 * root), (root - 1) / (2 * root)])
+    observed, p = t(y), 0.0
+    for draw in itertools.product((0, 1), repeat=g.max() + 1):
+        draw = np.array(draw)
+        star = fitted + (y - fitted) * value[draw][g]
+        p += share[draw].prod() * (t(star) > observed)
+    return p
+
+
+@pytest.mark.parametrize("j, term", [(0, "x1"), (1, "x2")])
+def test_mammen_weights(j, term):
+    """Only the draws are random: ours and Stata's meet the exact p-value."""
+    d = pd.read_csv(FX / "opt27_panel_absorb.csv").dropna(subset=["y", "x1", "x2"])
+    d = d[~d.firm.isin([998, 999])]
+    ref = pd.read_csv(FX / "opt27_panel_mammen_Stata.csv", skipinitialspace=True)
+    ref = ref[ref["term"] == term]
+    fit = sp.hdfe_ols(
+        "y ~ x1 + x2 | firm",
+        d,
+        cluster="region",
+        wild=True,
+        wild_weight_type="mammen",
+        wild_n_boot=99_999,
+        wild_seed=1,
+        tol=1e-12,
+    )
+    np.testing.assert_allclose(fit.tvalues[term], ref["t"], rtol=1e-9)
+    p = _exact_mammen_p(d, j)
+    noise = 4 * np.sqrt(p * (1 - p) / 99_999)
+    assert abs(fit.cluster_info["wild_p"][term] - p) < noise
+    assert (abs(ref["p"] - p) < noise).all()

@@ -68,7 +68,8 @@
   },
   "wild_weight_type=mammen": {
    "status": "stochastic",
-   "reason": "Mammen draws of the wild cluster bootstrap. With 99,999 draws Stata boottest weight(mammen) gave p = .5491, .5495, .5509 and we .5490, .5524, .5489 (Monte Carlo standard error .0016); the statistic itself is compared"
+   "reason": "only the draws are random: our p-value and those of Stata boottest weight(mammen), 99,999 draws each, lie within four Monte Carlo standard errors of the exact one over all 2^6 draws; the statistic agrees with boottest to 1e-9",
+   "evidence": "tests/reference_parity/test_opt27_panel_absorb_Stata_parity.py::test_mammen_weights"
   },
   "conley_lat=conley": {
    "status": "not_numeric",
@@ -254,9 +255,9 @@
   },
   "curvature=expected": {
    "status": "compared",
-   "reference": "R lme4 2.0.1 glmer.nb with nAGQ > 1",
+   "reference": "R lme4 2.0.1 glmer.nb with nAGQ > 1 (estimates); Stata 18 menbreg at 30 points, where the scaling of the nodes no longer matters (estimates and standard errors, 1e-7)",
    "worst": 7.3e-07,
-   "evidence": "tests/reference_parity/test_panel_glmm_parity.py::test_expected_curvature_matches_glmer_nb"
+   "evidence": "tests/reference_parity/test_panel_glmm_parity.py::test_expected_curvature_matches_glmer_nb; tests/reference_parity/test_opt27_me_Stata_parity.py::test_thirty_points_with_an_offset"
   }
  },
  "megamma": {
@@ -335,32 +336,32 @@
  "mgwr": {
   "bw_init": {
    "status": "known_truth",
-   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R GWmodel gwr.multiscale(bws0 =) has starting bandwidths too, but stops and steps its search by other rules and ends at other bandwidths (115, 101, 96 against 116, 102, 99 on these data)",
    "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
   },
   "criterion=AIC": {
    "status": "known_truth",
-   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R GWmodel gwr.multiscale and Stata have no such option",
    "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
   },
   "bw_max": {
    "status": "known_truth",
-   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R GWmodel gwr.multiscale and Stata have no such option",
    "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
   },
   "bws_same_times": {
    "status": "known_truth",
-   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R GWmodel gwr.multiscale(bws.reOpts =) counts repeats under other search rules and ends at other bandwidths",
    "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
   },
   "search_tol": {
    "status": "known_truth",
-   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R GWmodel gwr.multiscale and Stata have no such option",
    "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
   },
   "search_max_iter": {
    "status": "known_truth",
-   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R (GWmodel) and Stata have no program with this option",
+   "reason": "PySAL mgwr 2.2.1, the program of the authors (Python), gives the same bandwidths, sweeps, coefficients and standard errors to 1e-9; R GWmodel gwr.multiscale and Stata have no such option",
    "evidence": "tests/reference_parity/test_opt27_mgwr_parity.py::test_search_options"
   }
  },
@@ -768,9 +769,9 @@
  "panel_lm_test": {
   "test=slm": {
    "status": "compared",
-   "reference": "composed in R: lm and dense traces (exact mean and variance of the ratio of quadratic forms); no R or Stata command has these tests",
+   "reference": "R splm 1.6.5 bsktest(test = 'LM1', standardize = TRUE) for a unit effect in a balanced panel; composed in R for time effects, both effects and holes: lm and dense traces (exact mean and variance of the ratio of quadratic forms)",
    "worst": 4.3e-13,
-   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_standardised_lm_tests"
+   "evidence": "tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_standardised_lm_test_of_splm; tests/reference_parity/test_opt27_panel_tools_R_parity.py::test_standardised_lm_tests"
   }
  },
  "panel_unitroot": {

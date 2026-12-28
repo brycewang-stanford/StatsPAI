@@ -1,7 +1,7 @@
 """Options of the panel tools: composed R numbers, refusals, search settings.
 
-* ``panel_lm_test(test="slm")`` and ``keane_runkle(vce=)`` against numbers
-  composed in R from ``lm``, ``AER::ivreg`` and ``sandwich::vcovCL``
+* ``panel_lm_test(test="slm")`` against ``splm::bsktest`` for a unit effect;
+  its other alternatives and ``keane_runkle(vce=)`` against numbers composed in R from ``lm``, ``AER::ivreg`` and ``sandwich::vcovCL``
   (``_fixtures/_generate_opt27_panel_tools.R``); ``akm(cluster=)`` against
   ``fixest::feols``.
 * ``interactive_fe``, ``xtfrontier``, ``zisf``, ``lcsf`` and ``frontier`` with
@@ -82,6 +82,16 @@ def test_standardised_lm_tests(ec, sample):
     }.items():
         # p-values reach 1e-120, where one ulp of z is 1e-12 of p
         np.testing.assert_allclose(t.loc[row], ref[key], rtol=1e-9)
+
+
+@pytest.mark.parametrize("key, formula", [("x1", "y1 ~ x1"), ("x1_x2", "y ~ x1 + x2")])
+def test_standardised_lm_test_of_splm(ec, key, formula):
+    """SLM1 of ``splm::bsktest``: the same z; splm doubles the tail."""
+    fit = sp.panel_lm_test(ec, formula, test="slm", effect="individual", **PANEL)
+    z, two_sided = R["slm1_splm"][key]
+    row = fit.table.iloc[0]
+    assert row["statistic"] == pytest.approx(z, rel=1e-11)
+    assert 2 * row["pvalue"] == pytest.approx(two_sided, rel=1e-9)
 
 
 @pytest.mark.parametrize("vce", ["nonrobust", "robust"])

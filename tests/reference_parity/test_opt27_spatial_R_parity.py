@@ -96,8 +96,9 @@ def test_the_standard_error_of_lambda_is_its_spread(d, W):
 
 @pytest.mark.parametrize("fn", ["sem_gmm", "sar_gmm", "sarar_gmm"])
 def test_other_words_are_refused(d, W, fn):
-    with pytest.raises(sp.MethodIncompatibility, match="robust"):
-        getattr(sp, fn)(W, d, F, robust="kp")
+    for word in ("kp", "gs2sls"):
+        with pytest.raises(sp.MethodIncompatibility, match="robust"):
+            getattr(sp, fn)(W, d, F, robust=word)
 
 
 def test_2sls_without_the_spatial_lag(d, W):

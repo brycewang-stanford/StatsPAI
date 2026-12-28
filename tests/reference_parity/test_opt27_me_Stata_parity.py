@@ -141,10 +141,13 @@ def test_standard_errors_of_the_crossed_ordinal_model(d):
     assert abs(stata / se - 1).max() > 1e-4
 
 
+@pytest.mark.parametrize("curvature", ["observed", "expected"])
 @pytest.mark.parametrize("command, y", [("menbreg", "ynb"), ("megamma", "yga")])
-def test_thirty_points_with_an_offset(d, command, y):
+def test_thirty_points_with_an_offset(d, command, y, curvature):
+    """The curvature only scales the nodes: at 30 points both give Stata's fit."""
     ref = _ref(f"{command}_offset")
-    fit = getattr(sp, command)(d, y, X, "id", offset="lexp", nAGQ=30, tol=1e-12)
+    how = dict(offset="lexp", nAGQ=30, tol=1e-12, curvature=curvature)
+    fit = getattr(sp, command)(d, y, X, "id", **how)
     _slopes(fit, ref, ["_cons", *X], 1e-7)
     comp, comp_se = fit.variance_components, fit.variance_components_se
     var = ref.loc["/var(_cons[id])"]
