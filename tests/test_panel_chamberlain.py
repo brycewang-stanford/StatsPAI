@@ -218,6 +218,39 @@ def test_minimum_distance_refusals_and_warnings(d):
             sp.panel(d[d["id"] < 30], "y ~ x1 + x2", robust="robust", **MD)
 
 
+def test_the_variance_is_named_and_the_next_step_keeps_the_estimator(d):
+    big = pd.concat([d.assign(id=d["id"] + 1000 * k) for k in range(2)])
+    fit = sp.panel(big, "y ~ x1", **MD)  # 240 units, 16 coefficients
+    assert "classical" not in fit.summary()
+    label = fit.to_agent_summary()["inference"]["vcov"]
+    assert "any covariance over time" in label and "homoskedastic" in label
+    robust = sp.panel(big, "y ~ x1", robust="robust", **MD)
+    # the audit still asks for a variance robust to heteroskedasticity
+    for result, status in ((fit, "failed"), (robust, "passed")):
+        checks = {c["name"]: c["status"] for c in sp.audit(result)["checks"]}
+        assert checks["robust_se"] == status
+    assert "heteroskedastic" in robust.to_agent_summary()["inference"]["vcov"]
+
+    def refits(result):
+        steps = [step["action"] for step in result.next_steps()]
+        return [a for a in steps if a.startswith("sp.panel(")]
+
+    # the suggested call is a fit of the same estimator
+    (action,) = refits(fit)
+    again = eval(action, {"sp": sp, "df": big})
+    np.testing.assert_array_equal(again.params, robust.params)
+    np.testing.assert_array_equal(again.std_errors, robust.std_errors)
+    assert refits(robust) == []
+    # 120 units are too few for 16 coefficients
+    assert refits(sp.panel(d, "y ~ x1", **MD)) == []
+    # GLS: clustered on the unit, on the same sample
+    gls = sp.panel(d.iloc[1:], "y ~ x1", balance=True, **HOW)
+    (action,) = refits(gls)
+    again = eval(action, {"sp": sp, "df": d.iloc[1:]})
+    np.testing.assert_allclose(again.params, gls.params, rtol=1e-14)
+    assert again.model_info["cluster"] == "id"
+
+
 def _few_units(d, n, formula="y ~ x1 + x2", **how):
     """The warnings about few units of a fit on the first ``n`` units."""
     with warnings.catch_warnings(record=True) as caught:

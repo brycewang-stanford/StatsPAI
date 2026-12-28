@@ -28,6 +28,9 @@ def _df_value(df: float) -> Any:
 
 
 def _vcov_label(mi: Dict[str, Any]) -> str:
+    if mi.get("vcov_label"):
+        # an estimator whose variance the option names do not describe
+        return str(mi["vcov_label"])
     for key in ("se_type", "vcov_type"):
         if isinstance(mi.get(key), str) and mi[key]:
             label = str(mi[key])

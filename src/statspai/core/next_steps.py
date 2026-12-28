@@ -440,14 +440,30 @@ def _variance_step(result: Any, ctx: Dict[str, Any], model_type: str) -> Optiona
             method = params.get("method")
             if not (ctx.get("id") and ctx.get("time") and isinstance(method, str)):
                 return None
-            action = (
+            refit = (
                 f"sp.panel(df, {formula!r}, entity={ctx['id']!r}, "
-                f"time={ctx['time']!r}, method={method!r}, cluster={ctx['id']!r})"
+                f"time={ctx['time']!r}, method={method!r}, "
             )
-            reason = (
-                "Re-estimate with standard errors clustered on the panel unit "
-                "(serial correlation within units)"
-            )
+            if params.get("balance"):
+                refit += "balance=True, "
+            if mi.get("cre_estimator") == "minimum_distance":
+                # any covariance over time is allowed for already; what is
+                # left is the weight robust to heteroskedasticity, which
+                # needs ten units per reduced-form coefficient
+                pi = result.data_info.get("pi")
+                if pi is None or result.data_info["n_groups"] < 10 * pi.size:
+                    return None
+                action = refit + "cre_estimator='minimum_distance', robust='robust')"
+                reason = (
+                    "Re-estimate with a weight matrix that allows for "
+                    "heteroskedasticity across units (the coefficients change too)"
+                )
+            else:
+                action = refit + f"cluster={ctx['id']!r})"
+                reason = (
+                    "Re-estimate with standard errors clustered on the panel unit "
+                    "(serial correlation within units)"
+                )
         elif fn in _FORMULA_ROBUST_REFIT:
             # Recorded with the formula alone: the same call plus robust=.
             prov = getattr(result, "_provenance", None)

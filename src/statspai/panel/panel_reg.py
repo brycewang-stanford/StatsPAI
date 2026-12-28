@@ -3685,13 +3685,11 @@ def _fit_chamberlain_md(
             if ssc == "none"
             else "Stata gmm with the inverse variance of the reduced form as "
             "weight: that variance at the unrestricted residuals, divisor N"
-        )
-        + (
-            ""
-            if is_robust
-            else "; errors homoskedastic across units, any covariance over time"
         ),
         "vce_type": "robust" if is_robust else "unadjusted",
+        "vcov_label": "minimum distance; units "
+        f"{'heteroskedastic' if is_robust else 'homoskedastic'}, "
+        "any covariance over time",
         # shown with the standard errors in summary() and the agent payload
         "convention_notes": few_units,
         "projection_periods": labels,
