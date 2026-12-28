@@ -377,7 +377,8 @@ def _dispatch(
         Olea-Pflueger effective F into ``result.diagnostics``.
     weights : str or array-like, optional
         Regression weights for the k-class methods (2sls / liml / fuller /
-        gmm / igmm / jive): a column name or one strictly positive value per row.
+        gmm / igmm / jive): a column name or one value per row (rows
+        with a missing or zero weight are dropped with a warning).
         On their own they are analytic weights, Stata's ``[aw=]``, as in
         ``sp.regress``. Methods that take no weights refuse the argument.
     weights_as : {'analytic', 'frequency', 'sampling'}, optional

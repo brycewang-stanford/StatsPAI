@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import drops_zero_weights, missing_named_columns
+from .._input_validation import missing_named_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..core.utils import create_design_matrices
@@ -62,7 +62,7 @@ _ORDER = ("mean", "share", "none")
 
 
 @records_call("fmm")
-@drops_zero_weights("fmm", recorded=False)
+@weight_rule("fmm")
 def fmm(
     formula: str,
     data: pd.DataFrame,

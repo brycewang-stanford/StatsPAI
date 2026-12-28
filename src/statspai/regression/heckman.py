@@ -26,7 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, check_columns, checks_input
+from .._input_validation import MissingPolicy, check_columns, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import CausalResult
@@ -40,6 +40,7 @@ _RETIRED = {"const": INTERCEPT, "select:const": f"select:{INTERCEPT}"}
 @records_call("heckman")
 @accepts_aliases(robust="vce")
 @checks_input("heckman", outcome=("y",), nan_ok=("y",))
+@weight_rule("heckman")
 def heckman(
     data: pd.DataFrame,
     y: str,

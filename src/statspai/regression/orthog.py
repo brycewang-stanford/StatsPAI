@@ -3,13 +3,14 @@ and ``orthog``)."""
 
 from __future__ import annotations
 
+import warnings
 from typing import List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from .._input_validation import check_columns, refuse_weights
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 __all__ = ["orthpoly", "orthog"]
 
@@ -38,10 +39,13 @@ def _rows(
     w = np.ones(len(data))
     if weights is not None:
         w = data[weights].to_numpy(dtype=float)
-        if np.any(w[np.isfinite(w)] < 0):
-            raise MethodIncompatibility(
-                f"{fn}: {weights!r} has negative weights.",
-                recovery_hint="Weights must be zero or positive.",
+        refuse_weights(w, f"weights {weights!r}", fn)
+        if np.isnan(w).any():
+            warnings.warn(
+                f"{fn}: {int(np.isnan(w).sum())} row(s) with a missing weight are "
+                "left out; their new variables are missing.",
+                AssumptionWarning,
+                stacklevel=3,
             )
         ok &= np.isfinite(w) & (w > 0)
     if not ok.any():

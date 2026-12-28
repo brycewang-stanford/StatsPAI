@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import drops_zero_weights, require_choice
+from .._input_validation import require_choice, weight_rule
 from ..core._call_record import records_call
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._erm_build import _covariance, _design, _vce, _words
@@ -21,7 +21,7 @@ from ._optim_helpers import se_from_vcov
 
 
 @records_call("gsem")
-@drops_zero_weights("gsem", recorded=False)
+@weight_rule("gsem")
 def gsem(
     model: Union[str, Sequence[str]],
     data: pd.DataFrame,

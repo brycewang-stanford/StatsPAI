@@ -23,7 +23,7 @@ import pandas as pd
 from scipy import linalg, special, stats
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._levels import level_codes
 from ..core.utils import create_design_matrices
@@ -1213,6 +1213,7 @@ _WITHOUT_PROPOSAL = _WITH_SIGMA2 + ("probit", "quantile")
 
 
 @records_provenance("sp.bayes_regress", record_defaults=("seed",))
+@weight_rule("bayes_regress", rows=("offset",))
 def bayes_regress(
     formula: str,
     data: pd.DataFrame,

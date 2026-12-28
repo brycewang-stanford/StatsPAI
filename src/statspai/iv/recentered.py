@@ -58,7 +58,7 @@ from typing import (
 import numpy as np
 import pandas as pd
 
-from .._input_validation import check_columns, require_choice
+from .._input_validation import check_columns, require_choice, without_zero_weights
 from ..core._call_record import records_call
 from ..core.results import CausalResult
 from ..exceptions import (
@@ -535,6 +535,15 @@ def recentered_iv(
     if weights is not None:
         numeric.append(weights)
     frame = data[list(dict.fromkeys(numeric))].apply(pd.to_numeric, errors="coerce")
+    if weights is not None:
+        if np.isinf(frame[weights]).any():
+            raise MethodIncompatibility(
+                "recentered_iv: weights must be finite",
+                recovery_hint="Check the weights column.",
+            )
+        frame[weights] = without_zero_weights(
+            frame[weights], function="recentered_iv", say_missing=True
+        )
     keep = np.isfinite(frame.to_numpy(dtype=float)).all(axis=1)
     keep &= np.isfinite(Zcf).all(axis=1)
     if mu_given is not None:

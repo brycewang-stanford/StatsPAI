@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import special, stats
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
@@ -355,6 +356,7 @@ def _dirichlet_newton(a: np.ndarray, s: np.ndarray, maxiter: int, tol: float) ->
     return a, converged, it, change, n_fp
 
 
+@weight_rule("dirichlet_mle")
 def dirichlet_mle(
     data: Any,
     weights: Optional[Any] = None,

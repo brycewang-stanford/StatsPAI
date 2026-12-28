@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import special, stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov import ml_vcov
@@ -109,6 +110,7 @@ def _rhs_columns(formula: str, data: pd.DataFrame) -> Any:
 
 @records_call("intreg")
 @accepts_aliases(robust="vce")
+@weight_rule("intreg")
 def intreg(
     data: pd.DataFrame,
     y_lower: Optional[str] = None,

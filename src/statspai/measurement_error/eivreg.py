@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
@@ -70,6 +70,7 @@ def _design(
     }
 
 
+@weight_rule("eivreg", bad="refuse")
 def eivreg(
     formula: str,
     data: pd.DataFrame,

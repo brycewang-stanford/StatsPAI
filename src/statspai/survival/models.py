@@ -16,6 +16,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._critical import level_label
@@ -1055,6 +1056,7 @@ def _with_cumhaz(table: pd.DataFrame, with_se: bool) -> pd.DataFrame:
 # ===================================================================
 
 
+@weight_rule("kaplan_meier", bad="refuse")
 def kaplan_meier(
     data: pd.DataFrame,
     duration: str,

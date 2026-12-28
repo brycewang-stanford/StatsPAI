@@ -25,6 +25,7 @@ import pandas as pd
 from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._vcov import ml_vcov
@@ -65,6 +66,7 @@ def _probit(y: np.ndarray, X: np.ndarray, w: np.ndarray) -> np.ndarray:
 
 @records_call("heckprobit")
 @accepts_aliases(robust="vce")
+@weight_rule("heckprobit")
 def heckprobit(
     data: pd.DataFrame,
     y: str,

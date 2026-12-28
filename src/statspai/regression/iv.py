@@ -4336,8 +4336,8 @@ def iv(
         statistics too; only ``ivregress`` defaults to large-sample ones.
         ``result.inference_rule()`` and ``summary()`` state which applies.
     weights : str or array-like, optional
-        Regression weights: a column name or one strictly positive value
-        per row. On their own they are analytic weights (Stata ``[aw=]``),
+        Regression weights: a column name or one value per row (rows
+        with a missing or zero weight are dropped with a warning). On their own they are analytic weights (Stata ``[aw=]``),
         as in ``sp.regress``.
     weights_as : {'analytic', 'frequency', 'sampling'}, optional
         What ``weights`` are. ``'sampling'`` (Stata ``[pw=]``) gives the

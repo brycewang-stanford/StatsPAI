@@ -8,6 +8,7 @@ from typing import Any, Dict, NamedTuple, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._units import column_scales, unscale_matrix
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
@@ -239,6 +240,7 @@ class _System:
 
 
 @records_call("pglm")
+@weight_rule("pglm")
 def pglm(
     formula: str,
     data: pd.DataFrame,

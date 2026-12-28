@@ -21,7 +21,7 @@ import pandas as pd
 from scipy import optimize
 
 from .._frame_input import accepts_frames
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
 from ..core._vcov import sandwich_vcov
 from ..core._vcov_spec import cluster_from_vce
@@ -570,6 +570,7 @@ class _NLSResults(EconometricResults):
 
 
 @records_call("nls")
+@weight_rule("nls")
 def nls(
     formula: Union[str, Callable[..., Any]],
     data: pd.DataFrame,

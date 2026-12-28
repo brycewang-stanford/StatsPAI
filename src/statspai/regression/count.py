@@ -20,7 +20,7 @@ import pandas as pd
 from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import MissingPolicy, checks_input, drops_zero_weights
+from .._input_validation import MissingPolicy, checks_input, weight_rule
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
@@ -1898,7 +1898,7 @@ def poisson(
 
 @records_call("nbreg")
 @accepts_aliases(vce="robust")
-@drops_zero_weights("nbreg")
+@weight_rule("nbreg", recorded=True)
 @records_provenance("sp.nbreg")
 @markout_clusters
 def nbreg(
@@ -3533,7 +3533,7 @@ def _ppmlhdfe_conley(
 
 
 @records_call("ppmlhdfe")
-@drops_zero_weights("ppmlhdfe")
+@weight_rule("ppmlhdfe", recorded=True)
 @markout_clusters
 def ppmlhdfe(
     formula: Optional[str] = None,

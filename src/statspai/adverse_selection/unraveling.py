@@ -34,6 +34,7 @@ from typing import Any, Dict, Optional, Sequence, Union
 import numpy as np
 import pandas as pd
 
+from .._input_validation import weight_rule
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._results import PooledPriceRatioResult
 
@@ -87,6 +88,7 @@ def _summaries(curve: pd.DataFrame, upto: float) -> Dict[str, Any]:
     }
 
 
+@weight_rule("pooled_price_ratio", bad="refuse")
 def pooled_price_ratio(
     p: Union[str, Sequence[float], np.ndarray, pd.Series],
     data: Optional[pd.DataFrame] = None,

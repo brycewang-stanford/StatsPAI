@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..exceptions import ConvergenceWarning, MethodIncompatibility, NumericalInstability
 from ._erm_build import _covariance, _vce
@@ -71,6 +72,7 @@ def _special_cases(theta: np.ndarray, V: np.ndarray, at: int) -> pd.DataFrame:
 
 
 @records_call("gengam")
+@weight_rule("gengam")
 def gengam(
     formula: str,
     data: pd.DataFrame,

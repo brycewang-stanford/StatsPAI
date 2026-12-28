@@ -2559,9 +2559,9 @@ def regress(
         estimates, classical / HC1-HC3 / clustered / CR2 SEs and R² match
         ``regress y x [aw=w]``. Also honoured by ``vce='cr3'`` and two-way
         clustering; refused with ``vce='wild'`` and ``vce='conley'``, which
-        do not implement them. Weights must be strictly positive and finite;
-        invalid weights raise ``ValueError`` rather than being silently
-        ignored.
+        do not implement them. A row with a missing or
+        zero weight leaves the sample with a warning, as in Stata; negative
+        and infinite weights are refused.
     weights_as : {'analytic', 'frequency', 'sampling'}, optional
         What the weights are. ``'analytic'`` (Stata ``[aw=]``) is what
         ``weights=`` alone already means: precisions, with the classical

@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..exceptions import (
     AssumptionWarning,
     DataInsufficient,
@@ -117,6 +117,7 @@ def _probit_index(
     return np.asarray(X @ params)
 
 
+@weight_rule("positive_correlation_test")
 def positive_correlation_test(
     data: pd.DataFrame,
     coverage: str,

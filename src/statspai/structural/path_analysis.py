@@ -38,6 +38,7 @@ from typing import Any, ClassVar, Dict, List, Literal, Optional, Sequence, Tuple
 
 import pandas as pd
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from .._result_tidy import with_level
 from ..exceptions import MethodIncompatibility
@@ -369,6 +370,7 @@ def _parse(model: str) -> Dict[str, Any]:
 
 
 # ----------------------------------------------------------------- estimation
+@weight_rule("path_analysis", bad="refuse")
 def path_analysis(
     model: str,
     data: pd.DataFrame,

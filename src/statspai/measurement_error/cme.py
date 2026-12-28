@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 import numpy as np
 import pandas as pd
 
-from .._input_validation import drops_zero_weights
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..exceptions import (
     ColumnNotFound,
@@ -44,7 +44,7 @@ _FAMILIES = (
 
 
 @records_call("cme")
-@drops_zero_weights("cme", recorded=False)
+@weight_rule("cme")
 def cme(
     formula: str,
     data: pd.DataFrame,

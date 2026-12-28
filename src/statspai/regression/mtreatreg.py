@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import drops_zero_weights
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..core._units import column_scales, unscale_matrix
 from ..exceptions import (
@@ -57,7 +57,7 @@ def halton_normal(clusters: int, draws: int, q: int, skip: int) -> np.ndarray:
 
 
 @records_call("mtreatreg")
-@drops_zero_weights("mtreatreg", recorded=False)
+@weight_rule("mtreatreg")
 def mtreatreg(
     formula: str,
     data: pd.DataFrame,

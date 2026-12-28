@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._km import _codes, km_ij_rmst_influence, km_weighted_curve, resolve_km_se
@@ -121,6 +122,7 @@ def _rmst_value(times: np.ndarray, surv: np.ndarray, tau: float) -> float:
     return float(np.sum(heights * np.diff(edges)))
 
 
+@weight_rule("rmst", bad="refuse")
 def rmst(
     data: pd.DataFrame,
     duration: str,

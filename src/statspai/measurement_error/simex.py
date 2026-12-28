@@ -46,7 +46,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .._input_validation import check_columns
+from .._input_validation import check_columns, weight_rule
 from ..core._call_record import records_call
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -236,6 +236,7 @@ def _mentions(term: str, name: str) -> bool:
 
 
 @records_call("simex")
+@weight_rule("simex", zero="keep")
 def simex(
     formula: str,
     data: pd.DataFrame,

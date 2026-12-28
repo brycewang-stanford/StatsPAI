@@ -61,6 +61,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._input_validation import weight_rule
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
@@ -760,6 +761,7 @@ def _weighted_at_risk(time: np.ndarray, w: np.ndarray, at: np.ndarray) -> np.nda
 
 @records_call("finegray")
 @refuses_label_columns("x")
+@weight_rule("finegray")
 def finegray(
     data: pd.DataFrame,
     duration: str,

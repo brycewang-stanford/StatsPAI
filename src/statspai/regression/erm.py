@@ -14,7 +14,7 @@ from typing import Any, Optional, Sequence, Union
 
 import pandas as pd
 
-from .._input_validation import drops_zero_weights
+from .._input_validation import weight_rule
 from ..core._call_record import records_call
 from ..exceptions import MethodIncompatibility
 from ._erm_build import fit_erm
@@ -93,7 +93,7 @@ def _documented(func: Any) -> Any:
 
 
 @records_call("eregress")
-@drops_zero_weights("eregress", recorded=False)
+@weight_rule("eregress")
 @_documented
 def eregress(
     formula: str,
@@ -186,7 +186,7 @@ def eregress(
 
 
 @records_call("eprobit")
-@drops_zero_weights("eprobit", recorded=False)
+@weight_rule("eprobit")
 @_documented
 def eprobit(
     formula: str,
@@ -275,7 +275,7 @@ def eprobit(
 
 
 @records_call("eoprobit")
-@drops_zero_weights("eoprobit", recorded=False)
+@weight_rule("eoprobit")
 @_documented
 def eoprobit(
     formula: str,
@@ -374,7 +374,7 @@ def eoprobit(
 
 
 @records_call("eintreg")
-@drops_zero_weights("eintreg", recorded=False)
+@weight_rule("eintreg")
 @_documented
 def eintreg(
     formula: str,
