@@ -67,6 +67,18 @@ Interpretation:
   reference procedure's own finite-sample behaviour: R `rdrobust` 4.0.0
   returns the same intervals draw by draw to 6e-12 and covers in exactly
   the same draws (`mechanisms/rd_drawwise_reference.py`).
+- For SDID it is the reference procedure's too. R `synthdid` 0.0.9 covers
+  0.929 on the same 1,000 panels; the estimates agree to 2e-14 and the 20
+  placebo estimates behind each SE to 2e-13, and with every placebo used
+  once both programs cover in exactly the same 931 draws
+  (`mechanisms/sdid_placebo_reference.py`). It is not Monte Carlo error:
+  on 10,000 panels the interval covers 0.922 (MC SE 0.003). With one
+  treated unit the SE is the spread of 20 numbers, taken with divisor 20.
+  It is right on average and varies by a fifth from panel to panel, and
+  1.96 of it covers 0.928 even when estimate and placebos are independent
+  normals. `ci_method="placebo"` uses the placebo estimates themselves as
+  the reference distribution and covers 0.941
+  (`tests/reliability/sdid_placebo_interval.py`); the default keeps R's rule.
 - DML PLR with gradient-boosting learners, the default before 1.45,
   under-covers (0.883): bias is half a Monte Carlo SD. The default since
   1.45, short stacking, covers 0.949 on the same draws (bias 0.05 SD,
@@ -76,6 +88,25 @@ Interpretation:
   random forest 0.940, with a spline Lasso 0.938, and with gradient
   boosting 0.936 at n = 2,000 (`mechanisms/dml_plr_learners.py`). The DML
   IRM row (0.968) is a different configuration and does not stand in for PLR.
+- The boosting shortfall is the learner's, and R shows it too. `DoubleML`
+  1.0.2 with `xgboost` set to scikit-learn's defaults (100 trees, depth 3,
+  rate 0.1) covers 0.879 on the same 1,000 datasets with our folds and
+  0.879 with its own; `sp.dml` covers 0.882 there today
+  (`mechanisms/dml_plr_boosting.py`; the recorded row, 0.883, differs by
+  one draw because tied splits fall differently since covariates are
+  rescaled). The bias, -0.026 or half a Monte Carlo SD, is all in the
+  product of the two nuisance errors (-0.0268, MC SE 0.0005); with
+  the treatment effect removed from the same draws it is gone (+0.0025,
+  MC SE 0.0016). 100 trees overfit the treatment equation:
+  out-of-fold R2 peaks at 0.170 with 20 trees and is 0.104 with 100, below
+  a linear regression's 0.188.
+- What helps there: 20 to 40 trees cover 0.94 to 0.95; taking for each
+  nuisance the number of trees with the best out-of-fold fit, a choice that
+  needs no truth, covers 0.945; the IV-type score covers 0.948. What does
+  not: ten folds (0.883 on 300 draws) and five repetitions of the
+  cross-fitting (0.900) leave the bias where it was, and two folds make it
+  worse (0.820). Fewer trees are not safer in general: with 10 trees the
+  confounding is underfitted and coverage is 0.764.
 - Entropy balancing covered 1.000 before 2026-09 because its SE held the
   weights fixed (twice the Monte Carlo SD); the M-estimation SE is calibrated.
 - The causal-forest row covered 0.977 before 2026-09 because

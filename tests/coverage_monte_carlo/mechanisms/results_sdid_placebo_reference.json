@@ -1,0 +1,21 @@
+{
+  "n_draws": 1000,
+  "synthdid_version": "0.0.9",
+  "max_rel_diff_estimate": 1.554312234475219e-14,
+  "max_abs_diff_placebo_estimates": 1.9136081608195354e-13,
+  "max_rel_diff_sd_of_all_placebos": 3.863576125695545e-14,
+  "max_rel_diff_synthdid_se_vs_lookup_25": 7.771561172376096e-15,
+  "coverage_statspai_own_draws": 0.928,
+  "coverage_synthdid_own_draws": 0.929,
+  "coverage_statspai_all_placebos": 0.931,
+  "coverage_synthdid_all_placebos": 0.931,
+  "same_draws_covered_all_placebos": true,
+  "coverage_ci_method_placebo": 0.945,
+  "mean_se_statspai": 0.3071302670840763,
+  "mean_se_synthdid": 0.3089345852205206,
+  "mc_sd": 0.309485579979566,
+  "shape": {
+    "coverage_sd_from_20_normals": 0.928479,
+    "coverage_sd_known": 0.95
+  }
+}
