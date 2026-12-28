@@ -14,7 +14,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
 from ._chains import ChainRun
-from ._core import check_mcmc_args
+from ._core import check_mcmc_args, refuse_idle
 from ._lgm import Effect, Hyper, LatentGaussian
 from ._lgm_effects import build_effect
 from ._lgm_fit import run_field
@@ -270,6 +270,13 @@ def bayes_apc(
         raise MethodIncompatibility(f"level must be in (0, 1); got {level}.")
     if not prior_var > 0:
         raise MethodIncompatibility("sp.bayes_apc: prior_var must be positive.")
+    refuse_idle(
+        "bayes_apc",
+        {
+            "drift": (drift != "cohort" and order == 1, "order=2"),
+            "prior_var": (prior_var != 1000.0 and not covariates, "covariates="),
+        },
+    )
     if exposure and trials:
         raise MethodIncompatibility(
             "sp.bayes_apc: exposure= is for Poisson counts and trials= for "

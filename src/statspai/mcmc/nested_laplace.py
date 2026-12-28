@@ -349,7 +349,9 @@ def inla(
     integration : {'auto', 'grid', 'ccd', 'eb'}
         Points for the hyperparameters: a full grid (``'auto'`` up to
         three of them), a central composite design (four to eight) or the
-        mode only (empirical Bayes).
+        mode only (empirical Bayes). The design has few points: under a skewed
+        posterior of the variances its group means can be off by about 0.2
+        posterior standard deviations (``'grid'`` takes up to four).
     step : float, optional
         Spacing of the grid in posterior standard deviations; by default
         0.5, 0.75 and 1 for one, two and three hyperparameters.

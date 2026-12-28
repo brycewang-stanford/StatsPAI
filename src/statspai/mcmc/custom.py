@@ -19,7 +19,13 @@ from scipy import linalg
 
 from ..exceptions import ConvergenceWarning, MethodIncompatibility
 from ._chains import ChainRun, as_array
-from ._core import check_mcmc_args, find_mode, random_walk_metropolis, spawn_rngs
+from ._core import (
+    check_mcmc_args,
+    find_mode,
+    random_walk_metropolis,
+    refuse_idle,
+    spawn_rngs,
+)
 from ._engines import griddy_chain, hamiltonian_chain
 from ._results import posterior_table
 from ._userpost import UserPosterior, check_data, data_parts, laplace
@@ -303,6 +309,26 @@ def bayes_custom(
         raise MethodIncompatibility(
             f"sp.bayes_custom: adapt must be True or False; got {adapt!r}."
         )
+    walk, leaps = sampler == "rwm", sampler in ("nuts", "hmc")
+    refuse_idle(
+        "bayes_custom",
+        {
+            "tune": (tune is not None and not walk, "sampler='rwm'"),
+            "adapt": (not adapt and not walk, "sampler='rwm'"),
+            "grid_points": (
+                grid_points != 33 and sampler != "griddy",
+                "sampler='griddy'",
+            ),
+            "target_accept": (
+                target_accept != 0.8 and not leaps,
+                "sampler='nuts' or 'hmc'",
+            ),
+            "max_treedepth": (
+                max_treedepth != 10 and sampler != "nuts",
+                "sampler='nuts'",
+            ),
+        },
+    )
     named = (
         priors is not None
         or bounds is not None

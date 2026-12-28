@@ -231,6 +231,8 @@ def test_ordered_treatment_posterior(kind):
     ys = 0.5 * (d == 1) + 1.0 * (d == 2) + 0.5 * u + rng.normal(size=n)
     df = pd.DataFrame({"z": z, "d": d, "ys": ys, "y": np.digitize(ys, [0.5])})
     left = "y" if kind == "ordered" else "ys"
+    # an ordered outcome has no error variance
+    scale = {} if kind == "ordered" else {"sigma2_prior": (4, 4)}
     fit = sp.bayes_ordered_treatment(
         f"{left} ~ 1",
         "d ~ z",
@@ -238,10 +240,10 @@ def test_ordered_treatment_posterior(kind):
         outcome_model=kind,
         prior_var=4.0,
         cut_prior_var=9.0,
-        sigma2_prior=(4, 4),
         draws=4000,
         burnin=500,
         seed=1,
+        **scale,
     )
     names = list(fit.draws.columns)
     col = {v: j for j, v in enumerate(names)}

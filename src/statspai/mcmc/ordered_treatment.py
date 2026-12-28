@@ -22,7 +22,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from . import _models as M
 from ._chains import ChainRun
-from ._core import check_mcmc_args, note_default_prior
+from ._core import check_mcmc_args, is_default, note_default_prior, refuse_idle
 from ._run_model import run_model
 from .custom import _warn_mixing
 from .regress import BayesRegressResult, _ordered_codes
@@ -499,6 +499,16 @@ verbose, keep_burnin
             f"{outcome_model!r}.",
             recovery_hint="Use 'normal' for a continuous outcome.",
         )
+    refuse_idle(
+        "bayes_ordered_treatment",
+        {
+            "sigma2_prior": (
+                outcome_model != "normal"
+                and not is_default(sigma2_prior, (0.01, 0.01)),
+                "outcome_model='normal'",
+            )
+        },
+    )
     pv = 100.0 if prior_var is None else float(prior_var)
     s0 = tuple(float(v) for v in sigma2_prior)
     if not (pv > 0 and cut_prior_var > 0 and len(s0) == 2 and min(s0) > 0):

@@ -31,6 +31,7 @@ from ._core import (
     log_invgamma,
     note_default_prior,
     random_walk_metropolis,
+    refuse_idle,
     spawn_rngs,
 )
 from ._results import posterior_table
@@ -488,6 +489,15 @@ def bayes_arima(
                 "sp.bayes_arima: log_prior replaces mean_prior and sigma2_prior.",
                 recovery_hint="Put every prior into log_prior.",
             )
+    refuse_idle(
+        "bayes_arima",
+        {
+            "mean_prior": (
+                not constant and not is_default(mean_prior, (0.0, 1e6)),
+                "constant=True",
+            )
+        },
+    )
     m0, v0 = (float(v) for v in mean_prior)
     a0, d0 = (float(v) for v in sigma2_prior)
     if v0 <= 0 or a0 <= 0 or d0 <= 0:

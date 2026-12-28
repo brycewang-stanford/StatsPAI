@@ -85,8 +85,6 @@ def test_did_priors(build, data):
     ref = REF["did_plain"]
     priors = dict(
         prior_ate=(0.3, 2.1),
-        prior_unit_sigma=3.1,
-        prior_time_sigma=4.1,
         prior_noise=6.1,
         prior_covariate_sigma=7.1,
     )
@@ -103,6 +101,8 @@ def test_did_priors(build, data):
         unit="id",
         time="t",
         cohort="cohort",
+        prior_unit_sigma=3.1,
+        prior_time_sigma=4.1,
         **priors,
     )
     assert _logp(model, ref["at"]) == pytest.approx(ref["logp"], rel=RTOL)
@@ -257,6 +257,75 @@ def test_interval_and_rope_of_stated_draws():
         assert out["prob_rope"] == pytest.approx(ref["rope"], rel=1e-12)
         assert out["posterior_mean"] == pytest.approx(ref["mean"], rel=1e-12)
         assert out["posterior_sd"] == pytest.approx(ref["sd"], rel=1e-12)
+
+
+HEADLINE = {
+    "bayes_did": (("y", "treat", "post"), {}, {"tau": ()}),
+    "bayes_did cohort": (
+        ("y", "treat", "post"),
+        {"unit": "id", "time": "t", "cohort": "cohort"},
+        {"tau_cohort": (3,)},
+    ),
+    "bayes_its": (
+        ("y", "clock", 30),
+        {},
+        {"tau_level": (), "tau_slope": (), "alpha": (), "beta_trend": ()},
+    ),
+    "bayes_rd": (("y", "run"), {}, {"tau": ()}),
+    "bayes_fuzzy_rd": (
+        ("y", "up", "run"),
+        {"bandwidth": 0.8},
+        {"late": (), "itt_D": ()},
+    ),
+    "bayes_iv": (("y", "c", "z"), {}, {"late": ()}),
+    "bayes_hte_iv": (("y", "c", "z", ["x"]), {}, {"tau_0": (), "tau_hte": (1,)}),
+    "bayes_mte": (("y", "D", "z"), {"poly_u": 0}, {"b_mte": (1,)}),
+    "bayes_synth": (
+        ("y", "id", "t", 1, 4),
+        {"donors": [2, 5]},
+        {"att": (), "w": (2,), "sigma": ()},
+    ),
+}
+
+
+@pytest.mark.parametrize("name", list(HEADLINE))
+def test_interval_and_rope_options_of_every_function(data, monkeypatch, name):
+    """The stated draws stand in for the sampler: ``hdi_prob=`` and ``rope=``
+    of the public function lead to the numbers of R."""
+    az = pytest.importorskip("arviz")
+    args, options, shapes = HEADLINE[name]
+    function = name.split()[0]
+    draws = pd.read_csv(HERE / "opt27_bayes_draws.csv")["draw"].to_numpy()
+    posterior = {
+        k: np.broadcast_to(draws.reshape((1, -1) + (1,) * len(s)), (1, len(draws)) + s)
+        for k, s in shapes.items()
+    }
+    module = function.removeprefix("bayes_")
+    monkeypatch.setattr(
+        f"statspai.bayes.{module}._sample_model",
+        lambda model, **kw: az.from_dict(posterior=posterior),
+    )
+    ref = REF["hdi"]
+    for level in ("0.8", "0.95"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            out = getattr(sp, function)(
+                data, *args, hdi_prob=float(level), rope=(-0.2, 1.3), **options
+            )
+        np.testing.assert_allclose(
+            [out.hdi_lower, out.hdi_upper], ref[level], rtol=1e-12
+        )
+        assert out.prob_rope == pytest.approx(ref["rope"], rel=1e-12)
+        assert out.posterior_mean == pytest.approx(ref["mean"], rel=1e-12)
+
+
+def test_random_effect_scales_without_the_random_effect_are_refused(data):
+    from statspai.exceptions import MethodIncompatibility
+
+    for option, home in (("prior_unit_sigma", "unit="), ("prior_time_sigma", "time=")):
+        with pytest.raises(MethodIncompatibility, match=option) as caught:
+            sp.bayes_did(data, "y", "treat", "post", **{option: 2.0})
+        assert home in caught.value.recovery_hint
 
 
 def test_each_instrument_alone_is_the_model_with_one_instrument(

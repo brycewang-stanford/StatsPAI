@@ -289,6 +289,8 @@ LML = {
 def test_sampler_recovers_the_exact_posterior(data, name):
     formula, kwargs, log_kernel, report = CASES[name](data)
     model = name.split("-")[0]
+    if model in ("normal", "conjugate", "t", "tobit"):
+        kwargs = {"sigma2_prior": (A0, D0), **kwargs}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         fit = sp.bayes_regress(
@@ -296,7 +298,6 @@ def test_sampler_recovers_the_exact_posterior(data, name):
             data,
             model=model,
             prior_var=V,
-            sigma2_prior=(A0, D0),
             draws=30000,
             burnin=2000,
             seed=11,
@@ -389,9 +390,9 @@ def test_savage_dickey_rao_blackwell_agrees_with_chib():
     df["y"] = 1 + 0.6 * df["x"] + 0.12 * df["z"] + rng.normal(size=n)
     df["d"] = (0.2 + 0.6 * df["x"] + 0.2 * df["z"] + rng.normal(size=n) > 0).astype(int)
     for outcome, model in (("y", "normal"), ("d", "probit")):
-        kw = dict(
-            model=model, prior_var=4.0, sigma2_prior=(4.0, 3.0), draws=20000, seed=2
-        )
+        kw = dict(model=model, prior_var=4.0, draws=20000, seed=2)
+        if model == "normal":
+            kw["sigma2_prior"] = (4.0, 3.0)
         full = sp.bayes_regress(f"{outcome} ~ x + z", df, **kw)
         rest = sp.bayes_regress(f"{outcome} ~ x", df, **kw)
         sd = sp.savage_dickey(full, "z")

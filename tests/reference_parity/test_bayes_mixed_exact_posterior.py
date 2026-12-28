@@ -37,7 +37,6 @@ R0 = 3.0  # D ~ InvWishart(3, 3 * 1), i.e. InvGamma(3 / 2, 3 / 2)
 KW = dict(
     group="id",
     prior_var=V,
-    sigma2_prior=(A0, D0),
     re_prior=(R0, 1.0),
     draws=30000,
     burnin=3000,
@@ -73,7 +72,7 @@ def check(fit, exact_mean, exact_sd, names) -> None:
 def test_gaussian_random_intercept(panel):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fit = sp.bayes_mixed("y ~ x", panel, **KW)
+        fit = sp.bayes_mixed("y ~ x", panel, sigma2_prior=(A0, D0), **KW)
     n = len(panel)
     y = panel["y"].to_numpy()
     X = np.column_stack([np.ones(n), panel["x"].to_numpy()])

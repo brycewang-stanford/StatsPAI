@@ -366,7 +366,16 @@ def bayes_recurrent(
     a, b = (np.zeros(n), stop - start) if timescale == "gap" else (start, stop)
 
     idle_cuts = baseline != "piecewise" and not (np.ndim(cuts) == 0 and cuts == 5)
-    refuse_idle("bayes_recurrent", {"cuts": (idle_cuts, "baseline='piecewise'")})
+    refuse_idle(
+        "bayes_recurrent",
+        {
+            "cuts": (idle_cuts, "baseline='piecewise'"),
+            "frailty_prior": (
+                not frailty and tuple(frailty_prior) != ("half_normal", 1.0),
+                "frailty=True",
+            ),
+        },
+    )
     slopes = [c for c in X_df.columns if c not in ("Intercept", "const")]
     X = X_df[slopes].to_numpy(dtype=float)
     info_d = getattr(X_df, "design_info", None)

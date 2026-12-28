@@ -39,7 +39,7 @@ from ..exceptions import (
     NumericalInstability,
 )
 from ..output._lineage import records_provenance
-from ._core import prediction_design
+from ._core import prediction_design, refuse_idle
 
 _FAMILIES = {
     "gaussian": "identity",
@@ -711,6 +711,7 @@ def bma(
     method = str(method).lower().replace("-", "").replace("_", "")
     if method not in ("bic", "gprior"):
         raise MethodIncompatibility("method must be 'bic' or 'gprior'.")
+    refuse_idle("bma", {"g": (method == "bic" and g != "benchmark", "method='gprior'")})
     if method == "gprior" and family != "gaussian":
         raise MethodIncompatibility(
             "method='gprior' has closed-form marginal likelihoods only for "

@@ -475,7 +475,17 @@ def bayes_mixed(
         raise MethodIncompatibility(
             f"formula must look like 'y ~ x1 + x2'; got {formula!r}."
         )
-    refuse_idle("bayes_mixed", {"dof": (dof != 5.0 and fam != "t", "family='t'")})
+    no_sigma2 = fam not in ("normal", "t") and not obs_error
+    refuse_idle(
+        "bayes_mixed",
+        {
+            "dof": (dof != 5.0 and fam != "t", "family='t'"),
+            "sigma2_prior": (
+                no_sigma2 and not is_default(sigma2_prior, (0.001, 0.001)),
+                "family='normal' or 't', or obs_error=True",
+            ),
+        },
+    )
     if trials is not None and fam != "logit":
         raise MethodIncompatibility(
             f"sp.bayes_mixed: trials= is for family='logit' (a grouped "

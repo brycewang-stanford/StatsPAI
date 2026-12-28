@@ -13,6 +13,7 @@ import pandas as pd
 from ..exceptions import DataInsufficient
 from ..output._lineage import records_provenance
 from . import _jzs as J
+from ._core import refuse_idle
 from .bayes_factor_tests import (
     _C_SCALE,
     _F_SCALE,
@@ -181,6 +182,13 @@ def bf_anova(
     left, terms = _terms(fn, formula)
     ran = [random] if isinstance(random, str) else list(random or [])
     num = [covariates] if isinstance(covariates, str) else list(covariates or [])
+    refuse_idle(
+        fn,
+        {
+            "scale_random": (not ran and scale_random != 1.0, "random="),
+            "scale_covariate": (not num and scale_covariate != "medium", "covariates="),
+        },
+    )
     terms += [r for r in ran if r not in terms]
     used = {v for t in terms for v in t.split(":")}
     if set(num) - used:

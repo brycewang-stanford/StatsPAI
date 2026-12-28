@@ -48,6 +48,7 @@ from ._chains import (
 from ._core import (
     check_mcmc_args,
     drops_intercept,
+    is_default,
     normal_prior,
     note_default_prior,
     prediction_design,
@@ -1205,6 +1206,12 @@ def _ordered_codes(
     return col.map(mapping).to_numpy(dtype=float), levels
 
 
+#: models with an error variance, the one ``sigma2_prior=`` is about
+_WITH_SIGMA2 = ("normal", "conjugate", "t", "tobit", "skewnormal")
+#: models drawn from full conditionals, with no proposal for ``tune=`` to scale
+_WITHOUT_PROPOSAL = _WITH_SIGMA2 + ("probit", "quantile")
+
+
 @records_provenance("sp.bayes_regress", record_defaults=("seed",))
 def bayes_regress(
     formula: str,
@@ -1683,7 +1690,7 @@ def bayes_regress(
         data = data.loc[data["_trials"] > 0]
         formula = "_successes ~" + formula.split("~", 1)[1]
         trials = "_trials"
-    ordered = model_key in M.ORDERED
+    cutpoints = model_key in ("oprobit", "ologit")
     refuse_idle(
         "bayes_regress",
         {
@@ -1703,8 +1710,24 @@ def bayes_regress(
                 "model='negbin'",
             ),
             "cut_prior_var": (
-                cut_prior_var != 1.0 and not ordered,
-                "an ordered model such as model='ologit'",
+                cut_prior_var != 1.0 and (not cutpoints or cut_prior is not None),
+                "model='oprobit' or 'ologit' without cut_prior=",
+            ),
+            "sigma2_prior": (
+                sigma2_prior is not None and model_key not in _WITH_SIGMA2,
+                "a model with an error variance such as model='normal'",
+            ),
+            "scale_prior": (
+                not is_default(scale_prior, (0.001, 0.001))
+                and (model_key != "quantile" or scale is not None),
+                "model='quantile' with scale=None",
+            ),
+            "variance_link": (variance_link != "exp" and variance is None, "variance="),
+            "ar_start": (ar_start != "stationary" and not ar, "ar="),
+            "tune": (
+                tune is not None
+                and (model_key in _WITHOUT_PROPOSAL or inference == "vb"),
+                "a model sampled by Metropolis steps such as model='logit'",
             ),
         },
     )

@@ -27,7 +27,7 @@ from ..output._lineage import records_provenance
 from . import _models as M
 from ._chains import ChainRun
 from ._coef_prior import CoefPrior
-from ._core import check_mcmc_args, note_default_prior, prediction_design
+from ._core import check_mcmc_args, note_default_prior, prediction_design, refuse_idle
 from ._models_ext import _VectorPrior
 from ._run_model import run_model
 from .custom import _warn_mixing
@@ -516,6 +516,10 @@ verbose, keep_burnin
         raise _fail(f"ties must be 'efron' or 'breslow'; got {ties!r}.")
     if baseline == "partial" and (cuts is not None or baseline_prior is not None):
         raise _fail("cuts= and baseline_prior= go with baseline='piecewise'.")
+    no_ties = baseline == "piecewise"  # a full likelihood has no risk sets
+    refuse_idle(
+        "bayes_cox", {"ties": (ties != "efron" and no_ties, "baseline='partial'")}
+    )
     plain, ev_name, en_name = _survival_lhs(formula, "bayes_cox")
     event = _agree(event, ev_name, "event", "bayes_cox")
     entry = _agree(entry, en_name, "entry", "bayes_cox")

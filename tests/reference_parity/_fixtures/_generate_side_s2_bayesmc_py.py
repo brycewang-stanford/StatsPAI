@@ -79,15 +79,17 @@ def fit_recurrent(seed, draws=10000, burnin=1000):
 
 def fit_ordered(seed, outcome="ordered", draws=10000, burnin=1000):
     y = "yo" if outcome == "ordered" else "ys"
+    # an ordered outcome has no error variance
+    scale = {} if outcome == "ordered" else {"sigma2_prior": (4.0, 2.0)}
     fit = sp.bayes_ordered_treatment(
         f"{y} ~ x",
         "d ~ x + z",
         pd.read_csv(HERE / "bayes_extensions_data.csv"),
         outcome_model=outcome,
-        sigma2_prior=(4.0, 2.0),
         draws=draws,
         burnin=burnin,
         seed=seed,
+        **scale,
     )
     return fit.draws
 

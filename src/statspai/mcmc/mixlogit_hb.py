@@ -21,7 +21,7 @@ from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibil
 from ..output._lineage import records_provenance
 from ._assemble import assemble
 from ._chains import ChainRun
-from ._core import check_mcmc_args, normal_prior, spawn_rngs
+from ._core import check_mcmc_args, is_default, normal_prior, refuse_idle, spawn_rngs
 from ._mixlogit_core import DISTRIBUTIONS, ChoicePanel, HBSampler
 from ._mixlogit_result import BayesMixlogitResult
 from ._mvn_core import HyperGrid, MixtureDraws, NormalMixture
@@ -335,6 +335,25 @@ def bayes_mixlogit(
 
     # priors
     dp, cap = component_count(components, max_components, N, _WHO)
+    default_delta = is_default(delta_prior[0], 0.0) and is_default(delta_prior[1], 0.01)
+    default_fixed = is_default(fixed_prior[0], 0.0) and is_default(
+        fixed_prior[1], 100.0
+    )
+    refuse_idle(
+        _WHO,
+        {
+            "alpha": (alpha is not None and components == 1, "components= above one"),
+            "base": (
+                base is not None and constants == "none",
+                "constants='fixed' or 'random'",
+            ),
+            "delta_prior": (not zs and not default_delta, "unit_regressors="),
+            "fixed_prior": (
+                not default_fixed and not xf and constants != "fixed",
+                "x_fixed= or constants='fixed'",
+            ),
+        },
+    )
     if not dp and (alpha_prior is not None or learn_base):
         raise MethodIncompatibility(
             f"sp.{_WHO}: alpha_prior and learn_base apply to components='dp' only."

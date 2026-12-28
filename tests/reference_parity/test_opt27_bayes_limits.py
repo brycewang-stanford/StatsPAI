@@ -203,6 +203,39 @@ def test_prior_degrees_of_freedom_of_the_moment_model(data):
     free = float(_betel(data, prior_var=100.0, **K).params["b"])
     assert abs(pull[0] - free) < abs(pull[1] - free)
 
+    # Centred where the data are and seven times as sharp, the prior is the
+    # posterior: a t with scale 0.015 has the sd 0.015 sqrt(df / (df - 2)).
+    centre = _betel(data, prior_var=100.0, **K).params.to_numpy()
+    kw = dict(prior_mean=centre, prior_var=0.015**2, burnin=2000, seed=1)
+    for df in (4.0, 10.0):
+        table = _betel(data, prior_df=df, draws=10000, **kw).table
+        sd = 0.015 * np.sqrt(df / (df - 2))
+        # the sd of a t with 4 degrees of freedom is estimated slowly
+        np.testing.assert_allclose(table["sd"], sd, rtol=0.1)
+
+
+def test_sharp_priors_of_the_means_of_the_random_coefficients():
+    """``delta_prior`` holds a precision, ``prior_mean`` the mean of the
+    component means, which ``mean_precision`` ties to it."""
+    long = _choices()
+    long["w"] = long["g"] % 4 - 1.5
+    fit = sp.bayes_mixlogit(
+        long,
+        "pick",
+        "case",
+        x_random=["p"],
+        panel_id="g",
+        alt="alt",
+        unit_regressors=["w"],
+        prior_mean=M,
+        mean_precision=1e6,
+        delta_prior=(-0.3, 1 / V),
+        **K,
+    )
+    _at_the_prior(fit, ["p:w"], mean=-0.3)
+    # sd of the mean: that of the coefficients over a thousand
+    assert fit.params["mean_p"] == pytest.approx(M, abs=0.01)
+
 
 def test_priors_of_the_volatility_model_in_the_mean():
     rng = np.random.default_rng(4)
@@ -372,6 +405,39 @@ def test_target_group_and_effect_scale_of_the_causal_forest(data):
     assert np.abs(none.draws).max() < 0.01 * d["y"].std()
 
 
+@pytest.mark.parametrize("method", ["bcf", "bart"])
+def test_propensity_score_among_the_regressors_of_the_forest(data, monkeypatch, method):
+    """The score is one more column of the outcome forest: none is added by
+    'none', a stated one by an array or a column name. Any other word is a
+    column that is not there."""
+    from statspai.mcmc import causal_bart
+
+    widths = []
+
+    class Seen(causal_bart._Forest):
+        def __init__(self, xcut, *args, **kwargs):
+            widths.append(xcut.shape[1])
+            super().__init__(xcut, *args, **kwargs)
+
+    monkeypatch.setattr(causal_bart, "_Forest", Seen)
+    d = data.assign(w=(data["z"] + 0.8 * data["x"] > 0) * 1)
+    d["score"] = special.expit(0.4 * d["x"] + 0.6 * d["z"])
+    kw = dict(method=method, draws=20, burnin=20, chains=1, seed=2)
+
+    def run(propensity):
+        widths.clear()
+        fit = sp.bart_causal(d, "y", "w", ["x", "z"], propensity=propensity, **kw)
+        return fit.draws, widths[0]
+
+    base = 2 if method == "bcf" else 3  # the single forest holds the treatment
+    column, k = run("score")
+    assert k == base + 1
+    np.testing.assert_array_equal(column, run(d["score"].to_numpy())[0])
+    assert run("none")[1] == base
+    with pytest.raises(MethodIncompatibility, match="column 'bart' not found"):
+        run("bart")
+
+
 # ---------------------------------------------------------- chain controls
 
 
@@ -494,6 +560,52 @@ IDLE = {
         "c ~ x", d, model="poisson", size_prior=(1.0, 1.0)
     ),
     "cut_prior_var": lambda d: sp.bayes_regress("y ~ x", d, cut_prior_var=4.0),
+    "acat cut_prior_var": lambda d: sp.bayes_regress(
+        "o ~ x", d, model="acat", cut_prior_var=4.0
+    ),
+    "written cut_prior_var": lambda d: sp.bayes_regress(
+        "o ~ x", d, model="ologit", cut_prior="normal(0, sd=2)", cut_prior_var=4.0
+    ),
+    "logit sigma2_prior": lambda d: sp.bayes_regress(
+        "b ~ x", d, model="logit", sigma2_prior=(3.0, 1.0)
+    ),
+    "scale_prior": lambda d: sp.bayes_regress("y ~ x", d, scale_prior=(3.0, 1.0)),
+    "fixed scale_prior": lambda d: sp.bayes_regress(
+        "y ~ x", d, model="quantile", scale=1.0, scale_prior=(3.0, 1.0)
+    ),
+    "variance_link": lambda d: sp.bayes_regress("y ~ x", d, variance_link="square"),
+    "ar_start": lambda d: sp.bayes_regress("y ~ x", d, ma=1, ar_start="conditional"),
+    "probit tune": lambda d: sp.bayes_regress("b ~ x", d, model="probit", tune=2.0),
+    "mixed sigma2_prior": lambda d: sp.bayes_mixed(
+        "b ~ x", d, group="g", family="logit", sigma2_prior=(3.0, 1.0)
+    ),
+    "ties": lambda d: sp.bayes_cox(
+        "dur + ev ~ x", d, baseline="piecewise", ties="breslow"
+    ),
+    "frailty_prior": lambda d: CONTROLS["recurrent"](
+        d, frailty=False, frailty_prior=("half_normal", 2.0)
+    ),
+    "treatment sigma2_prior": lambda d: sp.bayes_ordered_treatment(
+        "o ~ x", "b ~ x + z", d, sigma2_prior=(3.0, 1.0)
+    ),
+    "drift": lambda d: CONTROLS["apc"](d, order=1, drift="period"),
+    "apc prior_var": lambda d: CONTROLS["apc"](d, prior_var=2.0),
+    "slack_prior_var": lambda d: _betel(d, slack_prior_var=2.0),
+    "mean_prior": lambda d: sp.bayes_arima(
+        "y", d, order=(1, 0, 0), constant=False, mean_prior=(1.0, 1.0)
+    ),
+    "alpha": lambda d: CONTROLS["mixlogit"](d, alpha=3.0),
+    "base": lambda d: CONTROLS["mixlogit"](d, base="b"),
+    "delta_prior": lambda d: CONTROLS["mixlogit"](d, delta_prior=(1.0, 1.0)),
+    "fixed_prior": lambda d: CONTROLS["mixlogit"](d, fixed_prior=(1.0, 1.0)),
+    "custom tune": lambda d: _custom(d, sampler="nuts", tune=0.3),
+    "adapt": lambda d: _custom(d, sampler="nuts", adapt=False),
+    "grid_points": lambda d: _custom(d, grid_points=9),
+    "target_accept": lambda d: _custom(d, target_accept=0.6),
+    "max_treedepth": lambda d: _custom(d, sampler="hmc", max_treedepth=3),
+    "g": lambda d: sp.bma("y ~ x + z", d, g="uip"),
+    "scale_random": lambda d: sp.bf_anova("y ~ x", d, scale_random=0.5),
+    "scale_covariate": lambda d: sp.bf_anova("y ~ x", d, scale_covariate="wide"),
     "mixed dof": lambda d: sp.bayes_mixed("y ~ x", d, group="g", dof=9.0),
     "nl dof": lambda d: CONTROLS["nl"](d, dof=9.0),
     "lam": lambda d: sp.bayes_shrink("y ~ x + z", d, prior="ssvs", lam=1.0),
@@ -546,6 +658,18 @@ def test_the_defaults_and_the_right_model_are_not_refused(data):
         sp.bayes_regress("y ~ x", data, model="tobit", upper=1.0, **kw)
         sp.bayes_shrink("y ~ x + z", data, prior="pointmass", inclusion=0.2, **kw)
         sp.stochvol("y", data, in_mean=True, beta_prior=(0.0, 1.0), **kw)
+        sp.bayes_regress("b ~ x", data, model="logit", tune=2.0, **kw)
+        sp.bayes_regress("y ~ x", data, model="skewnormal", sigma2_prior=(3, 1), **kw)
+        sp.bayes_regress("o ~ x", data, model="oprobit", cut_prior_var=4.0, **kw)
+        sp.bayes_mixed(
+            "c ~ x",
+            data,
+            group="g",
+            family="poisson",
+            obs_error=True,
+            sigma2_prior=(6.0, 2.0),
+            **kw,
+        )
 
 
 # ------------------------------------------- clusters of a Dirichlet process
@@ -708,6 +832,17 @@ def test_random_constants_are_random_coefficients_of_dummies():
     b = sp.bayes_mixlogit(long, "pick", "case", x_random=["p", "A", "C"], **kw)
     assert a.draws.shape == b.draws.shape
     np.testing.assert_array_equal(a.draws.to_numpy(), b.draws.to_numpy())
+
+
+def test_probit_without_constants_takes_dummies_in_their_place():
+    long = _choices()
+    long["B"], long["C"] = (long["alt"] == "b") * 1.0, (long["alt"] == "c") * 1.0
+    kw = dict(chid="case", alt="alt", draws=200, burnin=100, seed=1)
+    a = sp.bayes_mnprobit("pick ~ p", long, **kw)
+    b = sp.bayes_mnprobit("pick ~ p + B + C", long, constants=False, **kw)
+    np.testing.assert_allclose(a.draws, b.draws, rtol=1e-9)
+    bare = sp.bayes_mnprobit("pick ~ p", long, constants=False, **kw)
+    assert bare.draws.shape[1] == a.draws.shape[1] - 2
 
 
 def test_keeping_more_of_a_fit_does_not_change_it(data):

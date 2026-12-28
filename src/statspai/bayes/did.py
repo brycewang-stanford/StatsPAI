@@ -434,7 +434,9 @@ def bayes_did(
     prior_ate : (float, float), default ``(0.0, 10.0)``
         Mean and SD of the Normal prior on ``tau``.
     prior_unit_sigma, prior_time_sigma : float
-        Half-Normal scale on the random-effect SDs.
+        Half-Normal scale on the random-effect SDs. They need ``unit=``
+        and ``time=``; without them a value other than the default is
+        refused.
     prior_noise : float
         Half-Normal scale on the residual SD.
     prior_covariate_sigma : float
@@ -469,6 +471,15 @@ def bayes_did(
     >>> print(res.summary())  # posterior ATT + R-hat / ESS  # doctest: +SKIP
     >>> res.tidy()  # doctest: +SKIP
     """
+    from ..mcmc._core import refuse_idle
+
+    refuse_idle(
+        "bayes_did",
+        {
+            "prior_unit_sigma": (prior_unit_sigma != 5.0 and unit is None, "unit="),
+            "prior_time_sigma": (prior_time_sigma != 5.0 and time is None, "time="),
+        },
+    )
     # Thread `cohort` into `_prepare_did_frame` so every NaN gets
     # dropped in a single pass and `cohort_codes` is guaranteed to
     # align row-for-row with `DID`. A prior implementation did two

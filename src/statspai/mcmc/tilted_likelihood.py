@@ -13,7 +13,13 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
 from ._assemble import assemble
 from ._chains import ChainRun
-from ._core import check_mcmc_args, is_default, note_default_prior, numerical_hessian
+from ._core import (
+    check_mcmc_args,
+    is_default,
+    note_default_prior,
+    numerical_hessian,
+    refuse_idle,
+)
 from ._gibbs import run_sampler
 from ._moment_models import AdaptiveMH, coefficient_prior, drop_history, iv_data
 from .regress import BayesRegressResult
@@ -353,6 +359,9 @@ def betel(
         raise MethodIncompatibility(f"level must be in (0, 1); got {level}.")
     if not slack_prior_var > 0:
         raise MethodIncompatibility(f"{_FN}: slack_prior_var must be positive.")
+    refuse_idle(
+        "betel", {"slack_prior_var": (slack_prior_var != 1.0 and not slack, "slack=")}
+    )
     ctl = ChainRun(
         "betel",
         continue_from=continue_from,
