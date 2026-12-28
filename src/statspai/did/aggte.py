@@ -83,10 +83,12 @@ def aggte(
     type : {'simple', 'dynamic', 'group', 'calendar'}, default 'simple'
         Aggregation scheme. ``'dynamic'`` is the event study.
     balance_e : int, optional
-        Only used when ``type='dynamic'``. If given, the event study
-        restricts attention to cohorts observed over the *balanced* set of
-        event times ``{-∞ ≤ e ≤ balance_e}``. This is the ``balance_e``
-        option of R's :func:`did::aggte`.
+        Only used when ``type='dynamic'``. Keeps the cohorts whose last
+        period is at least ``balance_e`` after their first treatment, and
+        the event times up to ``balance_e``, so that every reported event
+        time from 0 on averages the same cohorts. The distance is measured
+        on the calendar, so the periods need not be one unit apart. This is
+        the ``balance_e`` option of R's :func:`did::aggte`.
     min_e, max_e : float, default (-inf, inf)
         Truncate the reported event-time window.
     na_rm : bool, default True
@@ -995,18 +997,16 @@ def _apply_balance_e(
     inf_matrix: Optional[np.ndarray],
     balance_e: int,
 ) -> Tuple[pd.DataFrame, Optional[np.ndarray]]:
-    """Restrict to cohorts observed for all e ∈ [0, balance_e] (eq. 3.8).
+    """Restrict to cohorts exposed for ``balance_e`` or longer (eq. 3.8).
 
-    Keeps only cohorts g such that every e in {0, …, balance_e} has a
-    corresponding ATT(g, g+e) in ``detail``, then also drops rows with
-    e > balance_e so the reported window is balanced across cohorts.
+    A cohort stays when the last period used is at least ``balance_e`` after
+    its first treatment, measured on the calendar as in R ``did``. The gaps
+    between periods do not matter: in biennial data no cell has event time 1,
+    yet ``balance_e=1`` is well defined. Rows with e > balance_e are dropped,
+    so the reported window holds the same cohorts at every event time.
     """
-    required = set(range(0, balance_e + 1))
-    good = []
-    for g, sub in detail.groupby("group"):
-        present = set(sub.loc[sub["relative_time"] >= 0, "relative_time"].astype(int))
-        if required.issubset(present):
-            good.append(g)
+    last = detail["time"].max()
+    good = [g for g in detail["group"].unique() if last - g >= balance_e]
     keep = (
         detail["group"].isin(good).values
         & (detail["relative_time"] <= balance_e).values
