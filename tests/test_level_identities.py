@@ -132,7 +132,7 @@ def test_the_anderson_rubin_p_value_at_the_limits_is_alpha(alpha):
         assert again.ar_pvalue == pytest.approx(alpha, rel=1e-6)
 
 
-def test_the_tf_interval_exists_at_the_tabulated_level_only():
+def test_the_tf_interval_exists_at_the_implemented_level_only():
     """Through 1.66.0 any other level gave a critical value of ``inf`` and the
     whole line as the interval, as if the first stage had no strength."""
     at95 = fit("iv_diag", 0.05)
@@ -142,7 +142,7 @@ def test_the_tf_interval_exists_at_the_tabulated_level_only():
     assert at95.tF_adjusted_ci == pytest.approx(want, rel=1e-12)
     at90 = fit("iv_diag", 0.10)
     assert np.isnan([at90.tF_critical_value, *at90.tF_adjusted_ci]).all()
-    assert "tabulated for a 95% interval only" in at90.summary()
+    assert "implemented for a 95% interval only" in at90.summary()
     for f in (sp.tF_critical_value, sp.tF_adjustment):
         with pytest.raises(sp.exceptions.MethodIncompatibility) as caught:
             f(100.0, alpha=0.10)
@@ -233,6 +233,22 @@ def test_wild_bootstrap_t_limits(alpha):
 
 
 # ------------------------------------------------- posterior and draw quantiles
+@pytest.mark.parametrize("alpha", [0.10, 0.01])
+def test_scpi_alpha_sets_both_parts(alpha):
+    """``u_alpha`` and ``e_alpha`` themselves are compared with R ``scpi`` at
+    0.1 and 0.2 on R's draws (``test_scpi_cleanroom_parity.py``)."""
+    args = {**_arguments("scpi"), "seed": 1}
+    args.pop("alpha", None)
+    one = sp.scpi(**args, alpha=alpha)
+    two = sp.scpi(**args, u_alpha=alpha, e_alpha=alpha)
+    limits = ["pi_lower", "pi_upper", "joint_lower", "joint_upper"]
+    np.testing.assert_array_equal(one.detail[limits], two.detail[limits])
+    assert one.ci == two.ci and one.alpha == pytest.approx(2 * alpha)
+    with pytest.raises(sp.exceptions.MethodIncompatibility) as caught:
+        one.tidy(conf_level=0.5)
+    assert "u_alpha= and e_alpha=" in caught.value.recovery_hint
+
+
 @at_every_level
 def test_bf_ttest_limits_are_posterior_quantiles(alpha):
     out = fit("bf_ttest", alpha)
@@ -741,10 +757,17 @@ def test_neural_estimators_have_a_normal_interval(alpha):
 # ------------------------------------------------ another level after the fit
 @pytest.mark.parametrize(
     "name",
-    ["bayes_r2", "bitest", "dea_boot", "inla", "lee_bounds", "manski_bounds"],
+    [
+        "bayes_r2",
+        "bitest",
+        "dea_boot",
+        "inla",
+        "lee_bounds",
+        "manski_bounds",
+    ],
 )
 def test_tidy_refuses_a_level_it_cannot_give(name):
-    """Through 1.66.0 the first four returned the 95% limits for
+    """Through 1.66.0 some of them returned the 95% limits for
     ``conf_level=0.90``, and the bounds an interval around the middle of the
     identified set, narrower than the set."""
     out = fit(name, 0.05)
@@ -753,6 +776,51 @@ def test_tidy_refuses_a_level_it_cannot_give(name):
     assert "Refit" in caught.value.recovery_hint
     low = {"dea_boot": "ci_lower", "inla": "lower"}.get(name, "conf_low")
     assert out.tidy(conf_level=0.95)[low].equals(out.tidy()[low])
+
+
+@pytest.mark.parametrize(
+    "kind", ["BayesianCausalResult", "BayesianDIDResult", "BayesianHTEIVResult"]
+)
+def test_a_posterior_interval_is_refused_at_another_level(kind):
+    """Through 1.66.0 ``conf_level=0.90`` gave the 95% limits: the argument was
+    documented as unused. The result keeps no draws."""
+    mean, sd = 0.5, 0.1
+    out = getattr(sp, kind)(
+        method="m",
+        estimand="ATT",
+        posterior_mean=mean,
+        posterior_median=mean,
+        posterior_sd=sd,
+        hdi_lower=0.3,
+        hdi_upper=0.7,
+        prob_positive=1.0,
+        prob_rope=None,
+        rhat=1.0,
+        ess=1000.0,
+        n_obs=100,
+    )
+    assert out.hdi_prob == 0.95 and out.tidy(conf_level=0.95).equals(out.tidy())
+    with pytest.raises(sp.exceptions.MethodIncompatibility) as caught:
+        out.tidy(conf_level=0.90)
+    assert "hdi_prob=0.9" in caught.value.recovery_hint
+
+
+def test_the_range_under_confounding_is_refused_at_another_level():
+    """Its interval covers the range between the two bias bounds. Through
+    1.66.0 ``conf_level=0.90`` gave the limits without confounding, which lie
+    inside that range when the confounder is strong."""
+    data = pd.read_csv(FX / "opt27_level.csv").dropna().reset_index(drop=True)
+    fitted = sp.dml(data, y="y", treat="e1", covariates=["x1", "x2"], n_folds=2)
+    out = sp.dml_sensitivity(fitted, cf_y=0.3, cf_d=0.3)
+    row = out.tidy().iloc[0]
+    assert row["conf_low"] < out.adjusted_estimate_low < row["estimate"]
+    assert out.tidy(conf_level=0.95).equals(out.tidy())
+    with pytest.raises(sp.exceptions.MethodIncompatibility):
+        out.tidy(conf_level=0.90)
+    # without a scenario the row is the estimate itself, at any level
+    plain = sp.dml_sensitivity(fitted).tidy(conf_level=0.90).iloc[0]
+    z = stats.norm.ppf(0.95)
+    assert plain["conf_high"] == pytest.approx(row["estimate"] + z * row["std_error"])
 
 
 @pytest.mark.filterwarnings("default")
@@ -771,6 +839,32 @@ def test_a_wald_interval_in_place_of_another_kind_is_announced(name):
     if name in ("cic", "did_had"):
         with pytest.warns(sp.exceptions.StatsPAIWarning, match="is of another kind"):
             out.conf_int(alpha=0.10)
+
+
+@pytest.mark.parametrize("arch", [0.07, 0.4])
+def test_the_arch_coefficient_is_not_a_level(arch):
+    """``GARCHResult.alpha`` holds the ARCH coefficients. Through 1.66.0
+    ``tidy()`` of a model with one of them took it for the level: the limits of
+    a fit with 0.07 had 93%, with 0.4 60%."""
+    rng = np.random.default_rng(1)
+    y, v = np.zeros(600), 1.0
+    for t in range(1, 600):
+        v = 0.2 + arch * y[t - 1] ** 2 + 0.5 * v
+        y[t] = np.sqrt(v) * rng.normal()
+    out = sp.garch(y, p=1, q=1)
+    assert out.alpha.shape == (1,) and 0 < out.alpha[0] < 1
+    plain, z = out.tidy(), stats.norm.ppf(0.975)
+    half = z * plain["std_error"]
+    np.testing.assert_allclose(plain["conf_high"], plain["estimate"] + half, rtol=1e-12)
+    np.testing.assert_allclose(plain["conf_low"], plain["estimate"] - half, rtol=1e-12)
+
+
+def test_tidy_takes_another_level_from_conf_int_where_it_has_one():
+    """The result keeps its draws, so any level has a percentile interval."""
+    out = sp.arima_bootstrap(**_arguments("arima_bootstrap"))
+    for alpha in ALPHAS:
+        got = out.tidy(conf_level=1 - alpha)[["conf_low", "conf_high"]]
+        np.testing.assert_allclose(got, out.conf_int(alpha=alpha), rtol=1e-12)
 
 
 # --------------------------------------------------------------- not used at all

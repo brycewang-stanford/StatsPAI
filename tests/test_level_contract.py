@@ -116,8 +116,38 @@ NO_INTERVAL: Dict[str, str] = {
 FIXED_TEXT: Dict[str, str] = {
     "dml": "the learner note quotes the simulated coverage of 95% intervals",
     "scpi": "covers 1 - u_alpha - e_alpha, two bounds at the level alpha: 95% at 0.025",
-    "iv_diag": "says that the tF critical values are tabulated for a 95% interval only",
+    "iv_diag": "says that the tF critical values are implemented for a 95% interval only",
 }
+
+#: critical values tabulated at 10%, 5% and 1% (or two of them): no 97.5% fit
+TABULATED = frozenset({"engle_granger", "johansen", "phillips_ouliaris"})
+
+#: The only functions that may be skipped although their packages are there: a
+#: class whose interval comes from ``fit()``, an example that needs data or a
+#: model it does not build, or a level that cannot be varied.
+NOT_REPEATED = frozenset(
+    {
+        "BayesianCausalForest",
+        "CausalForest",
+        "DoubleML",
+        "DoubleMLIIVM",
+        "DoubleMLIRM",
+        "DoubleMLPLIV",
+        "DoubleMLPLR",
+        "MCPanel",
+        "PCAlgorithm",
+        "SyntheticControl",
+        "TMLE",
+        "causal_bert",
+        "deepiv",
+        "evidence_without_injustice",
+        "johansen",
+        "poststratify",
+        "refute",
+        "tF_adjustment",
+        "tF_critical_value",
+    }
+)
 
 #: Longer than a minute on the example of the card.
 SLOW: frozenset = frozenset(
@@ -169,19 +199,26 @@ def _texts(result: Any) -> Dict[str, str]:
     return out
 
 
+def _skip(name: str, why: str) -> None:
+    assert name in NOT_REPEATED, f"sp.{name} is not checked: {why}"
+    pytest.skip(why[:120])
+
+
 def _fit(name: str, alpha: float) -> Any:
     key = level_argument(name)
     with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("ignore")
         args = arguments_of(name, _examples()[name])
         if args is None:
-            pytest.skip("the example cannot be repeated with another level")
+            _skip(name, "the example cannot be repeated with another level")
         args = copy.deepcopy(args)
         args[key] = level_value(name, alpha)
         try:
             return _call(name, args)
-        except (ImportError, sp.exceptions.StatsPAIError) as exc:
-            pytest.skip(f"the example does not run by itself: {exc}"[:120])
+        except ImportError as exc:
+            pytest.skip(f"a package is missing: {exc}"[:120])
+        except sp.exceptions.StatsPAIError as exc:
+            _skip(name, f"the example does not run by itself: {exc}")
 
 
 def _tidy_defaults_to_the_level_of_the_fit(fit: Any) -> None:
@@ -216,6 +253,21 @@ def _tidy_defaults_to_the_level_of_the_fit(fit: Any) -> None:
 @pytest.mark.parametrize("name", sorted(set(_examples()) - SLOW))
 def test_the_level_reaches_the_result_and_its_label(name, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # some examples write a table or a figure
+    if name not in TABULATED:
+        _a_975_result_says_so(name)
+    if name in NO_INTERVAL:
+        return
+    moved = scan(name, _examples()[name])
+    if moved is None:  # e.g. critical values tabulated at two levels only
+        _skip(name, "the example cannot be repeated at 90%, 95% and 99%")
+    _every_limit_is_explained(name, moved)
+    if not moved:
+        key, other = level_argument(name), 0.10 if name in TABULATED else 0.025
+        texts = _texts(_fit(name, other)), _texts(_fit(name, 0.05))
+        assert texts[0] != texts[1], f"nothing in sp.{name} depends on {key}="
+
+
+def _a_975_result_says_so(name: str) -> None:
     fit = _fit(name, 0.025)
     texts = _texts(fit)
     _tidy_defaults_to_the_level_of_the_fit(fit)
@@ -227,16 +279,6 @@ def test_the_level_reaches_the_result_and_its_label(name, tmp_path, monkeypatch)
             if WRONG_LEVEL.search(line)
         ]
         assert not wrong, f"sp.{name} at 97.5% prints\n" + "\n".join(wrong[:5])
-    if name in NO_INTERVAL:
-        return
-    moved = scan(name, _examples()[name])
-    if moved is None:  # e.g. critical values tabulated at two levels only
-        pytest.skip("the example cannot be repeated at 90%, 95% and 99%")
-    _every_limit_is_explained(name, moved)
-    if not moved:
-        assert texts != _texts(
-            _fit(name, 0.05)
-        ), f"no number and no text of sp.{name} depends on {level_argument(name)}="
 
 
 def _every_limit_is_explained(name: str, moved: list) -> None:
@@ -257,7 +299,7 @@ def _every_limit_is_explained(name: str, moved: list) -> None:
 
 def test_exemptions_name_functions_and_a_reason():
     exempt = set(NO_INTERVAL) | set(FIXED_TEXT) | set(EXCEPTIONS)
-    assert exempt | SLOW <= set(_examples())
+    assert exempt | SLOW | TABULATED | NOT_REPEATED <= set(_examples())
     assert not set(NO_INTERVAL) & set(EXCEPTIONS)
     reasons = [why for entries in EXCEPTIONS.values() for _, why in entries]
     for why in (*NO_INTERVAL.values(), *FIXED_TEXT.values(), *reasons):

@@ -677,8 +677,8 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
         adjusts (the robust / cluster Wald F -- equal to the Olea-Pflueger
         effective F with one instrument). This is what ``ivDiag`` passes.
     alpha : float, default 0.05
-        Significance level. Only ``0.05`` is implemented (the level LMMP
-        tabulate).
+        Significance level. Only ``0.05`` is implemented, as in R
+        ``ivDiag``; the 1% table LMMP also print is not.
 
     Returns
     -------
@@ -710,7 +710,7 @@ def tF_critical_value(first_stage_F: float, alpha: float = 0.05) -> float:
     """
     if not np.isclose(alpha, 0.05):
         raise MethodIncompatibility(
-            "Only alpha=0.05 is supported (LMMP 2022 tabulate the 5 % level only).",
+            "Only alpha=0.05 is supported: the 5 % table of LMMP 2022 is implemented.",
             recovery_hint="At another level report the Anderson-Rubin set: "
             "sp.anderson_rubin_ci(..., level=...).",
             diagnostics={"alpha": alpha},

@@ -92,7 +92,9 @@ def _recorded_alpha(obj: Any) -> Optional[float]:
         getattr(obj, "_alpha", None),
         None if level is None or level <= 0.5 else round(1 - level, 12),
     ):
-        alpha = _number(value)
+        # an array is a parameter: ``alpha`` of a GARCHResult holds the ARCH
+        # coefficients, and one of 0.07 is no 93% level
+        alpha = None if isinstance(value, np.ndarray) else _number(value)
         if alpha is not None and 0 < alpha < 1:
             return alpha
     return None
@@ -104,15 +106,20 @@ def _fit_alpha(obj: Any) -> float:
     return 0.05 if alpha is None else alpha
 
 
-def check_stored_level(conf_level: Optional[float], level: float) -> None:
-    """Refuse another level for limits that exist at one level only."""
+def check_stored_level(
+    conf_level: Optional[float], level: float, hint: str = "Refit with alpha={:.6g}."
+) -> None:
+    """Refuse another level for limits that exist at one level only.
+
+    ``hint`` has a place for ``1 - conf_level`` or for ``{level}``.
+    """
     if conf_level is not None and abs(float(conf_level) - level) > 1e-9:
         from .exceptions import MethodIncompatibility
 
         raise MethodIncompatibility(
             f"the intervals of this result have level {level:g}; got "
             f"{conf_level:g}. They are not estimate -/+ crit * se.",
-            recovery_hint=f"Refit with alpha={1 - float(conf_level):.6g}.",
+            recovery_hint=hint.format(1 - float(conf_level), level=float(conf_level)),
         )
 
 
@@ -306,8 +313,11 @@ def _vector_rows(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame
     lo = _as_series(getattr(obj, "conf_int_lower", None), params.index)
     hi = _as_series(getattr(obj, "conf_int_upper", None), params.index)
     if lo is None or hi is None:
-        lo, hi = _method_limits(obj, params.index, fit_alpha)
-        if lo is None and pv is not None and conf_level is None:
+        asked = fit_alpha if conf_level is None else 1 - conf_level
+        lo, hi = _method_limits(obj, params.index, asked)
+        if lo is not None:
+            conf_level = None  # the method's own limits at that level
+        elif pv is not None and conf_level is None:
             conf_level = 1 - fit_alpha  # the p-values name the distribution
     if conf_level is not None:
         lo_v, hi_v = _wald(

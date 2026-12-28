@@ -97,8 +97,8 @@ class IVDiagResult(ResultProtocolMixin):
         effective F (the robust / cluster first-stage Wald F, matching the
         variance of ``se_2sls``), as R ``ivDiag`` computes it. ``inf`` if
         that F is below 4; ``nan`` with more than one instrument, where
-        the tF procedure is not defined, and with ``alpha`` other than 0.05,
-        for which Lee et al. give no table.
+        the tF procedure is not defined, and with ``alpha`` other than 0.05:
+        the 5% table of Lee et al. is implemented, their 1% table is not.
     ar_stat, ar_pvalue : float
         Anderson–Rubin (1949) F-statistic and p-value at ``h0``.
     ar_ci : tuple[float, float]
@@ -340,7 +340,7 @@ class IVDiagResult(ResultProtocolMixin):
             why = (
                 "not defined with more than one instrument"
                 if d.n_instruments > 1
-                else "tabulated for a 95% interval only"
+                else "implemented for a 95% interval only"
             )
             lines.append(f"  LMMP 2022 tF adjusted crit. : {why}")
         lines.append("-" * 70)
@@ -1058,7 +1058,7 @@ def iv_diag(
     )
     first_stage_F = float(ar["first_stage_F"])
     effective_F = float(ar["effective_F"])
-    # LMMP (2022) tF: just-identified only, tabulated for alpha = 0.05.
+    # LMMP (2022) tF: just-identified only, implemented for alpha = 0.05.
     # The F it is indexed by must use the same variance estimator as the
     # t-ratio it adjusts -- the robust / cluster Wald F, which with one
     # instrument is the Olea-Pflueger effective F. That is what R ivDiag

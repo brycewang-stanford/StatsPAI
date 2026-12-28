@@ -50,6 +50,17 @@ def fit(b):
 sp.assimilative_causal(batches, fit)
 """,
     "attributable_risk": "sp.attributable_risk(40, 60, 20, 80)",
+    "attrition_bounds": """
+df["seen"] = rng.random(n) < np.where(df.d > 0, 0.9, 0.8)
+sp.attrition_bounds(df, y="y", treatment="d", observed="seen", method="manski")
+""",
+    "odds_ratio": "sp.odds_ratio(50, 20, 30, 40)",
+    "relative_risk": "sp.relative_risk(50, 950, 10, 990)",
+    "risk_difference": "sp.risk_difference(40, 60, 20, 80)",
+    "prevalence_ratio": "sp.prevalence_ratio(40, 60, 20, 80)",
+    "incidence_rate_ratio": "sp.incidence_rate_ratio(30, 1000.0, 15, 1000.0)",
+    "causal_kalman": "sp.causal_kalman([0.4, 0.5, 0.3], [0.1, 0.2, 0.1])",
+    "predictions": 'sp.predictions(sp.logit("yb ~ d + x", df), newdata=df.head(5))',
     "augsynth": 'sp.augsynth(sp.dgp_synth(seed=0), "y", "unit", "time", 0, 10)',
     "avg_comparisons": 'sp.avg_comparisons(sp.logit("yb ~ d + x", df), "d", newdata=df)',
     "avg_predictions": 'sp.avg_predictions(sp.logit("yb ~ d + x", df), newdata=df)',

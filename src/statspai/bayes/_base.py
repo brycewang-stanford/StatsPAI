@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import check_stored_level
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 # ---------------------------------------------------------------------------
@@ -258,15 +259,21 @@ class BayesianCausalResult(ResultProtocolMixin):
     # Broom-style delegation (matches CausalResult.tidy / glance)
     # ------------------------------------------------------------------
 
+    def _check_level(self, conf_level: Optional[float]) -> None:
+        hint = "Refit with hdi_prob={level:.6g}."
+        check_stored_level(conf_level, float(self.hdi_prob), hint)
+
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
         """Single-row DataFrame: term, estimate, std_error, HDI endpoints.
 
         Parameters
         ----------
         conf_level : float, optional
-            Not used for Bayesian output (HDI has its own level set at
-            fit time). Accepted for API parity with ``CausalResult.tidy``.
+            Only ``hdi_prob``, the level of the fit, is accepted: the result
+            does not keep what another interval needs. Refit with
+            ``hdi_prob=`` for one.
         """
+        self._check_level(conf_level)
         return pd.DataFrame(
             [
                 {
@@ -677,8 +684,7 @@ class BayesianDIDResult(BayesianCausalResult):
         Parameters
         ----------
         conf_level : float, optional
-            Unused for Bayesian output; accepted for API parity with
-            :class:`CausalResult.tidy`.
+            Only ``hdi_prob``, the level of the fit, is accepted.
         terms : None | str | sequence of str, default ``None``
             - ``None`` / ``'att'`` — single average-ATT row (v0.9.14
               behaviour).
@@ -689,6 +695,7 @@ class BayesianDIDResult(BayesianCausalResult):
               ``'cohort:'`` followed by the user's original cohort
               value coerced to string. Unknown cohort labels raise.
         """
+        self._check_level(conf_level)
         if terms is None:
             return super().tidy(conf_level=conf_level)
 
@@ -804,6 +811,7 @@ class BayesianIVResult(BayesianCausalResult):
             - list like ``['late', 'instrument:z1', 'instrument:z2']`` —
               explicit selection. Unknown labels raise.
         """
+        self._check_level(conf_level)
         if terms is None:
             return super().tidy(conf_level=conf_level)
 
@@ -1069,8 +1077,7 @@ class BayesianMTEResult(BayesianCausalResult):
         Parameters
         ----------
         conf_level : float, optional
-            Unused for Bayesian output; accepted for API parity with
-            :class:`CausalResult.tidy`.
+            Only ``hdi_prob``, the level of the fit, is accepted.
         terms : None | str | sequence of str, default ``None``
             Which term(s) to include:
 
@@ -1086,6 +1093,7 @@ class BayesianMTEResult(BayesianCausalResult):
             uncertainty columns — the schema stays rectangular so
             downstream concat doesn't misalign columns.
         """
+        self._check_level(conf_level)
         # Default path stays byte-identical to the parent v0.9.14
         # implementation.
         if terms is None:

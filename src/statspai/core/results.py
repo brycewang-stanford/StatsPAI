@@ -5120,10 +5120,18 @@ class CausalResult(DiDAccessorsMixin):
         """Say that the interval at ``alpha`` is not the kind ``ci`` is."""
         ci = self.ci
         stored = isinstance(ci, (tuple, list, np.ndarray)) and len(ci) == 2
-        se = self._inference_or_nan()[0]
-        if not stored or not np.isfinite([ci[0], ci[1], se]).all():
+        se, _, lo, hi = self._inference_or_nan()
+        if not stored or not np.isfinite([lo, hi]).all():
             return
         fit_alpha = self._fit_alpha()
+        if not np.isfinite(se):  # nothing to build another interval from
+            from .._result_tidy import check_stored_level
+
+            hint = "Refit with alpha={:.6g}."
+            if "e_alpha" in self.model_info:  # scpi adds two bounds
+                hint = "Refit with u_alpha= and e_alpha= that add up to {:.6g}."
+            check_stored_level(1 - alpha, 1 - fit_alpha, hint)
+            return
         if self._log_scale() is None and not self._ci_is_symmetric(fit_alpha):
             from .._result_tidy import check_stored_level, warn_wald_instead
 

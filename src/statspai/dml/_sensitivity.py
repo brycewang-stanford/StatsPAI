@@ -84,6 +84,7 @@ from scipy import optimize as _optimize
 from scipy import stats as _stats
 
 from .._result_serialize import ResultProtocolMixin
+from .._result_tidy import check_stored_level
 from ..exceptions import MethodIncompatibility
 
 
@@ -177,6 +178,13 @@ class DMLSensitivityResult(ResultProtocolMixin):
     ci_high: float = float("nan")
     rho: float = 1.0
     method: str = "DML-OVB (Chernozhukov-Cinelli-Newey 2022)"
+
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """One row. With ``cf_y`` and ``cf_d`` the limits are those of the range
+        of estimates under that confounding, at the level of the fit."""
+        if np.isfinite(self.ci_low):
+            check_stored_level(conf_level, 1 - self.alpha)
+        return super().tidy(conf_level=conf_level)
 
     def summary(self) -> str:
         lines = [

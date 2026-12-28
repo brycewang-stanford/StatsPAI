@@ -28,7 +28,7 @@ TRUNCATED = "a normal limit cut off at the end of the parameter space"
 SIMULATED = "a simulated in-sample bound plus a Gaussian out-of-sample bound"
 IMBENS_MANSKI = "Imbens and Manski: between one and two tails, here one"
 VEIN = "median over sample splits of conditional intervals at half the level"
-TF = "the tF critical values are tabulated for a 95% interval only"
+TF = "the tF critical values are implemented for a 95% interval only"
 # --------------------------------------------- numbers that are no limits
 CRITICAL = "the critical value of a test at this level"
 POWER = "the power, the size or the effect found with a given power at this level"
@@ -96,6 +96,7 @@ EXCEPTIONS: Dict[str, Reasons] = {
             "direct_standardize",
             "esize",
             "gelman_rubin",
+            "incidence_rate_ratio",
             "indirect_standardize",
             "periodogram",
             "sdtest",
@@ -179,6 +180,7 @@ EXCEPTIONS: Dict[str, Reasons] = {
             "survival_sensitivity",
         )
     },
+    "attrition_bounds": [(r"one-sided plain .*", IMBENS_MANSKI)],
     "bayes_mixture": [(r"frozen .*", FIXED)],
     "bayes_mvn_mixture": [(r"frozen .*", FIXED)],
     "bayes_tar": [(r"frozen .*upper\[\d+\]|frozen conf_int\(\)\.limit1\[\d+\]", FIXED)],
