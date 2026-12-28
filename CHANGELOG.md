@@ -4,6 +4,21 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Clean-room rewrite of `sp.psmatch2(replace=False)`.** The module behind
+  Stata's `noreplacement` matching (`matching/_psmatch2_noreplace.py`)
+  said it was ported from `psmatch2.ado`, which carries no licence grant.
+  It has been rewritten from scratch without reading the old file or the
+  ado. The sources were the `psmatch2` help file, `psmatch2` 4.0.12 run as
+  a black box under Stata 18, and black-box output of the old module.
+  Numbers are unchanged. On 12,872 probes (every function, ties, missing
+  scores, empty arms, more treated than controls, up to 60,000 units) the
+  new code returns exactly what the old one did. On 480 Stata runs (60
+  datasets, with `descending`, `caliper()` and `common`) the pairs are
+  identical and `r(att)` agrees to 7e-16. The pass is about four times
+  faster on large samples.
+
 ## [1.67.0] — 2026-12-28
 
 This release went through every option of the estimators that no comparison test had used
