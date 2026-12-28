@@ -145,11 +145,31 @@ def _run(
             mask,
             sysm["F"],
         )
-        if rule == "diffuse":
+        largest = 1e4 * float(np.max(np.einsum("tii->ti", np.abs(res["Ps"][-1:]))))
+        if rule == "diffuse" or (rule == "user" and np.max(np.diag(P0)) > largest):
             better = core.smoothed_cov_near_diffuse(res["Pp"], sysm, mask)
+            if better is None and rule == "diffuse":
+                better = _limit_smoothed_cov(yv, sysm, m, kappa, compiled)
             if better is not None:
                 res["Ps"] = better
     return res
+
+
+def _limit_smoothed_cov(
+    yv: np.ndarray, sysm: Dict[str, np.ndarray], m: int, kappa: float, compiled: bool
+) -> Optional[np.ndarray]:
+    """Smoothed covariances for ``kappa`` to infinity, for a singular ``R``.
+
+    They differ from those at ``kappa`` by a share of ``V / kappa``, while the
+    ordinary smoother loses ``kappa`` times the rounding error, squared. None
+    when ``kappa`` is not large next to them or the data never identify the
+    initial state.
+    """
+    limit = exact.run_exact(yv, sysm, m, (None, None, None), True, compiled)
+    out: np.ndarray = limit["Ps"]
+    if limit["d"] >= len(yv) or not np.isfinite(out).all():
+        return None
+    return out if kappa > 1e5 * float(np.max(np.abs(out))) else None
 
 
 def _steady_start(sysm: Dict[str, np.ndarray]) -> np.ndarray:
@@ -345,6 +365,13 @@ def kalman_filter(
     moments as the Rauch-Tung-Striebel recursion ``J_t = P_{t|t} F'
     P_{t+1|t}^{-1}``, ``P_{t|T} = P_{t|t} + J_t (P_{t+1|T} - P_{t+1|t})
     J_t'``.
+
+    Next to a large initial variance that recursion subtracts matrices of
+    order ``kappa``. The smoothed covariances then come from a form that
+    subtracts nothing, or, when ``R`` is singular under ``init='diffuse'``,
+    from their limit for large ``kappa``. With a large ``P0`` of your own and
+    a singular ``R`` neither applies and the first dates can be a few per cent
+    off: use ``init='diffuse'`` or ``'exact'`` there.
 
     Examples
     --------

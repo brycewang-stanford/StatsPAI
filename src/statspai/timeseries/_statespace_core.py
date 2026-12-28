@@ -179,8 +179,8 @@ def smooth_py(
 def smoothed_cov_near_diffuse(
     Pp: np.ndarray, sysm: Dict[str, np.ndarray], mask: np.ndarray
 ) -> Optional[np.ndarray]:
-    """Smoothed covariances under ``P0 = kappa I``, or None when some ``R`` is
-    singular.
+    """Smoothed covariances after a start with a large variance, or None when
+    some ``R`` is singular next to the variance of the prediction errors.
 
     ``P - P N P`` of :func:`smooth_py` subtracts matrices of order ``kappa``
     at the first dates. Here ``M_t`` is the information about the state in the
@@ -197,6 +197,9 @@ def smoothed_cov_near_diffuse(
     eye = np.eye(m)
     M = np.zeros((m, m))
     out = np.zeros_like(Pp)
+    # the last dates are far from the start: the usual prediction error there
+    error = at("G", T - 1) @ Pp[-1] @ at("G", T - 1).T + at("R", T - 1)
+    least = max(1e-9 * float(np.max(np.diag(error))), 1e-300)
     for t in range(T - 1, -1, -1):
         if t + 1 < T:
             F = at("F", t + 1)
@@ -204,7 +207,7 @@ def smoothed_cov_near_diffuse(
         seen = mask[t]
         if seen.any():
             G, R = at("G", t)[seen], at("R", t)[np.ix_(seen, seen)]
-            if np.linalg.eigvalsh(R)[0] <= 1e-12 * max(float(np.trace(R)), 1e-300):
+            if np.linalg.eigvalsh(R)[0] <= least:
                 return None
             M = M + G.T @ np.linalg.solve(R, G)
         M = 0.5 * (M + M.T)

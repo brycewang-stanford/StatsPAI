@@ -117,8 +117,27 @@ def test_kalman_filter_smoothed_covariance_under_the_approximate_start(V, W):
     """Through 1.66.0 these were 1% to 4% off, or negative, at the first dates."""
     rng = np.random.default_rng(0)
     y = np.cumsum(rng.normal(size=25)) + 0.5 * rng.normal(size=25)
-    fit = sp.kalman_filter(
-        y, F=[[1.0, 1.0], [0.0, 1.0]], G=[[1.0, 0.0]], Q=np.diag(W), R=[[V]]
-    )
-    got = np.einsum("tii->ti", fit.smoothed_cov)
-    np.testing.assert_allclose(got, _exact_trend(y, V, W, 1e7), rtol=1e-6)
+    system = dict(F=[[1.0, 1.0], [0.0, 1.0]], G=[[1.0, 0.0]], Q=np.diag(W), R=[[V]])
+    want = _exact_trend(y, V, W, 1e7)
+    # the same start given as P0 is the same model
+    for start in ({"init": "diffuse"}, {"P0": 1e7 * np.eye(2)}):
+        fit = sp.kalman_filter(y, **system, **start)
+        got = np.einsum("tii->ti", fit.smoothed_cov)
+        np.testing.assert_allclose(got, want, rtol=1e-6)
+
+
+@pytest.mark.parametrize("V", [0.0, 1e-12])
+def test_kalman_filter_smoothed_covariance_without_measurement_error(V):
+    """A singular ``R`` leaves no information form; the slope variance of the
+    first date was 9% off. The limit for large ``kappa`` differs from the
+    value at 1e7 by about 1e-7."""
+    rng = np.random.default_rng(0)
+    y = np.cumsum(rng.normal(size=25))
+    F, G, Q = [[1.0, 1.0], [0.0, 1.0]], [[1.0, 0.0]], np.diag([0.5, 0.01])
+    want = _exact_trend(y, V, (0.5, 0.01), 1e7)[:, 1]
+    fit = sp.kalman_filter(y, F=F, G=G, Q=Q, R=[[V]])
+    np.testing.assert_allclose(fit.smoothed_cov[:, 1, 1], want, rtol=1e-6)
+    # a start that is not large next to the states is not replaced by a limit
+    fit = sp.kalman_filter(y, F=F, G=G, Q=Q, R=[[V]], kappa=100.0)
+    want = _exact_trend(y, V, (0.5, 0.01), 100.0)[:, 1]
+    np.testing.assert_allclose(fit.smoothed_cov[:, 1, 1], want, rtol=1e-6)
