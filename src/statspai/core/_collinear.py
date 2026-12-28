@@ -41,6 +41,8 @@ def independent_columns(
     X = np.asarray(X, dtype=float)
     k = X.shape[1]
     labels = [str(n) for n in names]
+    if k == 0:
+        return [], []
     scan = list(range(k)) if order is None else [int(j) for j in order]
     first = [j for j in scan if labels[j] in _INTERCEPTS]
     scan = first + [j for j in scan if j not in first]
@@ -122,6 +124,51 @@ def _dependence(X: np.ndarray, labels: List[str], kept: List[int], j: int) -> st
     return "linear combination of '" + "', '".join(shown) + "'"
 
 
+def warn_omitted(who: str, omitted: List[Dict[str, str]], stacklevel: int = 3) -> None:
+    """The one note every estimator gives for the regressors it omits."""
+    warnings.warn(
+        f"{who}: "
+        + "; ".join(
+            f"note: {o['variable']} omitted because of collinearity ({o['reason']})"
+            for o in omitted
+        )
+        + ". The remaining coefficients are identified; the omitted one is not.",
+        UserWarning,
+        stacklevel=stacklevel,
+    )
+
+
+def largest_columns(
+    X: np.ndarray, names: Sequence[str], intercept: bool = True
+) -> Tuple[List[int], List[Dict[str, str]]]:
+    """:func:`independent_columns` with the choice of Stata's ``regress``.
+
+    A design counts as deficient by the same rule (``_TOL``), so nothing is
+    omitted from a design that is only close to collinear. Which member of a
+    dependent set goes is decided by :func:`stata_omissions`: the one with
+    the least variation of its own, not the one written last. Used for the
+    commands whose Stata original runs ``regress`` on the design.
+    ``intercept=False``: the sums of squares are taken around zero.
+    """
+    X = np.asarray(X, dtype=float)
+    labels = [str(v) for v in names]
+    keep, omitted = independent_columns(X, labels)
+    if not omitted:
+        return keep, omitted
+    drops = [j for j, _ in stata_omissions(X, labels, intercept=intercept)]
+    if len(drops) < len(omitted):  # the two rules measure size differently
+        return keep, omitted
+    keep = [j for j in range(X.shape[1]) if j not in drops]
+    zero = np.abs(X).max(axis=0) == 0
+    return keep, [
+        {
+            "variable": labels[j],
+            "reason": "zero column" if zero[j] else _dependence(X, labels, keep, j),
+        }
+        for j in drops
+    ]
+
+
 def drop_collinear(
     X: np.ndarray,
     names: Sequence[str],
@@ -154,16 +201,7 @@ def drop_collinear(
     keep, omitted = independent_columns(X, labels, order)
     if not omitted:
         return X, labels, [], keep
-    warnings.warn(
-        f"{who}: "
-        + "; ".join(
-            f"note: {o['variable']} omitted because of collinearity ({o['reason']})"
-            for o in omitted
-        )
-        + ". The remaining coefficients are identified; the omitted one is not.",
-        UserWarning,
-        stacklevel=stacklevel,
-    )
+    warn_omitted(who, omitted, stacklevel=stacklevel + 1)
     return X[:, keep], [labels[j] for j in keep], omitted, keep
 
 
@@ -195,7 +233,10 @@ def drop_collinear_names(
 
 
 def stata_omissions(
-    X: np.ndarray, names: Sequence[str], weights: Optional[np.ndarray] = None
+    X: np.ndarray,
+    names: Sequence[str],
+    weights: Optional[np.ndarray] = None,
+    intercept: bool = True,
 ) -> List[Tuple[int, str]]:
     """The columns Stata's ``regress`` omits: ``(position, reason)`` pairs.
 
@@ -208,7 +249,9 @@ def stata_omissions(
     with the same amount left (the last two of a full set of dummies) are
     separated in Stata by rounding error; here the earlier one is omitted,
     which is what Stata does in the judge example of the Mixtape (``t1`` of
-    ``t1`` ... ``t6``, ``judge_pre_2``).
+    ``t1`` ... ``t6``, ``judge_pre_2``). With ``intercept=False`` no column is
+    taken for the constant and the sums of squares are around zero, as in
+    ``regress, noconstant``.
     """
     X = np.asarray(X, dtype=float)
     k = X.shape[1]
@@ -216,7 +259,9 @@ def stata_omissions(
     w = np.ones(X.shape[0]) if weights is None else np.asarray(weights, dtype=float)
     flat = (np.ptp(X, axis=0) == 0) & (X[0] != 0)
     const = next((j for j in np.flatnonzero(flat) if labels[j] in _INTERCEPTS), None)
-    if const is None and flat.any():
+    if not intercept:
+        const = None
+    elif const is None and flat.any():
         const = int(np.flatnonzero(flat)[0])
     Z = X if const is None else X - (w @ X) / w.sum()
     left = (Z * w[:, None]).T @ Z
@@ -252,5 +297,7 @@ __all__ = [
     "drop_collinear",
     "drop_collinear_names",
     "independent_columns",
+    "largest_columns",
     "stata_omissions",
+    "warn_omitted",
 ]
