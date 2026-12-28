@@ -35,11 +35,12 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
-from .._input_validation import check_columns, require_choice
+from .._input_validation import check_columns, require_choice, weight_rule
 from ..exceptions import MethodIncompatibility
 
 
 @accepts_aliases(covariates="controls")
+@weight_rule("binscatter", bad="refuse")
 def binscatter(
     data: pd.DataFrame,
     y: str,
