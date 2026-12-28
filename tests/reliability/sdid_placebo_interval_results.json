@@ -1,0 +1,158 @@
+{
+  "statspai_version": "1.67.0",
+  "truth": 3.0,
+  "level": 0.95,
+  "cells": [
+    {
+      "design": "track_b",
+      "controls": 20,
+      "treated": 1,
+      "errors": "normal",
+      "path": "treated_unit=",
+      "B": 10000,
+      "bias": -0.003023141200783392,
+      "mc_sd": 0.3164444737490413,
+      "se_sd_ratio": 0.9856133262367204,
+      "cv_of_se": 0.2151570964839728,
+      "normal": {
+        "coverage": 0.926,
+        "mc_se": 0.0026177089219391824,
+        "coverage_first_1000": 0.931,
+        "mean_length": 1.2225937442770347,
+        "prefix_hits": 37
+      },
+      "placebo": {
+        "coverage": 0.9411,
+        "mc_se": 0.002354374439208852,
+        "coverage_first_1000": 0.945,
+        "mean_length": 1.3401103195798567,
+        "prefix_hits": 37
+      },
+      "normal_100": {
+        "coverage": 0.9217,
+        "mc_se": 0.0026864309036340396,
+        "coverage_first_1000": 0.928,
+        "mean_length": 1.2152206462673956,
+        "prefix_hits": 37
+      }
+    },
+    {
+      "design": "track_b_treat",
+      "controls": 20,
+      "treated": 1,
+      "errors": "normal",
+      "path": "treat=",
+      "B": 4000,
+      "bias": -0.004581890251086805,
+      "mc_sd": 0.3132340200517863,
+      "se_sd_ratio": 0.996703348284174,
+      "cv_of_se": 0.21260291258551745,
+      "normal": {
+        "coverage": 0.92975,
+        "mc_se": 0.004040882870735059,
+        "coverage_first_1000": 0.932,
+        "mean_length": 1.2238069864481522,
+        "prefix_hits": 37
+      },
+      "placebo": {
+        "coverage": 0.9435,
+        "mc_se": 0.003650607826102387,
+        "coverage_first_1000": 0.945,
+        "mean_length": 1.338731290217545,
+        "prefix_hits": 37
+      }
+    },
+    {
+      "design": "controls_40",
+      "controls": 40,
+      "treated": 1,
+      "errors": "normal",
+      "path": "treated_unit=",
+      "B": 4000,
+      "bias": -0.006524043091156055,
+      "mc_sd": 0.29078079686354424,
+      "se_sd_ratio": 0.9973283158001592,
+      "cv_of_se": 0.14137293779505425,
+      "normal": {
+        "coverage": 0.94075,
+        "mc_se": 0.003732942455356097,
+        "coverage_first_1000": 0.937,
+        "mean_length": 1.1367944865702486,
+        "prefix_hits": 36
+      },
+      "placebo": {
+        "coverage": 0.9485,
+        "mc_se": 0.0034945582696529753,
+        "coverage_first_1000": 0.951,
+        "mean_length": 1.198384336905177,
+        "prefix_hits": 37
+      },
+      "normal_100": {
+        "coverage": 0.93575,
+        "mc_se": 0.003876916864597435,
+        "coverage_first_1000": 0.935,
+        "mean_length": 1.1290080393711055,
+        "prefix_hits": 36
+      }
+    },
+    {
+      "design": "heavy_tails",
+      "controls": 20,
+      "treated": 1,
+      "errors": "t3",
+      "path": "treated_unit=",
+      "B": 4000,
+      "bias": -0.008105129302033188,
+      "mc_sd": 0.3211211992565907,
+      "se_sd_ratio": 0.9521619558709226,
+      "cv_of_se": 0.38846480746520207,
+      "normal": {
+        "coverage": 0.91875,
+        "mc_se": 0.0043199663627162665,
+        "coverage_first_1000": 0.919,
+        "mean_length": 1.1985547813605586,
+        "prefix_hits": 38
+      },
+      "placebo": {
+        "coverage": 0.939,
+        "mc_se": 0.003784144553264319,
+        "coverage_first_1000": 0.94,
+        "mean_length": 1.4853441533712628,
+        "prefix_hits": 39
+      },
+      "normal_100": {
+        "coverage": 0.9135,
+        "mc_se": 0.00444459643837323,
+        "coverage_first_1000": 0.918,
+        "mean_length": 1.1856064465516147,
+        "prefix_hits": 38
+      }
+    },
+    {
+      "design": "treated_3",
+      "controls": 20,
+      "treated": 3,
+      "errors": "normal",
+      "path": "treated_unit=",
+      "B": 2000,
+      "bias": -0.003194086946130083,
+      "mc_sd": 0.1916522409435772,
+      "se_sd_ratio": 0.9975821449192618,
+      "cv_of_se": 0.2070871204474596,
+      "normal": {
+        "coverage": 0.925,
+        "mc_se": 0.0058896094946948715,
+        "coverage_first_1000": 0.935,
+        "mean_length": 0.7494465345993835,
+        "prefix_hits": 36
+      },
+      "placebo": {
+        "coverage": 0.9245,
+        "mc_se": 0.005907611615534657,
+        "coverage_first_1000": 0.937,
+        "mean_length": 0.7445573738808312,
+        "prefix_hits": 36
+      }
+    }
+  ]
+}

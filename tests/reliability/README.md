@@ -1650,3 +1650,40 @@ with conditional coefficient 0.5.
 - Linear mixed models (REML, ML, random slopes, three levels) and the
   generalized models under Laplace and adaptive quadrature are in band,
   for within-group and group-level regressors.
+
+## SDID with one treated unit (`sdid_placebo_interval.py`)
+
+The Track B row of `sp.sdid` (placebo SE, one treated unit, 20 controls)
+covers 0.928 at B = 1,000. This study repeats the design with ten times the
+draws, varies it, and compares the default interval with
+`ci_method="placebo"`, which uses the placebo estimates themselves as the
+reference distribution. Entries are coverage of the 95% interval.
+
+| design | B | normal, `n_reps=100` | normal, every placebo | placebo distribution | length ratio | MC SE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 controls (Track B) | 10,000 | 0.922 | 0.926 | 0.941 | 1.10 | 0.003 |
+| the same panels through `treat=` | 4,000 | | 0.930 | 0.944 | 1.09 | 0.004 |
+| 40 controls | 4,000 | 0.936 | 0.941 | 0.949 | 1.05 | 0.004 |
+| 20 controls, t(3) errors | 4,000 | 0.914 | 0.919 | 0.939 | 1.24 | 0.004 |
+| 20 controls, three treated units, `n_reps=200` | 2,000 | | 0.925 | 0.925 | 0.99 | 0.006 |
+
+What the table says:
+
+- The 0.928 is not Monte Carlo error; the long-run figure is 0.922. The
+  estimate is unbiased (-0.003) and the SE is right on average (SE/SD 0.99).
+  It is the spread of 20 numbers, so it varies by a fifth from panel to
+  panel, and 1.96 is too small for it.
+- It is not the implementation either. R `synthdid` 0.0.9 covers 0.929 on the
+  row's 1,000 panels, with the same estimates and the same placebo estimates
+  (`../coverage_monte_carlo/mechanisms/sdid_placebo_reference.py`).
+- The placebo distribution closes most of the gap with one treated unit. It
+  stays a little below the 0.952 its test promises for exchangeable units,
+  because SDID's error for the treated unit is not exactly distributed like
+  a placebo's.
+- With three treated units it does not help. The placebo groups are drawn
+  from the same 20 controls and overlap.
+- The default interval is unchanged: it is what R and Stata report.
+
+Rerun with `python tests/reliability/sdid_placebo_interval.py` (about half
+an hour on two cores). `tests/test_reliability_sdid_placebo_interval.py`
+recomputes the first 40 panels of two designs and checks the statements above.

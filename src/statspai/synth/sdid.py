@@ -195,8 +195,10 @@ def sdid(
     and 0.926 in the limit; R ``synthdid`` gives the same intervals and
     covers as often. Raising ``n_reps`` does not help: it only redraws the
     same ``N0`` numbers. ``ci_method='placebo'`` covered 0.941 there, with
-    intervals 10% longer
-    (``tests/reliability/sdid_placebo_interval.py``).
+    intervals 10% longer; with 40 controls the two covered 0.949 and 0.936.
+    With three treated units and 20 controls the option did not help (0.925
+    either way): the placebo groups then overlap, and their spread is no
+    better known (``tests/reliability/sdid_placebo_interval.py``).
 
     ``ci_method='placebo'`` uses the placebo estimates as the reference
     distribution, the approach of Conley and Taber

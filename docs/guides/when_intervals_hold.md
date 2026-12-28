@@ -54,6 +54,16 @@ units it rejected 10% and with ten 14%. Between three and nine treated
 units no test here is at its nominal size, and the honest report says
 so.
 
+### One treated unit in synthetic DID
+
+The placebo standard error of `sp.sdid` is then the spread of as many
+numbers as there are controls. With 20 controls the default 95% interval
+covered 92% of 10,000 panels, and R `synthdid` covers as often on the same
+data. `sp.sdid(..., se_method="placebo", ci_method="placebo")` reads the
+interval off the placebo estimates and covered 94%; with 40 controls 95%
+against 94%. With three treated units it changed nothing (92.5% either
+way).
+
 ## Weights
 
 Passing `weights=` and nothing else gives the classical weighted variance.

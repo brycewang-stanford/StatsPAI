@@ -276,7 +276,9 @@ on the same 1,000 panels, so this is the method and not the port.
 `ci_method="placebo"` drops the normal quantile and reads the interval and
 the p-value from the placebo estimates themselves, as Conley and Taber do for
 few treated groups [@conley2011inference] and Imbens and Viviano for SDID
-[@imbens2023identification]. It covered 94.1% on those panels.
+[@imbens2023identification]. It covered 94.1% on those panels, and 94.9%
+against 93.6% with 40 controls. It is meant for one treated unit. With three
+treated units and 20 controls both intervals covered 92.5%.
 
 ```python
 df = sp.datasets.california_prop99()
