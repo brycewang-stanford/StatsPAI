@@ -64,8 +64,9 @@ from .._aliases import accepts_aliases
 from .._export_path import checks_export_path
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._projection import residualize, unit_lstsq
 from ..diagnostics.weak_iv import _tf_level, anderson_rubin_test, tF_critical_value
-from ..exceptions import MethodIncompatibility
+from ..exceptions import IdentificationFailure, MethodIncompatibility
 
 #: How the reports name the variance behind a test.
 _VARIANCE_NAMES = {
@@ -674,12 +675,43 @@ def _two_sls_point(
     """Return (beta_endog, full coefficient vector, residuals)."""
     Z_full = np.column_stack([Z, W])
     X = np.column_stack([D.reshape(-1, 1), W])
-    PZ_X, *_ = np.linalg.lstsq(Z_full, X, rcond=None)
-    X_hat = Z_full @ PZ_X
-    coef, *_ = np.linalg.lstsq(X_hat, Y, rcond=None)
+    coef = unit_lstsq(Z_full @ unit_lstsq(Z_full, X), Y)
     beta = float(coef[0])
     resid = Y - X @ coef  # 2SLS residuals computed at original X, not X_hat
     return beta, coef, resid
+
+
+def _se_of_slope(
+    d_hat: np.ndarray,
+    d: np.ndarray,
+    resid: np.ndarray,
+    k: int,
+    cluster: Optional[np.ndarray],
+    vcov: str,
+) -> float:
+    """Standard error of ``d_hat'y / d_hat'd``, all net of the controls.
+
+    By Frisch-Waugh this is the first diagonal element of the 2SLS sandwich
+    of the full model (of the OLS one with ``d_hat = d``). Through 1.67.0 it
+    was read off the pseudo-inverse of the full cross-product, which lost the
+    regressor beside a control with a large mean, such as a Unix timestamp:
+    the standard error came out as 1e-20. ``k`` counts every regressor.
+    """
+    n = len(resid)
+    bread = float(d_hat @ d)
+    if cluster is None and vcov == "classic":
+        rss = float(resid @ resid)
+        return float(np.sqrt(rss / max(n - k, 1) / float(d_hat @ d_hat)))
+    scores = d_hat * resid
+    scale = 1.0
+    if cluster is not None:
+        _, codes = np.unique(cluster, return_inverse=True)
+        G = int(codes.max()) + 1
+        scores = np.bincount(codes, weights=scores, minlength=G)
+        scale = G / max(G - 1, 1) * (n - 1) / max(n - k, 1)
+    elif vcov == "HC1":
+        scale = n / max(n - k, 1)
+    return float(np.sqrt(scale * float(scores @ scores)) / abs(bread))
 
 
 def _ols_point(
@@ -698,32 +730,15 @@ def _ols_point(
     Through 1.28.0 it was always the homoskedastic SE, whatever ``vcov``
     and ``cluster`` said.
     """
-    n = len(Y)
-    X = np.column_stack([D.reshape(-1, 1), W])
-    coef, *_ = np.linalg.lstsq(X, Y, rcond=None)
-    beta = float(coef[0])
-    resid = Y - X @ coef
-    k = X.shape[1] + n_absorbed
-    XtX_inv = np.linalg.pinv(X.T @ X)
-    if cluster is None and vcov == "classic":
-        sigma2 = float(resid @ resid) / max(n - k, 1)
-        return beta, float(np.sqrt(sigma2 * XtX_inv[0, 0])), resid
-    scores = X * resid[:, None]
-    if cluster is None:
-        if vcov not in ("HC0", "HC1"):
-            raise MethodIncompatibility(
-                f"vcov must be 'HC0', 'HC1' or 'classic'; got {vcov!r}"
-            )
-        scale = n / max(n - k, 1) if vcov == "HC1" else 1.0
-        meat = scores.T @ scores * scale
-    else:
-        _, codes = np.unique(cluster, return_inverse=True)
-        G = int(codes.max()) + 1
-        sums = np.zeros((G, X.shape[1]))
-        np.add.at(sums, codes, scores)
-        meat = sums.T @ sums * (G / max(G - 1, 1) * (n - 1) / max(n - k, 1))
-    cov = XtX_inv @ meat @ XtX_inv
-    return beta, float(np.sqrt(max(cov[0, 0], 0.0))), resid
+    if cluster is None and vcov not in ("HC0", "HC1", "classic"):
+        raise MethodIncompatibility(
+            f"vcov must be 'HC0', 'HC1' or 'classic'; got {vcov!r}"
+        )
+    y, d = residualize(np.column_stack([Y, D]), W).T
+    beta = float(d @ y / (d @ d))
+    resid = y - beta * d
+    k = 1 + W.shape[1] + n_absorbed
+    return beta, _se_of_slope(d, d, resid, k, cluster, vcov), resid
 
 
 def _se_2sls_robust(
@@ -741,39 +756,11 @@ def _se_2sls_robust(
     ``n_absorbed`` adds absorbed fixed-effect degrees of freedom to the
     regressor count in the finite-sample factor, as ``ivreghdfe`` does.
     """
-    n = len(Y)
-    Z_full = np.column_stack([Z, W])
-    X = np.column_stack([D.reshape(-1, 1), W])
-    PZ_X, *_ = np.linalg.lstsq(Z_full, X, rcond=None)
-    X_hat = Z_full @ PZ_X
-    XhX_inv = np.linalg.pinv(X_hat.T @ X)
-    coef, *_ = np.linalg.lstsq(X_hat, Y, rcond=None)
-    resid = Y - X @ coef
-    # ── Classical homoskedastic 2SLS SE ───────────────────────────────
-    if cluster is None and vcov == "classic":
-        k = X.shape[1] + n_absorbed
-        sigma2 = float(resid @ resid) / max(n - k, 1)
-        XhX_only_inv = np.linalg.pinv(X_hat.T @ X_hat)
-        return float(np.sqrt(max(sigma2 * XhX_only_inv[0, 0], 0.0)))
-    if cluster is None:
-        if vcov == "HC0":
-            scale = 1.0  # pragma: no cover
-        elif vcov == "HC1":
-            scale = n / max(n - X.shape[1] - n_absorbed, 1)
-        else:
-            scale = 1.0  # pragma: no cover
-        meat = (X_hat * resid[:, None]).T @ (X_hat * resid[:, None]) * scale
-    else:
-        meat = np.zeros((X_hat.shape[1], X_hat.shape[1]))
-        groups, _ = np.unique(cluster, return_inverse=True)
-        G = len(groups)
-        for g in groups:
-            idx = cluster == g
-            sg = (X_hat[idx] * resid[idx, None]).sum(axis=0)
-            meat += np.outer(sg, sg)
-        meat *= G / max(G - 1, 1) * (n - 1) / max(n - X.shape[1] - n_absorbed, 1)
-    cov = XhX_inv @ meat @ XhX_inv.T
-    return float(np.sqrt(max(cov[0, 0], 0.0)))
+    net = residualize(np.column_stack([Y, D, Z]), W)
+    y, d, z = net[:, 0], net[:, 1], net[:, 2:]
+    d_hat = z @ unit_lstsq(z, d)
+    k = 1 + W.shape[1] + n_absorbed
+    return _se_of_slope(d_hat, d, y - beta * d, k, cluster, vcov)
 
 
 def _bootstrap_se(
@@ -1050,7 +1037,6 @@ def iv_diag(
         else list(absorb or [])
     )
     from .weak_iv_ci import _check_instrument_rank, _check_level
-    from .weak_iv_ci import _residualize as _partial_out
 
     _check_level(alpha, "alpha")
     if test_vcov not in (None, "classic", "vcov"):
@@ -1104,12 +1090,28 @@ def iv_diag(
     # it was counted in the degrees of freedom of every statistic below.
     exog_l, W = _omit_redundant(df_clean, exog_l, W, bool(absorb_l))
 
+    # Frisch-Waugh: everything below works on the columns net of the controls,
+    # so that a control (or a regressor) whose mean is large beside its spread
+    # costs no digits in the cross-products.
+    _Yt, _Dt = residualize(np.column_stack([Y, D]), W).T
+    _Zt = residualize(Z, W)
+    _d = df_clean[endog].to_numpy(dtype=float)
+    if np.linalg.norm(_Dt) <= (
+        1e-9 * np.linalg.norm(_d - _d.mean()) + 1e-12 * np.linalg.norm(_d)
+    ):
+        # Through 1.67.0 its coefficient was shared out between it and them.
+        raise IdentificationFailure(
+            f"iv_diag: {endog!r} is constant or a linear combination of the "
+            "controls (and absorbed effects), so its coefficient is not "
+            "identified.",
+            recovery_hint="Drop the control that determines it.",
+            diagnostics={"endog": endog},
+        )
+
     # A redundant instrument makes Z'Z singular; the rank statistics would
     # be computed from a rounding-level inverse (and their failure only
     # logged). Refused here, as the confidence-set routines refuse it.
-    _check_instrument_rank(
-        _partial_out(Z, W), instruments, what="the weak-instrument diagnostics"
-    )
+    _check_instrument_rank(_Zt, instruments, what="the weak-instrument diagnostics")
     cluster_name: Optional[str] = cluster if isinstance(cluster, str) else None
     if cluster_arr is not None:
         n_clusters = int(pd.Series(cluster_arr).nunique())
@@ -1134,9 +1136,9 @@ def iv_diag(
     k_w = W.shape[1] - (0 if absorb_l else 1)  # exclude constant when present
 
     # ── 2SLS point + analytic SE ──────────────────────────────────────
-    beta_2sls, _coef_2sls, resid_2sls = _two_sls_point(Y, D, Z, W)
+    beta_2sls, _coef_2sls, resid_2sls = _two_sls_point(_Yt, _Dt, _Zt, W)
     se_2sls = _se_2sls_robust(
-        Y, D, Z, W, beta_2sls, cluster=cluster_arr, vcov=vcov, n_absorbed=fe_dof
+        _Yt, _Dt, _Zt, W, beta_2sls, cluster=cluster_arr, vcov=vcov, n_absorbed=fe_dof
     )
     from scipy import stats
 
@@ -1147,7 +1149,7 @@ def iv_diag(
 
     # ── OLS comparator ────────────────────────────────────────────────
     beta_ols, se_ols, _ = _ols_point(
-        Y, D, W, cluster=cluster_arr, vcov=vcov, n_absorbed=fe_dof
+        _Yt, _Dt, W, cluster=cluster_arr, vcov=vcov, n_absorbed=fe_dof
     )
     t_ols = beta_ols / se_ols if se_ols > 0 else np.nan
     p_ols = float(2 * stats.norm.sf(abs(t_ols))) if np.isfinite(t_ols) else np.nan
@@ -1203,8 +1205,8 @@ def iv_diag(
         if _exog_rf is not None and _exog_rf.shape[1] == 0:
             _exog_rf = None
         kp = kleibergen_paap_rk(
-            endog=D.reshape(-1, 1),
-            instruments=Z,
+            endog=_Dt.reshape(-1, 1),
+            instruments=_Zt,
             exog=_exog_rf,
             add_const=_has_const,
             cov_type="cluster" if cluster_arr is not None else "robust",
@@ -1237,9 +1239,6 @@ def iv_diag(
             # dummies counted in the residual degrees of freedom. Before
             # the 2026-10 fix they were computed from the raw columns, i.e. for the
             # model without the fixed effects.
-            _Yt = _partial_out(Y.reshape(-1, 1), W).ravel()
-            _Dt = _partial_out(D.reshape(-1, 1), W).ravel()
-            _Zt = _partial_out(Z, W)
             _kW = W.shape[1] + fe_rank
             if test_kind != "classic":
                 # Robust or clustered: the LM forms of Stata weakiv, as
@@ -1314,9 +1313,9 @@ def iv_diag(
     if n_boot > 0:
         for m in boot_methods:
             se_b, ci_b, used = _bootstrap_se(
-                Y,
-                D,
-                Z,
+                _Yt,
+                _Dt,
+                _Zt,
                 W,
                 n_boot=n_boot,
                 cluster=cluster_arr,
@@ -1344,10 +1343,8 @@ def iv_diag(
         # variance reported above. The interval keeps the vcov, the clusters
         # and the absorbed effects of the bundle, as R ``ivDiag::ltz``.
         # Through 1.66.0 it came from a classical 2SLS without any of them.
-        _Dr = _partial_out(D.reshape(-1, 1), W)
-        _Zr = _partial_out(Z, W)
-        _Dfit = (_Zr @ np.linalg.lstsq(_Zr, _Dr, rcond=None)[0]).ravel()
-        _load = _Dfit @ _Zr / float(_Dfit @ _Dr.ravel())
+        _Dfit = _Zt @ unit_lstsq(_Zt, _Dt)
+        _load = _Dfit @ _Zt / float(_Dfit @ _Dt)
         _sd = float(ltz_gamma_sd)
         _size = float(np.linalg.norm(_load))
         se_ltz = float(np.hypot(se_2sls, _sd * _size))

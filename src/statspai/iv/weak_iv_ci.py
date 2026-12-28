@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 from scipy import integrate, optimize, special, stats
 
-from ..core._projection import TallGram
+from ..core._projection import TallGram, unit_lstsq
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -324,8 +324,7 @@ def _sorted_grid(beta_grid: Any) -> np.ndarray:
 def _residualize(M: np.ndarray, W: np.ndarray) -> np.ndarray:
     if W.size == 0 or W.shape[1] == 0:
         return M
-    b, *_ = np.linalg.lstsq(W, M, rcond=None)
-    return np.asarray(M - W @ b)
+    return np.asarray(M - W @ unit_lstsq(W, M))
 
 
 def _check_instrument_rank(

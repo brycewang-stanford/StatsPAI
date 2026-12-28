@@ -23,6 +23,7 @@ from typing import Any, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._projection import residualize, unit_lstsq
 from .mte import MTEResult
 from .plausibly_exogenous import PlausiblyExogenousResult
 
@@ -86,14 +87,9 @@ def plot_first_stage(
         W = np.column_stack([np.ones(n), Wx])
 
     # Partial out controls, then first-stage projection
-    def _resid(M: np.ndarray, X: np.ndarray) -> np.ndarray:
-        b, *_ = np.linalg.lstsq(X, M, rcond=None)
-        return np.asarray(M - X @ b, dtype=float)
-
-    Dt = _resid(D, W)
-    Zt = _resid(Z, W)
-    pi, *_ = np.linalg.lstsq(Zt, Dt, rcond=None)
-    d_hat = Zt @ pi
+    Dt = residualize(D, W)
+    Zt = residualize(Z, W)
+    d_hat = Zt @ unit_lstsq(Zt, Dt)
 
     # First-stage F
     rss_full = float((Dt - d_hat) ** 2 @ np.ones_like(Dt))
@@ -292,13 +288,9 @@ def plot_ar_confidence_set(
             Wx = Wx.reshape(-1, 1)
         W = np.column_stack([np.ones(n), Wx])
 
-    def _resid(M: np.ndarray, X: np.ndarray) -> np.ndarray:
-        b, *_ = np.linalg.lstsq(X, M, rcond=None)
-        return np.asarray(M - X @ b, dtype=float)
-
-    Dt = _resid(D, W)
-    Yt = _resid(Y, W)
-    Zt = _resid(Z, W)
+    Dt = residualize(D, W)
+    Yt = residualize(Y, W)
+    Zt = residualize(Z, W)
     k = Zt.shape[1]
     df_d = n - W.shape[1] - k
 
@@ -675,8 +667,9 @@ def plot_iv_diagnostics(
     # matrix only; the explicit n × n form is OOM-unsafe at n ≥ 50k.
     Z, W = raw["Z"], raw["W"]
     Z_full = np.column_stack([Z, W])
-    V = np.linalg.pinv(Z_full.T @ Z_full)
-    leverage = np.einsum("ij,jk,ik->i", Z_full, V, Z_full)
+    length = np.linalg.norm(Z_full, axis=0)
+    basis = np.linalg.qr(Z_full / np.where(length > 0, length, 1.0))[0]
+    leverage = np.einsum("ij,ij->i", basis, basis)
     resid = raw.get("resid_2sls")
     ax_lev = axes[1][1]
     ax_lev.scatter(leverage, resid, s=8, alpha=0.4, color="0.5")

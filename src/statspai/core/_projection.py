@@ -173,6 +173,21 @@ def gram_residualize(M: np.ndarray, W: np.ndarray) -> Optional[np.ndarray]:
     return np.asarray(out, dtype=float)
 
 
+def unit_lstsq(W: np.ndarray, M: np.ndarray) -> np.ndarray:
+    """Least-squares coefficients of ``M`` on ``W``, solved on unit columns.
+
+    ``numpy.linalg.lstsq`` discards directions whose singular value is below
+    ``n * eps`` times the largest one, so on a design with a constant and a
+    Unix timestamp it drops the constant, or the timestamp's variation, once
+    ``n`` is in the thousands. With columns of unit length the cut-off
+    measures dependence and not units.
+    """
+    length = np.sqrt(np.einsum("ij,ij->j", W, W))
+    length = np.where(length > 0, length, 1.0)
+    coef = np.linalg.lstsq(W / length, M, rcond=None)[0]
+    return np.asarray(coef / (length[:, None] if M.ndim == 2 else length))
+
+
 def residualize(M: np.ndarray, W: np.ndarray) -> np.ndarray:
     """Residuals from the least-squares regression of ``M`` on ``W``."""
     W = np.asarray(W, dtype=float)
@@ -182,7 +197,7 @@ def residualize(M: np.ndarray, W: np.ndarray) -> np.ndarray:
     if fast is not None:
         return fast
     M = np.asarray(M, dtype=float)
-    return np.asarray(M - W @ np.linalg.lstsq(W, M, rcond=None)[0], dtype=float)
+    return np.asarray(M - W @ unit_lstsq(W, M), dtype=float)
 
 
 def group_sums(values: np.ndarray, codes: np.ndarray, n_groups: int) -> np.ndarray:
