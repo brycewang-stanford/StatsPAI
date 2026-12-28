@@ -32,8 +32,8 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize_scalar
-from scipy.special import gammaln
+from scipy.optimize import brentq, minimize_scalar
+from scipy.special import digamma, gammaln
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._critical import wald_intervals
@@ -303,6 +303,16 @@ def _gamma_correction(d: np.ndarray, nu: float) -> float:
     )
 
 
+def _theta_score(d: np.ndarray, w: np.ndarray, nu: float) -> float:
+    """Derivative of the integrated log-likelihood in log θ, with ν = 1/θ.
+
+    β and the log-frailties ``w`` maximise the penalised likelihood at this θ,
+    so only the terms that hold ν itself count (envelope theorem).
+    """
+    in_nu = np.sum(np.log(nu / (nu + d)) + digamma(nu + d) - digamma(nu))
+    return float(-nu * (in_nu - np.sum(np.exp(w) - w - 1.0)))
+
+
 def _fit_fixed_theta(
     X: np.ndarray,
     gidx: np.ndarray,
@@ -499,7 +509,19 @@ def cox_frailty(
             method="bounded",
             options={"xatol": 1e-10, "maxiter": 500},
         )
-        theta_hat = float(np.exp(opt.x))
+        log_theta = float(opt.x)
+
+        def _score(s: float) -> float:
+            th = float(np.exp(s))
+            _profile(th)
+            return _theta_score(d_g, cache[th][0][k:], 1.0 / th)
+
+        # Values of a function locate its maximum to about 1e-7 only: finish on
+        # the zero of the derivative.
+        lo, hi = log_theta - 1e-4, log_theta + 1e-4
+        if _score(lo) > 0 > _score(hi):
+            log_theta = float(brentq(_score, lo, hi, xtol=1e-13, rtol=1e-14))
+        theta_hat = float(np.exp(log_theta))
         theta_fixed = False
         if -opt.fun <= ll_cox + 1e-10:
             theta_hat = 0.0  # boundary: no frailty variation

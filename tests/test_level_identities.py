@@ -54,7 +54,7 @@ def _shown(result):
         parts.append(str(result.summary()))
     if isinstance(result, pd.DataFrame):
         parts.append(result.to_string())
-    parts = [re.sub(r" at 0x[0-9a-f]+", "", part) for part in parts]
+    parts = [re.sub(r" at 0x[0-9A-Fa-f]+", "", part) for part in parts]
     return re.sub(r"\d[\d.e+-]*", "#", " ".join(parts))
 
 

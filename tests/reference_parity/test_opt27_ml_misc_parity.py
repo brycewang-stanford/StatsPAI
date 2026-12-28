@@ -17,11 +17,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 from statspai.exceptions import AssumptionWarning, MethodIncompatibility
 
 FIX = Path(__file__).parent / "_fixtures"
@@ -50,8 +51,8 @@ def _quad():
 
 
 def _logit():
-    return LogisticRegression(
-        penalty=None, solver="newton-cholesky", tol=1e-12, max_iter=500
+    return logistic_regression(
+        C=np.inf, solver="newton-cholesky", tol=1e-12, max_iter=500
     )
 
 

@@ -288,7 +288,7 @@ def test_cox_frailty_at_stata_theta_matches_stcox_shared(fr):
 
 def test_cox_frailty_theta_maximiser(fr):
     res = sp.cox_frailty(_FORMULA, fr, cluster="cid")
-    _close(res.theta, R["frailty_ml"]["theta"], rtol=1e-6)
+    _close(res.theta, R["frailty_ml"]["theta"], rtol=1e-7)
     _close(res.log_likelihood, R["frailty_ml"]["c_loglik"])
     stata = S["stcox_shared"]["theta"]
     _close(res.theta, stata, rtol=1e-5)
@@ -302,7 +302,7 @@ def test_cox_frailty_theta_maximiser(fr):
         return np.array([fit.log_likelihood])
 
     top = newton_steps(profile, np.log([stata]), np.ones(1), 2)
-    _close(res.theta, np.exp(top[0]), rtol=2e-7)
+    _close(res.theta, np.exp(top[0]), rtol=1e-9)
     assert res.log_likelihood >= S["stcox_shared"]["ll"] - 1e-9
     lr, p = res.lr_theta0
     _close(lr, S["stcox_shared"]["chi2_c"], rtol=1e-6)

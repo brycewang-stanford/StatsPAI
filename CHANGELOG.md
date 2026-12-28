@@ -403,6 +403,10 @@ Other changes:
 - `sp.synth(method="penscm", penalty_type="max_dev")`, `sp.residual_balance` and the
   logit imputation models of `sp.mice` are solved to a tighter tolerance. Estimates
   move by 1e-5 at most in our tests.
+- `sp.cox_frailty` finishes its search for the frailty variance on the zero of the
+  derivative instead of comparing likelihood values, which cannot locate a maximum
+  better than about 1e-7. The variance moves in the seventh digit and no longer depends
+  on the machine.
 - `sp.cox_frailty` warns when its search stops early also with zero frailty variance,
   and its stopping rule no longer depends on the units of the covariates.
 - `sp.mr_mediation` works when a column of the data is itself named `beta_x` or
