@@ -445,3 +445,66 @@ def test_iv_diag_ltz_warning_describes_tipping_point():
     assert r.ltz_warning is not None
     assert "σ_γ" in r.ltz_warning
     assert "0.00" not in r.ltz_warning  # must not be the old useless string
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  The AR panel shows the AR test of the result
+# ═══════════════════════════════════════════════════════════════════════
+
+
+def _ar_panel(r):
+    """Curve, critical value and title of the AR panel."""
+    import matplotlib.pyplot as plt
+
+    ax = r.plot("diagnostic").axes[1]
+    curve, crit = ax.lines[0], ax.lines[1]
+    out = (
+        np.asarray(curve.get_xdata(), float),
+        np.asarray(curve.get_ydata(), float),
+        float(crit.get_ydata()[0]),
+        ax.get_title(),
+    )
+    plt.close("all")
+    return out
+
+
+@pytest.mark.parametrize(
+    "options, name",
+    [
+        ({}, "homoskedastic"),
+        ({"cluster": "g"}, "cluster-robust"),
+        ({"absorb": "firm"}, "homoskedastic"),
+        ({"absorb": "firm", "cluster": "g"}, "cluster-robust"),
+    ],
+)
+def test_ar_panel_crosses_the_critical_value_at_the_ar_set(options, name):
+    """At the ends of ``ar_ci`` the drawn statistic equals its critical value.
+
+    Through 1.67.0 the panel drew the homoskedastic test without the absorbed
+    effects or the clusters, whatever the result reported.
+    """
+    df = _make_iv_data(n=400, seed=7)
+    df["g"] = np.arange(400) % 25
+    df["firm"] = np.arange(400) % 11
+    df["y"] += 0.8 * np.random.default_rng(1).normal(size=25)[df["g"]] + df["firm"]
+    r = sp.iv.iv_diag(
+        df, "y", "d", ["z1", "z2"], exog=["x"], n_boot=0, h0=0.0, **options
+    )
+    b, f, crit, title = _ar_panel(r)
+    assert title.endswith(f"variance: {name}")
+    step = b[1] - b[0]
+    crossings = b[1:][np.diff(np.sign(f - crit)) != 0]
+    # each crossing lies within one grid step of an end of the reported set
+    assert len(crossings) == 2
+    np.testing.assert_allclose(crossings, r.ar_ci, atol=1.001 * step)
+
+
+def test_first_stage_panel_keeps_every_control_with_absorbed_effects():
+    """``W`` has no constant then; its first column is a control."""
+    df = _make_iv_data(n=300, seed=8)
+    df["firm"] = np.arange(300) % 9
+    r = sp.iv.iv_diag(df, "y", "d", ["z1"], exog=["x"], absorb="firm", n_boot=0)
+    assert r.raw["W_no_const"].shape == (300, 1)
+    r0 = sp.iv.iv_diag(df, "y", "d", ["z1"], absorb="firm", n_boot=0)
+    assert r0.raw["W_no_const"] is None
+    assert r0.plot("diagnostic") is not None

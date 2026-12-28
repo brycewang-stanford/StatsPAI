@@ -40,7 +40,7 @@ Andrews, I., Stock, J.H. and Sun, L. (2019).
 Practice." *Annual Review of Economics*, 11, 727-753. [@andrews2019weak]
 """
 
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -934,6 +934,72 @@ def _prep_matrices_absorbed(
     return Y, D, Z, W, n, cluster_frame, fe_dof
 
 
+def _ar_statistic(
+    Y_t: np.ndarray,
+    D_t: np.ndarray,
+    Z_t: np.ndarray,
+    ZtZt_inv: np.ndarray,
+    *,
+    ar_key: str,
+    hc_scale: np.ndarray,
+    cluster_frame: Optional[pd.DataFrame],
+    dof: int,
+) -> Callable[[float], float]:
+    """The Anderson-Rubin statistic, in F form, as a function of ``beta``.
+
+    The arrays are net of the included regressors; ``dof`` is ``n`` less the
+    number of all exogenous variables (absorbed effects and instruments too).
+    """
+    n, df1 = Z_t.shape
+    if cluster_frame is not None:
+        g_min = min(
+            int(cluster_frame.iloc[:, j].nunique())
+            for j in range(cluster_frame.shape[1])
+        )
+
+    def _ar_f(b0: float) -> float:
+        """AR statistic at candidate beta = b0, as an F-form."""
+        Y_adj = Y_t - b0 * D_t
+        if ar_key != "classic":
+            # Heteroskedasticity-robust Wald form on the reduced-form
+            # coefficients: pi' V^-1 pi with V the EHW sandwich, which is
+            # (Z'y)' [Z' diag(w e^2) Z]^-1 (Z'y).
+            moment = Z_t.T @ Y_adj
+            e_rf = Y_adj - Z_t @ (ZtZt_inv @ moment)
+            omega = (Z_t * (hc_scale * e_rf**2)[:, None]).T @ Z_t
+            try:
+                stat = float(moment @ np.linalg.solve(omega, moment))
+            except np.linalg.LinAlgError:  # pragma: no cover - defensive
+                return np.nan
+            return float(stat / df1)
+        if cluster_frame is not None:
+            # Wald form, as ivreg2 / ivreghdfe: the cluster meat is built
+            # from the unrestricted reduced-form residual. Using Y_adj itself
+            # (the score form) inflated the variance whenever the instrument
+            # matters and disagreed with the reduced-form test (Web of Power
+            # Table 4 col. 4: p = 0.068 against ivreghdfe's 0.0246).
+            moment = Z_t.T @ Y_adj
+            e_rf = Y_adj - Z_t @ (ZtZt_inv @ moment)
+            omega = _cluster_meat_multiway(Z_t, e_rf, cluster_frame)
+            omega = omega * ((g_min / max(g_min - 1, 1)) * ((n - 1) / max(dof, 1)))
+            try:
+                stat = float(moment @ np.linalg.solve(omega, moment))
+            except np.linalg.LinAlgError:  # pragma: no cover - defensive
+                return np.nan
+            return float(stat / df1)
+        # Regress Y_adj on Z_t; F test coefficients = 0
+        # Numerator SS: Y_adj' P_Z_t Y_adj
+        proj = Z_t @ (ZtZt_inv @ (Z_t.T @ Y_adj))
+        num_ss = float(proj @ Y_adj)
+        resid = Y_adj - proj
+        rss = float(resid @ resid)
+        if dof <= 0 or rss <= 0:
+            return np.nan
+        return float((num_ss / df1) / (rss / dof))
+
+    return _ar_f
+
+
 @records_call("anderson_rubin_test")
 @accepts_aliases(vce="vcov")
 def anderson_rubin_test(
@@ -1163,47 +1229,16 @@ def anderson_rubin_test(
     else:
         hc_scale = np.ones(n)
 
-    def _ar_f(b0: float) -> float:
-        """AR statistic at candidate beta = b0, as an F-form."""
-        Y_adj = Y_t - b0 * D_t
-        if ar_key != "classic":
-            # Heteroskedasticity-robust Wald form on the reduced-form
-            # coefficients: pi' V^-1 pi with V the EHW sandwich, which is
-            # (Z'y)' [Z' diag(w e^2) Z]^-1 (Z'y).
-            moment = Z_t.T @ Y_adj
-            e_rf = Y_adj - Z_t @ (ZtZt_inv @ moment)
-            omega = (Z_t * (hc_scale * e_rf**2)[:, None]).T @ Z_t
-            try:
-                stat = float(moment @ np.linalg.solve(omega, moment))
-            except np.linalg.LinAlgError:  # pragma: no cover - defensive
-                return np.nan
-            return float(stat / df1)
-        if cluster_frame is not None:
-            # Wald form, as ivreg2 / ivreghdfe: the cluster meat is built
-            # from the unrestricted reduced-form residual. Using Y_adj itself
-            # (the score form) inflated the variance whenever the instrument
-            # matters and disagreed with the reduced-form test (Web of Power
-            # Table 4 col. 4: p = 0.068 against ivreghdfe's 0.0246).
-            moment = Z_t.T @ Y_adj
-            e_rf = Y_adj - Z_t @ (ZtZt_inv @ moment)
-            omega = _cluster_meat_multiway(Z_t, e_rf, cluster_frame)
-            omega = omega * (
-                (g_min / max(g_min - 1, 1)) * ((n - 1) / max(n - k_w - k_z - fe_dof, 1))
-            )
-            try:
-                stat = float(moment @ np.linalg.solve(omega, moment))
-            except np.linalg.LinAlgError:  # pragma: no cover - defensive
-                return np.nan
-            return float(stat / df1)
-        # Regress Y_adj on Z_t; F test coefficients = 0
-        # Numerator SS: Y_adj' P_Z_t Y_adj
-        proj = Z_t @ (ZtZt_inv @ (Z_t.T @ Y_adj))
-        num_ss = float(proj @ Y_adj)
-        resid = Y_adj - proj
-        rss = float(resid @ resid)
-        if df2 <= 0 or rss <= 0:
-            return np.nan
-        return float((num_ss / df1) / (rss / df2))
+    _ar_f = _ar_statistic(
+        Y_t,
+        D_t,
+        Z_t,
+        ZtZt_inv,
+        ar_key=ar_key,
+        hc_scale=hc_scale,
+        cluster_frame=cluster_frame,
+        dof=n - k_w - k_z - fe_dof,
+    )
 
     ar_f = _ar_f(float(np.asarray(h0, dtype=float).reshape(-1)[0]))
     ar_p = float(stats.f.sf(ar_f, df1, df2)) if not np.isnan(ar_f) else np.nan

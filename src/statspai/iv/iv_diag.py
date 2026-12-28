@@ -67,6 +67,14 @@ from ..core._call_record import records_call
 from ..diagnostics.weak_iv import _tf_level, anderson_rubin_test, tF_critical_value
 from ..exceptions import MethodIncompatibility
 
+#: How the reports name the variance behind a test.
+_VARIANCE_NAMES = {
+    "classic": "homoskedastic",
+    "HC0": "HC0 robust",
+    "HC1": "HC1 robust",
+    "cluster": "cluster-robust",
+}
+
 
 @dataclass
 class IVDiagResult(ResultProtocolMixin):
@@ -1288,6 +1296,8 @@ def iv_diag(
         "tsls_late_caveat": tsls_caveat,
     }
 
+    # with absorbed effects W never had a constant to take off
+    W_no_const = W if absorb_l else W[:, 1:]
     return IVDiagResult(
         n=n,
         n_endog=1,
@@ -1335,9 +1345,14 @@ def iv_diag(
             "D": D,
             "Z": Z,
             "W": W,
-            "W_no_const": W[:, 1:] if W.shape[1] > 1 else None,
+            "W_no_const": W_no_const if W_no_const.shape[1] else None,
             "resid_2sls": resid_2sls,
             "cluster": cluster_arr,
+            # the variance and residual degrees of freedom of the AR test,
+            # from which the diagnostic panel draws the same curve
+            "ar_vcov": str(ar["ar_vcov"]),
+            "ar_df": tuple(ar["ar_df"]),
+            "ar_resid_df": int(n - W.shape[1] - k_z - fe_dof),
         },
     )
 

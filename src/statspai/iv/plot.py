@@ -147,6 +147,99 @@ def plot_first_stage(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+def _draw_ar_curve(
+    ax: Any,
+    beta_grid: np.ndarray,
+    ar_f: np.ndarray,
+    crit: float,
+    level: float,
+    interval: Optional[Tuple[float, float]] = None,
+    variance: Optional[str] = None,
+) -> None:
+    """Draw an AR statistic, its critical value and the accepted region.
+
+    ``interval`` is the hull of the set when it is known exactly; otherwise
+    it is read off the grid. ``variance`` names the variance in the title.
+    """
+    in_set = ar_f <= crit
+    ax.plot(beta_grid, ar_f, color="#1f77b4", lw=1.8, label="AR F-stat")
+    ax.axhline(
+        crit,
+        linestyle="--",
+        color="#d62728",
+        label=f"{level * 100:g}% critical F = {crit:.2f}",
+    )
+    # Shade the confidence set
+    if in_set.any():
+        ax.fill_between(
+            beta_grid,
+            0,
+            ar_f,
+            where=in_set,
+            color="#2ca02c",
+            alpha=0.18,
+            label=f"{level * 100:g}% AR set",
+        )
+        lo, hi = interval or (beta_grid[in_set].min(), beta_grid[in_set].max())
+        for end in (lo, hi):
+            if np.isfinite(end):
+                ax.axvline(end, color="#2ca02c", lw=0.8, linestyle=":")
+        ax.annotate(
+            f"AR CI: [{lo:.3f}, {hi:.3f}]",
+            xy=(0.02, 0.92),
+            xycoords="axes fraction",
+            fontsize=10,
+            color="#2ca02c",
+        )
+    ax.set_xlabel(r"candidate $\beta_0$")
+    ax.set_ylabel("AR F-statistic")
+    title = "Anderson-Rubin confidence set (weak-IV-robust)"
+    ax.set_title(title if variance is None else f"{title}\nvariance: {variance}")
+    ax.legend(loc="upper right", framealpha=0.9)
+    ax.grid(alpha=0.3)
+
+
+def _draw_ar_from_diag(result: Any, ax: Any, beta_grid: np.ndarray) -> None:
+    """The AR curve of an ``IVDiagResult``: the test that result reports.
+
+    Same variance (homoskedastic, HC or cluster), same absorbed degrees of
+    freedom and same critical value, so the curve crosses the critical value
+    at the ends of ``result.ar_ci``.
+    """
+    from scipy import stats as sstats
+
+    from ..diagnostics.weak_iv import _ar_statistic
+    from .iv_diag import _VARIANCE_NAMES
+    from .weak_iv_ci import _residualize
+
+    raw = result.raw
+    W, cluster, kind = raw["W"], raw["cluster"], raw["ar_vcov"]
+    Yt = _residualize(np.reshape(raw["Y"], (-1, 1)), W).ravel()
+    Dt = _residualize(np.reshape(raw["D"], (-1, 1)), W).ravel()
+    Zt = _residualize(raw["Z"], W)
+    n, dof = len(Yt), raw["ar_resid_df"]
+    ar_f = _ar_statistic(
+        Yt,
+        Dt,
+        Zt,
+        np.linalg.inv(Zt.T @ Zt),
+        ar_key="classic" if kind == "cluster" else kind,
+        hc_scale=np.full(n, n / max(dof, 1) if kind == "HC1" else 1.0),
+        cluster_frame=None if cluster is None else pd.DataFrame({"cluster": cluster}),
+        dof=dof,
+    )
+    level = 1.0 - result.alpha
+    _draw_ar_curve(
+        ax,
+        beta_grid,
+        np.array([ar_f(b) for b in beta_grid]),
+        float(sstats.f.ppf(level, *raw["ar_df"])),
+        level,
+        interval=result.ar_ci,
+        variance=_VARIANCE_NAMES[kind],
+    )
+
+
 def plot_ar_confidence_set(
     y: Union[np.ndarray, pd.Series, str],
     endog: Union[np.ndarray, pd.Series, str],
@@ -228,47 +321,10 @@ def plot_ar_confidence_set(
             else np.nan
         )
 
-    crit = sstats.f.ppf(level, k, df_d)
-    in_set = ar_f <= crit
-
     own_ax = ax is None
     if own_ax:
         fig, ax = plt.subplots(figsize=(7, 4))
-
-    ax.plot(beta_grid, ar_f, color="#1f77b4", lw=1.8, label="AR F-stat")
-    ax.axhline(
-        crit,
-        linestyle="--",
-        color="#d62728",
-        label=f"{level * 100:g}% critical F = {crit:.2f}",
-    )
-    # Shade the confidence set
-    if in_set.any():
-        ax.fill_between(
-            beta_grid,
-            0,
-            ar_f,
-            where=in_set,
-            color="#2ca02c",
-            alpha=0.18,
-            label=f"{level * 100:g}% AR set",
-        )
-        lo, hi = beta_grid[in_set].min(), beta_grid[in_set].max()
-        ax.axvline(lo, color="#2ca02c", lw=0.8, linestyle=":")
-        ax.axvline(hi, color="#2ca02c", lw=0.8, linestyle=":")
-        ax.annotate(
-            f"AR CI: [{lo:.3f}, {hi:.3f}]",
-            xy=(0.02, 0.92),
-            xycoords="axes fraction",
-            fontsize=10,
-            color="#2ca02c",
-        )
-    ax.set_xlabel(r"candidate $\beta_0$")
-    ax.set_ylabel("AR F-statistic")
-    ax.set_title("Anderson-Rubin confidence set (weak-IV-robust)")
-    ax.legend(loc="upper right", framealpha=0.9)
-    ax.grid(alpha=0.3)
-
+    _draw_ar_curve(ax, beta_grid, ar_f, float(sstats.f.ppf(level, k, df_d)), level)
     if own_ax:
         fig.tight_layout()
     return ax
@@ -603,26 +659,14 @@ def plot_iv_diagnostics(
         ax=axes[0][0],
     )
 
-    # 2) AR set with a quick grid (re-uses analytic AR set)
+    # 2) the AR test of the result, on a grid around its set
     grid_lo, grid_hi = result.ar_ci
     if not np.isfinite(grid_lo) or not np.isfinite(grid_hi):
         grid_lo = result.beta_2sls - 8 * result.se_2sls
         grid_hi = result.beta_2sls + 8 * result.se_2sls
     pad = (grid_hi - grid_lo) * 0.4 + 1e-6
     grid = np.linspace(grid_lo - pad, grid_hi + pad, 401)
-    try:
-        # call the legacy plot_ar_confidence_set with the bundled raw arrays
-        plot_ar_confidence_set(
-            y=raw["Y"],
-            endog=raw["D"],
-            instruments=raw["Z"],
-            exog=raw["W_no_const"],
-            beta_grid=grid,
-            level=1.0 - result.alpha,
-            ax=axes[0][1],
-        )
-    except Exception:  # pragma: no cover
-        axes[0][1].set_visible(False)
+    _draw_ar_from_diag(result, axes[0][1], grid)
 
     # 3) forest plot of all CIs
     plot_weak_iv_ci_overlay(result, ax=axes[1][0])
