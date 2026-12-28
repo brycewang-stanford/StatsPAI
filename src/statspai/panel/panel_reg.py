@@ -2709,12 +2709,19 @@ def _convert_lm_result(
 ) -> PanelResults:
     params = lm_result.params
     if ssc_inf is None:
-        std_errors = lm_result.std_errors
         vcov = pd.DataFrame(
             np.asarray(lm_result.cov, dtype=float),
             index=params.index,
             columns=params.index,
         )
+        with np.errstate(invalid="ignore"):  # a negative two-way variance
+            std_errors = lm_result.std_errors
+        n_lost = int((np.diag(vcov.to_numpy()) < 0).sum())
+        if n_lost:
+            from ..inference._psd import warn_multiway
+
+            se_ = np.asarray(std_errors, dtype=float)
+            warn_multiway("panel", n_lost, np.diag(se_), list(params.index))
     else:
         vcov = ssc_inf.vcov
         std_errors = pd.Series(
@@ -3255,7 +3262,7 @@ def _panel_bias_reduced(
             pd.MultiIndex.from_arrays([work[c1].to_numpy(), work[c2].to_numpy()]),
         )[0]
         std_errors = two_way_correction_ols(
-            shim, c1_codes, c2_codes, c12_codes, small_sample=True
+            shim, c1_codes, c2_codes, c12_codes, small_sample=True, who="panel"
         )
         n_clusters = min(int(c1_codes.max()) + 1, int(c2_codes.max()) + 1)
         se_label = "Two-way cluster (CGM 2011)"

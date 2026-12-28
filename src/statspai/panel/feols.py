@@ -1435,7 +1435,7 @@ def feols(
         2 * stats.t.sf(np.abs(t_stats.fillna(0)), df_t),
         index=x_names,
     )
-    pvals[coef.isna()] = np.nan
+    pvals[coef.isna() | se.isna()] = np.nan
     ci_lo = coef - t_crit * se
     ci_hi = coef + t_crit * se
 
@@ -1712,7 +1712,7 @@ def feols(
             2 * stats.t.sf(np.abs(t_stats.fillna(0)), df_infer),
             index=x_names,
         )
-        pvals[coef.isna()] = np.nan
+        pvals[coef.isna() | se.isna()] = np.nan
         ci_lo = coef - t_crit * se
         ci_hi = coef + t_crit * se
 
@@ -1749,7 +1749,7 @@ def feols(
         params=coef,
         std_errors=se,
         vcov=vcov,
-        tvalues=t_stats.fillna(0.0),
+        tvalues=_reported_t(t_stats, coef, se),
         pvalues=pvals,
         conf_int_lower=ci_lo,
         conf_int_upper=ci_hi,
@@ -1824,6 +1824,16 @@ def _require_two_clusters(df: pd.DataFrame, cluster_names: List[str]) -> None:
                 "value, or drop cluster=.",
                 diagnostics={"cluster": c, "n_clusters": int(df[c].nunique())},
             )
+
+
+def _reported_t(t: pd.Series, coef: pd.Series, se: pd.Series) -> pd.Series:
+    """t statistics with 0 where there is none, NaN where the SE is NaN.
+
+    A NaN standard error of an estimated coefficient means its variance came
+    out negative (two-way clustering, Conley): t = 0 with p = 1 would read as
+    a test that was run.
+    """
+    return t.fillna(0.0).mask(se.isna() & coef.notna())
 
 
 def _resolve_df_inference(
@@ -1956,6 +1966,7 @@ def _ols_no_fe(
     df_t = _resolve_df_inference(df_inference, df_default, float(df_resid))
     t_crit = stats.t.ppf(1 - alpha / 2, df_t)
     pvals = 2 * stats.t.sf(np.abs(np.nan_to_num(t_stats)), df_t)
+    pvals[np.isnan(se)] = np.nan
 
     if w is None:
         y_bar = y.mean()
@@ -1987,7 +1998,7 @@ def _ols_no_fe(
         vcov=pd.DataFrame(vcov, index=names, columns=names)
         .reindex(index=names_full, columns=names_full)
         .to_numpy(),
-        tvalues=_full(t_stats).fillna(0.0),
+        tvalues=_reported_t(_full(t_stats), _full(coef), _full(se)),
         pvalues=_full(pvals),
         conf_int_lower=_full(coef - t_crit * se),
         conf_int_upper=_full(coef + t_crit * se),

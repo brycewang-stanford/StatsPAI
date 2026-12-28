@@ -37,6 +37,7 @@ from ..core._term_names import (
 )
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ._psd import warn_multiway
 
 
 @dataclass
@@ -583,15 +584,7 @@ def suest(
         else:
             V, counts, n_negative = _multiway_vcov(IF[used], keys, cluster_df)
             G = min(counts)
-            if n_negative:
-                warnings.warn(
-                    "sp.suest: the multi-way clustered covariance was not "
-                    f"positive semi-definite ({n_negative} negative "
-                    "eigenvalue(s)); they were set to zero, as reghdfe and "
-                    "fixest do. Treat joint tests with care.",
-                    RuntimeWarning,
-                    stacklevel=3,
-                )
+            warn_multiway("sp.suest", n_negative, V, labels)
         vce = f"cluster({' '.join(cl_names)})"
         cluster_info = {
             "cluster": cl_names,

@@ -32,7 +32,7 @@ import pandas as pd
 from ..core._fit_rows import fit_rows
 from ..core.results import EconometricResults
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
-from ._psd import se_from_vcov
+from ._psd import se_from_vcov, warn_multiway, without_variance
 from .basic_tests import _check_alpha
 
 
@@ -1181,6 +1181,7 @@ def two_way_vcov_ols(
     c12_codes: np.ndarray,
     small_sample: bool = True,
     cluster_df: str = "min",
+    who: str = "regress",
 ) -> Tuple[np.ndarray, List[str], int]:
     """Two-way (Cameron-Gelbach-Miller 2011) cluster-robust covariance on
     the OLS design: the matrix, the coefficient names, and the number of
@@ -1199,8 +1200,8 @@ def two_way_vcov_ols(
 
     The difference of matrices need not be positive semi-definite. When it
     is not, the negative eigenvalues are set to zero (:func:`psd_adjust`)
-    and a ``RuntimeWarning`` says so; before 1.39 a negative variance was
-    reported as a standard error of zero.
+    and a ``RuntimeWarning`` says so. Where nothing is left (one coefficient
+    with a negative variance) the variance is NaN.
     """
     iv = getattr(result, "data_info", None) or {}
     X = np.asarray(iv["X"], dtype=float)
@@ -1237,17 +1238,7 @@ def two_way_vcov_ols(
             corr = 1.0
     vcov = corr * bread @ meat @ bread
     vcov, n_negative = psd_adjust(vcov)
-    if n_negative:
-        warnings.warn(
-            "Two-way clustered covariance was not positive semi-definite "
-            f"({n_negative} negative eigenvalue{'s' if n_negative > 1 else ''}); "
-            "they were set to zero, the adjustment of Cameron, Gelbach and "
-            "Miller (2011) that fixest and reghdfe also apply. This happens "
-            "when one clustering dimension has few clusters relative to the "
-            "number of coefficients; treat joint tests with care.",
-            RuntimeWarning,
-            stacklevel=3,
-        )
+    warn_multiway(who, n_negative, vcov, names)
     return vcov, names, n_negative
 
 
@@ -1257,10 +1248,11 @@ def two_way_correction_ols(
     c2_codes: np.ndarray,
     c12_codes: np.ndarray,
     small_sample: bool = True,
+    who: str = "regress",
 ) -> "pd.Series":
     """Standard errors of :func:`two_way_vcov_ols`."""
     vcov, names, _ = two_way_vcov_ols(
-        result, c1_codes, c2_codes, c12_codes, small_sample
+        result, c1_codes, c2_codes, c12_codes, small_sample, who=who
     )
     return pd.Series(np.sqrt(np.maximum(np.diag(vcov), 0.0)), index=names)
 
@@ -1273,7 +1265,14 @@ def psd_adjust(vcov: np.ndarray) -> Tuple[np.ndarray, int]:
     sec. 2.3) replace ``V = U L U'`` by ``U max(L, 0) U'``. Returns the
     matrix (unchanged when it is already positive semi-definite) and the
     number of eigenvalues that were negative beyond rounding.
+
+    A coefficient with a negative variance and nothing left after the
+    adjustment (the only coefficient of a model) gets NaN in its row and
+    column, not a variance of zero: see
+    :func:`~statspai.inference._psd.without_variance`.
     """
+    if not np.isfinite(vcov).all():
+        return vcov, 0
     sym = (vcov + vcov.T) / 2.0
     vals, vecs = np.linalg.eigh(sym)
     tol = 1e-12 * max(float(np.max(np.abs(vals))), 1e-300)
@@ -1281,6 +1280,9 @@ def psd_adjust(vcov: np.ndarray) -> Tuple[np.ndarray, int]:
     if not negative.any():
         return vcov, 0
     fixed = (vecs * np.maximum(vals, 0.0)) @ vecs.T
+    lost = without_variance(sym, fixed, tol)
+    fixed[lost, :] = np.nan
+    fixed[:, lost] = np.nan
     return fixed, int(negative.sum())
 
 

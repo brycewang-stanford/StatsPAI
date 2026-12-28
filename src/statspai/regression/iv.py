@@ -1334,24 +1334,21 @@ def _finish_multiway_cov(
 
     Returns the matrix and the number of eigenvalues that were negative and
     set to zero: 0 for one-way clustering, for a positive semi-definite
-    matrix and under ``psd_correct=False``.
+    matrix and under ``psd_correct=False``. A model with one coefficient and
+    a negative variance has nothing left after that: its variance is NaN.
     """
     if not psd_correct or cluster is None or _as_cluster_frame(cluster).shape[1] < 2:
         return V, 0
+    from ..inference._psd import warn_multiway
     from ..inference.jackknife import psd_adjust
 
     fixed, n_negative = psd_adjust(0.5 * (V + V.T))
-    if n_negative:
-        warnings.warn(
-            "iv: the multiway cluster covariance is not positive "
-            f"semi-definite ({n_negative} negative eigenvalue"
-            f"{'s' if n_negative > 1 else ''}); they were set to zero, as "
-            "Cameron, Gelbach and Miller (2011) and R's fixest do. This "
-            "happens when one clustering dimension has few clusters. "
-            "psd_correct=False reports the raw matrix, as Stata's ivreg2.",
-            RuntimeWarning,
-            stacklevel=2,
-        )
+    warn_multiway(
+        "iv",
+        n_negative,
+        fixed,
+        also="psd_correct=False reports the raw matrix, as Stata's ivreg2.",
+    )
     return np.asarray(fixed), n_negative
 
 

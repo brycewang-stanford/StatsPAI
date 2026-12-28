@@ -4035,7 +4035,13 @@ def ppmlhdfe(
         vcov = _poisson_vcov(
             X_for_vcov, mu, residuals, robust, cluster_arr, weights=w_arr
         )
-    se = np.sqrt(np.diag(vcov))
+    with np.errstate(invalid="ignore"):
+        se = np.sqrt(np.diag(vcov))
+    if cluster_pair is not None and np.isnan(se).any():
+        # a negative two-way variance: NaN, never zero
+        from ..inference._psd import warn_multiway
+
+        warn_multiway("ppmlhdfe", int(np.isnan(se).sum()), np.diag(se))
 
     # Log-likelihood (Poisson quasi-likelihood; weighted under weights)
     ll = _poisson_loglik(y_arr, mu, w_arr)

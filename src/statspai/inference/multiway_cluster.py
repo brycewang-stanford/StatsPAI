@@ -105,13 +105,31 @@ def _one_way_sandwich(
 
 
 def _project_psd(V: np.ndarray) -> np.ndarray:
-    """Zero negative eigenvalues of a symmetric matrix."""
+    """Zero negative eigenvalues of a symmetric matrix.
+
+    A coefficient left without a variance gets NaN (``psd_adjust``).
+    """
+    from .jackknife import psd_adjust
+
     V_sym = 0.5 * (V + V.T)
+    fixed, n_negative = psd_adjust(V_sym)
+    if n_negative:
+        return np.asarray(fixed)
+    # rounding only
     eigvals, eigvecs = np.linalg.eigh(V_sym)
     if (eigvals < 0).any():
         eigvals = np.maximum(eigvals, 0.0)
         V_sym = eigvecs @ np.diag(eigvals) @ eigvecs.T
     return np.asarray(V_sym)
+
+
+def _warn_if_lost(who: str, V: np.ndarray) -> None:
+    """Warn when :func:`_project_psd` left a coefficient without a variance."""
+    lost = int(np.isnan(np.diag(V)).sum())
+    if lost:
+        from ._psd import warn_multiway
+
+        warn_multiway(who, lost, V, stacklevel=4)
 
 
 # ======================================================================
@@ -146,7 +164,9 @@ def multiway_cluster_vcov(
         Override for the ``k`` used in DOF adjustment; useful when FEs
         have been absorbed (pass total absorbed DOF here).
     psd_correct : bool, default True
-        Project V onto PSD cone by zeroing negative eigenvalues.
+        Project V onto PSD cone by zeroing negative eigenvalues. When the
+        only coefficient has a negative variance nothing is left of it: the
+        entry is NaN and a ``RuntimeWarning`` says so.
 
     Returns
     -------
@@ -198,6 +218,7 @@ def multiway_cluster_vcov(
 
     if psd_correct:
         V = _project_psd(V)
+        _warn_if_lost("multiway_cluster_vcov", V)
     return V
 
 

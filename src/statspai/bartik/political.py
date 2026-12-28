@@ -952,26 +952,18 @@ def _two_way_psd(vcov: np.ndarray) -> Tuple[np.ndarray, int]:
 
     The difference is not positive semi-definite by construction. Cameron,
     Gelbach and Miller (2011) replace the negative eigenvalues by zero, as
-    ``fixest`` and ``sp.iv`` do. A matrix with no positive eigenvalue says
-    nothing about the precision: its variances come back as NaN, not zero.
+    ``fixest`` and ``sp.iv`` do. A variance with nothing left after that comes
+    back as NaN, not zero.
     """
+    from ..inference._psd import warn_multiway
     from ..inference.jackknife import psd_adjust
 
     fixed, n_negative = psd_adjust(vcov)
-    if not n_negative:
-        return np.asarray(fixed), 0
-    if float(np.linalg.eigvalsh(0.5 * (vcov + vcov.T)).max()) <= 0.0:
-        fixed = np.full_like(vcov, np.nan)
-        what = "no variance is left and the standard error is NaN"
-    else:
-        what = "they were set to zero, as R's fixest does"
-    warnings.warn(
-        "shift_share_political_panel: the two-way cluster covariance has "
-        f"{n_negative} negative eigenvalue(s); {what}. This happens when one "
-        "clustering dimension has few clusters. cluster='unit' does not have "
-        "the problem.",
-        RuntimeWarning,
-        stacklevel=3,
+    warn_multiway(
+        "shift_share_political_panel",
+        n_negative,
+        fixed,
+        also="cluster='unit' does not have the problem.",
     )
     return np.asarray(fixed), n_negative
 

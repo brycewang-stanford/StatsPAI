@@ -761,8 +761,8 @@ class EconometricResults:
         warnings.warn(
             ConvergenceWarning(
                 f"Standard errors are not finite for {terms}: the variance "
-                "matrix is singular there, so no test or interval is reported "
-                "for these terms.",
+                "matrix is singular there or has a negative variance, so no "
+                "test or interval is reported for these terms.",
                 recovery_hint=(
                     "Typical causes: a parameter at its boundary (e.g. NB "
                     "overdispersion -> 0; refit the Poisson counterpart), "

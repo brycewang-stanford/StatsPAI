@@ -1240,7 +1240,10 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
                 V1, _ = psd_adjust(V1)
         b_z = Pi[k_ex:, 0]
         V_zz = V1[k_ex:, k_ex:]
-        wald = float(b_z @ np.linalg.pinv(V_zz) @ b_z)
+        if np.isfinite(V_zz).all():
+            wald = float(b_z @ np.linalg.pinv(V_zz) @ b_z)
+        else:  # a negative two-way variance: no statistic
+            wald = float("nan")
         # An F statistic is referred to F(k_in, df), the residual degrees
         # of freedom of the first stage under the model's variance, as
         # fixest prints for ivwald1.

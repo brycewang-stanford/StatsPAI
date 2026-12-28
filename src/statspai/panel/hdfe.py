@@ -1692,10 +1692,10 @@ def _cluster_sandwich(
                 inter_codes, _ = _factorize_multi([clusters_list[i] for i in combo])
                 V += ((-1) ** (r + 1)) * _one_way(inter_codes)
         # PSD correction
-        eigvals, eigvecs = np.linalg.eigh(V)
-        if (eigvals < 0).any():
-            eigvals = np.maximum(eigvals, 0.0)
-            V = eigvecs @ np.diag(eigvals) @ eigvecs.T
+        from ..inference.multiway_cluster import _project_psd, _warn_if_lost
+
+        V = _project_psd(V)
+        _warn_if_lost("hdfe_ols", V)
     return V
 
 

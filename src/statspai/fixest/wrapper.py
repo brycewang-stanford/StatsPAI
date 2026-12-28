@@ -848,6 +848,7 @@ def _native_fepois(
         out,
         _native_vcov(p),
         int(out.model_info.get("multiway_negative_eigenvalues", 0) or 0),
+        "fepois",
     )
     _check_design(
         out,
@@ -945,6 +946,7 @@ def _native_feglm(
         out,
         _native_vcov(p),
         int(out.model_info.get("multiway_negative_eigenvalues", 0) or 0),
+        "feglm",
     )
     return out
 
@@ -3141,22 +3143,22 @@ def _adjust_multiway_vcov(fit: Any, vcov: Any) -> int:
     return n_negative
 
 
-def _note_multiway_adjustment(out: Any, vcov: Any, n_negative: int) -> None:
+def _note_multiway_adjustment(
+    out: Any, vcov: Any, n_negative: int, entry: str = "feols"
+) -> None:
     if not n_negative:
         return
-    spec = str(next(iter(vcov.values()), ""))
+    from ..inference._psd import warn_multiway
+
     if isinstance(getattr(out, "diagnostics", None), dict):
         out.diagnostics["Multiway VCOV negative eigenvalues"] = n_negative
-    warnings.warn(
-        f"feols: the covariance clustered on {spec!r} was not positive "
-        f"semi-definite ({n_negative} negative eigenvalue"
-        f"{'s' if n_negative > 1 else ''}); they were set to zero, the "
-        "adjustment of Cameron, Gelbach and Miller (2011) that R's fixest "
-        "applies. This happens when one clustering dimension has few "
-        "clusters relative to the number of coefficients; treat joint "
-        "tests with care.",
-        RuntimeWarning,
-        stacklevel=3,
+    spec = str(next(iter(vcov.values()), ""))
+    se = out.std_errors
+    warn_multiway(
+        f"{entry} (clustered on {spec!r})",
+        n_negative,
+        np.diag(np.asarray(se, dtype=float)),
+        list(se.index),
     )
 
 

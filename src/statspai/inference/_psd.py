@@ -21,13 +21,18 @@ for anything materially negative.
 from __future__ import annotations
 
 import warnings
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 
 import numpy as np
 
 from ..exceptions import NumericalInstability
 
-__all__ = ["se_from_vcov", "psd_diagnostics"]
+__all__ = [
+    "se_from_vcov",
+    "psd_diagnostics",
+    "without_variance",
+    "warn_multiway",
+]
 
 #: A diagonal entry counts as rounding noise if it is negative but smaller in
 #: magnitude than ``_NOISE_TOL`` times the largest positive variance. Anything
@@ -124,3 +129,68 @@ def se_from_vcov(
     ok = ~negative
     se[ok] = np.sqrt(diag[ok])
     return se
+
+
+def without_variance(raw: np.ndarray, fixed: np.ndarray, tol: float) -> np.ndarray:
+    """Which variances of a multiway covariance leave nothing to report.
+
+    ``raw`` is the inclusion-exclusion sum, ``fixed`` the same matrix with
+    its negative eigenvalues at zero. A coefficient whose raw variance is
+    negative (below ``-tol``) and whose adjusted variance is zero is marked:
+    the only coefficient of a model, or every coefficient of a matrix
+    without a positive eigenvalue. Zero there is the bound of the
+    adjustment, not a measure of precision. In a larger model the other
+    directions usually leave a positive variance and nothing is marked.
+    """
+    before = np.diag(np.asarray(raw, dtype=float))
+    after = np.diag(np.asarray(fixed, dtype=float))
+    return np.asarray((before < -tol) & (after <= 1e-12 * np.abs(before)))
+
+
+def warn_multiway(
+    estimator: str,
+    n_negative: int,
+    vcov: np.ndarray,
+    names: Optional[Sequence[Any]] = None,
+    *,
+    also: str = "",
+    stacklevel: int = 3,
+) -> None:
+    """Say what was done to a multiway covariance with negative eigenvalues.
+
+    ``vcov`` is the matrix :func:`~statspai.inference.jackknife.psd_adjust`
+    returned: NaN marks the coefficients without a variance. ``also`` is a
+    closing sentence of the caller's own.
+    """
+    if not n_negative:
+        return
+    lost = np.flatnonzero(np.isnan(np.diag(np.asarray(vcov, dtype=float))))
+    if lost.size:
+        if names is not None and len(names) == np.shape(vcov)[0]:
+            what = f"of {[str(names[int(i)]) for i in lost]} "
+        else:
+            what = ""
+        message = (
+            f"{estimator}: the multiway clustered variance {what}is negative. "
+            "It is the sum of the one-way variances minus that of their "
+            "intersection, which can fall below zero when a clustering "
+            "dimension has few clusters. No standard error follows from it, "
+            "so the standard error, the test and the interval are NaN (Stata "
+            "prints them as missing; R's fixest prints 1e-8). Cluster on one "
+            "dimension instead: fit it once for each and report the larger "
+            "standard error, or use sp.wild_cluster_boot with one cluster "
+            "variable when it has few clusters."
+        )
+    else:
+        message = (
+            f"{estimator}: the multiway clustered covariance is not positive "
+            f"semi-definite ({n_negative} negative eigenvalue"
+            f"{'s' if n_negative > 1 else ''}); they were set to zero, the "
+            "adjustment of Cameron, Gelbach and Miller (2011) that R's fixest "
+            "applies. This happens when one clustering dimension has few "
+            "clusters relative to the number of coefficients; treat joint "
+            "tests with care."
+        )
+    warnings.warn(
+        f"{message} {also}".rstrip(), RuntimeWarning, stacklevel=stacklevel + 1
+    )
