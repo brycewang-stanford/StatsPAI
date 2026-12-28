@@ -188,6 +188,16 @@ def test_bsts_does_not_invent_a_missing_outcome(period):
         assert np.isfinite(_fit(gap, **kw).estimate)
 
 
+def test_fdid_called_directly_drops_an_incomplete_donor():
+    from statspai.synth.fdid import fdid
+
+    how = dict(outcome="y", unit="unit", time="time", treated_unit=0)
+    how["treatment_time"] = T0
+    with pytest.warns(AssumptionWarning, match="1 of 11 donor"):
+        got = fdid(_with(_panel(), 3, 5, np.nan), **how)
+    assert got.estimate == fdid(_panel().query("unit != 3"), **how).estimate
+
+
 def test_all_donors_incomplete_is_refused():
     df = _panel(N=4)
     for u in (1, 2, 3):

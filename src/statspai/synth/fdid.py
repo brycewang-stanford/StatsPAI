@@ -40,6 +40,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation
+from ._panel_checks import outcome_panel_gaps, warn_dropped_donors
 
 # ======================================================================
 # Internal helpers
@@ -520,6 +521,19 @@ def fdid(
     # ------------------------------------------------------------------
     # Reshape to panel (units x times)
     # ------------------------------------------------------------------
+    # sp.synth has dropped donors with a gap already; a direct call gets here.
+    name = "sp.synth(method='fdid')"
+    gaps = outcome_panel_gaps(
+        data,
+        outcome=outcome,
+        unit=unit,
+        time=time,
+        treated_units=treated_unit,
+        function=name,
+    )
+    if gaps:
+        warn_dropped_donors(gaps, function=name, n_donors=data[unit].nunique() - 1)
+        data = data[~data[unit].isin(list(gaps))]
     panel = data.pivot_table(index=unit, columns=time, values=outcome)
     all_times = sorted(panel.columns)
     pre_times = [t for t in all_times if t < treatment_time]
