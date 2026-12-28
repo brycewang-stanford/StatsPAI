@@ -767,6 +767,34 @@ def test_wild_weights_agree_with_boottest_within_simulation_error(weight):
         gap(fit["p_boot"], "wild_iv", null)
 
 
+@pytest.mark.parametrize("weight", ["mammen", "webb"])
+def test_inverted_wild_interval_reads_the_p_values_of_boottest(weight):
+    """``sp.wild_cluster_ci_inv`` prints no p-value, but ``h0`` is in its
+    ``1 - a`` interval exactly when ``p(h0) > a``: the interval holds ``h0``
+    at four Monte Carlo standard errors below boottest's p-value (99,999
+    draws) and leaves it out at four above."""
+    rows = STATA[(STATA["model"] == "wild_ols") & (STATA["case"] == weight)]
+    for h0 in ("0", ".3"):
+        p = float(rows.loc[rows["term"] == h0, "b"].iloc[0])
+        se = np.sqrt(p * (1 - p) * (1 / DRAWS + 1 / 99999))
+        if p < 5 * se:  # Webb, h0 = 0: 0.0004, below what the draws resolve
+            assert (weight, h0) == ("webb", "0")
+            continue
+        for alpha, holds in ((p - 4 * se, True), (p + 4 * se, False)):
+            lo, hi = sp.wild_cluster_ci_inv(
+                D,
+                "y",
+                TX,
+                "g",
+                test_var="t",
+                n_boot=DRAWS,
+                weight_type=weight,
+                alpha=alpha,
+                seed=1,
+            )["ci"]
+            assert (lo <= float(h0) <= hi) is holds, (h0, alpha, lo, hi)
+
+
 # --------------------------------------------------------------------------
 # links whose mean can leave the range of the family
 # --------------------------------------------------------------------------

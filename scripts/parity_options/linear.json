@@ -159,7 +159,7 @@
     "wild_reps": {
       "status": "compared",
       "reference": "Stata boottest 4.5.3 after poisson; from 2^G draws on the sign vectors are enumerated",
-      "worst": 1e-12,
+      "worst": 0.0,
       "evidence": "tests/reference_parity/test_feglm_wild_boottest_parity.py::test_fepois_wild_bit_exact_vs_boottest; tests/reference_parity/test_opt27_fixest_R_parity.py::test_score_bootstrap_without_effects_matches_boottest"
     },
     "wild_weight_type=webb": {
@@ -180,7 +180,7 @@
     "wild_reps": {
       "status": "compared",
       "reference": "Stata boottest 4.5.3 after logit; from 2^G draws on the sign vectors are enumerated",
-      "worst": 1e-12,
+      "worst": 0.0,
       "evidence": "tests/reference_parity/test_feglm_wild_boottest_parity.py::test_feglm_logit_wild_bit_exact_vs_boottest; tests/reference_parity/test_opt27_fixest_R_parity.py::test_score_bootstrap_without_effects_matches_boottest"
     },
     "wild_weight_type=webb": {
@@ -374,7 +374,7 @@
     },
     "design=sandwich": {
       "status": "not_numeric",
-      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+      "reason": "word of the docstring; design= takes a sp.svydesign() object"
     },
     "ps_learner=classification": {
       "status": "not_numeric",
@@ -416,15 +416,15 @@
     },
     "design=fold_unit": {
       "status": "not_numeric",
-      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+      "reason": "word of the docstring; design= takes a sp.svydesign() object"
     },
     "design=psu": {
       "status": "not_numeric",
-      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+      "reason": "word of the docstring; design= takes a sp.svydesign() object"
     },
     "design=sandwich": {
       "status": "not_numeric",
-      "reason": "word of the docstring; design= takes the name of a sampling-unit column"
+      "reason": "word of the docstring; design= takes a sp.svydesign() object"
     },
     "ps_learner=classification": {
       "status": "not_numeric",
@@ -644,8 +644,8 @@
   "wild_cluster_ci_inv": {
     "weight_type=mammen": {
       "status": "stochastic",
-      "reason": "the weights are drawn at random in both programs; the p-values agree with Stata boottest within Monte Carlo error (same weight generator as subcluster_wild_bootstrap)",
-      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_wild_weights_agree_with_boottest_within_simulation_error"
+      "reason": "the weights are drawn at random in both programs; the interval holds a null value at the levels below boottest's p-value and not at those above, within Monte Carlo error",
+      "evidence": "tests/reference_parity/test_opt27_linear_R_parity.py::test_inverted_wild_interval_reads_the_p_values_of_boottest"
     },
     "grid_size": {
       "status": "not_numeric",
@@ -814,9 +814,10 @@
   },
   "cmtest": {
     "test=exponential": {
-      "status": "known_truth",
-      "reason": "the same moment test in Stata needs hand-written code; rejection rate under the truth",
-      "evidence": "tests/test_cmtest_extra.py::test_size_of_the_duration_tests_with_censoring"
+      "status": "compared",
+      "reference": "R micsr cmtest() on weibreg(), complete durations, powers (2, 3) and (2, 3, 4), with and without the outer-product form; on censored rows micsr uses another moment and the test is checked by its size",
+      "worst": 4.5e-07,
+      "evidence": "tests/reference_parity/test_cmtest_reset_parity.py::test_unit_exponential_on_complete_durations; tests/test_cmtest_extra.py::test_size_of_the_duration_tests_with_censoring"
     }
   },
   "fisher_exact": {
