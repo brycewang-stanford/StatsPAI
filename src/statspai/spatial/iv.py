@@ -50,6 +50,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._collinear import independent_columns, warn_omitted
 
 
 @dataclass
@@ -177,10 +178,21 @@ def spatial_iv(
     Returns
     -------
     SpatialIVResult
-        ``detail["instruments"]`` lists the instrument columns used.
+        ``detail["instruments"]`` lists the instrument columns used, without
+        those that repeat the ones before them; ``detail["omitted"]`` the
+        regressors left out as collinear, with the reason.
 
     Notes
     -----
+    Collinear regressors are omitted with a note, as in Stata
+    ``spivregress``: columns are scanned as ``endog``, ``exog``, constant,
+    and the later member of a dependent set goes. So a full set of dummies in
+    ``exog`` keeps every dummy and drops the constant, and an exogenous
+    regressor that depends on the endogenous ones goes from the regression
+    but stays an instrument. The coefficients of the other regressors are
+    those of the fit without the column. ``sphet::spreg`` stops with an
+    error on such a design.
+
     Stata ``spivregress y x (d = z), gs2sls dvarlag(W) heteroskedastic``
     is ``sp.spatial_iv(df, "y", endog=["d"], exog=["x"], W=W,
     instruments=["z"], lag_instruments=True, lag_constant=True)``: the
@@ -262,17 +274,40 @@ def spatial_iv(
         extra += [W1[:, None], (W_mat @ W1)[:, None]]
         instr_names += ["W*(Intercept)", "W2*(Intercept)"]
 
+    # Regressors: the omission follows Stata spivregress, which scans the
+    # endogenous ones, then the exogenous ones, then the constant. W y is not
+    # up for omission: if it is not identified the rank check below says so.
+    names = (
+        list(endog)
+        + (["rho (WY)"] if include_WY else [])
+        + ["(Intercept)"]
+        + list(exog)
+    )
     full_design = np.column_stack([endog_block, included])
-    full_instruments = np.column_stack([included, instr_block])
-    if extra:
-        # A row-standardised W makes W 1 = W^2 1 = 1, and a lag can repeat
-        # a column already present: keep the independent columns only.
-        from .models._gs2sls import independent_columns
+    n_d, n_x = len(endog), len(exog)
+    cons = n_d + int(include_WY)
+    scan = list(range(n_d)) + list(range(cons + 1, cons + 1 + n_x)) + [cons]
+    kept, omitted = independent_columns(
+        full_design[:, scan], [*endog, *exog, "the constant"]
+    )
+    if omitted:
+        for o in omitted:
+            if o["variable"] == "the constant":
+                o["variable"] = "(Intercept)"
+        warn_omitted("sp.spatial_iv", omitted)
+        stay = {scan[j] for j in kept} | ({n_d} if include_WY else set())
+        cols = [j for j in range(full_design.shape[1]) if j in stay]
+        full_design = full_design[:, cols]
+        names = [names[j] for j in cols]
 
-        full_instruments, keep = independent_columns(
-            np.column_stack([full_instruments] + extra)
-        )
-        instr_names = [instr_names[j] for j in keep]
+    # Instruments: every exogenous column counts, an omitted one included (it
+    # adds nothing, or stands in for the endogenous regressor that replaced
+    # it). Repeated ones go: a lag of a collinear column, a row-standardised
+    # W with W 1 = W^2 1 = 1, an instrument that is a regressor already.
+    full_instruments = np.column_stack([included, instr_block] + extra)
+    keep_z, _ = independent_columns(full_instruments, instr_names)
+    full_instruments = full_instruments[:, keep_z]
+    instr_names = [instr_names[j] for j in keep_z]
 
     # 2SLS
     PZ = (
@@ -307,13 +342,6 @@ def spatial_iv(
     vcov = XtX_inv @ meat @ XtX_inv.T
     se = np.sqrt(np.diag(vcov))
 
-    # Name coefficients
-    names = (
-        list(endog)
-        + (["rho (WY)"] if include_WY else [])
-        + ["(Intercept)"]
-        + list(exog)
-    )
     from scipy.stats import norm
 
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -332,7 +360,7 @@ def spatial_iv(
     )
 
     if include_WY:
-        rho_idx = len(endog)
+        rho_idx = names.index("rho (WY)")
         rho = float(beta[rho_idx])
         rho_se = float(se[rho_idx])
     else:
@@ -346,6 +374,7 @@ def spatial_iv(
         n_obs=n,
         detail={
             "instruments": instr_names,
+            "omitted": omitted,
             "lag_instruments": bool(lag_instruments),
             "lag_constant": bool(lag_constant),
         },
