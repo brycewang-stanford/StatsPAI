@@ -293,6 +293,8 @@ def _split_instrumental(
                 continue
             if rsmall < min_node_size or rlarge < min_node_size:
                 break
+            if lw <= 0.0 or sw - lw <= 0.0:
+                continue  # a child of zero weight has no estimate
             size_l = lzz - lz * lz / lw
             if size_l < min_child_size or (imbalance_penalty > 0.0 and size_l == 0):
                 continue
@@ -418,6 +420,8 @@ def _split_regression(
             if rn < min_child_size:
                 break
             rw = sw - lw
+            if lw <= 0.0 or rw <= 0.0:
+                continue  # a child of zero weight has no mean
             rrho = srho - lrho
             dec = lrho * lrho / lw + rrho * rrho / rw
             dec -= imbalance_penalty * (1.0 / ln + 1.0 / rn)

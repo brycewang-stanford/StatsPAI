@@ -54,7 +54,7 @@ import pandas as pd
 from scipy import stats
 
 from .._aliases import accepts_aliases
-from .._input_validation import require_choice
+from .._input_validation import require_choice, weight_rule
 from ..core._call_record import records_call
 from ..exceptions import (
     AssumptionWarning,
@@ -263,6 +263,9 @@ def _stored_training_nuisances(
 
 @records_call("grf_calibration")
 @accepts_aliases(vcov_type="vce")
+@weight_rule(
+    "grf_calibration", rows=("Y", "W", "Y_hat", "W_hat", "tau_hat", "clusters")
+)
 def grf_calibration(
     *,
     Y: np.ndarray,

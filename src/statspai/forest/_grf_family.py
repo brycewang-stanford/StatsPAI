@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 from dataclasses import dataclass
 from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
 
@@ -35,7 +36,12 @@ from scipy import stats
 
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ..exceptions import (
+    AssumptionWarning,
+    ColumnNotFound,
+    DataInsufficient,
+    MethodIncompatibility,
+)
 from . import _grf_engine as engine
 from ._grf_inference import _clustered_mean_var, _coef_table, cluster_robust_vcov
 
@@ -374,7 +380,14 @@ def resolve_inputs(
     for arr in arrays.values():
         keep &= np.isfinite(arr).all(axis=1)
     for key, arr in raw_optional.items():
-        keep &= ~pd.isna(pd.Series(arr)).to_numpy()
+        lost = pd.isna(pd.Series(arr)).to_numpy()
+        if key == "weights" and lost.any():
+            warnings.warn(
+                f"{context}: dropped {int(lost.sum())} row(s) with a missing weight.",
+                AssumptionWarning,
+                stacklevel=4,
+            )
+        keep &= ~lost
     for key in list(arrays):
         arrays[key] = np.ascontiguousarray(arrays[key][keep])
     for key, arr in raw_optional.items():
