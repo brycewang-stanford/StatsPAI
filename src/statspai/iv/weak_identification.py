@@ -36,6 +36,7 @@ Cragg, J.G. and Donald, S.G. (1993). "Testing identifiability and
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Union
 
@@ -288,6 +289,26 @@ def _psd_sqrt(M: np.ndarray) -> np.ndarray:
     """Symmetric square root of a positive semi-definite matrix."""
     w, Q = np.linalg.eigh((M + M.T) / 2.0)
     return np.asarray((Q * np.sqrt(np.clip(w, 0.0, None))) @ Q.T, dtype=float)
+
+
+def _defined_rk(stat: float, form: str) -> float:
+    """``stat``, or NaN when the variance in it was negative.
+
+    A quadratic form in the inverse of a multiway cluster covariance is
+    negative only when that covariance is not positive semi-definite. It then
+    measures nothing (``ivreg2`` prints 0).
+    """
+    if stat >= -1e-8 or np.isnan(stat):  # rounding of a zero is left alone
+        return stat
+    warnings.warn(
+        f"Kleibergen-Paap rk {form} statistic: the multiway clustered "
+        f"covariance of the first stage is not positive semi-definite and the "
+        f"statistic came out negative ({stat:.4g}); it is NaN. Cluster on one "
+        "dimension to judge the strength of the instruments.",
+        RuntimeWarning,
+        stacklevel=3,
+    )
+    return float("nan")
 
 
 def _rk_statistic(
@@ -565,6 +586,7 @@ def kleibergen_paap_rk(
         rk_wald = float(vec_Pi @ cov_pinv @ vec_Pi)
     else:
         rk_wald = _rk_statistic(Pi, cov_vec, ZtZ, DtD, n)
+    rk_wald = _defined_rk(rk_wald, "Wald")
 
     # F version: divide by the number of excluded instruments, as ivreg2's
     # "rk Wald F" does (the finite-sample factor is already in cov_vec)
@@ -598,6 +620,7 @@ def kleibergen_paap_rk(
         rk_lm = float(vec_Pi @ np.linalg.pinv(cov_null) @ vec_Pi)
     else:
         rk_lm = _rk_statistic(Pi, cov_null, ZtZ, DtD, n)
+    rk_lm = _defined_rk(rk_lm, "LM")
     rk_lm_pvalue = float(stats.chi2.sf(rk_lm, df=(k - p + 1)))
 
     return KleibergenPaapResult(
